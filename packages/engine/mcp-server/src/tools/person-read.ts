@@ -1003,12 +1003,10 @@ function fillSourceRefs<T extends { id?: string; sources?: GedcomXSourceReferenc
  *
  * `synthesizeParentChild` expands one CAPR into one edge PER PARENT, so an
  * unpruned CAPR naming a co-parent we did not import emits an edge whose parent
- * is not in `persons[]`. The tree schema makes that a hard error
- * (`parent '...' not found in persons`) and `project_create` -- alone among the
- * tree writers, it never calls `sanitizeTree` -- refuses the ENTIRE write.
+ * is not in `persons[]`. No schema can see that: a reference inside the
+ * document is checked by nothing downstream.
  *
- * BUT THIS IS NO LONGER THE LAST LINE OF DEFENCE, and an earlier version of
- * this comment claiming it was got that wrong. `dropDanglingEdges` runs over
+ * This pass is not the only guard against it. `dropDanglingEdges` runs over
  * the CONVERTED output and drops any edge with an endpoint outside `persons[]`,
  * so deleting the `known.has` tests below fails no test in the suite -- it is
  * masked. What this pass still buys is narrower and worth keeping: it prunes on

@@ -388,16 +388,6 @@ def echo_query(args: dict[str, Any]) -> dict[str, Any]:
     return dict(args)
 
 
-# Verbatim copy of RANKING_SKIPPED_NOTE in
-# packages/engine/mcp-server/src/tools/record-search.ts. The two cannot share a
-# definition — one is TypeScript on the host, the other Python in the harness —
-# so grep RANKING_SKIPPED_NOTE to find both copies when editing either.
-RANKING_SKIPPED_NOTE = (
-    "No `subjectId`, so match-score ranking and marriage jurisdiction hints did "
-    "not run. Pass the searched tree person as `subjectId`. Omit it only for a "
-    "broad survey or a person not yet in the tree."
-)
-
 #: Verbatim copy of START_PROJECT_RULE and NO_PROJECT_REFUSAL in
 #: packages/engine/mcp-server/src/utils/project-io.ts. tests/unit/test_mock_mcp.py pins
 #: the words. The gate below is still the old stack's, which refused a call with no
@@ -1267,32 +1257,6 @@ def create_mock_server(
             ):
                 response = _compact_record_read(response, str(args.get("recordId") or ""))
 
-            # When the caller gave a
-            # projectPath but named no subject, the real record_search says so
-            # instead of silently doing nothing. Mirrored here for the same
-            # reason `ranked` is — a skill graded against the mock has to see
-            # the response production would send it, or the nudge is untestable.
-            #
-            # `"projectPath" in args` (not truthiness) and `not subjectId`
-            # (truthiness) reproduce the real gate exactly; the two differ on
-            # purpose. Inserted BEFORE `results`, which is load-bearing: results
-            # is the largest field, so a trailing one is what a size bound drops
-            # first. Both the text and the ordering are pinned by
-            # tests/tools/record-search.test.ts.
-            if (
-                _name == "record_search"
-                and "projectPath" in args
-                and not args.get("subjectId")
-                and "error" not in response
-            ):
-                reordered = {}
-                for _key, _value in response.items():
-                    if _key == "results":
-                        reordered["rankingSkipped"] = RANKING_SKIPPED_NOTE
-                    reordered[_key] = _value
-                reordered.setdefault("rankingSkipped", RANKING_SKIPPED_NOTE)
-                response = reordered
-
             # The search advice, as production adds it: each key before `results`.
             if _name == "record_search" and isinstance(response, dict) and "error" not in response:
                 for _advice_key, _advice in _search_advice(dict(args), response):
@@ -2143,9 +2107,8 @@ def _make_extraction_append_handler(
     `record_read` fixtures instead of the network (lead, 2026-09-30).
 
     `recordIds` makes the tool read each record live. Here each id is matched
-    against the loaded `record_read` fixtures, the canned response is staged
-    through `_stage_record_read` (the compiled stager, so `staged` is real), and
-    the staged responses cross into the node script as a JSON map keyed by the
+    against the loaded `record_read` fixtures, and the canned responses cross
+    into the node script as a JSON map keyed by the
     id exactly as the call sent it. `runExtractionAppend`'s injected `readRecord`
     serves from that map, so every other step (the resend skip, the log batch,
     the per-record writes, the summary) is the compiled production code. A call

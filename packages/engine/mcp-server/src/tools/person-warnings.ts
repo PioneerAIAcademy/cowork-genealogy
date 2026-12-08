@@ -996,6 +996,26 @@ export function hasExactBirthLikeDates(mob: Mob): boolean {
 }
 
 /**
+ * Java MobWarnings.hasDeathBeforeChildBirth (warnings.java:1010).
+ *
+ * Returns true when the anchor's latest Death day was more than `days`
+ * before any child's earliest Birth day. Uses exact Death and exact
+ * Birth (not the broader families) — paired with the family variant
+ * hasDeathBeforeChildBirthLike below. Java compares the earliest child only,
+ * so one child born in time hides every posthumous one; this checks each
+ * child (`childrenBornAfterDeath`, issue #4224).
+ *
+ * Java call sites: at days = 300 for `hasDeathBeforeChildBirth30_10` (male,
+ * ~10 months — biologically impossible for a male) and at days = 2 for
+ * `hasDeathBeforeChildBirthFemale2` (female, 2 days — mothers can give
+ * birth and die same day, but 2+ days before makes it physically
+ * impossible).
+ */
+export function hasDeathBeforeChildBirth(mob: Mob, days: number): boolean {
+  return childrenBornAfterDeath(mob, days, DEATH, BIRTH).length > 0;
+}
+
+/**
  * Every child whose earliest `birthTypes` day is more than `days` after the
  * anchor's latest `deathTypes` day. The per-child form of the two predicates
  * above and below: the emitters report one warning per child returned, because
@@ -1014,6 +1034,23 @@ function childrenBornAfterDeath(
     const birth = earliestDayOfPersonFacts(child, birthTypes);
     return birth !== null && birth - latestDeath > days;
   });
+}
+
+/**
+ * Java MobWarnings.hasDeathBeforeChildBirthLike (warnings.java:999).
+ *
+ * Family-level analog of hasDeathBeforeChildBirth: uses
+ * DEATHLIKE_FACT_TYPES for the anchor's death side and
+ * BIRTHLIKE_FACT_TYPES for the children's birth side. Java call sites:
+ * at days = 365 * 2 for `hasDeathBeforeChildBirth365_2` (male, 2-year
+ * tolerance) and at days = 365 for `hasDeathBeforeChildBirthFemale365`
+ * (female).
+ */
+export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
+  return (
+    childrenBornAfterDeath(mob, days, DEATHLIKE_FACT_TYPES, BIRTHLIKE_FACT_TYPES)
+      .length > 0
+  );
 }
 
 /**
@@ -1306,6 +1343,10 @@ function findNoChildrenConflict(mob: Mob): NoChildrenConflictHit | null {
   return null;
 }
 
+export function hasNoChildrenConflict(mob: Mob): boolean {
+  return findNoChildrenConflict(mob) !== null;
+}
+
 /**
  * FamilySearch `person_quality` NO_COUPLE_RELATIONSHIPS_CONFLICT. True when
  * the anchor has a `NoCoupleRelationships` fact and also has a spouse.
@@ -1348,6 +1389,10 @@ function findStillbirthConflict(mob: Mob): StillbirthConflictHit | null {
     return { branch: "age", facts: selfFactIds(mob, BIRTHLIKE_OR_STILLBIRTH, DEATH) };
   }
   return null;
+}
+
+export function hasStillbirthConflict(mob: Mob): boolean {
+  return findStillbirthConflict(mob) !== null;
 }
 
 // ─── fact attribution helpers ───────────────────────────────────────────────
@@ -3648,6 +3693,10 @@ function findEventInOtherCountry(mob: Mob): {
   return null;
 }
 
+export function hasEventInOtherCountry(mob: Mob): boolean {
+  return findEventInOtherCountry(mob) !== null;
+}
+
 function checkHasEventInOtherCountry(mob: Mob): PersonWarning | null {
   const result = findEventInOtherCountry(mob);
   if (!result) return null;
@@ -3692,8 +3741,8 @@ function checkHasEventInOtherCountry(mob: Mob): PersonWarning | null {
  * Returns the first fact whose `place` text names a country, or a US state,
  * Puerto Rico or Canadian province, that its own `standard_place` contradicts
  * (`countryConsistency`, then `divisionContradiction`) — a mis-standardisation
- * on a single fact, as distinct from a check comparing one fact against the
- * birth/death anchors. Scans person facts first, then the
+ * on a single fact, as distinct from `hasEventInOtherCountry`, which compares
+ * one fact against the birth/death anchors. Scans person facts first, then the
  * anchor's Couple-relationship facts (the order findEventInOtherCountry steps
  * 3-4 use). Skips any fact missing either `place` or `standard_place`: both are
  * optional, and both checks are self-checks that need both halves present.

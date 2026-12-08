@@ -39,7 +39,6 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/agents/search-images.md" },
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/hooks/" },
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/references/" },
-  { file: "CLAUDE.md", kind: "path", cited: "packages/engine/mcp-server/src/validation/validator.ts" },
   { file: "docs/adrs/ADR-0003-anchor-cross-turn-rules-structurally.md", kind: "path", cited: "packages/engine/mcp-server/src/tools/research-append.ts" },
   { file: "docs/adrs/ADR-0003-anchor-cross-turn-rules-structurally.md", kind: "path", cited: "packages/engine/plugin/agents" },
   { file: "docs/adrs/ADR-0004-dual-spell-mcp-tool-names-in-agent-frontmatter.md", kind: "path", cited: "packages/engine/mcp-server/tests/packaging/agent-tool-names.test.ts" },
