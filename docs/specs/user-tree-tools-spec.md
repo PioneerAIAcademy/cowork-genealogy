@@ -57,11 +57,14 @@ the create of a new person follows the session's current tree (measured). So:
    own person list** (`GET /platform/trees/{id}/persons`, read for that call). A
    call naming a person who is not in it is refused with nothing sent. This covers
    `persons[].id`, a relationship's endpoints, every removal, and
-   `user_tree_merge`'s `keep` and `duplicate`. A relationship, fact, name, note or
-   source reference is reached only through a person that passed.
-2. **After each create of a person, the new id is looked up in the same list.** A
-   person not in it was created in another tree: the tool deletes that person,
-   stops the save and says what happened.
+   `user_tree_merge`'s `keep` and `duplicate`. A fact, name, note or source
+   reference is reached only through a person that passed. A relationship named by
+   its own id (a change, or `removeRelationshipIds`) is read first, and both its
+   people must be in the list.
+2. **After each create of a person, the new id is looked up in a fresh read of
+   that list.** A person missing from it is looked up once more after a pause. A
+   person still missing was created in another tree: the tool deletes that
+   person, stops the save and says what happened.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
    `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
    `personIds`, and a person's `family_tree_id`.
@@ -201,13 +204,16 @@ call's `sources`, or a FamilySearch record or image ARK.
 ### The tree
 
 - **Finding it** (measured): `GET /platform/groups`; the tree is the one in the
-  group named `AI Research`. When several groups carry the name, the one with the
-  lowest group id is used. A group of that name with no tree is given one.
+  group named `AI Research` that the researcher owns. When several such groups
+  carry the name, the one with the lowest group id is used. A group of that name
+  with no tree is given one. Whether the call also lists groups the researcher
+  only belongs to, and how a group shows its owner, is not measured.
   `user_tree_find` and `user_tree_read` create nothing. A tree the researcher
   renamed is not found, and the next save makes a new one.
 - **Creating it** (measured): `POST /platform/groups`, `POST /platform/trees` with
   `groupIds`, then read the group until it names the tree. Find-or-create runs one
-  caller at a time per user, under the session-tree lock.
+  caller at a time per user, under the session-tree lock, and releases it before a
+  create takes it: the lock is not re-entrant.
 - **Un-hiding it** (measured for the owner; how others see it is not measured):
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
@@ -333,8 +339,10 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 
 - **A write is sent once.** Writes go through `fsFetchWithTimeout`, never the
   retrying `fsFetch`. On a 5xx or a lost answer the tool reads to see whether the
-  write landed (the person's facts, notes, sources or relationships; for a new
-  person, the tree's person list) and sends again only if it did not.
+  write landed (the person's facts, notes, sources or relationships) and sends
+  again only if it did not. A create of a person is the exception: a new person
+  found in the tree's person list is adopted, and one not found is reported as
+  unconfirmed and never sent again, because it may have landed in another tree.
 - **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
   asked and sends again, within the call's time budget.
 - **A 2xx carrying a `Warning` header is a failure** (measured for a place),
@@ -369,6 +377,9 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 - Which standard fact types a user tree refuses, beyond the four found on beta.
 - What a merge does with the duplicate's notes, sources and relationships.
 - Which other tools answer from the session's current tree.
+- How soon the tree's person list shows a person just created.
+- What `GET /platform/groups` lists for a group the researcher belongs to and does
+  not own.
 - Rate limiting, and how long a save of 5 people takes.
 
 ## What adding the tools touches
@@ -388,7 +399,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   tag left behind by a deleted fact, living following the death fact, the note
   limits, and a write whose answer is lost. These tests are named, and each fails
   until its rule is built:
-  - a save, a removal and a merge naming a Family Tree person id send nothing;
+  - a save, a removal and a merge naming a Family Tree person id, and a change or
+    removal naming a Family Tree relationship id, send nothing;
   - a person created while the current tree is another tree is deleted and
     reported;
   - a save that adds one fact with a source leaves that source's other tags, and
@@ -397,5 +409,6 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
 - **A round trip on a live tree** (`dev/try-user-tree.ts`, run by hand): through
   the tools' own find-or-create path it saves a family with sources and notes,
   reads it back, and compares names, relationships, fact types, standard dates,
-  standard places, each fact's sources and each note with what was sent; it then
-  deletes the tree.
+  standard places, each fact's sources and each note with what was sent. It then
+  removes the people and sources it created, and deletes the tree only when this
+  run created it.
