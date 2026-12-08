@@ -104,16 +104,6 @@ const ALLOWED: Record<string, string> = {
     "the page's planted test project, with one assertion in the legacy spelling to test that reader",
   "packages/engine/mcp-server/tests/utils/record-basis.test.ts":
     "tests the back-compat reader, so it must name the retired spelling",
-  "packages/engine/mcp-server/tests/utils/record-persona.test.ts":
-    "one case feeds the record-side projection a legacy-spelled assertion, to " +
-    "prove it is still excluded from a projected persona; without the retired " +
-    "spelling that case cannot be written",
-  "packages/engine/mcp-server/dev/build-claim-grounding-vectors.ts":
-    "copies assertions out of the frozen run-log corpus, keeping the legacy field the " +
-    "engine's back-compat reader (record-basis.ts) still reads as absence evidence",
-  "packages/engine/mcp-server/tests/fixtures/claim-grounding-vectors.json":
-    "a verbatim extract of frozen run-log assertions (claim rule 7's measured corpus); " +
-    "rewriting the legacy spelling would change what the back-compat reader sees",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired token in order to ban it",
 
@@ -266,8 +256,6 @@ const ALLOWED2: Record<string, string> = {
     "the retirement registry — byte-identical copy of the above",
 
   // ── Back-compat readers for legacy research.json documents ──
-  "packages/engine/mcp-server/src/utils/question-stop.ts":
-    "isStopGateSatisfied() accepts the legacy exhaustive_declaration.declared=true shape via LEGACY_STOP_GATE",
   "packages/viewer-ui/src/components/sections/QuestionsSection.tsx":
     "the viewer falls back to the legacy shape for documents written before #2539",
   "packages/viewer-ui/src/components/sections/__tests__/QuestionsSection.test.tsx":
@@ -322,8 +310,6 @@ const ALLOWED2: Record<string, string> = {
     "carries a rename-note comment citing the old field name",
   "packages/schema/schemas/research.schema.json":
     "byte-identical copy of docs/specs/schemas/research.schema.json — same rename note",
-  "packages/engine/mcp-server/src/validation/validator.ts":
-    "carries a rename-note comment citing the old field name in the RESEARCH_SHAPES entry",
   "packages/engine/old-stack-runtime/hooks/guard_project_files.py":
     "carries a rename-note comment citing the old field name in OWNED_DECLARATIONS",
 
@@ -505,10 +491,6 @@ describe("retired schema identifiers (known_holdings deleted, #2069)", () => {
         "the retirement registry — byte-identical copy of the above",
       "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
         "this file — it names the deleted identifiers in order to ban them",
-      "packages/engine/mcp-server/tests/validation/validator.test.ts":
-        "plants a stale known_holdings key to prove the validator warns on it rather than failing",
-      "packages/engine/mcp-server/src/validation/validator.ts":
-        "downgrades a leftover known_holdings key on a pre-#2069 project to a warning",
       "docs/specs/guardrail-enforcement-spec.md":
         "dated measurement history (owner audit and research_query coverage) of the corpus as it stood then",
       "docs/specs/hosted-web-workbench-spec.md":

@@ -34,7 +34,7 @@ const MYHERITAGE_COLLECTION = /myheritage\.[a-z.]+\/research\/collection-\d+/i;
 
 
 /** The identity two curated links share when they name the same collection. */
-function collectionKey(url: string): string {
+export function collectionKey(url: string): string {
   const anc = ANCESTRY_ID.exec(url);
   if (anc && /ancestry\./i.test(url)) return `ancestry:${anc[1] ?? anc[2]}`;
   if (MYHERITAGE_COLLECTION.test(url)) return url.split(/[?#]/)[0];

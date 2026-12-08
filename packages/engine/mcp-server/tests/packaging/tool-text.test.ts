@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { allToolSchemas } from "../../src/tool-schemas.js";
-import { moduleFacts, tsFiles } from "../helpers/import-graph.js";
+import { tsFiles } from "../helpers/import-graph.js";
 import { connectedClient } from "../helpers/list-tools.js";
 import {
   bannedMatches,
@@ -37,26 +37,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pkgRoot = join(here, "..", "..");
 const src = join(pkgRoot, "src");
 const rel = (file: string): string => pkgRel(pkgRoot, file);
-
-// ─── What the walk leaves out ───────────────────────────────────────────────
-
-/**
- * Imports the walk does not follow, each one a file that imports project state for a reason that is not this PR's.
- * The text behind the import is still scanned, through `source_screen`, which reaches it too: only its owner
- * changes. Each edge expires when the import is gone or when it hides nothing (the tests below), and carries its
- * reason in a comment.
- */
-const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
-  // The external-collections store module reads and writes a project's file, and no kept tool calls those functions:
-  // external_links_search and locality_survey take pure helpers (dedupeCollections, yearNum) from it, and
-  // external_links_search's no-project tests record every store call and see none. The module's own text stays in
-  // the scan; behind the imports sit project-io.ts and the file store.
-  { from: "src/utils/external-collections-store.ts", to: "src/utils/project-io.ts" },
-  { from: "src/utils/external-collections-store.ts", to: "src/store/project-store.ts" },
-  // locality_survey takes one constant (VALIDATOR_ENUMS) from the validator and calls none of its checks. Behind the
-  // import sit the validator's own text, results-staging.ts, person-id-refs.ts and project-io.ts.
-  { from: "src/tools/locality-survey.ts", to: "src/validation/validator.ts" },
-];
 
 // ─── The real tree ──────────────────────────────────────────────────────────
 
@@ -95,8 +75,7 @@ async function loadWorld(): Promise<World> {
   const enter = (from: string, to: string): boolean => {
     const r = rel(to);
     if (r === "src/tool-schemas.ts") return false; // its output is scanned through `allToolSchemas`, and it imports every tool
-    if (rel(from) === "src/server.ts" && r.startsWith("src/tools/")) return false; // server.ts imports every tool
-    return !UNFOLLOWED_EDGES.some((e) => e.from === rel(from) && e.to === r);
+    return !(rel(from) === "src/server.ts" && r.startsWith("src/tools/")); // server.ts imports every tool
   };
   const rootFiles = [...new Set(toolFile.values()), ...shared];
   const full = new Set([...walkImports(rootFiles.map(abs), enter)].map(rel));
@@ -158,27 +137,6 @@ describe("tool text: what the model reads names no agent, no skill, no project v
       "tool text a model reads names an agent or skill, uses project vocabulary, or names a dropped tool. " +
         "Delete the sentence (do not reword it).",
     ).toEqual([]);
-  });
-});
-
-describe("UNFOLLOWED_EDGES: imports the walk leaves alone", () => {
-  it.each(UNFOLLOWED_EDGES.map((e) => [`${e.from} -> ${e.to}`, e] as const))("%s still exists and still hides banned text", (_name, edge) => {
-    const imports = moduleFacts(join(pkgRoot, edge.from)).valueImports.map(rel);
-    expect(imports, `${edge.from} no longer imports ${edge.to}: delete the entry from UNFOLLOWED_EDGES`).toContain(edge.to);
-    // Following the edge would reach project state with banned text in it that no other route of the walk
-    // reaches; if it would not, the entry excludes nothing.
-    const others = UNFOLLOWED_EDGES.filter((e) => e !== edge);
-    const walked = walkImports(world.rootFiles.map((f) => join(pkgRoot, f)), (from, to) => {
-      const [f, r] = [rel(from), rel(to)];
-      return (
-        r !== "src/tool-schemas.ts" &&
-        !(f === "src/server.ts" && r.startsWith("src/tools/")) &&
-        !others.some((e) => e.from === f && e.to === r)
-      );
-    });
-    const extra = [...walked].map(rel).filter((f) => !world.full.has(f));
-    const hidden = extra.flatMap((f) => scanSource(readSource(join(pkgRoot, f)), f));
-    expect(hidden, `no banned text is hidden behind ${edge.from} -> ${edge.to}: delete the entry`).not.toEqual([]);
   });
 });
 

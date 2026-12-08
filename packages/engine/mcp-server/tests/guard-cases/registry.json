@@ -7,24 +7,6 @@
       "case_file": "unpersisted-conflict-resolution.json",
       "harness_detector": "find_unpersisted_conflict_resolutions",
       "kind": "CONFLICT_UNPERSISTED_KIND"
-    },
-    {
-      "name": "filtered-nil-no-unfiltered-retry",
-      "status": "enforcing",
-      "case_file": "filtered-nil-no-unfiltered-retry.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/utils/research-log-write.ts",
-        "function": "filteredNilRetryInvariants"
-      }
-    },
-    {
-      "name": "pinned-nil-no-unpinned-retry",
-      "status": "enforcing",
-      "case_file": "pinned-nil-no-unpinned-retry.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/utils/research-log-write.ts",
-        "function": "pinnedNilRetryInvariants"
-      }
     }
   ],
   "owes_case_file": [

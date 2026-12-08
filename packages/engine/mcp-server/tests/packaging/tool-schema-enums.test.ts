@@ -6,11 +6,10 @@ import { fileURLToPath } from "node:url";
 /**
  * MCP tool input schemas must not re-type a closed enum's values.
  *
- * `VALIDATOR_ENUMS` (src/validation/validator.ts) is already diffed against
- * enums.schema.json by enum-drift.test.ts, so a tool schema that spreads it
- * inherits that guard for free. A hand-typed literal inherits nothing: the
- * advertised schema and the validator can disagree about what the tool accepts,
- * and the model is told the stale set.
+ * A hand-typed literal copy of a closed enum is bound to nothing: when
+ * enums.schema.json changes, the advertised schema keeps the old set and the
+ * model is told it. A copy the tool genuinely needs is listed in `EXEMPT`
+ * with the test that binds it to the schema.
  *
  * The rule is mechanical — a literal string array whose value set *matches* a
  * closed enum's — so it also catches an enum this test has never heard of,
@@ -42,6 +41,7 @@ const EXEMPT: Array<{ file: string; enumName: string; why: string }> = [
   { file: "record-search.ts", enumName: "gender", why: "FamilySearch search-API `sex` qualifier, owned upstream" },
   { file: "person-search.ts", enumName: "gender", why: "FamilySearch search-API `sex` qualifier, owned upstream" },
   { file: "record-search.ts", enumName: "registration_event", why: "FamilySearch upstream record types in PLAN_RECORD_TYPE_ALIASES; the overlap with the registration enum is coincidence" },
+  { file: "locality-survey.ts", enumName: "locality_record_type", why: "the survey's own record-type list, which tests/tools/locality-survey.test.ts binds to the schema" },
   { file: "record-search.ts", enumName: "locality_record_type", why: "recordType takes FamilySearch's upstream types and a plan item's types together; it overlaps the locality row types without re-typing them" },
 ];
 
@@ -105,7 +105,7 @@ function compare(values: Set<string>, schemaValues: Set<string>) {
   return { missing, extra, shared, ratio: shared / union };
 }
 
-describe("tool input schemas reference VALIDATOR_ENUMS, not hand-typed values", () => {
+describe("tool input schemas do not hand-type a closed enum", () => {
   const enums = closedEnums();
   const files = readdirSync(toolsDir).filter((f) => f.endsWith(".ts"));
 
@@ -146,13 +146,13 @@ describe("tool input schemas reference VALIDATOR_ENUMS, not hand-typed values", 
       .filter((h) => !EXEMPT.some((e) => e.file === h.file && e.enumName === h.enumName))
       .map((h) => {
         const where = `src/tools/${h.file}:${h.line}`;
-        const use = `use [...VALIDATOR_ENUMS.${h.enumName}]`;
+        const use = "bind it to enums.schema.json with a test and add an EXEMPT row naming that test";
         if (h.missing.length === 0 && h.extra.length === 0) {
           return `${where} re-types \`${h.enumName}\` — ${use}`;
         }
-        // Already out of sync: the advertised schema and the validator disagree
-        // about what the tool accepts RIGHT NOW, so say so rather than filing it
-        // under the same "don't copy" heading.
+        // Already out of sync: the advertised schema and enums.schema.json
+        // disagree RIGHT NOW, so say so rather than filing it under the same
+        // "don't copy" heading.
         const drift = [
           h.missing.length ? `missing ${h.missing.map((v) => `"${v}"`).join(", ")}` : "",
           h.extra.length ? `has extra ${h.extra.map((v) => `"${v}"`).join(", ")}` : "",

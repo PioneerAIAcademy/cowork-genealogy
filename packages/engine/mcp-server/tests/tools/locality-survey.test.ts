@@ -8,7 +8,6 @@ import {
   localitySurveySchema,
   runLocalitySurvey,
   splitSections,
-  surveyCallPlan,
 } from "../../src/tools/locality-survey.js";
 import type { SurveyDeps, SurveyPage } from "../../src/types/locality-survey.js";
 import type { StoredCollectionRow } from "../../src/utils/external-collections-store.js";
@@ -99,41 +98,6 @@ describe("place names", () => {
   });
 });
 
-describe("surveyCallPlan", () => {
-  it("lists both volume and link levels for a city, the section pages at its state, and the vital-records ladder", () => {
-    const plan = surveyCallPlan({ standardPlace: "Detroit, Wayne, Michigan, United States", startYear: 1870, endYear: 1930 });
-    const of = (tool: string) => plan.filter((c) => c.tool === tool).map((c) => c.args);
-    expect(of("volume_search").map((a: any) => a.standardPlace)).toEqual([
-      "Detroit, Wayne, Michigan, United States",
-      "Wayne, Michigan, United States",
-    ]);
-    expect(of("external_links_search").map((a: any) => a.standardPlace)).toEqual([
-      "Detroit, Wayne, Michigan, United States",
-      "Wayne, Michigan, United States",
-    ]);
-    expect(of("wiki_place_page").filter((a: any) => a.section === "getting_started").map((a: any) => a.standardPlace)).toEqual([
-      "Michigan, United States",
-      "United States",
-    ]);
-    expect(of("wiki_read").map((a: any) => a.url)).toEqual([
-      `${WIKI}/Michigan_Vital_Records`,
-      `${WIKI}/Michigan_Civil_Registration`,
-      `${WIKI}/United_States_Vital_Records`,
-      `${WIKI}/United_States_Civil_Registration`,
-      `${WIKI}/Michigan_Church_Records`,
-      `${WIKI}/United_States_Church_Records`,
-      `${WIKI}/Michigan_Naming_Customs`,
-      `${WIKI}/United_States_Naming_Customs`,
-    ]);
-  });
-
-  it("makes no parent call for a state", () => {
-    const plan = surveyCallPlan({ standardPlace: "Pennsylvania, United States" });
-    expect(plan.filter((c) => c.tool === "volume_search")).toHaveLength(1);
-    expect(plan.filter((c) => c.tool === "external_links_search")).toHaveLength(1);
-  });
-});
-
 describe("runLocalitySurvey", () => {
   it("climbs the catalog once on no hits, and stops", async () => {
     const calls: string[] = [];
@@ -217,28 +181,12 @@ describe("runLocalitySurvey", () => {
     expect(out.recordTypes).toHaveLength(12);
   });
 
-  it("searches the wiki for the delegation's question and puts those sections first", async () => {
-    const queries: string[] = [];
-    const out: any = await runLocalitySurvey(
-      { standardPlace: "New Orleans, Orleans, Louisiana, United States", question: "records lost to fires and floods" },
-      {
-        ...deps(),
-        search: async (query) => {
-          queries.push(query);
-          return {
-            results: [
-              { page_title: "New Orleans Genealogy", section_heading: "Record loss", source_url: `${WIKI}/New_Orleans#Record_loss`, chunk_text: "The fires of 1788 and 1794 destroyed early records." },
-            ],
-          };
-        },
-      },
+  it("returns exactly enums.schema.json's locality_record_type values, in order", async () => {
+    const schema = JSON.parse(
+      readFileSync(join(__dirname, "..", "..", "..", "..", "..", "docs", "specs", "schemas", "enums.schema.json"), "utf8"),
     );
-    expect(queries).toEqual(["New Orleans, Orleans, Louisiana, United States records lost to fires and floods"]);
-    expect(out.question.content).toContain("fires of 1788");
-    expect(surveyCallPlan({ standardPlace: "Ohio, United States", question: "boundaries" }).at(-1)).toEqual({
-      tool: "wiki_search",
-      args: { query: "Ohio, United States boundaries", includeText: true },
-    });
+    const out: any = await runLocalitySurvey({ standardPlace: "Württemberg, Germany" }, deps({}));
+    expect(out.recordTypes).toEqual(schema.$defs.locality_record_type.enum);
   });
 
   it("keeps a naming page's Given Names section ahead of its long opening", async () => {

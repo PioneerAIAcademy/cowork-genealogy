@@ -11,6 +11,9 @@ export interface FulltextAdvice {
   wordListRead?: string;
 }
 
+/** The keys of `FulltextAdvice`, in the order they are serialized before `results`. */
+export const FULLTEXT_ADVICE_KEYS = ["nameFieldRetry", "tooManyResults", "wordListRead"] as const;
+
 /** Above this total a keywords search is narrowed before it is triaged. */
 export const TOO_MANY_RESULTS = 500;
 

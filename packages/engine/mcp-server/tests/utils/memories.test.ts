@@ -8,7 +8,6 @@ import {
   filterSourceStyle,
   rankForTranscription,
   hasRecordLanguage,
-  fetchStoryText,
   memoryPageId,
   resolveMemoryArtifactUrl,
   MEMORY_LOOKUP_FAILED_GUIDANCE,
@@ -209,49 +208,6 @@ describe("rankForTranscription", () => {
   });
 });
 
-describe("fetchStoryText — the story leg validates the host the image leg validates", () => {
-  const ARTIFACT = "https://sg30p0.familysearch.org/abc/dist.txt?ctx=1";
-  let previousFetch: typeof globalThis.fetch;
-  const fetchMock = vi.fn();
-  beforeEach(() => {
-    previousFetch = globalThis.fetch;
-    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
-    fetchMock.mockReset();
-  });
-  afterEach(() => {
-    globalThis.fetch = previousFetch;
-  });
-
-  const story = (artifactUrl: string) => ({
-    id: "s1",
-    title: "a story",
-    mediaType: "text/plain",
-    kind: "Story" as const,
-    artifactUrl,
-  });
-
-  it("fetches a real artifact URL and returns its words", async () => {
-    fetchMock.mockResolvedValue(new Response("Almon told this himself.", { status: 200 }));
-    await expect(fetchStoryText(story(ARTIFACT))).resolves.toBe("Almon told this himself.");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    "https://evil.example.com/abc/dist.txt",
-    "http://sg30p0.familysearch.org/abc/dist.txt",
-    "https://sg30p0.familysearch.org.evil.example.com/abc/dist.txt",
-    "https://www.familysearch.org/memories/12345",
-  ])("refuses to fetch %s at all", async (bad) => {
-    // `artifactUrl` is `sourceDescriptions[].about` taken verbatim off an
-    // upstream body. The image leg has always checked the host; this leg did
-    // not, so whatever `about` held was fetched and its body landed in
-    // `sources[].text`. No credential was ever attached, which is why this is
-    // depth rather than a live hole -- but the two legs read the SAME field and
-    // must not disagree about what is fetchable.
-    await expect(fetchStoryText(story(bad))).resolves.toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
 
 
 describe("resolveMemoryPageUrl — a Memories PAGE url is resolved to the bytes url", () => {
