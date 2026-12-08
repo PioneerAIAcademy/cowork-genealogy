@@ -1,6 +1,6 @@
 ---
 name: search-records
-description: How to search FamilySearch's indexed historical records for a person thoroughly, both as the principal of a record and as a father, mother or spouse named in other people's records, and how far to vary names, places, dates and record types before saying nothing exists. Use it whenever you search records for a person, look for a spouse, children, parents or a second family, or are about to report that a record was not found.
+description: How to search FamilySearch's indexed historical records for a person thoroughly, both as the principal of a record and as a father, mother or spouse named in other people's records, and how far to vary names, places, dates and record types before saying nothing exists. Use it whenever you search records for a person, look for a spouse, children or parents, or are about to report that a record was not found, and you must use it for any question about whether a person had another spouse, other children or a second family.
 ---
 
 # Searching records
@@ -11,6 +11,27 @@ description: How to search FamilySearch's indexed historical records for a perso
 2. List every anchor you hold for the person: each spelling and form of the name seen in any record, birth range, every place lived and when, each spouse, each child, each parent. Each is a search field.
 3. Set the search window from the question, not from the facts already found. A question about events after or apart from the known ones (another spouse, other children, a later residence, a death) needs years and places beyond those of the known records.
 4. Plan searches for the person in two roles: as the principal of a record, and as a relative named on another person's record. Run both before concluding.
+
+## Required before concluding there is no other spouse or family
+
+This applies whenever the question asks about another spouse, other children or a second family. Before any such conclusion, run every search below as its own `record_search` call. Do not skip one because earlier searches found nothing.
+
+Settings for every search here: the place at the state, province or country level, never only the home county; the years from about fifteen years after the subject's earliest possible child's birth to the end of the collection's coverage (`collections_search` gives the coverage); every `*Exact` toggle unset.
+
+1. **Children's marriages naming the subject as father.** `recordType: marriage`, `fatherGivenName` and `fatherSurname` set to the subject, and the mother fields left empty, never filled with the known spouse. Run it twice: once with `surname` set to the family surname, and once with no `surname` and `recordCountry` set, for daughters indexed under a married name.
+2. **Children's births and baptisms naming the subject as father.** As search 1, with `recordType: birth` (and `church` for baptisms), the years covering the whole span the subject could have had children.
+3. **Children's deaths and burials naming the subject as father.** As search 1, with `recordType: death`.
+4. **The subject as spouse.** `spouseGivenName` and `spouseSurname` set to the subject, the other party unnamed, once with `recordType: marriage` and once with `recordType: death`.
+
+For a subject who is a mother, use the mother fields in searches 1 to 3, with the father fields left empty.
+
+Page through each search's whole pool with `offset` when it holds about a hundred rows or fewer. Narrow a larger pool with a year range or record type and read every page of each narrowed pool.
+
+For every result that names a parent with the subject's name:
+
+- Note the other parent's name, the record's place and its date.
+- Either tie the record to the known family, or rule it out with the evidence that excludes it: a different spouse proven to belong to another man of the name, a place or age that cannot fit, or a match to a different tree person.
+- A record that names the subject's name as a parent with a different spouse is a lead. Resolve it with `record_read` and further searches before any conclusion; never pass over it.
 
 ## Search the person as the principal
 
@@ -85,3 +106,4 @@ Rules while varying:
 3. Report a search that found nothing as "not found under" the fields used, never as proof that no record exists.
 4. Say no record exists only when the record type was kept for that place and time, the collection searched covers that place and time, and the person should appear in it; state each of the three.
 5. Name the searches not yet run: roles, years, places, record types and repositories.
+6. A conclusion about another spouse, other children or a second family lists each required search above with its fields and total, and every record found naming a parent with the subject's name, each with its citation and its ruling (tied to the known family, or ruled out and by what evidence), even when every one is ruled out. Without that list, state no conclusion.
