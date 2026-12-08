@@ -25,13 +25,25 @@ Settings for every search here: the place at the state, province or country leve
 
 For a subject who is a mother, use the mother fields in searches 1 to 3, with the father fields left empty.
 
-Page through each search's whole pool with `offset` when it holds about a hundred rows or fewer. Narrow a larger pool with a year range or record type and read every page of each narrowed pool.
+Read every pool to the end:
+
+- Page through each search's whole pool with `offset`.
+- Split a pool too large to read into pools that can be read in full: by decade of the event (the year fields), by county (the place field), or by record collection (`collectionId`). Read every split pool to the end.
+- Reading only the first rows of a large pool does not satisfy a required search.
+- Record each pool's total and how many of its rows were read.
 
 For every result that names a parent with the subject's name:
 
 - Note the other parent's name, the record's place and its date.
-- Either tie the record to the known family, or rule it out with the evidence that excludes it: a different spouse proven to belong to another man of the name, a place or age that cannot fit, or a match to a different tree person.
+- Either tie the record to the known family, or rule it out with the evidence that excludes it.
 - A record that names the subject's name as a parent with a different spouse is a lead. Resolve it with `record_read` and further searches before any conclusion; never pass over it.
+
+Every family found in which the subject's name appears as a parent with a different other parent is listed on its own, never grouped. Each entry gives:
+
+- at least one cited record: its title, date, place and link;
+- the specific fact that excludes it: the other father's (or mother's) birth year, residence, death or spouse, or a match to a different tree person.
+
+"And others", "none was tied to the subject" and any other grouping of such families does not satisfy this section. A generic reason such as "different county" or "different place" excludes nothing when the record's event place is a place the subject lived at any time in their life, late life included; such a record needs a specific fact.
 
 ## Search the person as the principal
 
@@ -64,7 +76,7 @@ The person appears as father, mother or spouse on records about children, spouse
    - children's marriages naming the person as a parent, which often name both parents and state the parents' residence;
    - children's deaths and burials naming the person as a parent.
 5. On every child's record found, read the other parent's name. A different other parent, or children born in overlapping years in different places, is a lead to a second family; list it with the records that show it.
-6. Read the whole result pool when it holds about a hundred rows or fewer; page with `offset` until it is read. A pool too large to read is narrowed with `recordType`, a year range or a place, never left at the first page.
+6. Read every result pool to the end with `offset`. Split a pool too large to read by decade of the event, by county or by `collectionId`, and read every split pool to the end; never leave a pool at its first pages.
 
 ## Vary before concluding
 
@@ -106,4 +118,9 @@ Rules while varying:
 3. Report a search that found nothing as "not found under" the fields used, never as proof that no record exists.
 4. Say no record exists only when the record type was kept for that place and time, the collection searched covers that place and time, and the person should appear in it; state each of the three.
 5. Name the searches not yet run: roles, years, places, record types and repositories.
-6. A conclusion about another spouse, other children or a second family lists each required search above with its fields and total, and every record found naming a parent with the subject's name, each with its citation and its ruling (tied to the known family, or ruled out and by what evidence), even when every one is ruled out. Without that list, state no conclusion.
+6. A conclusion about another spouse, other children or a second family lists:
+   - each required search with its fields, and for each pool it was split into, the pool's total and how many rows were read;
+   - every family naming a parent with the subject's name, one entry each, with its cited record and its ruling: tied to the known family, or ruled out by a specific fact;
+   - all of this even when every family is ruled out.
+
+   Without that list, state no conclusion. When any pool was not read in full, the conclusion is provisional: say so, and name the pools left unread.
