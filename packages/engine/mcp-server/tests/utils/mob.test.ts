@@ -5,7 +5,6 @@ import {
   BIRTHLIKE_FACT_TYPES,
   DEATHLIKE_FACT_TYPES,
   MARRIAGELIKE_FACT_TYPES,
-  DIVORCELIKE_FACT_TYPES,
   MIGRATIONLIKE_FACT_TYPES,
   RESIDENCELIKE_FACT_TYPES,
   isVitalType,
@@ -30,9 +29,6 @@ describe("fact-family constants — sizes match Richard's lists", () => {
     expect(MARRIAGELIKE_FACT_TYPES.size).toBe(9);
   });
 
-  it("DIVORCELIKE_FACT_TYPES has 4 members", () => {
-    expect(DIVORCELIKE_FACT_TYPES.size).toBe(4);
-  });
 
   it("MIGRATIONLIKE_FACT_TYPES has 8 members", () => {
     expect(MIGRATIONLIKE_FACT_TYPES.size).toBe(8);

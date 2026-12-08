@@ -321,8 +321,7 @@ def _closes_hand_off(entry: dict, url: str) -> bool:
 def awaiting_hand_offs(research: dict) -> list[dict]:
     """Hand-offs still waiting on the researcher, in log order.
 
-    The Python mirror of `awaitingUserHandOffs` (`src/utils/awaiting-hand-offs.ts`): an
-    `external_site` entry with `outcome: "partial"` and `capture_received: false`
+    An `external_site` entry with `outcome: "partial"` and `capture_received: false`
     that no LATER entry closes. Keyed on `partial`, not on `capture_received`
     alone -- a `positive` entry logged with `capture_received: false` already had
     its results in hand (alpha feedback #2864) and waits on nobody. Each row carries
@@ -434,7 +433,7 @@ def has_proof_summary(research: dict, question_id) -> bool:
 
 # The verdict research-exhaustiveness opens a `resources_spent` justification with.
 # Only "low" recommends concluding; "high -- <sources>" and older free prose both
-# recommend planning. Mirrors `lowOverturnRisk` in `question-state.ts`.
+# recommend planning.
 _LOW_OVERTURN_RISK = re.compile(r"^\s*overturn risk:\s*low\b", re.IGNORECASE)
 
 

@@ -973,22 +973,6 @@ export function normalizeFactType(raw: unknown): string {
     .toLowerCase();
 }
 
-/**
- * The classification of one fact a read page adds to an indexed record (#4286):
- * the `classify` row `extractRecord`'s `push()` takes for a FamilySearch record,
- * keyed on the record type, the persona's role and the fact. Never copied from a
- * sibling assertion. `bias` and `defaulted` are returned as `push()` reads them.
- */
-export function classifyReading(
-  recordType: RecordType,
-  role: string,
-  factType: string,
-  collection?: string,
-  relationshipType?: string,
-): Classification {
-  return classify(recordType, role, factClassOf(factType, recordType), collection, factType, relationshipType ?? "");
-}
-
 function factClassOf(factType: string, recordType: RecordType): FactClass {
   if (factType === "residence") return "residence";
   // The medical certificate on a death record: the physician's section.
@@ -1035,7 +1019,7 @@ function marriageYearOf(gx: SimplifiedGedcomX): number | undefined {
 }
 
 /** The birth years a record's stated age allows. `date` is the repo's standard
- *  range text, which `question-state`'s `yearsOf` and the date helpers read. */
+ *  range text, which the date helpers read. */
 export interface BirthRange {
   from: number;
   to: number;
@@ -1804,54 +1788,10 @@ export function extractRecord(
   };
 }
 
-/**
- * What the extractor sets for `source_classification` on the source entry.
- *
- * `derivative`, always, and deliberately. What was read is FamilySearch's INDEX
- * of the record, not the schedule or register itself — an index is a
- * transcription, and calling it `original` claims an examination that did not
- * happen. A researcher who then reads the page image has examined the original
- * and may upgrade it; that is a later, evidenced edit, not this tool's guess.
- *
- * Exported as a named constant rather than inlined so the spec and the writer
- * cannot drift.
- */
-export const EXTRACTED_SOURCE_CLASSIFICATION = "derivative";
-
 // ─── the calendar flag ──────────────────────────────────────────────────────
-
-const MONTH = "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
-const DAY_MONTH_YEAR = new RegExp(`\\b\\d{1,2}(st|nd|rd|th)?\\s+${MONTH}\\s+(\\d{4})\\b`, "i");
-const MONTH_DAY_YEAR = new RegExp(`\\b${MONTH}\\s+\\d{1,2}(st|nd|rd|th)?,?\\s+(\\d{4})\\b`, "i");
-const QUAKER_MONTH = /\b\d{1,2}(st|nd|rd|th)\s+(month|mo\.?)\b/i;
-const DOUBLE_DATED = /\b\d{4}\/\d{1,4}\b/;
-
-/** The `[?]` a doubted reading carries at the end of its value. */
-export const TRAILING_DOUBT = /\s*\[\?\]$/;
 
 /** A value with the doubt marker, added once. */
 export const withDoubt = (v: string) => (v.includes("[?]") ? v : `${v} [?]`);
-
-/**
- * The dates the calendar route may apply to (genealogist ruling, 2026-09-30,
- * the broad trigger): a date with a day and a month before 1752, anywhere; a
- * Quaker numbered month; a double-dated year. A year-only date never fires. No
- * country table here: `convert-dates` owns the cutoffs and clears the dates that
- * needed nothing.
- */
-export function calendarFlags(assertions: readonly { date?: string; value: string }[]): string[] {
-  const out = new Set<string>();
-  for (const a of assertions) {
-    for (const raw of [a.date, a.value]) {
-      const text = raw?.replace(TRAILING_DOUBT, "");
-      if (!text) continue;
-      const dm = text.match(DAY_MONTH_YEAR) ?? text.match(MONTH_DAY_YEAR);
-      const y = dm ? Number(dm[dm.length - 1]) : NaN;
-      if ((dm && y < 1752) || QUAKER_MONTH.test(text) || DOUBLE_DATED.test(text)) out.add(text.trim());
-    }
-  }
-  return [...out];
-}
 
 // ─── the summary the caller relays ──────────────────────────────────────────
 
@@ -1866,119 +1806,3 @@ export function isSuspiciousText(notes: string | undefined): boolean {
 /** What is printed in place of flagged text. */
 export const WITHHELD_SUSPICIOUS = "[withheld: suspicious text]";
 
-/**
- * What one extraction says, written by code for the caller to relay verbatim
- * (lead, 2026-09-29: "the record, the people on it and the key facts extracted,
- * plus any defaulted-classification warnings. Not every assertion, and not bare
- * counts"). The caller never sees the record, so this is the only account of it
- * that reaches the researcher. `unresolvedPlaces` are the places the write found
- * no standard form for: this extraction cannot tell a lookup that missed from
- * one never made, so the writer passes them in.
- */
-export function summarizeExtraction(
-  doc: ExtractDocument,
-  result: ExtractResult,
-  unresolvedPlaces: readonly string[] = [],
-): string {
-  const gx = doc.gedcomx ?? {};
-  const title = collectionTitle(gx) ?? `record ${doc.recordId}`;
-  const lines: string[] = [];
-  const kind =
-    result.recordType === "census"
-      ? `census${result.censusStatesRelationships ? ", relationships stated" : ", no relationship column"}`
-      : result.recordType.replace(/_/g, " ");
-  // A passage flagged as directive-shaped is kept in the assertion and withheld
-  // from every line below: this summary is relayed verbatim into the caller's
-  // context, where it would read as an instruction rather than data.
-  const flagged = (a: ExtractedAssertion | undefined) => a !== undefined && isSuspiciousText(a.informant_bias_notes);
-  // A flagged person's name, wherever any line would print it: a relationship's
-  // value names the other person ("son of Thomas Flynn"), and any other text may.
-  const flaggedNames = result.assertions.filter((a) => a.fact_type === "name" && a.value && flagged(a)).map((a) => a.value);
-  const withholdNames = (text: string) => flaggedNames.reduce((t, n) => t.split(n).join(WITHHELD_SUSPICIOUS), text);
-  const event = result.assertions.find((a) => a.fact_type === result.recordType && (a.date || a.place));
-  const eventText = !event
-    ? ""
-    : `, ${flagged(event) ? WITHHELD_SUSPICIOUS : [event.date, event.place].filter(Boolean).join(", ")}`;
-  lines.push(`${title} (${kind}${eventText}).`);
-
-  // People, in the record's own order, each with the facts written about them.
-  const byPersona = new Map<string, ExtractedAssertion[]>();
-  for (const [i, a] of result.assertions.entries()) {
-    const key = result.personKeys[i] ?? a.record_persona_id ?? a.record_role;
-    const arr = byPersona.get(key) ?? [];
-    arr.push(a);
-    byPersona.set(key, arr);
-  }
-  for (const as of byPersona.values()) {
-    const name = as.find((a) => a.fact_type === "name")?.value ?? "(unnamed)";
-    const facts = as
-      .filter((a) => a.fact_type !== "name" && a.fact_type !== "sex")
-      .filter((a) => !(result.recordType === "census" && a.fact_type === "census"))
-      .map((a) => {
-        // Not even its type: a document's fact type is free text.
-        if (flagged(a)) return WITHHELD_SUSPICIOUS;
-        if (a.fact_type === "relationship") return a.value;
-        if (a.fact_type === "age") return `age ${a.value}`;
-        const label = a.fact_type.replace(/_/g, " ");
-        // A value that is just the date or place (with or without the marker
-        // withDoubt added) is not printed again; that marker prints once, at the
-        // end, unless the agent already typed one into the date or place.
-        const bare = a.value.replace(TRAILING_DOUBT, "");
-        const echo = bare === a.date || bare === a.place || a.value === a.date || a.value === a.place;
-        const own = a.value && !echo ? ` ${a.value}` : "";
-        const mark = bare !== a.value && echo && ![a.date, a.place].some((x) => x?.includes("[?]")) ? " [?]" : "";
-        const when = a.date ? ` ${a.date}` : "";
-        const where = a.place ? ` ${a.place}` : "";
-        let body = `${label}${own}${when}${where}${mark}`;
-        if (a.record_basis === "inferred") body += " (computed)";
-        if (/household member line/.test(a.informant_bias_notes ?? "")) {
-          body += ` (per ${a.informant_bias_notes!.match(/stated on (\d+)/)?.[1] ?? "other"} household line(s))`;
-        }
-        return body;
-      });
-    lines.push(`- ${name} (${as[0].record_role})${facts.length ? ": " + facts.join("; ") : ""}.`);
-  }
-
-  // A household head whose surname differs from the principal's is a lead for
-  // hypothesis-tracking, never a relationship (walk, record-extractor.md Step 2).
-  if (result.recordType === "census") {
-    const principal = (gx.persons ?? []).find((p) => p.principal === true);
-    const headA = result.assertions.find((a) => a.record_role === "head_of_household" && a.fact_type === "name");
-    const principalNameA = result.assertions.find((a, i) => a.fact_type === "name" && result.personKeys[i] === principal?.id);
-    const ps = principal?.names?.[0]?.surname?.replace(TRAILING_DOUBT, "").trim().toLowerCase();
-    const hs = (headA?.structured_value?.surname as string | undefined)?.replace(TRAILING_DOUBT, "").trim().toLowerCase();
-    if (ps && hs && ps !== hs && !flagged(headA) && !flagged(principalNameA)) {
-      lines.push(
-        `Lead: the head, ${headA!.value}, has a different surname from ${fullName(principal!)}. ` +
-          `Possible kin of unstated relationship; worth a hypothesis, not a conclusion.`,
-      );
-    }
-  }
-  // Names withheld before the dates are read, so no date is read out of one.
-  const calendar = calendarFlags(
-    result.assertions.filter((a) => !flagged(a)).map((a) => ({ date: a.date, value: withholdNames(a.value) })),
-  );
-  if (calendar.length > 0) {
-    lines.push(
-      `Calendar: ${calendar.join("; ")} may fall under the Old Style calendar or a ` +
-        `double-dated year.`,
-    );
-  }
-  const suspicious = result.assertions.filter(flagged);
-  if (suspicious.length > 0) {
-    lines.push(
-      `Suspicious text: ${suspicious.length} passage(s) read like instructions and were captured as ` +
-        `record text only (${suspicious.map((a) => a.record_role).join(", ")}).`,
-    );
-  }
-  for (const n of result.notes) lines.push(`Note: ${n}.`);
-  if (result.defaultedClassifications.length > 0) {
-    lines.push(
-      `${result.defaultedClassifications.length} fact(s) took the default unknown/indeterminate ` +
-        `classification: no table row covers a ${result.recordType.replace(/_/g, " ")} record yet.`,
-    );
-  }
-  const places = [...new Set(unresolvedPlaces)];
-  if (places.length > 0) lines.push(`Places kept as written, with no standard place found: ${places.join("; ")}.`);
-  return lines.map(withholdNames).join("\n");
-}

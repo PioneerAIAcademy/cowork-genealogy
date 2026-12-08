@@ -109,9 +109,7 @@ stored `person_evidence`:
   (`VITAL_EVENT`); years within `YEAR_TOLERANCE` (`yearsOf`); places agreeing at
   any level (`placeForms`, `placesAgree`). No aspect may disagree and at least
   one must agree. A census age with no stated birth year is read as the
-  two-year window `birthRangeFromAge` gives. These comparators are the ones
-  `unregisteredDisagreements` uses, exported from `question-state.ts`, not
-  copied.
+  two-year window `birthRangeFromAge` gives.
 - **Names:** given name and surname each the same or related after the
   variant fold: given names by `lookupNameVariants` / `lookupNameFamily` (the
   same, one listing the other, or three or more shared forms — Louis and Lewis

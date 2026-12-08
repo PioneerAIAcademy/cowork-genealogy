@@ -537,7 +537,7 @@ def test_search_more_only_at_a_low_risk_choice():
 
 def test_search_more_is_not_offered_on_a_high_risk_or_unstated_stop():
     """Only the LOW verdict recommends concluding (section B), so only it gets the
-    button beside a conclude offer. Mirrors `lowOverturnRisk` in question-state.ts."""
+    button beside a conclude offer."""
     for stop in (_HIGH, {"stopped_because": "resources_spent"},
                  {"stopped_because": "resources_spent", "justification": "Ran out of budget."}):
         research = _with_question(search_stop=stop)

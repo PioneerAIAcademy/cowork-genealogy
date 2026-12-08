@@ -1,7 +1,6 @@
 """How often `project_context`'s `nextStep` names the unit the model ran next.
 
-GitHub issue #3523, Part 1. `project_context` returns each question's `nextStep`
-(`question-state.ts`, `questionStatus`); the router follows the prose routing
+GitHub issue #3523, Part 1. `project_context` returned each question's `nextStep`; the router follows the prose routing
 table in `research/SKILL.md`. Nothing measured how often the two agree, and a
 quoted figure (40 of 90) could not be reproduced because its method was never
 committed. This module is that method, run over committed e2e run JSONs: no live

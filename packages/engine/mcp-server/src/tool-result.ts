@@ -114,11 +114,6 @@ export function markFault<T extends object>(result: T): T {
   return result;
 }
 
-/** `to`, tagged a fault when `from` is: for a caller that rebuilds a result it got back. */
-export function carryFault<T extends object>(from: object, to: T): T {
-  return faults.has(from) ? markFault(to) : to;
-}
-
 /**
  * The envelopes a connector caller gets as REFUSALS: the tool did nothing and
  * said why. Three makers tag one: `writerToolResult`, for any `ok: false` a

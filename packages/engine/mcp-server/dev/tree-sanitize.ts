@@ -1,36 +1,24 @@
-// Read-time healing for legacy tree.gedcomx.json documents.
+// Healing for legacy tree.gedcomx.json documents, kept for the dev scripts.
 //
-// The validator closed every object shape (tree-shape.ts), which means trees
-// written before the tightening — by the old merge core (`preferred: false`
+// The old stack's validator closed every object shape (tree-shape.ts), so
+// trees written before the tightening — by the old merge core (`preferred: false`
 // on every non-preferred merged name, top-level `places[]` carried per the
 // old spec §6.7), by the old open-shape validator (invented fact keys like
-// `date_certainty`), or by hand — no longer validate.
-// Every persistence tool validates the WHOLE project before writing anything,
-// so one legacy shape would otherwise brick every write on that project,
-// including research-log appends, with no tree_edit op able to express the
-// repair.
+// `date_certainty`), or by hand — did not validate.
 //
 // `sanitizeTree` heals exactly the shapes whose repair is unambiguous, and
-// returns one warning per healed class so the LLM can narrate what changed.
-// Ambiguous problems are deliberately NOT healed and still hard-fail
-// validation: dangling references on names, facts and relationships (can't
+// returns one warning per healed class. Ambiguous problems are deliberately
+// NOT healed: dangling references on names, facts and relationships (can't
 // infer the target; a dangling PERSON-level ref is dropped, see
-// `sanitizeSourceRefs`), swapped
-// relationship endpoint keys (can't infer direction), duplicate ids (can't
-// pick a winner), missing `given` (spelling unknowns as `""` is the agent's
-// call), and non-PascalCase fact types (meaning is the agent's call).
+// `sanitizeSourceRefs`), swapped relationship endpoint keys (can't infer
+// direction), duplicate ids (can't pick a winner), missing `given` (spelling
+// unknowns as `""` is the agent's call), and non-PascalCase fact types
+// (meaning is the agent's call).
 //
-// Callers: every tool that reads tree.gedcomx.json — tree_edit and the merge
-// tools persist the healed document on their next successful write (one-shot
-// migration); research_append/research_log_append heal in memory only, so
-// their cross-file validation sees the healed tree without touching it.
-// The inline-candidate twin is `sanitizeCandidate` in tools/merge-shared.ts,
-// which strips the record_read-legal shapes (places, malformed or dangling
-// person-level refs) but leaves everything else to hard validation — candidates are fresh tool
-// output, not legacy documents, and junk there should be rejected loudly.
+// Caller: dev/source-screen.ts, which heals a tree before screening it.
 
-import type { SimplifiedGedcomX } from "../types/gedcomx.js";
-import { nextId } from "../utils/gedcomx-ids.js";
+import type { SimplifiedGedcomX } from "../src/types/gedcomx.js";
+import { nextId } from "../src/utils/gedcomx-ids.js";
 import {
   TREE_TOP_LEVEL_FIELDS,
   TREE_PERSON_FIELDS,
@@ -40,7 +28,7 @@ import {
   TREE_COUPLE_FIELDS,
   TREE_SOURCE_FIELDS,
   TREE_SOURCE_REF_FIELDS,
-} from "./tree-shape.js";
+} from "../src/validation/tree-shape.js";
 
 export interface SanitizeTreeResult {
   tree: SimplifiedGedcomX;

@@ -4,7 +4,6 @@ import {
   MONTHS,
   MONTH_NUM,
   DAYS_IN_MONTH,
-  MONTH_DAY_OFFSETS,
   MODIFIERS,
   QUARTER_WORDS,
   UNKNOWN_PHRASES,
@@ -15,7 +14,7 @@ import {
   WFT_PATTERN,
 } from "../../src/utils/date-constants.js";
 import { stdDate } from "../../src/utils/date-standardize.js";
-import { earliestYear, getDayRange, latestYear, minDaysDiff, maxDaysDiff, parseStdDate } from "../../src/utils/date-helpers.js";
+import { earliestYear, getDayRange, latestYear, parseStdDate } from "../../src/utils/date-helpers.js";
 
 describe('normalizeAccents', () => {
   test('strips diacritics from French month names', () => {
@@ -232,15 +231,6 @@ describe('DAYS_IN_MONTH', () => {
   });
 });
 
-describe('MONTH_DAY_OFFSETS', () => {
-  test('has 13 entries', () => {
-    expect(MONTH_DAY_OFFSETS).toHaveLength(13);
-  });
-
-  test('matches expected cumulative values', () => {
-    expect(MONTH_DAY_OFFSETS).toEqual([0, 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335]);
-  });
-});
 
 describe('MODIFIERS', () => {
   test('standard GEDCOM modifiers', () => {
@@ -672,6 +662,44 @@ describe('getDayRange', () => {
   test('parenthetical is stripped', () => {
     expect(getDayRange('1845 (?)')).toEqual(getDayRange('1845'));
   });
+
+  describe('month boundaries', () => {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const day = (d: string) => getDayRange(d)!.min;
+
+    test.each(MONTHS.slice(1).map((m, i) => [MONTHS[i], LENGTHS[i], m]))(
+      'the last day of %s (%i) is one day before 1 %s',
+      (prev, last, next) => {
+        expect(day(`1 ${next} 1850`) - day(`${last} ${prev} 1850`)).toBe(1);
+      },
+    );
+
+    test('30 Jun to 1 Jul is one day', () => {
+      expect(day('1 Jul 1850') - day('30 Jun 1850')).toBe(1);
+    });
+
+    test('28 Feb to 1 Mar is one day in a common year', () => {
+      expect(day('1 Mar 1850') - day('28 Feb 1850')).toBe(1);
+    });
+
+    test('31 Dec to 1 Jan of the next year is one day', () => {
+      expect(day('1 Jan 1851') - day('31 Dec 1850')).toBe(1);
+    });
+
+    test('each month spans its own days', () => {
+      MONTHS.forEach((m, i) => {
+        const r = getDayRange(`${m} 1850`)!;
+        expect(r.max - r.min + 1, m).toBe(LENGTHS[i]);
+        expect(r.min, m).toBe(day(`1 ${m} 1850`));
+      });
+    });
+
+    test('Q3 spans 1 Jul to 30 Sep, and Q1 ends 92 days before 1 Jul', () => {
+      expect(getDayRange('Q3 1850')).toEqual({ min: day('1 Jul 1850'), max: day('30 Sep 1850') });
+      expect(day('1 Jul 1850') - getDayRange('Q1 1850')!.max).toBe(92);
+    });
+  });
   test('empty is null', () => { expect(getDayRange('')).toBeNull(); });
 });
 
@@ -726,72 +754,7 @@ describe('parseStdDate', () => {
   });
 });
 
-describe('minDaysDiff', () => {
-  test('exact dates', () => {
-    const diff = minDaysDiff('28 Sep 1974', '5 Oct 1978');
-    expect(diff).toBe(maxDaysDiff('28 Sep 1974', '5 Oct 1978'));
-    // 4 years + 7 days ≈ 1468
-    expect(diff).toBeGreaterThan(1460);
-    expect(diff).toBeLessThan(1475);
-  });
-  test('year-only min uses closest edges', () => {
-    const min = minDaysDiff('1850', '1860');
-    // min = Dec 31, 1850 → Jan 1, 1860 ≈ 9 years
-    expect(min!).toBeGreaterThan(365 * 9 - 2);
-    expect(min!).toBeLessThan(365 * 10);
-  });
-  test('year-only max uses farthest edges', () => {
-    const max = maxDaysDiff('1850', '1860');
-    // max = Jan 1, 1850 → Dec 31, 1860 ≈ 11 years
-    expect(max!).toBeGreaterThan(365 * 10);
-    expect(max!).toBeLessThan(365 * 11 + 2);
-  });
-  test('Abt widens range', () => {
-    const min = minDaysDiff('Abt 1850', 'Abt 1860');
-    const max = maxDaysDiff('Abt 1850', 'Abt 1860');
-    expect(min!).toBeLessThan(max!);
-  });
-  test('range date', () => {
-    const min = minDaysDiff('Bet 1850 and 1860', '1900');
-    const max = maxDaysDiff('Bet 1850 and 1860', '1900');
-    expect(min!).toBeLessThan(max!);
-    expect(min!).toBeGreaterThan(365 * 39);
-  });
-  test('or date uses minimizing interpretation', () => {
-    const min = minDaysDiff('9 Mar 1978 or 3 Sep 1978', '1 Jan 1979');
-    expect(min!).toBeLessThan(365);
-    expect(min!).toBeGreaterThan(100);
-  });
-  test('quarter', () => {
-    const min = minDaysDiff('Q1 1850', '1 Jul 1850');
-    expect(min!).toBeGreaterThan(90);
-    expect(min!).toBeLessThan(95);
-  });
-  test('split year uses effective year', () => {
-    const diff = minDaysDiff('28 Feb 1623/24', '1 Mar 1624');
-    expect(diff).toBe(1);
-  });
-  test('empty returns null', () => {
-    expect(minDaysDiff('', '1850')).toBeNull();
-    expect(minDaysDiff('1850', '')).toBeNull();
-    expect(minDaysDiff('(in infancy)', '1850')).toBeNull();
-  });
-});
 
-describe('data quality integration', () => {
-  test('person living > 110 years detectable', () => {
-    const min = minDaysDiff('1850', '1975');
-    expect(min!).toBeGreaterThan(110 * 365);
-  });
-  test('births < 6 months apart detectable', () => {
-    const max = maxDaysDiff('15 Jan 1850', '15 Apr 1850');
-    expect(max!).toBeLessThan(6 * 30);
-  });
-  test('approximate dates still catch issues', () => {
-    const min = minDaysDiff('Abt 1750', 'Abt 1900');
-    expect(min!).toBeGreaterThan(110 * 365);
-  });
-});
 
 describe('integration — stdDate → helpers pipeline', () => {
   const cases: Array<{

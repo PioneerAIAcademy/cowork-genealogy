@@ -8,8 +8,8 @@ import type { SimplifiedName } from "../types/gedcomx.js";
  * The person's preferred name, else the first, else undefined.
  *
  * Tests `preferred === true`, not truthiness: `preferred` is `const: true` in
- * the tree schema and `tree-sanitize.ts` prunes any non-`true` value at read,
- * so the two spellings can only differ on a value the validator rejects.
+ * the tree schema, so the two spellings can only differ on a value the schema
+ * rejects.
  *
  * The `?? names[0]` fallback is load-bearing, not dead code: the persisted tree
  * still writes a non-preferred `names[0]` (producer side, out of scope of the
@@ -22,13 +22,3 @@ export function preferredName(
   return list.find((n) => n.preferred === true) ?? list[0];
 }
 
-/** Preferred names entry (first entry when none is flagged) as "given surname". */
-export function preferredDisplayName(person: any): string | null {
-  const names = Array.isArray(person?.names) ? person.names.filter((n: any) => n && typeof n === "object") : [];
-  const preferred = preferredName(names);
-  if (preferred === undefined) return null;
-  const parts = [preferred.given, preferred.surname].filter(
-    (p: unknown): p is string => typeof p === "string" && p.trim() !== "",
-  );
-  return parts.length > 0 ? parts.join(" ") : null;
-}

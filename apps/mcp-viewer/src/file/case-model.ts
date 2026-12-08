@@ -289,9 +289,8 @@ export function overturnRisk(justification: unknown): Overturn {
   // marker.
   const match = /^([\s\S]*?)overturn risk:\s*(high|low)\b([\s\S]*)$/i.exec(justification)
   if (!match) return null
-  // A LOW verdict needs the anchor, because the engine's `lowOverturnRisk`
-  // (`packages/engine/mcp-server/src/utils/question-state.ts:596`) is anchored
-  // and only an anchored low makes concluding the default. Reading an unanchored
+  // A LOW verdict needs the anchor, because the old stack's `lowOverturnRisk`
+  // was anchored and only an anchored low made concluding the default. Reading an unanchored
   // low as a verdict here would print "Unlikely to change the answer." beside a
   // Next line of "Plan the searches." A HIGH is safe to read anywhere: the engine
   // routes every non-low stop to research-plan, so "could change the answer" and

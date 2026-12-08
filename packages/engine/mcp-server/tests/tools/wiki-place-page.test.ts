@@ -42,7 +42,8 @@ import {
 } from "../../src/tools/wiki-place-page.js";
 import { WIKI_EXTRAS_DEADLINE_MS } from "../../src/utils/wiki-page-fetch.js";
 import { WIKI_PAGE_MAX_CHARS, WIKI_PAGE_SECTIONS, WIKI_TOPIC_SUFFIXES } from "../../src/types/wikiPage.js";
-import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { CLI_SPILL_CHARS } from "../helpers/cli-spill.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { SHAPES, escapedBody, headingPage, walkParts } from "../helpers/wiki-pages.js";
@@ -330,16 +331,19 @@ describe("wikiPlacePageTool — shared behaviour", () => {
 // #1270 — `section` is the `locality_page_section` closed enum. The engine
 // keeps one hand-written literal copy (WIKI_PAGE_SECTIONS, so WikiPageSection
 // stays a literal union and candidateSlugsFor's switch stays exhaustive); these
-// bind it and the advertised input schema to the validator's set, both ways.
+// bind it and the advertised input schema to enums.schema.json, both ways.
 describe("wikiPlacePageTool — section is the locality_page_section enum (#1270)", () => {
+  const LOCALITY_PAGE_SECTION = new Set<string>(
+    JSON.parse(readFileSync(fileURLToPath(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url)), "utf8"))
+      .$defs.locality_page_section.enum,
+  );
+
   it("WIKI_PAGE_SECTIONS matches the locality_page_section enum", () => {
-    expect(new Set(WIKI_PAGE_SECTIONS)).toEqual(VALIDATOR_ENUMS.locality_page_section);
+    expect(new Set(WIKI_PAGE_SECTIONS)).toEqual(LOCALITY_PAGE_SECTION);
   });
 
-  it("the advertised input schema enum is the validator's set", () => {
-    expect(new Set(wikiPlacePageSchema.inputSchema.properties.section.enum)).toEqual(
-      VALIDATOR_ENUMS.locality_page_section
-    );
+  it("the advertised input schema enum is the schema's set", () => {
+    expect(new Set(wikiPlacePageSchema.inputSchema.properties.section.enum)).toEqual(LOCALITY_PAGE_SECTION);
   });
 
   it("rejects a missing section before any network call, naming every valid value", async () => {

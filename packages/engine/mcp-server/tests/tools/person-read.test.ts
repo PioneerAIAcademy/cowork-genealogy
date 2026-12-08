@@ -1147,9 +1147,8 @@ describe("personReadTool — sibling fan-out", () => {
     );
     const ids = new Set(out.persons.map((p) => p.id));
     // THE RULE, and its exact scope: every endpoint of every edge THE FAN-OUT
-    // ADDS is in persons[]. validator.ts:1751/1756 make a dangling one a hard
-    // error and project_create — which never calls sanitizeTree — refuses the
-    // whole write. The subject's OWN edges are not covered by this and can
+    // ADDS is in persons[]. A dangling one is a hard tree error, and
+    // project_create — which never calls sanitizeTree — refuses the whole write. The subject's OWN edges are not covered by this and can
     // still dangle; that is pre-existing and separately tested.
     //
     // Scoped by child id rather than by looping every relationship: the loop
@@ -1253,7 +1252,7 @@ describe("personReadTool — sibling fan-out", () => {
     );
     // The spouse was never returned as a person, so the Couple would dangle —
     // and a dangling Couple fails project_create exactly as a dangling
-    // ParentChild does (validator.ts:1777/1782). It is dropped.
+    // ParentChild does. It is dropped.
     expect(out.persons.map((p) => p.id)).not.toContain(spouse);
     expect(out.relationships.some((r) => r.person2 === spouse)).toBe(false);
   });

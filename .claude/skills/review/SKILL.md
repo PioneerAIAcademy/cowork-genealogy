@@ -286,8 +286,8 @@ the plan** line is silent — meaning nobody raised it.
 - **Enum and value completeness.** A new enum value, status or type constant
   must be traced through every consumer — `Grep` for its siblings and *read*
   each hit. In this repo one enum change touches `enums.schema.json` in both
-  schema trees, the TS union in `packages/schema/src/index.ts`, `CLOSED_ENUMS`
-  in `validator.ts`, and the prose tables. See CLAUDE.md § "Researcher profile".
+  schema trees, the TS union in `packages/schema/src/index.ts`, and the prose
+  tables. See CLAUDE.md § "Researcher profile".
 - **LLM output trust boundary.** Model-generated values written to
   `research.json` or the tree without shape or enum validation.
 - **A check that cannot fail.** A lint, guard or test that passes in the case it

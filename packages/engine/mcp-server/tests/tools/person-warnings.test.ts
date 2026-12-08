@@ -27,15 +27,15 @@ import {
   tooManyBirthDates,
   tooManyDeathDates,
   hasBurialBeforeDeath,
-  hasDeathBeforeChildBirth,
-  hasDeathBeforeChildBirthLike,
+  __hasDeathBeforeChildBirthForTests,
+  __hasDeathBeforeChildBirthLikeForTests,
   childMarriageToMarriage,
   hasDiffSurname,
   hasDelayedBurial,
-  hasNoChildrenConflict,
+  __hasNoChildrenConflictForTests,
   hasNoCoupleRelationshipsConflict,
-  hasStillbirthConflict,
-  hasEventInOtherCountry,
+  __hasStillbirthConflictForTests,
+  __hasEventInOtherCountryForTests,
   calculateWarnings,
 } from "../../src/tools/person-warnings.js";
 import { Mob } from "../../src/utils/mob.js";
@@ -2078,7 +2078,7 @@ describe("hasDeathBeforeChildBirth predicate (exact Death + exact Birth)", () =>
         { id: "R", type: "ParentChild", parent: "P", child: "C" },
       ],
     };
-    expect(hasDeathBeforeChildBirth(new Mob(tree, "P"), 300)).toBe(true);
+    expect(__hasDeathBeforeChildBirthForTests(new Mob(tree, "P"), 300)).toBe(true);
   });
 });
 
@@ -2117,7 +2117,7 @@ describe("hasDeathBeforeChildBirthLike predicate (family-level)", () => {
         { id: "R", type: "ParentChild", parent: "P", child: "C" },
       ],
     };
-    expect(hasDeathBeforeChildBirthLike(new Mob(tree, "P"), 365 * 2)).toBe(
+    expect(__hasDeathBeforeChildBirthLikeForTests(new Mob(tree, "P"), 365 * 2)).toBe(
       true,
     );
   });
@@ -4242,7 +4242,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("does NOT fire: person NoChildren fact, no child", () => {
@@ -4251,7 +4251,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "P", gender: "Male", names: [{ given: "P", surname: "S" }], facts: [{ id: "F1", type: "NoChildren" }] },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("does NOT fire: person NoChildren fact + a child link to a person missing from the tree", () => {
@@ -4261,7 +4261,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R1", type: "ParentChild", parent: "P", child: "GHOST" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("fires: couple CoupleNeverHadChildren fact + a child of both spouses", () => {
@@ -4277,7 +4277,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "S", child: "C" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("does NOT fire: couple fact + child belongs to only one spouse (another partner)", () => {
@@ -4294,7 +4294,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "X", child: "C" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("does NOT fire: couple fact + child of person1 and another partner only", () => {
@@ -4311,7 +4311,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "Y", child: "C" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("fires: anchor is a child of a CoupleNeverHadChildren couple", () => {
@@ -4327,7 +4327,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "M2", child: "I1" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "I1"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "I1"))).toBe(true);
   });
 
   it("does NOT fire when none of the three views apply", () => {
@@ -4338,7 +4338,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("fires: couple fact + shared child, anchor as person2 of the couple", () => {
@@ -4355,7 +4355,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "P", child: "C" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("does NOT fire: anchor is a half-sibling, child of only one member of the marked couple", () => {
@@ -4375,7 +4375,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "M2", child: "I1" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("does NOT fire: couple fact + shared child linked to both partners by Adoptive edges", () => {
@@ -4391,7 +4391,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "S", child: "C", subtype: "Adoptive" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("does NOT fire: couple fact + shared child where only ONE partner's edge qualifies", () => {
@@ -4407,7 +4407,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R3", type: "ParentChild", parent: "S", child: "C", subtype: "Step" }, // does not qualify
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("does NOT fire: person NoChildren fact + a Step child", () => {
@@ -4418,7 +4418,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C", subtype: "Step" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("does NOT fire: person NoChildren fact + Foster and Guardian children", () => {
@@ -4433,7 +4433,7 @@ describe("hasNoChildrenConflict predicate", () => {
         { id: "R2", type: "ParentChild", parent: "P", child: "C2", subtype: "Guardian" },
       ],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(false);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(false);
   });
 
   it("fires: person NoChildren fact + a child linked by an explicit Biological edge", () => {
@@ -4444,7 +4444,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C", subtype: "Biological" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("fires: person NoChildren fact with no id + a child", () => {
@@ -4455,7 +4455,7 @@ describe("hasNoChildrenConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C" }],
     };
-    expect(hasNoChildrenConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasNoChildrenConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 });
 
@@ -4490,7 +4490,7 @@ describe("hasStillbirthConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "Couple", person1: "P", person2: "S" }],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("fires: Stillbirth fact + a child", () => {
@@ -4501,7 +4501,7 @@ describe("hasStillbirthConflict predicate", () => {
       ],
       relationships: [{ id: "R", type: "ParentChild", parent: "P", child: "C" }],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "P"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "P"))).toBe(true);
   });
 
   it("fires: Stillbirth fact + a Marriage fact on the person, no spouse relationship", () => {
@@ -4518,7 +4518,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(true);
   });
 
   it("fires: undated Stillbirth fact + Birth 1900 + Death 1905", () => {
@@ -4538,7 +4538,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(true);
   });
 
   it("does NOT fire: Stillbirth 1880 + Death 1 Jun 1881 (a 152-day gap, well under a year)", () => {
@@ -4558,7 +4558,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("fires: Stillbirth fact + Death 5 years after Birth", () => {
@@ -4576,7 +4576,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(true);
   });
 
   it("fires: year-only Stillbirth 1880 + Death 1882 (separates fudge 0 from 365)", () => {
@@ -4593,7 +4593,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(true);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(true);
   });
 
   it("does NOT fire: Stillbirth fact + Death on the same day (no spouse or child)", () => {
@@ -4610,7 +4610,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("does NOT fire: year-only Birth and Death in the same year", () => {
@@ -4628,7 +4628,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("does NOT fire when there is no Stillbirth fact", () => {
@@ -4645,7 +4645,7 @@ describe("hasStillbirthConflict predicate", () => {
         },
       ],
     };
-    expect(hasStillbirthConflict(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasStillbirthConflictForTests(new Mob(tree, "I1"))).toBe(false);
   });
 });
 
@@ -4730,7 +4730,7 @@ describe("calculateWarnings — person_quality parity emitters", () => {
     );
   });
 
-  it("emits hasNoChildrenConflict (self view) with facts, relatedPersonId and message", () => {
+  it("emits __hasNoChildrenConflictForTests (self view) with facts, relatedPersonId and message", () => {
     const tree: SimplifiedGedcomX = {
       persons: [
         { id: "P", gender: "Male", names: [{ given: "P", surname: "S" }], facts: [{ id: "F1", type: "NoChildren" }] },
@@ -4748,7 +4748,7 @@ describe("calculateWarnings — person_quality parity emitters", () => {
     expect(w?.message).toBe('This person has children but has a fact listed as "No Children."');
   });
 
-  it("emits hasNoChildrenConflict (parents view) with facts, relatedPersonId and message", () => {
+  it("emits __hasNoChildrenConflictForTests (parents view) with facts, relatedPersonId and message", () => {
     const tree: SimplifiedGedcomX = {
       persons: [
         { id: "M1", gender: "Male", names: [{ given: "M1", surname: "S" }] },
@@ -4798,7 +4798,7 @@ describe("calculateWarnings — person_quality parity emitters", () => {
     );
   });
 
-  it("emits hasStillbirthConflict (spouse branch) with facts, relatedPersonId and message", () => {
+  it("emits __hasStillbirthConflictForTests (spouse branch) with facts, relatedPersonId and message", () => {
     const tree: SimplifiedGedcomX = {
       persons: [
         {
@@ -4821,7 +4821,7 @@ describe("calculateWarnings — person_quality parity emitters", () => {
     expect(w?.message).toBe("This person is marked as stillborn but has a spouse or marriage recorded.");
   });
 
-  it("emits hasStillbirthConflict (child branch) with facts, relatedPersonId and message", () => {
+  it("emits __hasStillbirthConflictForTests (child branch) with facts, relatedPersonId and message", () => {
     const tree: SimplifiedGedcomX = {
       persons: [
         { id: "P", gender: "Male", names: [{ given: "P", surname: "S" }], facts: [{ id: "F1", type: "Stillbirth" }] },
@@ -4839,7 +4839,7 @@ describe("calculateWarnings — person_quality parity emitters", () => {
     expect(w?.message).toBe("This person is marked as stillborn but has a child recorded.");
   });
 
-  it("emits hasStillbirthConflict (age branch) with facts, no relatedPersonId, and message", () => {
+  it("emits __hasStillbirthConflictForTests (age branch) with facts, no relatedPersonId, and message", () => {
     const tree: SimplifiedGedcomX = {
       persons: [
         {
@@ -5072,7 +5072,7 @@ describe("hasEventInOtherCountry", () => {
       ],
     };
     const mob = new Mob(tree, "I1");
-    expect(hasEventInOtherCountry(mob)).toBe(true);
+    expect(__hasEventInOtherCountryForTests(mob)).toBe(true);
     const warnings = finalWarnings(mob);
     const w = warnings.find(
       (x) => x.issueType === "hasEventInOtherCountry",
@@ -5109,7 +5109,7 @@ describe("hasEventInOtherCountry", () => {
         },
       ],
     };
-    expect(hasEventInOtherCountry(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasEventInOtherCountryForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("does NOT fire when a skip-set fact (Census) is in a different country", () => {
@@ -5145,7 +5145,7 @@ describe("hasEventInOtherCountry", () => {
         },
       ],
     };
-    expect(hasEventInOtherCountry(new Mob(tree, "I1"))).toBe(false);
+    expect(__hasEventInOtherCountryForTests(new Mob(tree, "I1"))).toBe(false);
   });
 
   it("does NOT fire when birth and death countries disagree (emigrant)", () => {

@@ -1,12 +1,10 @@
 """Python side of the shared tree-gate vectors.
 
 `docs/specs/schemas/tree-gate-vectors.json` pins the agreement between the
-three tree.gedcomx.json validity gates. This module asserts the two
-Python-side gates — the JSON Schema and the fixture gate's structural
-mirror — behave exactly as each vector declares; the engine's
-`gate-vectors.test.ts` covers the runtime validator against the same file.
-A gate change that shifts any verdict fails here, forcing the vectors (and
-therefore a review of the other gates) to move in the same PR.
+two tree.gedcomx.json validity gates. This module asserts both — the JSON
+Schema and the fixture gate's structural mirror — behave exactly as each
+vector declares. A gate change that shifts any verdict fails here, forcing
+the vectors (and therefore a review of the other gate) to move in the same PR.
 """
 
 from __future__ import annotations

@@ -241,6 +241,14 @@ describe("runLocalitySurvey", () => {
     });
   });
 
+  it("returns exactly enums.schema.json's locality_record_type values, in order", async () => {
+    const schema = JSON.parse(
+      readFileSync(join(__dirname, "..", "..", "..", "..", "..", "docs", "specs", "schemas", "enums.schema.json"), "utf8"),
+    );
+    const out: any = await runLocalitySurvey({ standardPlace: "Württemberg, Germany" }, deps({}));
+    expect(out.recordTypes).toEqual(schema.$defs.locality_record_type.enum);
+  });
+
   it("keeps a naming page's Given Names section ahead of its long opening", async () => {
     const content = `${"Link list line.\n".repeat(400)}## Surnames\n${"s".repeat(2900)}\n## Given Names\nChildren baptised with two names went by the second.\n`;
     const out: any = await runLocalitySurvey(

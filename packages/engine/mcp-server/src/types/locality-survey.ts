@@ -56,4 +56,3 @@ export interface SurveyDeps {
   deadlineMs?: number;
 }
 
-export type SurveyPart<T> = T | { error: string };
