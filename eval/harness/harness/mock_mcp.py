@@ -27,11 +27,6 @@ logic treat it the same as a fixture-matched call.
 Current live tools:
 - validate_research_schema: calls the compiled TS validator against the
   workspace path, so the result reflects the actual files the skill wrote.
-- research_log_append: calls the compiled TS tool to append a log entry to
-  research.json. Handles id assignment, timestamping, camelCase→snake_case
-  field renaming, and validation — exactly as production does. Without this,
-  skills that write log entries directly use the tool's camelCase parameter
-  names instead of the schema's snake_case field names.
 - research_append: calls the compiled TS tool to append/update an entry in a
   research.json section (the post-migration write path for skills like
   record-extraction, person-evidence, hypothesis-tracking). It
@@ -379,15 +374,6 @@ def _load_build_tool_catalog_uncached() -> dict[str, dict[str, Any]]:
     except CatalogUnavailable:
         return {}
 
-# Fixture-backed search tools whose canned response must be *staged* so the
-# live `research_log_append` can finalize the results/<log_id>.json sidecar.
-# The real record_search/fulltext_search stage their verbatim payload to
-# results/.staging/<uuid>.json and return `staged.resultsRef`; the mock returns
-# a canned payload, so we materialize the staged file here (via the compiled
-# stager) and inject the handle. Without this, the live log tool has no staged
-# source to finalize and errors ("orphan sidecar" / staging error).
-STAGING_SEARCH_TOOLS: set[str] = {"record_search", "fulltext_search"}
-
 # The search tools whose production response carries `query: echoQuery(input)`
 # (record-search.ts, fulltext-search.ts). person_search echoes too but is
 # served live, never from a fixture here.
@@ -410,19 +396,6 @@ RANKING_SKIPPED_NOTE = (
     "No `subjectId`, so match-score ranking and marriage jurisdiction hints did "
     "not run. Pass the searched tree person as `subjectId`. Omit it only for a "
     "broad survey or a person not yet in the tree."
-)
-
-# Verbatim copies of UNLOGGED_SEARCHES_NOTE and NIL_SEARCH_NEEDS_LOG_NOTE in
-# packages/engine/mcp-server/src/utils/results-staging.ts, same rule as above:
-# grep the constant name to find both copies when editing either. The COUNT is
-# never computed here — `unloggedStagedSearches` is called out of the
-# compiled build (see `_stage_and_compact_search_results`), because a Python
-# restatement of the pairing rule is a second implementation the drift test
-# cannot see.
-UNLOGGED_SEARCHES_NOTE = (
-    "{n} earlier staged search(es) have no log entry: {refs}. Log each now: "
-    "`research_log_append` with that ref as `stagedResultsRef`. An unlogged staged "
-    "search is deleted 24h after it ran."
 )
 
 #: Verbatim copy of START_PROJECT_RULE and NO_PROJECT_REFUSAL in
@@ -449,11 +422,6 @@ def _is_project(workspace: Path | None) -> bool:
         (workspace / "research.json").exists() or (workspace / "tree.gedcomx.json").exists()
     )
 
-#: Mirrors UNLOGGED_REFS_SHOWN / formatUnloggedRefs in results-staging.ts. A join is
-#: safe to restate here; the PAIRING rule is not, and is called out of the build.
-UNLOGGED_REFS_SHOWN = 5
-
-
 def _fixture_is_nil(response: dict[str, Any]) -> bool:
     """Whether a fixture response represents a genuinely nil search.
 
@@ -471,50 +439,6 @@ def _fixture_is_nil(response: dict[str, Any]) -> bool:
         if isinstance(total, (int, float)) and total > 0:
             return False
     return True
-
-
-def _fixture_states_zero_total(response: dict[str, Any]) -> bool:
-    """`_fixture_is_nil`, but the fixture must SAY its total is zero.
-
-    `_fixture_is_nil` treats a missing total as 0, which is looser than
-    production, whose `totalMatches` always comes from upstream as a number.
-    Everywhere else that divergence is absorbed downstream — the compiled
-    `surnameVariantHints` re-checks `totalMatches === 0` itself, so a total-less
-    fixture simply gets no hint. The nil-log write has no such re-check and is
-    not inert: it appends a real `written_by: "record_search"` entry to
-    research.json and hands back a `logId`. A fixture authored with `results: []`
-    and no total would make the harness grade the agent against a log entry
-    production's own gate would never have written, so that write requires the
-    stated zero.
-    """
-    if not _fixture_is_nil(response):
-        return False
-    return any(
-        isinstance(response.get(key), (int, float))
-        for key in ("totalMatches", "totalResults")
-    )
-
-
-def _format_unlogged_refs(refs: list[str]) -> str:
-    shown = ", ".join(refs[:UNLOGGED_REFS_SHOWN])
-    rest = len(refs) - UNLOGGED_REFS_SHOWN
-    return f"{shown}, and {rest} more" if rest > 0 else shown
-
-NIL_SEARCH_NEEDS_LOG_NOTE = (
-    "Nothing returned, and nothing staged. A nil search is a finding and must be "
-    "recorded: log it with `research_log_append`, `outcome: \"negative\"` — which "
-    "records what the search returned, not that the record is absent — the exact "
-    "parameters used, and no `stagedResultsRef`."
-)
-
-#: Verbatim copy of PLAN_ITEM_WITHOUT_PROJECT_NOTE in
-#: `packages/engine/mcp-server/src/utils/research-log-write.ts`. `record_search`
-#: returns it when `planItemId` arrives with no `projectPath` — the one key it
-#: adds on a projectless call, so the mock must add it there too or the suite
-#: grades the agent on a response production does not send (the #3054 rule).
-PLAN_ITEM_WITHOUT_PROJECT_NOTE = (
-    "'planItemId' has no effect without projectPath — nothing was logged"
-)
 
 
 # `surnameVariantHints` (issue #3054): the abbreviated forms of a -datter/-dotter
@@ -537,16 +461,6 @@ _SURNAME_HINTS_JS = _MCP_BUILD / "utils" / "surname-variant-hints.js"
 # `searchAdvice` from the call's own arguments and the answer's counts, so no
 # fixture carries a copy.
 _SEARCH_ADVICE_JS = _MCP_BUILD / "utils" / "search-advice.js"
-_UPLOAD_READ_PLAN_JS = _MCP_BUILD / "utils" / "upload-read-plan.js"
-# record_search writes a nil search's own log entry (issue #4527). The mock
-# performs that write through the SAME compiled code, as it already does for
-# staging — a Python restatement would grade the agent against a log entry
-# production never wrote.
-_RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "utils" / "research-log-write.js"
-# record_search and record_read mark a record the project already cites with
-# `inProject: "<src id>"` (issue #4815), after staging, from research.json and
-# the logged record_read sidecars. The mock marks a canned answer through the
-# same compiled functions, so a unit run sees the mark production would send.
 
 _UNKNOWN_ARGS_JS = _MCP_BUILD / "utils" / "unknown-args.js"
 
@@ -598,11 +512,6 @@ def _unknown_args_module_present() -> bool:
         _UNKNOWN_ARGS_JS,
         "mock tool calls will NOT be checked for non-parameter arguments",
     )
-
-
-
-
-
 
 
 def _reject_unknown_args(tool_name: str, args: Any) -> str | None:
@@ -739,110 +648,6 @@ def _surname_variant_hints(args: dict[str, Any], response: dict[str, Any]) -> di
 
 #: `FULLTEXT_ADVICE_KEYS` in `utils/fulltext-advice.ts`, in serialization order.
 FULLTEXT_ADVICE_KEYS: tuple[str, ...] = ("nameFieldRetry", "tooManyResults", "wordListRead")
-
-
-def _write_nil_log(args: dict[str, Any]) -> dict[str, Any]:
-    """Production's own `researchLogAppend` for a nil `record_search` (#4527).
-
-    Returns the keys record_search puts before `results` — `logId` and friends on
-    success, `nilLogRefused` when the log tool refused. Empty when the build
-    predates it or node fails, with a warning: a harness fault must not read as
-    the tool declining to log.
-
-    `store=True` (the default) because this WRITES: under `--store pg` the prelude
-    is what binds the Postgres-backed store the rest of the run uses.
-    """
-    if not _compiled_module_present(
-        _RESEARCH_LOG_APPEND_JS, "a nil record_search will leave no log entry"
-    ):
-        return {}
-    script = (
-        f"import {{ researchLogAppend }} from '{_node_module_url(_RESEARCH_LOG_APPEND_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const r = await researchLogAppend(input);"
-        " process.stdout.write(JSON.stringify(r));"
-    )
-    payload = {
-        "projectPath": args.get("projectPath"),
-        "tool": "record_search",
-        # The call's OWN arguments, minus plumbing — the whole point of the
-        # change. `stripQueryPlumbing` drops projectPath/subjectId/planItemId/note.
-        "query": {
-            k: v
-            for k, v in args.items()
-            if k not in ("projectPath", "subjectId", "planItemId", "note")
-        },
-        "outcome": "negative",
-        "resultsExamined": 0,
-        "planItemId": args.get("planItemId"),
-        # Trimmed, and whitespace-only is absent — what record-search.ts writes
-        # (`input.note.trim() !== "" ? input.note.trim() : null`). Passing it
-        # through raw made the harness and production write different `notes`
-        # for the same call, so a validator or judge read a value production
-        # never produces.
-        "notes": (args.get("note").strip() or None) if isinstance(args.get("note"), str) else None,
-        "writtenBy": "record_search",
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.strip() or f"exit {proc.returncode}")
-        logged = json.loads(proc.stdout.strip())
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as exc:
-        warnings.warn(f"mock record_search could not write its nil log entry ({exc})", stacklevel=2)
-        return {}
-    if not logged.get("ok"):
-        return {"nilLogRefused": logged.get("errors") or []}
-    out: dict[str, Any] = {"logId": logged.get("logId")}
-    for key in ("planRationale", "escalationDue"):
-        if logged.get(key):
-            out[key] = logged[key]
-    warn = (logged.get("validation") or {}).get("warnings") or []
-    if warn:
-        out["validationWarnings"] = warn
-    return out
-
-
-def _hosted_upload_read_plan(response: dict[str, Any]) -> dict[str, Any]:
-    """`response` with production's read plan for a HOSTED project's uploads.
-
-    The compiled `project_context` ran on the file store, where no `uploadUrl` is
-    served, so it answered `uploadsAre: "files"` with no `readWith` on any row.
-    This mock adds the hosted `uploadUrl` afterwards, so the plan is recomputed by
-    the same exported function production runs (`uploadReadPlan`), never a Python
-    copy. Unchanged when there are no uploads, the build predates the function,
-    or node fails (with a warning: a harness fault must not look like the model
-    picking the wrong reader)."""
-    rows = response.get("uploads")
-    if not isinstance(rows, list) or not rows:
-        return response
-    if not _compiled_module_present(_UPLOAD_READ_PLAN_JS, "hosted project_context uploads will say they are files"):
-        return response
-    script = (
-        f"import {{ uploadReadPlan }} from '{_node_module_url(_UPLOAD_READ_PLAN_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const rows = JSON.parse(readFileSync(0, 'utf-8'));"
-        " process.stdout.write(JSON.stringify(uploadReadPlan(rows, true)));"
-    )
-    try:
-        proc = _run_node_eval(script, json.dumps(rows), timeout=NODE_EVAL_TIMEOUT_DEFAULT, store=False)
-        if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.strip() or f"exit {proc.returncode}")
-        plan = json.loads(proc.stdout.strip())
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as exc:
-        warnings.warn(f"mock project_context could not compute the hosted upload read plan ({exc})", stacklevel=2)
-        return response
-    out: dict[str, Any] = {}
-    for key, value in response.items():
-        if key == "uploadsAre":
-            continue
-        if key == "uploads":
-            out["uploads"] = plan["uploads"]
-            out["uploadsAre"] = plan["uploadsAre"]
-        else:
-            out[key] = value
-    return out
 
 
 def _search_advice(args: dict[str, Any], response: dict[str, Any]) -> list[tuple[str, Any]]:
@@ -1070,344 +875,6 @@ def _compact_unstaged_search(tool_name: str, response: dict[str, Any]) -> dict[s
         return response
 
 
-def _record_match_score(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> tuple[bool, dict[str, Any] | None, list[str], list[str]]:
-    """Write the attestation a real `same_person` call would have written, and
-    work out whom the call is about, which of the record person's birth
-    disputes a settled conflict set aside (production's `settledConflicts`,
-    from the compiled `settledBirthDisputes`, for the assertion's own party),
-    and which warnings the link would introduce (production's
-    `warningsIfLinked`, from the compiled function of that name, for the party
-    that was scored).
-
-    `same_person` is not in LIVE_TOOLS -- it calls FamilySearch -- so the
-    compiled tool never executes here and `recordMatchScore` never runs. That
-    left `results/.scores/` empty in every unit run, which makes any
-    writer-side gate that reads it untestable and, worse, makes it refuse
-    everything. Same shape as `_stage_and_compact_search_results` above: a
-    fixture-backed tool still has to produce its real side effect.
-
-    Calls the compiled build rather than restating the derivation, because a
-    Python copy of the pairing rule is a second implementation no drift test
-    can see. `buildRecordedScore` is exported from the tool for exactly this.
-    It files the persona production resolves for the call (the caller's
-    `recordPersonaId`, else the persona a sibling assertion carries for the
-    `recordRole` asked), through the same lookup production uses, and the role
-    the record gives that persona when the caller named it.
-
-    The same node process also runs `describeScoredPair`, which says whom the
-    call is about (the record persona and the tree person) from research.json
-    and tree.gedcomx.json; `_overlay_parties` serves that, because a canned
-    fixture answers every pairing its test makes with the one it was recorded
-    for. A second process per call is what `_stage_and_compact_search_results`
-    warns against.
-
-    Scoped deliberately:
-      * project-relative arm only -- the explicit two-GedcomX arm records
-        nothing in production, so attesting on it would let a unit run satisfy
-        a gate production would refuse;
-      * matched fixtures only -- a `fixture_not_found` response is not a score;
-      * `buildRecordedScore` returns None when the assertion has no record side,
-        and `recordMatchScore` no-ops when persona id and role are both empty,
-        so both cases simply write nothing and the caller stays silent.
-
-    Returns `(attested, parties, settled, link_warnings)`: whether an attestation
-    was written, the `recordPersona`/`treePerson` the documents give for this call
-    (None when there are none, or the tree could not be read: that costs the
-    overlay only, never the attestation), the `settledConflicts` sentences and
-    the `warningsIfLinked` sentences. Never raises: a harness that fails the run over its
-    own bookkeeping is worse than one that does not attest, and the writer-side
-    gate failing loudly is the signal we want.
-    """
-    score = response.get("score")
-    if not isinstance(score, (int, float)):
-        return False, None, [], []
-    assertion_id = args.get("assertionId")
-    tree_person_id = args.get("treePersonId")
-    if not isinstance(assertion_id, str) or not isinstance(tree_person_id, str):
-        # Explicit two-document arm, or a malformed call. Correctness here does
-        # not depend on this line -- `buildRecordedScore` returns null for an
-        # absent assertion, so the write would not happen anyway (confirmed by
-        # mutation: removing this changes no test). It is an early-out that
-        # avoids spawning a node process per two-document call.
-        return False, None, [], []
-
-    sp_js = _MCP_BUILD / "tools" / "same-person.js"
-    ms_js = _MCP_BUILD / "utils" / "match-scores.js"
-    pio_js = _MCP_BUILD / "utils" / "project-io.js"
-    ra_js = _MCP_BUILD / "utils" / "settled-birth-disputes.js"
-    mf_js = _MCP_BUILD / "utils" / "persona-copy.js"
-    if not (
-        sp_js.exists() and ms_js.exists() and pio_js.exists() and ra_js.exists() and mf_js.exists()
-    ):
-        return False, None, [], []
-
-    _url = _node_module_url
-
-    payload = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "assertionId": assertion_id,
-        "treePersonId": tree_person_id,
-        "role": args.get("recordRole"),
-        "recordPersonaId": args.get("recordPersonaId"),
-        # The fixtures were recorded against FamilySearch's matcher.
-        "result": {"score": score, "scorer": "familysearch", "model": None},
-    }
-    # `recordMatchScore` is read-modify-write and its docstring requires the
-    # caller to hold the project lock. Production takes it in
-    # `samePersonFromProject`; mirroring that here keeps the mock's side effect
-    # the same operation rather than a near-copy of it.
-    script = (
-        f"import {{ buildRecordedScore, describeScoredPair }} from '{_url(sp_js)}';"
-        f"import {{ recordMatchScore }} from '{_url(ms_js)}';"
-        f"import {{ readProjectJson, withProjectLock }} from '{_url(pio_js)}';"
-        f"import * as ra from '{_url(ra_js)}';"
-        f"import * as mf from '{_url(mf_js)}';"
-        "let raw='';for await (const c of process.stdin) raw+=c;"
-        "const i=JSON.parse(raw);"
-        "const research=await readProjectJson(i.projectPath,'research.json');"
-        # Production's `ownParty` test: the settled disputes are the scored
-        # assertion's own record person's, never a second party's.
-        "const scored=(research.assertions ?? []).find((a) => a.id===i.assertionId);"
-        "const own=scored && (i.role==null || i.role===scored.record_role)"
-        "  && (i.recordPersonaId==null || i.recordPersonaId===scored.record_persona_id);"
-        "let settled=[];"
-        "try { if (own && typeof ra.settledBirthDisputes==='function') {"
-        "  const t=await readProjectJson(i.projectPath,'tree.gedcomx.json');"
-        "  settled=ra.settledBirthDisputes(research,t,i.assertionId,i.treePersonId); } } catch {}"
-        "const rec=buildRecordedScore(research,i.assertionId,i.treePersonId,"
-        "  i.role ?? undefined,i.result,i.recordPersonaId ?? undefined);"
-        "if (rec!==null) await withProjectLock(i.projectPath, async () => {"
-        "  await recordMatchScore(i.projectPath,rec); });"
-        "let parties=null;"
-        "let linkWarnings=[];"
-        # The warnings are for the persona production scored: `recordPersona.role`,
-        # else the role asked for, else the assertion's own.
-        "try { const tree=await readProjectJson(i.projectPath,'tree.gedcomx.json');"
-        "  parties=describeScoredPair(research,tree,i.assertionId,i.treePersonId,"
-        "    i.role ?? undefined,i.recordPersonaId ?? undefined);"
-        "  if (scored && typeof mf.warningsIfLinked==='function') {"
-        "    let starting=null;"
-        "    try { starting=await readProjectJson(i.projectPath,'starting-tree.gedcomx.json'); } catch {}"
-        "    linkWarnings=mf.warningsIfLinked(research,tree,scored.record_id,"
-        "      parties?.recordPersona?.role ?? i.role ?? scored.record_role,i.treePersonId,starting); }"
-        "} catch {}"
-        "process.stdout.write(JSON.stringify({wrote: rec!==null, parties, settled, linkWarnings}));"
-    )
-    try:
-        proc = _run_node_eval(
-            script, input_str=json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG
-        )
-        if proc.returncode != 0:
-            return False, None, [], []
-        out = json.loads(proc.stdout or "{}")
-        settled = [s for s in out.get("settled") or [] if isinstance(s, str)]
-        link_warnings = [s for s in out.get("linkWarnings") or [] if isinstance(s, str)]
-        return bool(out.get("wrote")), out.get("parties"), settled, link_warnings
-    except subprocess.TimeoutExpired:
-        # Never raises, by contract -- but a swallowed timeout is indistinguishable
-        # from "no score", and the writer-side gate turns that into a refusal of a
-        # legitimate write halfway through a run. Say so rather than let the
-        # operator debug a refusal with no cause.
-        warnings.warn(
-            f"same_person attestation timed out after {NODE_EVAL_TIMEOUT_LONG}s "
-            f"for assertion {assertion_id}; the link will be refused as unattested",
-            stacklevel=2,
-        )
-        return False, None, [], []
-    except Exception:
-        return False, None, [], []
-
-
-def _overlay_parties(
-    response: dict[str, Any], parties: dict[str, Any] | None
-) -> dict[str, Any]:
-    """The served response with `recordPersona` and `treePerson` naming THIS
-    call's pairing.
-
-    A fixture whose predicate is `~` serves every pairing its test makes, so the
-    persona it was recorded with is wrong for all but one of them, and the agent
-    reads that persona as the one the score is about. `parties` is what the
-    compiled `describeScoredPair` derives from the workspace's own documents.
-
-    The fixture's value is kept only when nothing the documents DO say
-    contradicts it. A field the documents cannot supply (a persona id the record
-    never gave, a name no assertion carries) is empty in `parties`, and an empty
-    field contradicts nothing, so the pairing the fixture was written for keeps
-    its name; a call for another role has a role of its own that does
-    contradict, so it is never handed this fixture's persona. The record persona
-    and the tree person are judged separately.
-    """
-    if not parties:
-        return response
-    out = dict(response)
-    for key in ("recordPersona", "treePerson"):
-        derived, recorded = parties.get(key), response.get(key)
-        if not isinstance(derived, dict):
-            continue
-        agrees = isinstance(recorded, dict) and all(
-            value in (None, "") or value == recorded.get(field)
-            for field, value in derived.items()
-        )
-        out[key] = recorded if agrees else derived
-    return out
-
-
-def _stage_and_compact_search_results(
-    workspace: Path,
-    tool_name: str,
-    response: dict[str, Any],
-    ranked: dict[str, Any] | None = None,
-    *,
-    args: dict[str, Any] | None = None,
-) -> tuple[
-    dict[str, Any] | None,
-    dict[str, Any],
-    list[dict[str, Any]],
-    dict[str, Any] | None,
-]:
-    """Stage a mocked search response and apply the tool's own post-staging
-    compaction, both by calling the compiled build.
-
-    Mirrors the real search tool's order: stage the full-fidelity payload to the
-    sidecar first, then slim the inline copy. Doing both in ONE node process is
-    deliberate — a second subprocess per search call would widen the mock's
-    existing 30s-cap flakiness under concurrency (#2025).
-
-    Returns `(staged_handle, response, unlogged_count)`. `staged_handle` is None on
-    a nil search or a staging failure, and in that case `response` comes back
-    untouched. The compaction functions are idempotent, so a fixture already written
-    in the compacted shape passes through unchanged. The third element is the staged
-    backlog read before this call staged anything — handles, not a count, because
-    the note names the refs (empty when unavailable).
-
-    The fourth element is the `ranked` block as production leaves it. Under the
-    #1212 ruling (2026-09-15) the rows are ANNOTATED IN PLACE with the match
-    score and returned best first, and `ranked` keeps metadata only — one row
-    list, never two — so what comes back here is `ranked` with `matches` already
-    removed. There is no drop flag: the earlier shape returned one and it was
-    always False, which read as a decision the mock was still making.
-
-    `ranked` is passed IN so the annotation runs through the compiled
-    `annotateResultsWithRanking` inside the process already running: a second
-    node process per search is the cost #2025 warns about, and a Python
-    restatement of the shaping is what eval/CLAUDE.md forbids.
-
-    `args` (the call's own arguments) lets the same process compute
-    `surnameVariantHints` over the shaped response and its `ranked` block; the
-    hint comes back INSIDE `response`, so the arity stays four. On this path it
-    can only fire on `ranked.subjectResolvable === false`, which needs a staged
-    response — so returning the untouched response when staging fails loses no
-    hint production would have sent.
-    """
-    stager_js = _MCP_BUILD / "utils" / "results-staging.js"
-    compactor_js = _MCP_BUILD / "utils" / "staged-compaction.js"
-    if not stager_js.exists():
-        return None, response, [], ranked
-
-    _url = _node_module_url
-
-    compactor = _STAGED_COMPACTORS.get(tool_name)
-    if compactor and compactor_js.exists():
-        compact_import = f"import {{ {compactor} }} from '{_url(compactor_js)}';"
-        # `staged` is attached by the caller after this returns, so the compactor
-        # is told the answer staged: record_search then drops its query echo.
-        compact_call = f" if (r) {compactor}(input.response, {{ staged: true }});"
-    else:
-        compact_import = ""
-        compact_call = ""
-
-    if ranked is not None and compactor_js.exists():
-        compact_import += (
-            "import { annotateResultsWithRanking }"
-            f" from '{_url(compactor_js)}';"
-        )
-        # Production annotates the search rows with the ranking and returns them
-        # best first (#1212 ruling, 2026-09-15). The mock runs the SAME compiled
-        # function so the agent sees production's shape — one row list, scored
-        # and ordered — rather than a hand-written approximation of it. There is
-        # no longer a drop decision to probe: `results` is always present.
-        annotate = (
-            " let rankedOut = input.ranked;"
-            " if (r && input.ranked) {"
-            "   const shaped = { ...input.response, ranked: input.ranked };"
-            "   annotateResultsWithRanking(shaped);"
-            "   input.response.results = shaped.results;"
-            "   rankedOut = shaped.ranked;"
-            " }"
-        )
-    else:
-        annotate = " const rankedOut = input.ranked;"
-
-    if args is not None and tool_name == "record_search" and _surname_hints_module_present():
-        compact_import += (
-            f"import {{ surnameVariantHints }} from '{_url(_SURNAME_HINTS_JS)}';"
-        )
-        hint = (
-            " const surnameHint = r ? (surnameVariantHints(input.args,"
-            " { ...input.response, ranked: rankedOut }) ?? null) : null;"
-        )
-    else:
-        hint = " const surnameHint = null;"
-
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "tool": tool_name,
-        "response": response,
-        "ranked": ranked,
-        "args": args,
-    }
-    script = (
-        f"import {{ stageSearchResults, unloggedStagedSearches }} from '{_url(stager_js)}';"
-        f"{compact_import}"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        # Counted BEFORE staging, exactly as the real tools order it: a count taken
-        # after would include the call being answered and fire on every first search.
-        " const unlogged = await unloggedStagedSearches(input.projectPath, input.tool);"
-        " const r = await stageSearchResults(input);"
-        f"{compact_call}"
-        # Production's own annotation, run on a throwaway copy carrying the
-        # `ranked` this call will fold in. The ANNOTATED ROWS cross back, which
-        # is the whole output now -- there is no drop verdict any more.
-        f"{annotate}"
-        f"{hint}"
-        " process.stdout.write(JSON.stringify({ staged: r, unlogged, response: input.response,"
-        " ranked: rankedOut, surnameHint }));"
-    )
-    try:
-        proc = _run_node_eval(script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if not out:
-            warnings.warn(f"mock search staging printed nothing: {proc.stderr[:300]}", stacklevel=2)
-            return None, response, [], ranked
-        parsed = json.loads(out)
-        unlogged = parsed.get("unlogged") or []
-        staged = parsed.get("staged")  # StagedHandle, or null -> None
-        if staged is None:
-            return None, response, unlogged, ranked
-        shaped = parsed.get("response", response)
-        if parsed.get("surnameHint"):
-            shaped = {**shaped, SURNAME_VARIANT_HINTS_KEY: parsed["surnameHint"]}
-        return (
-            staged,
-            shaped,
-            unlogged,
-            parsed.get("ranked", ranked),
-        )
-    except Exception as exc:
-        # Four values, like every other return here and like the caller's unpack.
-        # This arm exists to ABSORB a node failure, and its own recorded failure
-        # was a MISCOUNT: it once returned six against an unpack of five, which
-        # turned every node timeout into `ValueError: too many values to unpack`
-        # and made the degrade path itself the crash. Flagged 2026-09-11 and
-        # unexercised until test_stage_and_compact_degrades_on_node_failure,
-        # which asserts the arity rather than trusting it.
-        warnings.warn(f"mock search staging/compaction failed in node ({exc})", stacklevel=2)
-        return None, response, [], ranked
-
-
 BIRTH_RANGES_KEY = "birthRanges"
 
 _RECORD_EXTRACT_JS = _MCP_BUILD / "utils" / "record-extract.js"
@@ -1479,163 +946,6 @@ def _compact_record_read(response: dict[str, Any], record_id: str) -> dict[str, 
     except Exception as exc:  # noqa: BLE001 — a harness fault degrades, never fails the call
         warnings.warn(f"mock record_read compaction failed in node ({exc})", stacklevel=2)
         return response
-
-
-def _stage_record_read(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned live `record_read` the way `record-read.ts` does, and
-    return the response with `staged` beside the record.
-
-    The payload is production's: `{ query: { recordId }, results: [{ recordId,
-    gedcomx, indexFields? }] }` under tool `record_read`. It goes through the
-    same compiled `stageSearchResults` the search tools use. A fixture may carry
-    `indexFields` beside the GedcomX (a captured `record_read` sidecar does);
-    it is staged and kept off the inline response, which production never
-    returns it on. On a node failure the read comes back with `staged: null`
-    and a `stagingError`, matching production's best-effort staging.
-    """
-    record_id = str(args.get("recordId") or "").strip()
-    gedcomx = {k: v for k, v in response.items() if k not in ("indexFields", "staged", "imageArk", BIRTH_RANGES_KEY)}
-    element: dict[str, Any] = {"recordId": record_id, "gedcomx": gedcomx}
-    index_fields = response.get("indexFields")
-    if isinstance(index_fields, dict) and index_fields:
-        element["indexFields"] = index_fields
-    payload = {"query": {"recordId": record_id}, "results": [element]}
-    staged, _payload, _unlogged, _ranked = _stage_and_compact_search_results(
-        workspace, "record_read", payload
-    )
-    inline = {k: v for k, v in response.items() if k != "indexFields"}
-    if staged is None:
-        return {**inline, "staged": None, "stagingError": "mock: staging the canned record failed"}
-    return {**inline, "staged": staged}
-
-
-def _unlogged_staged_handles(
-    workspace: Path,
-    tool_name: str,
-    *,
-    args: dict[str, Any] | None = None,
-    response: dict[str, Any] | None = None,
-) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
-    """The staged backlog for a call that stages nothing (a nil search), and —
-    when `args` is given (a record_search) — its `surnameVariantHints`.
-
-    Runs the compiled `unloggedStagedSearches` on its own. That is one node
-    process where a nil search currently spawns none, so the per-call subprocess
-    count does not rise — the concern behind #2025 was a SECOND process per call,
-    not a first; the hint rides in the same process for the same reason. Returns
-    `([], None)` on any failure, with a warning; both halves are advisory.
-    """
-    stager_js = _MCP_BUILD / "utils" / "results-staging.js"
-    if not stager_js.exists():
-        return [], None
-
-    with_hint = args is not None and _surname_hints_module_present()
-    script = (
-        f"import {{ unloggedStagedSearches }} from '{_node_module_url(stager_js)}';"
-        + (
-            f" import {{ surnameVariantHints }} from '{_node_module_url(_SURNAME_HINTS_JS)}';"
-            if with_hint
-            else ""
-        )
-        + " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " process.stdout.write(JSON.stringify({"
-        " unlogged: await unloggedStagedSearches(input.projectPath, input.tool),"
-        + (
-            " surnameHint: surnameVariantHints(input.args, input.response) ?? null"
-            if with_hint
-            else " surnameHint: null"
-        )
-        + " }));"
-    )
-    try:
-        proc = _run_node_eval(
-            script,
-            json.dumps({
-                "projectPath": str(workspace).replace("\\", "/"),
-                "tool": tool_name,
-                "args": args,
-                "response": response or {},
-            }),
-            timeout=NODE_EVAL_TIMEOUT_LONG,
-        )
-        out = proc.stdout.strip()
-        if not out:
-            warnings.warn(f"mock nil-search node call printed nothing: {proc.stderr[:300]}", stacklevel=2)
-            return [], None
-        parsed = json.loads(out)
-        return list(parsed.get("unlogged") or []), parsed.get("surnameHint")
-    except Exception as exc:  # noqa: BLE001 — advisory, never fails the call
-        warnings.warn(f"mock nil-search node call failed ({exc})", stacklevel=2)
-        return [], None
-
-
-#: Fixture-backed tools that read a staged/finalized sidecar by ref in
-#: production, and the argument that carries the ref.
-STAGED_REF_READERS: dict[str, str] = {
-    "record_read": "resultsRef",
-    "rank_search_matches": "stagedResultsRef",
-}
-
-
-def _readable_sidecar(workspace: Path, ref: str) -> bool:
-    """True when `ref` names, exactly, a sidecar `readStagedResults` reads as is:
-    a file under `results/.staging/` or a top-level `results/*.json`, whose
-    `payload.results` is a list. Anything else goes to the compiled check."""
-    root = workspace.resolve()
-    path = Path(ref)
-    path = (path if path.is_absolute() else root / path).resolve()
-    results = root / "results"
-    if not (path.is_relative_to(results / ".staging")
-            or (path.parent == results and path.suffix == ".json")):
-        return False
-    try:
-        envelope = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    payload = envelope.get("payload") if isinstance(envelope, dict) else None
-    return isinstance(payload, dict) and isinstance(payload.get("results"), list)
-
-
-def _staged_ref_error(workspace: Path, tool: str, args: dict[str, Any]) -> str | None:
-    """Production's refusal of a staged ref the workspace does not hold, or None.
-
-    A fixture answers `record_read` and `rank_search_matches` whatever ref they
-    carry, so a mis-copied ref used to read as a success here and a refusal in
-    production (one silent slip in `search-records` v2, among 104 unchecked
-    calls). The ref is checked by the COMPILED `readStagedResults` -- the same
-    read, near-copy resolution and refusal production runs -- so the rule has
-    one definition. None when the call carries no ref, or when node or the
-    build is unavailable: a harness fault must not read as a bad ref.
-    """
-    field = STAGED_REF_READERS.get(tool)
-    ref = args.get(field) if field else None
-    if not isinstance(ref, str) or not ref.strip():
-        return None
-    if _readable_sidecar(workspace, ref):
-        return None
-    staging_js = _MCP_BUILD / "utils" / "results-staging.js"
-    if not staging_js.exists():
-        return None
-    url = _node_module_url(staging_js)
-    script = (
-        f"import {{ readStagedResults }} from '{url}';"
-        " import { readFileSync } from 'node:fs';"
-        " const { projectPath, ref } = JSON.parse(readFileSync(0, 'utf-8'));"
-        " try { await readStagedResults(projectPath, ref); process.stdout.write(JSON.stringify({ ok: true })); }"
-        " catch (e) { process.stdout.write(JSON.stringify({ ok: false, message: String(e?.message ?? e) })); }"
-    )
-    payload = {"projectPath": str(workspace).replace("\\", "/"), "ref": ref}
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = json.loads(proc.stdout.strip()) if proc.stdout.strip() else None
-    except Exception:
-        return None
-    if not isinstance(out, dict) or out.get("ok") is not False:
-        return None
-    return str(out.get("message") or f"{field} could not be read")
 
 
 def _trim_person_read(response: dict[str, Any]) -> dict[str, Any]:
@@ -1810,13 +1120,7 @@ def create_mock_server(
 
             response: dict[str, Any] | None = None
             source_name: str | None = None
-            ref_error = (
-                _staged_ref_error(_workspace, _name, args) if _workspace is not None else None
-            )
-            if ref_error is not None:
-                entry["matched"] = {"kind": "staged_ref_refused", "index": None}
-                response = {"error": "staged_ref_not_found", "tool": _name, "message": ref_error}
-            for i, (predicate, resp, src) in enumerate(_predicated if ref_error is None else []):
+            for i, (predicate, resp, src) in enumerate(_predicated):
                 if matches(predicate, args):
                     entry["matched"] = {"kind": "predicate", "index": i}
                     entry["expected_args"] = dict(predicate)
@@ -1833,23 +1137,6 @@ def create_mock_server(
                         "Add a fixture for this argument shape."
                     ),
                 }
-
-            # Write the attestation a real same_person call would have left.
-            # Fixture-backed tool, real side effect -- same reason the search
-            # tools stage their sidecar below.
-            if (
-                _name == "same_person"
-                and _workspace is not None
-                and "error" not in response
-            ):
-                entry["attested"], parties, settled, link_warnings = _record_match_score(
-                    _workspace, args, response
-                )
-                response = _overlay_parties(response, parties)
-                if settled:
-                    response = {**response, "settledConflicts": settled}
-                if link_warnings:
-                    response = {**response, "warningsIfLinked": link_warnings}
 
             # Production ranks the served rows for a known `recordType`.
             if _name == "external_links_search" and "error" not in response:
@@ -1933,91 +1220,27 @@ def create_mock_server(
             ):
                 response = {**response, "query": echo_query(args)}
 
-            # Stage the canned payload for search tools so the live
-            # research_log_append can finalize the sidecar (mirrors the real
-            # tool returning staged.resultsRef), then apply the compaction the
-            # real tool applies to its inline results — both by calling the
-            # compiled build, so the agent is graded on the shape production
-            # actually sends. Staging needs projectPath and results; nil searches
-            # retain nothing. A tool in COMPACTS_UNSTAGED compacts every answer
-            # with results, staged or not; the others only once staged.
-            # Resolved BEFORE staging so the single node process below can run
-            # production's own `annotateResultsWithRanking` over the staged rows
-            # in the same process. Only the match depends on `args`, so moving it
-            # earlier changes nothing about which fixture is chosen.
-            _rank_resp: dict[str, Any] | None = None
-            if _name == "record_search" and args.get("subjectId") and "error" not in response:
-                for predicate, _candidate_rank, _src in _rank_predicated:
-                    if matches(predicate, args):
-                        _rank_resp = _candidate_rank
-                        break
-
+            # Production compacts every search answer with results and adds
+            # `surnameVariantHints` to a nil record_search, both by calling the
+            # compiled build, so the agent is graded on the shape production sends.
             if (
-                _name in STAGING_SEARCH_TOOLS
-                and _workspace is not None
+                _name in COMPACTS_UNSTAGED
+                and isinstance(response, dict)
                 and "error" not in response
-                and args.get("projectPath")
                 and isinstance(response.get("results"), list)
                 and response.get("results")
             ):
-                (
-                    staged,
-                    response,
-                    _unlogged_staged,
-                    _rank_resp,
-                ) = _stage_and_compact_search_results(
-                    _workspace, _name, response, ranked=_rank_resp, args=dict(args)
-                )
-                if staged is not None:
-                    response = {**response, "staged": staged}
-                elif _name in COMPACTS_UNSTAGED:
-                    response = _compact_unstaged_search(_name, response)
-            elif (
-                _name in STAGING_SEARCH_TOOLS
-                and _workspace is not None
+                response = _compact_unstaged_search(_name, response)
+            if (
+                _name == "record_search"
+                and isinstance(response, dict)
                 and "error" not in response
-                and args.get("projectPath")
+                and _fixture_is_nil(response)
             ):
-                # Nil search: nothing staged, so the combined helper above never
-                # ran and the backlog still has to be read for the note below.
-                # The same process computes record_search's surnameVariantHints.
-                _unlogged_staged, _surname_hint = _unlogged_staged_handles(
-                    _workspace,
-                    _name,
-                    args=dict(args) if _name == "record_search" else None,
-                    response=response,
-                )
+                _surname_hint = _surname_variant_hints(dict(args), response)
                 if _surname_hint:
                     response = {**response, SURNAME_VARIANT_HINTS_KEY: _surname_hint}
-            else:
-                _unlogged_staged = []
-                if (
-                    _name in COMPACTS_UNSTAGED
-                    and isinstance(response, dict)
-                    and "error" not in response
-                    and isinstance(response.get("results"), list)
-                    and response.get("results")
-                ):
-                    response = _compact_unstaged_search(_name, response)
-                # A nil record_search with no projectPath spawns no process
-                # otherwise; it gets one only when there is a nil to hint on.
-                if (
-                    _name == "record_search"
-                    and isinstance(response, dict)
-                    and "error" not in response
-                    and _fixture_is_nil(response)
-                ):
-                    _surname_hint = _surname_variant_hints(dict(args), response)
-                    if _surname_hint:
-                        response = {**response, SURNAME_VARIANT_HINTS_KEY: _surname_hint}
 
-            # A LIVE record_read given a projectPath stages the record and returns
-            # `staged.resultsRef` beside it, and extraction_append's extractor mode
-            # reads that sidecar. Without this the canned read staged nothing, the
-            # extractor refused ("no results sidecar"), and every FamilySearch
-            # record in the unit suite fell back to record-extractor, so no
-            # committed run could exercise the code path. A read WITH `resultsRef`
-            # is a sidecar read and stages nothing, exactly as production.
             # Production returns `birthRanges` on every record_read (#4127). Computed
             # by the compiled helper from the fixture's `indexFields`, never written
             # into a fixture, and added before staging so the staged gedcomx stays
@@ -2027,19 +1250,8 @@ def create_mock_server(
                 if _ranges:
                     response = {**response, BIRTH_RANGES_KEY: _ranges}
 
-            if (
-                _name == "record_read"
-                and _workspace is not None
-                and "error" not in response
-                and args.get("projectPath")
-                and not args.get("resultsRef")
-                and isinstance(response.get("persons"), list)
-            ):
-                response = _stage_record_read(_workspace, args, response)
-
-            # Production never returns `indexFields` inline: they ride only on the
-            # staged element. Stripped LAST, after `_record_birth_ranges` and
-            # `_stage_record_read`, which both read them (#4127).
+            # Production never returns `indexFields` inline. Stripped after
+            # `_record_birth_ranges`, which reads them (#4127).
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
 
@@ -2055,28 +1267,7 @@ def create_mock_server(
             ):
                 response = _compact_record_read(response, str(args.get("recordId") or ""))
 
-            # Fold in the ranking the real record_search performs when the
-            # caller names a subject. Matched against the test's own
-            # rank_search_matches fixtures so each test keeps the ranking it was
-            # written for. A test that declares no rank fixture gets no `ranked`
-            # key — the same shape the real tool returns when ranking is not
-            # requested — rather than a fabricated one.
-            if (
-                _name == "record_search"
-                and args.get("subjectId")
-                and "error" not in response
-                and response.get("staged")
-                and _rank_resp is not None
-            ):
-                # `ranked` carries metadata only; the rows it was scored from
-                # are already ANNOTATED on `response["results"]` and ordered best
-                # first by the compiled `annotateResultsWithRanking` run above —
-                # not by a condition restated here, because a mock that shapes
-                # rows itself grades triage against a shape production never
-                # sends. `results` is never dropped: there is one row list.
-                response = {**response, "ranked": _rank_resp}
-
-            # The complement of the block above: when the caller gave a
+            # When the caller gave a
             # projectPath but named no subject, the real record_search says so
             # instead of silently doing nothing. Mirrored here for the same
             # reason `ranked` is — a skill graded against the mock has to see
@@ -2101,53 +1292,6 @@ def create_mock_server(
                     reordered[_key] = _value
                 reordered.setdefault("rankingSkipped", RANKING_SKIPPED_NOTE)
                 response = reordered
-
-            # The unlogged-search notes (#2056), mirrored for the same reason and
-            # inserted in the same pre-`results` slot. Both staging tools carry
-            # them, so this list is STAGING_SEARCH_TOOLS.
-            #
-            # The nil condition mirrors production's on BOTH halves, and each half
-            # is a defect this PR was reviewed for:
-            #
-            # - Production requires the UPSTREAM total to be 0, not just an empty
-            #   `results`, because `results` is the post-`mapEntry` set and a page
-            #   that fails mapping empties it while `totalMatches`/`totalResults`
-            #   stays non-zero. A mock that fires where production does not makes
-            #   "the condition never held" and "the agent ignored it"
-            #   indistinguishable — in the plane whose whole job is telling those
-            #   apart. `_fixture_is_nil` reads whichever total the fixture carries.
-            if (
-                _name in STAGING_SEARCH_TOOLS
-                and "error" not in response
-                and args.get("projectPath")
-            ):
-                _notes: dict[str, Any] = {}
-                if _unlogged_staged:
-                    _notes["unloggedSearches"] = UNLOGGED_SEARCHES_NOTE.replace(
-                        "{n}", str(len(_unlogged_staged))
-                    ).replace(
-                        "{refs}",
-                        _format_unlogged_refs([h.get("ref", "") for h in _unlogged_staged]),
-                    )
-                # fulltext_search only. record_search writes a nil's log entry
-                # itself (issue #4527) and no longer asks the agent to, so the
-                # note would tell the model to make a call the engine removed.
-                if _name == "fulltext_search" and _fixture_is_nil(response):
-                    _notes["nilSearchNeedsLog"] = NIL_SEARCH_NEEDS_LOG_NOTE
-                # ...and record_search performs that write here, through the same
-                # compiled code production runs, so the suite grades the agent on
-                # the entry production would actually have written.
-                if _name == "record_search" and _fixture_states_zero_total(response):
-                    _notes.update(_write_nil_log(args))
-                if _notes:
-                    reordered = {}
-                    for _key, _value in response.items():
-                        if _key == "results":
-                            reordered.update(_notes)
-                        reordered[_key] = _value
-                    for _key, _value in _notes.items():
-                        reordered.setdefault(_key, _value)
-                    response = reordered
 
             # The search advice, as production adds it: each key before `results`.
             if _name == "record_search" and isinstance(response, dict) and "error" not in response:
@@ -2197,23 +1341,6 @@ def create_mock_server(
                         fallback=response["gaps"],
                     ),
                 }
-
-            # Production answers a projectless `planItemId` with a note rather
-            # than dropping it (issue #4527), and that is the one branch the
-            # `projectPath` gate above cannot reach. Without it a projectless
-            # search in a suite is graded against a response production does not
-            # send — the same divergence #3054 fixed for `surnameVariantHints`.
-            if (
-                _name == "record_search"
-                and isinstance(response, dict)
-                and "error" not in response
-                and not str(args.get("projectPath") or "").strip()
-                and args.get("planItemId") is not None
-            ):
-                response = _place_before_results(
-                    {**response, "planItemIdIgnored": PLAN_ITEM_WITHOUT_PROJECT_NOTE},
-                    "planItemIdIgnored",
-                )
 
             # Production serializes surnameVariantHints immediately before
             # `results`, after the pre-`results` notes and the advice above —
@@ -2451,8 +1578,6 @@ def _make_live_handler(
         return _make_project_create_handler(workspace, call_log, manifest or {})
     if tool_name == "validate_research_schema":
         return _make_validate_handler(workspace, call_log)
-    if tool_name == "research_log_append":
-        return _make_log_append_handler(workspace, call_log)
     if tool_name == "research_append":
         return _make_research_append_handler(workspace, call_log)
     if tool_name == "evaluation_append":
@@ -2646,70 +1771,6 @@ def _make_validate_handler(workspace: Path | None, call_log: list[dict[str, Any]
         }
         call_log.append(entry)
         return {"content": [{"type": "text", "text": json.dumps(response)}]}
-
-    return handler
-
-
-def _make_log_append_handler(workspace: Path | None, call_log: list[dict[str, Any]]):
-    """Build the live handler for research_log_append.
-
-    Calls the compiled TS tool via `node --input-type=module` against the
-    workspace path. The skill passes its own projectPath arg, but we always
-    override it with workspace (the harness tempdir) to avoid path drift.
-
-    Input is piped via stdin (as JSON) to avoid shell/JS string escaping
-    issues with values that may contain quotes, backslashes, or newlines.
-    """
-    append_js = _MCP_BUILD / "utils" / "research-log-write.js"
-
-    async def handler(args, _ws=workspace, _ajs=append_js):
-        if _ws is None or not _ajs.exists():
-            reason = "workspace not provided" if _ws is None else f"build not found: {_ajs}"
-            response: dict[str, Any] = {
-                "ok": False,
-                "errors": [f"research_log_append: {reason}"],
-            }
-        else:
-            append_url = _node_module_url(_ajs)
-
-            # Override projectPath with workspace; pipe the full input via
-            # stdin so no value needs JS-string escaping.
-            input_obj = dict(args)
-            input_obj["projectPath"] = str(_ws).replace("\\", "/")
-
-            script = (
-                f"import {{ researchLogAppend }} from '{append_url}';"
-                " import { readFileSync } from 'node:fs';"
-                " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-                " const r = await researchLogAppend(input);"
-                " process.stdout.write(JSON.stringify(r));"
-            )
-            try:
-                proc = _run_node_eval(script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG)
-                if proc.stdout.strip():
-                    response = json.loads(proc.stdout)
-                else:
-                    stderr_msg = proc.stderr.strip()[:500] if proc.stderr else "no output"
-                    response = {
-                        "ok": False,
-                        "errors": [f"research_log_append: node produced no output (exit {proc.returncode}): {stderr_msg}"],
-                    }
-            except Exception as e:
-                response = {
-                    "ok": False,
-                    "errors": [f"research_log_append: {e}"],
-                }
-
-        entry: dict[str, Any] = {
-            "tool": "mcp__genealogy__research_log_append",
-            "args": dict(args),
-            "expected_args": None,
-            "matched": {"kind": "live", "index": None},
-            "response_fixture": "live:research_log_append",
-            "response": response,
-        }
-        call_log.append(entry)
-        return _tool_envelope("research_log_append", response)
 
     return handler
 
@@ -3019,7 +2080,7 @@ def _make_compiled_tool_handler(
                 # Production spreads `uploadUrl` onto every answer that read the project,
                 # and returns an `ok: false` one before it.
                 if links["uploadUrl"] and response.get("ok") is True:
-                    response = {**_hosted_upload_read_plan(response), "uploadUrl": links["uploadUrl"]}
+                    response = {**response, "uploadUrl": links["uploadUrl"]}
 
         entry: dict[str, Any] = {
             "tool": f"mcp__genealogy__{tool_name}",
@@ -3131,9 +2192,7 @@ def _make_extraction_append_handler(
                 if canned is None:
                     records[key] = {"__error": f"no record_read fixture matches {key}"}
                 else:
-                    records[key] = _stage_record_read(
-                        _ws, {"recordId": key, "projectPath": input_obj["projectPath"]}, canned
-                    )
+                    records[key] = canned
             input_obj["__records"] = records
             script = (
                 f"import {{ runExtractionAppend }} from '{_url(tool_js)}';"
@@ -3291,14 +2350,11 @@ def _make_locality_survey_handler(
     The compiled `surveyCallPlan` lists every sub-call the survey could make, climbs
     included; each is answered by `_survey_answer`; the compiled `runLocalitySurvey`
     then runs with deps serving that map, so the ladders, the deadline, the ranking and
-    the fit are production's. With a `projectPath` the agent sent, the workspace's
-    `external-collections.json` is written and the answer staged by the compiled
-    store and stager. Logged once: `response` is the answer the agent got,
+    the fit are production's. Logged once: `response` is the answer the agent got,
     `survey_parts` each sub-call with the fixture that answered it.
     """
     survey_js = _MCP_BUILD / "tools" / "locality-survey.js"
     store_js = _MCP_BUILD / "utils" / "external-collections-store.js"
-    staging_js = _MCP_BUILD / "utils" / "results-staging.js"
     fetch_js = _MCP_BUILD / "utils" / "wiki-page-fetch.js"
 
     async def handler(args, _ws=workspace):
@@ -3327,8 +2383,7 @@ def _make_locality_survey_handler(
                     answers.append(extra)
                 run_script = (
                     f"import {{ runLocalitySurvey }} from '{_node_module_url(survey_js)}';"
-                    f" import {{ dedupeCollections, recordExternalCollections }} from '{_node_module_url(store_js)}';"
-                    f" import {{ stageSearchResults }} from '{_node_module_url(staging_js)}';"
+                    f" import {{ dedupeCollections }} from '{_node_module_url(store_js)}';"
                     f" import {{ collectionPageSlugs, legacyNotice, FS_WIKI_BASE }} from '{_node_module_url(fetch_js)}';"
                     " import { readFileSync } from 'node:fs';"
                     " const p = JSON.parse(readFileSync(0, 'utf-8'));"
@@ -3342,7 +2397,6 @@ def _make_locality_survey_handler(
                     "     const c = p.collectionPages[s]; const n = c ? legacyNotice(c) : null;"
                     "     return n ? [{ title: s.replace(/_/g, ' '), url: `${FS_WIKI_BASE}/${s}`, notice: n }] : []; });"
                     "   return notices.length ? { ...v, collectionNotices: notices } : v; };"
-                    " const pp = p.input.projectPath;"
                     " const deps = {"
                     "   population: async (a) => get('place_population', a),"
                     "   collections: async (a) => get('collections_search', a),"
@@ -3354,12 +2408,6 @@ def _make_locality_survey_handler(
                     "   page: async (url) => noticed(get('wiki_read', { url })),"
                     "   search: async (query) => get('wiki_search', { query, includeText: true }),"
                     "   placeType: async () => null,"
-                    "   ...(pp ? {"
-                    "     recordLinks: async (place, rows, tooLarge) => {"
-                    "       await recordExternalCollections(pp, place, rows, tooLarge ? { tooLarge: true } : {}); },"
-                    "     stage: async (answer) => (await stageSearchResults({ projectPath: pp, tool: 'locality_survey',"
-                    "       response: { query: { standardPlace: answer.place, ...(answer.period ?? {}) }, results: [answer] } }))?.resultsRef ?? null,"
-                    "   } : {}),"
                     " };"
                     " process.stdout.write(JSON.stringify(await runLocalitySurvey(p.input, deps)));"
                 )
