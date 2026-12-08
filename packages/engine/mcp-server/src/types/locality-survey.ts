@@ -14,6 +14,18 @@ export interface LocalitySurveyInput {
   projectPath?: string;
 }
 
+/** One call the survey can make. `surveyCallPlan` lists every one a survey could make, climbs
+ *  included, so a caller holding canned answers can pre-answer them all. */
+export type SurveyCall =
+  | { tool: "place_population"; args: { standardPlace: string; startYear?: number; endYear?: number } }
+  | { tool: "collections_search"; args: { standardPlace: string; startYear?: number; endYear?: number } }
+  | { tool: "volume_search"; args: { standardPlace: string; startYear?: number; endYear?: number; summary: true } }
+  | { tool: "catalog_search"; args: { standardPlace: string } }
+  | { tool: "external_links_search"; args: { standardPlace: string } }
+  | { tool: "wiki_place_page"; args: { standardPlace: string; section: WikiPageSection } }
+  | { tool: "wiki_read"; args: { url: string } }
+  | { tool: "wiki_search"; args: { query: string; includeText: true } };
+
 /** A wiki page read whole: raw text (before the sidebar is stripped) and its Legacy notices. */
 export interface SurveyPage {
   url: string;

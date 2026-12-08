@@ -16,7 +16,7 @@ import { overlaps } from "../utils/external-links-rank.js";
 import type { CatalogHit } from "../types/catalog-search.js";
 import type { VolumeGroup, VolumeRollup } from "../types/volume-search.js";
 import { WIKI_PAGE_SECTIONS, type WikiCollectionNotice, type WikiPageSection } from "../types/wikiPage.js";
-import type { LocalitySurveyInput, SurveyDeps, SurveyPage } from "../types/locality-survey.js";
+import type { LocalitySurveyInput, SurveyCall, SurveyDeps, SurveyPage } from "../types/locality-survey.js";
 
 /** The survey answers inside the Cowork bridge's 60 s abort. */
 export const SURVEY_DEADLINE_MS = 50_000;
@@ -157,6 +157,42 @@ const churchRecordsUrls = (name: string) => topicUrls(name, ["Church_Records"]);
 function questionQuery(input: LocalitySurveyInput): string | null {
   const q = typeof input.question === "string" ? input.question.trim() : "";
   return q ? `${placeName(input.standardPlace)} ${q}`.slice(0, 300) : null;
+}
+
+/** Every call the survey could make for `input`, climbs included. */
+export function surveyCallPlan(input: LocalitySurveyInput): SurveyCall[] {
+  const { standardPlace, startYear, endYear } = input;
+  const name = placeName(standardPlace);
+  const years = { ...(startYear != null ? { startYear } : {}), ...(endYear != null ? { endYear } : {}) };
+  const parent = parentLevel(standardPlace);
+  const levels = [standardPlace, ...(parent ? [parent] : [])];
+  const calls: SurveyCall[] = [
+    ...[standardPlace, ...ancestors(name)].map(
+      (p): SurveyCall => ({ tool: "place_population", args: { standardPlace: p, ...years } }),
+    ),
+    { tool: "collections_search", args: { standardPlace: name, ...years } },
+    ...levels.map((p): SurveyCall => ({ tool: "volume_search", args: { standardPlace: p, ...years, summary: true } })),
+    ...[standardPlace, ...ancestors(name).slice(0, 1)].map(
+      (p): SurveyCall => ({ tool: "catalog_search", args: { standardPlace: p } }),
+    ),
+    ...levels.map((p): SurveyCall => ({ tool: "external_links_search", args: { standardPlace: p } })),
+    ...[standardPlace, ...ancestors(name)].map(
+      (p): SurveyCall => ({ tool: "wiki_place_page", args: { standardPlace: p, section: "home" } }),
+    ),
+    ...SECTION_PAGES.flatMap((section) =>
+      sectionLevels(name).map((p): SurveyCall => ({ tool: "wiki_place_page", args: { standardPlace: p, section } })),
+    ),
+    ...[...vitalRecordsUrls(name), ...churchRecordsUrls(name), ...namingCustomsUrls(name)].map((url): SurveyCall => ({ tool: "wiki_read", args: { url } })),
+  ];
+  const query = questionQuery(input);
+  if (query) calls.push({ tool: "wiki_search", args: { query, includeText: true } });
+  const seen = new Set<string>();
+  return calls.filter((c) => {
+    const key = JSON.stringify(c);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 // ---------- deadlines ----------
