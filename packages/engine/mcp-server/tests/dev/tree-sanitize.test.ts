@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { sanitizeTree } from "../../src/validation/tree-sanitize.js";
+import { sanitizeTree } from "../../dev/tree-sanitize.js";
 import { validateGedcomx } from "../../src/validation/validator.js";
 import { createReport } from "../../src/validation/types.js";
 

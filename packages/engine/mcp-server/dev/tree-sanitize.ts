@@ -29,8 +29,8 @@
 // person-level refs) but leaves everything else to hard validation — candidates are fresh tool
 // output, not legacy documents, and junk there should be rejected loudly.
 
-import type { SimplifiedGedcomX } from "../types/gedcomx.js";
-import { nextId } from "../utils/gedcomx-ids.js";
+import type { SimplifiedGedcomX } from "../src/types/gedcomx.js";
+import { nextId } from "../src/utils/gedcomx-ids.js";
 import {
   TREE_TOP_LEVEL_FIELDS,
   TREE_PERSON_FIELDS,
@@ -40,7 +40,7 @@ import {
   TREE_COUPLE_FIELDS,
   TREE_SOURCE_FIELDS,
   TREE_SOURCE_REF_FIELDS,
-} from "./tree-shape.js";
+} from "../src/validation/tree-shape.js";
 
 export interface SanitizeTreeResult {
   tree: SimplifiedGedcomX;
