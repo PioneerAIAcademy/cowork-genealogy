@@ -1,7 +1,8 @@
-"""Lite runs (spec §17): Opus with the MCP-lite server, no plugin, no project.
+"""Lite runs (spec §17): Opus with the MCP-lite server and the plugin's skills, no project.
 
 A lite run asks the fixture's research question, with the subject's FamilySearch ID,
-of a model holding only the genealogy server's tools: no skills, no agents, no plugin
+of a model holding the genealogy server's tools and the skills of the skills-only plugin
+(``packages/engine/plugin``), unless the run switches them off: no agents, no plugin
 hooks, no research.json, no tree.gedcomx.json. The server is ``build/index.js`` as for
 every run; once it serves only the lite list (issue #4960) that is all the model sees.
 The run is graded from its final reply, not from a tree.
@@ -15,6 +16,8 @@ disagree:
   (``person_read``, ``person_warnings``) are not refused: the engine answers them from the
   fixture's starting tree, which the runner writes into the run's own settings folder.
 - ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
+- The skills: which ones a run asks for (``folder_skills``), the copy of the plugin it
+  loads (``stage_plugin``), and what the session offered and Claude loaded.
 - The run log: ``eval/runlogs/e2e-lite/<slug>/run-<ts>.json`` beside
   ``run-<ts>.final-reply.md`` (the reply, which a grader reads) and ``run-<ts>.ann.json``.
   Never under ``eval/runlogs/e2e/``, which about twenty readers walk as old-stack runs.
@@ -23,6 +26,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +79,113 @@ BUILTIN_BACKSTOP: tuple[str, ...] = (
     "Glob", "Grep", "ToolSearch", "ExitPlanMode", "SlashCommand",
 )
 
+#: The skills-only plugin a lite run loads its skills from.
+SKILLS_PLUGIN = REPO_ROOT / "packages" / "engine" / "plugin"
+
+#: What a run copies out of the plugin folder: what ``make plugin`` ships (``INCLUDE`` in
+#: ``scripts/package-plugin.mjs``; a test pins the two together). A ``hooks/`` or
+#: ``agents/`` folder left in a checkout is not copied, so it cannot load.
+PLUGIN_INCLUDE: tuple[str, ...] = (".claude-plugin", "skills")
+
+#: The one built-in tool a run with skills holds. Not ``Read``: it takes absolute paths,
+#: so it could open the fixture's expected findings (spec §17.3).
+SKILL_TOOL = "Skill"
+
 _BARE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def plugin_name(plugin_dir: Path | None = None) -> str | None:
+    """The plugin's own name (``.claude-plugin/plugin.json``), which prefixes each of its
+    skills in a session; None when the folder has no readable manifest."""
+    manifest = (plugin_dir or SKILLS_PLUGIN) / ".claude-plugin" / "plugin.json"
+    try:
+        name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return name.strip() if isinstance(name, str) and name.strip() else None
+
+
+def folder_skills(plugin_dir: Path | None = None) -> tuple[str, ...]:
+    """The skills a run asks for, as the session names them (``<plugin>:<skill folder>``):
+    every folder under the plugin's ``skills/`` that holds a ``SKILL.md``. Empty for a
+    plugin with no skill, which a run then does not load at all."""
+    root = plugin_dir or SKILLS_PLUGIN
+    name = plugin_name(root)
+    skills = root / "skills"
+    if name is None or not skills.is_dir():
+        return ()
+    return tuple(
+        f"{name}:{d.name}" for d in sorted(skills.iterdir()) if d.is_dir() and (d / "SKILL.md").is_file()
+    )
+
+
+def stage_plugin(dest: Path, plugin_dir: Path | None = None) -> Path:
+    """Copy what the plugin ships (``PLUGIN_INCLUDE``) into ``dest`` and return it. The run
+    loads this copy, never the repo folder."""
+    root = plugin_dir or SKILLS_PLUGIN
+    dest.mkdir(parents=True, exist_ok=True)
+    for part in PLUGIN_INCLUDE:
+        if (root / part).is_dir():
+            shutil.copytree(root / part, dest / part, ignore=shutil.ignore_patterns(".gitkeep", "__pycache__"))
+    return dest
+
+
+def backstop(skills_on: bool = False) -> tuple[str, ...]:
+    """The built-ins a run refuses by name: all of ``BUILTIN_BACKSTOP``, less ``Skill``
+    when the run loads skills (a disallow outranks ``tools=``)."""
+    return tuple(t for t in BUILTIN_BACKSTOP if not (skills_on and t == SKILL_TOOL))
+
+
+def skill_call_name(tool_input: Any, run_skills: tuple[str, ...]) -> str | None:
+    """The run's skill a ``Skill`` call names, as the session names it, or None. The CLI
+    loads a plugin skill by its full name or its folder name alone, so both count."""
+    asked = tool_input.get("skill") if isinstance(tool_input, dict) else None
+    if not isinstance(asked, str) or not asked.strip():
+        return None
+    asked = asked.strip()
+    for skill in run_skills:
+        if asked in (skill, skill.partition(":")[2]):
+            return skill
+    return None
+
+
+def skills_problem(init_data: dict[str, Any] | None, run_skills: tuple[str, ...]) -> str | None:
+    """Why a session that should hold the run's skills does not, or None: a plugin failed
+    to load, or the session lists no such skill. A session that does not list its skills
+    at all counts as holding none."""
+    data = init_data or {}
+    if errors := data.get("plugin_errors"):
+        return "a plugin failed to load: " + "; ".join(
+            str(e.get("message") or e) if isinstance(e, dict) else str(e) for e in errors
+        )
+    listed = data.get("skills")
+    listed = set(listed) if isinstance(listed, list) else set()
+    if missing := [s for s in run_skills if s not in listed]:
+        return "the session does not offer the run's skill(s): " + ", ".join(missing)
+    return None
+
+
+def offered_skills(init_data: dict[str, Any] | None, plugin: str | None) -> list[str]:
+    """The plugin's skills a session lists at its start. Read from the session, not the
+    folder: a folder listing says nothing about what bound. The CLI's own bundled skills
+    are listed there too and are not the plugin's."""
+    listed = (init_data or {}).get("skills")
+    if plugin is None or not isinstance(listed, list):
+        return []
+    return sorted({s for s in listed if isinstance(s, str) and s.startswith(f"{plugin}:")})
+
+
+def loaded_skills(tool_calls: list[dict[str, Any]] | None, run_skills: tuple[str, ...]) -> list[str]:
+    """The run's skills Claude loaded: each ``Skill`` call naming one whose result came
+    back and was no error, once each, in the order first loaded."""
+    out: list[str] = []
+    for call in tool_calls or []:
+        if call.get("tool") != SKILL_TOOL or call.get("is_error") or call.get("response_summary") is None:
+            continue
+        skill = skill_call_name(call.get("args"), run_skills)
+        if skill is not None and skill not in out:
+            out.append(skill)
+    return out
 
 
 def parse_deny(raw: str | None) -> tuple[str, ...]:
@@ -277,15 +387,19 @@ def subject_pid(fixture: dict[str, Any], starting_research: dict[str, Any] | Non
     return real_pid(fixture.get("source_pid"))
 
 
-def off_surface_tools(listed: list[str] | None, served: frozenset[str] | None = None) -> list[str]:
+def off_surface_tools(
+    listed: list[str] | None, served: frozenset[str] | None = None, *, skills_on: bool = False,
+) -> list[str]:
     """Tools a session lists that a lite run must not have: anything that is not a
     genealogy server tool and, given ``served``, a genealogy tool the lite list does not
-    hold (a stale build, or a server entry pointed at the old stack). The first init may
-    list few or none of the server's own tools, since a healthy server is often still
-    connecting then, so only extras count."""
+    hold (a stale build, or a server entry pointed at the old stack). ``Skill`` is no
+    extra in a run that loads skills, and only there. The first init may list few or none
+    of the server's own tools, since a healthy server is often still connecting then, so
+    only extras count."""
     return sorted(
         t for t in listed or []
-        if not t.startswith(MCP_PREFIX) or (served is not None and bare_tool_name(t) not in served)
+        if not (skills_on and t == SKILL_TOOL)
+        and (not t.startswith(MCP_PREFIX) or (served is not None and bare_tool_name(t) not in served))
     )
 
 
