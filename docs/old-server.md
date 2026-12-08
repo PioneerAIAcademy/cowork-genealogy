@@ -4,34 +4,24 @@ Main is the lite MCP server: 41 stateless tools and no plugin. The old research 
 project tools, the writer tools, the plugin's agents, skills and hooks) lives only at the git tag
 `old-server`. An experiment that brings old logic back copies it from there.
 
-The tag points at `fbcacea44`, where it was pushed on 2026-12-01. Old-stack work that merged
-after that commit is on `main` at the merge base of the PR that removed the old stack, and is
-cited below by that commit's SHA instead of the tag (`project_exists`, added in `08749e7a0`).
+The tag points at `be7de3a93`, the last commit on `main` before the old stack was removed. It
+holds every old-stack change, including the ones that merged after the tag was first pushed.
 
 Read a file:
 
 ```bash
-git fetch origin tag old-server
+git fetch --force origin tag old-server
 git show old-server:packages/engine/mcp-server/src/tools/research-append.ts
-git show 08749e7a0:packages/engine/mcp-server/src/tools/project-exists.ts
 ```
 
-## The newest old-stack code
+`--force` updates a copy of the tag fetched before 2026-12-07, when it pointed at `fbcacea44`.
 
-The tag holds the old stack as of `fbcacea44`. After it, and before the old stack was removed,
-52 commits changed the plugin or the tools: for example #4796, which changed the research skill,
-the main-thread model and the no-project routing hook, and #5012, whose graded e2e runs ran on
-that code. That later work is on `main` at the removing PR's merge base, `be7de3a93`.
+The attached-births code was deleted before `be7de3a93`, so it is only at `fbcacea44`:
+`src/utils/attached-births.ts`, `dev/measure-attached-birth-conflicts.ts` and
+`dev/measure-attached-birth-proofs.ts` under `packages/engine/mcp-server/`.
 
-Once that PR is merged, the newest old-stack tree is the first parent of its merge commit on
-`main`:
-
-```bash
-git log --format=%H -1 <merge-commit>^1
-```
-
-For a squash merge, pass the squash commit instead: its first parent is `main` just before the
-merge.
+Old-stack code that the removal moved into new files on `main` is not at the tag. Cite it by
+the commit just before the PR that deletes it.
 
 ## Capabilities
 
@@ -40,7 +30,7 @@ row.
 
 | Capability | Files | Committed e2e runs |
 |---|---|---|
-| Project creation and the project gate | `old-server:packages/engine/mcp-server/src/tools/project-create.ts`, `old-server:packages/engine/mcp-server/src/tools/project-list.ts`, `08749e7a0:packages/engine/mcp-server/src/tools/project-exists.ts`, `old-server:packages/engine/mcp-server/src/utils/project-gate.ts`, `old-server:packages/engine/plugin/agents/init-project.md` | `eval/runlogs/e2e/hannah-earnest-children/run-2026-12-02_20-00-46.json`, `eval/runlogs/e2e/nancy-davis-marriage/run-2026-12-02_12-08-21.json` |
+| Project creation and the project gate | `old-server:packages/engine/mcp-server/src/tools/project-create.ts`, `old-server:packages/engine/mcp-server/src/tools/project-list.ts`, `old-server:packages/engine/mcp-server/src/tools/project-exists.ts`, `old-server:packages/engine/mcp-server/src/utils/project-gate.ts`, `old-server:packages/engine/plugin/agents/init-project.md` | `eval/runlogs/e2e/hannah-earnest-children/run-2026-12-02_20-00-46.json`, `eval/runlogs/e2e/nancy-davis-marriage/run-2026-12-02_12-08-21.json` |
 | Project reads (context, research query, tree query, staged results) | `old-server:packages/engine/mcp-server/src/tools/project-context.ts`, `old-server:packages/engine/mcp-server/src/tools/research-query.ts`, `old-server:packages/engine/mcp-server/src/tools/tree-query.ts`, `old-server:packages/engine/mcp-server/src/tools/sidecar-read.ts` | `eval/runlogs/e2e/william-mcallister-son/run-2026-12-02_08-58-33.json`, `eval/runlogs/e2e/joao-sousa-death/run-2026-12-01_10-09-41.json` |
 | Tree gaps (gap questions from the project tree) | `old-server:packages/engine/mcp-server/src/utils/tree-gap-detect.ts`, `old-server:packages/engine/mcp-server/src/utils/tree-gap-question.ts`, `old-server:packages/engine/plugin/agents/question-selection.md`, `old-server:packages/engine/plugin/agents/tree-survey.md` | `eval/runlogs/e2e/hannah-earnest-children/run-2026-12-02_20-00-46.json`, `eval/runlogs/e2e/nancy-davis-marriage/run-2026-12-02_12-08-21.json` |
 | Fact checks (`person_warnings` rules over the project tree) | `old-server:packages/engine/mcp-server/src/tools/person-warnings.ts`, `old-server:packages/engine/plugin/agents/check-warnings.md` | `eval/runlogs/e2e/twohig-children-1857/run-2026-12-02_00-47-42.json`, `eval/runlogs/e2e/pedro-chaves-spouse/run-2026-09-09_17-01-02.json` |
