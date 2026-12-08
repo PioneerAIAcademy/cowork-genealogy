@@ -18,28 +18,56 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-No tool is built. What FamilySearch does with each call below was measured on
-production on 2026-12-08; the probes and their results are
-`packages/engine/mcp-server/dev/probe-user-tree*.ts`.
+No tool is built. Each mapping rule below says what it rests on: **measured**
+(production, 2026-12-08; the probes and their results are
+`packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
+(FamilySearch's developer documentation), **beta** (measured on beta by another
+project's uploader), or **not measured**. A rule that is not measured is measured,
+and its result written into the probe's header, before the part of a tool that
+depends on it is built.
 
 ## What the tree holds
 
 - **A person, relationship or fact is saved when the model would state it to the
-  researcher as its conclusion.** The tools check form (an id that is named
-  exists, a person has a name) and never whether the evidence is enough.
+  researcher as its conclusion.** The tools check form (a person has a name, an id
+  that is named is in this tree) and never whether the evidence is enough.
 - **Everything else is a note on one person:** a candidate still being weighed,
   someone ruled out and why, a search that found nothing, records that disagree,
   what to try next. A note has a title and a text, belongs to exactly one person,
   and is kept current: a note that is no longer true is changed or removed.
 - **A person copied from Family Tree keeps the id of the Family Tree person.** A
-  copied fact has no source, which is how a reader tells it from a researched one.
-- **The model saves as it goes, without asking.** The first save creates the
-  tree, and its answer tells the model to tell the researcher that a public
-  `AI Research` tree now exists in their FamilySearch account.
+  copied fact has no source. A fact with no source, whoever saved it, is one that
+  nothing in this tree supports yet.
+- **The model saves as it goes, without asking.** The call that creates the tree
+  (the first `user_tree_save` or `user_tree_copy`) says so in its answer, which
+  tells the model to tell the researcher that a public `AI Research` tree now
+  exists in their FamilySearch account.
 - **The tree is public.** FamilySearch hides its living people from everyone but
-  the owner.
+  the owner (not measured).
 - **The researcher may edit the tree on FamilySearch's website.** Every tool
   reads what it did not write as ordinary data.
+
+## Only the `AI Research` tree is written
+
+A write that names a person by id goes to that person in whichever tree holds
+them, Family Tree included: FamilySearch uses the same calls for both, and only
+the create of a new person follows the session's current tree (measured). So:
+
+1. **Before any write, every person id the call names is looked up in the tree's
+   own person list** (`GET /platform/trees/{id}/persons`, read for that call). A
+   call naming a person who is not in it is refused with nothing sent. This covers
+   `persons[].id`, a relationship's endpoints, every removal, and
+   `user_tree_merge`'s `keep` and `duplicate`. A relationship, fact, name, note or
+   source reference is reached only through a person that passed.
+2. **After each create of a person, the new id is looked up in the same list.** A
+   person not in it was created in another tree: the tool deletes that person,
+   stops the save and says what happened.
+3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
+   `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
+   `personIds`, and a person's `family_tree_id`.
+4. **Eval runs never reach these tools.** The lite e2e runner and the comparison
+   runs hand the model every manifest tool with a copy of the operator's sign-in,
+   so their hook denies all five by name (`e2e-test-spec.md` §17.3).
 
 ## The representation
 
@@ -57,24 +85,28 @@ parameters are camelCase.
 | source | `id`, `title`, `citation`, `url` |
 | note (**new**) | `id`, `title`, `text` |
 
-- **Ids are FamilySearch's own.** A person id, fact id, name id, note id, couple
-  id and source id are the ids FamilySearch assigned. A ParentChild id is the
-  child-and-parents record's id with `.1` or `.2` for the parent's slot.
+- **Ids are FamilySearch's own,** and a read returns every one of them: a save
+  names a fact, name or note by its id. A ParentChild id is the child-and-parents
+  record's id with `.1` or `.2` for the parent's slot.
 - **`sources` on a fact or name is `[{ "ref": <source id> }]`:** the sources that
   support that fact or name. `sources` on a person or relationship lists the
   sources attached to it and tied to no one fact.
 - **`living` is read-only.** The model records a death it knows of with no date as
   a `Death` fact with no date.
-- **`date` and `place` are written as the record gives them.** The tool adds
-  `standard_date` and `standard_place`; a read returns `date` or `place` only
-  when it differs from the standard form, as `person_read` does.
+- **`place` is written as the record gives it.** The tool keeps that text and
+  adds `standard_place`; a read returns `place` only when it differs.
+- **`date` is kept in its standard written form** when the date standardizer
+  reads it, and as written when it does not. FamilySearch keeps one text for a
+  date and reads its own meaning into it, so the as-written text of a date the
+  standardizer reads is not kept.
 - **`type` is a GedcomX fact type name** (`Birth`, `Residence`) or any other
   label (`Will`). The model never writes a `data:,` type.
 
 ## The tools
 
 Every tool takes the caller's `Principal` and needs a FamilySearch sign-in. None
-takes a `projectPath`.
+takes a `projectPath`. None is in `READ_ONLY`: two of them switch the session's
+current tree, so no two run side by side for one user.
 
 ### `user_tree_find`
 
@@ -99,13 +131,14 @@ takes a `projectPath`.
 > that support each fact, parents, spouses and children, and every note on the
 > person. Read the notes before searching: they hold candidates still being
 > weighed, people ruled out and why, searches that found nothing, and what to try
-> next. A fact with no source on a person copied from Family Tree was copied, not
-> researched. Returns simplified GEDCOMX (persons, relationships, sources) as
-> person_read does; relatives carry names and vital facts only. Writes nothing.
+> next. A fact with no source has not been checked against a record. Returns
+> simplified GEDCOMX (persons, relationships, sources) as person_read does, with
+> the id of every fact, name and note; relatives carry names and vital facts
+> only. Writes nothing.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `personIds` | string[] | Required, 1 to 10. Ids from this tree, or Family Tree ids of people copied into it. |
+| `personIds` | string[] | Required, 1 to 5. Ids from this tree, or Family Tree ids of people copied into it. |
 | `includeCitations` | boolean | Default false: a source carries `id`, `title` and `url`. True adds `citation`. |
 
 ### `user_tree_copy`
@@ -115,11 +148,12 @@ takes a `projectPath`.
 > Tree person's id, names, sex and birth, christening, death and burial facts,
 > plus the Family Tree relationships among the people copied or already in the
 > tree. Someone already copied is left unchanged. Returns [{familyTreeId, id,
-> created}].
+> created}], and `treeCreated` with what to tell the researcher when this call
+> made the tree.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `familyTreeIds` | string[] | Required, 1 to 20 Family Tree person ids. |
+| `familyTreeIds` | string[] | Required, 1 to 5 Family Tree person ids. |
 
 ### `user_tree_save`
 
@@ -134,16 +168,18 @@ takes a `projectPath`.
 > details of a living one. An entry with an `id` changes that entry, and only the
 > fields sent; one without is new. Give a new person or source a `key` so other
 > entries in the same call can name it. Returns the ids assigned, what was saved,
-> anything FamilySearch refused and why, and existing people who look like the
-> ones added. A save is not all-or-nothing: what was saved stays saved.
+> anything FamilySearch refused and why, existing people who look like the ones
+> added, and `treeCreated` with what to tell the researcher when this call made
+> the tree. A save is not all-or-nothing: what was saved stays saved.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `persons` | object[] | Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `sources`?}]; `family_tree_id`?; `sources`?. A new person needs `gender` and one name. |
+| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `sources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name. A note's `text` is at most 10,000 characters. |
+| `persons[].remove` | string[] | Ids of this person's facts, alternate names and notes to remove, and of sources to take off this person. |
 | `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ...}` to change one. An endpoint is a person id or a `key` from this call. |
-| `notes` | object[] | `{personId, title, text}` for a new note, `{id, personId, title?, text?}` to change one. `text` is at most 10,000 characters. |
 | `sources` | object[] | `{key, title, citation?, url?}`: a source that is not a FamilySearch record. A FamilySearch record or image is cited by its ARK in a `ref`, with no entry here. |
-| `remove` | string[] | Ids of facts, names, notes, relationships or people to remove. |
+| `removePersonIds` | string[] | People to remove from the tree. |
+| `removeRelationshipIds` | string[] | Relationships to remove. |
 
 A `ref` in any `sources` list is a source id from this tree, a `key` from this
 call's `sources`, or a FamilySearch record or image ARK.
@@ -152,7 +188,8 @@ call's `sources`, or a FamilySearch record or image ARK.
 
 > Two people in the researcher's own tree are the same person: fold `duplicate`
 > into `keep`. What `duplicate` holds and `keep` lacks is copied to `keep`; where
-> they disagree, `keep`'s value stays. Returns the surviving id.
+> they disagree, `keep`'s value stays. It cannot be undone. Returns the surviving
+> id.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -163,88 +200,108 @@ call's `sources`, or a FamilySearch record or image ARK.
 
 ### The tree
 
-- **Finding it:** `GET /platform/groups`; the tree is the one in the group named
-  `AI Research`. `user_tree_find` and `user_tree_read` create nothing.
-- **Creating it** (first `user_tree_save` or `user_tree_copy`): `POST
-  /platform/groups`, `POST /platform/trees` with `groupIds`, then read the group
-  until it names the tree. After the first person exists, un-hide it: read the
-  tree and `POST` its whole object back with `hidden: false`, `private: false`
-  and `startingPersonId`. A `POST` to a tree replaces it, so no field is left out.
-- **The session's current tree.** Creating a new person and the bulk read
-  `?pids=` follow the FamilySearch session's current tree. Each runs inside
-  `withSessionTree` (`src/utils/session-tree.ts`), which switches, runs and
-  switches back, one caller at a time per user; a create also reads the current
-  tree back and sends nothing unless it is the `AI Research` tree. Every other
-  call names a person, relationship or source by id and needs no switch.
+- **Finding it** (measured): `GET /platform/groups`; the tree is the one in the
+  group named `AI Research`. When several groups carry the name, the one with the
+  lowest group id is used. A group of that name with no tree is given one.
+  `user_tree_find` and `user_tree_read` create nothing. A tree the researcher
+  renamed is not found, and the next save makes a new one.
+- **Creating it** (measured): `POST /platform/groups`, `POST /platform/trees` with
+  `groupIds`, then read the group until it names the tree. Find-or-create runs one
+  caller at a time per user, under the session-tree lock.
+- **Un-hiding it** (measured for the owner; how others see it is not measured):
+  after the first person exists, read the tree and `POST` its whole object back
+  with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
+  tree replaces it, so no field is left out. It cannot be hidden again (beta).
+- **The session's current tree** (measured). Creating a new person and the bulk
+  read `?pids=` follow the FamilySearch session's current tree. It is one setting
+  per sign-in, shared with the researcher's browser, read and set by `GET` and
+  `POST /platform/trees/current`; the website's own session service
+  (`src/utils/session-tree.ts`) reports the same selection, naming Family Tree
+  `PRIVATE` where the platform says `GLOBAL`. A create or a bulk read selects the
+  `AI Research` tree, reads the selection back and sends nothing unless it
+  matches, runs, and selects the earlier tree again, holding
+  `session-tree.ts`'s per-user lock throughout. Every tool that answers from the
+  current tree takes that lock: `source_attachments` does on every call. The lock
+  is in one process, so rule 2 of "Only the `AI Research` tree is written" is what
+  catches a selection moved by the website or by another process.
 
 ### People
 
-| The model sends | FamilySearch gets |
-|---|---|
-| a new person | `POST /platform/tree/persons` with `gender`, `names` (each name form with `parts`), `facts` and `living`. The id is `X-Entity-Id`. |
-| a changed name or fact | `POST /platform/tree/persons/{pid}` with the name or fact and its `id`. The id is kept. |
-| a new fact on a saved person | the same call with no `id` |
-| a second `Birth`, `Christening`, `Death` or `Burial` | a custom fact (`Birth (alternate)`): FamilySearch holds one of each and a second replaces the first |
-| a fact type FamilySearch refuses as a standard type | a custom fact, `data:,<label>` with the label percent-encoded. The standard types are tried as themselves; a type refused once is sent as custom from then on. |
-| a custom fact read back | `type` is the label, decoded |
-| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone |
-| `date` | `{original: <the standard written form>}` (`date-standardize.ts`) |
-| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on the person update |
-| removing a fact or an alternate name | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`, then the tags naming it are taken off its sources |
-| removing a person | `DELETE /platform/tree/persons/{pid}` |
+| The model sends | FamilySearch gets | Rests on |
+|---|---|---|
+| a new person | `POST /platform/tree/persons` with `gender`, `names` (each name form with `parts`), `facts` and `living`. The id is `X-Entity-Id`. | measured |
+| a changed name or fact | `POST /platform/tree/persons/{pid}` with the name or fact and its `id`. The id is kept. | measured |
+| a new fact on a saved person | the same call with no `id` | measured |
+| a second `Birth`, `Christening`, `Death` or `Burial` | a custom fact (`Birth (alternate)`): FamilySearch holds one of each and a second replaces the first | measured for Birth |
+| a fact type FamilySearch refuses as a standard type | a custom fact, `data:,<label>` with the label percent-encoded. `Will`, `Probate`, `Education` and `Emigration` always go as custom facts. | custom facts measured; the four refusals beta |
+| a custom fact read back | `type` is the label, decoded | measured |
+| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone | measured |
+| `date` | `{original: <the standard written form, or the text as written when the standardizer reads nothing>}` | measured that FamilySearch reads its own formal date from `original` |
+| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on a person update | measured |
+| a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`, then the tags naming it are taken off the person's sources | measured for facts |
+| a note in `remove` | `DELETE /platform/tree/persons/{pid}/notes/{id}` | measured |
+| a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}` | measured |
+| `removePersonIds` | `DELETE /platform/tree/persons/{pid}` | measured |
 
-**Living.** FamilySearch treats a person with no `Death` fact as living, whatever
-`living` an update sends. A person is deceased when they have a death or burial
-fact, or their birth is more than 110 years ago, or a relative's dates prove it
-(book-to-tree's `determine_living`, with its last step reversed: a person nothing
-dates stays living). A person deceased by inference alone is given a `Death` fact
-with no date; a read returns that fact as it is. When FamilySearch refuses a
-relationship because a person reads as living, the answer names the person and
-says a death fact or a date would clear it.
+**Living** (measured). FamilySearch treats a person with no `Death` fact as
+living, whatever `living` an update sends. A person is deceased when they have a
+death or burial fact, or their birth is more than 110 years ago, or a relative's
+dates prove it; a person nothing dates stays living. A person deceased by
+inference alone is given a `Death` fact with no date; a read returns that fact as
+it is. When FamilySearch refuses a relationship because a person reads as living
+(beta), the answer names the person and says a death fact or a date would clear it.
 
 ### Relationships
 
-- **Couple:** `POST /platform/tree/relationships` with `person1`, `person2` and
-  the marriage facts. A fact is changed by `POST
-  /platform/tree/couple-relationships/{id}` with its `id`.
-- **ParentChild:** FamilySearch holds one record per child with `parent1` and
-  `parent2`. A first parent creates the record (`childAndParentsRelationships`);
-  a second parent of the same child who is the first parent's spouse in this tree,
-  or the only other parent, is added to it by `POST
-  /platform/tree/child-and-parents-relationships/{id}` with `parent2`. Any further
-  parent starts a second record. A read returns one ParentChild per parent.
-- **Removing one:** `DELETE` of the couple or of the child-and-parents record.
+- **Couple** (measured): `POST /platform/tree/relationships` with `person1`,
+  `person2` and the marriage facts. A fact is changed by `POST
+  /platform/tree/couple-relationships/{id}` with its `id`. `DELETE` of the couple
+  removes it.
+- **ParentChild** (measured): FamilySearch holds one record per child with
+  `parent1` and `parent2`. A first parent creates the record
+  (`childAndParentsRelationships`); a second parent of the same child who is the
+  first parent's spouse in this tree, or the only other parent, is added to it by
+  `POST /platform/tree/child-and-parents-relationships/{id}` with `parent2`. Any
+  further parent starts a second record. A read returns one ParentChild per parent.
+- **Removing a ParentChild** (not measured): the record is deleted when it holds
+  that one parent. Removing one parent of two is refused, saying so, until it is
+  measured.
 - A relationship is never created twice: the tool reads the person's relationships
-  first, because FamilySearch stores a duplicate couple without complaint.
+  first, because FamilySearch stores a duplicate couple without complaint (beta).
 
 ### Sources and which fact each supports
 
-- **A source is a FamilySearch source description** (`POST
-  /platform/sources/descriptions` with `titles`, `citations`, `about`). For a
+- **A source is a FamilySearch source description** (measured): `POST
+  /platform/sources/descriptions` with `titles`, `citations`, `about`. For a
   FamilySearch record or image ARK the tool fills the title and citation from the
-  record and sets `about` to its URL, and reuses the description this tree
-  already holds for that ARK.
-- **Attaching:** a `POST` to the person with `sources: [{description}]`, or to
-  `.../couple-relationships/{id}/source-references`, or
+  record and sets `about` to its URL, and reuses a description already attached in
+  this tree for that ARK.
+- **Attaching** (measured for a person and a couple; documented for a
+  child-and-parents record): a `POST` to the person with `sources:
+  [{description}]`, or to `.../couple-relationships/{id}/source-references`, or
   `.../child-and-parents-relationships/{id}/source-references`.
-- **`sources` on a fact or name is a tag on that attachment:**
+- **`sources` on a fact or name is a tag on that attachment** (measured):
 
 | What is supported | Tag |
 |---|---|
 | the preferred name, sex, birth, christening, death, burial | `{resource: "http://gedcomx.org/<Name\|Gender\|Birth\|Christening\|Death\|Burial>"}` |
 | any other fact, an alternate name, a couple's marriage fact | `{conclusionId: <the fact's or name's id>}` |
 
-- **A reference's tags are replaced as a whole.** On a save the tool computes,
-  for each source the person cites, every fact and name of that person citing it,
-  and sends that list. A tag is sent only for a fact the person has.
+- **A reference's tags are replaced as a whole** (measured), and a save sends only
+  the fields that change. So the tool reads the person's source references, changes
+  only the tags of the facts and names this save names, and writes each changed
+  reference back. Tags it did not write, the researcher's own among them, are kept.
+  Two saves on one person at the same moment can lose one of the two changes.
+- A tag is sent only for a fact the person has. A tag by id needs the fact's id,
+  so a new fact is created before the source is tagged to it.
 - **A read inverts the tags** into `sources` on each fact and name. A reference
   with no tag is listed in the person's own `sources`. A tag whose fact is gone is
-  ignored. A tag the researcher made on the website reads back the same way.
+  ignored.
 
 ### Notes
 
-- A note is `POST /platform/tree/persons/{pid}/notes` with `subject` (the title)
-  and `text`; a change is a `POST` to `.../notes/{id}`; a removal a `DELETE`.
+- A note (measured) is `POST /platform/tree/persons/{pid}/notes` with `subject`
+  (the title) and `text`; a change is a `POST` to `.../notes/{id}`.
 - A person read carries no notes: `user_tree_read` reads `.../notes` for each
   person asked for.
 
@@ -252,73 +309,93 @@ says a death fact or a date would clear it.
 
 - **`user_tree_find`** lists the tree's person ids (`GET
   /platform/trees/{id}/persons`, `Accept: application/json`), reads them with the
-  bulk read inside `withSessionTree`, and filters in memory. The list is kept per
-  user for the life of the process and dropped by any write to the tree. With no
-  argument it reads `GET /platform/trees/{id}/changes`.
-- **`user_tree_read`** reads each person with the reader `person_read` uses
-  (`readPerson`), which reads a user-tree person as it is, then adds the notes
-  and inverts the tags.
+  bulk read under the current-tree rule above, and filters in memory. Nothing is
+  kept between calls. With no argument it reads `GET
+  /platform/trees/{id}/changes` (measured to answer; its order is not measured).
+- **`user_tree_read`** is built on `readPerson`'s fetch and conversion
+  (`src/tools/person-read.ts`), which read a user-tree person as it is (measured),
+  and not on `person_read`'s answer to the model, which drops fact and name ids.
+  It reads no memories, keeps every id, takes the tags from the person's source
+  references and the `family_tree_id` from `tree-person-references`, and adds the
+  notes.
 
 ### Copying and merging
 
 - **`user_tree_copy`** reads each person with `readPerson`, creates the ones no
   saved person is linked to, and adds the couple and parent-child relationships
   Family Tree records among people now in the tree.
-- **`user_tree_merge`** reads `GET /platform/tree/persons/{keep}/merges/{duplicate}`
-  and `POST`s the same path with the analysis' `duplicateResources` as
-  `resourcesToCopy` and nothing to delete.
+- **`user_tree_merge`** (measured that it answers; what becomes of the duplicate's
+  notes, sources and relationships is not measured) reads `GET
+  /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
+  the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.
 
 ### Writes that fail
 
 - **A write is sent once.** Writes go through `fsFetchWithTimeout`, never the
   retrying `fsFetch`. On a 5xx or a lost answer the tool reads to see whether the
-  write landed (the person's facts, notes, sources or relationships) and sends
-  again only if it did not. A create of a person has no such read, so it stops
-  and reports the person as unconfirmed.
-- **A 429, or a 503 with `Retry-After`, was not processed:** the tool waits as
-  asked and sends again, within the tool's time budget.
-- **A 2xx carrying a `Warning` header is a failure,** except the warning for a
-  place sent as text alone.
+  write landed (the person's facts, notes, sources or relationships; for a new
+  person, the tree's person list) and sends again only if it did not.
+- **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
+  asked and sends again, within the call's time budget.
+- **A 2xx carrying a `Warning` header is a failure** (measured for a place),
+  except the warning for a place sent as text alone.
 - **A save is ordered** sources, people, facts and names, relationships, tags,
-  notes, removals. The answer lists what was saved, what FamilySearch refused
-  with its own reason (read from the `Warning` header), and what was not sent
-  because something it depends on failed.
+  notes, removals. The answer lists what was saved, what FamilySearch refused with
+  its own reason (read from the `Warning` header), and what was not sent because
+  something it depends on failed.
+- **A save is sized to finish inside one tool call** (60 s on the bridge): at
+  most 5 people a call. A larger save is refused with nothing sent.
 
 ## Limits FamilySearch sets
 
-| Limit | Value |
-|---|---|
-| a note's text | 10,240 characters; a title is required |
-| a couple | refused when either partner's sex is `Unknown` |
-| one fact twice on a person | stored once |
-| the preferred name | cannot be removed, only changed |
-| trees per account | about 10 |
+| Limit | Value | Rests on |
+|---|---|---|
+| a note's text | 10,240 characters; a title is required | measured |
+| a fact's reason (`attribution.changeMessage`), which these tools do not use | 2,000 characters | measured |
+| one fact twice on a person | stored once | measured |
+| a couple | refused when either partner's sex is `Unknown` | beta |
+| the preferred name | cannot be removed, only changed | documented |
+| the death fact | documented as not removable; a `DELETE` removed it | measured |
+| trees per account | about 10 | beta |
 
 ## Not yet measured
 
-Each is measured, and its result written into the probe's header, before the part
-of a tool that depends on it is built.
-
 - How people other than the owner see an un-hidden tree, and its living people.
-- Whether the bulk read returns `tree-person-references`, which decides how
-  `user_tree_find` matches `familyTreeId`, and how many ids one bulk read takes.
-- Sources and tags on a child-and-parents record, and a tag by id sent in the
-  call that attaches the source.
+- Whether the bulk read returns `tree-person-references` and source tags, and how
+  many ids one bulk read takes.
+- Sources and tags on a child-and-parents record, and deleting one.
 - Removing one parent from a two-parent record.
-- Which standard fact types a user tree refuses, beyond the four book-to-tree
-  found on beta (`Will`, `Probate`, `Education`, `Emigration`).
+- A `tree-person-references` entry sent in the create of a person.
+- Which standard fact types a user tree refuses, beyond the four found on beta.
 - What a merge does with the duplicate's notes, sources and relationships.
-- Rate limiting under a save of many entries.
+- Which other tools answer from the session's current tree.
+- Rate limiting, and how long a save of 5 people takes.
+
+## What adding the tools touches
+
+Beyond each tool's own file in `src/tools/`: `allToolSchemas` in
+`src/tool-schemas.ts`, the dispatch arm in `src/server.ts`, `manifest.json`'s
+`tools`, the tool count pinned in `tests/packaging/manifest.test.ts`, a row in
+`dev/smoke-calls.ts` (each tool an exclusion: the smoke run has no tree to write
+to), `docs/catalog.md`, the tool count in `CLAUDE.md`, the lite runner's deny list
+and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
 
 ## Verification
 
 - **Unit tests** run each tool against a fake FamilySearch that models what the
-  probes measured: the current tree, a second vital replacing the first, tags
-  replaced as a whole list, a tag left behind by a deleted fact, living following
-  the death fact, the note limits, and a write whose answer is lost.
-- **A round trip on a live tree** (`dev/try-user-tree.ts`, run by hand): save a
-  family with sources and notes, read it back, and compare with what was sent; it
-  makes its own tree and deletes it.
-- **Packaging:** each tool is in `allToolSchemas`, `manifest.json` and
-  `dev/smoke-calls.ts`. A smoke call that writes is an exclusion, since the smoke
-  run has no tree to write to.
+  probes measured: by-id writes that ignore the current tree, a create that
+  follows it, a second vital replacing the first, tags replaced as a whole list, a
+  tag left behind by a deleted fact, living following the death fact, the note
+  limits, and a write whose answer is lost. These tests are named, and each fails
+  until its rule is built:
+  - a save, a removal and a merge naming a Family Tree person id send nothing;
+  - a person created while the current tree is another tree is deleted and
+    reported;
+  - a save that adds one fact with a source leaves that source's other tags, and
+    a tag the tool did not write, in place;
+  - a create whose answer is lost is not sent twice.
+- **A round trip on a live tree** (`dev/try-user-tree.ts`, run by hand): through
+  the tools' own find-or-create path it saves a family with sources and notes,
+  reads it back, and compares names, relationships, fact types, standard dates,
+  standard places, each fact's sources and each note with what was sent; it then
+  deletes the tree.

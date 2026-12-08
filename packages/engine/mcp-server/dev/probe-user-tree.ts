@@ -31,6 +31,10 @@
 //   by id, adding a fact, adding a note, creating a couple, ancestry, the tree's
 //   person list and change history. With the user tree selected, a Family Tree
 //   read by id and a Family Tree search worked.
+// - GET and POST /platform/trees/current read and set the selection. The
+//   website's session service (src/utils/session-tree.ts) reported the same
+//   selection: the tree's id after the platform call selected it, and "PRIVATE"
+//   where the platform said "GLOBAL".
 // - GET /platform/trees/{id}/persons needs Accept: application/json (406 for
 //   the two FamilySearch media types) and returns ids only.
 // - `person_read` (personReadTool) read a user-tree person as it is.
