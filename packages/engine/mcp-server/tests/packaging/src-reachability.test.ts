@@ -6,12 +6,26 @@ import { ENTRYPOINTS, relativeSpecifiers, unreachable } from "./src-reachability
 // Code nothing imports is indistinguishable from live code to a reader, so it
 // fails here, by name, and goes — or gets imported — rather than accumulating.
 
+// Unreachable files another open issue deletes, with that issue. An entry fails
+// once its file is gone or reachable, so it is removed with the file.
+const DELETED_BY: Record<string, string> = {
+  "utils/project-io.ts": "#5164",
+  "validation/types.ts": "#5164 (only utils/project-io.ts imports it)",
+};
+
 describe("every src file is reachable from an entrypoint", () => {
+  const sources = Object.fromEntries(srcFiles().map(({ rel, source }) => [rel, source]));
+
   it("src/index.ts and src/http.ts reach every .ts file under src/", () => {
-    const sources = Object.fromEntries(srcFiles().map(({ rel, source }) => [rel, source]));
     for (const entry of ENTRYPOINTS) expect(Object.keys(sources)).toContain(entry);
-    const dead = unreachable(sources);
+    const dead = unreachable(sources).filter((f) => !(f in DELETED_BY));
     expect(dead, `unreachable from ${ENTRYPOINTS.join(" and ")}:\n  src/${dead.join("\n  src/")}`).toEqual([]);
+  });
+
+  it("every DELETED_BY entry is still a file under src/ that nothing reaches", () => {
+    const dead = new Set(unreachable(sources));
+    const stale = Object.keys(DELETED_BY).filter((f) => !dead.has(f));
+    expect(stale, `drop these from DELETED_BY: ${stale.join(", ")}`).toEqual([]);
   });
 });
 

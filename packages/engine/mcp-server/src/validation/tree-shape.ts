@@ -1,9 +1,8 @@
 // The simplified-GedcomX field allow-lists, one set per object type. Each set
 // mirrors the matching `additionalProperties: false` subschema in
-// tree-gedcomx.schema.json. Shared by the runtime validator (which REJECTS
-// unknown keys at the tool boundary) and the read-time sanitizer (which HEALS
-// legacy documents written before the shapes were closed) — one source of
-// truth so the two can never disagree about what the format is.
+// tree-gedcomx.schema.json, so the tools that emit a tree and the dev-only
+// sanitizer (dev/tree-sanitize.ts) agree with the schema about what the
+// format is.
 
 export const TREE_TOP_LEVEL_FIELDS = new Set(["persons", "relationships", "sources"]);
 export const TREE_PERSON_FIELDS = new Set(["id", "ark", "living", "gender", "names", "facts", "sources"]);

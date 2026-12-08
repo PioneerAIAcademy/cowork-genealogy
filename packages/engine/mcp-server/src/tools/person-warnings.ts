@@ -996,26 +996,6 @@ export function hasExactBirthLikeDates(mob: Mob): boolean {
 }
 
 /**
- * Java MobWarnings.hasDeathBeforeChildBirth (warnings.java:1010).
- *
- * Returns true when the anchor's latest Death day was more than `days`
- * before any child's earliest Birth day. Uses exact Death and exact
- * Birth (not the broader families) — paired with the family variant
- * hasDeathBeforeChildBirthLike below. Java compares the earliest child only,
- * so one child born in time hides every posthumous one; this checks each
- * child (`childrenBornAfterDeath`, issue #4224).
- *
- * Java call sites: at days = 300 for `hasDeathBeforeChildBirth30_10` (male,
- * ~10 months — biologically impossible for a male) and at days = 2 for
- * `hasDeathBeforeChildBirthFemale2` (female, 2 days — mothers can give
- * birth and die same day, but 2+ days before makes it physically
- * impossible).
- */
-export function hasDeathBeforeChildBirth(mob: Mob, days: number): boolean {
-  return childrenBornAfterDeath(mob, days, DEATH, BIRTH).length > 0;
-}
-
-/**
  * Every child whose earliest `birthTypes` day is more than `days` after the
  * anchor's latest `deathTypes` day. The per-child form of the two predicates
  * above and below: the emitters report one warning per child returned, because
@@ -1034,23 +1014,6 @@ function childrenBornAfterDeath(
     const birth = earliestDayOfPersonFacts(child, birthTypes);
     return birth !== null && birth - latestDeath > days;
   });
-}
-
-/**
- * Java MobWarnings.hasDeathBeforeChildBirthLike (warnings.java:999).
- *
- * Family-level analog of hasDeathBeforeChildBirth: uses
- * DEATHLIKE_FACT_TYPES for the anchor's death side and
- * BIRTHLIKE_FACT_TYPES for the children's birth side. Java call sites:
- * at days = 365 * 2 for `hasDeathBeforeChildBirth365_2` (male, 2-year
- * tolerance) and at days = 365 for `hasDeathBeforeChildBirthFemale365`
- * (female).
- */
-export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
-  return (
-    childrenBornAfterDeath(mob, days, DEATHLIKE_FACT_TYPES, BIRTHLIKE_FACT_TYPES)
-      .length > 0
-  );
 }
 
 /**
@@ -1343,10 +1306,6 @@ function findNoChildrenConflict(mob: Mob): NoChildrenConflictHit | null {
   return null;
 }
 
-export function hasNoChildrenConflict(mob: Mob): boolean {
-  return findNoChildrenConflict(mob) !== null;
-}
-
 /**
  * FamilySearch `person_quality` NO_COUPLE_RELATIONSHIPS_CONFLICT. True when
  * the anchor has a `NoCoupleRelationships` fact and also has a spouse.
@@ -1389,10 +1348,6 @@ function findStillbirthConflict(mob: Mob): StillbirthConflictHit | null {
     return { branch: "age", facts: selfFactIds(mob, BIRTHLIKE_OR_STILLBIRTH, DEATH) };
   }
   return null;
-}
-
-export function hasStillbirthConflict(mob: Mob): boolean {
-  return findStillbirthConflict(mob) !== null;
 }
 
 // ─── fact attribution helpers ───────────────────────────────────────────────
@@ -3693,10 +3648,6 @@ function findEventInOtherCountry(mob: Mob): {
   return null;
 }
 
-export function hasEventInOtherCountry(mob: Mob): boolean {
-  return findEventInOtherCountry(mob) !== null;
-}
-
 function checkHasEventInOtherCountry(mob: Mob): PersonWarning | null {
   const result = findEventInOtherCountry(mob);
   if (!result) return null;
@@ -3741,8 +3692,8 @@ function checkHasEventInOtherCountry(mob: Mob): PersonWarning | null {
  * Returns the first fact whose `place` text names a country, or a US state,
  * Puerto Rico or Canadian province, that its own `standard_place` contradicts
  * (`countryConsistency`, then `divisionContradiction`) — a mis-standardisation
- * on a single fact, as distinct from `hasEventInOtherCountry`, which compares
- * one fact against the birth/death anchors. Scans person facts first, then the
+ * on a single fact, as distinct from a check comparing one fact against the
+ * birth/death anchors. Scans person facts first, then the
  * anchor's Couple-relationship facts (the order findEventInOtherCountry steps
  * 3-4 use). Skips any fact missing either `place` or `standard_place`: both are
  * optional, and both checks are self-checks that need both halves present.
@@ -4392,118 +4343,6 @@ const HAS_EVENTS_OUTSIDE_LIFESPAN_NEAR = "hasEventsOutsideLifespanNear";
 const BIRTH_LIKE_RANGE_GREATER_THAN_8 = "birthLikeRangeGreaterThan8";
 const BIRTH_RANGE_GREATER_THAN_3 = "birthRangeGreaterThan3";
 
-// Every `issueType` tag the tool can emit, in check order. The drift lint
-// (tests/packaging/person-warnings-spec-drift.test.ts) is the source of truth
-// that this array (a) equals the tags actually emitted at `issueType:` sites and
-// (b) equals the § Tag Catalogue in docs/specs/person-warnings-tool-spec.md.
-// Adding a check means adding its tag here and a catalogue row, or the lint fails.
-export const ALL_WARNING_TAGS = [
-  HAS_EVENT_BEFORE_BIRTH_365_2,
-  EARLIEST_CHILD_BIRTH_TO_BIRTH_MALE_14,
-  EARLIEST_CHILD_BIRTH_TO_BIRTH_FEMALE_14,
-  HAS_EVENT_AFTER_DEATH_1,
-  HAS_AGE_RANGE_GREATER_THAN_120,
-  HAS_BURIAL_AFTER_DEATH_31,
-  EARLIEST_CHILD_BIRTH_TO_BIRTH_12,
-  DEATH_RANGE_GREATER_THAN_2,
-  HAS_LATE_MARRIAGE_90,
-  HAS_EARLY_MARRIAGE_14,
-  LATEST_CHILD_BIRTH_TO_BIRTH_80,
-  TOO_MANY_CHILDREN_18,
-  TOO_MANY_FATHERS_2,
-  TOO_MANY_MOTHERS_2,
-  HAS_BLANK_NAME,
-  LATEST_CHILD_BIRTH_TO_BIRTH_FEMALE_45,
-  HAS_DEATH_AFTER_CHILD_BIRTH_90,
-  HAS_CHILD_DEATH_AFTER_PARENT_BIRTH_200,
-  MISSING_FACTS_AND_RELATIVES,
-  CHILD_BIRTH_RANGE_40,
-  EARLIEST_CHILD_MARRIAGE_TO_BIRTH_30,
-  LATEST_CHILD_BIRTH_TO_MARRIAGE_35,
-  HAS_YOUNG_SPOUSE_15,
-  HAS_CHRISTENING_BEFORE_BIRTH,
-  HAS_EVENT_BEFORE_CHRISTENING_365_3,
-  TOO_MANY_BIRTH_DATES_2,
-  TOO_MANY_DEATH_DATES_2,
-  HAS_BURIAL_BEFORE_DEATH,
-  HAS_DEATH_BEFORE_CHILD_BIRTH_30_10,
-  HAS_DEATH_BEFORE_CHILD_BIRTH_365_2,
-  HAS_DEATH_BEFORE_CHILD_BIRTH_FEMALE_2,
-  HAS_DEATH_BEFORE_CHILD_BIRTH_FEMALE_365,
-  CHILD_MARRIAGE_TO_MARRIAGE_15,
-  HAS_DIFF_SURNAME_MALE,
-  RELATIVES_DEATH_RANGE_GREATER_THAN_2,
-  RELATIVES_EARLIEST_CHILD_BIRTH_TO_BIRTH_12,
-  RELATIVES_HAS_EVENT_BEFORE_CHRISTENING_365_3,
-  MALE_RELATIVES_EARLIEST_CHILD_BIRTH_TO_BIRTH_14,
-  FEMALE_RELATIVES_EARLIEST_CHILD_BIRTH_TO_BIRTH_14,
-  FEMALE_RELATIVES_LATEST_CHILD_BIRTH_TO_BIRTH_45,
-  RELATIVES_HAS_EVENT_AFTER_DEATH_1,
-  RELATIVES_HAS_EVENT_BEFORE_BIRTH_365_2,
-  RELATIVES_HAS_EARLY_MARRIAGE_14,
-  RELATIVES_HAS_LATE_MARRIAGE_90,
-  RELATIVES_HAS_BURIAL_BEFORE_DEATH,
-  RELATIVES_HAS_BURIAL_AFTER_DEATH_31,
-  MISSING_SURNAMES,
-  MISSING_GIVEN_NAMES_WITHOUT_EXACT_BIRTH_LIKE_DATE,
-  RELATIVES_TOO_MANY_BIRTH_DATES_2,
-  RELATIVES_TOO_MANY_DEATH_DATES_2,
-  RELATIVES_BIRTH_LIKE_RANGE_GREATER_THAN_8,
-  RELATIVES_CHILD_BIRTH_RANGE_40,
-  SIMILAR_CHILDREN,
-  SIMILAR_CHILDREN_CONFLICTING_DATES,
-  SIMILAR_SPOUSES,
-  SIMILAR_SPOUSES_CONFLICTING_DATES,
-  HAS_CLOSE_CHILD_BIRTHS_IGNORE_SIMILAR_CHILDREN,
-  HAS_CLOSE_CHILD_CHRISTENINGS_6_30,
-  HAS_DISSIMILAR_SPOUSES_WITH_SAME_MARRIAGE_YEAR,
-  HAS_INTERLEAVED_CHILDREN_IGNORE_SIMILAR_SPOUSES,
-  RELATIVES_HAS_DEATH_BEFORE_CHILD_BIRTH_365_2,
-  RELATIVES_HAS_DEATH_BEFORE_CHILD_BIRTH_30_10,
-  RELATIVES_EARLIEST_CHILD_MARRIAGE_TO_BIRTH_30,
-  FEMALE_RELATIVES_HAS_DEATH_BEFORE_CHILD_BIRTH_365,
-  FEMALE_RELATIVES_HAS_DEATH_BEFORE_CHILD_BIRTH_2,
-  RELATIVES_LATEST_CHILD_BIRTH_TO_MARRIAGE_35,
-  RELATIVES_LATEST_CHILD_BIRTH_TO_BIRTH_80,
-  RELATIVES_CHILD_MARRIAGE_TO_MARRIAGE_15,
-  RELATIVES_HAS_DEATH_AFTER_CHILD_BIRTH_90,
-  RELATIVES_HAS_AGE_RANGE_GREATER_THAN_120,
-  RELATIVES_HAS_CHILD_DEATH_AFTER_PARENT_BIRTH_200,
-  MALE_RELATIVES_HAS_DIFF_SURNAME,
-  HAS_EVENT_IN_OTHER_COUNTRY,
-  HAS_PLACE_STANDARD_OTHER_COUNTRY,
-  HAS_BIRTH_FAR_FROM_PARENTS_RESIDENCE,
-  HAS_SAME_CENSUS,
-  HAS_EVENTS_OUTSIDE_LIFESPAN_FAR,
-  HAS_EVENTS_OUTSIDE_LIFESPAN_NEAR,
-  BIRTH_LIKE_RANGE_GREATER_THAN_8,
-  BIRTH_RANGE_GREATER_THAN_3,
-  HAS_DELAYED_BURIAL_365,
-  HAS_NO_CHILDREN_CONFLICT,
-  HAS_NO_COUPLE_RELATIONSHIPS_CONFLICT,
-  HAS_STILLBIRTH_CONFLICT,
-  HAS_DEATH_BEFORE_BIRTH,
-  HAS_DEATH_BEFORE_BIRTH_ESTIMATED,
-  HAS_CHILD_BORN_BEFORE_PARENT,
-  HAS_CHILD_BORN_BEFORE_PARENT_ESTIMATED,
-  HAS_MARRIAGE_BEFORE_BIRTH,
-  HAS_MARRIAGE_BEFORE_BIRTH_ESTIMATED,
-  HAS_MARRIAGE_AFTER_DEATH,
-  HAS_SPOUSE_NOT_ALIVE_TOGETHER,
-  HAS_SPOUSE_NOT_ALIVE_TOGETHER_ESTIMATED,
-  HAS_COUPLE_WITH_SELF,
-  EARLIEST_CHILD_EVENT_TO_BIRTH_12,
-  EARLIEST_CHILD_EVENT_TO_BIRTH_12_ESTIMATED,
-  LATEST_CHILD_BIRTH_TO_BIRTH_75,
-  TOO_MANY_PARENTS_3,
-  HAS_SPOUSE_WHO_IS_ANCESTOR,
-  HAS_SPOUSE_WHO_IS_SIBLING,
-  HAS_LATE_CHRISTENING_18,
-  NO_GENDER_FOUND,
-  NON_STANDARD_DATE,
-  NON_STANDARD_PLACE,
-] as const;
-
 /**
  * Java MobWarnings.birthRangeGreaterThan (warnings.java:780). True when the
  * span between the earliest and latest exact (full-DMY) Birth date exceeds
@@ -4984,9 +4823,6 @@ function calculateNonFinalWarnings(
 //     (the merge-only bucket above), exactly as warnings.java:136.
 //   - `returnOnAnyWarning` is dropped: we always run every check and return
 //     every warning, no early-exit optimization.
-// The merge-mode entry point that builds target/candidate/merged from a
-// SimplifiedGedcomX pair-set lives in the merge_warnings tool
-// (src/tools/merge-warnings.ts), built on the pure mergeGedcomx.
 
 export function calculateWarnings(
   targetMob: Mob,

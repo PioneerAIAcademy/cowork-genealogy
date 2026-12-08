@@ -29,51 +29,6 @@ export type McpToolResult = {
 };
 
 /**
- * Tools whose `{ ok: false }` means **the call could not do what was asked**.
- *
- * The rule is that, not "the tool writes" — which is why the constant is named
- * for the rule. Three non-writers qualify (`convert_calendar`,
- * `census_children_gap`, `source_screen`): each returns
- * `errors[]` and no payload, and each one's own spec calls the case a failure.
- * `build_external_search_url` qualifies on the same grounds; it writes nothing
- * since #4961, hence also in `NOT_A_DOCUMENT_WRITER`.
- * `external_links_search` is listed too: it writes no project document (hence
- * also in `NOT_A_DOCUMENT_WRITER`) and reports failure by throwing, so today
- * membership only routes its arm through `writerToolResult`.
- *
- * Keep in sync with the mirror in `eval/harness/harness/mock_mcp.py`, which
- * bypasses this dispatch entirely; a drift lint there pins the two together.
- */
-export const OK_FALSE_IS_FAILURE = [
-  "convert_calendar",
-  "census_children_gap",
-  "build_external_search_url",
-  // Routed through `writerToolResult` so an `ok: false` would surface, though it
-  // has none; it writes no project document (#4961), hence also listed below.
-  "record_search",
-  "external_links_search",
-  "source_screen",
-] as const;
-
-/**
- * The members of `OK_FALSE_IS_FAILURE` that write neither project document.
- * Everything else in that list is a document writer, which is the writer-tool
- * vocabulary the ownership guard (`tests/packaging/ownership-manifest.test.ts`)
- * and `eval/harness/e2e/writer_attribution_report.py` both read from here — the
- * engine, never the manifest, so neither can be satisfied by the manifest
- * agreeing with itself. Declared in the same `[...] as const` shape so the
- * Python report parses both lists with one pattern.
- */
-export const NOT_A_DOCUMENT_WRITER = [
-  "convert_calendar",
-  "census_children_gap",
-  "external_links_search",
-  "source_screen",
-  "record_search",
-  "build_external_search_url",
-] as const satisfies readonly (typeof OK_FALSE_IS_FAILURE)[number][];
-
-/**
  * Wrap a tool result in the MCP content envelope, setting `isError: true` when
  * the tool reported failure by returning `{ ok: false }`.
  *
@@ -112,11 +67,6 @@ const faults = new WeakSet<object>();
 export function markFault<T extends object>(result: T): T {
   faults.add(result);
   return result;
-}
-
-/** `to`, tagged a fault when `from` is: for a caller that rebuilds a result it got back. */
-export function carryFault<T extends object>(from: object, to: T): T {
-  return faults.has(from) ? markFault(to) : to;
 }
 
 /**

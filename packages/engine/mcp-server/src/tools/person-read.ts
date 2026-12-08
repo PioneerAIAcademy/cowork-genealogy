@@ -1003,7 +1003,7 @@ function fillSourceRefs<T extends { id?: string; sources?: GedcomXSourceReferenc
  *
  * `synthesizeParentChild` expands one CAPR into one edge PER PARENT, so an
  * unpruned CAPR naming a co-parent we did not import emits an edge whose parent
- * is not in `persons[]`. validator.ts:1847 makes that a hard error
+ * is not in `persons[]`. The tree schema makes that a hard error
  * (`parent '...' not found in persons`) and `project_create` -- alone among the
  * tree writers, it never calls `sanitizeTree` -- refuses the ENTIRE write.
  *

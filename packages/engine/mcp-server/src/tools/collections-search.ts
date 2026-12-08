@@ -145,13 +145,6 @@ export async function fetchAllCollections(
 }
 
 /**
- * Clear the module-level cache (for testing).
- */
-export function clearCollectionsCache(): void {
-  cache = null;
-}
-
-/**
  * Get a count from a content array by resourceType suffix.
  */
 function getCount(

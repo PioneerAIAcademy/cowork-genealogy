@@ -127,8 +127,8 @@ const CHILDREN: ReadonlyMap<string, readonly RecordTypeGroup[]> = (() => {
  * the guard hold for a group inside the cycle as well as one reaching it from
  * outside — the swapped-adjacent-rows case a hand edit most easily produces.
  *
- * A cycle elsewhere in the table is not reachable from here, so it is
- * `assertAcyclicTable` — not this guard — that checks all 47 chains.
+ * A cycle elsewhere in the table is not reachable from here, so this guard
+ * does not check it.
  */
 function descendantsOf(name: string): RecordTypeGroup[] {
   const out: RecordTypeGroup[] = [];
@@ -148,30 +148,6 @@ function descendantsOf(name: string): RecordTypeGroup[] {
     if (children) queue.push(...children);
   }
   return out;
-}
-
-/**
- * Every group's parent chain terminates at a root.
- *
- * Exported for the drift test. `descendantsOf` only notices a cycle it walks
- * into, so a corrupt row nowhere near the queried group would go unreported at
- * runtime; this checks the whole table at once and is what fails in CI.
- */
-export function assertAcyclicTable(): void {
-  for (const group of RECORD_TYPE_GROUP_TABLE) {
-    const seen = new Set<string>([group.name]);
-    let parent = group.parent;
-    while (parent !== null) {
-      if (seen.has(parent)) {
-        throw new Error(
-          `Cyclic parent chain in the record-type group table at "${parent}" ` +
-            `(reached from "${group.name}"). Every group's parent chain must end at a root.`
-        );
-      }
-      seen.add(parent);
-      parent = RECORD_TYPE_GROUPS.get(parent)?.parent ?? null;
-    }
-  }
 }
 
 /**

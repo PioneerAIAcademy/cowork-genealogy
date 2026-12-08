@@ -35,8 +35,7 @@ import { RoutineAnswer } from "../tool-result.js";
 const FS_WIKI_BASE = "https://www.familysearch.org/en/wiki";
 
 // The four wiki place-page sections: the tuple in types/wikiPage.ts, the same four values as the
-// validator's `locality_page_section` enum (tests/tools/wiki-place-page.test.ts binds the two).
-// Not read from the validator itself, which would pull it into this tool's imports.
+// `locality_page_section` enum in enums.schema.json (tests/tools/wiki-place-page.test.ts binds the two).
 const SECTIONS: ReadonlySet<string> = new Set<string>(WIKI_PAGE_SECTIONS);
 
 
