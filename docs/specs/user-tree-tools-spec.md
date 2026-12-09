@@ -339,7 +339,9 @@ The latest possible birth year is the earliest of these that the tree gives:
     `type`. Its text is a `Date:` line, a `Place:` line and a `Standard place:`
     line, each only when the fact has one, then the `value`. The fact's `id` is
     the note's id.
-  - A read turns every note on a couple back into a fact: `type` from the
+  - A read is `GET` on the same path in the GEDCOM X media type, which answers
+    `relationships[0].notes`, each with `id`, `subject` and `text` (measured
+    2026-12-09, `probe-user-tree.ts couplenotes`). It turns every note on a couple back into a fact: `type` from the
     subject, `date`, `place` and `standard_place` from the lines that name them,
     and the rest of the text as `value`. A note the researcher wrote on the
     website reads the same way, as a fact whose `type` is its subject and whose

@@ -210,6 +210,44 @@ describe("user_tree_read", () => {
     expect(pc).toContainEqual(["SGPX-CAPR.1", father.id, child.id]);
   });
 
+  it("reads each note on a couple as a fact of that couple", async () => {
+    const base = family();
+    install({
+      ...base,
+      notes: {
+        ...base.notes,
+        "98PY-CPL": [
+          { id: "cn-eng", subject: "Engagement", text: "Date: 1827\nPlace: Salem\nStandard place: Salem, Essex, Massachusetts, United States\nAnnounced in church" },
+          { id: "cn-web", subject: "Separation", text: "Lived apart after 1850, per the 1850 census." },
+          { id: "cn-date", subject: "MarriageBanns", text: "Date: 3 May 1828" },
+        ],
+      },
+    });
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    const couple = out.relationships.find((r) => r.type === "Couple");
+    expect(couple?.facts).toEqual([
+      expect.objectContaining({ id: "cf-marr", type: "Marriage", sources: [{ ref: "SRC-MARR" }] }),
+      {
+        id: "cn-eng",
+        type: "Engagement",
+        date: "1827",
+        place: "Salem",
+        standard_place: "Salem, Essex, Massachusetts, United States",
+        value: "Announced in church",
+      },
+      { id: "cn-web", type: "Separation", value: "Lived apart after 1850, per the 1850 census." },
+      { id: "cn-date", type: "MarriageBanns", date: "3 May 1828" },
+    ]);
+    expect(fake.sent("/couple-relationships/98PY-CPL/notes")).toHaveLength(1);
+  });
+
+  it("reads a couple's notes once, and a couple with none adds no fact", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id, mother.id] }, LOCAL);
+    expect(out.relationships.find((r) => r.type === "Couple")?.facts?.map((f) => f.id)).toEqual(["cf-marr"]);
+    expect(fake.sent("/couple-relationships/98PY-CPL/notes")).toHaveLength(1);
+  });
+
   it("gives relatives names and vital facts only, and sources carry no citation unless asked", async () => {
     install(family());
     const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);

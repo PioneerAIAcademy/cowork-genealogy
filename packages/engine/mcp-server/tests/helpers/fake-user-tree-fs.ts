@@ -295,6 +295,13 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       const notes = opts.notes?.[m[1]] ?? [];
       return notes.length === 0 ? empty(204) : json({ persons: [{ id: m[1], notes }] });
     }
+    m = path.match(/^\/platform\/tree\/couple-relationships\/([^/]+)\/notes$/);
+    if (m) {
+      // probe-user-tree-checks.ts: a couple's notes read back as `relationships[0].notes`
+      // ("couple notes took the GEDCOM X type").
+      const notes = opts.notes?.[m[1]] ?? [];
+      return notes.length === 0 ? empty(204) : json({ relationships: [{ id: m[1], notes }] });
+    }
     m = path.match(/^\/platform\/tree\/persons\/([^/]+)$/);
     if (m) return readById(m[1], u.searchParams.get("sourceDescriptions") === "true");
     m = path.match(/^\/platform\/sources\/descriptions\/([^/]+)$/);

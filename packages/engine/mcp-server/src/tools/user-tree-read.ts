@@ -6,7 +6,9 @@
 // sources, not on `person_read`'s answer, which drops the fact and name ids. The
 // source tags, the Family Tree link and the relationship ids come from the raw
 // body `readPerson` returns; the bulk read carries source references without
-// their tags (measured), so each person is read by id.
+// their tags (measured), so each person is read by id. A couple fact FamilySearch
+// does not store on the couple is a note on it ("Relationships"), so each couple's
+// notes are read and returned as facts in its `facts`.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -36,6 +38,7 @@ import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
   USER_TREE_BUDGET_MS,
+  UserTreeTimeout,
   bulkReadTreePersons,
   familyTreeIdOf,
   findResearchTree,
@@ -167,7 +170,59 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
     const personNotes = await readNotes(principal, outcome.resolvedId, deadline);
     merged.add(convert(outcome.result, outcome.resolvedId, outcome.raw, personNotes));
   }
+  await merged.addCoupleNoteFacts((id) => readCoupleNoteFacts(principal, id, deadline), notes);
   return merged.result(notes);
+}
+
+/**
+ * The notes on one couple, each as a fact of that couple (spec, "Relationships": "A
+ * couple fact of any other type is one note on the couple"). `GET
+ * .../couple-relationships/{id}/notes` in the GEDCOM X type answers
+ * `relationships[0].notes` (probe-user-tree-checks.ts).
+ */
+async function readCoupleNoteFacts(principal: Principal, coupleId: string, deadline: number): Promise<UserTreeFact[]> {
+  const res = await treeGet(
+    principal,
+    `/platform/tree/couple-relationships/${encodeURIComponent(coupleId)}/notes`,
+    GX_MEDIA,
+    deadline,
+  );
+  if (res.status === 204) return [];
+  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on couple ${coupleId}.`);
+  const body = (await res.json()) as {
+    relationships?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }>;
+  };
+  return (body.relationships?.[0]?.notes ?? [])
+    .filter((n) => typeof n.id === "string")
+    .map((n) => coupleNoteFact(n.id!, n.subject ?? "", n.text ?? ""));
+}
+
+const NOTE_LINES: ReadonlyArray<[string, "date" | "place" | "standard_place"]> = [
+  ["Date:", "date"],
+  ["Place:", "place"],
+  ["Standard place:", "standard_place"],
+];
+
+/**
+ * One couple note as a fact: `type` from the subject; `date`, `place` and
+ * `standard_place` from the leading lines that name them, each once; the rest of the
+ * text as `value`. A note written on the website, with no such lines, reads as a
+ * fact whose `value` is its text.
+ */
+export function coupleNoteFact(id: string, subject: string, text: string): UserTreeFact {
+  const fact: UserTreeFact = { id, type: subject.trim() };
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let i = 0;
+  for (; i < lines.length; i++) {
+    const line = lines[i];
+    const hit = NOTE_LINES.find(([label, key]) => line.startsWith(label) && fact[key] === undefined);
+    if (!hit) break;
+    const v = line.slice(hit[0].length).trim();
+    if (v) fact[hit[1]] = v;
+  }
+  const value = lines.slice(i).join("\n").trim();
+  if (value) fact.value = value;
+  return fact;
 }
 
 /** The notes on one person: `GET .../persons/{pid}/notes` (a person read carries none). */
@@ -362,6 +417,22 @@ class Merge {
     }
     for (const s of c.sources) if (!this.sources.has(s.id)) this.sources.set(s.id, s);
     for (const n of c.notes) if (!this.notes.includes(n)) this.notes.push(n);
+  }
+
+  /** Adds each couple's notes, read by `read`, to its `facts`. */
+  async addCoupleNoteFacts(read: (coupleId: string) => Promise<UserTreeFact[]>, notes: string[]): Promise<void> {
+    for (const r of this.relationships.values()) {
+      if (r.type !== "Couple" || !r.id) continue;
+      let facts: UserTreeFact[];
+      try {
+        facts = await read(r.id);
+      } catch (e) {
+        if (!(e instanceof UserTreeTimeout)) throw e;
+        notes.push(`The notes on couple ${r.id} were not read, because the call ran out of time.`);
+        continue;
+      }
+      if (facts.length > 0) r.facts = [...(r.facts ?? []), ...facts];
+    }
   }
 
   result(extra: string[]): UserTreeReadResult {

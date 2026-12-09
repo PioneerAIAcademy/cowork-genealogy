@@ -7,6 +7,7 @@
 //   npx tsx dev/probe-user-tree.ts bulk      # READ-ONLY: how many ids one bulk read takes
 //   npx tsx dev/probe-user-tree.ts changes   # READ-ONLY: the change list, with and without a timestamp
 //   npx tsx dev/probe-user-tree.ts people    # invented deceased people, family, note, source
+//   npx tsx dev/probe-user-tree.ts couplenotes  # a couple with two notes, read raw and by user_tree_read
 //   npx tsx dev/probe-user-tree.ts cleanup   # sources, group and tree deleted; session back on Family Tree
 //
 // It WRITES. Every person it creates is invented and deceased, in one tree named
@@ -194,6 +195,10 @@
 //   the service read PRIVATE and the platform GLOBAL again, and the same bulk
 //   read answered 204 with a "<pid> Forbidden" 403 warning for each person.
 // - The bulk read's `personInfo[].treeId` named the tree each person is in.
+// - `couplenotes`: two notes POSTed to .../couple-relationships/{id}/notes in the
+//   GEDCOM X type (201 each, the note id in X-Entity-Id) read back with GET in
+//   the GEDCOM X type as `relationships[0].notes`, each with `id`, `subject` and
+//   `text` (line breaks kept). user_tree_read returned both as couple facts.
 // - The source tags of `probe-user-tree-tags.ts byId` read back with a
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
 //
@@ -651,7 +656,71 @@ async function after(): Promise<void> {
   console.log(`groups: ${groups.status === 204 ? 0 : (groups.json?.groups ?? []).length}; current tree: ${await currentTree()}`);
 }
 
-const PHASES: Record<string, () => Promise<void>> = { setup, groups: listGroups, bulk, changes, link, people, cleanup, after };
+/**
+ * A couple whose other facts are notes (spec, "Relationships"): two people, a couple
+ * with a Marriage, an Engagement note in the save's layout and a plain note; the
+ * notes read back raw, then through user_tree_read.
+ */
+async function coupleNotes(): Promise<void> {
+  const state = loadState();
+  try {
+    const husband = await createPerson(state, "husband", person("Zzprobe Eta", "Aitestperson", "Male", [fact("Birth", "1800")]));
+    const wife = await createPerson(state, "wife", person("Zzprobe Theta", "Aitestperson", "Female", [fact("Birth", "1804")]));
+    if (!husband || !wife) throw new Error("People not created; stopping.");
+    if (!state.couples.notes) {
+      const c = await call("couple", "POST", "/platform/tree/relationships", {
+        body: {
+          relationships: [
+            {
+              type: GXT + "Couple",
+              person1: { resource: husband },
+              person2: { resource: wife },
+              facts: [fact("Marriage", "1828", "Boston, Suffolk, Massachusetts, United States")],
+            },
+          ],
+        },
+      });
+      if (c.status >= 400 || !c.entityId) throw new Error(`Couple not created (${c.status}); stopping.`);
+      state.couples.notes = c.entityId;
+      saveState(state);
+    }
+    const crid = state.couples.notes;
+    const notes = [
+      { key: "engagement", subject: "Engagement", text: "Date: 1827\nPlace: Salem\nStandard place: Salem, Essex, Massachusetts, United States\nAnnounced in church" },
+      { key: "plain", subject: "Separation", text: "Lived apart after 1850, per the 1850 census." },
+    ];
+    for (const n of notes) {
+      if (state.notes[n.key]) continue;
+      const a = await call(`couple-note:${n.key}`, "POST", `/platform/tree/couple-relationships/${crid}/notes`, {
+        media: GX,
+        body: { relationships: [{ notes: [{ subject: n.subject, text: n.text }] }] },
+      });
+      if (a.status < 400 && a.entityId) state.notes[n.key] = a.entityId;
+      saveState(state);
+    }
+    const read = await call("couple-notes-read", "GET", `/platform/tree/couple-relationships/${crid}/notes`, { media: GX });
+    console.log(`couple notes read: ${read.status}; top-level keys ${Object.keys(read.json ?? {}).join(",")}`);
+    console.log(JSON.stringify(read.json?.relationships?.map((r: any) => ({ id: r.id, notes: r.notes })) ?? read.json, null, 2));
+  } finally {
+    await backToFamilyTree();
+  }
+  const { userTreeReadTool } = await import("../src/tools/user-tree-read.js");
+  const out = await userTreeReadTool({ personIds: [state.persons.husband] }, LOCAL);
+  console.log(`user_tree_read couple: ${JSON.stringify(out.relationships.find((r) => r.type === "Couple"), null, 2)}`);
+  console.log(`current tree after the read: ${await currentTree()}`);
+}
+
+const PHASES: Record<string, () => Promise<void>> = {
+  setup,
+  groups: listGroups,
+  bulk,
+  changes,
+  link,
+  people,
+  couplenotes: coupleNotes,
+  cleanup,
+  after,
+};
 
 async function main(): Promise<void> {
   const phase = process.argv[2] ?? "";
