@@ -160,6 +160,19 @@
 //   `living: true`, a name and a fact, and `readPerson` passed them on
 //   (`probe-user-tree-living.ts own`, read-only). The account has no relatives
 //   in Family Tree, so a living relative was not read.
+// - A read of a user-tree person names their tree:
+//   `persons[0].personInfo[0].treeId`, in both media types. A read of a Family
+//   Tree person carries no `treeId`. The `collection` link is the same generic
+//   one on both and names no tree (`probe-user-tree-changes.ts`).
+// - GET /platform/trees/{id}/changes?timestamp=<epoch ms> returned only the
+//   changes after it (9 of 29). The same number in seconds returned all 29, ISO
+//   text answered 400, and `from=` answered 500. An entry's `updated` is epoch
+//   ms. Each of these made one entry naming the people it touched (a couple
+//   made two, one for its Marriage): a fact added, a name changed, a couple
+//   created (both people), a child-and-parents record created (child and
+//   parent), a note added, a source reference added, a fact deleted, a person
+//   deleted. Not sent: a website edit, a relationship removed, a note changed,
+//   a merge.
 // - The note limit (10,240) and the reason limit (2,000) are FamilySearch's own
 //   numbers, from its error text ("code point size must be between 0 and …"),
 //   not the sizes these scripts sent.
