@@ -1038,10 +1038,9 @@ templates directly:
 - **A new MCP tool** — copy `src/tools/wikipedia.ts` and its sibling four files.
   The full site list is in `DEVELOPMENT.md` → "How to add a new feature" and
   `docs/architecture.md` → "The engine's three-way decomposition".
-- **A new capability** — under the lead's 2026-09-22 ruling a new capability is
-  an **agent**, not a skill: copy `packages/engine/plugin/agents/search-images.md`.
-  If you are editing one of the skills that remain, keep their rule: **no
-  network in skill `scripts/`.**
+- **A new capability** — a skill, never an agent (lead, 2026-12-09): follow
+  `docs/comparison-testing-guide.md`, "Adding or improving a skill". What an old
+  agent did comes back as a skill or a tool.
 - **Checking an implementation against its spec** — read it against
   `docs/specs/<tool>-tool-spec.md` yourself, or ask a general-purpose subagent
   to, quoting both sides. The spec is the source of truth.
@@ -1068,16 +1067,3 @@ reviews on the PR.
 - Don't reference files across the `packages/engine/mcp-server/` and `packages/engine/plugin/`
   directories at runtime. Build-time references via the build scripts
   are fine, runtime references are not.
-
-## Working reference agent
-
-`packages/engine/plugin/agents/search-images.md` is the reference to copy when
-wiring a new agent to one of the other tools. It shows every part an agent
-needs: the invocation contract, a routing section that hands work back by name
-rather than spawning it, the three tool spellings, and the `summary_for_user`
-return contract. Don't mutate `search-images` itself; create a new agent file.
-
-Do **not** copy `search-wikipedia.md`, though it is smaller. It is exempt from
-the return contract (on the PENDING list in
-`tests/packaging/agent-return-contract.test.ts`), so an agent copied from it
-fails that test.
