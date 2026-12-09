@@ -591,6 +591,13 @@ class Save {
         if (!names.some((x) => x.id === n.id)) bad.push(`name ${n.id} is not on ${p.id}`);
         if (removing.has(n.id)) bad.push(`name ${n.id} is both changed and removed`);
       }
+      // Moving the preferred name rewrites the preferred name's id, so it cannot
+      // go in one call with another change to that name, or with a second move.
+      const moves = (p.names ?? []).filter((n) => n.preferred === true && n.id !== preferredName);
+      if (moves.length > 1) bad.push(`${p.id} has ${moves.length} names sent with preferred: true; send one`);
+      if (moves.length > 0 && (p.names ?? []).some((n) => n.id !== undefined && n.id === preferredName)) {
+        bad.push(`${p.id}'s preferred name ${preferredName} is changed in the same call that makes another name preferred; send them in two calls`);
+      }
       for (const f of p.facts ?? []) {
         if (!f.id) continue;
         const row = facts.find((r) => r.id === f.id);
@@ -684,7 +691,10 @@ class Save {
       }
     }
     const treeId = this.tree.treeId;
-    let before: string[] | undefined;
+    // The tree's people before the creates: what a lost create is told apart from.
+    // A tree this call made had none. When the list cannot be read, a lost create
+    // is reported as unconfirmed, never matched against people already there.
+    let before: string[] | undefined = this.treeCreated ? [] : undefined;
     if (!this.treeCreated) {
       try {
         before = await listTreePersonIds(this.principal, treeId, this.deadline);
@@ -822,9 +832,10 @@ class Save {
   }
 
   private async adopt(treeId: string, before: string[] | undefined): Promise<string | undefined> {
+    if (before === undefined) return undefined;
     try {
       const now = await listTreePersonIds(this.principal, treeId, this.deadline);
-      const had = new Set([...(before ?? []), ...this.created.values()]);
+      const had = new Set([...before, ...this.created.values()]);
       const found = now.filter((id) => !had.has(id));
       return found.length === 1 ? found[0] : undefined;
     } catch {

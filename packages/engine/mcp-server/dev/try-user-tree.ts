@@ -23,8 +23,8 @@
  * It WRITES to the signed-in researcher's own FamilySearch account. When the
  * account has no AI Research tree, the first save makes one and un-hides it: it is
  * public while the run lasts, and the run deletes it at the end. --link writes a
- * link on the user-tree person only; open that Family Tree person's Latest Changes
- * on the website afterwards to see whether the link shows there.
+ * link on the user-tree person only, and reads the linked Family Tree person's
+ * change history before and after: the link adds no entry there (RESULTS).
  *
  * Every request is logged with its status and time, which is how rate limiting is
  * measured: the summary counts 429s, 503s and Retry-After headers. The session's

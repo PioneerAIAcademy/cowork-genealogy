@@ -141,6 +141,8 @@ describe("rule 1: every person the call names is read first, and must be in the 
     ["a note id not on the person", { id: "PSAV-JOHN", notes: [{ id: "note-x", text: "changed" }] }],
     ["a removal of an id not on the person", { id: "PSAV-JOHN", remove: ["x-birth"] }],
     ["a removal of the preferred name", { id: "PSAV-JOHN", remove: ["n-pref"] }],
+    ["a preferred-name move beside a change to the preferred name", { id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }, { id: "n-pref", given: "Jon" }] }],
+    ["two names sent with preferred: true", { id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }, { given: "Jack", surname: "Doe", preferred: true }] }],
     ["a fact changed and removed at once", { id: "PSAV-JOHN", facts: [{ id: "f-res", date: "1851" }], remove: ["f-res"] }],
     ["a Residence turned into a Birth", { id: "PSAV-JOHN", facts: [{ id: "f-res", type: "Birth" }] }],
   ])("%s is refused with nothing sent", async (_label, p) => {
@@ -282,6 +284,27 @@ describe("a create whose answer is lost is not sent twice", () => {
     expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
     expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: 'the note "N"' })]);
     expect(out.persons).toEqual([]);
+  });
+
+  it("when the tree's list could not be read before the creates, a lost create adopts nobody already there", async () => {
+    let listReads = 0;
+    install({
+      groups: [GROUP],
+      persons: [john()],
+      intercept: async (r, next) => {
+        const path = new URL(r.url).pathname;
+        if (r.method === "GET" && path === `/platform/trees/${TREE}/persons` && ++listReads === 1) return new Response(null, { status: 403 });
+        if (r.method === "POST" && path === "/platform/tree/persons") throw new TypeError("fetch failed");
+        return next();
+      },
+    });
+    const johnBefore = structuredClone(person("PSAV-JOHN"));
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
+    expect(creates()).toHaveLength(1);
+    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
+    expect(out.persons).toEqual([]);
+    expect(person("PSAV-JOHN")).toEqual(johnBefore);
+    expect(fake.state.notes["PSAV-JOHN"] ?? []).toEqual([]);
   });
 });
 

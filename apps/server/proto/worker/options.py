@@ -708,7 +708,7 @@ FS_TOOLS = frozenset({
     "record_read",
     "record_person_matches", "record_record_matches", "record_search", "same_person", "source_attachments",
     "source_screen",
-    "tree_gaps", "user_tree_find", "user_tree_read", "volume_search",
+    "tree_gaps", "user_tree_find", "user_tree_read", "user_tree_save", "volume_search",
 })
 
 
