@@ -131,6 +131,14 @@
 //   link.
 // - A Family Tree person's record matches answered 200 with either tree selected.
 // - Six timed writes took a median of 132 ms.
+// - A couple stored Marriage, Divorce, Annulment, CommonLawMarriage, and
+//   http://familysearch.org/v1/LivedTogether and .../CoupleNeverHadChildren. It
+//   refused (400) Engagement, MarriageBanns, MarriageContract, MarriageLicense,
+//   MarriageNotice, Separation, DivorceFiling, DomesticPartnership, CivilUnion,
+//   NumberOfChildren, and a custom fact (data:,Engagement). A second Marriage
+//   with no id was added beside the first.
+// - Each person fact type above was sent once, with a date and a value, and
+//   read back from the person.
 //
 // Not measured: how others see an un-hidden tree and its living people, what
 // GET /platform/groups lists for a group the user does not own, how many ids

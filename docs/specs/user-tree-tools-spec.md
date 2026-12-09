@@ -280,9 +280,16 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 ### Relationships
 
 - **Couple** (measured): `POST /platform/tree/relationships` with `person1`,
-  `person2` and the marriage facts. A fact is changed by `POST
-  /platform/tree/couple-relationships/{id}` with its `id`. `DELETE` of the couple
-  removes it.
+  `person2` and the couple's facts. A fact is changed by `POST
+  /platform/tree/couple-relationships/{id}` with its `id`, and added by the same
+  call with none. `DELETE` of the couple removes it.
+- **A couple's facts** (measured): a couple stores `Marriage`, `Divorce`,
+  `Annulment`, `CommonLawMarriage`, and FamilySearch's own `LivedTogether` and
+  `CoupleNeverHadChildren`, and may hold several of one type (a second `Marriage`
+  is added, not replaced). It refuses every other type and refuses custom facts,
+  so a couple fact of another type (`Engagement`, `MarriageBanns`,
+  `MarriageLicense`, `Separation`) is saved as a custom fact on each of the two
+  people, its `value` naming the other.
 - **ParentChild** (measured): FamilySearch holds one record per child with
   `parent1` and `parent2`. A first parent creates the record
   (`childAndParentsRelationships`); a second parent of the same child who is the
@@ -353,9 +360,10 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 ### Copying and merging
 
 - **`user_tree_copy`** reads each person with `readPerson`, creates the ones no
-  saved person is linked to, and adds the couple relationships, each with its
-  marriage facts, and the parent-child relationships Family Tree records among
-  people now in the tree.
+  saved person is linked to, and adds the couple relationships, each with every
+  fact Family Tree holds on it (marriage, divorce, annulment and the rest), and
+  the parent-child relationships Family Tree records among people now in the
+  tree.
 - **`user_tree_merge`** (measured) reads `GET
   /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
   the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.

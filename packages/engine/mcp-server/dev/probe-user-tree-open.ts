@@ -268,7 +268,44 @@ async function rerun(): Promise<void> {
   say(`duplicate after merge: read ${(await call("dup-after", "GET", `/platform/tree/persons/${dup}`)).status}; in tree list ${(await listIds(state, "list-after-merge")).includes(dup)}`);
 }
 
-if (process.argv[2] === "rerun") {
+/** Which fact types a COUPLE takes on a user tree, and whether a second Marriage adds or replaces. */
+async function couple(): Promise<void> {
+  const state = loadState();
+  const say = (line: string) => console.log(`RESULT ${line}`);
+  const a = await create(state, "husband", person("Zzprobe Eta", "Aitestperson", "Male", [fact("Birth", "1800"), fact("Death", "1870")]));
+  const b = await create(state, "wife", person("Zzprobe Theta", "Aitestperson", "Female", [fact("Birth", "1802"), fact("Death", "1872")]));
+  await backToFamilyTree();
+  const made = await call("couple", "POST", "/platform/tree/relationships", { body: { relationships: [{ type: GXT + "Couple", person1: { resource: a }, person2: { resource: b } }] } });
+  const crid = made.entityId!;
+  const base = `/platform/tree/couple-relationships/${crid}`;
+  const types = [
+    GXT + "Marriage", GXT + "Divorce", GXT + "Annulment", GXT + "CommonLawMarriage", GXT + "Engagement", GXT + "MarriageBanns",
+    GXT + "MarriageContract", GXT + "MarriageLicense", GXT + "MarriageNotice", GXT + "Separation", GXT + "DivorceFiling",
+    GXT + "DomesticPartnership", GXT + "CivilUnion", GXT + "NumberOfChildren",
+    "http://familysearch.org/v1/LivedTogether", "http://familysearch.org/v1/CoupleNeverHadChildren", "data:,Engagement",
+  ];
+  const ok: string[] = [];
+  const refused: string[] = [];
+  for (const type of types) {
+    const body = type.endsWith("CoupleNeverHadChildren") ? { type } : { type, date: { original: "1830" } };
+    const r = await call(`couple-fact`, "POST", base, { body: { relationships: [{ facts: [body] }] } });
+    (r.status < 400 ? ok : refused).push(type.replace(GXT, "").replace("http://familysearch.org/v1/", "fs:"));
+  }
+  const second = await call("second-marriage", "POST", base, { body: { relationships: [{ facts: [{ type: GXT + "Marriage", date: { original: "1840" } }] }] } });
+  const facts: any[] = (await call("couple-read", "GET", base)).json?.relationships?.[0]?.facts ?? [];
+  say(`couple fact types accepted: ${ok.join(", ")}`);
+  say(`couple fact types refused: ${refused.join(", ") || "none"}`);
+  say(`stored on the couple: ${JSON.stringify(facts.map((f) => [String(f.type).replace(GXT, ""), f.date?.original ?? null]))}`);
+  say(`a second Marriage with no id: ${second.status}; Marriage facts now ${facts.filter((f) => f.type === GXT + "Marriage").length}`);
+}
+
+if (process.argv[2] === "couple") {
+  couple().catch(async (e) => {
+    console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
+    await backToFamilyTree();
+    process.exitCode = 1;
+  });
+} else if (process.argv[2] === "rerun") {
   rerun().catch(async (e) => {
     console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
     await backToFamilyTree();
