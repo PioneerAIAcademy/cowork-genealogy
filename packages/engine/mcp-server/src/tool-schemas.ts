@@ -47,6 +47,8 @@ import { convertCalendarSchema } from "./tools/convert-calendar.js";
 import { censusChildrenGapSchema } from "./tools/census-children-gap.js";
 import { buildExternalSearchUrlSchema } from "./tools/build-external-search-url.js";
 import { getNameVariantsSchema } from "./tools/name-variants.js";
+import { userTreeFindSchema } from "./tools/user-tree-find.js";
+import { userTreeReadSchema } from "./tools/user-tree-read.js";
 
 // Tools exempt from ToolSearch deferral: their schemas load up front instead of
 // costing a ToolSearch turn each time. Sized against the September 2026 e2e corpus.
@@ -136,6 +138,8 @@ export const allToolSchemas = [
   censusChildrenGapSchema,
   buildExternalSearchUrlSchema,
   getNameVariantsSchema,
+  userTreeFindSchema,
+  userTreeReadSchema,
 ];
 
 // Set in place, not copied: ownership-manifest.test.ts matches schemas by object identity.

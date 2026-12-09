@@ -1,0 +1,254 @@
+// The researcher's own `AI Research` user tree on FamilySearch: finding it, its
+// person list, the bulk read of its people, and its change list. Shared by the
+// `user_tree_*` tools. Spec: docs/specs/user-tree-tools-spec.md, "Mapping to
+// FamilySearch". Every shape here was measured on production
+// (`dev/probe-user-tree.ts`, its header).
+//
+// Nothing here writes: finding the tree never creates it.
+
+import type { Principal } from "../auth/principal.js";
+import { rejectedTokenMessage } from "../auth/config.js";
+import { BROWSER_USER_AGENT } from "../constants.js";
+import { fsFetch } from "./fs-fetch.js";
+import { withSessionTree } from "./session-tree.js";
+import type {
+  FSChildAndParentsRelationship,
+  FSRelationship,
+} from "../types/person-read.js";
+import type { FSGroup, FSTreeChange, FSUserTreePerson } from "../types/user-tree.js";
+
+export const FS_API = "https://api.familysearch.org";
+export const AI_RESEARCH_TREE_NAME = "AI Research";
+/** How the not-found answers name the tree. */
+export const AI_RESEARCH_TREE_LABEL = "the researcher's AI Research tree";
+
+const FS_MEDIA = "application/x-fs-v1+json";
+export const GX_MEDIA = "application/x-gedcomx-v1+json";
+
+/**
+ * One call's wall-clock budget, anchored at the tool's entry, under the Cowork
+ * bridge's 60 s abort, as `PERSON_READ_BUDGET_MS` is.
+ */
+export const USER_TREE_BUDGET_MS = 40_000;
+
+/** "A maximum of 200 person ids are allowed." (measured 2026-12-09) */
+export const BULK_READ_MAX_IDS = 200;
+
+/** Per-request ceiling; a request also stops at the call's deadline. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/** The call's deadline passed before the work was done. */
+export class UserTreeTimeout extends Error {
+  constructor() {
+    super("The call ran out of time before FamilySearch answered.");
+    this.name = "UserTreeTimeout";
+  }
+}
+
+export interface ResearchTree {
+  groupId: string;
+  treeId: string;
+}
+
+/** A GET with the caller's sign-in, inside the call's deadline. */
+export async function treeGet(
+  principal: Principal,
+  url: string,
+  accept: string,
+  deadline: number,
+): Promise<Response> {
+  const left = deadline - Date.now();
+  if (left <= 0) throw new UserTreeTimeout();
+  const res = await fsFetch(
+    principal,
+    url.startsWith("http") ? url : FS_API + url,
+    { headers: { Accept: accept, "User-Agent": BROWSER_USER_AGENT } },
+    Math.min(left, REQUEST_TIMEOUT_MS),
+  );
+  if (res.status === 401) throw new Error(await rejectedTokenMessage(principal));
+  if (res.status === 429) throw new Error("FamilySearch rate limit reached. Wait a moment and try again.");
+  return res;
+}
+
+async function jsonOf<T>(res: Response, what: string): Promise<T | null> {
+  if (res.status === 204) return null;
+  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading ${what}.`);
+  const text = await res.text();
+  return text ? (JSON.parse(text) as T) : null;
+}
+
+/**
+ * The researcher's `AI Research` tree, or null when there is none. The tree is the
+ * one in the group named `AI Research` with the lowest group id; a group with no
+ * tree is no tree. `GET /platform/groups` names no owner (measured), so a group the
+ * researcher only belongs to is not told apart (spec, "Not yet measured").
+ */
+export async function findResearchTree(principal: Principal, deadline: number): Promise<ResearchTree | null> {
+  const body = await jsonOf<{ groups?: FSGroup[] }>(
+    await treeGet(principal, "/platform/groups", FS_MEDIA, deadline),
+    "the researcher's groups",
+  );
+  const named = (body?.groups ?? [])
+    .filter((g) => g.name === AI_RESEARCH_TREE_NAME && typeof g.id === "string")
+    .sort((a, b) => (a.id! < b.id! ? -1 : a.id! > b.id! ? 1 : 0));
+  const group = named[0];
+  const treeId = group?.treeIds?.find((t) => typeof t === "string" && t !== "");
+  return group && treeId ? { groupId: group.id!, treeId } : null;
+}
+
+/** Every person id in the tree's own person list, every page followed. */
+export async function listTreePersonIds(principal: Principal, treeId: string, deadline: number): Promise<string[]> {
+  const ids: string[] = [];
+  let next: string | undefined = `/platform/trees/${encodeURIComponent(treeId)}/persons`;
+  const seen = new Set<string>();
+  while (next && !seen.has(next)) {
+    seen.add(next);
+    const page: { entries?: Array<{ id?: string }>; links?: { next?: { href?: string } } } | null = await jsonOf(
+      await treeGet(principal, next, "application/json", deadline),
+      "the tree's person list",
+    );
+    for (const e of page?.entries ?? []) if (typeof e.id === "string") ids.push(e.id);
+    next = page?.links?.next?.href;
+  }
+  return [...new Set(ids)];
+}
+
+export interface BulkRead {
+  persons: FSUserTreePerson[];
+  relationships: FSRelationship[];
+  childAndParentsRelationships: FSChildAndParentsRelationship[];
+  /** False when the deadline stopped the read before every batch was read. */
+  complete: boolean;
+}
+
+/**
+ * The tree's people by the bulk read `?pids=`, which answers only for people of the
+ * session's current tree (measured): run inside `withSessionTree`, which selects
+ * the tree, reads the selection back, and selects the earlier tree again.
+ */
+export async function bulkReadTreePersons(
+  principal: Principal,
+  treeId: string,
+  ids: string[],
+  deadline: number,
+): Promise<BulkRead> {
+  const out: BulkRead = { persons: [], relationships: [], childAndParentsRelationships: [], complete: true };
+  if (ids.length === 0) return out;
+  return withSessionTree(principal, treeId, async () => {
+    const relIds = new Set<string>();
+    const caprIds = new Set<string>();
+    for (let i = 0; i < ids.length; i += BULK_READ_MAX_IDS) {
+      if (deadline - Date.now() <= 0) {
+        out.complete = false;
+        break;
+      }
+      const batch = ids.slice(i, i + BULK_READ_MAX_IDS);
+      let body: {
+        persons?: FSUserTreePerson[];
+        relationships?: FSRelationship[];
+        childAndParentsRelationships?: FSChildAndParentsRelationship[];
+      } | null;
+      try {
+        body = await jsonOf(
+          await treeGet(principal, `/platform/tree/persons?pids=${batch.map(encodeURIComponent).join(",")}`, FS_MEDIA, deadline),
+          "the tree's people",
+        );
+      } catch (e) {
+        if (e instanceof UserTreeTimeout) {
+          out.complete = false;
+          break;
+        }
+        throw e;
+      }
+      out.persons.push(...(body?.persons ?? []));
+      for (const r of body?.relationships ?? []) {
+        if (r.id && relIds.has(r.id)) continue;
+        if (r.id) relIds.add(r.id);
+        out.relationships.push(r);
+      }
+      for (const c of body?.childAndParentsRelationships ?? []) {
+        if (c.id && caprIds.has(c.id)) continue;
+        if (c.id) caprIds.add(c.id);
+        out.childAndParentsRelationships.push(c);
+      }
+    }
+    return out;
+  });
+}
+
+/** The person ids a change entry names: `<pid>.resulting`, `.previous` or `.removed`. */
+export function changedPersonIds(entry: FSTreeChange): string[] {
+  const ids = (entry.content?.gedcomx?.persons ?? [])
+    .map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : ""))
+    .filter((id) => id !== "");
+  return [...new Set(ids)];
+}
+
+/** Windows the change list is read back over, newest first; the last reads it all. */
+const CHANGE_WINDOWS_MS: Array<number | undefined> = [7 * 86_400_000, 90 * 86_400_000, undefined];
+
+/**
+ * The people changed most recently, newest first, at most `limit`. The change list
+ * runs oldest first in pages, and `timestamp` starts it at a moment (measured), so
+ * it is read from a week back, then three months, then from the start, until it
+ * names `limit` people. `complete` is false when the deadline cut it short.
+ */
+export async function recentlyChangedPersonIds(
+  principal: Principal,
+  treeId: string,
+  limit: number,
+  deadline: number,
+): Promise<{ ids: string[]; complete: boolean }> {
+  let latest = new Map<string, number>();
+  for (const window of CHANGE_WINDOWS_MS) {
+    const found = new Map<string, number>();
+    let next: string | undefined =
+      `/platform/trees/${encodeURIComponent(treeId)}/changes` +
+      (window === undefined ? "" : `?timestamp=${Date.now() - window}`);
+    const seen = new Set<string>();
+    let complete = true;
+    while (next && !seen.has(next)) {
+      seen.add(next);
+      let page: { entries?: FSTreeChange[]; links?: { next?: { href?: string } } } | null;
+      try {
+        page = await jsonOf(await treeGet(principal, next, "application/json", deadline), "the tree's changes");
+      } catch (e) {
+        if (e instanceof UserTreeTimeout) {
+          complete = false;
+          break;
+        }
+        throw e;
+      }
+      for (const entry of page?.entries ?? []) {
+        const at = typeof entry.updated === "number" ? entry.updated : 0;
+        for (const id of changedPersonIds(entry)) found.set(id, Math.max(found.get(id) ?? 0, at));
+      }
+      next = page?.links?.next?.href;
+    }
+    if (found.size >= latest.size) latest = found;
+    if (!complete) return { ids: newestFirst(latest, limit), complete: false };
+    if (latest.size >= limit) break;
+  }
+  return { ids: newestFirst(latest, limit), complete: true };
+}
+
+function newestFirst(latest: Map<string, number>, limit: number): string[] {
+  return [...latest.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
+/** The Family Tree person a saved person was copied from or linked to, if any. */
+export function familyTreeIdOf(person: { "tree-person-references"?: FSUserTreePerson["tree-person-references"] }): string | undefined {
+  for (const ref of person["tree-person-references"] ?? []) {
+    const id = ref.treePerson?.resourceId;
+    if (typeof id === "string" && id !== "") return id;
+  }
+  return undefined;
+}
+
+/** A FamilySearch person id as FamilySearch writes it. */
+export function normalizePersonId(id: string): string {
+  return id.trim().toUpperCase();
+}

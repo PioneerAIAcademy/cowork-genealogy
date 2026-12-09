@@ -68,6 +68,7 @@ import { setProjectStore, unboundProjectStore } from "./store/project-store.js";
 import { decrypt, DEV_FS_TOKEN_ENC_KEY } from "./auth/fernet.js";
 import { configFromEnv, isPlainHttpUrl } from "./hosted-config-env.js";
 import type { AppConfig } from "./types/auth.js";
+import { restoreSwitchedSessionTrees } from "./utils/session-tree.js";
 
 const { values } = parseArgs({
   options: {
@@ -301,7 +302,10 @@ function shutdown(): void {
       resolve();
     }, SHUTDOWN_GRACE_MS).unref(),
   );
-  void Promise.race([closed, grace]).then(() => process.exit(0));
+  // A `user_tree_*` read stopped mid-call would leave the user's FamilySearch
+  // session, which their browser shares, on the tree it selected.
+  const restored = restoreSwitchedSessionTrees().catch(() => {});
+  void Promise.all([Promise.race([closed, grace]), restored]).then(() => process.exit(0));
 }
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

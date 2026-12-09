@@ -2,6 +2,10 @@
 // own account: what a private research tree can hold and which calls work.
 //
 //   npx tsx dev/probe-user-tree.ts setup     # account check, group, tree
+//   npx tsx dev/probe-user-tree.ts setup "AI Research"   # the same, under the name the tools find
+//   npx tsx dev/probe-user-tree.ts groups    # READ-ONLY: every field the groups list returns
+//   npx tsx dev/probe-user-tree.ts bulk      # READ-ONLY: how many ids one bulk read takes
+//   npx tsx dev/probe-user-tree.ts changes   # READ-ONLY: the change list, with and without a timestamp
 //   npx tsx dev/probe-user-tree.ts people    # invented deceased people, family, note, source
 //   npx tsx dev/probe-user-tree.ts cleanup   # sources, group and tree deleted; session back on Family Tree
 //
@@ -164,10 +168,39 @@
 //   numbers, from its error text ("code point size must be between 0 and …"),
 //   not the sizes these scripts sent.
 //
+// For the read tools, production, 2026-12-09, a second account with no group
+// before `setup "AI Research"` (issue #5174)
+// - GET /platform/groups answered 204 with no group. With one group it answered
+//   200, {groups: [{description, id, name, treeIds}]}: no owner, no members, no
+//   access field. GET /platform/groups/{id} added `members: []`. So the find
+//   goes by `name` and the lowest `id`, and reads the tree id from `treeIds`.
+// - The bulk read `?pids=` answered 200 for 3, 10, 25, 50, 100 and 200 ids (the
+//   tree's 3 people repeated; each came back once) and 400 for 400 ids: "A
+//   maximum of 200 person ids are allowed."
+// - GET /platform/trees/{id}/changes (Accept: application/json) answered 200
+//   with `entries` oldest first and a `next` link after 35 of 36 changes. Each
+//   entry has `updated` (epoch ms), `title`, and `changeInfo` [{objectType,
+//   operation, objectModifier, resulting: {resourceId}}]; `content.gedcomx`
+//   names what changed: `persons` ids `<pid>.resulting`, `.previous`, or
+//   `.removed` for a deleted fact (whose `resulting` is absent), and
+//   `relationships` or `child-and-parents-relationships` for those. A person's
+//   fact, name, source reference and note changes all name the person there.
+// - `?timestamp=<epoch ms>` answered the changes from that moment on,
+//   inclusive, oldest first, and with no `next` link when they fit one page.
+//   `?count=2` was ignored.
+// - Inside `withSessionTree(LOCAL, <tree id>, …)` (src/utils/session-tree.ts,
+//   the website's session service) GET /platform/trees/current also named the
+//   tree, and the bulk read of its 3 people answered 200 with all 3. After it,
+//   the service read PRIVATE and the platform GLOBAL again, and the same bulk
+//   read answered 204 with a "<pid> Forbidden" 403 warning for each person.
+// - The bulk read's `personInfo[].treeId` named the tree each person is in.
+// - The source tags of `probe-user-tree-tags.ts byId` read back with a
+//   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
+//
 // Not measured: a read of a living Family Tree person other than the user's own,
 // how others see an un-hidden tree and its living people, what
-// GET /platform/groups lists for a group the user does not own, how many ids
-// one bulk read takes, the tree limit, and rate limiting.
+// GET /platform/groups lists for a group the user does not own, the change
+// list's page size past one page, the tree limit, and rate limiting.
 
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -350,6 +383,7 @@ async function createPerson(state: State, key: string, body: unknown): Promise<s
 
 async function setup(): Promise<void> {
   const state = loadState();
+  const treeName = process.argv[3] || TREE_NAME;
   const me = await call("who", "GET", "/platform/users/current");
   const user = me.json?.users?.[0];
   console.log(`signed in as: ${user?.displayName ?? "?"} (${user?.id ?? "?"}), person ${user?.personId ?? "?"}`);
@@ -359,7 +393,7 @@ async function setup(): Promise<void> {
 
   if (!state.groupId) {
     const g = await call("create-group", "POST", "/platform/groups", {
-      body: { groups: [{ name: TREE_NAME, description: TREE_NAME }] },
+      body: { groups: [{ name: treeName, description: treeName }] },
     });
     if (g.status >= 400 || !g.entityId) throw new Error("Group not created; stopping.");
     state.groupId = g.entityId;
@@ -367,7 +401,7 @@ async function setup(): Promise<void> {
   }
   if (!state.treeId) {
     const t = await call("create-tree", "POST", "/platform/trees", {
-      body: { trees: [{ name: TREE_NAME, description: TREE_NAME, groupIds: [state.groupId] }] },
+      body: { trees: [{ name: treeName, description: treeName, groupIds: [state.groupId] }] },
     });
     if (t.status >= 400 || !t.entityId) throw new Error("Tree not created; stopping.");
     state.treeId = t.entityId;
@@ -383,6 +417,82 @@ async function setup(): Promise<void> {
   const tree = await call("tree-read", "GET", `/platform/trees/${state.treeId}`);
   console.log(`tree as created: ${JSON.stringify(tree.json?.trees?.[0] ?? null)}`);
   if (!linked) throw new Error("The tree never linked to its group: run `cleanup` and start again.");
+  await listGroups();
+}
+
+/** READ-ONLY: the groups list, every field of every entry. */
+async function listGroups(): Promise<void> {
+  const list = await call("groups-list", "GET", "/platform/groups");
+  console.log(`groups list: ${list.status}; top-level keys ${Object.keys(list.json ?? {}).join(",")}`);
+  for (const g of list.json?.groups ?? []) {
+    console.log(`  group: ${JSON.stringify(g)}`);
+  }
+  const state = loadState();
+  if (state.groupId) {
+    const one = await call("group-one", "GET", `/platform/groups/${state.groupId}`);
+    console.log(`one group read: ${JSON.stringify(one.json?.groups?.[0] ?? null)}`);
+  }
+  if (state.treeId) {
+    const tree = await call("tree-one", "GET", `/platform/trees/${state.treeId}`);
+    console.log(`the tree: ${JSON.stringify(tree.json?.trees?.[0] ?? null)}`);
+  }
+}
+
+/** READ-ONLY: the bulk read with N ids, the tree's own ids repeated, under the tree selected. */
+async function bulk(): Promise<void> {
+  const state = loadState();
+  const own = Object.values(state.persons);
+  if (own.length === 0) throw new Error("No people recorded: run a phase that creates some first.");
+  await ensureOurs(state);
+  try {
+    for (const n of [own.length, 10, 25, 50, 100, 200, 400]) {
+      const ids = Array.from({ length: n }, (_, i) => own[i % own.length]);
+      const a = await call(`bulk-${n}`, "GET", `/platform/tree/persons?pids=${ids.join(",")}`);
+      console.log(`bulk read of ${n} ids (${new Set(ids).size} distinct): ${a.status}; persons ${(a.json?.persons ?? []).length}${a.warning ? `; warning ${a.warning.slice(0, 160)}` : ""}`);
+    }
+  } finally {
+    await backToFamilyTree();
+  }
+}
+
+/** The father linked to a Family Tree person (`tree-person-references`), for `dev/try-user-tree-read.ts`. */
+async function link(): Promise<void> {
+  const state = loadState();
+  const father = state.persons.father;
+  if (!father) throw new Error("No father recorded: run `probe-user-tree-review.ts build` first.");
+  const ftPerson = process.argv[3] || "KNDX-MKG";
+  await call("link", "POST", `/platform/tree/persons/${father}`, {
+    body: { persons: [{ id: father, "tree-person-references": [{ treePerson: { resourceId: ftPerson } }] }] },
+  });
+  const p = (await call("link-read", "GET", `/platform/tree/persons/${father}`)).json?.persons?.[0];
+  console.log(`father ${father} links: ${JSON.stringify((p?.["tree-person-references"] ?? []).map((r: any) => r.treePerson?.resourceId))}`);
+}
+
+/** READ-ONLY: the tree's change list, its first page, its next link, and a timestamp. */
+async function changes(): Promise<void> {
+  const state = loadState();
+  if (!state.treeId) throw new Error("No probe tree recorded: run `setup` first.");
+  const base = `/platform/trees/${state.treeId}/changes`;
+  const first = await call("changes", "GET", base, { media: "application/json" });
+  const entries = (first.json?.entries ?? []) as any[];
+  const stamp = (e: any) => e?.updated ?? e?.published ?? null;
+  console.log(`changes: ${first.status}; ${entries.length} entries; keys ${JSON.stringify(Object.keys(entries[0] ?? {}))}; links ${JSON.stringify(Object.keys(first.json?.links ?? {}))}`);
+  console.log(`first entry: ${JSON.stringify(entries[0] ?? null).slice(0, 800)}`);
+  console.log(`stamps: ${JSON.stringify(entries.map(stamp))}`);
+  const tail = (u: unknown) => (u ? String(u).split("/").pop() : undefined);
+  for (const e of entries) {
+    const info = (e.changeInfo ?? []).map((c: any) => [tail(c.objectType), tail(c.operation), tail(c.objectModifier), c.resulting?.resourceId ?? null]);
+    const gx = e.content?.gedcomx ?? {};
+    const shape = Object.fromEntries(Object.entries(gx).map(([k, v]) => [k, Array.isArray(v) ? v.map((x: any) => x.id) : typeof v]));
+    console.log(`  ${e.updated} ${e.title} ${JSON.stringify(info)} ${JSON.stringify(shape)}`);
+  }
+  if (entries.length > 1) {
+    const mid = stamp(entries[Math.floor(entries.length / 2)]);
+    for (const [step, q] of [["changes-ts", `?timestamp=${mid}`], ["changes-count", "?count=2"]] as const) {
+      const a = await call(step, "GET", base + q, { media: "application/json" });
+      console.log(`${step} ${q}: ${a.status}; stamps ${JSON.stringify(((a.json?.entries ?? []) as any[]).map(stamp))}; links ${JSON.stringify(Object.keys(a.json?.links ?? {}))}`);
+    }
+  }
 }
 
 async function people(): Promise<void> {
@@ -541,7 +651,7 @@ async function after(): Promise<void> {
   console.log(`groups: ${groups.status === 204 ? 0 : (groups.json?.groups ?? []).length}; current tree: ${await currentTree()}`);
 }
 
-const PHASES: Record<string, () => Promise<void>> = { setup, people, cleanup, after };
+const PHASES: Record<string, () => Promise<void>> = { setup, groups: listGroups, bulk, changes, link, people, cleanup, after };
 
 async function main(): Promise<void> {
   const phase = process.argv[2] ?? "";

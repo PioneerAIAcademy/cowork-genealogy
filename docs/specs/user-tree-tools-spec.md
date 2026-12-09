@@ -18,7 +18,7 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-No tool is built. Each mapping rule below says what it rests on: **measured**
+`user_tree_find` and `user_tree_read` are built; the three writers are not. Each mapping rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
 (FamilySearch's developer documentation), **beta** (measured on beta by another
@@ -474,6 +474,7 @@ The latest possible birth year is the earliest of these that the tree gives:
 | a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
+| ids in one bulk read (`?pids=`) | 200; 400 ids answered 400, "A maximum of 200 person ids are allowed." | measured (2026-12-09) |
 | the death fact | documented as not removable; a `DELETE` removed it and the person read as living | measured |
 | trees per account | about 10 | beta |
 
@@ -491,10 +492,11 @@ scripts as the pattern, and writes the result into the probe's header.
   expects no body (204) for a person it may not see.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
-- How many ids one bulk read takes.
 - `GET /platform/trees/{id}/persons` past its first page.
-- Whether a person read names the tree the person is in (its `collection` link).
-  If it does, rules 1 and 2 need one read a person and no walk of the list.
+- Whether a read by id names the tree the person is in (its `collection` link).
+  If it does, rules 1 and 2 need one read a person and no walk of the list. The
+  bulk read's `personInfo[].treeId` does (measured 2026-12-09), but a bulk read
+  answers only for the current tree.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).

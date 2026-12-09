@@ -319,7 +319,8 @@ describe("the pipeline", () => {
     write("src/skip.ts", 'export const skip = 1;\n');
     write("src/type-only.ts", 'export type T = 1;\n');
     write("src/d.json", "{}");
-    const names = (set: Set<string>): string[] => [...set].map((f) => f.slice(scratch.length + 1)).sort();
+    const names = (set: Set<string>): string[] =>
+      [...set].map((f) => f.slice(scratch.length + 1).replace(/\\/g, "/")).sort();
     const root = join(scratch, "src/a.ts");
     expect(names(walkImports([root], () => true))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts", "src/skip.ts"]);
     expect(names(walkImports([root], (_from, to) => !to.endsWith("skip.ts")))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts"]);

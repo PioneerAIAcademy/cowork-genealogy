@@ -150,6 +150,34 @@ def test_the_answer_hiding_denials_are_the_leads_seven():
     }
 
 
+def test_the_user_tree_tools_are_refused_in_every_run():
+    """The run holds a copy of the operator's sign-in, and these read and write the
+    operator's own AI Research tree (user-tree-tools-spec.md)."""
+    assert lite.USER_TREE_DENIALS == (
+        "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_merge",
+    )
+    assert not set(lite.USER_TREE_DENIALS) & set(lite.ANSWER_HIDING_DENIALS)
+    assert set(lite.USER_TREE_DENIALS) <= set(lite.denied_tools())
+
+
+@pytest.mark.parametrize("tool", lite.USER_TREE_DENIALS)
+def test_a_user_tree_tool_is_refused_saying_only_that_it_is_not_available(tmp_path, monkeypatch, tool):
+    """A tool the server serves is refused by name; one it does not serve yet is
+    refused as off the surface, and is refused by name the day it is served."""
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personIds=["PJPP-JHR"]))])
+    out = sink["c"]["hookSpecificOutput"]
+    assert out["permissionDecision"] == "deny"
+    if tool not in lite.manifest_tool_names():
+        assert record["blocked_context_calls"][0]["blocked_by"] == "lite_surface"
+        return
+    assert out["permissionDecisionReason"] == f"{tool} is not available in this run."
+    assert record["blocked_tree_reads"] == [{"tool": tool, "args": {"personIds": ["PJPP-JHR"]}, "blocked_by": "lite"}]
+
+
+def test_the_served_user_tree_tools_are_refused_by_name():
+    assert {"user_tree_find", "user_tree_read"} <= lite.manifest_tool_names()
+
+
 @pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])
 def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path, monkeypatch, tool):
     """The engine answers them from the run's `treeFixture`, so the run lets them through."""

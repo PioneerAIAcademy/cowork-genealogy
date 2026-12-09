@@ -63,6 +63,9 @@ import {
 } from "./tools/match-by-id.js";
 import type { MatchByIdInput, TreeMatchInput } from "./types/match-by-id.js";
 import { sourceAttachmentsTool } from "./tools/source-attachments.js";
+import { userTreeFindTool } from "./tools/user-tree-find.js";
+import { userTreeReadTool } from "./tools/user-tree-read.js";
+import type { UserTreeFindInput, UserTreeReadInput } from "./types/user-tree.js";
 import type { SourceAttachmentsInput } from "./types/source-attachments.js";
 import { imageSearchTool } from "./tools/image-search.js";
 import type { ImageSearchInput } from "./types/image-search.js";
@@ -530,6 +533,24 @@ export function createServer(principal: Principal): Server {
       try {
         const args = request.params.arguments as unknown as GetNameVariantsInput;
         const result = await getNameVariants(args);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_find") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeFindInput;
+        const result = await userTreeFindTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_read") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeReadInput;
+        const result = await userTreeReadTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return thrownToolResult(error);

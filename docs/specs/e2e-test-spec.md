@@ -3132,14 +3132,23 @@ behind. The log names the tree in `tree_fixture`. A build without the
 switch is refused before the run, and a person tool answering with someone outside the
 starting tree ends the run unwritten (§17.2).
 
+The hook also refuses, by bare name, the five tools that read and write the
+researcher's own `AI Research` tree: `user_tree_find`, `user_tree_read`,
+`user_tree_copy`, `user_tree_save` and `user_tree_merge` (`user-tree-tools-spec.md`).
+The run carries a copy of the operator's sign-in, so they would read and write the
+operator's own tree. They are refused in lite runs only; a comparison test has no hook,
+and its operator signs in as themself. A name the server does not serve yet is refused
+as off the surface (`blocked_context_calls`, `"lite_surface"`) until it is served.
+
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused
 before anything runs. The fixture's own `blocked_tools` still apply (§6.1). Every
 refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the tools
-above, `"deny"` for a `DENY=` tool, `"fixture"` for the fixture's own), and the run
+and the user-tree tools above, `"deny"` for a `DENY=` tool, `"fixture"` for the
+fixture's own), and the run
 log lists them all (`denied_tools`, `fixture_blocked_tools`). A tool refused for
 hiding the answer is told so and pointed at the record tools the run still allows; a
-`DENY=` tool is told only that it is not available in this run.
+user-tree tool or a `DENY=` tool is told only that it is not available in this run.
 
 A run that loads skills grants `Skill` and never `Read`. A skill in this plugin is one
 file, `SKILL.md`, which the `Skill` tool loads itself, and `Read` takes absolute paths,
