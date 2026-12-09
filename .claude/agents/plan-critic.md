@@ -97,8 +97,8 @@ Findings first, ordered most-severe first. For each:
 - **What's wrong** — one or two sentences, citing `file:line` where you
   verified it.
 - **The change** — the concrete edit to the plan. State the replacement, not
-  the problem: "add `packages/schema/src/index.ts` to step 2", not "the schema
-  mirror may need updating."
+  the problem: "add `packages/engine/mcp-server/manifest.json` to step 2", not
+  "the manifest may need updating."
 
 End with one verdict line, exactly one of:
 

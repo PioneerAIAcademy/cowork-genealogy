@@ -37,9 +37,8 @@ import { fileURLToPath } from "node:url";
  * first, and here it failed LOUDLY in the other direction too: the stale-entry
  * arm below read every not-yet-committed allow-list entry as stale. `--untracked`
  * covers working-tree files while still honouring `.gitignore`, which a plain
- * filesystem walk would not: that would read `node_modules/`, `build/`, and
- * `packages/schema/src/enums.generated.ts`, which legitimately regenerates from
- * the schema and would be a permanent false positive.
+ * filesystem walk would not: that would read `node_modules/` and `build/`,
+ * permanent false positives.
  *
  * What remains unseen is a GITIGNORED file, which by construction ships
  * nothing — and that exclusion is load-bearing for a reason beyond build
@@ -84,24 +83,17 @@ const ALLOWED: Record<string, string> = {
   // ── The registry itself ──
   // ADR-0008's revisit row asked for the retired-values list to live with the
   // enums, so a reader learns the old spelling from the schema rather than
-  // from this test. The two copies are byte-identical by enum-drift.test.ts.
-  // Nothing ELSE in either schema tree may name the token — research.schema.json
-  // points here instead of repeating it, which is what keeps this to one entry.
+  // from this test. Nothing ELSE in the schema tree may name the token —
+  // research.schema.json points here instead of repeating it, which is what
+  // keeps this to one entry.
   "docs/specs/schemas/enums.schema.json":
     "the retired-identifier registry — it names the retired token by design",
-  "packages/schema/schemas/enums.schema.json":
-    "the retired-identifier registry — byte-identical copy of the above",
 
   // ── Back-compat readers of the frozen run-log corpus ──
   "packages/engine/mcp-server/dev/probe_craftnotes_uptake.py":
     "reads the frozen run-log corpus, which still carries the retired spelling",
   "packages/engine/mcp-server/src/utils/record-basis.ts":
     "the engine's back-compat reader for research.json documents written before the rename",
-  "apps/mcp-viewer/src/file/record-basis.ts":
-    "the MCP App page's back-compat reader: Compare and the person page must not show an " +
-    "absent assertion from a document written before the rename as something the record said",
-  "apps/mcp-viewer/src/file/compare-fixture.ts":
-    "the page's planted test project, with one assertion in the legacy spelling to test that reader",
   "packages/engine/mcp-server/tests/utils/record-basis.test.ts":
     "tests the back-compat reader, so it must name the retired spelling",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
@@ -252,22 +244,10 @@ const ALLOWED2: Record<string, string> = {
   // ── The retirement registry ──
   "docs/specs/schemas/enums.schema.json":
     "the retirement registry — its $comment names the retired field by design",
-  "packages/schema/schemas/enums.schema.json":
-    "the retirement registry — byte-identical copy of the above",
 
   // ── Back-compat readers for legacy research.json documents ──
-  "packages/viewer-ui/src/components/sections/QuestionsSection.tsx":
-    "the viewer falls back to the legacy shape for documents written before #2539",
-  "packages/viewer-ui/src/components/sections/__tests__/QuestionsSection.test.tsx":
-    "tests the legacy-document fallback path, so it must construct the retired shape",
   "eval/harness/harness/skill_invocation.py":
     "_has_stop_gate() and _resolution_claimed() fall back to the legacy exhaustive_declaration.declared=true shape for pre-#2539 run logs",
-
-  // ── Captured-run fixtures (same argument as the docs/captures/ prefix) ──
-  "apps/web/src/components/__tests__/fixtures/captured-feed-items.json":
-    "a verbatim slice of a captured run's feed — the retired name is what that run emitted",
-  "apps/web/src/components/__tests__/fixtures/captured-prose.txt":
-    "the prose from the same captured run, quoted verbatim for the renderer tests",
 
   // ── Dated attribution comments — editing them falsifies the attribution ──
   "packages/engine/mcp-server/tests/packaging/catalog.test.ts":
@@ -276,8 +256,6 @@ const ALLOWED2: Record<string, string> = {
     "a dated 2026-10 attribution: the line-number-cite ban grew from a drifted exhaustive_declaration cite",
   "packages/engine/mcp-server/tests/packaging/repo-paths.ts":
     "a dated 2026-10 attribution: explains why the line-number cite style is banned",
-  "packages/viewer-ui/src/components/ErrorBoundary.tsx":
-    "a dated comment recording that a question missing exhaustive_declaration previously caused a render throw",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired field in order to ban it",
 
@@ -308,8 +286,6 @@ const ALLOWED2: Record<string, string> = {
     "carries a rename-note comment in the questions row citing the old field name",
   "docs/specs/schemas/research.schema.json":
     "carries a rename-note comment citing the old field name",
-  "packages/schema/schemas/research.schema.json":
-    "byte-identical copy of docs/specs/schemas/research.schema.json — same rename note",
   "packages/engine/old-stack-runtime/hooks/guard_project_files.py":
     "carries a rename-note comment citing the old field name in OWNED_DECLARATIONS",
 
@@ -487,8 +463,6 @@ describe("retired schema identifiers (known_holdings deleted, #2069)", () => {
     allowed: {
       "docs/specs/schemas/enums.schema.json":
         "the retirement registry — its $comment names the deleted identifiers by design",
-      "packages/schema/schemas/enums.schema.json":
-        "the retirement registry — byte-identical copy of the above",
       "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
         "this file — it names the deleted identifiers in order to ban them",
       "docs/specs/guardrail-enforcement-spec.md":

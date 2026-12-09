@@ -1167,8 +1167,7 @@ def scan_feedback_bundle(
     `Platform:` line — not knowable from the bundle alone)."""
     bundle_dir = Path(bundle_dir)
     # Both producers write the transcript to `_feedback/session-log.jsonl`
-    # (feedback-case-spec.md §2.2; apps/server/app/feedback.py, apps/electron
-    # feedback.ts), and `unzip -d` preserves that layout — read it there, not at
+    # (feedback-case-spec.md §2.2; apps/server/app/feedback.py), and `unzip -d` preserves that layout — read it there, not at
     # the bundle root, or every real bundle silently reports has_transcript=False.
     transcript = bundle_dir / "_feedback" / "session-log.jsonl"
     submitted, meta_platform = _bundle_metadata(bundle_dir)

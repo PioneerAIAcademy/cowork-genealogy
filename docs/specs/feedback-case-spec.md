@@ -11,7 +11,7 @@ changing the machinery itself:
 |---|---|
 | Triage a submission, step by step | [`../alpha-feedback-guide.md`](../alpha-feedback-guide.md) |
 | Improve a skill once you have a fix | [`../skill-lifecycle.md`](../skill-lifecycle.md) |
-| Know what's in `feedback.json` | [`../../apps/electron/docs/feedback-json-spec.md`](../../apps/electron/docs/feedback-json-spec.md) — the authority for the submission schema |
+| Know what's in `feedback.json` | [`feedback-json-spec.md`](feedback-json-spec.md) — the authority for the submission schema |
 | Know what a unit test looks like | [`unit-test-spec.md`](unit-test-spec.md) |
 
 ---
@@ -166,7 +166,7 @@ under `_feedback/sessions/<session-id>/` with its own parent log beside it. Two
 guardrail owner arms do their protected write from inside a subagent, so a
 consumer reading only the main log cannot tell a clean session from an unseen
 one. Layout, the rejected merge, and the no-`agentType`-filter rule:
-`apps/electron/docs/feedback-json-spec.md` §6.
+`docs/specs/feedback-json-spec.md` §6.
 
 **The prototype's transcript** is the same layout built from `session_entries`
 rows: a `(session_id, subpath)` group per file, one compact JSON line per row in
@@ -362,7 +362,7 @@ gate, not a style preference.
 ## 7. What this spec does not cover
 
 - **The submission schema** — `feedback.json` fields, constraints, versioning:
-  [`../../apps/electron/docs/feedback-json-spec.md`](../../apps/electron/docs/feedback-json-spec.md).
+  [`feedback-json-spec.md`](feedback-json-spec.md).
 - **The triage walkthrough** — roles, per-platform commands, the worked story:
   [`../alpha-feedback-guide.md`](../alpha-feedback-guide.md).
 - **The improvement loop** — annotate, audit, improve, gate, release:

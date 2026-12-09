@@ -98,10 +98,10 @@ const TABLE = [
   ['packages/engine/mcp-server/src/index.ts', D],
   ['apps/server/app/main.py', D],
   ['apps/server/pyproject.toml', D],
-  ['.github/workflows/js-tests.yml', D],
+  ['.github/workflows/engine-tests.yml', D],
   ['scripts/windows/test-all.bat', D],
   ['Makefile', D],
-  ['apps/electron/Makefile', D],
+  ['small-and-simple/Makefile', D],
   ['.gitattributes', D],
   ['docs/specs/schemas/research.schema.json', D],
   // Genealogist content, including where it lives in developer-looking files.
@@ -117,8 +117,8 @@ const TABLE = [
   ['docs/architecture.md', null],
   ['docs/specs/research-schema-spec.md', null],
   ['.claude/skills/fill-ready/SKILL.md', null],
-  ['apps/web/src/styles.css', null],
-  ['apps/web/public/favicon.svg', null],
+  ['apps/server/proto/web/static/styles.css', null],
+  ['apps/server/proto/web/static/favicon.svg', null],
   ['.gitignore', null],
   // scripts/test.sh EXPECTED null until 2026-09-16, grouped with CSS and
   // .gitignore as incidental. It is not incidental — it is `make test-all`, the
@@ -131,12 +131,8 @@ const TABLE = [
   ['deploy/Dockerfile', D],
   ['apps/server/sandbox/e2b.Dockerfile', D],
   ['apps/server/uv.lock', D],
-  // The Beanstalk templates and pins (U12): Procfile, .config and requirements.txt
-  // match no extension rule, so without their own rules these deploy
-  // definitions would need no senior.
-  ['apps/server/proto/eb-tools/Procfile', D],
-  ['apps/server/proto/eb-web/.ebextensions/01-web.config', D],
-  ['apps/server/proto/eb-worker/Procfile', D],
+  // requirements.txt matches no extension rule, so without its own rule this
+  // pin file would need no senior.
   ['apps/server/proto/web/requirements.txt', D],
 ];
 {

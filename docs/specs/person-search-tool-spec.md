@@ -345,8 +345,7 @@ A verbatim copy used to live here and drifted: it was not updated alongside the
 tool, no check compared the two, and prose written against the stale block
 contradicted the shipped descriptions. Do not reintroduce one. If a rendered
 schema is ever wanted in the docs, generate it from `allToolSchemas` at build
-time the way `packages/schema/src/enums.generated.ts` is generated — never by
-hand.
+time — never by hand.
 
 The surname-plus-one rule is enforced in `validateInput`, not via JSON
 Schema's `required`. Although `surname` is always required (which JSON

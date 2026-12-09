@@ -43,8 +43,6 @@ const EVAL_OWNED: Record<string, string> = {
   "e2e-scratch": "ScratchResearch.bat",
   "e2e-validate": "ValidateFixture.bat",
   "e2e-view": "ViewE2E.bat",
-  electron: "Viewer.bat",
-  "eval-ui": "Start.bat",
   "install-hooks": "InstallHooks.bat",
   mcpb: "BuildMcpb.bat",
   "optimize-skill": "OptimizeSkill.bat",
@@ -53,7 +51,7 @@ const EVAL_OWNED: Record<string, string> = {
 
 /**
  * `eval\` scripts that are not a Makefile target's counterpart. `Setup.bat` is
- * the fresh-machine bootstrap — it installs uv, pnpm and the Claude Code CLI
+ * the fresh-machine bootstrap — it installs uv and the Claude Code CLI
  * and prompts for API keys, none of which `make install` does. Listed so that
  * a NEW `eval\` script forces a decision here rather than silently escaping
  * the map above.

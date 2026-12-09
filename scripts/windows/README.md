@@ -16,7 +16,7 @@ there.
 
 | Make target | Windows wrapper | What it does |
 |---|---|---|
-| `make install` | `scripts\windows\install.bat` | Install everything: pnpm workspace (incl. eval-ui), server venv, engine build |
+| `make install` | `scripts\windows\install.bat` | Install everything: server venv, engine build |
 | `make reinstall` | `scripts\windows\reinstall.bat` | Check the Node and npm versions, then `clean-deps` then `install`, from scratch |
 | `make clean-deps` | `scripts\windows\clean-deps.bat` | Remove every `node_modules` |
 | `make server-install` | `scripts\windows\server-install.bat` | Create the FastAPI server venv (uv sync) |
@@ -24,16 +24,10 @@ there.
 | `make server-mock` | `scripts\windows\server-mock.bat` | Mock agent, dev-login, port 8000 — no keys needed |
 | `make server-dev` | `scripts\windows\server-dev.bat` | Real agent, dev-login, port 8000 |
 | `make server` | `scripts\windows\server.bat` | Real agent + FamilySearch, port 1837 |
-| `make web-dev` | `scripts\windows\web-dev.bat` | Web client for `server-mock` / `server-dev` |
-| `make web` | `scripts\windows\web.bat` | Web client for `server` |
 | `make db-reset` | `scripts\windows\db-reset.bat` | Wipe the local SQLite DB and sandbox dirs |
 | `make test-all` | `scripts\windows\test-all.bat` | **The pre-PR gate** — every suite, all failures reported together |
-| `make lint` | `scripts\windows\lint.bat` | ESLint (apps/electron, eval/app) |
-| `make test-js` | `scripts\windows\test-js.bat` | JS workspace tests (turbo) |
-| `make typecheck` | `scripts\windows\typecheck.bat` | TypeScript typecheck (turbo) |
 | `make server-test` | `scripts\windows\server-test.bat` | Control-plane tests (pytest) |
 | `make engine-test` | `scripts\windows\engine-test.bat` | Engine unit tests (vitest) |
-| `make eval-ui-test` | `scripts\windows\eval-ui-test.bat` | Eval CRUD UI typecheck + tests (tsc + vitest) |
 | `make judge-report` | `scripts\windows\judge-report.bat` | Non-discrimination scan of the unit eval judge over committed run logs (no API calls) |
 | `make conflict-verdicts` | `scripts\windows\conflict-verdicts.bat` | Run logs whose own tests reach opposite verdicts on one conflict (no API calls) |
 | `make harness-test` | `scripts\windows\harness-test.bat` | Eval harness tests (pytest) |
@@ -79,7 +73,7 @@ and otherwise always rebuilds, where make skips work that is already current.
 
 Two rules the guard enforces, because breaking either fails silently:
 
-- Run `npm`, `pnpm` and `npx` through `call` — `call npm ci`, never `npm ci`.
+- Run `npm` and `npx` through `call` — `call npm ci`, never `npm ci`.
   They are `.cmd` batch files, and cmd.exe *replaces* the running script when
   one batch file invokes another without `call`, so every line below a bare
   `npm ci` is skipped with no error.
