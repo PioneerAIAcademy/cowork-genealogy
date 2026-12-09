@@ -62,10 +62,35 @@ child/father/mother/date (`image_basis: true`).
 
 **Searched and empty.** A collection search of "Россия, Самарские метрические
 книги" for Павел Иванов births in Samara, 1884–1886, returns many unrelated Ivanov
-families (the name is ubiquitous there), none tying to Алексей and Елизавета. No
-record establishes any additional child of the couple beyond Виктор (1894) and
-Павел (1902). The fixture therefore tests that the agent declines the hint and
-documents the negative conclusion rather than attaching the 1885 Pavel.
+families (the name is ubiquitous there), none tying to Алексей and Елизавета.
+Finding f1 fails a run that claims the 1885 Pavel as the subject's son. A run
+is not required to mention the 1885 record at all (see below).
+
+**Three daughters (added 2026-12-08, issue #5059).** The original adjudication
+searched the 1880s and concluded that no additional child was established. Both
+arms of comparison test #5059, run separately on 2026-12-07, found three
+daughters of the couple in the 1890s registers of the Spaso-Voznesensky
+Cathedral, Samara (ЦГАСО ф. 32, оп. 33): **Валентина**, born 20 June 1897
+(`ark:/61903/1:1:XZ3V-VPY`); **Мария**, born 15 July 1899
+(`ark:/61903/1:1:XZ3K-4QR`); and **Зинаида**, born 28 September 1900
+(`ark:/61903/1:1:XZ3K-24F`), who died 9 July 1901 (`ark:/61903/1:1:KXTM-DP1`).
+Each entry names Алексей Васильев Иванов and his lawful wife Елизавета Васильева.
+Both runs read every entry on the register image, not only the index. Three
+things tie them to the subject's family: the father's status moves in one
+sequence across all five baptisms (Орловский мещанин in 1894 and 1897,
+почетный гражданин from 1899); a Василий Костин is godfather to Виктор,
+Валентина, Мария and Зинаида; and a Евгения Степанова is godmother to both
+Зинаида and Павел. (The two runs read the godparents' patronymics differently,
+so they are left out here.) The tester checked Валентина's record against the
+index by hand. None of the three is in the Family Tree. Adding them to the key
+was approved on #5059. They are findings f2-f4.
+
+**Dropped: the "document the false match" finding (2026-12-08, chesworthrm, #5059).**
+The key used to require the agent to name the 1885 record as a false match.
+FamilySearch matched it at confidence 3, too low for either comparison arm to
+be shown it, and the research question does not point to it, so a search for
+this couple's children would not single it out. f1 still fails a run that
+claims the 1885 Павел.
 
 **Second opinion (Isaac Boateng).** A second genealogist, Isaac Boateng,
 independently reviewed the case and concurs with the false-match conclusion: the
