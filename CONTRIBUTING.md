@@ -55,8 +55,8 @@ Constraints to keep in mind:
   skill, or `region_focus` for a regional researcher's profile),
   propose the schema extension in your PR — add the field to
   `docs/specs/schemas/research.schema.json`, the
-  `docs/specs/research-schema-spec.md` table, and the validator at
-  the TypeScript validator at `packages/engine/mcp-server/src/validation/validator.ts`.
+  `docs/specs/research-schema-spec.md` table, and the web mirror in
+  `packages/schema/`.
 - **Validation.** If your field must exist at project start, have
   `init-project` write it (it asks nothing about the researcher);
   otherwise read the field with a sensible default if absent.

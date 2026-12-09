@@ -114,11 +114,6 @@ export const DAYS_IN_MONTH: number[] = [
   0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
 ];
 
-/** Cumulative days before start of each month, index 0-12. */
-export const MONTH_DAY_OFFSETS: number[] = [
-  0, 0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335,
-];
-
 /** Maps lowercase modifier synonyms to canonical forms */
 export const MODIFIERS: Map<string, string> = new Map([
   // Abt

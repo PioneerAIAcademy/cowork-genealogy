@@ -1,8 +1,7 @@
-// The project-root `external-collections.json` that `external_links_search`
-// writes: FamilySearch's curated external collections, stored per place. The
-// shape is mirrored by hand from the engine's external-collections-store.ts —
-// the web side never imports the engine. The file is not schema-validated, so
-// everything that arrives is parsed here before the viewer renders it.
+// The project-root `external-collections.json` the old stack's
+// `external_links_search` wrote: FamilySearch's curated external collections,
+// stored per place. The file is not schema-validated, so everything that
+// arrives is parsed here before the viewer renders it.
 
 export const EXTERNAL_COLLECTIONS_FILE = 'external-collections.json'
 

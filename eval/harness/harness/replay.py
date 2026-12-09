@@ -573,10 +573,9 @@ def _log_ids_cut_from_summary(
     answer (`_summary_truncated`), so their `logId`s never reach the replay and
     everything those records wrote is missing from the replayed notes. The call's
     own `recordIds` are never cut: each one not visible in the summary is matched
-    to the entry this call wrote its assertions under. The engine
-    (`reusableLogEntry` in utils/in-project.ts) reuses the latest entry it
-    already holds for the record that no assertion cites yet, and otherwise
-    writes a new one. So: the latest entry the replay holds that names the
+    to the entry this call wrote its assertions under. `extraction_append`
+    reused the latest entry it already held for the record that no assertion
+    cited yet, and otherwise wrote a new one. So: the latest entry the replay holds that names the
     record, that no replayed assertion cites, and that the final notes'
     assertions do cite; else the earliest entry naming it that the replay does
     not hold yet, since the replay applies calls in order. The cut can fall

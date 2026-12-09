@@ -215,7 +215,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **An agent comes back last.** Only a Lost track failure, or independent searches that could run side by side, makes the case for one. Everything else is a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
-The lite runner loads no skill today. It needs to load the plugin's skills before the first skill decision. Until it does, tool changes merge and skill PRs stay open.
+The lite runner loads the plugin's skills by default, and `SKILLS=0` runs the same test without them, as `DENY=<tool>` does for a tool. Its run log records the skills the session offered and the ones Claude loaded.
 
 ## Developers: PRs and overfitting
 

@@ -2,8 +2,6 @@
 // it, so a restart voids every link, and a link names one image for ten minutes.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-/** Electron's IMAGE_REF_PATTERN. */
-export const IMAGE_REF_PATTERN = /^images\/[A-Za-z0-9._-]+\.jpg$/;
 export const IMAGE_TOKEN_TTL_MS = 10 * 60_000;
 
 export interface ImageClaim {
