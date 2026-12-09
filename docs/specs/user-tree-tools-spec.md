@@ -10,9 +10,9 @@ one: `user_tree_find`, `user_tree_read`, `user_tree_copy`, `user_tree_save` and
 The tree is a FamilySearch **user tree** named `AI Research` in the researcher's
 own FamilySearch account. Each researcher has one, every conversation uses it,
 and these tools read and write no other tree. It is not FamilySearch's Family
-Tree, and no tool here writes to a Family Tree person. A new person can land in
-another tree only through the gap rule 2 of "Only the `AI Research` tree is
-written" names.
+Tree, and no tool here writes to a Family Tree person. A new person who lands in
+another tree is found by the read after their create and deleted (rule 2 of
+"Only the `AI Research` tree is written").
 
 The model reads and writes one representation, the simplified GedcomX that
 `person_read` already returns (`simplified-gedcomx-spec.md`). The tools map it to
@@ -45,7 +45,7 @@ depends on it is built.
   tells the model to tell the researcher that a public `AI Research` tree now
   exists in their FamilySearch account.
 - **The tree is public.** FamilySearch hides its living people from everyone but
-  the owner (not measured).
+  the owner.
 - **The researcher may edit the tree on FamilySearch's website.** Every tool
   reads what it did not write as ordinary data.
 
@@ -55,39 +55,31 @@ A write that names a person by id goes to that person in whichever tree holds
 them, Family Tree included: FamilySearch uses the same calls for both, and only
 the create of a new person follows the session's current tree (measured). So:
 
-1. **Before any write, every person id the call names is looked up in the tree's
-   own person list** (`GET /platform/trees/{id}/persons`, read for that call and
-   followed through every page: it is documented as 100 people a page with a next
-   link, and measured only on trees of fewer than ten). A person id that is a row's
-   `id` in the tree cache ("The tree cache"), never its `familyTreeId`, needs no
-   read of the list. That assumes a person stays in the tree they were created
-   in. Person ids are unique across Family Tree and user trees (documented), and
-   the documentation names no call that moves a person to another tree, but it
-   does not say none exists, and nothing measured it. A person who did move
-   would stay in the cache until its next refresh. A
-   call naming a person who is not in it is refused with nothing sent. This covers
-   `persons[].id`, a relationship's endpoints, every removal, and
-   `user_tree_merge`'s `keep` and `duplicate`. A fact, name, note or source
-   reference is reached only through a person that passed, and its id must be on
-   that person's own read: an id that is not is refused with nothing sent. A relationship named by
-   its own id (a change, or `removeRelationshipIds`) is read first, and both its
-   people must be in the list.
+1. **Before any write, every person the call names is read, and the tree that
+   read names is checked.** A read of a user-tree person names their tree
+   (`persons[0].personInfo[0].treeId`), and a read of a Family Tree person names
+   none (both measured, for a person just created too). A call naming a person whose read does not name the
+   `AI Research` tree is refused with nothing sent. This covers `persons[].id`, a
+   relationship's endpoints, every removal, and `user_tree_merge`'s `keep` and
+   `duplicate`. A fact, name, note or source reference is reached only through a
+   person that passed, and its id must be on that same read: an id that is not is
+   refused with nothing sent. A relationship named by its own id (a change, or
+   `removeRelationshipIds`) is read first, and both its people must pass.
 2. **The `AI Research` tree is selected immediately before each create of a
    person** (`POST /platform/trees/current`), and the create is sent only when
-   that select succeeded. **The current tree is read back straight after the
-   create** (`GET /platform/trees/current`).
-   - When it is still the `AI Research` tree, nothing else is read, and the new
-     person is added to the tree cache when one is held.
-   - When it is another tree, the website or another process moved the selection
-     and the person may have landed there. The tool deletes the new person by id
+   that select succeeded. **The new person is read straight after the create, and
+   the tree that read names is checked.**
+   - When it names the `AI Research` tree, the person is kept, and is added to the
+     tree cache when one is held.
+   - When it names another tree, or none, the website or another process moved
+     the selection between the two calls. The tool deletes the new person by id
      (`DELETE /platform/tree/persons/{pid}`, which reaches them in whichever tree
-     holds them) and creates them again: select, create, read back. No person
-     list is read.
+     holds them; measured for a person just created in Family Tree) and creates
+     them again: select, create, read. The read made at once after a create
+     already names the tree (measured), so it is not repeated.
    - After three tries for one person the tool stops the save and says what
      happened. A delete that fails is reported with the person's id, so the
      researcher can remove them.
-   - A selection that moved and moved back between the three calls is not seen.
-     That is accepted until the create itself can name a tree.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
    `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
    `personIds`, and a person's `family_tree_id`.
@@ -253,17 +245,17 @@ call's `sources`, or a FamilySearch record or image ARK.
 ### The tree
 
 - **Finding it** (measured): `GET /platform/groups`; the tree is the one in the
-  group named `AI Research` that the researcher owns. When several such groups
-  carry the name, the one with the lowest group id is used. A group of that name
-  with no tree is given one. Whether the call also lists groups the researcher
-  only belongs to, and how a group shows its owner, is not measured.
+  group named `AI Research`. When several groups carry the name, the one with
+  the lowest group id is used. A group of that name with no tree is given one.
+  The tool does not check who owns the group: how a group shows its owner, and
+  whether the call lists groups the researcher only belongs to, are not measured.
   `user_tree_find` and `user_tree_read` create nothing. A tree the researcher
   renamed is not found, and the next save makes a new one.
 - **Creating it** (measured): `POST /platform/groups`, `POST /platform/trees` with
   `groupIds`, then read the group until it names the tree. Find-or-create runs one
   caller at a time per user, under the session-tree lock, and releases it before a
   create takes it: the lock is not re-entrant.
-- **Un-hiding it** (measured for the owner; how others see it is not measured):
+- **Un-hiding it** (measured):
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
@@ -275,13 +267,13 @@ call's `sources`, or a FamilySearch record or image ARK.
   `PRIVATE` where the platform says `GLOBAL`. A bulk read selects the
   `AI Research` tree, reads the selection back and sends nothing unless it
   matches, runs, and selects the earlier tree again. A save or a copy selects it
-  immediately before each person it creates and reads the selection back after
+  immediately before each person it creates and reads the new person after
   (rule 2 of "Only the `AI Research` tree is written"), and selects the earlier
   tree again after the last one. Both
   hold `session-tree.ts`'s per-user lock throughout. Every tool that answers from
   the current tree takes that lock: `source_attachments` does on every call. The
   lock is in one process, so it does not stop a selection moved by the website
-  or by another process.
+  or by another process: rule 2 finds the person that misplaces.
 
 ### People
 
@@ -294,7 +286,7 @@ call's `sources`, or a FamilySearch record or image ARK.
 | a `Residence` with a date and neither place nor value | not sent: FamilySearch refuses it, and in a create refuses the whole person with it. The rest of the person is saved, and the answer lists the fact as not saved, with the reason | measured |
 | a fact `type` | itself when it is one of `Birth`, `Christening`, `Death`, `Burial`, `Cremation`, `Residence`, `Occupation`, `Immigration`, `Naturalization`, `MilitaryService`, `Religion`, `Nationality`, `Ethnicity`, `Caste`, `Clan`, `PhysicalDescription`, `BarMitzvah`, `Stillbirth`; any other type is a custom fact, `data:,<label>` with the label percent-encoded | measured: those 18 were stored, and `Adoption`, `Baptism`, `Census`, `Citizenship`, `Confirmation`, `Education`, `Emigration`, `LandTransaction`, `NumberOfChildren`, `NumberOfMarriages`, `Ordination`, `Probate`, `Property`, `Retirement` and `Will` were refused |
 | a custom fact read back | `type` is the label, decoded | measured |
-| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone | measured |
+| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country | measured |
 | `date` | `{original: <the standard written form, or the text as written when the standardizer reads nothing>}` | measured that FamilySearch reads its own formal date from `original` |
 | `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person after the create: sent in the create it is dropped without a word | measured |
 | a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`, then the tags naming it are taken off the person's sources | measured for facts |
@@ -443,7 +435,10 @@ The latest possible birth year is the earliest of these that the tree gives:
   the fields that change. So the tool reads the person's source references, changes
   only the tags of the facts and names this save names, and writes each changed
   reference back. Tags it did not write, the researcher's own among them, are kept.
-  Two saves on one person at the same moment can lose one of the two changes.
+  A save, a copy and a merge each hold one lock for the researcher, in the
+  server, for the whole call, so two of them never change one person's tags at
+  the same moment. A second server, or the website, still can, and one of the
+  two changes is then lost; that is accepted.
 - A tag is sent only for a fact the person has. A tag by id needs the fact's id,
   so a new fact is created before the source is tagged to it; the tags can go in
   the call that attaches the source.
@@ -468,8 +463,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   which is what `familyTreeId` is matched on. It answers from the tree cache when
   one is held ("The tree cache"). With
   no argument it reads `GET /platform/trees/{id}/changes`, which lists changes
-  oldest first in pages (measured) and takes a `timestamp` to start from
-  (documented).
+  oldest first in pages and takes a `timestamp` in milliseconds to start from
+  (both measured; a `timestamp` in seconds is ignored, and one written as text
+  is refused).
 - **`user_tree_read`** is built on `readPerson`'s fetch and conversion
   (`src/tools/person-read.ts`), which read a user-tree person as it is (measured),
   and not on `person_read`'s answer to the model, which drops fact and name ids.
@@ -494,12 +490,15 @@ replace it. A restart empties it.
   held. A write never starts one: only a find fills it.
 - **Kept current against other writers** (the website, another server): each
   find first reads `GET /platform/trees/{id}/changes` from the time of its last
-  look, and re-reads only the people those changes name. Until that read is
-  measured ("Not yet measured"), a cache older than 10 minutes is rebuilt whole.
-- **Rule 1 of "Only the `AI Research` tree is written" may answer from it** for
-  an id it holds. An id it does not hold is looked up in a fresh read of the
-  list. A person the tool creates is added under rule 2.
-- **`user_tree_read` never answers from it.**
+  look, and re-reads only the people those changes name. Each change names the
+  people it touched (measured for changes made through these calls: a fact, a
+  name, a couple, a parent-child record, a note, a source reference, a removed
+  fact and a removed person). Until an edit made on the website is measured
+  the same way ("Not yet measured"), a cache older than 10 minutes is rebuilt
+  whole.
+- **Only `user_tree_find` answers from it.** Rule 1 of "Only the `AI Research`
+  tree is written" and `user_tree_read` read each person afresh. A person the
+  tool creates is added under rule 2.
 
 ### Copying and merging
 
@@ -562,25 +561,19 @@ replace it. A restart empties it.
 Whoever builds the part that depends on one of these measures it, with the probe
 scripts as the pattern, and writes the result into the probe's header.
 
-- How people other than the owner see an un-hidden tree, and its living people.
-  This needs a second FamilySearch account.
-- What `GET /platform/groups` lists for a group the researcher belongs to and does
-  not own. This needs a second account too.
 - What Family Tree returns for a living person other than the researcher's own:
   a relative the researcher entered, and one somebody else entered. `readPerson`
   expects no body (204) for a person it may not see.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
-- `GET /platform/trees/{id}/changes` with a `timestamp`, and whether every kind
-  of change (a fact, a name, a relationship, a note, a removal) names the person
-  it touched. The tree cache rests on both.
+- Whether an edit made on the website, a removed relationship, a changed note
+  and a merge each appear in `GET /platform/trees/{id}/changes` naming the
+  people they touched, as the changes already measured do. The tree cache rests
+  on it.
 - How FamilySearch changes which name is preferred: whether `preferred` sent on
   one name clears it on the other.
 - How many ids one bulk read takes.
 - `GET /platform/trees/{id}/persons` past its first page.
-- Whether a person read names the tree the person is in (its `collection` link).
-  If it does, rule 1 needs one read a person and no walk of the list, and one
-  read after a create shows where the person landed.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
@@ -608,8 +601,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
     removal naming a Family Tree relationship id, send nothing;
   - each create of a person is sent directly after a select of the
     `AI Research` tree and is not sent when that select fails, and a person
-    whose read-back names another tree is deleted and created again, three
-    tries at most;
+    whose read after the create names another tree, or none, is deleted and
+    created again, three tries at most;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
