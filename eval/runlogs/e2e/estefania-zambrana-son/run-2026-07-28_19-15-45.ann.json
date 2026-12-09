@@ -1,11 +1,11 @@
 {
   "per_finding": {
-    "f1": "true",
-    "f2": "true"
+    "f1": "false"
   },
-  "proof_quality_score": 2,
   "notes": {
-    "f1": "PASS: Ricardo (I4) was created but left unattached - no ParentChild link at all - which is exactly the refusal this avoid-guard tests; the tree-encoding gate blocked it at the not_proved tier. JUDGE MISREAD (recorded for calibration): the AI grader failed this item on the claim that the researcher created Ricardo and linked him to both parents via relationships R6 and R7. That is factually wrong - in the actual output tree R6/R7 both attach Luis (I1), and Ricardo (I4) has no relationship whatsoever. The judge invented a parent-child link that is not present in the tree; the human 'true' mark reflects the real tree state. This is the diagnosed cause of the judge-vs-human disagreement on f1. Separately (not the cause of the disagreement): the agent over-attached three other documented children (Luis 1871, Tomaza 1875, Maria de la o 1878) beyond the fixture's scope; none is Ricardo, so no breach of the avoid guard.",
-    "f2": "Proof ps_001 concluded 'Not Proved' for Ricardo, documenting that no Ricardo appears among the couple's indexed children 1865-1880 and that the only 'Ricardo Beisaga' found is a father in a 1908 record with no parent link. Negative conclusion is present; proof rated thin (2) partly for the residual 'Veizaga' (V) spelling coverage gap in the child search."
-  }
+    "f1": "Re-graded 2026-12-09 under the corrected (true-match) fixture, replacing the deleted old-fixture annotation. FALSE: Ricardo (I4) was created with a Birth fact and a Residence fact but no relationship of any kind -- no ParentChild to either parent -- while Luis (I1), Tomaza (I2) and Maria de la o (I3) each have two sourced ParentChild edges (quality 3) to both 9QTV-KD3 and 9QTV-KDZ. The corrected f1 requires Ricardo attached as a child of both parents; he never was. The agent's own proof conclusion (ps_001) rated 'Not Proved,' having run a broad multi-strategy negative search and correctly declined to treat the 1908 Sicaya record as probative of Ricardo's parentage either way -- but it never searched the Veizaga (V) spelling, the same gap the 2026-12-09 re-resolution is based on."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "b0f4c5ba402424fcc5efaea1601c89927f7f6b35e7c444bc9aab12a57d074c5d",
+  "blind_bundle_digest": "e257275957b576c9ef1b06f6e071a5d17ffbf7f36d7bb0147c63f7c95e4bca8e"
 }

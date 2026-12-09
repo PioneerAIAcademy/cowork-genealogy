@@ -417,7 +417,9 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wiki_search"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["builtin_tools"] == [] and report["setting_sources"] == []
+    skills = list(run_lite.run_skills(True))
+    assert report["skills_would_offer"] == skills
+    assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
     # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
