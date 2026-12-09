@@ -3,8 +3,18 @@
 // refused`, which makes the three people this reads (see probe-user-tree.ts).
 //
 //   npx tsx dev/probe-user-tree-living.ts
+//
+// `own` is separate and read-only: what Family Tree returns for the signed-in
+// user's own LIVING person, raw and through `readPerson`. It prints counts and
+// flags only, and writes nothing to the probe log: the person is real.
+//
+//   npx tsx dev/probe-user-tree-living.ts own
 
-import { call, fact, loadState } from "./probe-user-tree.js";
+import { LOCAL } from "../src/auth/principal.js";
+import { BROWSER_USER_AGENT } from "../src/constants.js";
+import { readPerson } from "../src/tools/person-read.js";
+import { fsFetch } from "../src/utils/fs-fetch.js";
+import { API, FS, call, fact, loadState } from "./probe-user-tree.js";
 
 const GXT = "http://gedcomx.org/";
 
@@ -36,7 +46,27 @@ async function main(): Promise<void> {
   say(`no-facts person after a Death is added and then deleted: living=${(await read(c, "after-death-delete"))?.living}`);
 }
 
-main().catch((e) => {
+/** Read-only: the signed-in user's own living Family Tree person, raw and through `readPerson`. */
+async function own(): Promise<void> {
+  const say = (line: string) => console.log(`RESULT ${line}`);
+  const headers = { Accept: FS, "User-Agent": BROWSER_USER_AGENT };
+  const me = await fsFetch(LOCAL, `${API}/platform/users/current`, { headers });
+  const pid: string | undefined = (await me.json())?.users?.[0]?.personId;
+  if (!pid) return say(`users/current answered ${me.status} with no tree person`);
+  const res = await fsFetch(LOCAL, `${API}/platform/tree/persons/${pid}?relatives=true`, { headers, redirect: "manual" });
+  const body: any = res.status === 200 ? await res.json() : null;
+  const persons: any[] = body?.persons ?? [];
+  const self = persons.find((p) => p.id === pid);
+  const named = (p: any) => Boolean(p?.names?.[0]?.nameForms?.[0]?.fullText);
+  say(`raw read of the user's own person: ${res.status} living=${self?.living} named=${named(self)} facts=${(self?.facts ?? []).length}`);
+  const others = persons.filter((p) => p.id !== pid);
+  say(`relatives in that read: ${others.length}, living ${others.filter((p) => p.living).length}, living and named ${others.filter((p) => p.living && named(p)).length}`);
+  const out = (await readPerson(pid, { relativeSources: false }, LOCAL)).result;
+  const first = out.persons[0];
+  say(`readPerson: living=${first?.living} named=${Boolean(first?.names?.[0]?.given || first?.names?.[0]?.surname)} facts=${(first?.facts ?? []).length} persons=${out.persons.length}`);
+}
+
+(process.argv[2] === "own" ? own() : main()).catch((e) => {
   console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
   process.exitCode = 1;
 });

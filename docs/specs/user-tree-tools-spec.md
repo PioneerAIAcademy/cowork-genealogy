@@ -174,7 +174,8 @@ side by side for one user.
 > person and the relatives your research relies on. Each copy keeps the Family
 > Tree person's id, names, sex and birth, christening, death and burial facts,
 > plus the Family Tree relationships among the people copied or already in the
-> tree. Someone already copied is left unchanged. Returns [{familyTreeId, id,
+> tree. A living person is copied too, and stays hidden from everyone but the
+> researcher. Someone already copied is left unchanged. Returns [{familyTreeId, id,
 > created}], and `treeCreated` with what to tell the researcher when this call
 > made the tree.
 
@@ -278,8 +279,8 @@ every later change to their facts but one: adding a `Death` fact makes them
 deceased and removing it makes them living, and an update that sends `living`
 changes nothing (all measured). It hides a living person from everyone but the
 owner. So the tool decides, and it only ever moves a person from living to
-deceased. It decides for each person a save creates or whose facts it
-changes, and for both people of each relationship it adds.
+deceased. It decides for each person a save or a copy creates, each person whose
+facts a save changes, and both people of each relationship either adds.
 
 A person is deceased when any of these holds:
 - they have a `Death` or `Burial` fact;
@@ -399,6 +400,13 @@ The latest possible birth year is the earliest of these that the tree gives:
   fact Family Tree holds on it (marriage, divorce, annulment and the rest), and
   the parent-child relationships Family Tree records among people now in the
   tree.
+- **A living person is copied like anyone else** and created living, so
+  FamilySearch hides them from everyone but the researcher. Family Tree returns
+  the researcher's own living person in full (measured), and `readPerson` passes
+  them on with `living: true`. A living person Family Tree does not show this
+  researcher comes back from `readPerson` with an empty name and no facts: that
+  person is not created, and their row says so. The living rule then runs on
+  each person copied as living, as it does for a save.
 - **`user_tree_merge`** (measured) reads `GET
   /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
   the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.
@@ -448,6 +456,9 @@ scripts as the pattern, and writes the result into the probe's header.
   This needs a second FamilySearch account.
 - What `GET /platform/groups` lists for a group the researcher belongs to and does
   not own. This needs a second account too.
+- What Family Tree returns for a living person other than the researcher's own:
+  a relative the researcher entered, and one somebody else entered. `readPerson`
+  expects no body (204) for a person it may not see.
 - How many ids one bulk read takes.
 - `GET /platform/trees/{id}/persons` past its first page.
 - Whether a person read names the tree the person is in (its `collection` link).
