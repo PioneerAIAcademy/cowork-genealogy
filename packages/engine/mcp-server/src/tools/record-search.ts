@@ -45,7 +45,7 @@ import { readForbidden } from "../utils/fs-forbidden.js";
 import { DEFAULT_RETRY_BUDGET_MS, isFetchTimeout } from "../utils/http.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
-import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
+import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { familySearchCountryName, mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -1235,6 +1235,11 @@ async function searchOnce(
   validateInput(input);
 
   const normalizedInput: RecordSearchInput = { ...input };
+  // A parent's exact given name drops the child whose record adds a middle name
+  // or initial; `exactRelativeName` says it was left off.
+  for (const flag of exactFlagsLeftOff(input as unknown as Record<string, unknown>)) {
+    delete normalizedInput[flag as keyof RecordSearchInput];
+  }
   if (normalizedInput.sex) {
     normalizedInput.sex = normalizeSex(normalizedInput.sex) ?? normalizedInput.sex;
   }
@@ -1503,19 +1508,19 @@ export const recordSearchToolSchema = {
 
       spouseGivenName: { type: "string", description: "Spouse's given name (a person mentioned alongside the searched person as their spouse on the record). A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
       spouseSurname: { type: "string", description: "Spouse's family name. A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
-      spouseGivenNameExact: { type: "boolean", description: "Require the spouse's given name to be present and match exactly. Enumerated on two marriage populations." },
+      spouseGivenNameExact: { type: "boolean", description: "Require the spouse's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`). Enumerated on two marriage populations." },
       spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Same trade-off as `spouseGivenNameExact`." },
       fatherGivenName: { type: "string", description: "Father's given name (a person mentioned on the record as the searched person's father). A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherSurname: { type: "string", description: "Father's family name. A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
-      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly." },
+      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named." },
       fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Same trade-off as `fatherGivenNameExact`." },
       motherGivenName: { type: "string", description: "Mother's given name (a person mentioned on the record as the searched person's mother). A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherSurname: { type: "string", description: "Mother's family name. A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
-      motherGivenNameExact: { type: "boolean", description: "Require the mother's given name to be present and match exactly. The keep is enumerated on two populations, the drop on one." },
+      motherGivenNameExact: { type: "boolean", description: "Require the mother's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. The keep is enumerated on two populations, the drop on one." },
       motherSurnameExact: { type: "boolean", description: "Require the mother's family name to be present and match exactly. Same trade-off as `motherGivenNameExact`." },
       parentGivenName: { type: "string", description: "A parent's given name when the parent's sex is unknown. Use instead of `fatherGivenName` / `motherGivenName` when you don't know which parent. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
       parentSurname: { type: "string", description: "A parent's family name when the parent's sex is unknown. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
-      parentGivenNameExact: { type: "boolean", description: "Require the parent's given name to be present and match exactly. Enumerated on two populations." },
+      parentGivenNameExact: { type: "boolean", description: "Require the parent's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. Enumerated on two populations." },
       parentSurnameExact: { type: "boolean", description: "Require the parent's family name to be present and match exactly. Same trade-off as `parentGivenNameExact`." },
       otherGivenName: { type: "string", description: "Given name of a person who appears on the record alongside the searched person, of unknown relationship (use when you know two names co-occur but not how they relate). `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherSurname: { type: "string", description: "Family name of a person who appears on the record alongside the searched person, of unknown relationship. `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },

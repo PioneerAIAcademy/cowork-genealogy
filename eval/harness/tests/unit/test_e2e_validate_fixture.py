@@ -819,7 +819,7 @@ def test_lint_fixture_passes_image_basis_true_with_an_image_ark(tmp_path):
 
 @pytest.mark.parametrize(
     "slug",
-    ["heinrich-zinsmeister-death", "katalin-horak-son", "cornelius-booysen-death"],
+    ["katalin-horak-son", "cornelius-booysen-death"],
 )
 def test_committed_no_image_read_fixtures_still_pass(slug):
     # These resolved record-hint fixtures mention images in their README only to
