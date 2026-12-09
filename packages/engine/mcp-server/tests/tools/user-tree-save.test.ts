@@ -556,6 +556,21 @@ describe("a saved person's facts and names", () => {
     expect(names.some((n) => n.id === "n-alt")).toBe(false);
   });
 
+  it("preferred: true on an alternate name makes it the preferred one", async () => {
+    install(base());
+    await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
+    const names = person("PSAV-JOHN").names;
+    expect(names.find((n) => n.id === "n-alt")?.preferred).toBe(true);
+    expect(names.find((n) => n.id === "n-pref")?.preferred).toBeFalsy();
+  });
+
+  it("changes a saved person's gender", async () => {
+    install(base());
+    const out = await save({ persons: [{ id: "PSAV-JOHN", gender: "Unknown" }] });
+    expect(person("PSAV-JOHN").gender).toBe("Unknown");
+    expect(out.persons[0].gender).toBe("Unknown");
+  });
+
   it("a 2xx with a Warning is refused with FamilySearch's words, but a place sent as text alone is saved", async () => {
     install(
       base({

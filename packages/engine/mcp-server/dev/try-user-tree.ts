@@ -1,0 +1,251 @@
+/**
+ * A round trip of user_tree_save on a live AI Research tree, through the tool's own
+ * find-or-create path (docs/specs/user-tree-tools-spec.md, "Verification").
+ *
+ * Usage:
+ *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>]
+ *
+ * 1. Saves 5 invented, deceased people with names, facts (a place, a custom
+ *    `Will`, an alternate Birth) and notes, timed: "At most 5" rests on it.
+ * 2. Reads them back with user_tree_read and compares names, fact types, dates,
+ *    places and notes with what was sent.
+ * 3. Saves changes, timed: the Birth replaced (remove + add, which must send no
+ *    DELETE), an alternate made the main one, a note changed and one added, a
+ *    fact removed, the preferred name moved, a gender changed, and with --link a
+ *    `family_tree_id`. Reads them back and compares again.
+ * 4. Removes every person it created with user_tree_save's `removePersonIds`, and
+ *    deletes the group and tree only when this run created them.
+ *
+ * It WRITES to the signed-in researcher's own FamilySearch account. When the
+ * account has no AI Research tree, the first save makes one and un-hides it: it is
+ * public while the run lasts, and the run deletes it at the end. --link writes a
+ * link on the user-tree person only; open that Family Tree person's Latest Changes
+ * on the website afterwards to see whether the link shows there.
+ *
+ * Every request is logged with its status and time, which is how rate limiting is
+ * measured: the summary counts 429s, 503s and Retry-After headers. The session's
+ * current tree is read before and after; it must not have moved.
+ *
+ * RESULTS: paste the run's output into the PR that changes the tool.
+ */
+import { LOCAL } from "../src/auth/principal.js";
+import { fsFetch } from "../src/utils/fs-fetch.js";
+import { getSessionTree } from "../src/utils/session-tree.js";
+import { findResearchGroup, USER_TREE_BUDGET_MS } from "../src/utils/user-tree.js";
+import { userTreeSaveTool } from "../src/tools/user-tree-save.js";
+import { userTreeReadTool } from "../src/tools/user-tree-read.js";
+import type { UserTreePerson, UserTreeSaveResult } from "../src/types/user-tree.js";
+
+const FS_API = "https://api.familysearch.org";
+const args = process.argv.slice(2);
+const linkAt = args.indexOf("--link");
+const LINK = linkAt >= 0 ? args[linkAt + 1]?.toUpperCase() : undefined;
+if (linkAt >= 0 && !LINK) throw new Error("--link needs a Family Tree person id");
+
+// ─── Every request, logged ──────────────────────────────────────────────────
+
+interface Logged {
+  method: string;
+  path: string;
+  status: number | "error";
+  ms: number;
+  retryAfter?: string;
+}
+const log: Logged[] = [];
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const method = init?.method ?? "GET";
+  const started = performance.now();
+  try {
+    const res = await realFetch(input, init);
+    const retryAfter = res.headers.get("retry-after") ?? undefined;
+    log.push({ method, path: new URL(url).pathname + new URL(url).search, status: res.status, ms: Math.round(performance.now() - started), ...(retryAfter ? { retryAfter } : {}) });
+    return res;
+  } catch (e) {
+    log.push({ method, path: new URL(url).pathname, status: "error", ms: Math.round(performance.now() - started) });
+    throw e;
+  }
+};
+
+const show = (title: string, v: unknown): void => console.log(`\n== ${title}\n${JSON.stringify(v, null, 2)}`);
+const problems: string[] = [];
+const check = (ok: boolean, what: string): void => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+  if (!ok) problems.push(what);
+};
+
+async function rawJson(path: string, accept = "application/x-gedcomx-v1+json"): Promise<any> {
+  const res = await fsFetch(LOCAL, `${FS_API}${path}`, { headers: { Accept: accept } });
+  const text = await res.text();
+  return text ? JSON.parse(text) : { status: res.status };
+}
+
+async function timed<T>(label: string, f: () => Promise<T>): Promise<T> {
+  const from = log.length;
+  const started = performance.now();
+  const out = await f();
+  const ms = Math.round(performance.now() - started);
+  const mine = log.slice(from);
+  const writes = mine.filter((r) => r.method !== "GET");
+  console.log(`\n== ${label}: ${ms} ms, ${mine.length} requests (${writes.length} writes), budget ${USER_TREE_BUDGET_MS} ms`);
+  return out;
+}
+
+// ─── Before ─────────────────────────────────────────────────────────────────
+
+const startedOn = { service: await getSessionTree(LOCAL), platform: await rawJson("/platform/trees/current", "application/json") };
+console.log(`== current tree before: service ${startedOn.service}; platform ${JSON.stringify(startedOn.platform)}`);
+const groupBefore = await findResearchGroup(LOCAL, Date.now() + 30_000);
+console.log(`== AI Research group before: ${JSON.stringify(groupBefore)}`);
+
+const SURNAME = `Aitry${Math.random().toString(36).slice(2, 7)}`;
+const keys = ["a", "b", "c", "d", "e"] as const;
+const first = {
+  persons: [
+    {
+      key: "a",
+      gender: "Male",
+      names: [{ given: "Ezra", surname: SURNAME }, { given: "Ezra James", surname: SURNAME, type: "AlsoKnownAs" }],
+      facts: [
+        { type: "Birth", date: "3 February 1801", place: "Boston, Suffolk, Massachusetts, United States" },
+        { type: "Birth", date: "1802" },
+        { type: "Residence", date: "1850", place: "Ohio, United States" },
+        { type: "Occupation", value: "Cooper" },
+        { type: "Will", date: "12 March 1869", value: "Left the farm to his son" },
+        { type: "Death", date: "about 1870" },
+      ],
+      notes: [{ title: "Parents", text: "Two candidate fathers; neither confirmed." }],
+    },
+    { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States" }] },
+    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "between 1830 and 1832" }] },
+    { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
+    { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }], notes: [{ title: "Search", text: "1850 census: not found under this spelling." }] },
+  ],
+};
+
+const created: string[] = [];
+let exitCode = 0;
+try {
+  // ─── 1. Five people ─────────────────────────────────────────────────────
+  const saved = await timed("save 1: 5 new people", () => userTreeSaveTool(first as never, LOCAL));
+  show("save 1 answer", saved);
+  for (const p of saved.persons) if (p.created) created.push(p.id);
+  check(saved.persons.length === 5 && created.length === 5, "5 people created");
+  check(!saved.refused && !saved.unconfirmed && !saved.notSent, "nothing refused, unconfirmed or not sent");
+  check(groupBefore?.treeId ? !saved.treeCreated : !!saved.treeCreated, `treeCreated is ${groupBefore?.treeId ? "absent" : "present"}`);
+
+  // ─── 2. Read back ───────────────────────────────────────────────────────
+  const byKey = new Map(saved.persons.map((p) => [p.key!, p.id]));
+  const read1 = await userTreeReadTool({ personIds: created }, LOCAL);
+  const readOf = (key: string): UserTreePerson => read1.persons.find((p) => p.id === byKey.get(key))!;
+  for (const sent of first.persons) {
+    const got = readOf(sent.key);
+    check(!!got, `${sent.key}: read back`);
+    if (!got) continue;
+    check(JSON.stringify(got.names.map((n) => [n.given, n.surname])) === JSON.stringify(sent.names.map((n) => [n.given, n.surname])), `${sent.key}: names ${JSON.stringify(got.names.map((n) => `${n.given} ${n.surname}`))}`);
+    check(JSON.stringify((got.facts ?? []).map((f) => f.type)) === JSON.stringify(sent.facts.map((f) => f.type)), `${sent.key}: fact types ${JSON.stringify((got.facts ?? []).map((f) => f.type))}`);
+    for (const f of got.facts ?? []) console.log(`     ${f.type}: date ${JSON.stringify(f.date)} standard ${JSON.stringify(f.standard_date)}; place ${JSON.stringify(f.place)} standard ${JSON.stringify(f.standard_place)}; value ${JSON.stringify(f.value)}`);
+    check(got.living === false, `${sent.key}: deceased`);
+    const sentNotes = (sent as { notes?: Array<{ title: string; text: string }> }).notes ?? [];
+    check(JSON.stringify((got.notes ?? []).map((n) => [n.title, n.text])) === JSON.stringify(sentNotes.map((n) => [n.title, n.text])), `${sent.key}: notes`);
+  }
+  const current1 = await rawJson("/platform/trees/current", "application/json");
+  check(JSON.stringify(current1) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+
+  // ─── 3. Changes ─────────────────────────────────────────────────────────
+  const a = readOf("a");
+  const b = readOf("b");
+  const mainBirth = a.facts!.find((f) => f.type === "Birth")!;
+  const residence = a.facts!.find((f) => f.type === "Residence")!;
+  const note = a.notes![0];
+  const altName = a.names[1];
+  const change = {
+    persons: [
+      {
+        id: a.id,
+        remove: [mainBirth.id, residence.id],
+        facts: [{ type: "Birth", date: "5 May 1801", place: "Boston, Suffolk, Massachusetts, United States" }],
+        names: [{ id: altName.id, preferred: true }],
+        notes: [{ id: note.id, text: "Father confirmed: Jonas, from the 1820 tax list." }, { title: "Next", text: "Find the 1870 probate file." }],
+      },
+      { id: b.id, gender: "Unknown", facts: [{ type: "Birth", date: "1806", preferred: true }], ...(LINK ? { family_tree_id: LINK } : {}) },
+    ],
+  };
+  show("save 2 sends", change);
+  const fromDeletes = log.length;
+  const saved2 = await timed("save 2: changes to 2 people", () => userTreeSaveTool(change as never, LOCAL));
+  show("save 2 answer", saved2);
+  const deletes2 = log.slice(fromDeletes).filter((r) => r.method === "DELETE").map((r) => r.path);
+  console.log(`save 2 DELETEs: ${JSON.stringify(deletes2)}`);
+  check(!deletes2.some((p) => p.endsWith(`/conclusions/${mainBirth.id}`)), "the replaced Birth was not deleted");
+  check(!saved2.refused && !saved2.unconfirmed && !saved2.notSent, "nothing refused, unconfirmed or not sent");
+
+  const read2 = await userTreeReadTool({ personIds: [a.id, b.id] }, LOCAL);
+  show("read after save 2", read2.persons);
+  const a2 = read2.persons.find((p) => p.id === a.id)!;
+  const b2 = read2.persons.find((p) => p.id === b.id)!;
+  const births = (a2.facts ?? []).filter((f) => f.type === "Birth");
+  check(births[0]?.id === mainBirth.id && births[0]?.date === "5 May 1801", `a: the main Birth keeps id ${mainBirth.id} with the new date (${JSON.stringify(births[0])})`);
+  check(!(a2.facts ?? []).some((f) => f.id === residence.id), "a: the Residence is gone");
+  check(a2.names[0]?.given === "Ezra James", `a: the preferred name moved (${JSON.stringify(a2.names.map((n) => n.given))})`);
+  const rawA = await rawJson(`/platform/tree/persons/${a.id}`);
+  console.log(`a: raw names' preferred flags: ${JSON.stringify((rawA.persons?.[0]?.names ?? []).map((n: any) => [n.nameForms?.[0]?.fullText, n.preferred]))}`);
+  check(JSON.stringify((a2.notes ?? []).map((n) => n.title).sort()) === JSON.stringify(["Next", "Parents"]), "a: notes changed and added");
+  check(b2.gender === "Unknown", `b: gender changed (${b2.gender})`);
+  const bBirths = (b2.facts ?? []).filter((f) => f.type === "Birth").map((f) => f.date);
+  check(JSON.stringify(bBirths) === JSON.stringify(["1806", "1805"]), `b: the new Birth is the main one (${JSON.stringify(bBirths)})`);
+  if (LINK) check(b2.family_tree_id === LINK, `b: family_tree_id ${b2.family_tree_id}`);
+  const current2 = await rawJson("/platform/trees/current", "application/json");
+  check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+
+  // ─── Look-alikes ────────────────────────────────────────────────────────
+  const twin = await timed("save 3: a look-alike of a", () =>
+    userTreeSaveTool({ persons: [{ key: "twin", gender: "Male", names: [{ given: "Ezra", surname: SURNAME }], facts: [{ type: "Birth", date: "1803" }] }] } as never, LOCAL),
+  );
+  show("save 3 answer", twin);
+  for (const p of twin.persons) if (p.created) created.push(p.id);
+  check((twin.lookAlikes?.[0]?.people ?? []).some((p) => p.id === a.id), "save 3 names a as a look-alike");
+} catch (e) {
+  exitCode = 1;
+  console.error(`\nThe run stopped: ${(e as Error).stack ?? e}`);
+} finally {
+  // ─── 4. Clean up ──────────────────────────────────────────────────────────
+  for (let i = 0; i < created.length; i += 5) {
+    const batch = created.slice(i, i + 5);
+    const out: UserTreeSaveResult | Error = await userTreeSaveTool({ removePersonIds: batch } as never, LOCAL).catch((e: Error) => e);
+    console.log(`\nremoved ${JSON.stringify(batch)}: ${out instanceof Error ? out.message : JSON.stringify(out.removedPersonIds)}`);
+  }
+  const groupAfter = await findResearchGroup(LOCAL, Date.now() + 30_000);
+  if (!groupBefore && groupAfter) {
+    let status = 0;
+    for (let i = 0; i < 4; i++) {
+      const res = await fsFetch(LOCAL, `${FS_API}/platform/groups/${groupAfter.groupId}`, { method: "DELETE", headers: { "X-Reason": "try-user-tree cleanup" } });
+      status = res.status;
+      if (status !== 423) break;
+      await new Promise((r) => setTimeout(r, 20_000));
+    }
+    console.log(`this run made the group ${groupAfter.groupId}: its delete answered ${status}`);
+    if (groupAfter.treeId) {
+      const t = await fsFetch(LOCAL, `${FS_API}/platform/trees/${groupAfter.treeId}`, { headers: { Accept: "application/json" } });
+      if (t.status !== 404 && t.status !== 410) {
+        const d = await fsFetch(LOCAL, `${FS_API}/platform/trees/${groupAfter.treeId}`, { method: "DELETE", headers: { "X-Reason": "try-user-tree cleanup" } });
+        console.log(`its tree's delete answered ${d.status}`);
+      } else console.log(`its tree answered ${t.status} after the group delete`);
+    }
+  } else console.log("\nThe AI Research tree was there before this run, so it was kept.");
+  const currentEnd = await rawJson("/platform/trees/current", "application/json");
+  console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${JSON.stringify(currentEnd) === JSON.stringify(startedOn.platform) ? "where it started" : "NOT where it started"})`);
+}
+
+// ─── Rate limiting ──────────────────────────────────────────────────────────
+
+const writes = log.filter((r) => r.method !== "GET");
+const median = (xs: number[]): number => (xs.length ? [...xs].sort((x, y) => x - y)[Math.floor(xs.length / 2)] : 0);
+console.log(
+  `\n== requests: ${log.length} (${writes.length} writes); 429: ${log.filter((r) => r.status === 429).length}; 503: ${log.filter((r) => r.status === 503).length}; ` +
+    `Retry-After seen: ${log.filter((r) => r.retryAfter).length}; network errors: ${log.filter((r) => r.status === "error").length}; ` +
+    `median write ${median(writes.map((r) => r.ms))} ms; median read ${median(log.filter((r) => r.method === "GET").map((r) => r.ms))} ms`,
+);
+console.log(problems.length ? `\n${problems.length} check(s) failed:\n- ${problems.join("\n- ")}` : "\nEvery check passed.");
+process.exit(exitCode || (problems.length ? 1 : 0));
