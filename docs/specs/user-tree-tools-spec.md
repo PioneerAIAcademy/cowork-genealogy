@@ -330,7 +330,7 @@ the answer, with what was refused, unconfirmed and not sent.
 | a custom fact read back | `type` is the label, decoded | measured |
 | `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country | measured |
 | `date` | `{original: <the standard written form, or the text as written when the standardizer reads nothing>}` | measured that FamilySearch reads its own formal date from `original` |
-| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person after the create: sent in the create it is dropped without a word | measured |
+| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person after the create: sent in the create it is dropped without a word. The link adds nothing to the linked Family Tree person's change history (`GET /platform/tree/persons/{pid}/changes`, the list Latest Changes shows): read before, right after, after 60 s and after the person was removed (`dev/try-user-tree.ts --link`, 2026-12-10) | measured |
 | a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`, then the tags naming it are taken off the person's sources | measured for facts |
 | a note in `remove` | `DELETE /platform/tree/persons/{pid}/notes/{id}` | measured |
 | a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}` | measured |
@@ -637,10 +637,6 @@ scripts as the pattern, and writes the result into the probe's header.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
-- Whether a `family_tree_id` link, written on the user-tree person, shows in
-  the linked Family Tree person's Latest Changes on the website
-  (`dev/try-user-tree.ts --link <id>`, then read that person's Latest Changes).
-  The comparison-testing guide's Latest Changes check rests on it.
 
 ## What adding the tools touches
 

@@ -3,7 +3,11 @@
  * find-or-create path (docs/specs/user-tree-tools-spec.md, "Verification").
  *
  * Usage:
- *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>]
+ *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>] [--hold <seconds>]
+ *
+ * --hold waits that long after the changes are saved and before anything is
+ * removed, so the linked Family Tree person's Latest Changes can be read on the
+ * website while the user-tree person and its link still exist.
  *
  * 1. Saves 5 invented, deceased people with names, facts (a place, a custom
  *    `Will`, an alternate Birth) and notes, timed: "At most 5" rests on it.
@@ -40,8 +44,10 @@
  * - `{gender: {type}}` with no id on an update changed the gender.
  * - A name sent with no id on an update was added as an alternate.
  * - The session's current tree read GLOBAL before, between and after every save.
- * - Not measured: whether the --link shows in the Family Tree person's Latest
- *   Changes (spec, "Not yet measured").
+ * - A third run with `--link KWZZ-999 --hold 60` (a deceased Family Tree person):
+ *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
+ *   website's Latest Changes shows) gained no entry right after, after the hold,
+ *   or after the people were removed. Read through the API, not on the website.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -56,6 +62,9 @@ const args = process.argv.slice(2);
 const linkAt = args.indexOf("--link");
 const LINK = linkAt >= 0 ? args[linkAt + 1]?.toUpperCase() : undefined;
 if (linkAt >= 0 && !LINK) throw new Error("--link needs a Family Tree person id");
+const holdAt = args.indexOf("--hold");
+const HOLD_S = holdAt >= 0 ? Number(args[holdAt + 1]) : 0;
+if (holdAt >= 0 && !(Number.isFinite(HOLD_S) && HOLD_S > 0)) throw new Error("--hold needs a number of seconds above 0");
 
 // ─── Every request, logged ──────────────────────────────────────────────────
 
@@ -113,6 +122,43 @@ const startedOn = { service: await getSessionTree(LOCAL), platform: await rawJso
 console.log(`== current tree before: service ${startedOn.service}; platform ${JSON.stringify(startedOn.platform)}`);
 const groupBefore = await findResearchGroup(LOCAL, Date.now() + 30_000);
 console.log(`== AI Research group before: ${JSON.stringify(groupBefore)}`);
+
+if (LINK) {
+  // Read-only: the person must be a Family Tree person (a read naming no tree).
+  const ft = await rawJson(`/platform/tree/persons/${LINK}`);
+  const fp = ft.persons?.[0];
+  if (!fp) throw new Error(`--link ${LINK}: FamilySearch has no such person (${JSON.stringify(ft).slice(0, 200)}). Nothing was written.`);
+  if (fp.personInfo?.[0]?.treeId) throw new Error(`--link ${LINK} is in user tree ${fp.personInfo[0].treeId}, not Family Tree. Nothing was written.`);
+  console.log(`== --link ${LINK}: Family Tree person ${fp.id} "${fp.display?.name}" ${fp.display?.lifespan ?? ""}${fp.id !== LINK ? ` (FamilySearch answered with ${fp.id}: ${LINK} was merged into it)` : ""}`);
+}
+
+/**
+ * The linked Family Tree person's change history, the list the website's Latest
+ * Changes shows. Prints the entries not seen at the first read: a link that shows
+ * up there would be a change to a person a comparison tester checks.
+ */
+const seenChanges = new Set<string>();
+let linkChangesRead = false;
+async function linkChanges(when: string): Promise<number> {
+  if (!LINK) return 0;
+  const j = await rawJson(`/platform/tree/persons/${LINK}/changes?count=25`, "application/json");
+  const fresh: string[] = [];
+  for (const e of j.entries ?? []) {
+    const key = `${e.id ?? ""}|${e.updated}|${e.title}`;
+    if (seenChanges.has(key)) continue;
+    seenChanges.add(key);
+    if (linkChangesRead) fresh.push(`  ${new Date(e.updated).toISOString()} | ${e.title} | by ${e.contributors?.[0]?.name ?? "?"} | ${e.changeInfo?.[0]?.objectType ?? ""}`);
+  }
+  if (!linkChangesRead) {
+    linkChangesRead = true;
+    const top = (j.entries ?? [])[0];
+    console.log(`== ${LINK}'s change history ${when}: ${(j.entries ?? []).length} read; newest ${top ? `${new Date(top.updated).toISOString()} "${top.title}"` : "none"}`);
+  } else {
+    console.log(`== ${LINK}'s change history ${when}: ${fresh.length} new entr${fresh.length === 1 ? "y" : "ies"}${fresh.length ? "\n" + fresh.join("\n") : ""}`);
+  }
+  return fresh.length;
+}
+await linkChanges("before any write");
 
 const SURNAME = `Aitry${Math.random().toString(36).slice(2, 7)}`;
 const keys = ["a", "b", "c", "d", "e"] as const;
@@ -233,6 +279,16 @@ try {
   const current2 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
+  if (LINK) {
+    const fresh = await linkChanges("after the link was saved");
+    console.log(`${fresh === 0 ? "ok  " : "NOTE"} the link ${fresh === 0 ? "does not show" : "SHOWS"} in ${LINK}'s change history`);
+  }
+  if (HOLD_S > 0) {
+    console.log(`\n== HOLD: ${b.id} is linked to ${LINK ?? "nothing"}; waiting ${HOLD_S} s before anything is removed. Read the Latest Changes now.`);
+    await new Promise((r) => setTimeout(r, HOLD_S * 1000));
+    console.log("== HOLD over");
+  }
+
   // ─── Look-alikes ────────────────────────────────────────────────────────
   const twin = await timed("save 3: a look-alike of a", () =>
     userTreeSaveTool({ persons: [{ key: "twin", gender: "Male", names: [{ given: "Ezra", surname: SURNAME }], facts: [{ type: "Birth", date: "1803" }] }] } as never, LOCAL),
@@ -268,6 +324,7 @@ try {
       } else console.log(`its tree answered ${t.status} after the group delete`);
     }
   } else console.log("\nThe AI Research tree was there before this run, so it was kept.");
+  if (LINK) await linkChanges("after the cleanup").catch((e: Error) => console.log(`change history after the cleanup not read: ${e.message}`));
   const currentEnd = await rawJson("/platform/trees/current", "application/json");
   console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${JSON.stringify(currentEnd) === JSON.stringify(startedOn.platform) ? "where it started" : "NOT where it started"})`);
 }
