@@ -367,6 +367,24 @@ describe("the session's current tree", () => {
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
+  it("fails, rather than answering nobody, when the selection moves during the bulk read", async () => {
+    let moved = false;
+    install(
+      family({
+        onRequest: (r) => {
+          if (r.url.includes("?pids=") && !moved) {
+            moved = true;
+            fake.state.current = FAMILY_TREE;
+          }
+        },
+      }),
+    );
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    moved = false;
+    await expect(userTreeReadTool({ personIds: ["KNDX-MKG"] }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
   it("selects the earlier tree again when the bulk read throws", async () => {
     install(family({ bulkStatus: 403 }));
     await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/403/);

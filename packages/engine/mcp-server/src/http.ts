@@ -303,9 +303,11 @@ function shutdown(): void {
     }, SHUTDOWN_GRACE_MS).unref(),
   );
   // A `user_tree_*` read stopped mid-call would leave the user's FamilySearch
-  // session, which their browser shares, on the tree it selected.
-  const restored = restoreSwitchedSessionTrees().catch(() => {});
-  void Promise.all([Promise.race([closed, grace]), restored]).then(() => process.exit(0));
+  // session, which their browser shares, on the tree it selected. Restored once
+  // the in-flight requests are done or cut off, so none of them reads on.
+  void Promise.race([closed, grace])
+    .then(() => restoreSwitchedSessionTrees().catch(() => {}))
+    .then(() => process.exit(0));
 }
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

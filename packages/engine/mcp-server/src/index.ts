@@ -23,3 +23,10 @@ const stop = (code: number) => {
 };
 process.once("SIGINT", () => stop(130));
 process.once("SIGTERM", () => stop(143));
+// Claude Desktop on Windows stops the extension by closing stdin and killing the
+// process, with no signal. Restore then, without exiting: a client may close
+// stdin after its last request and still read the answer, which a `user_tree_*`
+// read cut short now gives as an error rather than a wrong one.
+process.stdin.once("end", () => {
+  void restoreSwitchedSessionTrees().catch(() => {});
+});

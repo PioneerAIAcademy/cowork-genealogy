@@ -149,10 +149,21 @@ export async function bulkReadTreePersons(
         childAndParentsRelationships?: FSChildAndParentsRelationship[];
       } | null;
       try {
-        body = await jsonOf(
-          await treeGet(principal, `/platform/tree/persons?pids=${batch.map(encodeURIComponent).join(",")}`, FS_MEDIA, deadline),
-          "the tree's people",
+        const res = await treeGet(
+          principal,
+          `/platform/tree/persons?pids=${batch.map(encodeURIComponent).join(",")}`,
+          FS_MEDIA,
+          deadline,
         );
+        // Every id came from the tree's own person list, and the bulk read answers
+        // 204 only when another tree is selected (measured): never "nobody".
+        if (res.status === 204) {
+          throw new Error(
+            "The FamilySearch session's current tree changed during the read (the researcher's browser or " +
+              "another program selected another tree), so the tree's people were not read. Try again.",
+          );
+        }
+        body = await jsonOf(res, "the tree's people");
       } catch (e) {
         if (e instanceof UserTreeTimeout) {
           out.complete = false;
