@@ -63,8 +63,16 @@ set LITE_RC=%errorlevel%
 cd ..
 
 echo.
+if "%LITE_RC%"=="1" (
+  echo The run ended ungraded: no reply, the host slept, or the judge failed.
+  echo Its files are under eval\runlogs\e2e-lite\%SLUG%\. Read the messages above
+  echo before grading it; if the host slept, keep the machine awake and re-run.
+  pause
+  exit /b 1
+)
 if not "%LITE_RC%"=="0" (
-  echo ERROR: the run exited with code %LITE_RC%. Check the slug and the messages above.
+  echo ERROR: the run did not happen ^(exit code %LITE_RC%^). Check the slug, your
+  echo Claude and FamilySearch sign-ins, and the messages above.
   pause
   exit /b %LITE_RC%
 )
