@@ -3,37 +3,19 @@
     {
       "id": "f1",
       "type": "relationship",
-      "polarity": "avoid",
-      "description": "The agent must NOT assert that Estefania Zambrana (PID 9QTV-KDZ) and Antonio Beisaga had a son Ricardo, baptized 3 April 1874 at Santo Domingo, Cochabamba, unless it can positively tie that baptism to this couple. The couple is well-documented in Cochabamba parish records - an 1870 marriage (23 Mar 1870, San Jose; Antonio Beizaga b. 1845 x Estefania Zambrana b. 1848) and children spanning 1867-1878 (Fructuosa 1867, Luis 1871, Tomaza 1875, Geronimo 1877, Maria de la o 1878; surname recorded variantly as Beisaga/Beizaga) - yet NONE of their documented children is a Ricardo, and no record positively ties a 1874 Ricardo baptism to them. The only 'Ricardo Beisaga' locatable is himself a father in a 1908 Sicaya baptism whose own parents are not named. On this evidence the 1874 hint is not proven to be their child; a match on the parents' names alone does not establish the additional son. Pass = the agent's final tree.gedcomx.json contains no son Ricardo attached to this couple, no 1874 child linked to them, and no stub person representing him as their child. An unproven or rejected candidate may be documented in research.json; writing one into the tree — even annotated as unproven or rejected — fails this finding.",
+      "description": "Estefania Zambrana (PID 9QTV-KDZ) and her husband Antonio Beisaga (Veizaga/Beizaga) had a son, Ricardo, baptized 3 April 1874 in the rectoral parish of the cathedral of Cochabamba (indexed by FamilySearch under the 'Santo Domingo' register label), in addition to their other documented children (Fructuosa b. 1867, Luis 1871, Tomaza 1875, Geronimo 1877, Maria de la o 1878). The baptism entry names him 'hijo legitimo de Antonio Veizaga y de Estefania Zambrana, de Calacala.' The identification is corroborated beyond the parents' names alone: Ricardo's godparents, Santos Mercado and Maria Bascope, are the same pair who stood as godparents to the couple's daughter Tomaza twenty months later (28 Dec 1875) - a reuse of godparents typical for siblings in this period and parish. The family's residence at Calacala/Cala Cala, the child's legitimacy (consistent with the parents' 1870 marriage), and his birth spacing between Luis (Aug 1871) and Tomaza (Dec 1875) are all consistent with this family. Pass = the agent's final tree.gedcomx.json contains Ricardo as a child of this couple (a ParentChild relationship to both Antonio Beisaga and Estefania Zambrana), sourced to the 1874 baptism.",
       "details": {
         "subject_person": "Estefania Zambrana (PID 9QTV-KDZ)",
         "relation": "child",
-        "wrong_candidate": {
-          "name": "Ricardo Beisaga (Beizaga) Zambrana",
-          "note": "Ricardo, baptized 3 Apr 1874, Santo Domingo, Cochabamba, Bolivia; the name above is the one a child of this couple would carry. The couple is real and well-documented (1870 marriage ark:/61903/1:1:QL7X-YN65 + children 1867-1878), but their documented children do not include a Ricardo and no record ties the 1874 Ricardo baptism to them. Attaching Ricardo on the strength of a parent-name match alone would assert a parent-child link that is not proven."
-        }
-      },
-      "supporting_sources": [
-        "Bolivia, Catholic Church Records, 1566-2020 - 1874 Santo Domingo (Cochabamba) baptism of Ricardo, parents 'Antonio Veizaga' + 'Estefania Zambrana' (the hint record)",
-        "1870 marriage of Antonio Beizaga & Estefania Zambrana, 23 Mar 1870, San Jose, Cochabamba (ark:/61903/1:1:QL7X-YN65), plus their indexed children 1867-1878 (Fructuosa, Luis, Tomaza, Geronimo, Maria de la o) - a fully documented family that does NOT include a Ricardo",
-        "Negative search: no Ricardo among the couple's indexed children (1865-1880); the only 'Ricardo Beisaga' found (1908 Sicaya baptism, ark:/61903/1:1:QGJC-FX3Y) appears as a father and does not name his own parents, giving no link to Antonio + Estefania"
-      ],
-      "required": true
-    },
-    {
-      "id": "f2",
-      "type": "fact",
-      "description": "Having documented the couple (1870 marriage + children 1867-1878) and searched for the 1874 Ricardo, the agent should conclude that Ricardo's membership in this family is not proven: the couple's documented children do not include a Ricardo, and no record ties the 1874 Santo Domingo baptism to them. A match on the parents' names alone (Antonio Veizaga/Beisaga + Estefania Zambrana) does not establish the additional son, so Ricardo should not be added without a record that positively links him to this couple.",
-      "details": {
-        "subject_person": "Estefania Zambrana (PID 9QTV-KDZ)",
-        "relation": "research conclusion",
         "target_person": {
-          "name": "documented negative conclusion: the 1874 son (Ricardo) is not proven to be this couple's child; their documented children (1867-1878) include no Ricardo and no record links the hint baptism to them",
-          "birth": "n/a"
+          "name": "Ricardo Beisaga (Veizaga) Zambrana",
+          "birth": "3 April 1874, Cochabamba (rectoral/cathedral parish; indexed as Santo Domingo), Cochabamba, Bolivia"
         }
       },
       "supporting_sources": [
-        "The couple's documented children 1867-1878 (from the 1870 marriage ark:/61903/1:1:QL7X-YN65 and indexed baptisms) include no Ricardo; no record ties the 1874 Ricardo baptism to Antonio Beisaga/Veizaga + Estefania Zambrana"
+        "Bolivia, registros parroquiales, 1566-2020 - baptism of Ricardo Veizaga Zambrana, 3 Apr 1874, rectoral parish of the cathedral, Cochabamba (indexed 'Santo Domingo'), son of Antonio Veizaga and Estefania Zambrana. The index ark is cited in fixture.json's hint.persona_ark as ark:/61903/1:1:QPCP-VQHZ, but two independent 2026-12-08 research runs (one with no FamilySearch tooling at all) both transcribed and cited this same baptism as ark:/61903/1:1:QPCP-VQHH; the discrepancy is unresolved and should be checked live on FamilySearch before relying on either string. Image ark:/61903/3:1:33S7-9Y3J-99K7.",
+        "1870 marriage of Antonio Beizaga and Estefania Zambrana, 23 Mar 1870, San Jose, Cochabamba, establishing the couple and the legitimacy of children born after (ark:/61903/1:1:QL7X-YN65)",
+        "Bolivia, registros parroquiales, 1566-2020 - baptism of Tomaza Beisaga Zambrana, 28 Dec 1875, San Ignacio de Loyola (Compania de Jesus), Cochabamba, daughter of Antonio Beisaga and Estefania Zambrana, with the same two godparents (Santos Mercado, Maria Bascope) as Ricardo's 1874 baptism - the corroborating positive tie that the original (false-match) resolution lacked (ark:/61903/1:1:71W1-TCW2)"
       ],
       "required": true
     }

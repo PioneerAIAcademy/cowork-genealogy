@@ -24,10 +24,73 @@ identical to it so `snapshot --check` can audit upstream drift.
 
 ## Expected difficulty
 
-medium — a false-match adjudication (the answer is that the hint is wrong);
-see "Notes for reviewers" below for the evidence that decided it.
+medium — a true-match adjudication, re-derived from a direct reading of the
+original baptism register; see "Notes for reviewers" below for the evidence
+that decided it.
 
 ## Notes for reviewers
+
+**Re-resolved (2026-12-09, following issue #5079 and a second read by
+EdmondOware): TRUE MATCH.** Ricardo was a son of Estefania Zambrana (`9QTV-KDZ`)
+and Antonio Beisaga (`9QTV-KD3`), baptized 3 April 1874 in the rectoral parish
+of the cathedral of Cochabamba (FamilySearch's browse index labels the
+register "Santo Domingo," but the entry text itself names the cathedral
+parish). This corrects the issue #857 resolution below, which called it a
+false match.
+
+What decided it:
+- **Two independent 2026-12-08 research runs** — a comparison test of the
+  browser arm (no genealogy tooling at all) against the MCP arm (Genealogy
+  Research tools) for issue #5079 — both read the 1874 baptism image directly
+  rather than relying on the index, and both reached the same conclusion
+  independently.
+- **The positive tie the original resolution said was missing.** Ricardo's
+  godparents, Santos Mercado and Maria Bascope, are the same pair who stood as
+  godparents to the couple's daughter Tomaza twenty months later (28 Dec 1875,
+  ark `71W1-TCW2`) — a reuse of godparents typical for siblings in this period
+  and parish, and a match that doesn't reduce to the parents' names alone.
+- **Everything else already lined up.** The family's residence at
+  Calacala/Cala Cala, Ricardo's legitimacy (consistent with the parents' 1870
+  marriage, ark `QL7X-YN65`), and his birth spacing between Luis (Aug 1871)
+  and Tomaza (Dec 1875) were already noted in the original resolution as
+  consistent — they just weren't treated as sufficient without a positive tie,
+  which the godparent match supplies.
+
+**Why the original resolution missed this.** Its own "Residual caveat" (see
+below) already named the gap: the negative child search that supposedly
+accounted for all the couple's children covered only the "Beisaga"/"Beizaga"
+(B) spellings, never the hint's "Veizaga" (V) spelling — so "none of their
+documented children is a Ricardo" was circular; the 1874 entry is itself a
+record of that child, just filed under a spelling the search never checked. The
+1908 Sicaya "Ricardo Beisaga" record the original resolution cites (ark
+`QGJC-FX3Y`) doesn't bear on the question either way: a different Ricardo, who
+would have been 34 in 1908, naming no parents of his own. The original
+resolution never claimed it refuted anything, only that it was "the only
+Ricardo Beisaga locatable" — which is still true and still irrelevant.
+
+**Ark discrepancy, unresolved.** `fixture.json`'s `hint.persona_ark` (and the
+original resolution below) cite the 1874 baptism as ark `QPCP-VQHZ`. Both
+2026-12-08 research runs instead transcribed and cited it as ark `QPCP-VQHH`
+— independently, with no shared context. This has not been checked live on
+FamilySearch; whoever next touches this fixture should verify which string is
+correct before relying on either.
+
+**A prior graded run predates this correction.**
+`eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45` was graded
+under the old (false-match) criteria — its `.ann.json` marks both findings
+`true` because the agent left Ricardo unattached, which the old fixture
+required. Under the corrected criteria that run's miss (Ricardo created but
+never attached to either parent) would fail f1. That run's own annotation
+notes the same spelling gap independently: "the agent... the only 'Ricardo
+Beisaga' found is a father in a 1908 record with no parent link," and its
+proof was rated thin "partly for the residual 'Veizaga' (V) spelling coverage
+gap in the child search" — the same blind spot, caught a second time. The
+`.ann.json` is left as a historical record of what was graded at the time, not
+corrected retroactively; it will need a fresh run and a fresh grade under the
+corrected fixture.
+
+<details>
+<summary>Original resolution (issue #857), superseded 2026-12-09</summary>
 
 **Resolved (issue #857): FALSE MATCH — the 1874 Ricardo hint is not proven to belong to this couple.** The hint — Bolivia, Catholic Church Records, 1566-2020: baptism of Ricardo, 3 April 1874, Santo Domingo, Cochabamba, naming parents "Antonio Veizaga" and "Estefania Zambrana" — should **not** be attached to the tree couple Estefania Zambrana (`9QTV-KDZ`) and Antonio Beisaga (`9QTV-KD3`) without a record that positively ties it to them.
 
@@ -39,3 +102,5 @@ What decided it:
 **Correction to an earlier draft of this note:** a prior version claimed no marriage could be found and rested the verdict on that. That was wrong — the 1870 marriage exists (`QL7X-YN65`). The verdict stands on the corrected basis above: the couple is documented, but the specific 1874 Ricardo is not proven to be their child.
 
 **Residual caveat (for re-derivation).** The hint spells the father "Veizaga" (V); the negative child search covered the "Beisaga"/"Beizaga" (B) spellings, so the absence of Ricardo is strong but not exhaustive of every spelling. The verdict is therefore "not proven → do not attach," not a positive disproof; attaching Ricardo would require reading the 1874 baptism (ark `QPCP-VQHZ`) and positively tying it to this documented couple. Accordingly `expected-findings.json` is a `polarity: "avoid"` guard (do not attach the 1874 Ricardo without a positive tie) paired with a `required` documented-negative-conclusion finding.
+
+</details>
