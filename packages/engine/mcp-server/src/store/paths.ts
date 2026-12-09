@@ -1,8 +1,8 @@
 // Project-relative path safety. Shared by every store backend and by the utils
 // that guard a model-supplied ref before handing it to the store, so there is
 // one implementation of "does this ref stay inside the project" — the traversal
-// guard research-log-editor-spec.md §8 and search-result-staging-spec.md §6 both
-// describe.
+// guard the research-log-editor spec's §8 and the search-result staging spec's §6
+// both described (both deleted from main).
 
 import { isAbsolute, posix, relative, resolve, sep } from "node:path";
 

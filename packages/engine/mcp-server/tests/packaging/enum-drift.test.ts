@@ -287,25 +287,41 @@ function extractSpecTableEnums(
 
 // ─── Build spec-table rows ──────────────────────────────────────
 
-const SPEC_TABLE_FILES = [
-  join(projectRoot, "docs", "specs", "research-schema-spec.md"),
-  join(projectRoot, "docs", "specs", "simplified-gedcomx-spec.md"),
-];
+const SPEC_TABLE_FILE = join(projectRoot, "docs", "specs", "simplified-gedcomx-spec.md");
 
-const specTableRows: SpecTableRow[] = [];
-for (const file of SPEC_TABLE_FILES) {
-  const content = readFileSync(file, "utf8");
-  const relName = file.includes("research-schema") ? "research-schema-spec.md" : "simplified-gedcomx-spec.md";
-  specTableRows.push(...extractSpecTableEnums(content, relName, closedNames));
-}
+const specTableRows: SpecTableRow[] = extractSpecTableEnums(
+  readFileSync(SPEC_TABLE_FILE, "utf8"),
+  "simplified-gedcomx-spec.md",
+  closedNames,
+);
+
+/**
+ * The closed enums the tree schema uses, read from its `$ref`s into
+ * enums.schema.json. The spec that documents the tree must have a table row
+ * for each; the list comes from the schema, not the spec, so a dropped row
+ * still fails. The research.json enums lost their spec when the research
+ * schema spec was deleted from main (docs/old-server.md lists it).
+ */
+const TREE_SCHEMA_PATH = join(projectRoot, "docs", "specs", "schemas", "tree-gedcomx.schema.json");
+const treeClosedEnums = [
+  ...new Set(
+    [...readFileSync(TREE_SCHEMA_PATH, "utf8").matchAll(/enums\.schema\.json#\/\$defs\/(\w+)/g)]
+      .map((m) => m[1])
+      .filter((name) => closedNames.has(name)),
+  ),
+].sort();
 
 describe("spec enum-table values match schema", () => {
-  it("every closed enum has a spec-table row", () => {
+  it("the tree schema uses at least one closed enum, so the check below covers something", () => {
+    expect(treeClosedEnums.length).toBeGreaterThan(0);
+  });
+
+  it("every closed enum the tree schema uses has a spec-table row", () => {
     const found = new Set(specTableRows.map((r) => r.enumName));
-    const missing = [...canonical.keys()].filter((n) => !found.has(n)).sort();
+    const missing = treeClosedEnums.filter((n) => !found.has(n));
     expect(
       missing,
-      `closed enums with no row in the spec enum tables: ${missing.join(", ")}`,
+      `closed enums the tree schema uses with no row in simplified-gedcomx-spec.md's enum tables: ${missing.join(", ")}`,
     ).toEqual([]);
   });
 
@@ -385,8 +401,8 @@ describe("spec enum-table values match schema", () => {
 
   describe("extractor accepts legitimate non-enum tables", () => {
     it("field tables with no Values header are ignored", () => {
-      // Simulates the field tables in research-schema-spec.md that reuse
-      // enum names as field names / types.
+      // Simulates a spec's field tables that reuse enum names as field
+      // names / types.
       const fixture = [
         "| Field | Type | Required | Description |",
         "|-------|------|----------|-------------|",

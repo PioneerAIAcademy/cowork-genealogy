@@ -1,6 +1,6 @@
 """`make e2e-agent-spend` — what each subagent costs, and whether it is earning it.
 
-**The question this answers.** `docs/plan/cost-latency-10x.md` is trying to cut a
+**The question this answers.** The cost-latency plan (deleted from main) set out to cut a
 median research run from $10.57 to $1.00. Its Wave 4 decides which agent gets
 which model rung. That decision needs two columns per agent — what it spends and
 whether it is doing well — and until #2582 the first column did not exist: the

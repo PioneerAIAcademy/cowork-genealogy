@@ -22,7 +22,7 @@ appending would get wrong in the one direction that manufactures findings.
 Pure and stdlib-only (keeps callers' "no Claude Agent SDK import" posture). Reads
 only the paths handed in, via `parse_jsonl` (never raises on a truncated final
 line). **No bundle-derived data may be committed** — this only ever runs over
-bundles unpacked outside the repo (root `CLAUDE.md`; `docs/alpha-feedback-guide.md`).
+bundles unpacked outside the repo (root `CLAUDE.md`; TEAM-AGREEMENT.md, section 2).
 """
 
 from __future__ import annotations

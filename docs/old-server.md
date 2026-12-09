@@ -154,3 +154,75 @@ The exports cut from files that stay, by file:
 | `1e7a0f4dc:packages/engine/mcp-server/src/utils/volume-rollup.ts` | `FULLTEXT_BATCH` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/validation/introduced-warnings.ts` | `CompetingParentage`, `competingParentage`, `findCompetingParentage`, `parentChildKey`, `staleJustifications` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/validation/types.ts` | `ValidationReport`, `ValidationResult`, `ValidationWarning`, `addError`, `addWarning`, `createReport`, `isObject`, `isValid` |
+
+## Docs deleted from main by #5166
+
+#5166 deleted the docs that described the old stack: the plugin, its agents and hooks,
+`research.json`, the hosted alpha and the FamilySearch worker. That covers the `deep-dives` and
+`diagnoses` folders under `docs/`, a captured session under `docs/captures/`, 21 specs, nine ADRs, most plans and
+the guides and reports about the old stack. Each is cited at
+`e6ac5ee8b72468af4840c5ee73df15cbf3a67dfa`, the commit before the PR:
+
+```bash
+git show e6ac5ee8b:docs/specs/guardrail-enforcement-spec.md
+git ls-tree -r --name-only e6ac5ee8b -- docs/deep-dives
+```
+
+### Earlier agents' specs and deep dives
+
+A skill author reads these. The middle column is the skill whose row in
+`docs/comparison-testing-guide.md`'s "Earlier agents to read" column names the agent; "none" is an
+agent that column does not name. The column's other agents (`research-exhaustiveness`,
+`search-full-text`, `search-familysearch-wiki`, `source-evaluation`) had no spec or deep dive here.
+
+| Earlier agent | Comparison-guide skill | Deleted docs |
+|---|---|---|
+| `search-records` | `search-records` | `e6ac5ee8b:docs/deep-dives/search-records-findings-2026-08-28.md`, `e6ac5ee8b:docs/deep-dives/search-records-prohibition-list.md`, `e6ac5ee8b:docs/deep-dives/search-records-reference-routing.md` |
+| `research-plan` | `search-records` | `e6ac5ee8b:docs/specs/research-plan-agent-spec.md`, `e6ac5ee8b:docs/deep-dives/research-plan-findings-2026-08-24.md`, `e6ac5ee8b:docs/deep-dives/research-plan-prohibition-list.md` |
+| `where-else-to-search` | `search-records` | `e6ac5ee8b:docs/specs/where-else-to-search-agent-spec.md` |
+| `search-images` | `search-images` | `e6ac5ee8b:docs/deep-dives/search-images-findings-2026-08-20.md`, `e6ac5ee8b:docs/deep-dives/search-images-prohibition-list.md` |
+| `locality-guide` | `survey-the-place` | `e6ac5ee8b:docs/specs/locality-guide-agent-spec.md`, `e6ac5ee8b:docs/deep-dives/locality-guide-findings-2026-08-25.md`, `e6ac5ee8b:docs/deep-dives/locality-guide-prohibition-list.md` |
+| `person-evidence` | `judge-a-match` | `e6ac5ee8b:docs/deep-dives/person-evidence-findings-2026-08-24.md`, `e6ac5ee8b:docs/deep-dives/person-evidence-pairing-experiment-2026-09-01.md`, `e6ac5ee8b:docs/deep-dives/person-evidence-prohibition-list.md` |
+| `evaluate-search-results` | `judge-a-match` | `e6ac5ee8b:docs/specs/evaluate-search-results-agent-spec.md` |
+| `conflict-resolution` | `resolve-conflicts` | `e6ac5ee8b:docs/deep-dives/conflict-resolution-findings-2026-08-27.md`, `e6ac5ee8b:docs/deep-dives/conflict-resolution-prohibition-list.md` |
+| `translation` | `read-foreign-records` | `e6ac5ee8b:docs/translation-invocation-audit.md`, `e6ac5ee8b:docs/translation-vocabulary-recall-probe.md` |
+| `convert-dates` | `read-foreign-records` | `e6ac5ee8b:docs/deep-dives/convert-dates-findings-2026-08-19.md`, `e6ac5ee8b:docs/deep-dives/convert-dates-prohibition-list.md` |
+| `proof-conclusion` | `write-the-conclusion` | `e6ac5ee8b:docs/deep-dives/proof-conclusion-findings-2026-08-25.md`, `e6ac5ee8b:docs/deep-dives/proof-conclusion-prohibition-list.md` |
+| `citation` | none | `e6ac5ee8b:docs/deep-dives/citation-findings-2026-08-19.md`, `e6ac5ee8b:docs/deep-dives/citation-prohibition-list.md` |
+| `gps-mentor` | none | `e6ac5ee8b:docs/specs/gps-mentor-agent-spec.md` |
+| `historical-context` | none | `e6ac5ee8b:docs/deep-dives/historical-context-findings-2026-08-25.md`, `e6ac5ee8b:docs/deep-dives/historical-context-prohibition-list.md`, `e6ac5ee8b:docs/historical-context-invocation-audit.md` |
+| `hypothesis-tracking` | none | `e6ac5ee8b:docs/deep-dives/hypothesis-tracking-findings-2026-08-31.md`, `e6ac5ee8b:docs/deep-dives/hypothesis-tracking-prohibition-list.md` |
+| `init-project` | none | `e6ac5ee8b:docs/deep-dives/init-project-findings-2026-08-20.md`, `e6ac5ee8b:docs/deep-dives/init-project-prohibition-list.md` |
+| `question-selection` | none | `e6ac5ee8b:docs/deep-dives/question-selection-findings-2026-08-25.md`, `e6ac5ee8b:docs/deep-dives/question-selection-prohibition-list.md` |
+| `record-extraction` | none | `e6ac5ee8b:docs/deep-dives/record-extraction-findings-2026-08-28.md`, `e6ac5ee8b:docs/deep-dives/record-extraction-prohibition-list.md`, `e6ac5ee8b:docs/record-extraction-consolidation-closing-report.md`, `e6ac5ee8b:docs/record-extraction-judge-audit.md` |
+| `record-structurer` | none | `e6ac5ee8b:docs/specs/record-structurer-agent-spec.md` |
+| `search-external-sites` | none | `e6ac5ee8b:docs/deep-dives/search-external-sites-findings-2026-08-26.md`, `e6ac5ee8b:docs/deep-dives/search-external-sites-prohibition-list.md` |
+| `search-wikipedia` | none | `e6ac5ee8b:docs/deep-dives/search-wikipedia-findings-2026-08-22.md`, `e6ac5ee8b:docs/deep-dives/search-wikipedia-prohibition-list.md` |
+| `survey-surname` | none | `e6ac5ee8b:docs/specs/survey-surname-agent-spec.md` |
+| `timeline` | none | `e6ac5ee8b:docs/deep-dives/timeline-findings-2026-08-21.md`, `e6ac5ee8b:docs/deep-dives/timeline-prohibition-list.md` |
+| `validate-schema` | none | `e6ac5ee8b:docs/deep-dives/validate-schema-findings-2026-08-21.md`, `e6ac5ee8b:docs/deep-dives/validate-schema-prohibition-list.md` |
+
+### Claims already argued and disproved
+
+Check these before agreeing that a proposal is a good idea.
+
+- ADR-0009, the refutation ledger: `e6ac5ee8b:docs/adrs/ADR-0009-refuted-agent-design-claims.md`. Claims about
+  the agent design that were argued and disproved, kept so they are not re-derived.
+- The guardrail-enforcement spec, section 9 "Options set aside": `e6ac5ee8b:docs/specs/guardrail-enforcement-spec.md`.
+  The same record, scoped to guardrails.
+
+### Deleted ADRs
+
+Their numbers stay retired (`docs/adrs/README.md`, rule 1).
+
+| ADR | File |
+|---|---|
+| ADR-0002: Decompose into MCP tools, skills, and plugin agents by what each needs | `e6ac5ee8b:docs/adrs/ADR-0002-decompose-into-tools-skills-and-agents.md` |
+| ADR-0003: Anchor cross-turn rules structurally rather than in prose | `e6ac5ee8b:docs/adrs/ADR-0003-anchor-cross-turn-rules-structurally.md` |
+| ADR-0004: Spell every MCP tool name under all three server registrations | `e6ac5ee8b:docs/adrs/ADR-0004-dual-spell-mcp-tool-names-in-agent-frontmatter.md` |
+| ADR-0005: Ship the write lockdown as a plugin `PreToolUse` hook | `e6ac5ee8b:docs/adrs/ADR-0005-ship-the-write-lockdown-as-a-plugin-hook.md` |
+| ADR-0006: Restrict capability by tool identity, not by prompt or parameter | `e6ac5ee8b:docs/adrs/ADR-0006-restrict-capability-by-tool-identity.md` |
+| ADR-0008: Sync the schema copies by elimination, automatic generation, or lint | `e6ac5ee8b:docs/adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md` |
+| ADR-0009: Keep a standing ledger of refuted agent-design claims | `e6ac5ee8b:docs/adrs/ADR-0009-refuted-agent-design-claims.md` |
+| ADR-0010: Record every structural bet in one ledger, and treat only a researched rejection as a bar | `e6ac5ee8b:docs/adrs/ADR-0010-record-structural-bets-in-a-ledger.md` |
+| ADR-0011: Put a guardrail that must hold at the write boundary, not in skill prose | `e6ac5ee8b:docs/adrs/ADR-0011-put-guardrails-at-the-write-boundary.md` |

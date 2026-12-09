@@ -2,7 +2,7 @@
 
 Pure analysis over committed e2e run logs -- no live run, no API.
 
-Four numbers in `docs/plan/research-as-a-job-later.md` decide design and none of
+Four numbers in the research-as-a-job later plan (deleted from main) decided design, and none of
 them could be recomputed, which is how PR #2870's corpus figures drifted as the
 corpus grew. This derives the three that live in the narration capture:
 

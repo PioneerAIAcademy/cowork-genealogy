@@ -7,7 +7,7 @@ scans bundles OUTSIDE the repo, ignores `--test/--windows/--since/--replay`
 corpus is small and hand-collected, so dropping old ones would discard the
 sample rather than refresh it (issue #1558).
 
-docs/specs/guardrail-enforcement-spec.md §7. Every committed e2e runlog persists
+The guardrail-enforcement spec's §7 (deleted from main). Every committed e2e runlog persists
 its full `tool_calls` list, so
 `harness.skill_invocation.find_unguarded_protected_writes` can be replayed
 against the whole historical corpus for free — no new API spend.
@@ -45,7 +45,7 @@ Two consequences, both easy to get wrong when quoting a number off this report:
 
   - A zero means "this detector fired on nothing here". It does NOT mean the
     behaviour did not happen — see the §7.5 citation-nulling pair in
-    `guardrail-enforcement-spec.md`, where one arm's 0 and the other's 111 are
+    the guardrail-enforcement spec, where one arm's 0 and the other's 111 are
     the same corpus read two ways.
   - The population is pre-filtered in the same direction. Committed run logs are
     converged states: runs that failed and were re-run are not in the corpus, so
@@ -974,7 +974,7 @@ def format_unnamed_delegate(scan: UnnamedDelegateScan, *, replay: bool) -> str:
 # Run the one detector valid over a feedback bundle — the transcript-only
 # `find_unguarded_protected_writes`. The tree-reading §8 arms cannot run over a
 # bundle (redacted tree, no starting_tree baseline — see
-# docs/specs/guardrail-enforcement-spec.md § "Options set aside"), and
+# the guardrail-enforcement spec's "Options set aside"), and
 # `check_guardrail_compliance` / `find_effects_without_invocation` are excluded
 # for the reasons in issue #1558. Counts only, never a rate: the detectors are
 # uncalibrated (docs/architecture.md §9.4 pt 3).
@@ -1167,7 +1167,7 @@ def scan_feedback_bundle(
     `Platform:` line — not knowable from the bundle alone)."""
     bundle_dir = Path(bundle_dir)
     # Both producers write the transcript to `_feedback/session-log.jsonl`
-    # (feedback-case-spec.md §2.2; apps/server/app/feedback.py, apps/electron
+    # (the feedback-case spec's §2.2; apps/server/app/feedback.py, apps/electron
     # feedback.ts), and `unzip -d` preserves that layout — read it there, not at
     # the bundle root, or every real bundle silently reports has_transcript=False.
     transcript = bundle_dir / "_feedback" / "session-log.jsonl"

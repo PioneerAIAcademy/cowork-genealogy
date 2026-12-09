@@ -3,8 +3,8 @@
 // and validation/validator.ts, moved here so that every
 // caller reaches disk through one seam (`ProjectStore`) and none of them imports
 // `fs`. The bodies are unchanged; the utils keep their names and messages and
-// delegate here. Write-path contract: docs/specs/validate-project-refactor-spec.md
-// §10.
+// delegate here. Write-path contract: the validate-project refactor spec's §10
+// (deleted from main; see docs/old-server.md).
 
 import {
   access,
@@ -390,7 +390,7 @@ export class FsProjectStore implements ProjectStore {
    * with validate-on-next-open as the backstop. Order matters: pass the writes in
    * the order you want them committed (the merge tools pass [tree, research]).
    *
-   * Spec: docs/specs/validate-project-refactor-spec.md §10.
+   * Spec: the validate-project refactor spec's §10 (deleted from main).
    */
   async writeJsonBoth(
     projectPath: string,

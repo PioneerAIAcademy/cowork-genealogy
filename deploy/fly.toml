@@ -1,5 +1,5 @@
 # Fly.io app config for the hosted genealogy workbench (alpha).
-# See docs/plan/fly-deploy-plan.md. ONE always-on container: the FastAPI
+# The Fly deploy plan (deleted from main) has the design. ONE always-on container: the FastAPI
 # control plane serves the REST + /ws WebSocket API AND the static web client
 # from the same origin.
 #
@@ -18,7 +18,7 @@
 #
 # DB: with DATABASE_URL set to a Neon Postgres URL (a secret), the control plane
 # uses Postgres and nothing persistent remains on DATA_DIR — so there is no Fly
-# volume (see docs/plan/neon-postgres-plan.md). Unset → SQLite (local dev only).
+# volume (the Neon Postgres plan, deleted from main). Unset → SQLite (local dev only).
 
 app = "genealogy-workbench"
 primary_region = "iad"
@@ -33,7 +33,7 @@ primary_region = "iad"
   SANDBOX_PROVIDER = "e2b"
   # No REALTIME var: the realtime path is the in-sandbox WS server the browser
   # connects to directly via /connect (sandbox-as-server; config.py has no such
-  # field). Ably was dropped. See docs/realtime-architecture.md.
+  # field). Ably was dropped (the realtime architecture doc, deleted from main).
   FAMILYSEARCH_WEB_ENABLED = "true"
   # The main thread's model and effort are set in packages/engine/old-stack-runtime/main-thread.json;
   # nothing here sets either.
@@ -52,7 +52,7 @@ primary_region = "iad"
 # No [mounts]: the DB lives on Neon Postgres (DATABASE_URL secret) and the
 # feedback + viewer-mirror writers are already off DATA_DIR, so nothing
 # persistent remains on disk. Destroy the old `workbench_data` volume after a
-# clean deploy (`fly volumes destroy …`). See docs/plan/neon-postgres-plan.md.
+# clean deploy (`fly volumes destroy …`); the Neon Postgres plan (deleted from main) has more.
 
 [http_service]
   internal_port = 8000

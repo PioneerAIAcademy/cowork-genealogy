@@ -245,7 +245,7 @@ class E2eResult:
     # is_error, agent_id, agent_type}; `is_error` (a bool, `block.is_error is
     # True`) and the last two are all set together once a ToolResultBlock
     # arrives for that call — agent_id/agent_type come from the PreToolUse
-    # hook's own payload (docs/specs/guardrail-enforcement-spec.md §11), None on
+    # hook's own payload (the guardrail-enforcement spec §11), None on
     # the main thread and the subagent's identifiers otherwise. A call still
     # in-flight when the run aborts mid-stream keeps response_summary: None and
     # never gets is_error, agent_id, or agent_type.
@@ -336,7 +336,7 @@ class E2eResult:
     # ambiguity this field exists to remove.
     subagent_capture_status: str = "unknown"
 
-    # docs/specs/guardrail-enforcement-spec.md §8 — the HARD guardrail
+    # the guardrail-enforcement spec §8 (deleted from main) — the HARD guardrail
     # detector's findings: a guardrail skill's effect present in the final
     # project state with no matching successful invocation anywhere in the run.
     # Lives at the top level, NOT inside `judge_output`, because it is a
@@ -383,7 +383,7 @@ class E2eResult:
     # longer is. This is what the exit code keys on.
     outcome: str = field(init=False, default="pass")
 
-    # docs/specs/guardrail-enforcement-spec.md §7 — SHADOW MODE ONLY:
+    # the guardrail-enforcement spec §7 — SHADOW MODE ONLY:
     # protected writes (a proof_summaries/person_evidence/conflicts/
     # search_stop write, or a tree_edit/tree_correct/
     # materialize_facts write one of the four GPS guardrail skills owns) with
@@ -410,7 +410,7 @@ class E2eResult:
     # directly and do not depend on this.)
     guardrail_shadow_violations: list[dict[str, Any]] = field(default_factory=list)
 
-    # docs/specs/guardrail-enforcement-spec.md §11 — SHADOW MODE ONLY, a
+    # the guardrail-enforcement spec §11 — SHADOW MODE ONLY, a
     # distinct bypass shape from the one above: a protected write (owned by
     # one of the four GUARDRAIL_SKILLS per owning_skills, or an
     # extraction_append call) whose own agent_id/agent_type (see tool_calls

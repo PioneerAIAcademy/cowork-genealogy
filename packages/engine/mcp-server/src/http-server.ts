@@ -1,5 +1,5 @@
 // Streamable HTTP entrypoint for the search-agent prototype
-// (docs/plan/search-agent-prototype.md, D16). A second entrypoint beside the
+// (the search-agent prototype plan's D16, deleted from main). A second entrypoint beside the
 // stdio one (index.ts), never a replacement: the same
 // createServer(principal) chain — only how the principal and the project
 // arrive differs. Both are per request, never process state: the

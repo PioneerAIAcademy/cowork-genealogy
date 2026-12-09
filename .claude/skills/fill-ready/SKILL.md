@@ -150,8 +150,8 @@ that pool and promotes one by removing the label, at which point it ranks here
 normally.
 
 **Exclude `label:contributor` from the Backlog and Ready when ranking and when
-counting the pools.** Those cards are reserved for the Contributors
-(`docs/contributor-program.md`); their mentors hand them out.
+counting the pools.** Those cards are reserved for the Contributors; their
+mentors hand them out.
 
 **Exclude `label:needs-decision` from the Backlog when ranking**, senior or not.
 The lead answers them in `/make-decisions`; the label coming off is what makes
@@ -412,7 +412,8 @@ that assumes the wave subsides on its own is wrong.
 
 The board is not ranked in the abstract. Two committed dates decide what
 "important" means, and both are external — neither moves because the backlog is
-full (`docs/sponsor-status-update.html`, slide 11):
+full (the sponsor status update's slide 11, deleted from main; `docs/old-server.md`
+says where it is):
 
 | Milestone | When | What changes |
 |---|---|---|
@@ -444,7 +445,7 @@ milestone's own question:
   multi-hour run, so work that makes a run faster or cheaper is Beta-gating. Today
   that is the skill-to-agent conversions (`cluster:agent-conversion`) and every
   open card those are blocked on. The model/effort floor search is
-  one system-wide sweep, Wave 4 of `docs/plan/cost-latency-10x.md`. Promise owns
+  one system-wide sweep, Wave 4 of the cost-latency plan (deleted from main). Promise owns
   it, and it has no card to rank. Derive the set from that label and each
   card's `Blocked on` lines, not from a list.
 - **Public-launch gate** — *does a stranger's use, at volume and unsupervised,
@@ -456,9 +457,10 @@ milestone's own question:
 
 **There is no standing "what to do next" document, and do not create one.** Rank
 from repo state: the board itself, which is also where the what-nothing-checks
-and open-questions registers live, plus
-`docs/adrs/ADR-0009-refuted-agent-design-claims.md`, which tells you which
-proposals have already been argued and disproved.
+and open-questions registers live, plus ADR-0009, the refutation ledger, which
+tells you which proposals have already been argued and disproved. It was deleted
+from main; `docs/old-server.md`, "Claims already argued and disproved", says
+where it is.
 
 **Instrument before fix.** An item that restores a broken measurement outranks
 the fixes that measurement is supposed to evaluate — heuristic 2 below, and

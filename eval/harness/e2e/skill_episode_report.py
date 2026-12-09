@@ -1,6 +1,6 @@
 """Per-skill episode fingerprint report over committed e2e runs.
 
-docs/specs/guardrail-enforcement-spec.md §7, GitHub issue #1463 — §7's recency
+The guardrail-enforcement spec's §7 (deleted from main), GitHub issue #1463 — §7's recency
 check credits a guardrail skill through `recently_succeeded`, which reads
 `is_error` on `Skill` ledger entries and on typed `Agent`/`Task` spawns of the
 owner's name. Every `Skill` result in the corpus is a *launch acknowledgement*,
@@ -60,7 +60,7 @@ conclusion.
   its row as directional — and below `EPISODE_FLOOR` a skill is dropped from the
   verdict entirely, so its row informs nothing but itself.
 - **The corpus only grows.** Absolute counts here are a point-in-time replay.
-  The shape is what reproduces — see `docs/specs/guardrail-enforcement-spec.md`
+  The shape is what reproduces — see the guardrail-enforcement spec's
   §3, which documents the same trap for the sibling report.
 
 CLI (from eval/harness/):

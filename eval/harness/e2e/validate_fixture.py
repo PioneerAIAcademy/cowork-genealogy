@@ -1227,7 +1227,7 @@ def wrong_person_record_errors(fixture_dir: Path, expected_findings: dict[str, A
     relationship and person avoid findings name a wrong person, and the guard
     identifies a wrong person by the records it was minted from. Without the
     list such a finding falls to the weaker name-and-role edge check
-    (conclusion-tree.md, Stage 1a).
+    (the conclusion-tree plan, Stage 1a; deleted from main).
     """
     try:
         meta = _load_json(Path(fixture_dir) / "fixture.json")

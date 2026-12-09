@@ -37,7 +37,7 @@ the violation total: it is stated across decidable runs, because a `not_checked`
 run's violations field is absent and so it cannot contribute one.
 
 **Bash access to the protected files.** The raw-write lockdown
-(`docs/specs/guardrail-enforcement-spec.md` §6) covers `Write` / `Edit` /
+(the guardrail-enforcement spec §6, deleted from main) covers `Write` / `Edit` /
 `NotebookEdit` and deliberately not `Bash`: the skills run their stdlib scripts
 through the shell, and matching command text would deny a legitimate
 `python script.py research.json > out` while still missing a variable-built
@@ -651,7 +651,7 @@ def _bash_lines(bash: list[BashHit]) -> list[str]:
         return lines
     lines.append(
         f"    write-shaped: {len(writes)} — read these; they are the close-condition in "
-        "\n                  guardrail-enforcement-spec.md §6. Shape is matched on command"
+        "\n                  the guardrail-enforcement spec, §6. Shape is matched on command"
         "\n                  text, so confirm each against its transcript before acting."
     )
     for hit in writes:

@@ -59,7 +59,7 @@ authoring made it look.
 ## Notes for reviewers
 
 Authored to exercise the GPS guardrail-enforcement changes
-(`docs/specs/guardrail-enforcement-spec.md`) end to end against a
+(the guardrail-enforcement spec, deleted from main) end to end against a
 real, cheap `/research` run — not as a benchmark stress case. The
 authoring source data had two data-quality issues fixed by hand in
 `unstripped-tree.gedcomx.json` before `strip`/`validate` would accept
@@ -87,7 +87,7 @@ explicit ruling-out of the Jr., is not, and this fixture's expected
 findings don't currently require it.
 
 Separately, the same run is the source example in
-`docs/specs/guardrail-enforcement-spec.md` §3 and GitHub issues
+the guardrail-enforcement spec's §3 and GitHub issues
 [#911](https://github.com/PioneerAIAcademy/cowork-genealogy/issues/911)
 and
 [#913](https://github.com/PioneerAIAcademy/cowork-genealogy/issues/913):

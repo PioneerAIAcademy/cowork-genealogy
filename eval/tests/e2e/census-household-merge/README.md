@@ -4,7 +4,7 @@
 > **no `fixture.json` / `expected-findings.json`**, so it is invisible to
 > `make e2e-run` (needs `fixture.json`) and `make e2e-validate --all` (needs
 > `expected-findings.json`). It documents the happy-path e2e fixture for the
-> match + merge workflow (`docs/specs/match-merge-workflow-spec.md` §13) and
+> match + merge workflow (the match-merge workflow spec's §13, deleted from main) and
 > exactly how to capture it. Capturing requires live FamilySearch auth, which
 > the implementing agent did not have — see "How to capture" below.
 

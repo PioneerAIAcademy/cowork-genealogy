@@ -1,6 +1,6 @@
 # retype-claimed-subtype
 
-A small project for the retype rule (Decision 32 of `docs/plan/conclusion-tree.md`):
+A small project for the retype rule (Decision 32 of the conclusion-tree plan, deleted from main):
 an edge whose subtype a claim names can be retyped with no justification.
 
 - `I1` Thomas Hughes, born 1862; `I2` William Price.

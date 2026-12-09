@@ -1,6 +1,6 @@
 # Team Agreement: confidentiality, credentials, and personal data
 
-**Version 1.0 — 2026-10-22**
+**Version 1.1 — 2026-12-09**
 
 This agreement is between you and **GeneFun, Inc.**, doing business as
 **Pioneer AI Academy** ("GeneFun", "we", "us").
@@ -115,18 +115,14 @@ drive, into a chat message, or onto a shared machine.
 **(b) Never commit it.** Do not add tester data to a repository, an
 issue, a pull request, a comment, a test fixture, a run log, or a
 screenshot. When a test fixture is derived from real tester data, remove
-information about living people first, as the feedback workflow already
-requires.
+information about living people first.
 
 **(c) Delete it when you are done.** Remove local copies when the work is
-finished, following the cleanup step in the feedback workflow.
+finished.
 
 **(d) Not use it for anything else.** Do not use tester data for your own
 genealogical research, to look up people, to demonstrate the product, or
 for any purpose other than the specific task you were given.
-
-The workflow that implements these rules is
-[docs/alpha-feedback-guide.md](./docs/alpha-feedback-guide.md). Follow it.
 
 ### 3. FamilySearch data and terms of use
 

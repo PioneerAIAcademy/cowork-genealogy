@@ -3797,7 +3797,7 @@ function checkHasPlaceStandardOtherCountry(mob: Mob): PersonWarning | null {
 // dry-run (merge_warnings). Single-anchor person_warnings passes
 // target === candidate === merged, so the census/marriage-guarded checks
 // self-suppress (a mob trivially shares its own census + marriage dates).
-// See docs/specs/match-merge-workflow-spec.md §7.
+// See the match-merge workflow spec's §7 (deleted from main; see docs/old-server.md).
 
 // ─── Issue #4287: impossible dates and family shapes ────────────────────────
 // Each check fires only when the dates cannot be right on any reading of them
@@ -4561,7 +4561,7 @@ const BIRTH_DEATH_FACT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A2 — defined in docs/specs/match-merge-workflow-spec.md (M2/A2), NOT ported
+ * A2 — defined in the match-merge workflow spec (M2/A2; deleted from main), NOT ported
  * (we lack the FS `EventsOutsideLifespan` source). Returns the worst severity
  * of any non-birth/death event of one mob falling outside the OTHER mob's
  * [earliest-birth, latest-death] window, checked in both directions:

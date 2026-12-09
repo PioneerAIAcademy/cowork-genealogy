@@ -1,7 +1,7 @@
 """`make replay-sizes` — replay committed e2e tool calls against two engine
 builds and diff the answer sizes. Zero model calls, zero network.
 
-**The question it answers.** Waves 1 and 2 of `docs/plan/cost-latency-10x.md`
+**The question it answers.** Waves 1 and 2 of the cost-latency plan (deleted from main)
 change what tools return. Measuring a change with a real run costs ~$10 and
 ~75 minutes and moves with run-to-run spread; the unit suite serves canned
 fixture answers, so it cannot see a tool-body change at all. This re-asks the

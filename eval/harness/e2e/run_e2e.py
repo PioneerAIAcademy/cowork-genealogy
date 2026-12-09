@@ -330,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=("unattended", "step"),
         default="unattended",
         help=(
-            "Step mode (docs/specs/research-step-mode-spec.md section F): one persistent "
+            "Step mode (the research step-mode spec's section F): one persistent "
             "session, one step per turn. `unattended` (the default) answers each "
             "boundary as a researcher would (\"Continue.\", \"Wrap it up.\" at the "
             "choice), which is what a fixture that should reach a proof wants; "

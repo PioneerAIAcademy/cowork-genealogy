@@ -231,7 +231,7 @@ reports filed automatically by the feedback endpoint — the body is a Drive lin
 and a `make feedback-case` command, and every question this agent asks
 (staleness, refuted premise, blast radius, what verifies it) is answered by
 working the case, not by reading the issue. Reviewing one costs ~110k tokens to
-learn nothing. The triage they do need is `docs/alpha-feedback-guide.md`.
+learn nothing.
 
 ## 7. Measurements
 

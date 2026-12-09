@@ -5,7 +5,7 @@ assigned, or author a new one from a FamilySearch person.
 
 | You want to… | Go to |
 |---|---|
-| Fix a skill problem — whether you noticed it while researching or a run exposed it | [`skill-lifecycle.md`](skill-lifecycle.md) — mine a unit test, improve, gate, PR. That loop is the same wherever the problem came from, and Step 8 below hands off to it. |
+| Fix a skill problem — whether you noticed it while researching or a run exposed it | [`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill". The old skill lifecycle doc was deleted from main; `docs/old-server.md` says where it is. |
 | Look up an exact field, contract, or enum | [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md) — the authoritative format. This guide stays task-shaped and sends you there for reference detail. |
 
 ---
@@ -160,9 +160,7 @@ grade — lands on this one branch.
   from the tester's **FamilySearch PID** and use the report only to choose the
   question — the bundle itself never becomes the fixture. Check first that the
   failure is whole-trajectory (searched in the wrong order, gave up early,
-  never considered a record class); anything narrower is a unit test. Both
-  calls belong to
-  [`alpha-feedback-guide.md`](alpha-feedback-guide.md#when-feedback-should-become-an-e2e-fixture-instead).
+  never considered a record class); anything narrower is a unit test.
 
 ## Step 1a — Resolve an assigned fixture 🤖 Claude Code
 
@@ -420,8 +418,7 @@ what you see, and save the headless run for the verdict.
    any existing Genealogy Research plugin first**, via Browse plugins → Add → Upload plugin.
    Then **fully quit and reopen** Claude Desktop. Redo this after any MCP-server or skill change; without it
    `/research` degrades to guessing, which is a missing install, not a
-   `/research` bug. (Full rules:
-   [`skill-lifecycle.md`](skill-lifecycle.md#rebuilding-and-reinstalling).)
+   `/research` bug.
 
 2. Seed an editable project from the fixture's starting state:
 
@@ -442,7 +439,7 @@ Full walkthrough: `eval/README.md` → "Debug a fixture interactively".
 > can't do that.
 
 **Land any skill fixes this exposes before you run.** That's
-[`skill-lifecycle.md`](skill-lifecycle.md), not this page.
+[`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill", not this page.
 
 ## Step 5 — Run it ⌨️ Terminal
 
@@ -594,9 +591,9 @@ criterion.
 /mine-unit-test --e2e-run eval/runlogs/e2e/<slug>
 ```
 
-That turns the miss into a unit test and drops you into
-[`skill-lifecycle.md`](skill-lifecycle.md) at step 3 — that's where the rest of
-the fix-and-verify loop lives; this guide doesn't repeat it.
+That turns the miss into a unit test. The fix-and-verify loop that came
+after it was in the skill lifecycle doc, deleted from main; this guide
+doesn't repeat it.
 
 When a fixture's behavior shifts meaningfully, add a dated line to its
 `README.md` saying what changed. Next person to run it reads that first.
@@ -692,8 +689,8 @@ run; this is what a human runs when that caveat actually matters — it fetches
 other local/remote-tracking ref, naming any graded run present elsewhere and
 absent from HEAD (excluding refs already merged into HEAD, so a run
 deliberately deleted from `main` doesn't read as one it's missing). Not
-embedded in the reports above on purpose — see `guardrail-enforcement-spec.md`
-§4 for the measurement behind that call, and its own caveat about reading
+embedded in the reports above on purpose — the guardrail-enforcement spec's
+§4 (deleted from main) has the measurement behind that call, and its own caveat about reading
 that measurement as a standing property rather than a dated snapshot.
 
 ## The standing panel
@@ -766,14 +763,10 @@ Claude Code and are the same everywhere.
 - [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md) — the authoritative
   format: fixture fields, execution pipeline, judge contract, calibration,
   failure attribution
-- [`skill-lifecycle.md`](skill-lifecycle.md) — turning a noticed problem into
+- [`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill" — turning a noticed problem into
   a committed skill fix
 - [`eval/README.md`](../eval/README.md) — harness conventions, interactive
   debugging in Cowork
-- [`alpha-user-guide.md`](alpha-user-guide.md) — what alpha testers do (they
-  research in the hosted app; they don't author fixtures)
-- [`alpha-feedback-guide.md`](alpha-feedback-guide.md) — triaging a feedback
-  zip into a fix, and when a report should become an e2e fixture instead
-- [`specs/research-schema-spec.md`](specs/research-schema-spec.md),
+- [`specs/schemas/research.schema.json`](specs/schemas/research.schema.json),
   [`specs/simplified-gedcomx-spec.md`](specs/simplified-gedcomx-spec.md) —
   schemas behind the starting state

@@ -332,7 +332,8 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * the re-probe's 28 observations, but the run surfaced an intra-country
  * mis-resolution that countryConsistency cannot detect: "Eye Town" -> "Eye,
  * Suffolk", where the same record's fully-qualified fact reads
- * Northamptonshire. Measurement and rationale: docs/record-read-sidecar-scope.md;
+ * Northamptonshire. Measurement and rationale: the record-read sidecar scope doc
+ * (deleted from main; see docs/old-server.md);
  * re-measure with dev/probe-record-read-places.ts.
  *
  * Naming by id is not that: it looks up the place FamilySearch itself chose. A

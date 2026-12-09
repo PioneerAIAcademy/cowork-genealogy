@@ -663,8 +663,8 @@ since the caller cannot be relied on to remember them.
 `ut_search_records_023` the model read that entry in every run, before its
 first search, and applied it in 7: a passing run made 1–2 `record_search` calls,
 a failing one wandered to 9–10. Three rewordings and a restored pre-slim file
-did not move the rate (`docs/deep-dives/search-records-reference-routing.md`,
-"ut_search_records_023 flaps at ~55%"). A rule reached and not followed belongs on
+did not move the rate (the search-records reference-routing deep dive,
+"ut_search_records_023 flaps at ~55%"; deleted from main; `docs/old-server.md` says where it is). A rule reached and not followed belongs on
 a call the agent already makes (ADR-0011). Measured 2026-10-08 with
 `--runs-per-test 10`: **4 of 10** passed without the hint (every failure never
 sent an abbreviated surname), **10 of 10** with it, each run sending `Halsteinsdr`

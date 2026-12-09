@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 /**
- * The corpus claims in the guardrail, e2e and build-external-search-url specs
- * stay true as `main` moves.
+ * The corpus claims in the e2e and build-external-search-url specs stay true
+ * as `main` moves.
  *
  * WHY THIS IS NOT A COUNT CHECK. Every figure these rows quote is derived from
  * `eval/runlogs/`, which moves with nearly every merged PR, so a guard asserting
@@ -34,7 +34,6 @@ import { execFileSync } from "node:child_process";
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(here, "..", "..", "..", "..", "..");
 const SPECS = [
-  "docs/specs/guardrail-enforcement-spec.md",
   "docs/specs/e2e-test-spec.md",
   // #2521 Half 2. Added with a narrowly-keyed FIGURE alternative below rather
   // than relying on the generic arms: measured when it was added, this spec
@@ -52,8 +51,8 @@ const SPECS = [
 /** Tools a subagent may call but the main thread may not. The harness gates
  *  these through `blocked_context_calls` (SUBAGENT_ONLY_TOOLS in
  *  `eval/harness/harness/context_policy.py`); a `blocked_context_calls` entry
- *  naming one is a subagent-only fire, the arm guardrail-enforcement-spec.md
- *  claims is at zero.
+ *  naming one is a subagent-only fire, the arm the guardrail-enforcement spec
+ *  (deleted from main; see docs/old-server.md) claimed was at zero.
  *
  *  `extraction_append` left the policy in issue #2937, which routes
  *  indexed-record extraction through a main-thread call. Historical run logs
@@ -193,8 +192,9 @@ describe("the specs' corpus claims survive main moving", () => {
   });
 
   it("no spec claims the subagent-only context arm never fires while the corpus says it does", () => {
-    // For guardrail-enforcement-spec.md's claim that
-    // the subagent-only `blocked_context_calls` arm is at "0 of N eligible runs".
+    // For the claim the guardrail-enforcement spec made (deleted from main; see
+    // docs/old-server.md) that the subagent-only `blocked_context_calls` arm is
+    // at "0 of N eligible runs", and for any spec that repeats it.
     // Derived, not quoted: the counts moved 26 -> 35 while the claim (subagent-
     // only is 0) held, so this asserts the CLAIM, not the numbers.
     if (d.subagentOnlyFires === 0) return; // nothing to contradict

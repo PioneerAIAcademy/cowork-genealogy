@@ -471,7 +471,7 @@ def subagent_peak_window(records: list[dict[str, Any]]) -> int:
 
     `subagent_usage` answers "what did it spend"; this answers "how close did it
     come to the compaction line", which is what decides whether the helper is
-    safe on a cheaper model (`docs/plan/cost-latency-10x.md` §7). Two helpers
+    safe on a cheaper model (the cost-latency plan's §7, deleted from main). Two helpers
     that each spend 300k — ten 30k reads against two 150k reads — are identical
     to the sum and opposite here.
 

@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url";
  *
  * This bans the token `evidence_type`. It deliberately does NOT ban `direct` /
  * `indirect` / `negative`, which stay live English words AND stay live values of
- * other enums — `log_outcome` has `negative`, and `docs/gps-research-flow.md`
- * uses all three in their Board-for-Certification sense, which the rename does
- * not touch. A value scan over the same tree returns ~2,600 lines and cannot be
+ * other enums — `log_outcome` has `negative`, and genealogy prose uses all
+ * three in their Board-for-Certification sense, which the rename does not
+ * touch. A value scan over the same tree returns ~2,600 lines and cannot be
  * made clean; ADR-0008 says so, and says the mitigation is a reviewed repo-wide
  * grep at rename time rather than a lint. That grep is recorded in the PR, and
  * this file covers the half a lint CAN hold with no false positives.
@@ -108,16 +108,6 @@ const ALLOWED: Record<string, string> = {
     "this file — it names the retired token in order to ban it",
 
   // ── Dated records: editing them asserts something false about their date ──
-  "docs/adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md":
-    "a dated 2026-08 decision record; its options table cites the token as it stood then",
-  "docs/record-extraction-judge-audit.md":
-    "a dated audit of runs graded while the field carried the retired name",
-  "docs/deep-dives/record-extraction-findings-2026-08-28.md":
-    "dated findings from a run corpus that used the retired name",
-  "docs/deep-dives/hypothesis-tracking-findings-2026-08-31.md":
-    "dated findings from a run corpus that used the retired name",
-  "docs/deep-dives/conflict-resolution-findings-2026-08-27.md":
-    "dated findings from a run corpus that used the retired name",
   "eval/fixtures/scenarios/compound-objective-part-unframed/README.md":
     "the carve record of a 2026-10-09 patron project; it names the field it migrated away from",
 };
@@ -226,7 +216,7 @@ describe("retired schema identifiers", () => {
 // every run before this date — and back-compat readers exist for legacy
 // research.json documents.
 //
-// The FROZEN_PREFIXES2 set adds the dated-doc directories (ADRs, deep-dives)
+// The FROZEN_PREFIXES2 set adds the dated-doc directories (ADRs, captures)
 // because editing them would falsify their dates. That prefix policy is
 // load-bearing for the reach test: if the dated-doc corpus were to stop
 // carrying the token, the reach test would fail before the ban test,
@@ -240,7 +230,6 @@ const FROZEN_PREFIXES2 = [
   // Dated decision records and deep-dive findings: written at a point in
   // time; the field name in them records what was true then.
   "docs/adrs/",
-  "docs/deep-dives/",
   // Captured runs: the transcript and the research.json a real run PRODUCED on a
   // date. The field name in them is evidence of what the agent wrote at the time,
   // so renaming it would falsify the capture rather than update it. Added when
@@ -300,10 +289,6 @@ const ALLOWED2: Record<string, string> = {
 
   // ── Active live specs that name the retired field in rename-note prose ──
   // These specs retain the old name only in '→ renamed …' attribution notes.
-  "docs/specs/research-schema-spec.md":
-    "contains rename-note attribution strings citing the old field name",
-  "docs/specs/guardrail-enforcement-spec.md":
-    "contains rename-note attribution strings citing the old field name",
   "docs/specs/schemas/ownership.json":
     "carries a rename-note comment in the questions row citing the old field name",
   "docs/specs/schemas/research.schema.json":
@@ -316,10 +301,6 @@ const ALLOWED2: Record<string, string> = {
   // ── Dated records and captures ──
   "eval/harness/tests/fixtures/gh_issues_slurp_capture.json":
     "a verbatim capture of a GitHub issue body as returned by the API; editing it falsifies the capture",
-  "docs/lead-themes-2026-09-05.md":
-    "a dated 2026-09-05 leadership themes document recording the field name as it stood then",
-  "docs/skill-to-agent-pair-conversion.md":
-    "a dated conversion log recording the field name as it stood at migration time",
 };
 
 const isFrozen2 = (p: string) => FROZEN_PREFIXES2.some((prefix) => p.startsWith(prefix));
@@ -491,10 +472,6 @@ describe("retired schema identifiers (known_holdings deleted, #2069)", () => {
         "the retirement registry — byte-identical copy of the above",
       "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
         "this file — it names the deleted identifiers in order to ban them",
-      "docs/specs/guardrail-enforcement-spec.md":
-        "dated measurement history (owner audit and research_query coverage) of the corpus as it stood then",
-      "docs/specs/hosted-web-workbench-spec.md":
-        "a dated 'As built, verified 2026-08-02' note listing the sections added after the spec was written",
     },
   });
 });

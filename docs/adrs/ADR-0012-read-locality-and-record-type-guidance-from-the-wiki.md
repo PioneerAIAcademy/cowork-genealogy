@@ -18,7 +18,7 @@
 - **Deciders:** Dallan Quass
 - **Supersedes:** —
 - **Superseded by:** —
-- **Applies to:** `old-server:packages/engine/plugin/skills`, `old-server:packages/engine/plugin/agents`, `packages/engine/mcp-server/src/tools/wiki-read.ts`, `packages/engine/mcp-server/src/tools/wiki-search.ts`, `packages/engine/mcp-server/src/tools/wiki-place-page.ts`, `packages/engine/mcp-server/src/data/census-table.ts`, `packages/engine/mcp-server/src/utils/census-note.ts`, `docs/skill-to-agent-pair-conversion.md` — *linted; keep current*
+- **Applies to:** `packages/engine/plugin/skills/`, `packages/engine/mcp-server/src/tools/wiki-read.ts`, `packages/engine/mcp-server/src/tools/wiki-search.ts`, `packages/engine/mcp-server/src/tools/wiki-place-page.ts`, `packages/engine/mcp-server/src/data/census-table.ts`, `packages/engine/mcp-server/src/utils/census-note.ts` — *linted; keep current*
 - **Related:** ADR-0002 (where a capability goes), ADR-0003 (prose does not
   bind), ADR-0004 (three tool spellings), ADR-0011 (write-boundary rules);
   issues #1923, #1967, #2123, #2153, #2078, #2054, #2130, #1344, #1112, #2259
@@ -173,8 +173,9 @@ Concretely:
   under all three spellings (ADR-0004).
 
 The order for a skill on its way to becoming a pair is: reliable unit suite,
-then this move, then the fold (`docs/skill-to-agent-pair-conversion.md`, "The
-process, in order"), then the model and effort floor search.
+then this move, then the fold (the skill-to-agent pair-conversion record's "The
+process, in order", deleted from main; `docs/old-server.md` says where it is),
+then the model and effort floor search.
 
 ## Alternatives considered
 
@@ -184,7 +185,7 @@ process, in order"), then the model and effort floor search.
 | Hard-code record-type × country checks in the writer tools | A year-only pre-1880 census gate false-denies a correct claim about an 1851–1871 England & Wales or a Norwegian census; the space is ~200 × dozens × eras and every entry goes stale silently. Still rejected as a gate on writes. The census table `timeline_build` reads (2026-10-21) is not one: it refuses no write, and a missing or stale row only misses a gap, the error direction the lead's 2026-10-21 ruling prefers | issue #1967, ruling 2026-08-27; 4 non-US flags measured on `residenceYearFrom < 1880`; issue #3516 (lead, 2026-10-21) |
 | Fold `references/` verbatim into the agent body at pair conversion, locality content included | Carries the US-shaped content into a body billed on every spawn, and for `search-records` the reference layer alone makes the pair unbuildable | issue #2123: 87,313 of 143,557 folded bytes are references |
 | Serve every lookup through `wiki_search` | Fragments for a known page; on `record_search` mechanics the corpus returns refuted claims and contradicts itself inside one result set | issue #2123's comment of 2026-09-01, live probes |
-| Persist the facts once in `research.json`'s `localities` and read them there | Holds place-scoped record availability, not record-type craft, and `search-records` does not read that section | `docs/specs/research-schema-spec.md`; issue #2123's comment |
+| Persist the facts once in `research.json`'s `localities` and read them there | Holds place-scoped record availability, not record-type craft, and `search-records` does not read that section | the research schema spec (deleted from main; `docs/old-server.md` says where it is); issue #2123's comment |
 | Keep a corrected local copy where the wiki is measured wrong | Re-creates the tier this decision closes, one exception at a time; the correction belongs on the wiki page | argued, not measured |
 
 The `craftNotes` payload on `project_context` (issue #2153) is not an
