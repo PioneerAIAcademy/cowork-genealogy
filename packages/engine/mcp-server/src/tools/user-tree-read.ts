@@ -39,12 +39,11 @@ import {
   GX_MEDIA,
   USER_TREE_BUDGET_MS,
   UserTreeTimeout,
-  bulkReadTreePersons,
   familyTreeIdOf,
   findResearchTree,
-  listTreePersonIds,
   normalizePersonId,
   treeGet,
+  treePeople,
 } from "../utils/user-tree.js";
 import { readPerson } from "./person-read.js";
 
@@ -118,13 +117,14 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
   // Only people in the tree's own list are read: a read by id answers for a person
   // of any tree (measured), Family Tree included. An id not in the list is looked up
   // as a Family Tree id among the saved people's links.
-  const listed = new Set(await listTreePersonIds(principal, tree.treeId, deadline));
+  const people = await treePeople(principal, tree.treeId, deadline);
+  const listed = new Set(people.ids);
   const notes: string[] = [];
   const subjects: string[] = [];
   const unlisted = ids.filter((id) => !listed.has(id));
   const linkedTo = new Map<string, string>();
   if (unlisted.length > 0 && listed.size > 0) {
-    const all = await bulkReadTreePersons(principal, tree.treeId, [...listed], deadline);
+    const all = await people.read();
     for (const p of all.persons) {
       const ft = familyTreeIdOf(p);
       if (p.id && ft && listed.has(p.id) && !linkedTo.has(normalizePersonId(ft))) linkedTo.set(normalizePersonId(ft), p.id);
@@ -261,7 +261,7 @@ function convert(
 
   const subject: UserTreePerson = baseOf(subjectRead, rawSubject);
   subject.names = subjectRead.names.map(nameOf);
-  const facts = (subjectRead.facts ?? []).map(factOf);
+  const facts = mainFirst((subjectRead.facts ?? []).map(factOf));
   const own = invertTags(rawSubject?.sources ?? [], facts, subject.names, known, true);
   if (facts.length > 0) subject.facts = facts;
   if (own.length > 0) subject.sources = own;
@@ -272,7 +272,7 @@ function convert(
     .map((p) => {
       const r = baseOf(p, rawPersons.get(p.id));
       r.names = p.names.map(nameOf);
-      const vitals = (p.facts ?? []).filter((f) => RELATIVE_FACT_TYPES.has(f.type)).map(factOf);
+      const vitals = mainFirst((p.facts ?? []).map(factOf)).filter((f) => RELATIVE_FACT_TYPES.has(f.type));
       if (vitals.length > 0) r.facts = vitals;
       return r;
     });
@@ -313,6 +313,35 @@ function factOf(f: TreeFact): UserTreeFact {
     ...(f.standard_place !== undefined ? { standard_place: f.standard_place } : {}),
     ...(f.value !== undefined ? { value: f.value } : {}),
   };
+}
+
+/** `Birth (alternate)` and its kin: the custom fact a second vital is stored as. */
+const ALTERNATE_VITAL = /^(birth|christening|death|burial) \(alternate\)$/i;
+
+/**
+ * A second `Birth`, `Christening`, `Death` or `Burial` is stored as a custom fact
+ * `Birth (alternate)` (spec, "People": "The main one of a kind"). A read gives it
+ * the main one's `type` and lists it after the main one, with no flag: the first
+ * of a kind is the one FamilySearch holds. An alternate with no main one stays
+ * where it is.
+ */
+function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
+  const alternateOf = (f: UserTreeFact): string | undefined => {
+    const m = ALTERNATE_VITAL.exec(f.type.trim());
+    return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : undefined;
+  };
+  const mains = new Set(facts.filter((f) => alternateOf(f) === undefined).map((f) => f.type));
+  const out: UserTreeFact[] = [];
+  for (const f of facts) {
+    const kind = alternateOf(f);
+    if (kind !== undefined) {
+      if (!mains.has(kind)) out.push({ ...f, type: kind });
+      continue;
+    }
+    out.push(f);
+    for (const a of facts) if (alternateOf(a) === f.type) out.push({ ...a, type: f.type });
+  }
+  return out;
 }
 
 function addSource(holder: { sources?: UserTreeSourceRef[] }, ref: string): void {

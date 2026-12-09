@@ -210,6 +210,53 @@ describe("user_tree_read", () => {
     expect(pc).toContainEqual(["SGPX-CAPR.1", father.id, child.id]);
   });
 
+  it("reads a Birth (alternate) as a second Birth after the main one, each with its own id", async () => {
+    const twoBirths: FakePerson = {
+      id: "PJPP-TWOB",
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: "tb-name", given: "Two", surname: "Births", preferred: true }],
+      facts: [
+        // FamilySearch's order puts the alternate first; the read puts the main one first.
+        { id: "tb-alt", type: "data:,Birth%20(alternate)", date: "1806", place: "Salem, Massachusetts" },
+        { id: "tb-death-alt", type: "data:,Death+(alternate)", date: "1881" },
+        { id: "tb-birth", type: "Birth", date: "about 1805" },
+        { id: "tb-res", type: "Residence", date: "1850" },
+        { id: "tb-death", type: "Death", date: "1880" },
+      ],
+      sources: [{ id: "tb-r", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }, { conclusionId: "tb-alt" }] }],
+    };
+    install(family({ persons: [twoBirths] }));
+    const p = (await userTreeReadTool({ personIds: [twoBirths.id] }, LOCAL)).persons[0];
+    expect(p.facts?.map((f) => [f.type, f.id])).toEqual([
+      ["Birth", "tb-birth"],
+      ["Birth", "tb-alt"],
+      ["Residence", "tb-res"],
+      ["Death", "tb-death"],
+      ["Death", "tb-death-alt"],
+    ]);
+    // A by-type Birth tag names the main one; a tag by id names the alternate.
+    expect(p.facts?.[0].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts?.[1].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts?.[1]).not.toHaveProperty("preferred");
+  });
+
+  it("lists the preferred name first, with no flag", async () => {
+    const altFirst: FakePerson = {
+      id: "PJPP-ALTN",
+      tree: TREE,
+      gender: "Male",
+      names: [
+        { id: "an-alt", given: "Jack", surname: "Doe" },
+        { id: "an-pref", given: "John", surname: "Doe", preferred: true },
+      ],
+    };
+    install(family({ persons: [altFirst] }));
+    const p = (await userTreeReadTool({ personIds: [altFirst.id] }, LOCAL)).persons[0];
+    expect(p.names.map((n) => n.id)).toEqual(["an-pref", "an-alt"]);
+    expect(p.names[0]).not.toHaveProperty("preferred");
+  });
+
   it("reads each note on a couple as a fact of that couple", async () => {
     const base = family();
     install({

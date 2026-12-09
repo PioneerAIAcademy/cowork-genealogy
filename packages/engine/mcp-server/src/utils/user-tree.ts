@@ -97,7 +97,7 @@ export async function findResearchTree(principal: Principal, deadline: number): 
 }
 
 /** Every person id in the tree's own person list, every page followed. */
-export async function listTreePersonIds(principal: Principal, treeId: string, deadline: number): Promise<string[]> {
+async function listTreePersonIds(principal: Principal, treeId: string, deadline: number): Promise<string[]> {
   const ids: string[] = [];
   let next: string | undefined = `/platform/trees/${encodeURIComponent(treeId)}/persons`;
   const seen = new Set<string>();
@@ -113,6 +113,29 @@ export async function listTreePersonIds(principal: Principal, treeId: string, de
   return [...new Set(ids)];
 }
 
+/**
+ * The tree's people, as `user_tree_find` and `user_tree_read` get them: the person
+ * list, and a bulk read of some or all of them. The one way the tools reach the
+ * tree's people, so the tree cache (spec, "The tree cache"; not built yet) can sit
+ * behind it. Today every call reads the tree.
+ */
+export interface TreePeople {
+  /** Every person id in the tree's own person list. */
+  ids: string[];
+  /** The bulk read of `only` (those of them in the list), or of every person. */
+  read(only?: readonly string[]): Promise<BulkRead>;
+}
+
+export async function treePeople(principal: Principal, treeId: string, deadline: number): Promise<TreePeople> {
+  const ids = await listTreePersonIds(principal, treeId, deadline);
+  const listed = new Set(ids);
+  return {
+    ids,
+    read: (only) =>
+      bulkReadTreePersons(principal, treeId, only === undefined ? ids : only.filter((id) => listed.has(id)), deadline),
+  };
+}
+
 export interface BulkRead {
   persons: FSUserTreePerson[];
   relationships: FSRelationship[];
@@ -126,7 +149,7 @@ export interface BulkRead {
  * session's current tree (measured): run inside `withSessionTree`, which selects
  * the tree, reads the selection back, and selects the earlier tree again.
  */
-export async function bulkReadTreePersons(
+async function bulkReadTreePersons(
   principal: Principal,
   treeId: string,
   ids: string[],

@@ -13,12 +13,11 @@ import type {
 import {
   USER_TREE_BUDGET_MS,
   UserTreeTimeout,
-  bulkReadTreePersons,
   familyTreeIdOf,
   findResearchTree,
-  listTreePersonIds,
   normalizePersonId,
   recentlyChangedPersonIds,
+  treePeople,
   type BulkRead,
 } from "../utils/user-tree.js";
 
@@ -107,12 +106,12 @@ export async function userTreeFindTool(input: UserTreeFindInput, principal: Prin
   const tree = await findResearchTree(principal, deadline);
   if (!tree) return { rows: [], truncated: false, treeExists: false };
 
-  const listed = await listTreePersonIds(principal, tree.treeId, deadline);
-  const inTree = new Set(listed);
+  const people = await treePeople(principal, tree.treeId, deadline);
+  const inTree = new Set(people.ids);
   let ids: string[];
   let truncated = false;
   if (hasCriteria(criteria)) {
-    ids = listed;
+    ids = people.ids;
   } else {
     const recent = await recentlyChangedPersonIds(principal, tree.treeId, USER_TREE_FIND_MAX_ROWS, deadline).catch(
       (e: unknown) => {
@@ -124,7 +123,7 @@ export async function userTreeFindTool(input: UserTreeFindInput, principal: Prin
     truncated = !recent.complete;
   }
 
-  const read = await bulkReadTreePersons(principal, tree.treeId, ids, deadline);
+  const read = await people.read(ids);
   if (!read.complete) truncated = true;
   const names = new Map(read.persons.map((p) => [p.id ?? "", displayName(p)]));
   const byId = new Map(read.persons.map((p) => [p.id ?? "", p]));
