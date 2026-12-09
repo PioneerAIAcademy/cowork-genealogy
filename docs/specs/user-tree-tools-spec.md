@@ -60,8 +60,11 @@ the create of a new person follows the session's current tree (measured). So:
    followed through every page: it is documented as 100 people a page with a next
    link, and measured only on trees of fewer than ten). A person id that is a row's
    `id` in the tree cache ("The tree cache"), never its `familyTreeId`, needs no
-   read of the list: a person id belongs to one tree (documented, not measured).
-   A
+   read of the list. That assumes a person stays in the tree they were created
+   in. Person ids are unique across Family Tree and user trees (documented), and
+   the documentation names no call that moves a person to another tree, but it
+   does not say none exists, and nothing measured it. A person who did move
+   would stay in the cache until its next refresh. A
    call naming a person who is not in it is refused with nothing sent. This covers
    `persons[].id`, a relationship's endpoints, every removal, and
    `user_tree_merge`'s `keep` and `duplicate`. A fact, name, note or source
