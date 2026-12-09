@@ -23,8 +23,7 @@ const LINK = "https://beta.example/auth/familysearch/login";
 const connector = (config: Record<string, unknown> = { webPublicUrl: "https://beta.example" }, accessToken = "fs-token") =>
   connectorPrincipal({ accessToken, userId: "u_1", config });
 const worker = bearerPrincipal("worker-token", { webPublicUrl: "https://beta.example" });
-// The overlay wins over the developer's own config.json, so this is the desktop.
-const desktop = localPrincipal({ hosted: false });
+const desktop = localPrincipal({});
 
 describe("the connector's sign-in link", () => {
   it("is the web tier's FamilySearch sign-in page, for a connector caller only", () => {

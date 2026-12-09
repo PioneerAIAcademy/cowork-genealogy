@@ -53,7 +53,6 @@ import type {
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
-import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -2448,38 +2447,16 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 });
 
 describe("#4961 record_search holds no project state", () => {
-  /** `unboundProjectStore` behind a Proxy that counts every method call, so a
-   *  store access inside a swallowing try/catch is still seen. */
-  function countingStore(): { store: ProjectStore; calls: string[] } {
-    const calls: string[] = [];
-    const inner = unboundProjectStore("record_search must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    return { store, calls };
-  }
-
   const stale = { projectPath: "/tmp/old-project", subjectId: "I1", planItemId: "pli_001" } as never;
 
   it.each([
     ["a search with rows", { results: 1, index: 0, entries: [lincolnEntry()] }],
     ["a nil search", { results: 0, index: 0, entries: [] }],
-  ])("%s with stale project arguments never calls the store", async (_label, page) => {
+  ])("%s with stale project arguments returns no project fields", async (_label, page) => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(page as FSSearchResponse));
-    const { store, calls } = countingStore();
 
-    const out = await runWithProjectStore(store, () =>
-      recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL),
-    );
+    const out = await recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL);
 
-    expect(calls).toEqual([]);
     for (const key of ["staged", "ranked", "logId", "rankingSkipped", "unloggedSearches", "jurisdictionHints"]) {
       expect(out).not.toHaveProperty(key);
     }

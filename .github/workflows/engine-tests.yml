@@ -106,33 +106,24 @@ jobs:
       - name: Lint the plugin's skills and build the plugin zip
         run: python3 eval/harness/scripts/check_skill_frontmatter.py && make plugin
 
-  # U15: the same suite with every tool's project I/O on PgS3ProjectStore —
-  # `PROTO_STORE=pg` installs tests/helpers/pg-routing-store.ts as the process
-  # store (tests/setup/proto-store.ts), and the run fails on any skipped test
-  # or on a router that answered no call (tests/setup/proto-store-reporter.ts).
-  # A job of its own so it runs beside `vitest` rather than after it; it is
-  # advisory until the protect-main ruleset names it. The services are
-  # `docker run` steps, not `services:`, because MinIO needs a command; the
-  # images are the compose stack's (apps/server/proto/docker-compose.yml, which
-  # says why MinIO comes from pgsty). `make engine-test-pg` is the local twin.
+  # The connector door against a real Postgres: tests/http/http-server-pg.test.ts
+  # and the SAS credential pool's tests/store/pg-credentials.test.ts, which skip
+  # without PROTO_PG_DSN, so the `vitest` job never reaches them. The server
+  # keeps no project (#5164), so Postgres is the whole stack. A job of its own
+  # so it runs beside `vitest` rather than after it; it is advisory until the
+  # protect-main ruleset names it. The image is the compose stack's
+  # (apps/server/proto/docker-compose.yml). `make proto-store-test` is the local
+  # twin.
   vitest-pg:
     runs-on: ubuntu-latest
     env:
       PROTO_PG_DSN: postgresql://postgres:proto@localhost:5432/proto
-      PROTO_S3_ENDPOINT: http://localhost:9000
-      PROTO_S3_BUCKET: projects
-      PROTO_S3_ACCESS_KEY: proto
-      PROTO_S3_SECRET_KEY: protoproto
     steps:
       - name: Check out PR
         uses: actions/checkout@v7
 
-      - name: Start Postgres and MinIO
-        run: |
-          set -euo pipefail
-          docker run -d --name pg -e POSTGRES_DB=proto -e POSTGRES_PASSWORD=proto -p 5432:5432 postgres:16-alpine
-          docker run -d --name minio -e MINIO_ROOT_USER=proto -e MINIO_ROOT_PASSWORD=protoproto -p 9000:9000 \
-            pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+      - name: Start Postgres
+        run: docker run -d --name pg -e POSTGRES_DB=proto -e POSTGRES_PASSWORD=proto -p 5432:5432 postgres:16-alpine
 
       - name: Set up uv (Python 3.12, for the migrations runner)
         uses: astral-sh/setup-uv@v7
@@ -155,48 +146,24 @@ jobs:
         working-directory: packages/engine/mcp-server
         run: npm ci
 
-      - name: Wait for both, create the bucket, apply the schema
+      - name: Wait for Postgres, apply the schema
         run: |
           set -euo pipefail
-          ready() {
-            for _ in $(seq 1 60); do
-              if "$@" >/dev/null 2>&1; then return 0; fi
-              sleep 1
-            done
-            return 1
-          }
-          ready docker exec pg pg_isready -U postgres -h 127.0.0.1 || { docker logs pg; echo "::error::postgres never became ready"; exit 1; }
-          ready docker exec minio mc ready local || { docker logs minio; echo "::error::minio never became ready"; exit 1; }
-          docker exec minio mc alias set proto http://127.0.0.1:9000 proto protoproto
-          docker exec minio mc mb --ignore-existing proto/projects
+          for _ in $(seq 1 60); do
+            docker exec pg pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec pg pg_isready -U postgres -h 127.0.0.1 || { docker logs pg; echo "::error::postgres never became ready"; exit 1; }
           cd apps/server && MIGRATE_PG_DSN="$PROTO_PG_DSN" uv run --frozen python proto/migrate.py
 
-      - name: Run vitest on the Postgres store (pretest builds first)
+      - name: Run the connector door's Postgres tests
         working-directory: packages/engine/mcp-server
-        env:
-          PROTO_STORE: pg
-        run: npm test
-
-      # The keyless arm of `make proto-store-test` (U8): the MinIO keys only as
-      # AWS_*, everything else that could sign isolated, so the SDK default
-      # chain's environment provider is the only way the store authenticates.
-      - name: Run the store suites keyless
-        working-directory: packages/engine/mcp-server
-        env:
-          PROTO_STORE: pg
-          PROTO_S3_KEYLESS: '1'
-          AWS_ACCESS_KEY_ID: proto
-          AWS_SECRET_ACCESS_KEY: protoproto
-          AWS_SHARED_CREDENTIALS_FILE: /nonexistent
-          AWS_CONFIG_FILE: /nonexistent
-          AWS_EC2_METADATA_DISABLED: 'true'
-        run: npx vitest run tests/store/pg-s3-project-store.test.ts tests/http/http-server-pg.test.ts tests/store/pg-routing-store.test.ts tests/store/s3-orphan-sweep.test.ts
+        run: npx vitest run tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
 
   # The transport smoke: drives the COMPILED build/http.js over a real MCP SDK
-  # Streamable HTTP transport, against the PgS3ProjectStore bound per request
-  # from X-Genealogy-Project-Id. No vitest file exercises that path, so a
-  # regression in a tool's dispatch arm in src/server.ts ships green without
-  # it.
+  # Streamable HTTP transport, through the connector door with a caller it
+  # seeds in Postgres. No vitest file exercises that path, so a regression in a
+  # tool's dispatch arm in src/server.ts ships green without it.
   #
   # What it does NOT cover, so nobody reads more into a green tick than is
   # there: offline rows only (lead, 2026-11-01: "I don't think we need to test
@@ -205,28 +172,22 @@ jobs:
   # FamilySearch tool is NOT checked here, and neither is the image_transcribe
   # row of #3905, which is not an offline row either. Those run only in a local
   # `make engine-smoke-http` with no SMOKE_OFFLINE_ONLY. Issue #4167 carries
-  # the gap. The stack is vitest-pg's, started the same way.
+  # the gap. The Postgres is vitest-pg's, started the same way.
   engine-smoke-http:
     runs-on: ubuntu-latest
     # The tool calls carry no client-side deadline, so a stalled one would hang
     # to the runner's 6-hour default on a required check.
     timeout-minutes: 20
     env:
-      # The only load-bearing one: PROTO_PG_DSN defaults to the COMPOSE port
-      # 5434 (Makefile), and this stack is on 5432. The PROTO_S3_* block that
-      # vitest-pg carries is deliberately absent -- nothing in this job reads
-      # it, because the Makefile passes the GENEALOGY_S3_* values itself.
+      # PROTO_PG_DSN defaults to the COMPOSE port 5434 (Makefile), and this
+      # Postgres is on 5432.
       PROTO_PG_DSN: postgresql://postgres:proto@localhost:5432/proto
     steps:
       - name: Check out PR
         uses: actions/checkout@v7
 
-      - name: Start Postgres and MinIO
-        run: |
-          set -euo pipefail
-          docker run -d --name pg -e POSTGRES_DB=proto -e POSTGRES_PASSWORD=proto -p 5432:5432 postgres:16-alpine
-          docker run -d --name minio -e MINIO_ROOT_USER=proto -e MINIO_ROOT_PASSWORD=protoproto -p 9000:9000 \
-            pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+      - name: Start Postgres
+        run: docker run -d --name pg -e POSTGRES_DB=proto -e POSTGRES_PASSWORD=proto -p 5432:5432 postgres:16-alpine
 
       - name: Set up uv (Python 3.12, for the migrations runner and the harness)
         uses: astral-sh/setup-uv@v7
@@ -253,26 +214,19 @@ jobs:
           npm ci
           touch node_modules/.make-installed
 
-      - name: Wait for both, create the bucket, apply the schema
+      - name: Wait for Postgres, apply the schema
         run: |
           set -euo pipefail
-          ready() {
-            for _ in $(seq 1 60); do
-              if "$@" >/dev/null 2>&1; then return 0; fi
-              sleep 1
-            done
-            return 1
-          }
-          ready docker exec pg pg_isready -U postgres -h 127.0.0.1 || { docker logs pg; echo "::error::postgres never became ready"; exit 1; }
-          ready docker exec minio mc ready local || { docker logs minio; echo "::error::minio never became ready"; exit 1; }
-          docker exec minio mc alias set proto http://127.0.0.1:9000 proto protoproto
-          docker exec minio mc mb --ignore-existing proto/projects
+          for _ in $(seq 1 60); do
+            docker exec pg pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec pg pg_isready -U postgres -h 127.0.0.1 || { docker logs pg; echo "::error::postgres never became ready"; exit 1; }
           cd apps/server && MIGRATE_PG_DSN="$PROTO_PG_DSN" uv run --frozen python proto/migrate.py
 
       - name: Smoke the built engine over Streamable HTTP (offline rows)
         env:
           SMOKE_STACK_DEP: ''
-          SMOKE_PG_CONTAINER: pg
           SMOKE_OFFLINE_ONLY: '1'
         run: |
           set -euo pipefail
@@ -297,10 +251,9 @@ jobs:
             exit 1
           fi
           # And it ran SOMETHING: a filter that matched nothing also prints no
-          # network rows. The plan's 9 offline rows run on both the worker and
-          # the connector surface (18 calls), so 10 also fails a run that
-          # reached only one of them.
+          # network rows. The plan has 4 offline rows, all on the one connector
+          # client, so fewer than 4 calls means a row went missing.
           calls="$(sed -n 's/^\([0-9][0-9]*\) call(s),.*/\1/p' "$log" | tail -1)"
-          [ -n "$calls" ] && [ "$calls" -ge 10 ] \
-            || { echo "::error::expected the smoke to report at least 10 calls, got '${calls:-<none>}'"; exit 1; }
+          [ -n "$calls" ] && [ "$calls" -ge 4 ] \
+            || { echo "::error::expected the smoke to report at least 4 calls, got '${calls:-<none>}'"; exit 1; }
           echo "offline filter applied: $calls call(s), no network rows"

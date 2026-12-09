@@ -285,8 +285,7 @@ abandoned, not cancelled. Standardizing 154 places of 218N-WSD took 0.2 s
 
 The tool writes nothing and needs no project: every input is read from
 FamilySearch and held in memory. It scores with `matchPairs`, which records
-nothing. A test runs a call with every check under `unboundProjectStore`, so any
-project read or write fails it.
+nothing. The server has no project store at all.
 
 ## Sites
 

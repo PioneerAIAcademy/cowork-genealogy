@@ -75,7 +75,6 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "docs/architecture.md", kind: "path", cited: "eval/harness/validators/" },
   { file: "docs/architecture.md", kind: "path", cited: "eval/harness/validators/test_research.py" },
   { file: "docs/architecture.md", kind: "path", cited: "eval/harness/validators/test_universal.py" },
-  { file: "docs/architecture.md", kind: "path", cited: "eval/runlogs/unit-pg/" },
   { file: "docs/architecture.md", kind: "path", cited: "eval/tests/unit/" },
   { file: "docs/architecture.md", kind: "path", cited: "eval/tests/unit/<skill>/" },
   { file: "docs/architecture.md", kind: "path", cited: "eval/tests/unit/<target>/" },

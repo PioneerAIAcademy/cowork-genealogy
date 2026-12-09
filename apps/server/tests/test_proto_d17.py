@@ -260,14 +260,10 @@ def test_env_sh_exports_the_model_keys_and_mints_no_token(tmp_path):
 # ── export (D18): the mirror image of seed ────────────────────────────────────────
 
 
-def test_export_manifest_mirrors_the_seed_manifest_and_the_ts_side_reads_every_key(tmp_path):
+def test_export_manifest_mirrors_the_seed_manifest(tmp_path):
     m = export.manifest("proj_x", tmp_path)
     assert m == {"projectId": "proj_x", "anchorPath": "/project", "outDir": str(tmp_path)}
     assert export.ANCHOR == seed.ANCHOR and export.ENGINE_DIR == seed.ENGINE_DIR
-    ts = (export.ENGINE_DIR / "dev" / "export-project.ts").read_text(encoding="utf-8")
-    assert all(key in ts for key in m), "the TS side reads every key the manifest carries"
-    assert "readBytes" in ts, "images are bytes, never a text decode"
-    assert '"results"' in ts and '"images"' in ts and '"research.json"' in ts and '"tree.gedcomx.json"' in ts
 
 
 def test_export_dir_is_the_project_id_under_out_and_the_default_out_is_gitignored():
