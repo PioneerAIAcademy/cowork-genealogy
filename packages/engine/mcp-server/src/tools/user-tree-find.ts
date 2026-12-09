@@ -17,14 +17,15 @@ import {
   findResearchTree,
   normalizePersonId,
   recentlyChangedPersonIds,
+  fold,
+  matches,
   treePeople,
   type BulkRead,
+  type UserTreeCriteria,
 } from "../utils/user-tree.js";
 
 /** The most rows one answer carries. */
 export const USER_TREE_FIND_MAX_ROWS = 25;
-/** `birthYear` matches a birth this many years either side. */
-const BIRTH_YEAR_SLACK = 5;
 const GX = "http://gedcomx.org/";
 
 export const userTreeFindSchema = {
@@ -60,14 +61,7 @@ export const userTreeFindSchema = {
   },
 };
 
-interface Criteria {
-  nameTokens?: string[];
-  familyTreeId?: string;
-  birthYear?: number;
-  place?: string;
-}
-
-function parseInput(input: UserTreeFindInput): Criteria {
+function parseInput(input: UserTreeFindInput): UserTreeCriteria {
   const text = (field: keyof UserTreeFindInput): string | undefined => {
     const v = input[field];
     if (v === undefined || v === null) return undefined;
@@ -75,7 +69,7 @@ function parseInput(input: UserTreeFindInput): Criteria {
     const t = v.trim();
     return t === "" ? undefined : t;
   };
-  const out: Criteria = {};
+  const out: UserTreeCriteria = {};
   const name = text("name");
   if (name) out.nameTokens = fold(name).split(/\s+/).filter(Boolean);
   const ft = text("familyTreeId");
@@ -92,13 +86,8 @@ function parseInput(input: UserTreeFindInput): Criteria {
   return out;
 }
 
-const hasCriteria = (c: Criteria) =>
+const hasCriteria = (c: UserTreeCriteria) =>
   c.nameTokens !== undefined || c.familyTreeId !== undefined || c.birthYear !== undefined || c.place !== undefined;
-
-/** Lower case, accents off, so "José" finds "jose". */
-function fold(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
 
 export async function userTreeFindTool(input: UserTreeFindInput, principal: Principal): Promise<UserTreeFindResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
@@ -133,54 +122,6 @@ export async function userTreeFindTool(input: UserTreeFindInput, principal: Prin
   if (matched.length > USER_TREE_FIND_MAX_ROWS) truncated = true;
   const rows = matched.slice(0, USER_TREE_FIND_MAX_ROWS).map((p) => toRow(p, read, names));
   return { rows, truncated, treeExists: true };
-}
-
-// ─── Matching ─────────────────────────────────────────────────────────────
-
-function matches(p: FSUserTreePerson, c: Criteria): boolean {
-  if (c.familyTreeId !== undefined) {
-    const linked = (p["tree-person-references"] ?? []).some(
-      (r) => typeof r.treePerson?.resourceId === "string" && normalizePersonId(r.treePerson.resourceId) === c.familyTreeId,
-    );
-    if (!linked) return false;
-  }
-  if (c.nameTokens !== undefined) {
-    const texts = nameTexts(p).map(fold);
-    if (!texts.some((t) => c.nameTokens!.every((tok) => t.includes(tok)))) return false;
-  }
-  if (c.birthYear !== undefined) {
-    const y = birthYear(p);
-    if (y === undefined || Math.abs(y - c.birthYear) > BIRTH_YEAR_SLACK) return false;
-  }
-  if (c.place !== undefined) {
-    const places = (p.facts ?? []).flatMap((f) => [f.place?.original, ...(f.place?.normalized ?? []).map((n) => n.value)]);
-    if (!places.some((pl) => typeof pl === "string" && fold(pl).includes(c.place!))) return false;
-  }
-  return true;
-}
-
-/** Every name the person carries, each as one text: its full form and its parts. */
-function nameTexts(p: FSUserTreePerson): string[] {
-  const out: string[] = [];
-  for (const n of p.names ?? []) {
-    for (const form of n.nameForms ?? []) {
-      const parts = (form.parts ?? []).map((part) => part.value ?? "").join(" ");
-      out.push(`${form.fullText ?? ""} ${parts}`);
-    }
-  }
-  return out;
-}
-
-function yearOf(date: { original?: string; formal?: string } | undefined): number | undefined {
-  const formal = date?.formal?.match(/[+-](\d{4})/);
-  if (formal) return Number(formal[1]);
-  const original = date?.original?.match(/\b(\d{3,4})\b/);
-  return original ? Number(original[1]) : undefined;
-}
-
-function birthYear(p: FSUserTreePerson): number | undefined {
-  const birth = (p.facts ?? []).find((f) => f.type === `${GX}Birth`);
-  return yearOf(birth?.date) ?? yearOf({ original: p.display?.birthDate });
 }
 
 // ─── Rows ─────────────────────────────────────────────────────────────────

@@ -34,6 +34,7 @@ import type {
   UserTreeSourceRef,
 } from "../types/user-tree.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
+import { isListedAlternate, mainFirst } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
@@ -315,44 +316,6 @@ function factOf(f: TreeFact): UserTreeFact {
   };
 }
 
-/** `Birth (alternate)` and its kin: the custom fact a second vital is stored as. */
-const ALTERNATE_VITAL = /^(birth|christening|death|burial) \(alternate\)$/i;
-
-/**
- * A second `Birth`, `Christening`, `Death` or `Burial` is stored as a custom fact
- * `Birth (alternate)` (spec, "People": "The main one of a kind"). A read gives it
- * the main one's `type` and lists it after the main one, with no flag: the first
- * of a kind is the one FamilySearch holds. An alternate with no main one stays
- * where it is.
- */
-const ALTERNATES = new WeakSet<UserTreeFact>();
-
-function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
-  const alternateOf = (f: UserTreeFact): string | undefined => {
-    const m = ALTERNATE_VITAL.exec(f.type.trim());
-    return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : undefined;
-  };
-  const mains = new Set(facts.filter((f) => alternateOf(f) === undefined).map((f) => f.type));
-  const out: UserTreeFact[] = [];
-  for (const f of facts) {
-    const kind = alternateOf(f);
-    if (kind !== undefined) {
-      if (!mains.has(kind)) out.push(alternate(f, kind));
-      continue;
-    }
-    out.push(f);
-    for (const a of facts) if (alternateOf(a) === f.type) out.push(alternate(a, f.type));
-  }
-  return out;
-}
-
-/** An alternate under its kind's `type`, remembered so a tag by type never names it. */
-function alternate(f: UserTreeFact, type: string): UserTreeFact {
-  const out = { ...f, type };
-  ALTERNATES.add(out);
-  return out;
-}
-
 function addSource(holder: { sources?: UserTreeSourceRef[] }, ref: string): void {
   const list = holder.sources ?? (holder.sources = []);
   if (!list.some((s) => s.ref === ref)) list.push({ ref });
@@ -386,7 +349,7 @@ function invertTags(
         if (type === "Name") target = names[0];
         // A tag by type names the one FamilySearch holds, never an alternate: one
         // left behind by a deleted main fact (measured) belongs to the person.
-        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type && !ALTERNATES.has(f));
+        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type && !isListedAlternate(f));
       }
       if (target) {
         addSource(target, ref);
