@@ -351,8 +351,13 @@ fact a researcher named `Birth (alternate)` on the website reads the same way.
   the real fact with the alternate's date, place and value, which takes the
   former main one's id, saves the former main one as an alternate, and deletes
   the old alternate.
-- **`preferred: true` on a name** sets FamilySearch's `preferred` on that name,
-  and a read lists it first.
+- **`preferred: true` on a name** works as on a vital. FamilySearch writes a
+  name sent with `preferred: true` into the preferred name, which keeps its id,
+  whatever id the name was sent with (measured: `dev/try-user-tree.ts`,
+  2026-12-10). So the tool sends the chosen name into the preferred name's id,
+  adds the former preferred name back as an alternate, and deletes the old
+  alternate. The answer gives the preferred name's id as the chosen name's, and
+  the new id of the former one. A read lists the preferred name first.
 - **Tags follow the fact.** The main vital and the preferred name are tagged
   only by type (`http://gedcomx.org/Birth`, `http://gedcomx.org/Name`): a tag by
   id is refused for them (measured), and a type tag names whichever one is
@@ -400,7 +405,12 @@ The latest possible birth year is the earliest of these that the tree gives:
 - Only relatives in this save or already in the tree count. Siblings do not.
 - A date that names a range counts at its last year, and `about` adds 5 years. A
   date that says only "after" a year gives no limit.
-- A new person found deceased is created with `living: false`. A person already
+- A new person found deceased is created with `living: false`, and FamilySearch
+  gives one with no `Death` fact an undated one, with an id, which a read returns
+  (measured: `dev/try-user-tree.ts`, 2026-12-10). A `Death` with no date, place
+  or value is a placeholder: a later `Death` sent with no id takes its place and
+  its id, and is not saved as an alternate (measured); the same holds for any
+  empty main vital. A person already
   in the tree who is found deceased later is given a `Death` fact with no date,
   the one change FamilySearch reads; a read returns that fact as it is. When a
   `Death` fact is removed from a person the rule still finds deceased, the tool
@@ -586,7 +596,14 @@ replace it. A restart empties it.
   its own reason (read from the `Warning` header), and what was not sent because
   something it depends on failed.
 - **A save is sized to finish inside one tool call** (60 s on the bridge): at
-  most 5 people a call. A larger save is refused with nothing sent.
+  most 5 people a call. A larger save is refused with nothing sent. A save
+  creating 5 people with 13 facts and 2 notes, and making the tree, took 9.3 s
+  and 12.4 s (36 requests, 10 writes); a save changing 2 people took 4.5 to
+  6.2 s (measured: `dev/try-user-tree.ts`, 2026-12-10, against the tools' 40 s
+  budget).
+- **Rate limiting** (measured, same runs): 108 and 112 requests in about 30 s
+  met no 429, no 503 and no `Retry-After`. The median write took 285 to 301 ms
+  and the median read 234 to 244 ms.
 
 ## Limits FamilySearch sets
 
@@ -616,14 +633,14 @@ scripts as the pattern, and writes the result into the probe's header.
   and a merge each appear in `GET /platform/trees/{id}/changes` naming the
   people they touched, as the changes already measured do. The tree cache rests
   on it.
-- How FamilySearch changes which name is preferred: whether `preferred` sent on
-  one name clears it on the other.
 - `GET /platform/trees/{id}/persons` past its first page.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
-- Rate limiting. A write answered in about 130 ms (median of 6), so a save of 5
-  people is some tens of calls.
+- Whether a `family_tree_id` link, written on the user-tree person, shows in
+  the linked Family Tree person's Latest Changes on the website
+  (`dev/try-user-tree.ts --link <id>`, then read that person's Latest Changes).
+  The comparison-testing guide's Latest Changes check rests on it.
 
 ## What adding the tools touches
 

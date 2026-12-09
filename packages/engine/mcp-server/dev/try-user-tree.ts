@@ -26,7 +26,22 @@
  * measured: the summary counts 429s, 503s and Retry-After headers. The session's
  * current tree is read before and after; it must not have moved.
  *
- * RESULTS: paste the run's output into the PR that changes the tool.
+ * RESULTS — production, 2026-12-10, a user's own sign-in on an account with no
+ * AI Research tree; each run made the tree and deleted it. Two runs, no --link.
+ * - Save of 5 new people (13 facts, 2 notes, the tree made and un-hidden): 12.4 s
+ *   and 9.3 s, 36 requests, 10 writes. A save changing 2 people: 4.5 s and 6.2 s.
+ * - 108 and 112 requests: no 429, no 503, no Retry-After. Median write 301 and
+ *   285 ms, median read 244 and 234 ms.
+ * - A person created `living: false` with no Death fact reads with an undated
+ *   Death fact, with an id. A later Death sent with no id takes its place and id.
+ * - A name sent with `preferred: true` and an alternate name's id was written into
+ *   the PREFERRED name, under the preferred name's id; the alternate was left as
+ *   it was. So user_tree_save moves the preferred name by content (run 2 passed).
+ * - `{gender: {type}}` with no id on an update changed the gender.
+ * - A name sent with no id on an update was added as an alternate.
+ * - The session's current tree read GLOBAL before, between and after every save.
+ * - Not measured: whether the --link shows in the Family Tree person's Latest
+ *   Changes (spec, "Not yet measured").
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -144,9 +159,14 @@ try {
     check(!!got, `${sent.key}: read back`);
     if (!got) continue;
     check(JSON.stringify(got.names.map((n) => [n.given, n.surname])) === JSON.stringify(sent.names.map((n) => [n.given, n.surname])), `${sent.key}: names ${JSON.stringify(got.names.map((n) => `${n.given} ${n.surname}`))}`);
-    check(JSON.stringify((got.facts ?? []).map((f) => f.type)) === JSON.stringify(sent.facts.map((f) => f.type)), `${sent.key}: fact types ${JSON.stringify((got.facts ?? []).map((f) => f.type))}`);
+    // FamilySearch orders facts its own way, and gives a person created deceased
+    // with no Death an undated one.
+    const want = sent.facts.map((f) => f.type);
+    if (!want.includes("Death")) want.push("Death");
+    const gotTypes = (got.facts ?? []).map((f) => f.type);
+    check(JSON.stringify([...gotTypes].sort()) === JSON.stringify([...want].sort()), `${sent.key}: fact types ${JSON.stringify(gotTypes)}`);
     for (const f of got.facts ?? []) console.log(`     ${f.type}: date ${JSON.stringify(f.date)} standard ${JSON.stringify(f.standard_date)}; place ${JSON.stringify(f.place)} standard ${JSON.stringify(f.standard_place)}; value ${JSON.stringify(f.value)}`);
-    check(got.living === false, `${sent.key}: deceased`);
+    check(got.living !== true, `${sent.key}: deceased`);
     const sentNotes = (sent as { notes?: Array<{ title: string; text: string }> }).notes ?? [];
     check(JSON.stringify((got.notes ?? []).map((n) => [n.title, n.text])) === JSON.stringify(sentNotes.map((n) => [n.title, n.text])), `${sent.key}: notes`);
   }
@@ -169,7 +189,13 @@ try {
         names: [{ id: altName.id, preferred: true }],
         notes: [{ id: note.id, text: "Father confirmed: Jonas, from the 1820 tax list." }, { title: "Next", text: "Find the 1870 probate file." }],
       },
-      { id: b.id, gender: "Unknown", facts: [{ type: "Birth", date: "1806", preferred: true }], ...(LINK ? { family_tree_id: LINK } : {}) },
+      {
+        id: b.id,
+        gender: "Unknown",
+        names: [{ given: "Anna", surname: SURNAME, type: "AlsoKnownAs" }],
+        facts: [{ type: "Birth", date: "1806", preferred: true }, { type: "Death", date: "1871", place: "Ohio, United States" }],
+        ...(LINK ? { family_tree_id: LINK } : {}),
+      },
     ],
   };
   show("save 2 sends", change);
@@ -188,11 +214,19 @@ try {
   const births = (a2.facts ?? []).filter((f) => f.type === "Birth");
   check(births[0]?.id === mainBirth.id && births[0]?.date === "5 May 1801", `a: the main Birth keeps id ${mainBirth.id} with the new date (${JSON.stringify(births[0])})`);
   check(!(a2.facts ?? []).some((f) => f.id === residence.id), "a: the Residence is gone");
-  check(a2.names[0]?.given === "Ezra James", `a: the preferred name moved (${JSON.stringify(a2.names.map((n) => n.given))})`);
+  check(
+    JSON.stringify(a2.names.map((n) => n.given)) === JSON.stringify(["Ezra James", "Ezra"]) && a2.names[0].id === a.names[0].id,
+    `a: the preferred name moved, keeping its id (${JSON.stringify(a2.names.map((n) => [n.id, n.given]))})`,
+  );
+  check(!deletes2.some((p) => p.endsWith(`/conclusions/${mainBirth.id}`)) && deletes2.some((p) => p.endsWith(`/conclusions/${altName.id}`)), "a: the old alternate name was deleted");
   const rawA = await rawJson(`/platform/tree/persons/${a.id}`);
   console.log(`a: raw names' preferred flags: ${JSON.stringify((rawA.persons?.[0]?.names ?? []).map((n: any) => [n.nameForms?.[0]?.fullText, n.preferred]))}`);
   check(JSON.stringify((a2.notes ?? []).map((n) => n.title).sort()) === JSON.stringify(["Next", "Parents"]), "a: notes changed and added");
   check(b2.gender === "Unknown", `b: gender changed (${b2.gender})`);
+  const bDeaths = (b2.facts ?? []).filter((f) => f.type === "Death");
+  const bDeath1 = readOf("b").facts!.find((f) => f.type === "Death")!;
+  check(bDeaths.length === 1 && bDeaths[0].id === bDeath1.id && bDeaths[0].date === "1871", `b: the dated Death took the undated one's place (${JSON.stringify(bDeaths)})`);
+  check(JSON.stringify(b2.names.map((n) => n.given)) === JSON.stringify(["Hannah", "Anna"]), `b: an alternate name was added (${JSON.stringify(b2.names.map((n) => n.given))})`);
   const bBirths = (b2.facts ?? []).filter((f) => f.type === "Birth").map((f) => f.date);
   check(JSON.stringify(bBirths) === JSON.stringify(["1806", "1805"]), `b: the new Birth is the main one (${JSON.stringify(bBirths)})`);
   if (LINK) check(b2.family_tree_id === LINK, `b: family_tree_id ${b2.family_tree_id}`);

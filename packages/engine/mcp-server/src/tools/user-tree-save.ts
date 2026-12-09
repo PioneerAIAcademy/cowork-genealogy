@@ -897,17 +897,23 @@ class Save {
       });
     }
 
+    const preferredName = (person.names ?? []).find((x) => x.preferred === true && x.id);
     for (const n of p.names ?? []) {
       const old = n.id ? (person.names ?? []).find((x) => x.id === n.id) : undefined;
       const parts = old ? partsOf(old) : { given: "", surname: "" };
       const given = n.given ?? parts.given;
       const surname = n.surname ?? parts.surname;
+      const type = n.type ?? (old?.type ? factLabel(old.type) : "BirthName");
+      if (n.preferred === true && old?.preferred !== true && preferredName) {
+        await this.movePreferredName(pid, path, preferredName, old, { given, surname, type }, preIds);
+        continue;
+      }
       const body = nameBody({
         ...(n.id ? { id: n.id } : {}),
         given,
         surname,
-        type: n.type ?? (old?.type ? factLabel(old.type) : "BirthName"),
-        preferred: n.preferred === true || old?.preferred === true,
+        type,
+        preferred: old?.preferred === true,
       });
       const what = `the name ${`${given} ${surname}`.trim()}`;
       const sameName = (x: GedcomXName) => {
@@ -926,6 +932,72 @@ class Save {
       const oldRef = (person["tree-person-references"] ?? []).find((r) => r.id)?.id;
       await this.link(pid, pid, p.family_tree_id, oldRef);
     }
+  }
+
+  /**
+   * A name sent with `preferred: true` is written into the preferred name, which
+   * keeps its id, whatever id it was sent with (measured: dev/try-user-tree.ts,
+   * 2026-12-10). So moving the preferred name is three writes: the new content into
+   * the preferred name's id, the former preferred name added back as an alternate,
+   * and the old alternate deleted.
+   */
+  private async movePreferredName(
+    pid: string,
+    path: string,
+    preferred: GedcomXName,
+    alt: GedcomXName | undefined,
+    to: { given: string; surname: string; type: string },
+    preIds: Set<string | undefined>,
+  ): Promise<void> {
+    const was = partsOf(preferred);
+    const wasType = preferred.type ? factLabel(preferred.type) : "BirthName";
+    const toText = `${to.given} ${to.surname}`.trim();
+    const wasText = `${was.given} ${was.surname}`.trim();
+    const out = await this.write(
+      pid,
+      `the name ${toText}, made the preferred one`,
+      { method: "POST", path, body: { persons: [{ id: pid, names: [nameBody({ id: preferred.id, ...to, preferred: true })] }] } },
+      async () => {
+        const r = await this.reread(pid);
+        const now = (r?.person.names ?? []).find((x) => x.id === preferred.id);
+        return now !== undefined && partsOf(now).given === to.given && partsOf(now).surname === to.surname;
+      },
+    );
+    if (out?.kind !== "ok") {
+      if (out) this.skip(pid, `the former preferred name ${wasText}, kept as an alternate`, "the new preferred name was not saved");
+      return;
+    }
+    this.assign(pid, { kind: "name", id: preferred.id!, what: `${toText} (now the preferred name${alt?.id ? `; it was ${alt.id}` : ""})` });
+    if (was.given === to.given && was.surname === to.surname) {
+      if (alt?.id) this.queueNameRemoval(pid, path, alt, out);
+      return;
+    }
+    const sameAsWas = (x: GedcomXName) => partsOf(x).given === was.given && partsOf(x).surname === was.surname;
+    const kept = await this.write(
+      pid,
+      `the former preferred name ${wasText}, kept as an alternate`,
+      { method: "POST", path, body: { persons: [{ id: pid, names: [nameBody({ given: was.given, surname: was.surname, type: wasType })] }] } },
+      async () => ((await this.reread(pid))?.person.names ?? []).some((x) => !preIds.has(x.id) && sameAsWas(x)),
+    );
+    if (kept?.kind === "ok") {
+      this.expect(pid, {
+        kind: "name",
+        what: `${wasText} (the former preferred name, kept as an alternate)`,
+        match: (x) => !preIds.has(x.id) && sameAsWas(x as GedcomXName),
+      });
+    }
+    if (alt?.id) this.queueNameRemoval(pid, path, alt, out);
+  }
+
+  private queueNameRemoval(pid: string, path: string, alt: GedcomXName, after: WriteOutcome): void {
+    const q = partsOf(alt);
+    this.removals.push({
+      pid,
+      id: alt.id!,
+      what: `the alternate name ${`${q.given} ${q.surname}`.trim()} ${alt.id}, now the preferred one`,
+      path: `${path}/conclusions/${encodeURIComponent(alt.id!)}`,
+      after,
+    });
   }
 
   private async updateFacts(p: UserTreeSavePerson, e: Existing, preIds: Set<string | undefined>): Promise<void> {
@@ -1021,7 +1093,7 @@ class Save {
     preIds: Set<string | undefined>,
   ): Promise<void> {
     const { main, first, mainRemoved } = plan;
-    const keepMain = main !== undefined && !mainRemoved;
+    const keepMain = main !== undefined && !mainRemoved && !plan.mainEmpty;
     let firstOut: WriteOutcome | undefined;
 
     if (first && first.source !== "main") {
@@ -1326,6 +1398,8 @@ interface VitalPlan {
   altChanges: Array<{ alt: Row; change: UserTreeSaveFact }>;
   removedAlts: Row[];
   addedByRule?: boolean;
+  /** The main one holds no date, place or value (FamilySearch's own undated Death). */
+  mainEmpty?: boolean;
 }
 
 /**
@@ -1342,11 +1416,15 @@ function planVital(kind: VitalKind, facts: Row[], sent: UserTreeSaveFact[], remo
   const mainRemoved = main !== undefined && removing.has(main.id);
   const leftAlts = alts.filter((a) => !removing.has(a.id));
   const preferred = ofKind.find((f) => f.preferred === true && f.id !== main?.id);
+  // An empty main one (a person created deceased gets an undated Death from
+  // FamilySearch) is a placeholder: a new one of its kind takes its place.
+  const mainEmpty =
+    main !== undefined && !mainChange && !mainRemoved && !main.raw.date?.original && !main.raw.place?.original && !main.raw.value;
 
   let first: First | undefined;
   if (preferred && preferred.id) first = { source: "alt", alt: alts.find((a) => a.id === preferred.id)!, entry: preferred };
   else if (preferred) first = { source: "new", entry: preferred };
-  else if (main && !mainRemoved) first = { source: "main" };
+  else if (main && !mainRemoved && !(mainEmpty && news.length > 0)) first = { source: "main" };
   else if (news.length > 0) first = { source: "new", entry: news[0] };
   else if (leftAlts.length > 0) {
     const alt = leftAlts[0];
@@ -1358,6 +1436,7 @@ function planVital(kind: VitalKind, facts: Row[], sent: UserTreeSaveFact[], remo
     ...(main ? { main } : {}),
     ...(mainChange ? { mainChange } : {}),
     mainRemoved,
+    ...(mainEmpty ? { mainEmpty } : {}),
     ...(first ? { first } : {}),
     others: news.filter((f) => f !== firstEntry),
     altChanges: alts

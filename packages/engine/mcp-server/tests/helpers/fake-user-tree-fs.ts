@@ -383,8 +383,12 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         facts: [],
       };
       for (const f of facts) putFact(p, f, false);
-      // probe: `living: false` sent in a create is kept.
-      if (sent.living === false) p.living = false;
+      // probe: `living: false` sent in a create is kept, and a person created so
+      // with no Death fact is given an undated one (dev/try-user-tree.ts, 2026-12-10).
+      if (sent.living === false) {
+        p.living = false;
+        if (!p.facts!.some((f) => f.type === "Death")) p.facts!.push({ id: nextId("fact"), type: "Death" });
+      }
       // probe: a `tree-person-references` entry sent IN a create is dropped.
       state.persons.set(id, p);
       return empty(201, { "x-entity-id": id, ...placeWarning(facts) });
@@ -404,8 +408,10 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       if (facts.some(missingFields)) return refuse(400, "new fact conclusion must include required fields");
       facts.forEach((f, i) => putFact(p, f, typeof sent.facts[i].id === "string"));
       for (const n of sent.names ?? []) {
-        const name = fakeName(n, n.id ?? nextId("name"));
-        if (name.preferred) for (const other of p.names) delete other.preferred;
+        // probe (dev/try-user-tree.ts, 2026-12-10): a name sent with `preferred: true`
+        // is written into the preferred name, which keeps its id, whatever id it was sent with.
+        const current = n.preferred ? p.names.find((x) => x.preferred) : undefined;
+        const name = fakeName(n, current?.id ?? n.id ?? nextId("name"));
         const i = p.names.findIndex((x) => x.id === name.id);
         if (i >= 0) p.names[i] = name;
         else p.names.push(name);

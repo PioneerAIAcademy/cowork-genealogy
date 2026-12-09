@@ -378,7 +378,8 @@ describe("a new person", () => {
       persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1801" }, { type: "Residence", date: "1850" }] }],
     });
     expect(creates()[0].body.persons[0].facts.map((f: any) => f.type)).toEqual([`${GX}Birth`]);
-    expect(out.persons[0].facts?.map((f) => f.type)).toEqual(["Birth"]);
+    // Born 1801, so created deceased: FamilySearch adds an undated Death.
+    expect(out.persons[0].facts?.map((f) => f.type)).toEqual(["Birth", "Death"]);
     expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: "Residence, 1850", reason: expect.stringMatching(/neither a place nor a value/) })]);
   });
 
@@ -402,7 +403,20 @@ describe("a new person", () => {
     expect(out.persons[0].facts?.map((f) => [f.type, f.date])).toEqual([
       ["Birth", "1802"],
       ["Birth", "1801"],
+      ["Death", undefined],
     ]);
+  });
+
+  it("a person created deceased gets FamilySearch's undated Death, and a later dated Death takes its place", async () => {
+    install(base());
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Burial", date: "1870" }] }] });
+    const id = out.persons[0].id;
+    const placeholder = person(id).facts!.find((f) => f.type === "Death")!;
+    expect(placeholder.date).toBeUndefined();
+    const out2 = await save({ persons: [{ id, facts: [{ type: "Death", date: "1869" }] }] });
+    expect(person(id).facts!.filter((f) => f.type.includes("Death"))).toEqual([expect.objectContaining({ id: placeholder.id, type: "Death", date: "1869" })]);
+    expect(deletes()).toEqual([]);
+    expect(out2.persons[0].ids).toEqual([{ kind: "fact", id: placeholder.id, what: "Death, 1869" }]);
   });
 
   it("links family_tree_id on an update after the create, never in the create", async () => {
@@ -556,12 +570,27 @@ describe("a saved person's facts and names", () => {
     expect(names.some((n) => n.id === "n-alt")).toBe(false);
   });
 
-  it("preferred: true on an alternate name makes it the preferred one", async () => {
+  it("preferred: true on an alternate name moves its text into the preferred name, keeps the former one as an alternate, and deletes the old alternate", async () => {
     install(base());
-    await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
+    const out = await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
     const names = person("PSAV-JOHN").names;
-    expect(names.find((n) => n.id === "n-alt")?.preferred).toBe(true);
-    expect(names.find((n) => n.id === "n-pref")?.preferred).toBeFalsy();
+    expect(names.find((n) => n.preferred)).toMatchObject({ id: "n-pref", given: "Johnny", surname: "Doe" });
+    expect(names.some((n) => n.id === "n-alt")).toBe(false);
+    const kept = names.find((n) => !n.preferred)!;
+    expect(kept).toMatchObject({ given: "John", surname: "Doe" });
+    expect(deletes().map((d) => new URL(d.url).pathname)).toEqual(["/platform/tree/persons/PSAV-JOHN/conclusions/n-alt"]);
+    expect(out.persons[0].ids).toEqual([
+      { kind: "name", id: "n-pref", what: "Johnny Doe (now the preferred name; it was n-alt)" },
+      { kind: "name", id: kept.id, what: "John Doe (the former preferred name, kept as an alternate)" },
+    ]);
+  });
+
+  it("a new name with preferred: true takes the preferred name's place, and the former one stays as an alternate", async () => {
+    install(base());
+    await save({ persons: [{ id: "PSAV-JOHN", names: [{ given: "Jonathan", surname: "Doe", preferred: true }] }] });
+    const names = person("PSAV-JOHN").names;
+    expect(names.find((n) => n.preferred)).toMatchObject({ id: "n-pref", given: "Jonathan" });
+    expect(names.filter((n) => !n.preferred).map((n) => n.given).sort()).toEqual(["John", "Johnny"]);
   });
 
   it("changes a saved person's gender", async () => {
