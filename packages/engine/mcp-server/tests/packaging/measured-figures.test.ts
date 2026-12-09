@@ -433,6 +433,13 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
       scope: ["packages/engine/mcp-server/src/tools/wiki-search.ts"],
     },
   ],
+  [
+    10000,
+    {
+      reason: "USER_TREE_NOTE_MAX_CHARS: user_tree_save's cap on a note's text, a design limit set under FamilySearch's own 10,240 (measured, docs/specs/user-tree-tools-spec.md) so the model splits a long note before sending — the description must name it, and it is not a probe figure",
+      scope: ["packages/engine/mcp-server/src/tools/user-tree-save.ts"],
+    },
+  ],
 ]);
 
 /** Documented API limits, not measurements — allowed on agent surfaces. */

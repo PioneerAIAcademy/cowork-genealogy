@@ -85,7 +85,8 @@ const ANSWER_RESERVE_MS = 5_000;
 /** "more than 110 years before this year" (spec, "Living"). */
 const LIVING_SPAN_YEARS = 110;
 const GX = "http://gedcomx.org/";
-const GENDERS = ["Male", "Female", "Unknown"] as const;
+/** Simplified-GedcomX `gender`; tests/tools/user-tree-save.test.ts binds it to enums.schema.json. */
+export const GENDERS = ["Male", "Female", "Unknown"] as const;
 const DELETE_REASON = "Removed by the researcher's AI research assistant.";
 
 export const userTreeSaveSchema = {

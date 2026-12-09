@@ -66,7 +66,7 @@ import { sourceAttachmentsTool } from "./tools/source-attachments.js";
 import { userTreeFindTool } from "./tools/user-tree-find.js";
 import { userTreeReadTool } from "./tools/user-tree-read.js";
 import { userTreeSaveTool } from "./tools/user-tree-save.js";
-import type { UserTreeFindInput, UserTreeReadInput } from "./types/user-tree.js";
+import type { UserTreeFindInput, UserTreeReadInput, UserTreeSaveInput } from "./types/user-tree.js";
 import type { SourceAttachmentsInput } from "./types/source-attachments.js";
 import { imageSearchTool } from "./tools/image-search.js";
 import type { ImageSearchInput } from "./types/image-search.js";
