@@ -277,8 +277,10 @@ call's `sources`, or a FamilySearch record or image ARK.
 **Living.** FamilySearch keeps the `living` a person is created with, through
 every later change to their facts but one: adding a `Death` fact makes them
 deceased and removing it makes them living, and an update that sends `living`
-changes nothing (all measured). It hides a living person from everyone but the
-owner.
+changes nothing (all measured). A person created with `living: true`, or with no
+`living` at all, is living, and a living person takes changed and custom facts, a
+note, a tagged source, a living or deceased spouse, a deceased parent and a living
+child (measured). It hides a living person from everyone but the owner.
 
 A person copied from Family Tree is created with Family Tree's own `living`, and
 the tool never works it out again: the rule below skips every person who has a
@@ -326,10 +328,15 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **A couple's facts** (measured): a couple stores `Marriage`, `Divorce`,
   `Annulment`, `CommonLawMarriage`, and FamilySearch's own `LivedTogether` and
   `CoupleNeverHadChildren`, and may hold several of one type (a second `Marriage`
-  is added, not replaced). It refuses every other type and refuses custom facts,
-  so a couple fact of another type (`Engagement`, `MarriageBanns`,
-  `MarriageLicense`, `Separation`) is saved as a custom fact on each of the two
-  people, its `value` naming the other.
+  is added, not replaced). It refuses every other type, and refuses a custom
+  fact whatever it carries (a date, a place, a value, or all three), so a couple
+  fact of another type (`Engagement`, `MarriageBanns`, `MarriageLicense`,
+  `Separation`) is saved as a custom fact on each of the two people, its `value`
+  naming the other.
+- **A couple create that carries a refused fact answers 400 and still makes the
+  couple**, with no facts (measured). So the tool sends a couple only the fact
+  types it stores, and after any refused couple create it reads the two people's
+  relationships before it sends another.
 - **ParentChild** (measured): FamilySearch holds one record per child with
   `parent1` and `parent2`. A first parent creates the record
   (`childAndParentsRelationships`); a second parent of the same child who is the

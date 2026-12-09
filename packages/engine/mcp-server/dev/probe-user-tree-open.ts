@@ -324,7 +324,56 @@ async function couple(): Promise<void> {
   say(`a second Marriage with no id: ${second.status}; Marriage facts now ${facts.filter((f) => f.type === GXT + "Marriage").length}`);
 }
 
-if (process.argv[2] === "refused") {
+/** A custom fact on a COUPLE in every shape a person takes one, on the relationship, in its create, and in the GEDCOM X type. */
+async function coupleCustom(): Promise<void> {
+  const state = loadState();
+  const say = (line: string) => console.log(`RESULT ${line}`);
+  const a = await create(state, "custom-husband", person("Zzprobe Omicron", "Aitestperson", "Male", [fact("Birth", "1800"), fact("Death", "1870")]));
+  const b = await create(state, "custom-wife", person("Zzprobe Pi", "Aitestperson", "Female", [fact("Birth", "1802"), fact("Death", "1872")]));
+  await backToFamilyTree();
+  const control = await call("person-custom", "POST", `/platform/tree/persons/${a}`, { body: { persons: [{ facts: [fact("data:,Engagement", "1829", undefined, "to Zzprobe Pi Aitestperson")] }] } });
+  say(`control, the same custom fact on a PERSON: ${control.status}`);
+  const made = await call("couple", "POST", "/platform/tree/relationships", { body: { relationships: [{ type: GXT + "Couple", person1: { resource: a }, person2: { resource: b }, facts: [fact("Marriage", "1830")] }] } });
+  const base = `/platform/tree/couple-relationships/${made.entityId!}`;
+  const place = "Boston, Suffolk, Massachusetts, United States";
+  const shapes: [string, unknown, string?][] = [
+    ["date only", fact("data:,Engagement", "1829")],
+    ["value only", fact("data:,Engagement", undefined, undefined, "announced in church")],
+    ["date and value", fact("data:,Engagement", "1829", undefined, "announced in church")],
+    ["date and place", fact("data:,Engagement", "1829", place)],
+    ["date, place and value", fact("data:,Engagement", "1829", place, "announced in church")],
+    ["a percent-encoded label", fact("data:,Marriage%20Settlement", "1829", undefined, "100 pounds")],
+    ["Banns, date and place", fact("data:,Banns", "1829", place)],
+    ["Separation, date and value", fact("data:,Separation", "1850", undefined, "by agreement")],
+    ["date and value, GEDCOM X type", fact("data:,Engagement", "1829", undefined, "announced in church"), GX],
+  ];
+  for (const [label, body, media] of shapes) {
+    const r = await call("couple-custom", "POST", base, { body: { relationships: [{ facts: [body] }] }, media });
+    say(`custom fact on the couple, ${label}: ${r.status}${r.status >= 400 ? ` (${(r.warning ?? r.text).replace(/\s+/g, " ").slice(0, 150)})` : ""}`);
+  }
+  const c = await create(state, "custom-second-wife", person("Zzprobe Rho", "Aitestperson", "Female", [fact("Birth", "1805"), fact("Death", "1880")]));
+  await backToFamilyTree();
+  const inCreate = await call("couple-create-custom", "POST", "/platform/tree/relationships", {
+    body: { relationships: [{ type: GXT + "Couple", person1: { resource: a }, person2: { resource: c }, facts: [fact("data:,Engagement", "1845", undefined, "announced in church")] }] },
+  });
+  say(`a couple CREATED with a custom fact: ${inCreate.status}${inCreate.status >= 400 ? ` (${(inCreate.warning ?? inCreate.text).replace(/\s+/g, " ").slice(0, 150)})` : ""}`);
+  const named = inCreate.entityId ?? /\/couple\/([A-Z0-9-]+)\//.exec(inCreate.warning ?? "")?.[1];
+  if (named) {
+    const left = await call("couple-create-read", "GET", `/platform/tree/couple-relationships/${named}`);
+    const held: any[] = left.json?.relationships?.[0]?.facts ?? [];
+    say(`the couple that create named (${named}) reads ${left.status} and holds: ${JSON.stringify(held.map((f) => [String(f.type).replace(GXT, ""), f.date?.original ?? null, f.value ?? null]))}`);
+  }
+  const facts: any[] = (await call("couple-read", "GET", base)).json?.relationships?.[0]?.facts ?? [];
+  say(`stored on the first couple: ${JSON.stringify(facts.map((f) => [String(f.type).replace(GXT, ""), f.date?.original ?? null, f.place?.original ?? null, f.value ?? null]))}`);
+}
+
+if (process.argv[2] === "coupleCustom") {
+  coupleCustom().catch(async (e) => {
+    console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
+    await backToFamilyTree();
+    process.exitCode = 1;
+  });
+} else if (process.argv[2] === "refused") {
   refused().catch(async (e) => {
     console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
     await backToFamilyTree();
