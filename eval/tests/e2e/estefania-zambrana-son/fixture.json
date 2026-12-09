@@ -15,9 +15,9 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "medium",
-  "notes": "Record-hint fixture (filtered-list-samples.csv row 7, flag adds_son, confidence 3). RE-RESOLVED (2026-12-09, issue #5079 + EdmondOware review): TRUE MATCH, superseding the issue #857 FALSE MATCH call. Two independent 2026-12-08 research runs read the 1874 baptism image directly and found the positive tie the original resolution lacked: Ricardo's godparents (Santos Mercado, Maria Bascope) are the same pair who stood for the couple's daughter Tomaza 20 months later (ark 71W1-TCW2). The original resolution's own 'Residual caveat' already named the gap that caused the miss: its negative child search covered only the Beisaga/Beizaga (B) spellings, never the hint's Veizaga (V) spelling. Unresolved: fixture's persona_ark (QPCP-VQHZ) disagrees with both 2026-12-08 runs' independently-transcribed citation (QPCP-VQHH); needs live verification. See README 'Notes for reviewers'.",
+  "notes": "Record-hint fixture (filtered-list-samples.csv row 7, flag adds_son, confidence 3). RE-RESOLVED (2026-12-09, issue #5079 + EdmondOware review): TRUE MATCH, superseding the issue #857 FALSE MATCH call. Two independent 2026-12-08 research runs read the 1874 baptism image directly and found the positive tie the original resolution lacked: Ricardo's godparents (Santos Mercado, Maria Bascope) are the same pair who stood for the couple's daughter Tomaza 20 months later (ark 71W1-TCW2). The original resolution's own 'Residual caveat' already named the gap that caused the miss: its negative child search covered only the Beisaga/Beizaga (B) spellings, never the hint's Veizaga (V) spelling. Ark corrected (verified live 2026-12-09): persona_ark now points to Ricardo's own persona (QPCP-VQHH); the fixture's original QPCP-VQHZ is Estefania's own persona entry within that same baptism record (the mother's role-index), not a different or wrong record. See README 'Notes for reviewers'.",
   "hint": {
-    "persona_ark": "ark:/61903/1:1:QPCP-VQHZ",
+    "persona_ark": "ark:/61903/1:1:QPCP-VQHH",
     "identity": "same"
   }
 }

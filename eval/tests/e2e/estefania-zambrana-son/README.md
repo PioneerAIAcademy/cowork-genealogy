@@ -68,12 +68,15 @@ would have been 34 in 1908, naming no parents of his own. The original
 resolution never claimed it refuted anything, only that it was "the only
 Ricardo Beisaga locatable" — which is still true and still irrelevant.
 
-**Ark discrepancy, unresolved.** `fixture.json`'s `hint.persona_ark` (and the
-original resolution below) cite the 1874 baptism as ark `QPCP-VQHZ`. Both
-2026-12-08 research runs instead transcribed and cited it as ark `QPCP-VQHH`
-— independently, with no shared context. This has not been checked live on
-FamilySearch; whoever next touches this fixture should verify which string is
-correct before relying on either.
+**Ark discrepancy, resolved (verified live, 2026-12-09).** `fixture.json`'s
+`hint.persona_ark` (and the original resolution below) cited the 1874 baptism
+as ark `QPCP-VQHZ`. Both 2026-12-08 research runs instead transcribed and
+cited it as ark `QPCP-VQHH` — independently, with no shared context. Opening
+both live: `QPCP-VQHZ` resolves to Estefania Zambrana's own persona within
+that same baptism record (the mother's role-index entry), and `QPCP-VQHH`
+resolves to Ricardo himself. Both arks are the same underlying record; only
+`QPCP-VQHH` is the child's own persona, which is what `hint.persona_ark`
+should point to, so `fixture.json` has been corrected to it.
 
 **A prior graded run predates this correction, and its annotation has been
 removed.** `eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45`
