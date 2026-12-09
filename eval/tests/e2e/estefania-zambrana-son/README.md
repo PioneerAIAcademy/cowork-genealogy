@@ -75,19 +75,24 @@ original resolution below) cite the 1874 baptism as ark `QPCP-VQHZ`. Both
 FamilySearch; whoever next touches this fixture should verify which string is
 correct before relying on either.
 
-**A prior graded run predates this correction.**
-`eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45` was graded
-under the old (false-match) criteria — its `.ann.json` marks both findings
-`true` because the agent left Ricardo unattached, which the old fixture
-required. Under the corrected criteria that run's miss (Ricardo created but
-never attached to either parent) would fail f1. That run's own annotation
-notes the same spelling gap independently: "the agent... the only 'Ricardo
-Beisaga' found is a father in a 1908 record with no parent link," and its
-proof was rated thin "partly for the residual 'Veizaga' (V) spelling coverage
-gap in the child search" — the same blind spot, caught a second time. The
-`.ann.json` is left as a historical record of what was graded at the time, not
-corrected retroactively; it will need a fresh run and a fresh grade under the
-corrected fixture.
+**A prior graded run predates this correction, and its annotation has been
+removed.** `eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45`
+was graded under the old (false-match) criteria — its `.ann.json` marked both
+findings `true` because the agent left Ricardo unattached, which the old
+fixture required. Under the corrected criteria that same outcome (Ricardo
+created but never attached to either parent) would fail f1, and the
+annotation's `per_finding` keys (`f1`, `f2`) no longer match this fixture's
+single corrected finding (`f1`), so `validate_e2e_annotations` fails it as a
+structural mismatch ("re-grade or delete"). Since re-grading is a genealogist's
+blind call and not one to make retroactively from an old annotation's own
+prose, the `.ann.json` was deleted (2026-12-09); the run's `final-tree`,
+`final-research` and `run-*.json` files remain as historical record. That
+run's own annotation — before removal — independently noted the same spelling
+gap this correction is based on: "the agent... the only 'Ricardo Beisaga'
+found is a father in a 1908 record with no parent link," with its proof rated
+thin "partly for the residual 'Veizaga' (V) spelling coverage gap in the child
+search" — the same blind spot, caught a second time. This run needs a fresh
+grade under the corrected fixture (or a fresh run, if preferred).
 
 <details>
 <summary>Original resolution (issue #857), superseded 2026-12-09</summary>
