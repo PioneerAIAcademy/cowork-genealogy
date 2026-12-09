@@ -10,7 +10,7 @@ import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
-import { withSessionTree } from "./session-tree.js";
+import { getSessionTree, withSessionTree } from "./session-tree.js";
 import type {
   FSChildAndParentsRelationship,
   FSRelationship,
@@ -178,9 +178,11 @@ async function bulkReadTreePersons(
           FS_MEDIA,
           deadline,
         );
-        // Every id came from the tree's own person list, and the bulk read answers
-        // 204 only when another tree is selected (measured): never "nobody".
+        // The bulk read answers 204 when another tree is selected (measured), which
+        // must never read as "nobody". With the tree still selected, a 204 means
+        // this batch holds no one the tree serves: the batch adds nothing.
         if (res.status === 204) {
+          if ((await getSessionTree(principal)) === treeId) continue;
           throw new Error(
             "The FamilySearch session's current tree changed during the read (the researcher's browser or " +
               "another program selected another tree), so the tree's people were not read. Try again.",

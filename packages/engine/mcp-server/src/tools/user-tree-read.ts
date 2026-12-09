@@ -325,6 +325,8 @@ const ALTERNATE_VITAL = /^(birth|christening|death|burial) \(alternate\)$/i;
  * of a kind is the one FamilySearch holds. An alternate with no main one stays
  * where it is.
  */
+const ALTERNATES = new WeakSet<UserTreeFact>();
+
 function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
   const alternateOf = (f: UserTreeFact): string | undefined => {
     const m = ALTERNATE_VITAL.exec(f.type.trim());
@@ -335,12 +337,19 @@ function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
   for (const f of facts) {
     const kind = alternateOf(f);
     if (kind !== undefined) {
-      if (!mains.has(kind)) out.push({ ...f, type: kind });
+      if (!mains.has(kind)) out.push(alternate(f, kind));
       continue;
     }
     out.push(f);
-    for (const a of facts) if (alternateOf(a) === f.type) out.push({ ...a, type: f.type });
+    for (const a of facts) if (alternateOf(a) === f.type) out.push(alternate(a, f.type));
   }
+  return out;
+}
+
+/** An alternate under its kind's `type`, remembered so a tag by type never names it. */
+function alternate(f: UserTreeFact, type: string): UserTreeFact {
+  const out = { ...f, type };
+  ALTERNATES.add(out);
   return out;
 }
 
@@ -375,7 +384,9 @@ function invertTags(
       } else if (vitalTags && typeof tag.resource === "string" && tag.resource.startsWith(GX)) {
         const type = tag.resource.slice(GX.length);
         if (type === "Name") target = names[0];
-        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type);
+        // A tag by type names the one FamilySearch holds, never an alternate: one
+        // left behind by a deleted main fact (measured) belongs to the person.
+        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type && !ALTERNATES.has(f));
       }
       if (target) {
         addSource(target, ref);

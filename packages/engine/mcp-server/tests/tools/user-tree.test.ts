@@ -241,6 +241,24 @@ describe("user_tree_read", () => {
     expect(p.facts?.[1]).not.toHaveProperty("preferred");
   });
 
+  it("gives a tag by type left behind by a deleted main Birth to the person, not to the alternate", async () => {
+    const onlyAlt: FakePerson = {
+      id: "PJPP-ONLA",
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: "oa-name", given: "Only", surname: "Alternate", preferred: true }],
+      facts: [{ id: "oa-alt", type: "data:,Birth%20(alternate)", date: "1806" }],
+      sources: [
+        { id: "oa-r1", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }] },
+        { id: "oa-r2", descriptionId: "SRC-WILL", tags: [{ conclusionId: "oa-alt" }] },
+      ],
+    };
+    install(family({ persons: [onlyAlt] }));
+    const p = (await userTreeReadTool({ personIds: [onlyAlt.id] }, LOCAL)).persons[0];
+    expect(p.facts).toEqual([{ id: "oa-alt", type: "Birth", date: "1806", standard_date: "1806", sources: [{ ref: "SRC-WILL" }] }]);
+    expect(p.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+  });
+
   it("lists the preferred name first, with no flag", async () => {
     const altFirst: FakePerson = {
       id: "PJPP-ALTN",
@@ -429,6 +447,13 @@ describe("the session's current tree", () => {
     await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
     moved = false;
     await expect(userTreeReadTool({ personIds: ["KNDX-MKG"] }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("reads a 204 with the tree still selected as a batch of no one, not as a moved selection", async () => {
+    install(family({ bulkStatus: 204 }));
+    expect(await userTreeFindTool({ name: "Alpha" }, LOCAL)).toEqual({ rows: [], truncated: false, treeExists: true });
+    expect(fake.sent("?pids=")).toHaveLength(1);
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
