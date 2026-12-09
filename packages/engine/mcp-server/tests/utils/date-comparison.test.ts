@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  compatibleDate,
-  compatiblePlace,
   getEarliest,
   getLatest,
   getPersonEventDayRanges,
@@ -94,28 +92,6 @@ describe("sameYear", () => {
   });
 });
 
-describe("compatibleDate", () => {
-  it("returns true for identical dates", () => {
-    expect(compatibleDate("15 Jun 1850", "15 Jun 1850")).toBe(true);
-  });
-
-  it("returns true for two year-only dates in same year (ranges overlap)", () => {
-    expect(compatibleDate("1850", "1850")).toBe(true);
-  });
-
-  it("returns true when a year-only date overlaps a DMY date in that year", () => {
-    expect(compatibleDate("1850", "15 Jun 1850")).toBe(true);
-  });
-
-  it("returns true within the fudge window for adjacent years", () => {
-    // 365-day fudge means "1850" and "1851" can overlap.
-    expect(compatibleDate("1850", "1851")).toBe(true);
-  });
-
-  it("returns false for clearly-separated dates", () => {
-    expect(compatibleDate("1850", "1900")).toBe(false);
-  });
-});
 
 describe("hasConflictingDates", () => {
   it("returns false for two persons with identical Birth dates", () => {
@@ -179,53 +155,3 @@ describe("hasOverlappingDates", () => {
   });
 });
 
-describe("compatiblePlace", () => {
-  it("returns true for identical places", () => {
-    expect(compatiblePlace("Ireland", "Ireland")).toBe(true);
-  });
-
-  it("returns true when one is a less-specific prefix of the other", () => {
-    expect(compatiblePlace("Ireland", "County Cork, Ireland")).toBe(true);
-    expect(compatiblePlace("County Cork, Ireland", "Ireland")).toBe(true);
-  });
-
-  it("returns false when the country level disagrees", () => {
-    expect(compatiblePlace("Pennsylvania, USA", "County Cork, Ireland")).toBe(false);
-  });
-
-  it("returns false when either input is empty/undefined", () => {
-    expect(compatiblePlace(undefined, "Ireland")).toBe(false);
-    expect(compatiblePlace("Ireland", undefined)).toBe(false);
-    expect(compatiblePlace("", "Ireland")).toBe(false);
-  });
-
-  it("is case-insensitive (normalization)", () => {
-    expect(compatiblePlace("IRELAND", "ireland")).toBe(true);
-  });
-
-  it("agrees on the shared levels even when one digs deeper", () => {
-    // Both share "USA" + "Pennsylvania"; one adds a county.
-    expect(compatiblePlace("Pennsylvania, USA", "Schuylkill, Pennsylvania, USA")).toBe(true);
-  });
-
-  // #2537: lined up from the country, a place written without its country, or
-  // with a level above it, read as a different place.
-  it("returns true for a place written without the country the other adds", () => {
-    expect(compatiblePlace("Ohio", "Ohio, United States")).toBe(true);
-    expect(compatiblePlace("Columbus, Ohio", "Ohio, United States")).toBe(true);
-    expect(compatiblePlace(
-      "Staffordshire, England",
-      "West Bromwich, Staffordshire, England, United Kingdom",
-    )).toBe(true);
-  });
-
-  it("aligns a place whose name repeats across levels", () => {
-    expect(compatiblePlace("Manhattan, New York", "Manhattan, New York, New York, United States")).toBe(true);
-  });
-
-  it("returns false when the levels below the shared top disagree", () => {
-    expect(compatiblePlace("Springfield, Ohio", "Springfield, Illinois, United States")).toBe(false);
-    expect(compatiblePlace("London, England", "London, Ontario, Canada")).toBe(false);
-    expect(compatiblePlace("Ohio", "Pennsylvania, United States")).toBe(false);
-  });
-});

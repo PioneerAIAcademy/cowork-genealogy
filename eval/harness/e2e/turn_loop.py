@@ -143,8 +143,7 @@ def _plan_items_count(research: dict) -> int:
 def _weighed_conflicts_count(research: dict) -> int:
     """How many conflicts are settled (resolved or moot) or analysed -- a count,
     so a conflict-resolution turn that settles or weighs one of several conflicts
-    reads as progress. Analysed is the engine's own test (`isAnalysed` in
-    question-state.ts): a non-blank independence_analysis. Bounded by the number
+    reads as progress. Analysed means a non-blank independence_analysis. Bounded by the number
     of conflicts, so it cannot hold a loop open."""
     conflicts = research.get("conflicts") if isinstance(research, dict) else None
     if not isinstance(conflicts, list):

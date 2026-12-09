@@ -105,14 +105,15 @@ def _result(**over):
     return ResultMessage(**kw)
 
 
-def _init(tools=None):
-    data = {"session_id": "S1"}
+def _init(tools=None, **extra):
+    data = {"session_id": "S1", **extra}
     if tools is not None:
         data["tools"] = tools
     return SystemMessage(subtype="init", data=data)
 
 
-def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked=None, deny=(), tree_ids=None):
+def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked=None, deny=(), tree_ids=None,
+          skills=(), plugin_dir=None):
     """Run `run_lite_turn` against a fake stream. Returns (record, hook returns, options)."""
     _stub_auth(monkeypatch)
     sink: dict = {}
@@ -130,6 +131,7 @@ def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"),
         denied=lite.denied_tools(deny), tree_ids=tree_ids,
+        skills=skills, plugin_dir=plugin_dir or (tmp_path / "plugin-copy" if skills else None),
     ))
     return record, sink, seen["options"]
 
@@ -387,7 +389,9 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wiki_search"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["builtin_tools"] == [] and report["setting_sources"] == []
+    skills = list(run_lite.run_skills(True))
+    assert report["skills_would_offer"] == skills
+    assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
     # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
@@ -488,6 +492,7 @@ def test_a_run_with_no_reply_is_kept_ungraded(tmp_path, monkeypatch):
         ({"aborted_reason": "mcp_unavailable", "error": "boom"}, "boom"),
         ({"aborted_reason": "lite_tool_surface", "error": "Bash offered"}, "Bash"),
         ({"aborted_reason": "tree_fixture_ignored", "error": "person_read answered with LXYZ-123"}, "LXYZ-123"),
+        ({"aborted_reason": "skills_unavailable", "error": "a plugin failed to load"}, "failed to load"),
         ({"tool_calls": [{"tool": "mcp__genealogy__record_search", "args": {}, "is_error": True}]}, "every call"),
     ],
 )
@@ -1576,3 +1581,340 @@ def test_a_killed_runs_folder_whose_lock_no_one_holds_is_swept(tmp_path, capsys)
     run_lite.remove_stale_settings()
     assert not old.exists()
     assert "lite-home-dead" in capsys.readouterr().err
+
+
+# ── the plugin's skills (issue #5162) ───────────────────────────────────────
+
+_SKILL = "genealogy-skills:probe-opening"
+#: What the CLI's own bundled skills look like in a session's list: there with the
+#: plugin's skills on or off, and never offered to the model (live probe, CLI 2.1.308).
+_BUNDLED = ["deep-research", "design", "dataviz", "update-config"]
+
+
+def _plugin(tmp_path, *skills, name="genealogy-skills"):
+    """A plugin folder as a checkout holds it: the manifest, the named skills, and the
+    strays a run must not load."""
+    root = tmp_path / "plugin-src"
+    (root / ".claude-plugin").mkdir(parents=True)
+    (root / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": name}), encoding="utf-8")
+    (root / "skills").mkdir()
+    (root / "skills" / ".gitkeep").write_text("", encoding="utf-8")
+    for skill in skills:
+        (root / "skills" / skill).mkdir()
+        (root / "skills" / skill / "SKILL.md").write_text(
+            f"---\nname: {skill}\ndescription: test\n---\nbody\n", encoding="utf-8",
+        )
+    (root / "hooks" / "__pycache__").mkdir(parents=True)
+    (root / "hooks" / "hooks.json").write_text("{}", encoding="utf-8")
+    (root / "agents").mkdir()
+    (root / "agents" / "stray.md").write_text("stray", encoding="utf-8")
+    return root
+
+
+def _options(tmp_path, monkeypatch, **kw):
+    _stub_auth(monkeypatch)
+
+    async def hook(*_a):
+        return {}
+
+    return run_lite.build_lite_options(
+        workspace=tmp_path, mcp_server_entry=Path("dummy"), model="claude-opus-5-5",
+        effort=None, max_turns=40, max_budget_usd=None, pretool_hook=hook, **kw,
+    )
+
+
+def test_options_with_skills_load_the_runs_copy_and_grant_skill_alone(tmp_path, monkeypatch):
+    copy = tmp_path / "copy"
+    opts = _options(tmp_path, monkeypatch, skills=(_SKILL, "genealogy-skills:other"), plugin_dir=copy)
+    assert opts.plugins == [{"type": "local", "path": str(copy)}]
+    assert opts.tools == ["Skill"]
+    assert opts.skills == [_SKILL, "genealogy-skills:other"]  # never "all"
+    assert opts.setting_sources == []  # explicit: unset, skills= loads the operator's settings
+    assert "Skill" not in opts.disallowed_tools
+    assert set(lite.BUILTIN_BACKSTOP) - {"Skill"} <= set(opts.disallowed_tools)
+    assert "Read" in opts.disallowed_tools
+    assert opts.allowed_tools == ["mcp__genealogy"]
+
+
+def test_options_with_no_skills_are_those_of_a_run_with_no_plugin(tmp_path, monkeypatch):
+    """The switch off and an empty plugin both come here: `run_skills` gives ()."""
+    opts = _options(tmp_path, monkeypatch, skills=(), plugin_dir=tmp_path / "copy")
+    assert opts.plugins == [] and opts.skills is None
+    assert opts.tools == [] and opts.setting_sources == []
+    assert "Skill" in opts.disallowed_tools
+    assert list(opts.disallowed_tools) == list(lite.BUILTIN_BACKSTOP)
+
+
+def test_skills_without_the_runs_copy_of_the_plugin_are_refused(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="plugin"):
+        _options(tmp_path, monkeypatch, skills=(_SKILL,))
+
+
+def test_the_switch_off_and_an_empty_plugin_ask_for_no_skill(tmp_path):
+    full = _plugin(tmp_path, "probe-opening", "b-skill")
+    assert run_lite.run_skills(True, full) == ("genealogy-skills:b-skill", _SKILL)
+    assert run_lite.run_skills(False, full) == ()
+    empty = _plugin(tmp_path / "e")
+    assert run_lite.run_skills(True, empty) == ()
+
+
+def test_a_folder_with_no_skill_file_or_no_manifest_is_no_skill(tmp_path):
+    root = _plugin(tmp_path, "real")
+    (root / "skills" / "no-file").mkdir()
+    (root / "skills" / "loose.md").write_text("x", encoding="utf-8")
+    assert lite.folder_skills(root) == ("genealogy-skills:real",)
+    (root / ".claude-plugin" / "plugin.json").write_text("{not json", encoding="utf-8")
+    assert lite.folder_skills(root) == ()
+
+
+def test_the_repos_plugin_lists_the_skills_its_folder_holds():
+    skills = lite.SKILLS_PLUGIN / "skills"
+    held = sorted(d.name for d in skills.iterdir() if (d / "SKILL.md").is_file())
+    assert lite.plugin_name() == "genealogy-skills"
+    assert lite.folder_skills() == tuple(f"genealogy-skills:{n}" for n in held)
+
+
+def test_the_runs_copy_holds_only_what_the_plugin_ships(tmp_path):
+    root = _plugin(tmp_path, "probe-opening")
+    (root / "skills" / "probe-opening" / "__pycache__").mkdir()
+    copy = lite.stage_plugin(tmp_path / "copy", root)
+    files = sorted(p.relative_to(copy).as_posix() for p in copy.rglob("*") if p.is_file())
+    assert files == [".claude-plugin/plugin.json", "skills/probe-opening/SKILL.md"]
+    assert not list(copy.rglob("__pycache__"))
+    assert not (copy / "hooks").exists() and not (copy / "agents").exists()
+
+
+def test_the_runner_copies_what_the_packager_packs():
+    import re
+
+    source = (REPO / "scripts" / "package-plugin.mjs").read_text(encoding="utf-8")
+    packed = re.search(r"^const INCLUDE = \[(.*?)\];", source, re.M)
+    assert packed, "package-plugin.mjs no longer declares INCLUDE on one line"
+    assert tuple(re.findall(r'"([^"]+)"', packed.group(1))) == lite.PLUGIN_INCLUDE
+
+
+@pytest.mark.parametrize("asked", [_SKILL, "probe-opening", f" {_SKILL} "])
+def test_a_skill_call_for_a_run_skill_is_let_through_and_counts_toward_the_cap(tmp_path, monkeypatch, asked):
+    record, sink, _ = _turn(
+        tmp_path, monkeypatch, skills=(_SKILL,), caps={"tool_calls": 1},
+        inputs=[("s", _call("Skill", skill=asked)), ("next", _call("mcp__genealogy__record_search"))],
+    )
+    assert sink["s"] == {}
+    assert sink["next"]["stopReason"] == "max_tool_calls"
+    assert record["blocked_context_calls"] == []
+
+
+@pytest.mark.parametrize(
+    "args", [{"skill": "deep-research"}, {"skill": "other-plugin:probe-opening"}, {"skill": ""}, {"skill": None}, {}],
+)
+def test_a_skill_call_naming_anything_else_is_refused(tmp_path, monkeypatch, args):
+    record, sink, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), inputs=[("s", _call("Skill", **args))])
+    assert sink["s"]["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert record["blocked_context_calls"][0]["blocked_by"] == "lite_surface"
+
+
+def test_a_skill_call_in_a_run_without_skills_is_refused(tmp_path, monkeypatch):
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("s", _call("Skill", skill=_SKILL))])
+    assert sink["s"]["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert record["blocked_context_calls"][0]["blocked_by"] == "lite_surface"
+
+
+@pytest.mark.parametrize("tool", ["Bash", "Read"])
+def test_a_run_with_skills_still_refuses_every_other_builtin(tmp_path, monkeypatch, tool):
+    _, sink, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), inputs=[("c", _call(tool, skill=_SKILL))])
+    assert sink["c"]["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def _skills_init(tools=("Skill",), skills=(_SKILL, *_BUNDLED), **extra):
+    return _init(list(tools), skills=list(skills), **extra)
+
+
+def test_a_session_listing_skill_is_a_lite_run_only_with_skills_on(tmp_path, monkeypatch):
+    on, _, _ = _turn(tmp_path / "on", monkeypatch, skills=(_SKILL,), messages=[_skills_init(), _result()])
+    assert on["aborted_reason"] is None
+    off, _, _ = _turn(tmp_path / "off", monkeypatch, messages=[_skills_init(), _result()])
+    assert off["aborted_reason"] == "lite_tool_surface" and "Skill" in off["error"]
+
+
+def test_a_session_with_skills_offering_another_builtin_is_not_a_lite_run(tmp_path, monkeypatch):
+    record, _, _ = _turn(
+        tmp_path, monkeypatch, skills=(_SKILL,), messages=[_skills_init(tools=("Skill", "Read")), _result()],
+    )
+    assert record["aborted_reason"] == "lite_tool_surface" and "Read" in record["error"]
+
+
+#: The two failures the live probe produced, as the CLI reported them.
+_CORRUPT = {"plugin": "inline[0]", "type": "generic-error", "path": "/tmp/x/plugin",
+            "message": "Failed to load plugin: Plugin plugin has a corrupt manifest file"}
+_NO_PATH = {"plugin": "inline[0]", "type": "path-not-found", "path": "/tmp/x/nope",
+            "message": "Path not found: /tmp/x/nope"}
+
+
+@pytest.mark.parametrize(
+    "init, says",
+    [
+        (_skills_init(skills=_BUNDLED, plugin_errors=[_CORRUPT]), "corrupt manifest"),
+        (_skills_init(skills=_BUNDLED, plugin_errors=[_NO_PATH]), "Path not found"),
+        # Listed, but a plugin still failed: the skill may be half a plugin.
+        (_skills_init(plugin_errors=[_NO_PATH]), "Path not found"),
+        (_skills_init(skills=_BUNDLED), _SKILL),
+        (_skills_init(skills=["genealogy-skills:probe-openin", "probe-opening"]), _SKILL),
+        (_init(["Skill"]), _SKILL),
+        (_init(["Skill"], skills=None), _SKILL),
+    ],
+)
+def test_a_session_without_the_runs_skills_never_happened(tmp_path, monkeypatch, init, says):
+    record, _, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), messages=[init, _assistant(), _result()])
+    assert record["aborted_reason"] == "skills_unavailable"
+    assert says in record["error"]
+    assert record["narration"] == []  # ended at the init, before the model said anything
+    assert "skills_unavailable" in run_lite.NEVER_HAPPENED
+
+
+@pytest.mark.parametrize("extra", [{}, {"plugin_errors": None}, {"plugin_errors": []}])
+def test_a_session_holding_the_runs_skills_runs_and_records_only_the_plugins(tmp_path, monkeypatch, extra):
+    record, _, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), messages=[_skills_init(**extra), _result()])
+    assert record["aborted_reason"] is None
+    assert record["skills_offered"] == [_SKILL]
+
+
+def test_a_run_without_skills_ignores_a_plugin_error_and_offers_none(tmp_path, monkeypatch):
+    """With the switch off no plugin is asked for, so one failing is not this run's."""
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=[
+        _init([], skills=_BUNDLED, plugin_errors=[_NO_PATH]), _result(),
+    ])
+    assert record["aborted_reason"] is None
+    assert record["skills_offered"] == [] and record["skills_loaded"] == []
+
+
+def _skill_call(skill, *, summary="Launching skill", is_error=False):
+    return {"tool": "Skill", "args": {"skill": skill}, "response_summary": summary, "is_error": is_error}
+
+
+def test_a_skill_is_loaded_when_its_call_came_back_without_an_error():
+    calls = [
+        _skill_call("probe-opening"),
+        _skill_call(_SKILL),  # the same skill again: once
+        _skill_call("genealogy-skills:failed", is_error=True),
+        _skill_call("genealogy-skills:cut-off", summary=None),  # no result arrived
+        _skill_call("deep-research"),
+        {"tool": "mcp__genealogy__record_search", "args": {"skill": _SKILL}, "response_summary": "{}", "is_error": False},
+        _skill_call("genealogy-skills:second"),
+    ]
+    run = (_SKILL, "genealogy-skills:failed", "genealogy-skills:cut-off", "genealogy-skills:second")
+    assert lite.loaded_skills(calls, run) == [_SKILL, "genealogy-skills:second"]
+    assert lite.loaded_skills(calls, ()) == []
+    assert lite.loaded_skills(None, run) == []
+
+
+def test_a_run_records_the_skill_it_loaded(tmp_path, monkeypatch):
+    use = AssistantMessage(content=[ToolUseBlock(id="t1", name="Skill", input={"skill": _SKILL})], model="m")
+    back = UserMessage(content=[ToolResultBlock(tool_use_id="t1", content=f"Launching skill: {_SKILL}")])
+    record, _, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), messages=[_skills_init(), use, back, _result()])
+    assert record["skills_offered"] == [_SKILL] and record["skills_loaded"] == [_SKILL]
+
+
+def test_a_skill_call_that_errored_loaded_nothing(tmp_path, monkeypatch):
+    use = AssistantMessage(content=[ToolUseBlock(id="t1", name="Skill", input={"skill": _SKILL})], model="m")
+    back = UserMessage(content=[ToolResultBlock(tool_use_id="t1", content="no", is_error=True)])
+    record, _, _ = _turn(tmp_path, monkeypatch, skills=(_SKILL,), messages=[_skills_init(), use, back, _result()])
+    assert record["skills_offered"] == [_SKILL] and record["skills_loaded"] == []
+
+
+def _run_one_with(tmp_path, monkeypatch, *, plugin, skills_enabled=True):
+    """`run_one` with the turn faked; returns (log, what the turn was handed)."""
+    got: dict = {}
+
+    async def fake(**kw):
+        got.update(skills=kw["skills"], plugin_dir=kw["plugin_dir"], workspace=list(kw["workspace"].iterdir()))
+        if kw["plugin_dir"] is not None:
+            got["copied"] = sorted(p.relative_to(kw["plugin_dir"]).as_posix() for p in kw["plugin_dir"].rglob("*") if p.is_file())
+            got["beside_workspace"] = kw["plugin_dir"].parent == kw["workspace"].parent
+        return _record(skills_offered=list(kw["skills"]), skills_loaded=list(kw["skills"])[:1])
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", fake)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"overall": "pass"})
+    path, _ = asyncio.run(run_lite.run_one(
+        _fixture_dir(tmp_path), runlog_root=tmp_path / "out", mcp_server_entry=Path("dummy"),
+        agent_model="claude-opus-5-5", effort=None, max_budget_usd=None, judge_model=None,
+        skills_enabled=skills_enabled, plugin_source=plugin,
+    ))
+    return json.loads(path.read_text(encoding="utf-8")), got
+
+
+def test_a_run_loads_a_copy_of_the_plugin_and_logs_its_skills(tmp_path, monkeypatch):
+    plugin = _plugin(tmp_path, "probe-opening")
+    log, got = _run_one_with(tmp_path, monkeypatch, plugin=plugin)
+    assert got["skills"] == (_SKILL,)
+    assert got["plugin_dir"] != plugin and got["beside_workspace"] and got["workspace"] == []
+    assert got["copied"] == [".claude-plugin/plugin.json", "skills/probe-opening/SKILL.md"]
+    assert not got["plugin_dir"].exists()  # the copy goes with the run's temp folder
+    assert log["skills_enabled"] is True
+    assert log["skills_offered"] == [_SKILL] and log["skills_loaded"] == [_SKILL]
+    assert log["lite_schema_version"] == 1
+
+
+def test_a_run_with_the_switch_off_loads_no_plugin_and_says_so(tmp_path, monkeypatch):
+    log, got = _run_one_with(tmp_path, monkeypatch, plugin=_plugin(tmp_path, "probe-opening"), skills_enabled=False)
+    assert got["skills"] == () and got["plugin_dir"] is None
+    assert log["skills_enabled"] is False
+    assert log["skills_offered"] == [] and log["skills_loaded"] == []
+
+
+def test_a_run_on_an_empty_plugin_loads_no_plugin_with_the_switch_on(tmp_path, monkeypatch):
+    log, got = _run_one_with(tmp_path, monkeypatch, plugin=_plugin(tmp_path))
+    assert got["skills"] == () and got["plugin_dir"] is None
+    assert log["skills_enabled"] is True and log["skills_offered"] == []
+
+
+@pytest.mark.parametrize("flags, enabled", [([], True), (["--no-skills"], False)])
+def test_a_dry_run_names_the_folders_skills_and_the_switch(tmp_path, monkeypatch, capsys, flags, enabled):
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "open_query", _must_not_run)
+    monkeypatch.setattr(lite, "SKILLS_PLUGIN", _plugin(tmp_path, "probe-opening"))
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", *flags]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["skills_enabled"] is enabled
+    assert report["skills_would_offer"] == ([_SKILL] if enabled else [])
+    assert report["skills"] == ([_SKILL] if enabled else None)
+    assert report["builtin_tools"] == (["Skill"] if enabled else [])
+    assert ("Skill" in report["disallowed_tools"]) is (not enabled)
+    assert report["plugins"] == ([{"type": "local", "path": run_lite.DRY_RUN_PLUGIN}] if enabled else [])
+    assert report["workspace"] == [] and report["setting_sources"] == []
+
+
+def test_a_dry_run_on_the_repos_plugin_offers_what_its_folder_holds(tmp_path, monkeypatch, capsys):
+    _stub_auth(monkeypatch)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["skills_enabled"] is True
+    assert report["skills_would_offer"] == list(lite.folder_skills())
+
+
+def test_the_switch_reaches_a_live_run(tmp_path, monkeypatch):
+    _live_main_ready(monkeypatch)
+    seen: list = []
+
+    async def fake_run_one(d, **kw):
+        seen.append(kw["skills_enabled"])
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(run_lite, "run_one", fake_run_one)
+    fixtures = _fixture_dir(tmp_path).parent
+    run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)])
+    run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--no-skills"])
+    assert seen == [True, False]
+
+
+def test_grading_an_old_run_takes_no_skills_switch(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        run_lite.main(["--grade-run", str(tmp_path / "run-2026-11-23_15-18-10.json"), "--no-skills"])
+    assert e.value.code == 2
+
+
+def test_the_makefile_passes_the_switch():
+    recipe = (REPO / "Makefile").read_text(encoding="utf-8")
+    line = next(l for l in recipe.splitlines() if "e2e.run_lite --test" in l)
+    assert "$(if $(filter 0 false no off,$(SKILLS)),--no-skills,)" in line

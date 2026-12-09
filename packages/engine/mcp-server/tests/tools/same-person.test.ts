@@ -14,7 +14,6 @@ import type { SimplifiedGedcomX, SimplifiedPerson } from "../../src/types/gedcom
 import type { SamePersonApiResponse } from "../../src/types/same-person.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
-import { findRecordedScore, readMatchScores } from "../../src/utils/match-scores.js";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);

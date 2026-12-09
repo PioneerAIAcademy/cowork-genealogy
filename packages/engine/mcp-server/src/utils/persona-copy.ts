@@ -1,11 +1,9 @@
 // The in-memory copy of one record persona's facts onto a tree person, and the
 // warnings that copy would introduce.
 //
-// Lifted out of tools/materialize-facts.ts so that `same_person` can ask what a
-// link would do to the tree without importing a module that writes one: this
-// module reads the documents it is handed and writes nothing. `materialize_facts`
-// runs `copyPersonaFacts` for the persona arm's write; `warningsIfLinked` runs
-// it on a clone and saves nothing.
+// It reads the documents it is handed and writes nothing: `source_screen` asks
+// what a link would do to the tree (`introducedByLink`), which runs
+// `copyPersonaFacts` on a clone and saves nothing.
 
 import type {
   SimplifiedGedcomX,
@@ -358,7 +356,7 @@ export function copyPersonaFacts(
   };
 }
 
-/** One warning as `warningsIfLinked` words it: the person it stands on, then
+/** One warning as a link review words it: the person it stands on, then
  *  the warning's own message. */
 export function warningSentence(w: { personId: string; personName?: string; message: string }): string {
   return `${w.personName ? `${w.personName} (${w.personId})` : w.personId}: ${w.message}`;
@@ -480,7 +478,7 @@ function dependsOn(
 }
 
 /**
- * Warning types `warningsIfLinked` leaves out: they say nothing about whether
+ * Warning types a link review leaves out: they say nothing about whether
  * two people are the same. Measured 2026-11-15 over the 244 saved e2e runs,
  * each fires about as often on a link a run kept as on the same record person
  * paired with someone else in the tree (blank name 5.0% and 5.0%, non-standard
@@ -528,39 +526,7 @@ export interface LinkWarning {
   recordFactTypes: string[];
 }
 
-/**
- * The warnings a link would bring: what the tree would report if persona
- * `recordRole` of `recordId` were copied onto the existing tree person
- * `personId`. It is the persona arm's own copy (`copyPersonaFacts`) run on a
- * clone of the tree, with no link required and nothing saved, then the write
- * gate's delta (`introducedWarnings`) with its exempt list off and
- * `LINK_REVIEW_NOISE_TYPES` left out. One sentence per warning: the person it
- * stands on, the warning's message, whether it is impossible or implausible and
- * whether `materialize_facts` would refuse the copy for it, then the facts it
- * depends on and where each tree fact comes from (`dependsOn`). A warning says
- * one of two colliding facts is wrong; which one is the caller's to decide.
- * Impossible warnings come first, a sentence is listed once, and a relatives
- * form is listed only when no self form is.
- *
- * Empty when `personId` is not in the tree, the persona has no live assertion,
- * the copy cannot be made, or it changes nothing (the facts are already there).
- * Never throws: it answers a question beside a score, and a failure to compute
- * it must not fail the score.
- *
- * Exported so `same_person` and the eval mock run this rule, not a copy of it.
- */
-export function warningsIfLinked(
-  research: any,
-  tree: SimplifiedGedcomX,
-  recordId: unknown,
-  recordRole: unknown,
-  personId: unknown,
-  startingTree: SimplifiedGedcomX | null = null,
-): string[] {
-  return introducedByLink(research, tree, recordId, recordRole, personId, startingTree).map((x) => x.sentence);
-}
-
-/** `warningsIfLinked` with each warning's tag beside its sentence.
+/** The warnings a link would introduce, each with its tag beside its sentence.
  *  `includeNoise: true` is measurement-only: it also lists
  *  `LINK_REVIEW_NOISE_TYPES`, so the choice of list can be re-derived. No
  *  shipped caller passes it. */

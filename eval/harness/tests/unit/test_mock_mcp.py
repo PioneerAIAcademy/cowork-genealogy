@@ -19,11 +19,7 @@ from harness import mock_mcp
 from harness.fixtures import InvalidFixtureError
 from harness.mock_mcp import (
     LIVE_TOOLS,
-    UNLOGGED_REFS_SHOWN,
-    NIL_SEARCH_NEEDS_LOG_NOTE,
     OK_FALSE_IS_FAILURE_LIVE,
-    PLAN_ITEM_WITHOUT_PROJECT_NOTE,
-    UNLOGGED_SEARCHES_NOTE,
     _fixture_is_nil,
     _tool_envelope,
     create_mock_server,
@@ -322,51 +318,6 @@ def test_record_search_omits_ranking_skipped_without_a_project(tmp_path):
     assert "rankingSkipped" not in _extract_response_dict(result)
 
 
-def test_unlogged_search_notes_have_not_drifted_from_the_typescript_source():
-    """Both #2056 notes must stay byte-identical to the compiled source.
-
-    Same rule as the ranking note above, and the same silent failure mode: a stale
-    copy grades the skill against wording production no longer sends. These two live
-    in the staging util rather than the tool, because both search tools emit them.
-    """
-    src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/utils/results-staging.ts"
-    ).read_text(encoding="utf-8")
-    for name, expected in (
-        ("UNLOGGED_SEARCHES_NOTE", UNLOGGED_SEARCHES_NOTE),
-        ("NIL_SEARCH_NEEDS_LOG_NOTE", NIL_SEARCH_NEEDS_LOG_NOTE),
-    ):
-        decl = re.search(rf"const {name} =(.*?);\n", src, re.DOTALL)
-        assert decl, f"{name} is gone from results-staging.ts"
-        ts_note = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', decl.group(1)))
-        assert ts_note, f"parsed an empty note for {name} — the declaration shape changed"
-        # The TS source escapes the inner quotes of `outcome: "negative"`; Python's
-        # own literal does not, so unescape before comparing.
-        assert ts_note.replace('\\"', '"') == expected
-
-
-def test_plan_item_without_project_note_has_not_drifted_from_the_typescript_source():
-    """The projectless-`planItemId` note must stay byte-identical to production's.
-
-    Same silent failure mode as the notes above, and one rung worse to spot: this
-    note fires only on a call with no `projectPath`, so a stale copy would differ
-    from production on exactly the calls nobody looks at twice. It lives in
-    `research-log-write.ts` rather than the staging util because the two tools
-    that emit it (`record_search`, `build_external_search_url`) both write
-    through that module.
-    """
-    src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/utils/research-log-write.ts"
-    ).read_text(encoding="utf-8")
-    decl = re.search(
-        r"const PLAN_ITEM_WITHOUT_PROJECT_NOTE =(.*?);\n", src, re.DOTALL
-    )
-    assert decl, "PLAN_ITEM_WITHOUT_PROJECT_NOTE is gone from research-log-write.ts"
-    ts_note = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', decl.group(1)))
-    assert ts_note, "parsed an empty note — the declaration shape changed"
-    assert ts_note.replace('\\"', '"') == PLAN_ITEM_WITHOUT_PROJECT_NOTE
-
-
 def test_fixture_with_matches_but_no_mapped_results_is_not_nil():
     """The mock's nil gate must match production's, which requires a zero total.
 
@@ -380,61 +331,6 @@ def test_fixture_with_matches_but_no_mapped_results_is_not_nil():
     assert not _fixture_is_nil({"totalMatches": 812, "results": []})
     assert not _fixture_is_nil({"totalResults": 812, "results": []})
     assert not _fixture_is_nil({"totalMatches": 0, "results": [{"id": "x"}]})
-
-
-def test_unlogged_refs_shown_has_not_drifted_from_the_typescript_source():
-    """The refs formatter is restated in Python; nothing else guards the two copies.
-
-    The pairing rule is called out of the compiled build precisely so it cannot
-    drift. This constant could, and the note's text would then differ from
-    production's at the boundary rather than obviously.
-    """
-    src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/utils/results-staging.ts"
-    ).read_text(encoding="utf-8")
-    decl = re.search(r"const UNLOGGED_REFS_SHOWN = (\d+);", src)
-    assert decl, "UNLOGGED_REFS_SHOWN is gone from results-staging.ts"
-    assert int(decl.group(1)) == UNLOGGED_REFS_SHOWN
-
-
-def test_staging_tool_sets_agree_across_the_two_copies():
-    """`STAGING_SEARCH_TOOLS` here vs `STAGING_SEARCH_TOOLS` in the engine.
-
-    The engine consolidated its own two copies for exactly this reason ("a second
-    copy would drift"); this is the third, and it lives in another language.
-
-    Compared against the engine's SEARCH set, not its wider `STAGING_CAPABLE_TOOLS`
-    (issue #2048): `image_transcribe`, `record_read` and `person_read` stage in
-    production but their canned fixtures carry no `results[]`, and the mock's nil-search /
-    unlogged-search notes are search semantics — keying them on the wider set
-    would stamp `nilSearchNeedsLog` onto every transcription fixture. The second
-    assertion pins the relation the split relies on: every search producer is a
-    capable producer. That parity gap is recorded in eval/CLAUDE.md, "Eval vs
-    production parity".
-    """
-    from harness.mock_mcp import STAGING_SEARCH_TOOLS
-
-    src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/utils/results-staging.ts"
-    ).read_text(encoding="utf-8")
-    search_decl = re.search(
-        r"export const STAGING_SEARCH_TOOLS = new Set\(\[(.*?)\]\)", src, re.DOTALL
-    )
-    assert search_decl, "STAGING_SEARCH_TOOLS is gone from results-staging.ts"
-    ts_search = set(re.findall(r'"([a-z_]+)"', search_decl.group(1)))
-    assert ts_search == STAGING_SEARCH_TOOLS
-
-    capable_decl = re.search(
-        r"export const STAGING_CAPABLE_TOOLS = new Set\(\[(.*?)\]\)", src, re.DOTALL
-    )
-    assert capable_decl, "STAGING_CAPABLE_TOOLS is gone from results-staging.ts"
-    capable_body = capable_decl.group(1)
-    assert "...STAGING_SEARCH_TOOLS" in capable_body, (
-        "STAGING_CAPABLE_TOOLS must be built from STAGING_SEARCH_TOOLS (spread), "
-        "so the search producers cannot drop out of the capable set"
-    )
-    ts_extra = set(re.findall(r'"([a-z_]+)"', capable_body))
-    assert ts_extra == {"image_transcribe", "record_read", "person_read"}
 
 
 def test_a_nil_record_search_no_longer_asks_the_agent_to_log_it(tmp_path):
@@ -1252,44 +1148,6 @@ def test_person_quality_familysearch_id_without_a_fixture_is_refused(tmp_path):
     assert entry["matched"]["kind"] == "none"
 
 
-def test_stage_and_compact_degrades_on_node_failure(tmp_path, monkeypatch):
-    """The `except` arm must ABSORB a node failure, not become one.
-
-    HISTORY (2026-09-11): the arm returned six values while every other return,
-    and the caller's unpack, took five -- so any node timeout raised
-    `ValueError: too many values to unpack` from the very branch written to
-    survive it. It stayed green because nothing reached the arm: the node call
-    has to actually fail.
-
-    The arity has since dropped to FOUR, when the always-False drop flag was
-    removed. The number is deliberately not repeated in prose here beyond this
-    line: what the test pins is that the arm agrees with the caller's unpack,
-    whatever that count currently is, so it survives the next change to it.
-    """
-    from harness import mock_mcp
-
-    def _boom(*a, **k):
-        raise TimeoutError("node did not return in time")
-
-    # Whatever the arm calls inside the try, make it raise.
-    monkeypatch.setattr(mock_mcp.subprocess, "run", _boom, raising=False)
-
-    response = {"results": [{"id": "r1"}]}
-    ranked = {"matches": [{"recordId": "r1"}]}
-    # Absorbed, but not silently: a staging fault must not read as the model's.
-    with pytest.warns(UserWarning, match="staging/compaction failed"):
-        out = mock_mcp._stage_and_compact_search_results(
-            tmp_path, "record_search", response, ranked
-        )
-
-    assert len(out) == 4, f"the degrade arm must return four values, got {len(out)}"
-    staged, resp, unlogged, rank = out                # the caller's unpack
-    assert staged is None
-    assert resp == response
-    assert unlogged == []
-    assert rank == ranked
-
-
 # ─── same_person writes the attestation a real call would leave (#1731 PR B) ──
 #
 # `same_person` is not in LIVE_TOOLS, so the compiled tool never runs here and
@@ -1512,71 +1370,6 @@ def test_same_person_does_not_overlay_the_two_document_arm(tmp_path):
         )
     )
     assert _extract_response_dict(out) == response
-
-
-# The overlay's merge rule, without a node process: the fixture's persona is
-# served only when nothing the documents do say contradicts it.
-
-_STATIC = {
-    "recordPersona": {"id": "P1", "name": "Patrick Flynn", "role": "child_1"},
-    "treePerson": {"id": "I1", "name": "Patrick Flynn"},
-    "score": 0.5,
-}
-
-
-def test_overlay_parties_leaves_the_response_alone_when_there_is_nothing_to_overlay():
-    assert mock_mcp._overlay_parties(_STATIC, None) == _STATIC
-    assert mock_mcp._overlay_parties(_STATIC, {}) == _STATIC
-
-
-def test_overlay_parties_serves_what_the_documents_say_when_it_differs_from_the_fixture():
-    derived = {
-        "recordPersona": {"id": "p_father", "name": "Pierre Mouchang", "role": "father"},
-        "treePerson": {"id": "I9", "name": "Pierre Mouchang"},
-    }
-    out = mock_mcp._overlay_parties(_STATIC, derived)
-    assert out["recordPersona"] == derived["recordPersona"]
-    assert out["treePerson"] == derived["treePerson"]
-    assert out["score"] == 0.5
-
-
-def test_overlay_parties_keeps_a_fixture_value_the_documents_leave_empty():
-    derived = {
-        "recordPersona": {"id": None, "name": "", "role": "child_1"},
-        "treePerson": {"id": "I1", "name": ""},
-    }
-    out = mock_mcp._overlay_parties(_STATIC, derived)
-    assert out["recordPersona"] == _STATIC["recordPersona"]
-    assert out["treePerson"] == _STATIC["treePerson"]
-
-
-def test_overlay_parties_judges_the_record_persona_and_the_tree_person_separately():
-    derived = {
-        "recordPersona": {"id": None, "name": "", "role": "child_1"},   # silent: keep
-        "treePerson": {"id": "I7", "name": "Someone Else"},             # contradicts: replace
-    }
-    out = mock_mcp._overlay_parties(_STATIC, derived)
-    assert out["recordPersona"] == _STATIC["recordPersona"]
-    assert out["treePerson"] == derived["treePerson"]
-
-
-def test_overlay_parties_does_not_borrow_a_fixture_persona_held_for_another_role():
-    derived = {
-        "recordPersona": {"id": None, "name": "", "role": "mother"},
-        "treePerson": {"id": "I1", "name": "Patrick Flynn"},
-    }
-    out = mock_mcp._overlay_parties(_STATIC, derived)
-    assert out["recordPersona"] == derived["recordPersona"]
-
-
-def test_overlay_parties_supplies_the_fields_a_fixture_lacks():
-    derived = {
-        "recordPersona": {"id": "P2", "name": "Anna", "role": "mother"},
-        "treePerson": {"id": "I2", "name": "Anna"},
-    }
-    out = mock_mcp._overlay_parties({"score": 0.5}, derived)
-    assert out["recordPersona"] == derived["recordPersona"]
-    assert out["treePerson"] == derived["treePerson"]
 
 
 # --- A canned live record_read stages, so extractor mode is reachable ----------
@@ -1922,7 +1715,7 @@ def test_hit_carries_no_surname_hint(tmp_path):
     assert "surnameVariantHints" not in body
 
 
-def test_surname_hint_degrades_with_a_warning_on_node_failure(tmp_path, monkeypatch):
+def test_surname_hint_degrades_with_a_warning_on_node_failure(monkeypatch):
     """A harness fault must not look like the model ignoring the hint: no crash,
     no hint, and a warning that says why."""
     if not _SURNAME_HINTS_JS.exists():
@@ -1937,12 +1730,6 @@ def test_surname_hint_degrades_with_a_warning_on_node_failure(tmp_path, monkeypa
             {"surname": "Halsteinsdatter"}, {"totalMatches": 0, "results": []}
         )
     assert hint is None
-
-    with pytest.warns(UserWarning, match="nil-search node call failed"):
-        unlogged, hint = mock_mcp._unlogged_staged_handles(
-            tmp_path, "record_search", args={"surname": "Halsteinsdatter"}, response={"totalMatches": 0}
-        )
-    assert (unlogged, hint) == ([], None)
 
 
 @pytest.mark.parametrize(

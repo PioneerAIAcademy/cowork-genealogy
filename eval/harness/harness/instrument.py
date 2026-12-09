@@ -23,8 +23,7 @@ blocking corpus-wide input would owe a paid re-run of every suite (decided
 
 Not covered, by construction: a live tool's imports beyond its entry module;
 third-party packages; the data files closure modules read
-(`docs/specs/schemas/*.json`, through `ownership` and `schema_validator`); and the
-compiled engine validator `ts_validator` loads. A change there can move a verdict
+(`docs/specs/schemas/*.json`, through `ownership` and `schema_validator`). A change there can move a verdict
 without moving this fingerprint. ``ast.dump`` is pinned to 3.12's shape
 (``canonical_dump``: from 3.13 it omits empty lists and ``None`` fields unless
 ``show_empty`` is passed), so the digest is the same on 3.12 and later. A future
@@ -52,7 +51,6 @@ LIVE_TOOLS: set[str] = {
     # Runs the compiled survey over the test's per-tool fixtures (issue #4602).
     "locality_survey",
     "validate_research_schema",
-    "research_log_append",
     "research_append",
     "extraction_append",
     "evaluation_append",
@@ -149,7 +147,6 @@ LIVE_TOOLS: set[str] = {
 LIVE_MODULES: dict[str, str] = {
     "locality_survey": "tools/locality-survey.js",
     "validate_research_schema": "tools/validate-research-schema.js",
-    "research_log_append": "tools/research-log-append.js",
     "research_append": "tools/research-append.js",
     "extraction_append": "tools/extraction-append.js",
     "evaluation_append": "tools/evaluation-append.js",

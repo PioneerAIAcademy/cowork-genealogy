@@ -43,7 +43,6 @@ import { getPlaceById, getPlaceReps } from "../../src/utils/place-api.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
-import { readStagedResults, stageSearchResults } from "../../src/utils/results-staging.js";
 import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
@@ -1559,7 +1558,6 @@ describe("recordReadTool — film number and external image url of a record with
     ],
   });
   const CHURCH_HISTORY = "https://history.churchofjesuschrist.org/chd/individual/20437";
-
 
   it("gives the root FS_DIGITAL_FILM_NBR as imageGroupNumber when the record has no page image", async () => {
     mockOk(peru({ image: false }));

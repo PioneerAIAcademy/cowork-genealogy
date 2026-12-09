@@ -1,8 +1,8 @@
 // Cross-person date comparison helpers.
 //
 // Java parity ports of MobWarnings.hasOverlappingDates (line 1212),
-// hasConflictingDates (line 1296), sameYear (line 1371), compatibleDate
-// (line 1385), getPersonEventDayRanges (line 1538), getDateRange
+// hasConflictingDates (line 1296), sameYear (line 1371),
+// getPersonEventDayRanges (line 1538), getDateRange
 // (line 1564). Used by the similar-children / similar-spouses /
 // close-child-events / dissimilar-spouses warnings.
 //
@@ -22,7 +22,6 @@ import { earliestYear, getDayRange } from "./date-helpers.js";
 import { getStandardDate, isPerfectStandardDate } from "./fact-helpers.js";
 import { pairBirthReadExclusions } from "./impossible-date-range.js";
 import { BIRTHLIKE_FACT_TYPES, DEATHLIKE_FACT_TYPES } from "./mob.js";
-import { normalizeString } from "./string-similarity.js";
 
 /** Java fudge-days constant used by most overlapping/conflicting checks. */
 const DEFAULT_IMPERFECT_FUDGE_DAYS = 365;
@@ -307,83 +306,3 @@ export function sameYear(std1: string | null, std2: string | null): boolean {
   return y1 === y2;
 }
 
-/**
- * Java parity for `compatibleDate(date1, date2)` (warning-java.txt:1385).
- * Returns true iff the two standardized dates' ranges overlap at all
- * (any uncertainty window in common). Used by the similar-children
- * pipeline to detect "births recorded close enough to be the same person."
- */
-export function compatibleDate(
-  std1: string | null,
-  std2: string | null,
-): boolean {
-  if (std1 === null || std2 === null) return false;
-  const r1 = getDayRange(std1, DEFAULT_IMPERFECT_FUDGE_DAYS);
-  const r2 = getDayRange(std2, DEFAULT_IMPERFECT_FUDGE_DAYS);
-  if (r1 === null || r2 === null) return false;
-  // Ranges overlap iff max1 >= min2 AND max2 >= min1.
-  return r1.max >= r2.min && r2.max >= r1.min;
-}
-
-/**
- * Java parity for `compatiblePlace(place1, place2)` (warning-java.txt:1409).
- *
- * Java compares hierarchical placeId lists. Our SimplifiedGedcomX carries
- * places as text strings (e.g. "County Cork, Ireland"), so we approximate
- * the same idea on textual hierarchy.
- *
- * Place strings in our format are written most-specific-first, comma-
- * delimited: "city, region, country". We reverse the parts (so the
- * comparison is country-first). Two places are compatible iff both are
- * non-empty and the least-specific level one of them names appears in the
- * other, with every level below it matching the other's level at the same
- * depth. A Java placeId list always runs to the country; a text place often
- * stops short of it ("Ohio") or adds a level above it ("..., England, United
- * Kingdom"), and lining the two up from the country read those as different
- * places (#2537).
- *
- * Examples (compatible):
- *   "Ireland"                    vs "County Cork, Ireland"  -> true
- *   "County Cork, Ireland"       vs "County Cork, Ireland"  -> true
- *   "Ohio"                       vs "Ohio, United States"   -> true
- *   "Staffordshire, England"     vs "West Bromwich, Staffordshire, England, United Kingdom" -> true
- * Examples (incompatible):
- *   "Pennsylvania, USA"          vs "County Cork, Ireland"  -> false
- *   "Springfield, Ohio"          vs "Springfield, Illinois, United States" -> false
- *   ""                           vs "Ireland"               -> false
- */
-export function compatiblePlace(
-  place1: string | undefined,
-  place2: string | undefined,
-): boolean {
-  if (!place1 || !place2) return false;
-  const parts1 = splitPlace(place1);
-  const parts2 = splitPlace(place2);
-  if (parts1.length === 0 || parts2.length === 0) return false;
-  return alignedBelowTop(parts1, parts2) || alignedBelowTop(parts2, parts1);
-}
-
-/** True when `xs`'s least-specific level appears in `ys` and each level of `xs`
- *  below it matches the level of `ys` at the same depth. Both country-first.
- *  Every place the top level appears is tried: a name repeats across levels
- *  ("Manhattan, New York, New York, United States"). */
-function alignedBelowTop(xs: string[], ys: string[]): boolean {
-  for (let at = ys.indexOf(xs[0]); at >= 0; at = ys.indexOf(xs[0], at + 1)) {
-    const n = Math.min(xs.length, ys.length - at);
-    let k = 0;
-    while (k < n && xs[k] === ys[at + k]) k++;
-    if (k === n) return true;
-  }
-  return false;
-}
-
-function splitPlace(s: string): string[] {
-  // Split on commas, normalize each part, then reverse so country comes
-  // first (matches the "least-specific-first" direction for prefix
-  // comparison).
-  return s
-    .split(",")
-    .map((p) => normalizeString(p))
-    .filter((p) => p.length > 0)
-    .reverse();
-}

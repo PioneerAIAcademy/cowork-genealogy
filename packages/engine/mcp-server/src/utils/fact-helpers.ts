@@ -297,32 +297,6 @@ export function earliestYearOfChildFacts(
 }
 
 /**
- * Earliest possible day across all matching facts on every CHILD of the
- * anchor. Equivalent to Java's
- *   getEarliest(getChildEventDayRanges(mob, factTypes, false, fudge))
- */
-export function earliestDayOfChildFacts(
-  mob: Mob,
-  factTypes: ReadonlySet<string> | null,
-  antiFactTypes: ReadonlySet<string> | null = null,
-  imperfectDateFudgeDays = 0,
-): number | null {
-  let earliest: number | null = null;
-  for (const child of mob.getChildren()) {
-    const ranges = collectFactDayRanges(
-      child.facts ?? [],
-      factTypes,
-      antiFactTypes,
-      imperfectDateFudgeDays,
-    );
-    for (const r of ranges) {
-      if (earliest === null || r.min < earliest) earliest = r.min;
-    }
-  }
-  return earliest;
-}
-
-/**
  * Earliest possible year across all matching facts on a single SimplifiedPerson.
  * Used by checks that aggregate over a relative directly (e.g. hasYoungSpouse
  * scans each spouse's own birth-like and death-like facts to compute lifespan).
@@ -457,8 +431,7 @@ export function earliestYearOfParentFacts(
  * every reading the recorded dates permit. Java's Earliest-Latest is the
  * opposite pairing. See
  * `hasBurialAfterDeath` for why the conservative form exists;
- * `hasDelayedBurial` and `hasStillbirthConflict`'s age branch use it for the
- * same reason.
+ * `hasDelayedBurial` uses it for the same reason.
  */
 export function factDaysDiffLatestEarliest(
   mob: Mob,
@@ -601,31 +574,3 @@ export function factYearsDiffEarliestEarliest(
   return earliest2 - earliest1;
 }
 
-/**
- * Is this the same fact already recorded, rather than a second one?
- *
- * Strict equality on type, date, place and value — deliberately NOT
- * `factsEquivalent` from merge-gedcomx, which is a *compatibility* test: it
- * treats an absent date as matching any date, and one day-range containing
- * another as one fact. That is right for merging two documents and wrong here,
- * where folding a dated Marriage into an undated one would silently discard
- * the date the new record supplied (plan Decision 31 on the same helpers:
- * `compatibleDate`/`compatiblePlace` "treated 5 of 10 labelled
- * affirmed-and-ruled-out pairs as one object").
- *
- * Compares the four fields the plan names — type, date, place and value — and
- * deliberately NOT `standard_place`. The twin lookup runs before
- * tree_edit's `settlePlace`, so the stored fact carries a resolved `standard_place`
- * while the incoming one carries none: comparing it made a retried call whose
- * fact had a resolvable place write a SECOND fact, which is the opposite of the
- * idempotence corroboration exists for. `standard_date` is dropped with it —
- * caller-supplied, and the raw `date` already carries the claim.
- */
-export function sameFactValue(a: SimplifiedFact, b: SimplifiedFact): boolean {
-  return (
-    a.type === b.type &&
-    a.date === b.date &&
-    a.place === b.place &&
-    a.value === b.value
-  );
-}

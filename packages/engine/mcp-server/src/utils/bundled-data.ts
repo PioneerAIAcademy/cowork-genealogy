@@ -17,11 +17,6 @@ export function bundledDataPath(name: string): string {
   return resolve(CONFIG_DIR, name);
 }
 
-/** The built viewer page, beside build/ in the tools image and nowhere in the `.mcpb`. */
-export function viewerPagePath(): string {
-  return resolve(HERE, "../../viewer/page/viewer.html");
-}
-
 /** A bundled file's text. Throws when it is missing or unreadable. */
 export function readBundledText(path: string): string {
   return readFileSync(path, "utf-8");

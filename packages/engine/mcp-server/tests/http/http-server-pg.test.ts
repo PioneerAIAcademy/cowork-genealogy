@@ -56,7 +56,6 @@ import {
   projectOwnerOf,
 } from "../../src/store/pg-s3-project-store.js";
 import { runWithProjectStore, type ClaimFence, type ProjectStore } from "../../src/store/project-store.js";
-import { stageSearchResults } from "../../src/utils/results-staging.js";
 import { atomicWriteJson } from "../../src/utils/project-io.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import { protoBackendOptions } from "../store/pg-s3-test-env.js";
@@ -529,26 +528,6 @@ if (!DSN || !ENDPOINT) {
         expect(JSON.parse(JSON.parse(r.text).result.content[0].text).error).toMatch(/no parameter `projectPath`/);
         expect(await ownerOf(projectPath)).toEqual([]);
         expect(await rowCounts(projectPath.slice(1))).toEqual({ documents: 0, blobs: 0, staging: 0 });
-      });
-
-      it("a staged write on a fresh path lands and claims it for the caller", async () => {
-        const a = await seedConnector();
-        const projectPath = freshPath();
-        const store = new PgS3ProjectStore(backend, {
-          projectId: projectPath.slice(1),
-          anchorPath: projectPath,
-          ownerId: a.userId,
-        });
-        const read = { persons: [], relationships: [], sources: [] };
-        const staged = await runWithProjectStore(store, () =>
-          stageSearchResults({
-            projectPath,
-            tool: "person_read",
-            response: { query: { personId: "KNDX-MKG" }, results: [{ personId: "KNDX-MKG", gedcomx: read }] },
-          }),
-        );
-        expect(staged?.resultsRef).toMatch(/^results\/\.staging\//);
-        expect(await ownerOf(projectPath)).toEqual([a.userId]);
       });
 
       /** A project `userId` owns, written through the store a connector binds. */

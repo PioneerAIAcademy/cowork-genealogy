@@ -26,7 +26,6 @@
         "$TURBO_ROOT$/eval/fixtures/scenarios/mid-research-flynn-merge-pending/*.json",
         "$TURBO_ROOT$/eval/fixtures/scenarios/research-competing-parent-sets-no-hypotheses/*.json",
         "$TURBO_ROOT$/packages/engine/mcp-server/package.json",
-        "$TURBO_ROOT$/packages/engine/mcp-server/src/utils/external-collections-store.ts",
         "$TURBO_ROOT$/pnpm-lock.yaml",
         "$TURBO_ROOT$/scripts/check-node-floor.mjs",
         "$TURBO_ROOT$/Makefile",

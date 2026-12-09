@@ -1264,10 +1264,13 @@ e2e-single-ask: $(ENGINE_BUILD) ## Run the single-ask e2e panel — one ordinary
 	cd eval/harness && uv run python -m e2e.run_single_ask $(if $(TEST),--test $(TEST),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),)
 
 .PHONY: e2e-lite-run
-e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealogy server, no plugin, graded from its reply (live, billed; DRY_RUN=1 sends nothing): make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]
+e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealogy server and the plugin's skills (SKILLS=0 runs without them), graded from its reply (live, billed; DRY_RUN=1 sends nothing): make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [SKILLS=0] [DRY_RUN=1]
 	# Fixtures: the autonomous ones, eval/tests/e2e/<slug>/, read only. Run logs:
 	# eval/runlogs/e2e-lite/<slug>/ (docs/specs/e2e-test-spec.md §17).
 	# DENY: bare tool names refused on top of the answer-hiding set; the run log records the list.
+	# SKILLS: the skills in packages/engine/plugin load by default, from a copy of what
+	# `make plugin` ships; SKILLS=0 runs the same test without them. The run log records the
+	# switch, the skills the session offered and the ones Claude loaded.
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
 	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
@@ -1275,7 +1278,7 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.
 	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
-	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
+	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(filter 0 false no off,$(SKILLS)),--no-skills,) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
 
 .PHONY: e2e-lite-grade
 e2e-lite-grade: ## Grade an old-stack run from its final reply (one judge call, billed): make e2e-lite-grade RUN=<run-<ts>.json>
