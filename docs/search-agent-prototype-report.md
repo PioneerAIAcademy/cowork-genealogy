@@ -73,7 +73,7 @@
 |---|---|---|
 | 1 | Killed mid-delegation, resumes and completes | **Pass.** D17 final, 2026-09-23, n=1 |
 | 2 | Nothing lost | **Pass.** Same run |
-| 3 | Zero `Bash`, zero allowed project-file reads | **Pass.** Same run (2 `Glob`s denied) and five other audited runs. `disallowed_tools` removes `Bash` (`make probe-bash-deny`, 2026-09-10, pinned SDK/CLI only). |
+| 3 | Zero `Bash`, zero allowed project-file reads | **Pass.** Same run (2 `Glob`s denied) and five other audited runs. `disallowed_tools` removes `Bash` (`probe-bash-deny`, at the `old-server` tag, 2026-09-10, pinned SDK/CLI only). |
 | 4 | Tool durations logged, nothing unbounded | **Observed.** Same run: 120 timed calls, longest 893 s (`Agent`). D18 bagley waited 1,586 s on one delegation, 88% of 1,800 s. |
 | 5 | No project directory costs no quality | **No cost detected, n=3, current stack only** (P2, 2026-09-10, CLI 2.1.139, judge only). The verdict tracked one record-index search, not the arm. |
 | 6 | A batch ledger makes replay idempotent | **Became a finding** (P1, 2026-09-10, n=1): resume re-decides; ledger cut. |

@@ -220,7 +220,7 @@ Then report the files written and stop. Do not run, commit, or push.
 >
 > Next steps (your call — not run yet):
 > 1. **Seed an editable project** — `SeedProject.bat` (enter `<slug>`) or
->    `make e2e-project TEST=<slug>`. It copies the fixture's starting state
+>    `e2e-project` (a Makefile target at the `old-server` tag). It copies the fixture's starting state
 >    into `eval/e2e-project/<slug>/` (throwaway, never committed).
 > 2. Commit the fixture directory and open a PR.
 

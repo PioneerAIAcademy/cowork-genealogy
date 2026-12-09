@@ -34,12 +34,8 @@ there.
 | `make server-test` | `scripts\windows\server-test.bat` | Control-plane tests (pytest) |
 | `make engine-test` | `scripts\windows\engine-test.bat` | Engine unit tests (vitest) |
 | `make eval-ui-test` | `scripts\windows\eval-ui-test.bat` | Eval CRUD UI typecheck + tests (tsc + vitest) |
-| `make judge-report` | `scripts\windows\judge-report.bat` | Non-discrimination scan of the unit eval judge over committed run logs (no API calls) |
-| `make conflict-verdicts` | `scripts\windows\conflict-verdicts.bat` | Run logs whose own tests reach opposite verdicts on one conflict (no API calls) |
 | `make harness-test` | `scripts\windows\harness-test.bat` | Eval harness tests (pytest) |
 | `make harness-lint` | `scripts\windows\harness-lint.bat` | Harness ruff check |
-| `make agent-smoke` | `scripts\windows\agent-smoke.bat` | Plugin agent registration + dead-stub abort smoke test |
-| `make hook-smoke` | `scripts\windows\hook-smoke.bat` | Live probe: does the plugin's `PreToolUse` hook actually bind in the hosted SDK loader? (issue #1160). **Needs a real `python3` on PATH** — `hooks.json` shells that exact name and stock Windows resolves it to a Microsoft Store alias, so this voids at the preflight unless you are on WSL or have a `python3.exe` installed. |
 | `make deploy-status` | `scripts\windows\deploy-status.bat` | Health-check the deployed control plane |
 
 Pass parameters as environment variables, the same names the make targets use:
@@ -52,9 +48,8 @@ scripts\windows\deploy-status.bat
 ## What is not here
 
 - **Running e2e fixtures, skill evals, or building the shipped artifacts.**
-  Those have double-clickable wrappers in `eval\` — `RunE2E.bat`,
-  `RunTests.bat`, `GateSkill.bat`, `BuildMcpb.bat`, `BuildPlugin.bat` and the
-  rest. They prompt for the fixture or skill name instead of taking arguments.
+  Those have double-clickable wrappers in `eval\` — `RunE2E.bat` (a lite run),
+  `BuildMcpb.bat`, `BuildPlugin.bat` and the rest. They prompt for the fixture or skill name instead of taking arguments.
   The mapping tables are in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md)
   and [`docs/alpha-feedback-guide.md`](../../docs/alpha-feedback-guide.md).
 - **Git hooks** — `eval\InstallHooks.bat`, once per clone.

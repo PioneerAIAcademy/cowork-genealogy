@@ -134,7 +134,7 @@ For skill `<X>` (paths relative to repo root):
    helps the Flynn scenario is a regression in disguise. **Rank the
    qualifying edits by expected impact and propose at most 3 per round** —
    small rounds stay reviewable and attributable, and each becomes a clean,
-   gate-able (`make gate-skill`) step; list anything beyond the top 3 under
+   gate-able (`gate-skill`, at the `old-server` tag) step; list anything beyond the top 3 under
    "Deferred to next round." Prefer reframing over constriction, and prefer
    subtraction where an instruction caused wasted work — net length should
    trend flat or down.
@@ -204,7 +204,7 @@ gate to apply>
   by design. Propose; the pair approves and applies.
 - **At most 3 edits per round.** Rank qualifying edits by expected impact and
   propose the top ≤3; put the rest under "Deferred to next round." A round
-  should stay small enough that the gate (`make gate-skill`) can attribute a
+  should stay small enough that the gate (`gate-skill`, at the `old-server` tag) can attribute a
   score move to one edit — this is the edit budget
   (`docs/skill-lifecycle.md` §§5-6).
 - **Write surface, when enabled, is `SKILL.md` (+ its `references/`,
