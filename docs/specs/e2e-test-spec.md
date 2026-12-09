@@ -2618,7 +2618,8 @@ acting.
 The guardrail-enforcement and research step-mode specs, the research schema spec,
 ADR-0005 and ADR-0006, the conclusion-tree and cost-latency plans and the
 record-extraction consolidation closing report that this spec cites were deleted from main;
-`docs/old-server.md`, "Docs deleted from main", says where they are.
+`docs/old-server.md`, "Every other doc deleted here" and "Deleted ADRs", say
+where they are.
 
 ---
 

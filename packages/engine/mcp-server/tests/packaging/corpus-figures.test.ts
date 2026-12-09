@@ -23,12 +23,10 @@ import { execFileSync } from "node:child_process";
  * absence claim) left with `research_append`, the tool whose rule they held, and
  * with the unit run logs their scenario lookup read.
  *
- * `e2e-test-spec.md` is in SPECS as forward-insurance: no figure or absence
- * claim in it is reachable by any arm today (its `6 and 1 of 7` routed figure
- * has no low-noise regex, and a generic `N and M of K` one reds pre-existing
- * unstamped figures elsewhere — deferred to the separate figure-stamping task),
- * but the file accrues corpus figures, so a future unstamped one of a guarded
- * shape reds here rather than nowhere.
+ * `e2e-test-spec.md` holds one guarded figure today (its `over the N committed
+ * e2e runs` figure, stamped). Its `6 and 1 of 7` routed figure is stamped too,
+ * but no alternative here matches it. The file accrues corpus figures, so a
+ * future unstamped one of a guarded shape reds here rather than nowhere.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -257,12 +255,18 @@ describe("the specs' corpus claims survive main moving", () => {
     // contradiction.
     // The fourth alternative reaches the `blocked_context_calls` figure (`0 of
     // 26 eligible runs`). It is keyed to the `eligible runs` phrasing, NOT a
-    // generic `N of M`: a generic form reds 36 pre-existing unstamped figures in
-    // these specs (a separate stamping task). That figure ends a long sentence
+    // generic `N of M`: when it went in, a generic form redded 36 pre-existing
+    // unstamped figures in these specs; over the kept specs it matches 9 today,
+    // 7 of them unstamped (a separate stamping task). That figure ends a long sentence
     // whose `measured at` stamp sits ~340 flattened chars away, past the 300
     // window every other figure keeps its stamp inside — so the window is 400
     // for THIS shape only, widening reach without loosening proximity for the
     // figures already guarded.
+    // Most of the figures above lived in the guardrail-enforcement spec, deleted
+    // from main (see docs/old-server.md). Over the kept specs these alternatives
+    // match one figure today, the `over the N committed e2e runs` one in
+    // e2e-test-spec.md. The other five shapes match nothing today and stay so
+    // a figure written that way again still needs its stamp.
     const FIGURE =
       /\b(?:of|fires on) [\d,]{1,7} (?:corpus )?plan(?:s|items) (?:append|update) ops|\b[\d,]{1,7} of [\d,]{1,7} \(\d+(?:\.\d+)?%\)|\bover (?:the )?[\d,]{1,7} committed e2e runs\b|\b[\d,]{1,7} of [\d,]{1,7} eligible runs\b|\b[\d,]{1,7} of [\d,]{1,7} collection-scoped entries\b|\b[\d,]{1,7} of [\d,]{1,7} committed external_?links_?search calls\b/gi;
     const STAMP = /measured at [0-9a-f]{7,40}\b/i;
