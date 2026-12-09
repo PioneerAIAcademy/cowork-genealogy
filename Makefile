@@ -460,7 +460,7 @@ PROTO_SQS_ENV := GENEALOGY_SQS_ACCESS_KEY=x GENEALOGY_SQS_SECRET_KEY=x
 
 .PHONY: proto-test
 proto-test: ## Prototype offline tests: compose/conf/schema shape, the web tier, grants, migrations
-	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_retention_pg.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # U3: the grant-lock tests against real Postgres -- the lock semantics are the point, and no
 # fake can prove pg_try_advisory_lock. U9's migration runner the same way: its lock, its
@@ -471,7 +471,7 @@ proto-test: ## Prototype offline tests: compose/conf/schema shape, the web tier,
 proto-grants-test: ## U3 + U9: the grant-lock interleavings, the migration runner and the web tier's Postgres paths against the compose postgres (real advisory locks)
 	npm --prefix packages/engine/mcp-server run build
 	$(PROTO_COMPOSE) up -d --wait postgres
-	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_retention_pg.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # U3: store an encrypted FamilySearch grant for the dev-login patron (EMAIL, default
 # dev@localhost): a PKCE sign-in on the dev key through a
@@ -1603,16 +1603,8 @@ deploy-preflight:
 # Hard dependencies this target carries (accepted by the lead, 2026-09-10):
 # E2B_API_KEY, a globally-installed `e2b` CLI, and phase 1's npm build.
 .PHONY: deploy
-deploy: sandbox-image deploy-preflight ## Deploy to Fly AND rebuild the E2B agent image (needs E2B_API_KEY + the e2b CLI; single always-on machine)
-	# Build context is the repo ROOT (the Dockerfile copies the pnpm workspace).
-	# --ha=false: fly deploy provisions TWO machines by default; stay at count=1
-	# until init_db moves to a release_command. Secrets +
-	# `fly apps create` are one-time (DEVELOPMENT.md § Deploy to Fly.io).
-	# NOTE: apps/web/dist is baked at build time — redeploy to ship UI changes.
-	# GIT_SHA/BUILD_DATE are stamped into feedback bundles (apps/server/app/config.py).
-	fly deploy --config deploy/fly.toml --dockerfile deploy/Dockerfile . --ha=false \
-	  --build-arg GIT_SHA=$$(git rev-parse --short HEAD) \
-	  --build-arg BUILD_DATE=$$(date -u +%Y-%m-%d)
+deploy: ## Cannot build until issue #4984 Part 2 lands: deploy/Dockerfile still copies the deleted pnpm workspace
+	@echo "make deploy cannot build until issue #4984 Part 2 lands (deploy/Dockerfile copies the deleted pnpm workspace)" >&2; exit 1
 
 # Public host of the deployed control plane — keep in sync with PUBLIC_URL /
 # WEB_ORIGIN in deploy/fly.toml. Override for a differently-named app:
