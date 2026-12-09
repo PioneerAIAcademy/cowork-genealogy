@@ -15,8 +15,8 @@
 // beside this script, which git ignores: the log holds live account data.
 // Sibling scripts: `probe-user-tree-checks.ts` (what can be changed),
 // `probe-user-tree-tags.ts` (source tags), `probe-user-tree-open.ts` (the
-// follow-up items), `probe-user-tree-review.ts` (a public tree to look at on the
-// website). Spec: docs/specs/user-tree-tools-spec.md.
+// follow-up items), `probe-user-tree-living.ts` (the living flag),
+// `probe-user-tree-review.ts` (a public tree to look at on the website). Spec: docs/specs/user-tree-tools-spec.md.
 //
 // RESULTS — production, 2026-12-08, the engine's own app key and a user's own
 // sign-in on an account with no user trees. Two trees were made and deleted.
@@ -139,6 +139,14 @@
 //   with no id was added beside the first.
 // - Each person fact type above was sent once, with a date and a value, and
 //   read back from the person.
+// - `living: false` sent in a create was kept with a Birth only, a Burial only
+//   and no facts at all (`probe-user-tree-open.ts refused`), and stayed false
+//   when a fact was added, changed or deleted and when the Burial was deleted
+//   (`probe-user-tree-living.ts`). A Death fact added and then deleted left the
+//   person living.
+// - The note limit (10,240) and the reason limit (2,000) are FamilySearch's own
+//   numbers, from its error text ("code point size must be between 0 and …"),
+//   not the sizes these scripts sent.
 //
 // Not measured: how others see an un-hidden tree and its living people, what
 // GET /platform/groups lists for a group the user does not own, how many ids

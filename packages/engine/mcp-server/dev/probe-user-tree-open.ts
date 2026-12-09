@@ -176,9 +176,10 @@ async function run(): Promise<void> {
 }
 
 /**
- * `run`'s first step is refused (a person create carrying `tree-person-references`
- * answers 400), which left its father-dependent steps with no father. This phase
- * repeats those on the same tree with a father created plainly.
+ * `run`'s first step was refused (400) for a Residence with a date and neither
+ * place nor value, which left its father-dependent steps with no father. `run`
+ * now sends that Residence with a place; `refused` below sends the place-less one
+ * on purpose. This phase repeats the father-dependent steps on the same tree.
  */
 async function rerun(): Promise<void> {
   const state = loadState();
@@ -268,6 +269,30 @@ async function rerun(): Promise<void> {
   say(`duplicate after merge: read ${(await call("dup-after", "GET", `/platform/tree/persons/${dup}`)).status}; in tree list ${(await listIds(state, "list-after-merge")).includes(dup)}`);
 }
 
+/** A create FamilySearch refuses for a place-less Residence, and whether `living: false` holds with no Death fact. */
+async function refused(): Promise<void> {
+  const state = loadState();
+  const say = (line: string) => console.log(`RESULT ${line}`);
+  await ensureOurs(state);
+  const bad = await call("placeless-residence", "POST", "/platform/tree/persons", {
+    body: { persons: [person("Zzprobe Iota", "Aitestperson", "Male", [fact("Birth", "1801"), fact("Death", "1870"), fact("Residence", "1850")])] },
+  });
+  const named = /"person":\{"([A-Z0-9-]+)"/.exec(bad.warning ?? "")?.[1];
+  say(`a create whose Residence has a date and no place or value: ${bad.status} (${(bad.warning ?? "").replace(/\s+/g, " ").slice(0, 110)})`);
+  if (named) say(`the person id its error named (${named}) then read ${(await call("named-read", "GET", `/platform/tree/persons/${named}`)).status}`);
+  const cases: [string, unknown[]][] = [
+    ["birth-only", [fact("Birth", "1832")]],
+    ["burial-only", [fact("Birth", "1832"), fact("Burial", "1890")]],
+    ["no-facts", []],
+  ];
+  for (const [key, facts] of cases) {
+    const id = await create(state, key, person("Zzprobe Kappa", `Aitest${key.replace("-", "")}`, "Female", facts));
+    const p = (await call(`${key}-read`, "GET", `/platform/tree/persons/${id}`)).json?.persons?.[0];
+    say(`created with living: false and ${key}: reads living=${p?.living}`);
+  }
+  await backToFamilyTree();
+}
+
 /** Which fact types a COUPLE takes on a user tree, and whether a second Marriage adds or replaces. */
 async function couple(): Promise<void> {
   const state = loadState();
@@ -299,7 +324,13 @@ async function couple(): Promise<void> {
   say(`a second Marriage with no id: ${second.status}; Marriage facts now ${facts.filter((f) => f.type === GXT + "Marriage").length}`);
 }
 
-if (process.argv[2] === "couple") {
+if (process.argv[2] === "refused") {
+  refused().catch(async (e) => {
+    console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
+    await backToFamilyTree();
+    process.exitCode = 1;
+  });
+} else if (process.argv[2] === "couple") {
   couple().catch(async (e) => {
     console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
     await backToFamilyTree();

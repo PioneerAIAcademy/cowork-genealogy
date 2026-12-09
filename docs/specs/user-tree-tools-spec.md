@@ -54,11 +54,14 @@ them, Family Tree included: FamilySearch uses the same calls for both, and only
 the create of a new person follows the session's current tree (measured). So:
 
 1. **Before any write, every person id the call names is looked up in the tree's
-   own person list** (`GET /platform/trees/{id}/persons`, read for that call). A
+   own person list** (`GET /platform/trees/{id}/persons`, read for that call and
+   followed through every page: it is documented as 100 people a page with a next
+   link, and measured only on trees of fewer than ten). A
    call naming a person who is not in it is refused with nothing sent. This covers
    `persons[].id`, a relationship's endpoints, every removal, and
    `user_tree_merge`'s `keep` and `duplicate`. A fact, name, note or source
-   reference is reached only through a person that passed. A relationship named by
+   reference is reached only through a person that passed, and its id must be on
+   that person's own read: an id that is not is refused with nothing sent. A relationship named by
    its own id (a change, or `removeRelationshipIds`) is read first, and both its
    people must be in the list.
 2. **After each create of a person, the new id is looked up in a fresh read of
@@ -128,8 +131,9 @@ parameters are camelCase.
 ## The tools
 
 Every tool takes the caller's `Principal` and needs a FamilySearch sign-in. None
-takes a `projectPath`. None is in `READ_ONLY`: two of them switch the session's
-current tree, so no two run side by side for one user.
+takes a `projectPath`. None is in `READ_ONLY`: every one but `user_tree_merge`
+can switch the session's current tree (a bulk read or a create), so no two run
+side by side for one user.
 
 ### `user_tree_find`
 
@@ -269,13 +273,43 @@ call's `sources`, or a FamilySearch record or image ARK.
 | a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}` | measured |
 | `removePersonIds` | `DELETE /platform/tree/persons/{pid}` | measured |
 
-**Living** (measured). FamilySearch treats a person with no `Death` fact as
-living, whatever `living` an update sends. A person is deceased when they have a
-death or burial fact, or their birth is more than 110 years ago, or a relative's
-dates prove it; a person nothing dates stays living. A person deceased by
-inference alone is given a `Death` fact with no date; a read returns that fact as
-it is. When FamilySearch refuses a relationship because a person reads as living
-(beta), the answer names the person and says a death fact or a date would clear it.
+**Living.** FamilySearch keeps the `living` a person is created with, through
+every later change to their facts but one: adding a `Death` fact makes them
+deceased and removing it makes them living, and an update that sends `living`
+changes nothing (all measured). It hides a living person from everyone but the
+owner. So the tool decides, and it only ever moves a person from living to
+deceased. It decides for each person a save creates or whose facts it
+changes, and for both people of each relationship it adds.
+
+A person is deceased when any of these holds:
+- they have a `Death` or `Burial` fact;
+- they were copied from Family Tree, and Family Tree holds them as deceased;
+- their latest possible birth year is more than 110 years before this year.
+
+The latest possible birth year is the earliest of these that the tree gives:
+
+| From | Latest possible birth year |
+|---|---|
+| a dated fact of their own, or of a couple they are in | that fact's year |
+| a spouse | the spouse's year + 25 |
+| a child | the child's year - 12 |
+| a father, or a parent of unknown sex | the parent's year + 75 |
+| a mother | the mother's year + 55 |
+
+- A relative's year is the earliest year among the relative's **own** dated facts.
+  It never comes from another relative, so the rule reaches one step and no
+  further: an undated mother of an undated wife stays living.
+- Only relatives in this save or already in the tree count. Siblings do not.
+- A date that names a range counts at its last year, and `about` adds 5 years. A
+  date that says only "after" a year gives no limit.
+- A new person found deceased is created with `living: false`. A person already
+  in the tree who is found deceased later is given a `Death` fact with no date,
+  the one change FamilySearch reads; a read returns that fact as it is. When a
+  `Death` fact is removed from a person the rule still finds deceased, the tool
+  adds one with no date. Everyone else stays living.
+- When FamilySearch refuses a relationship because a person reads as living
+  (beta), the answer names the person and says a death fact or a date would clear
+  it.
 
 ### Relationships
 
@@ -328,9 +362,10 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 - A tag is sent only for a fact the person has. A tag by id needs the fact's id,
   so a new fact is created before the source is tagged to it; the tags can go in
   the call that attaches the source.
-- **A read inverts the tags** into `sources` on each fact and name. A reference
-  with no tag is listed in the person's own `sources`. A tag whose fact is gone is
-  ignored.
+- **A read inverts the tags** into `sources` on each fact and name. A tag whose
+  fact is gone is ignored, and so is a `Gender` tag, which no field here holds. A
+  reference left with no tag on a fact or name is listed in the person's own
+  `sources`. A save keeps the tags it ignores on a read.
 
 ### Notes
 
@@ -401,7 +436,7 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 | a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
-| the death fact | documented as not removable; a `DELETE` removed it | measured |
+| the death fact | documented as not removable; a `DELETE` removed it and the person read as living | measured |
 | trees per account | about 10 | beta |
 
 ## Not yet measured
@@ -414,6 +449,9 @@ scripts as the pattern, and writes the result into the probe's header.
 - What `GET /platform/groups` lists for a group the researcher belongs to and does
   not own. This needs a second account too.
 - How many ids one bulk read takes.
+- `GET /platform/trees/{id}/persons` past its first page.
+- Whether a person read names the tree the person is in (its `collection` link).
+  If it does, rules 1 and 2 need one read a person and no walk of the list.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
