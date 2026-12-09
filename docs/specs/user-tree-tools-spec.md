@@ -357,7 +357,10 @@ fact a researcher named `Birth (alternate)` on the website reads the same way.
   2026-12-10). So the tool sends the chosen name into the preferred name's id,
   adds the former preferred name back as an alternate, and deletes the old
   alternate. The answer gives the preferred name's id as the chosen name's, and
-  the new id of the former one. A read lists the preferred name first.
+  the new id of the former one. A read lists the preferred name first. Because
+  the move rewrites the preferred name's id, a call that moves it and also
+  changes the preferred name, or sends two names with `preferred: true` for one
+  person, is refused with nothing sent.
 - **Tags follow the fact.** The main vital and the preferred name are tagged
   only by type (`http://gedcomx.org/Birth`, `http://gedcomx.org/Name`): a tag by
   id is refused for them (measured), and a type tag names whichever one is
@@ -583,10 +586,12 @@ replace it. A restart empties it.
 - **A write is sent once.** Writes go through `fsFetchWithTimeout`, never the
   retrying `fsFetch`. On a 5xx or a lost answer the tool reads to see whether the
   write landed (the person's facts, notes, sources or relationships) and sends
-  again only if it did not. A create of a person is the exception: a new person
-  found in the tree's person list is adopted, and one not found is reported as
-  unconfirmed and not sent again in that call, because the list may not show
-  them yet.
+  again only if it did not. A create of a person is the exception: the one
+  person in the tree's person list who was not in it before the creates (the
+  list is read once before them) is adopted, and otherwise the create is
+  reported as unconfirmed and not sent again in that call, because the list may
+  not show them yet. When the list could not be read before the creates, a lost
+  create is reported as unconfirmed, never matched against the tree.
 - **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
   asked and sends again, within the call's time budget.
 - **A 2xx carrying a `Warning` header is a failure** (measured for a place),
