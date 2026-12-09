@@ -6,29 +6,6 @@
 
 import type { RelativeTerms } from "./relative-terms.js";
 
-export interface RankSearchMatchesInput {
-  /** Absolute path to the active project directory. */
-  projectPath: string;
-  /**
-   * The `staged.resultsRef` handle from `record_search`
-   * (`results/.staging/<uuid>.json`). A finalized `results/<log_id>.json` ref is
-   * also accepted.
-   */
-  stagedResultsRef: string;
-  /**
-   * A `persons[].id` in the project's `tree.gedcomx.json` — the research subject
-   * to match every staged candidate against.
-   */
-  subjectId: string;
-  /** How many top-ranked stubs to return. Defaults to every scored candidate (#1212). */
-  top?: number;
-  /**
-   * When true, fold one batch `source_attachments` call in host-side to set
-   * `attachedToSubject` / `attachedToOther` on the returned stubs. Default false.
-   */
-  checkAttachments?: boolean;
-}
-
 /** One returned, match-ranked stub. No gedcomx — the bulk stays off-wire. */
 export interface RankedMatch {
   /** 1-based rank by match score (this tool's authoritative ordering). */
@@ -149,9 +126,7 @@ export interface RankSearchMatchesResult {
   subjectTooThin?: true;
   /** Present with `subjectTooThin`: what the agent reading the rows must do. */
   subjectTooThinNote?: string;
-  /** The active matcher's `floors.realNegative`. `annotateResultsWithRanking`
-   *  slims a row scoring at or below it (#4419); absent on canned fixtures, where
-   *  it falls back to `FAMILYSEARCH_FLOORS.realNegative`. */
+  /** The active matcher's `floors.realNegative`; absent on canned fixtures. */
   realNegativeFloor?: number;
   /** Present and `false` only when attachments were requested and could not be
    *  checked (the call failed, or the subject has no FamilySearch id). Rows then

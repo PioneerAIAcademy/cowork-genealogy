@@ -25,7 +25,6 @@ import type { SimplifiedFact } from "../types/gedcomx.js";
 import { earliestYearOfFacts, latestYearOfFacts } from "./fact-helpers.js";
 import { BIRTHLIKE_FACT_TYPES } from "./mob.js";
 import { collectFacts, standardizePlaces } from "./gedcomx-convert.js";
-import { divisionContradiction, isNonPlacePhrase } from "./place-resolver.js";
 import { TREE_PERSON_FIELDS, TREE_SOURCE_FIELDS } from "../validation/tree-shape.js";
 
 export class TreeBuildError extends Error {}
@@ -109,12 +108,6 @@ class Minter {
 
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
-
-/** Every fact on a tree's persons and relationships. Safe on a tree the
- *  validator has not seen yet: an entry that is not an object is skipped. */
-export function factsOf(tree: { persons?: unknown; relationships?: unknown }): Obj[] {
-  return [...arr(tree.persons), ...arr(tree.relationships)].flatMap((o) => arr(o.facts));
-}
 
 export function displayName(person: Obj | undefined): string {
   const n = arr(person?.names)[0] ?? {};
@@ -302,7 +295,7 @@ export async function buildFromStagedRead(args: {
 
 /**
  * Break every ParentChild loop in a FamilySearch read (a person recorded as
- * their own ancestor), which the validator would otherwise refuse, failing the
+ * their own ancestor), which the tree schema would otherwise refuse, failing the
  * whole create over a FamilySearch data error. Splices the dropped edges out
  * of `relationships` and returns them. Rule (project-create-tool-spec §4):
  *
@@ -321,10 +314,6 @@ export async function buildFromStagedRead(args: {
  * - By generations: drop the loop edge with the smallest
  *   gen(parent) − gen(child). When that minimum is shared, or a person on the
  *   loop has no generation, drop the loop edge latest in `relationships`.
- *
- * The loop search is the validator's three-colour DFS (`detectAncestryCycles`),
- * kept separate because that one reports into a ValidationReport and this one
- * needs the loop's edges.
  */
 function breakAncestryLoops(
   persons: Obj[],
@@ -510,32 +499,3 @@ export async function retryUnresolvedPlaces(
 /** A place as `standardizePlaces` groups it: trimmed, case-folded, spaces collapsed. */
 const placeKey = (place: string) => place.trim().toLowerCase().replace(/\s+/g, " ");
 
-/** The places among `facts` still without a `standard_place`, each once, in the
- *  spelling first met, keyed as `retryUnresolvedPlaces` keys a fill. A non-place
- *  phrase ("Same House") has no standard form to miss and is left out. */
-export function unresolvedPlacesOf(facts: readonly Obj[]): string[] {
-  const out = new Map<string, string>();
-  for (const f of facts) {
-    if (typeof f.place !== "string" || f.place.trim() === "" || f.standard_place || isNonPlacePhrase(f.place)) continue;
-    if (!out.has(placeKey(f.place))) out.set(placeKey(f.place), f.place);
-  }
-  return [...out.values()];
-}
-
-/** The place/standard_place pairs among `facts` where the text ends with one US
- *  state, Puerto Rico or Canadian province and the standard place lies in
- *  another (`divisionContradiction`), each pair once. A FamilySearch-supplied
- *  value is carried through unchecked (issue #3976), so this is how the pair
- *  gets seen: "Washington County, Texas" standardized to "Texas, Washington,
- *  Kentucky, United States" (issue #4299). */
-export function divisionMismatchesOf(facts: readonly Obj[]): { place: string; standardPlace: string }[] {
-  const out = new Map<string, { place: string; standardPlace: string }>();
-  for (const f of facts) {
-    const { place, standard_place: standardPlace } = f;
-    if (typeof place !== "string" || typeof standardPlace !== "string") continue;
-    if (!divisionContradiction(place, standardPlace)) continue;
-    const key = `${placeKey(place)} ${standardPlace}`;
-    if (!out.has(key)) out.set(key, { place, standardPlace });
-  }
-  return [...out.values()];
-}

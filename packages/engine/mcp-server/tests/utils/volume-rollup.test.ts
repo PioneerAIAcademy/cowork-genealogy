@@ -12,7 +12,6 @@ vi.mock("../../src/utils/fulltext-searchable.js", () => ({
 }));
 
 import {
-  FULLTEXT_BATCH,
   ROLLUP_MAX_PAGES,
   ROLLUP_PAGE_SIZE,
   fetchAllGroups,

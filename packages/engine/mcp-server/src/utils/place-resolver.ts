@@ -23,14 +23,13 @@ import {
   searchPlace,
   getPlaceById,
   getPlaceReps,
-  getPlaceCandidateNames,
   getPlaceListing,
   type PlaceRep,
 } from "./place-api.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
 import { stdDate } from "./date-standardize.js";
 import { earliestIsUnbounded, earliestYear, latestIsUnbounded, latestYear } from "./date-helpers.js";
-import { foldPlaceKey, listedOneWordPlace, oneWordPlaceIsWord, oneWordPlaceNeedsCountry } from "./one-word-places.js";
+import { listedOneWordPlace, oneWordPlaceIsWord, oneWordPlaceNeedsCountry } from "./one-word-places.js";
 
 // Element types of the existing fetchers, without needing their (unexported)
 // interfaces — keeps this module in lockstep with place-search.ts.
@@ -155,12 +154,12 @@ const UNDECOMPOSED_LETTERS: Record<string, string> = {
   "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i",
 };
 
-/** Abbreviations spelled out on both sides of `checkFirstPlace`'s compare. */
+/** Abbreviations spelled out on both sides of a place compare. */
 const NAME_ABBREVIATIONS: Record<string, string> = {
   st: "saint", ste: "sainte", mt: "mount", ft: "fort", pt: "point",
 };
 
-/** `foldPlaceName`, looser still, for `checkFirstPlace`'s name compare: "St Louis"
+/** `foldPlaceName`, looser still, for a place-name compare: "St Louis"
  *  is "St. Louis", "Sondre Land" is "Søndre Land", "Saint Jean" is "Saint-Jean",
  *  "Mt. Vernon" is "Mount Vernon". Measured live 2026-10-21: each was refused
  *  without it. A period is dropped, so "D.C." meets FamilySearch's "Washington
@@ -177,13 +176,13 @@ function placeNameKey(s: string): string {
     .join(" ");
 }
 
-/** The keys `checkFirstPlace` compares a name by: as written, and without type
+/** The keys a place name is compared by: as written, and without type
  *  words (which also splits a word at a period or hyphen). */
 function placeNameKeys(name: string): string[] {
   return [placeNameKey(name), placeNameKey(withoutTypeWords(name))];
 }
 
-/** True when two names are one name as `checkFirstPlace` compares them: case,
+/** True when two names are one name as a place compare reads them: case,
  *  accents, "St"/"Saint" and type words ignored on both sides. */
 function sameName(a: string, b: string): boolean {
   const keys = placeNameKeys(a);
@@ -555,109 +554,6 @@ export function placeSegments(place: string): string[] {
     .filter((s) => s.length > 0);
 }
 
-/** FamilySearch's top-level places that are no country, lower-cased: the
- *  World, the places it types Continent, and those it types Ocean ("At Sea" is
- *  one). Probed with the Places API, 2026-10-29. */
-const NOT_COUNTRIES: ReadonlySet<string> = new Set([
-  "world",
-  "africa", "antarctica", "asia", "europe", "north america", "south america",
-  "at sea", "atlantic ocean", "pacific ocean", "indian ocean", "arctic ocean",
-]);
-
-/** The places FamilySearch types Sea, which are no country either: each is
- *  named with the word Sea or Seas, or is the Gulf of Mexico (all 86 of the
- *  Places API's type 116, 2026-10-29). */
-const SEA_NAME = /\b(?:seas?|gulf)\b/i;
-
-/**
- * Top-level names that are not the English name of the country the place lies
- * in today, keyed by `foldPlaceKey`, under that country: Brazil's own name,
- * which the country guard's alias table does not carry, and the historical
- * states matcher-lab m13's list builder counts inside one modern country (stage
- * S4, "historical states count inside their modern countries", `m13/final/fl.py`),
- * British Honduras, Belize's colonial name, which FamilySearch dates to 1973,
- * and British Colonial America, all 24 of whose places FamilySearch puts in
- * today's United States (Places API, 2026-10-30). Left out of that map:
- * England, Scotland and Wales (the United Kingdom, in `countryOfPlace`); a
- * state it puts in several modern countries (Prussia, Czechoslovakia, the
- * Soviet Union), which keeps its own name; and Burma and German South West
- * Africa, which it puts in the colonies they lay in (India, South Africa),
- * though each is a country today.
- */
-const COUNTRY_TODAY: ReadonlyMap<string, string> = new Map(
-  Object.entries({
-    Australia: ["christmas island"],
-    Austria: ["carinthia", "styria"],
-    Belize: ["british honduras"],
-    Brazil: ["brasil"],
-    Canada: ["british north america", "newfoundland"],
-    Chile: ["captaincy general of chile"],
-    Czechia: ["bohemia", "moravia"],
-    France: ["brittany"],
-    Germany: [
-      "anhalt", "baden", "bavaria", "bremen", "brunswick", "duchy of arenberg meppen", "duchy of nassau", "east germany",
-      "electorate of hesse", "grafschaft greiz", "grand duchy of hesse", "hamburg", "hanover", "hohenzollern",
-      "hohenzollern hechingen", "lippe", "lubeck", "mark brandenburg", "mecklenburg schwerin", "mecklenburg strelitz",
-      "oldenburg", "pyrmont", "reuss elder line", "reuss younger line", "saxe altenburg", "saxe coburg",
-      "saxe coburg and gotha", "saxe coburg eisenach", "saxe coburg saalfeld", "saxe gotha altenburg",
-      "saxe hildburghausen", "saxe lauenburg", "saxe meiningen", "saxe weimar", "saxe weimar eisenach", "saxony",
-      "schaumburg lippe", "schwarzburg rudolstadt", "schwarzburg sondershausen", "waldeck", "waldeck pyrmont",
-      "wurttemberg",
-    ],
-    Italy: [
-      "contea di asti", "duchy of lucca", "duchy of massa and carrara", "duchy of modena and reggio",
-      "kingdom of naples", "kingdom of sicily", "napoleonic kingdom of italy", "papal states", "tuscany",
-      "two sicilies",
-    ],
-    Japan: ["ko ryukyu", "ryukyu kingdom"],
-    Mexico: ["tenochtitlan"],
-    Poland: ["duchy of belz", "duchy of warsaw"],
-    Slovenia: ["carniola"],
-    "South Africa": ["cape colony", "natal", "orange free state", "south african republic"],
-    Spain: ["castile", "catalan counties", "crown of aragon", "kingdom of aragon", "nafarroa"],
-    Switzerland: ["geneva", "three leagues"],
-    "Timor-Leste": ["portuguese timor"],
-    Ukraine: ["zaporizhian host"],
-    "United States": [
-      "british colonial america", "kingdom of hawaii", "new netherland", "republic of texas", "republic of vermont",
-    ],
-  }).flatMap(([country, names]) => names.map((name): [string, string] => [name, country])),
-);
-
-/**
- * The country a record's place names, as a FamilySearch standard place names
- * it: the place's last segment. A historical state counts as the one country it
- * lies in today, and Brasil is Brazil (`COUNTRY_TODAY`: "Lidečko, Ungarisch
- * Brod, Moravia" is a Czechia record); a country `canonicalCountry` knows takes
- * its English name ("México" is Mexico, "USA" the United States); and England,
- * Scotland, Wales and Northern Ireland are the United Kingdom ("Campbeltown,
- * Argyll, Scotland" is a United Kingdom record, as "…, Scotland, United
- * Kingdom" is). Any other last segment is its own name (`countryToday` maps
- * none). Null for a place with no segment, and for one that ends in no
- * country: the World, a continent, an ocean or a sea.
- */
-export function countryOfPlace(place: string): string | null {
-  const last = placeSegments(place).at(-1);
-  if (last === undefined) return null;
-  const named = countryToday(last) ?? last;
-  return NOT_COUNTRIES.has(named.toLowerCase()) || SEA_NAME.test(named) ? null : named;
-}
-
-/** The country of today a place's last segment names, by `COUNTRY_TODAY` or the
- *  alias table (`canonicalCountry`), England, Scotland, Wales and Northern
- *  Ireland as the United Kingdom; null when neither knows it. */
-function countryToday(last: string): string | null {
-  const known = canonicalCountry(last);
-  return (
-    COUNTRY_TODAY.get(foldPlaceKey(last)) ??
-    (known === null
-      ? null
-      : UK_CONSTITUENTS.has(known)
-        ? "United Kingdom"
-        : known.split(" ").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "))
-  );
-}
-
 /**
  * Compare the country the place TEXT names (its trailing token, when that token
  * is a recognized country) against the standard_place's segments.
@@ -699,7 +595,7 @@ export function countryConsistency(place: string, standardPlace: string): "ok" |
 
 /**
  * The standard place's own name, its first segment, is one of the place text's
- * comma parts, compared as `checkFirstPlace` compares a name (case, accents,
+ * comma parts, compared as `sameName` compares a name (case, accents,
  * periods, "St", type words and an "X of" prefix aside). "Cincinnati, Hamilton,
  * Ohio, United States" is named in "412 Vine St, Cincinnati"; "Hawaii, United
  * States" is not named in "with his daughter". It confirms an answer the
@@ -710,46 +606,6 @@ export function standardPlaceNamedInText(place: string, standardPlace: string): 
   if (!name) return false;
   const keys = new Set(placeNameKeys(name));
   return placeSegments(place).some((segment) => placeNameKeys(segment).some((k) => keys.has(k)));
-}
-
-/** A standard place as FamilySearch's place search gives it: its full name, and
- *  every place (id, type and the representation of that name) of that full name. */
-export interface FamilySearchPlace {
-  fullName: string;
-  places: { placeId?: string; placeRepId?: string; type?: string }[];
-}
-
-/**
- * The standard place FamilySearch's place search finds whose full name is
- * `name`, case and accents aside, in FamilySearch's own spelling ("santo
- * antonio, funchal, madeira, portugal" is "Santo António, Funchal, Madeira,
- * Portugal"): `name` itself when FamilySearch spells it so. One full name can be
- * several places ("West Bromwich, Staffordshire, England, United Kingdom" is a
- * town, a registration district and a poor law union). False when the search
- * finds no such place: `name` is not one of FamilySearch's standard places, as
- * `place_search` returns them. Null when the search failed, which a writer reads
- * as no answer and keeps the value as written.
- */
-export async function familySearchPlace(name: string): Promise<FamilySearchPlace | false | null> {
-  const key = foldPlaceName(name);
-  let entries = familySearchPlacesCache.get(key);
-  if (entries === undefined) {
-    try {
-      entries = (await searchPlace(name)).filter((e) => foldPlaceName(e.fullName) === key);
-    } catch (err) {
-      if (isFsBudgetExhausted(err)) throw err;
-      return null;
-    }
-    familySearchPlacesCache.set(key, entries);
-  }
-  const fullName = entries.find((e) => e.fullName === name)?.fullName ?? entries[0]?.fullName;
-  if (fullName === undefined) return false;
-  return {
-    fullName,
-    places: entries
-      .filter((e) => e.fullName === fullName)
-      .map(({ placeId, placeRepId, type }) => ({ placeId, placeRepId, type })),
-  };
 }
 
 /** What FamilySearch calls the country a text names. `standard`: the text is
@@ -806,41 +662,6 @@ export async function familySearchCountryName(text: string): Promise<CountryName
   }
   countryNameCache.set(key, verdict);
   return verdict;
-}
-
-/**
- * Some part of `placeText` names one of the places `standard` is the full name
- * of: `record_read`'s own-text check (`textNaming`, as `repIdToStandardPlaceAt`
- * applies it), here to a standard place a caller supplied. Null when no place's
- * listing can be read.
- */
-export async function textNamesPlace(standard: FamilySearchPlace, placeText: string): Promise<boolean | null> {
-  let read = false;
-  for (const { placeId, type } of standard.places) {
-    if (!placeId) continue;
-    const { reps, named } = await textNaming(placeId, type, placeText);
-    if (reps.some(named)) return true;
-    read ||= reps.length > 0;
-  }
-  return read ? false : null;
-}
-
-/** The FamilySearch place (its place id) a standard place names, as
- *  `place_distance` measures it: the exact full-name match, else the best hit.
- *  Null when the search fails or finds nothing. */
-async function placeIdOf(name: string): Promise<string | null> {
-  try {
-    return pickExactOrBest(await getSearchEntries(name), name)?.placeId ?? null;
-  } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
-    return null;
-  }
-}
-
-/** Two standard places name one FamilySearch place, however each is spelled. */
-export async function samePlace(a: string, b: string): Promise<boolean> {
-  const [x, y] = await Promise.all([placeIdOf(a), placeIdOf(b)]);
-  return x !== null && x === y;
 }
 
 /** The US states, the District of Columbia and Puerto Rico, and the Canadian
@@ -926,111 +747,6 @@ export function divisionContradiction(place: string, standardPlace: string): boo
   const [own = null, ...jurisdictions] = placeSegments(standardPlace).map(divisionOf);
   const named = jurisdictions.some((code) => code !== null) ? jurisdictions : [own];
   return named.some((code) => code !== null) && !named.includes(written);
-}
-
-/** The place text's last part names the US state, Puerto Rico or Canadian
- *  province (`textDivision`) the standard place lies in, or its country
- *  (`countryConsistency`) when a part of the text that is no country names the
- *  place or one of its jurisdictions, as `checkFirstPlace` compares names:
- *  "Balto., Md." ends with Maryland, where "Baltimore, Maryland, United States"
- *  lies, and "La Unión, Guerrero, Mexico" names Guerrero, where "La Unión de
- *  Isidoro Montes de Oca, Guerrero, Mexico" lies. Lying in the text's country
- *  is not enough: "Laibach, Krain, Austria" names no part of "Krainberg,
- *  Villach Land, Carinthia, Austria" but Austria, and "at the home of her
- *  daughter" no place at all. */
-export function endsWithItsJurisdiction(place: string, standardPlace: string): boolean {
-  const written = textDivision(place);
-  if (written !== null) return placeSegments(standardPlace).some((segment) => divisionOf(segment) === written);
-  if (countryConsistency(place, standardPlace) !== "ok") return false;
-  const parts = placeSegments(place).filter((part) => canonicalCountry(part) === null);
-  return placeSegments(standardPlace).some((segment) => parts.some((part) => sameName(part, segment)));
-}
-
-/**
- * The countries of today, as FamilySearch names them, that hold lands of an
- * empire an old record names by a country the alias table carries, as the
- * empire stood when it ended: the Russian Empire (1917), Austria-Hungary and
- * the Kingdom of Hungary (1918), and the German Empire with Prussia
- * ("Preussen"), and with Luxembourg, of the German Confederation to 1866, which
- * American records often call Germany ("Wiltz, Luxemburg, Germany").
- * "Helsingfors, Nyland, Russia" is Helsinki, Finland, and "Lemberg, Galizien,
- * Österreich" Lviv, Ukraine. FamilySearch's own places bear them out
- * ("Tashkent, Syr-Darya, Russian Empire", "Kars, Russian Empire", "Sarajevo,
- * Bosnia-Herzegovina, Austria", "Cattaro, Dalmatia", "Muraszombat, Vas,
- * Hungary", "Memel, East Prussia, Prussia, Germany"); it names Finland Finland
- * throughout. A country the alias table carries (the United States, Germany,
- * Switzerland, Poland, Hungary, Italy, Denmark) is not listed:
- * `countryConsistency` refuses a value there before this list is read, so
- * listing it would change nothing ("Moscow, Russia" keeps no "Moscow, Latah,
- * Idaho, United States").
- */
-const EMPIRE_LANDS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
-  Object.entries({
-    russia: [
-      "Finland", "Estonia", "Latvia", "Lithuania", "Belarus", "Ukraine", "Moldova", "Republic of Georgia", "Armenia",
-      "Azerbaijan", "Kazakhstan", "Kyrgyzstan", "Tajikistan", "Turkmenistan", "Uzbekistan", "Türkiye",
-    ],
-    austria: [
-      "Czechia", "Slovakia", "Slovenia", "Croatia", "Ukraine", "Romania", "Bosnia-Herzegovina", "Serbia", "Montenegro",
-    ],
-    hungary: ["Slovakia", "Romania", "Serbia", "Croatia", "Ukraine", "Slovenia"],
-    germany: ["Lithuania", "Czechia", "Luxembourg"],
-  }).map(([empire, countries]): [string, ReadonlySet<string>] => [empire, new Set(countries)]),
-);
-
-/**
- * The place text names a country, and FamilySearch puts `standard` in another:
- * `countryConsistency` for any country, not only those its alias table carries,
- * judged by the place's own jurisdiction chain ("Thornton, Lancashire, England"
- * is not "Thornton, Natal, South Africa"). The text's country is its last
- * part's, when the alias table knows it ("Rakousko" is Austria, "England" the
- * United Kingdom); else, when its last part is a US state or Canadian province
- * that `standard` does not name, the one country that holds it
- * (`DIVISIONS_BY_COUNTRY`: "Worth, Illinois" is not "Wœrth, Bas-Rhin, France",
- * nor "Fort Smith, Sebastian, Arkansas" "Fort Smith, Fort Smith, Northwest
- * Territories, Canada"). The place's country is the root of its chain, as
- * `countryOfPlace` names it. An empire's text also takes a country of today
- * that holds its lands (`EMPIRE_LANDS`: "Lemberg, Galizien, Österreich" keeps
- * "Lviv, Lviv, Ukraine", while "Hamburg, Hamburg, Germany" is not "Hamburg,
- * Amathole, Eastern Cape, South Africa"). A root that `countryToday` maps to a
- * country of today is judged by that country, whether or not FamilySearch dates
- * it as ended: "Thornton, Lancashire, England" is not "Thornton, Cape, Cape
- * Colony" (South Africa today), "Boston, Suffolk, Massachusetts" not "Boston,
- * Lincolnshire, England" (England to 1801, the United Kingdom today), nor
- * "Hamburg, Germany" "Hamburg, Berks, Pennsylvania, British Colonial America".
- * A root FamilySearch dates as ended that it maps to none, a former state whose
- * lands lie in several of today's countries (Czechoslovakia to 1992, Yugoslavia,
- * the Soviet Union), is not judged, since its lands may lie in the text's
- * ("Svitavy, Moravská Třebová, Morava, Rakousko" keeps "Svitavy, Moravská
- * Třebová, Moravia, Czechoslovakia"). Nor is historic Ireland against Northern
- * Ireland, a bare "Georgia", the state (lead, 2026-08-27), against a place
- * FamilySearch puts in the Republic of Georgia ("Tbilisi, Georgia" keeps
- * "Tbilisi, Republic of Georgia"; "Tbilisi, GA" does not), nor a chain that
- * cannot be read. The chain is read from FamilySearch only when the answer
- * turns on the root's dates.
- */
-export async function countryContradiction(placeText: string, standard: FamilySearchPlace): Promise<boolean> {
-  const segments = placeSegments(standard.fullName);
-  const last = placeSegments(placeText).at(-1) ?? "";
-  const textCountry = canonicalCountry(last);
-  const division = textCountry === null ? textDivision(placeText) : null;
-  const named =
-    textCountry !== null
-      ? countryOfPlace(placeText)
-      : division !== null && !segments.some((s) => divisionOf(s) !== null)
-        ? (DIVISION_COUNTRY.get(division) ?? null)
-        : null;
-  const country = countryOfPlace(standard.fullName);
-  if (named === null || country === null || named === country) return false;
-  if (EMPIRE_LANDS.get(textCountry ?? "")?.has(country)) return false;
-  if (named === "Ireland" && segments.some((s) => canonicalCountry(s) === "northern ireland")) return false;
-  if (foldPlaceName(last) === "georgia" && country === "Republic of Georgia" && segments.length > 1) return false;
-  if (countryToday(segments[segments.length - 1]) !== null) return true;
-  const repId = standard.places.find((p) => p.placeRepId !== undefined)?.placeRepId;
-  let root = repId === undefined ? null : await getRepInfo(repId);
-  for (let up = 0; root?.parentRepId !== undefined && up < 12; up++) root = await getRepInfo(root.parentRepId);
-  if (root === null || root.parentRepId !== undefined) return false;
-  return repYears(root.dateRange)?.to === Infinity;
 }
 
 /** Highest-scoring entry (FamilySearch ranks by relevance), else first. */
@@ -1145,123 +861,6 @@ export async function resolveStandardPlace(
 
   standardizeCache.set(key, standardPlace); // definitive (incl. null for 0 hits)
   return standardPlace;
-}
-
-export type FirstPlaceStatus = "match" | "mismatch" | "not_found" | "lookup_failed";
-
-export interface FirstPlaceVerdict {
-  status: FirstPlaceStatus;
-  /** On a match, the entry that matched (from the tied set or the re-search);
-   *  otherwise the best entry, whenever the search found one. */
-  standardPlace?: string;
-}
-
-/**
- * Does FamilySearch's place standard hold the FIRST place a comma list names?
- * `research_append`'s `localities` rule (issue #3696).
- *
- * "Did it resolve?" is the wrong question: "Helvesieck, Schneverdingen, Soltau,
- * Hanover" resolves to "Schneverdingen, Soltau, Hanover, Prussia, Germany",
- * dropping the unknown village and returning its parent. So the first name the
- * caller wrote must equal either the first segment of a top search entry's
- * fullName, or one of that place's names in ANY language. Both are needed:
- * the English-only list is empty for Schneverdingen and lacks "Forfarshire"
- * (measured in issue #3696).
- *
- * Segment 2 filters the entries, as in #3696's search path, so it acts as a parent
- * check and "Helvesiek, Schneverdingen, Hanover"
- * (a real village under the wrong parish) is refused. Widenings, each measured
- * live (2026-10-21) to refuse a real place without it:
- * - the parent named in segment 2 is matched with type words ignored, so
- *   "Schneverdingen Parish" is still Schneverdingen (`underParent`);
- * - every entry tied for the top score is checked, because "Mt. Pleasant, Iowa"
- *   ties the town with a Quaker meeting and the meeting comes first. A tied entry
- *   with no place id is skipped; the best entry having none, a thrown fetch, or
- *   the fetch cap leaving entries unchecked is `lookup_failed`, never a refusal;
- * - type words are ignored ("Stagstrup Sogn", "Co. Cork"), and when that still
- *   misses the stripped text is searched once more ("Ringebu Parish, Oppland").
- *
- * Unlike `resolveStandardPlace`, a failed request is `lookup_failed`, never a
- * miss, and `placeTableForTests` is never consulted.
- */
-export async function checkFirstPlace(text: string): Promise<FirstPlaceVerdict> {
-  // Parents are searched without their type words: "Schneverdingen Parish" in the
-  // query returns no Schneverdingen entry at all (live), so the parent check would
-  // have nothing to keep and fall back to every entry.
-  const [first = "", ...parents] = placeSegments(text);
-  const rest = parents.map(parentWithoutTypeWords);
-  const verdict = await checkFirstPlaceOnce([first, ...rest].join(", "), first);
-  if (verdict.status !== "mismatch" && verdict.status !== "not_found") return verdict;
-  const stripped = withoutTypeWords(first);
-  if (placeNameKey(stripped) === placeNameKey(first)) return verdict;
-  const retry = await checkFirstPlaceOnce([stripped, ...rest].join(", "), stripped);
-  return retry.status === "match" || retry.status === "lookup_failed" ? retry : verdict;
-}
-
-/** Name lists fetched per pass. A context that matches many places can tie
- *  hundreds of entries ("Nowhereville, Springfield": 189 live), and every fetch
- *  runs under research_append's project lock. */
-const MAX_NAME_FETCHES = 5;
-
-async function checkFirstPlaceOnce(text: string, first: string): Promise<FirstPlaceVerdict> {
-  const matches = (name: string) => sameName(name, first);
-  let all: SearchEntry[];
-  try {
-    all = await getSearchEntries(text, "");
-  } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
-    return { status: "lookup_failed" };
-  }
-  const entries = underParent(all, placeSegments(text)[1]);
-  const best = pickBest(entries);
-  if (!best) return { status: "not_found" };
-  const candidates = topScored(entries);
-  const hit = candidates.find((e) => matches(placeSegments(e.fullName)[0] ?? ""));
-  if (hit) return { status: "match", standardPlace: hit.fullName };
-  if (!best.placeId) return { status: "lookup_failed", standardPlace: best.fullName };
-  let unchecked = false;
-  const seen = new Set<string>();
-  for (const e of candidates) {
-    if (!e.placeId || seen.has(e.placeId)) continue;
-    if (seen.size >= MAX_NAME_FETCHES) {
-      unchecked = true;
-      break;
-    }
-    seen.add(e.placeId);
-    let names: string[];
-    try {
-      names = await getPlaceCandidateNames(e.placeId, {}, { anyLanguage: true });
-    } catch (err) {
-      if (isFsBudgetExhausted(err)) throw err;
-      unchecked = true;
-      continue;
-    }
-    if (names.some(matches)) return { status: "match", standardPlace: e.fullName };
-  }
-  return { status: unchecked ? "lookup_failed" : "mismatch", standardPlace: best.fullName };
-}
-
-/** A parent's type words dropped, unless it is an "X of Y" name: "District of
- *  Columbia" is a name, and stripping it leaves "Columbia". */
-function parentWithoutTypeWords(parent: string): string {
-  return /\bof\b/i.test(parent) ? parent : withoutTypeWords(parent);
-}
-
-/** The entries under the parent the caller wrote, or all of them when none is.
- *  Same rule as `getSearchEntries`' derived context (fullName contains it), and
- *  also a fullName segment equal to it under `placeNameKeys`, so "Schneverdingen
- *  Parish" or "Hedmark County" still names the parent (measured live 2026-10-21:
- *  without it the check fell back to every entry and passed a wrong parent). */
-function underParent(entries: SearchEntry[], parent: string | undefined): SearchEntry[] {
-  if (!parent) return entries;
-  const raw = parent.trim().toLowerCase();
-  const keys = new Set([placeNameKey(parent), placeNameKey(parentWithoutTypeWords(parent))]);
-  const kept = entries.filter(
-    (e) =>
-      e.fullName.toLowerCase().includes(raw) ||
-      placeSegments(e.fullName).some((seg) => placeNameKeys(seg).some((k) => keys.has(k))),
-  );
-  return kept.length > 0 ? kept : entries;
 }
 
 /** Every entry sharing the highest score: `pickBest` keeps the first of a tie,
@@ -1513,7 +1112,7 @@ const SETTLEMENT_TYPES: ReadonlySet<string> = new Set([
 /**
  * The own-text check on place `placeId`, of FamilySearch type `type`, for a
  * place text: `named(rep)` when some part of `placeText` (`nameParts`) is one of
- * `rep`'s names in any language, compared as `checkFirstPlace` compares names
+ * `rep`'s names in any language, compared as `sameName` compares names
  * (case, accents, "St"/"Saint" and type words ignored). A part other than the
  * first names only a jurisdiction: when the place is a settlement by its type
  * (`SETTLEMENT_TYPES`), only the first part is read (`parts`). `reps` is the

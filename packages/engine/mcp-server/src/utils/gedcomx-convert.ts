@@ -112,7 +112,7 @@ function stripFactTypeUri(uri: string | undefined): string | undefined {
 
 // A `data:,` type is a label a FamilySearch user typed for a custom event, and
 // the tree requires every fact type to start with an uppercase letter
-// (`checkTreeFact` in validation/validator.ts). Labels such as "will",
+// (tree-gedcomx.schema.json). Labels such as "will",
 // "scholastic-achievement" or a quoted "Presented to Society" do not, and one
 // such fact on any relative made `project_create` refuse the whole starting
 // tree (KNDX-MKG, 2026-10-09). So: trim, drop one pair of wrapping quotes,

@@ -11,12 +11,11 @@ import { findPlacePage, placeTypeOf, searchHelpLink, topicPageNamesOtherPlace } 
 import { collectionNoticesFor, fetchPage, FS_WIKI_BASE } from "../utils/wiki-page-fetch.js";
 import { stripWikiSidebar } from "../utils/wiki-sidebar.js";
 import { LOCALITY_GUIDE_OUTLINE } from "../utils/locality-guide-sections.js";
-import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import { yearNum, type StoredCollectionRow } from "../utils/external-collections-store.js";
 import { overlaps } from "../utils/external-links-rank.js";
 import type { CatalogHit } from "../types/catalog-search.js";
 import type { VolumeGroup, VolumeRollup } from "../types/volume-search.js";
-import type { WikiCollectionNotice, WikiPageSection } from "../types/wikiPage.js";
+import { WIKI_PAGE_SECTIONS, type WikiCollectionNotice, type WikiPageSection } from "../types/wikiPage.js";
 import type { LocalitySurveyInput, SurveyCall, SurveyDeps, SurveyPage } from "../types/locality-survey.js";
 
 /** The survey answers inside the Cowork bridge's 60 s abort. */
@@ -56,7 +55,7 @@ const COUNTY_OR_LARGER =
 const MIN_CUT = 600;
 
 /** `pages_read` order: home first, then the three pages that exist only for a state or country. */
-const PAGE_SECTIONS = [...VALIDATOR_ENUMS.locality_page_section] as WikiPageSection[];
+const PAGE_SECTIONS: WikiPageSection[] = [...WIKI_PAGE_SECTIONS];
 const SECTION_PAGES = PAGE_SECTIONS.filter((s) => s !== "home");
 const VITAL_SUFFIXES = ["Vital_Records", "Civil_Registration"];
 
@@ -92,7 +91,20 @@ const GUIDE_HEADINGS: string[] = LOCALITY_GUIDE_OUTLINE.flatMap(([section, subs]
 ]);
 
 /** The record types a guide's `record_types` rows cover, one row or more each. */
-const RECORD_TYPES: string[] = [...VALIDATOR_ENUMS.locality_record_type];
+const RECORD_TYPES: string[] = [
+  "census",
+  "vital_record",
+  "probate",
+  "land",
+  "church",
+  "military",
+  "newspaper",
+  "cemetery",
+  "tax",
+  "immigration",
+  "court",
+  "other",
+];
 
 // ---------- place names ----------
 

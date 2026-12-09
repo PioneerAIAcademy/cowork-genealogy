@@ -3,10 +3,8 @@
  * the rename (#2524).
  *
  * `evidence_type` (`direct` | `indirect` | `negative`) became `record_basis`
- * (`stated` | `inferred` | `absent`) on 2026-09-18. The schema change is
- * handled for legacy documents by `validation/introduced-errors.ts` (#1572),
- * which demotes pre-existing validation errors to warnings so a drifted project
- * is not frozen. That tolerance says nothing about code that reads a VALUE, and
+ * (`stated` | `inferred` | `absent`) on 2026-09-18. Tolerating a legacy
+ * document says nothing about code that reads a VALUE, and
  * three such readers gate user-visible behaviour:
  *
  *   - `tools/materialize-facts.ts` — four gates deciding what is written into

@@ -4,16 +4,10 @@
  * (docs/specs/matcher-shim-spec.md). It starts no service: run one first, e.g.
  * `MATCHER_API_KEYS="$(cat <key file>)" MATCHER_PORT=8765 make -C <matcher-lab>/matcher serve`.
  *
- * Scores through the engine's own tools on a temporary copy of the committed
- * `flynn-record-matching` scenario, with a name-only person added as a thin
- * subject:
- *   (a) rank_search_matches on a 100-row page of committed record_search rows;
- *   (b) the thin subject, whose withheld ranking quotes the service's floor;
- *   (e) same_person, two records.
- * Per call it prints the scores, the duration, each POST's size, the model and
- * floors the service answered with, Jev's status, and the scorer and model read
- * back from the score log or the attestation. Every request to FamilySearch is
- * counted, and the run fails unless there were none.
+ * Scores two records of the committed `flynn-record-matching` scenario with
+ * same_person. It prints the score, the duration, each POST's size, and the
+ * model, floors and Jev's status the service answered with. Every request to
+ * FamilySearch is counted, and the run fails unless there were none.
  *
  *   --bad-key  sends a wrong key: same_person must fail with the 401 message
  *   --down     the service is stopped: same_person must fail as unreachable
@@ -24,22 +18,15 @@
  * Usage:
  *   npx tsx dev/try-matcher-service.ts --url http://127.0.0.1:8765 --key-file <path> [--bad-key | --down]
  */
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { localPrincipal } from "../src/auth/principal.js";
-import { rankSearchMatches } from "../src/utils/search-ranking.js";
 import { samePerson } from "../src/tools/same-person.js";
-import { readMatchScores } from "../src/utils/match-scores.js";
-import { stageSearchResults } from "../src/utils/results-staging.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..", "..", "..");
 const SCENARIO = join(REPO_ROOT, "eval", "fixtures", "scenarios", "flynn-record-matching");
-const MCP_FIXTURES = join(REPO_ROOT, "eval", "fixtures", "mcp");
-const RECORD = "https://www.familysearch.org/ark:/61903/1:1:MXHY-TP4";
-const PAGE = 100;
 
 interface Post {
   bytes: number;
@@ -98,43 +85,8 @@ globalThis.fetch = (async (input: any, init?: any) => {
   return res;
 }) as typeof fetch;
 
-/** Every committed record_search row that can be scored, each given its own id. */
-function pageRows(n: number): any[] {
-  const pool: any[] = [];
-  for (const name of readdirSync(MCP_FIXTURES).sort()) {
-    if (!name.startsWith("record-search-") || !name.endsWith(".json")) continue;
-    const doc = JSON.parse(readFileSync(join(MCP_FIXTURES, name), "utf8"));
-    for (const row of doc?.response?.results ?? []) {
-      if (row?.gedcomx?.persons?.length && typeof row.primaryId === "string") pool.push(row);
-    }
-  }
-  if (pool.length === 0) throw new Error("no committed record_search row carries a gedcomx");
-  return Array.from({ length: n }, (_, i) => ({
-    ...structuredClone(pool[i % pool.length]),
-    recordId: `ark:/61903/1:1:SMK${String(i).padStart(3, "0")}-ROW`,
-  }));
-}
-
-function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), "try-matcher-service-"));
-  cpSync(SCENARIO, dir, { recursive: true });
-  const tree = JSON.parse(readFileSync(join(dir, "tree.gedcomx.json"), "utf8"));
-  tree.persons.push({ id: "I9", names: [{ preferred: true, given: "Wilhelm", surname: "Kunze" }] });
-  writeFileSync(join(dir, "tree.gedcomx.json"), JSON.stringify(tree, null, 2), "utf8");
-  return dir;
-}
-
 function sidecarRow(dir: string, ref: string): any {
   return JSON.parse(readFileSync(join(dir, ref), "utf8")).payload.results[0];
-}
-
-function scoreLog(dir: string): any[] {
-  try {
-    return readFileSync(join(dir, "results", "match-scores.jsonl"), "utf8")
-      .split("\n").filter((l) => l.trim() !== "").map((l) => JSON.parse(l));
-  } catch {
-    return [];
-  }
 }
 
 let failures = 0;
@@ -164,16 +116,15 @@ async function step<T>(label: string, run: () => Promise<T>): Promise<{ value?: 
   }
 }
 
-const dir = project();
 try {
   console.log(`matcher service ${opts.url}; scenario flynn-record-matching; ${opts.badKey ? "wrong key" : opts.down ? "service down" : "caller's key"}`);
-  const rec1 = sidecarRow(dir, "results/log_001.json");
-  const rec2 = sidecarRow(dir, "results/log_003.json");
+  const rec1 = sidecarRow(SCENARIO, "results/log_001.json");
+  const rec2 = sidecarRow(SCENARIO, "results/log_003.json");
   const explicitArm = () =>
     samePerson({ gedcomx1: rec1.gedcomx, primaryId1: rec1.primaryId, gedcomx2: rec2.gedcomx, primaryId2: rec2.primaryId }, principal);
 
   if (opts.badKey || opts.down) {
-    const { error } = await step(`(${opts.badKey ? "f" : "g"}) same_person`, explicitArm);
+    const { error } = await step("same_person", explicitArm);
     console.log(`  error: ${error?.message}`);
     check(error !== undefined, "the call failed rather than scoring");
     check(
@@ -182,40 +133,7 @@ try {
     );
     check(!(error?.message ?? "").includes(key), "the message does not hold the key");
   } else {
-    // (a) a 100-row page
-    const handle = await stageSearchResults({ projectPath: dir, tool: "record_search", response: { results: pageRows(PAGE) } });
-    if (!handle) throw new Error("staging failed");
-    const before = scoreLog(dir).length;
-    const a = await step(`(a) rank_search_matches, ${PAGE} rows, subject I1`, () =>
-      rankSearchMatches({ projectPath: dir, stagedResultsRef: handle.resultsRef, subjectId: "I1" }, principal),
-    );
-    if (a.error) throw a.error;
-    const ranked = a.value!;
-    const lines = scoreLog(dir).slice(before);
-    console.log(`  scored ${ranked.scoredCount}, errors ${ranked.scoringErrors}, top scores ${ranked.matches.slice(0, 5).map((m) => m.matchScore).join(", ")}`);
-    console.log(`  diagnostic: ${ranked.diagnostic ?? "(none)"}`);
-    console.log(`  score log: ${lines.length} lines, scorer ${[...new Set(lines.map((l) => l.scorer))].join("/")}, model ${[...new Set(lines.map((l) => l.model))].join("/")}`);
-    check(posts.length === 1, "one POST for the page");
-    check(ranked.scoredCount === PAGE && ranked.scoringErrors === 0, `all ${PAGE} candidates scored`);
-    check(lines.length === PAGE && lines.every((l) => l.scorer === "service" && typeof l.model === "string"), "every score-log line names the service and its model");
-    check(lines.every((l) => !("match_confidence" in l)), "no score-log line carries match_confidence");
-    check(ranked.matches.every((m) => !("matchConfidence" in m)), "no stub carries matchConfidence");
-
-    // (b) a thin subject
-    const thinHandle = await stageSearchResults({ projectPath: dir, tool: "record_search", response: { results: pageRows(10) } });
-    if (!thinHandle) throw new Error("staging failed");
-    const b = await step("(b) rank_search_matches, 10 rows, thin subject I9 (a name only)", () =>
-      rankSearchMatches({ projectPath: dir, stagedResultsRef: thinHandle.resultsRef, subjectId: "I9" }, principal),
-    );
-    if (b.error) throw b.error;
-    console.log(`  matches ${b.value!.matches.length}, subjectResolvable ${b.value!.subjectResolvable}`);
-    console.log(`  diagnostic: ${b.value!.diagnostic ?? "(none)"}`);
-    const floor = (posts[0]?.floors as any)?.thin_subject;
-    check(b.value!.matches.length === 0 && b.value!.subjectResolvable === false, "the thin subject's ranking is withheld");
-    check(typeof floor === "number" && (b.value!.diagnostic ?? "").includes(`at or below ${floor}.`), `diagnostic (a) quotes the service's thin_subject floor (${floor})`);
-
-    // (e) the explicit arm
-    const e = await step("(e) same_person: two 1850 census records, Patrick Flynn against Patrick Flinn", explicitArm);
+    const e = await step("same_person: two 1850 census records, Patrick Flynn against Patrick Flinn", explicitArm);
     if (e.error) throw e.error;
     console.log(`  result ${JSON.stringify(e.value)}`);
     check(posts.length === 1 && Object.keys(e.value as object).join() === "score", "one POST; the answer is the score alone");
@@ -224,7 +142,6 @@ try {
   console.log(`\nrequests to FamilySearch: ${familySearchRequests}`);
   check(familySearchRequests === 0, "no request reached FamilySearch");
 } finally {
-  rmSync(dir, { recursive: true, force: true });
   globalThis.fetch = realFetch;
 }
 console.log(failures === 0 ? "\nPASS" : `\nFAIL: ${failures} check(s)`);

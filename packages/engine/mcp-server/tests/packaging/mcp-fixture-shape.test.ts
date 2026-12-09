@@ -33,9 +33,8 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  *     `^eval/fixtures/` and `^packages/engine/mcp-server/`, and that job runs
  *     `npm ci` + `npm run build` in this package. So a Python check there could
  *     drive the TypeScript compiler. What decides against it is the SHAPE that
- *     bridge has to take: `harness/ts_validator.py` is the existing example, and
- *     its contract is to return None so the caller SKIPS when the build or
- *     `node` is absent. That is the exact silent-skip this check exists to
+ *     bridge has to take: a Python loader of compiled engine code returns None
+ *     so the caller SKIPS when the build or `node` is absent. That is the exact silent-skip this check exists to
  *     avoid, sitting under the one assertion the whole thing rests on. Here the
  *     reader is native — `typescript` is a devDependency and two packaging tests
  *     already read `src/server.ts` through its AST — so there is no bridge to

@@ -42,16 +42,14 @@ from typing import Any
 from harness.context_policy import bare_tool_name
 from harness.research_append_ops import canonical_op, is_plan_form, plan_form_ops
 
-#: The rationale `extraction_append({ personId })` writes on every link it makes
-#: from a FamilySearch attachment. A literal because this plane is Python;
-#: pinned to `ATTACHMENT_LINK_RATIONALE` in `src/utils/tree-person.ts` by
-#: `tests/packaging/attachment-link-rationale-drift.test.ts`.
+#: The rationale the old stack's `extraction_append({ personId })` wrote on every
+#: link it made from a FamilySearch attachment.
 ATTACHMENT_LINK_RATIONALE = "Linked because FamilySearch has this record attached to this person; not verified."
 
 
 def is_attachment_link(pe: Any) -> bool:
     """An unchecked FamilySearch attachment link, by its whole shape: the fixed
-    rationale, `speculative`, and no score. Mirrors `isAttachmentLink`."""
+    rationale, `speculative`, and no score."""
     return (
         isinstance(pe, dict)
         and pe.get("rationale") == ATTACHMENT_LINK_RATIONALE
@@ -1549,15 +1547,11 @@ _SETTLED_CONFLICT_STATUSES = frozenset({"resolved", "moot"})
 
 
 def is_settled_conflict(conflict: Any) -> bool:
-    """The Python copy of the engine's `isSettledConflict` (validator.ts).
-
-    `tests/unit/test_settled_conflict_parity.py` runs both over the same
-    statuses; change one and that test makes you change the other.
-    """
+    """Whether `conflict` is settled: its status is `resolved` or `moot`."""
     if not isinstance(conflict, dict):
         return False
     status = conflict.get("status")
-    # A non-string status (a list, say) is unhashable here; TS Set.has returns false.
+    # A non-string status (a list, say) is unhashable here.
     return isinstance(status, str) and status in _SETTLED_CONFLICT_STATUSES
 
 

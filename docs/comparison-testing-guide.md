@@ -337,8 +337,7 @@ The instructions.
    and passes now, and name one question outside the tests that you tried it on.
 2. The lead runs every tool or skill PR with and without the change on a fixed set
    of tests before it merges. A change that fixes your test and breaks another
-   does not merge as it is. A tool PR can merge now. A skill PR stays open until
-   the test runner can load skills.
+   does not merge as it is.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the
