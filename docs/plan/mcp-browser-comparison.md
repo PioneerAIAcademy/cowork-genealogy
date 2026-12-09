@@ -13,7 +13,7 @@ We will show that a researcher who adds the Genealogy Research MCP server and it
 
 What is under test is the new lite server, plus each skill that earns a place beside it. The main model does all of the reasoning: there are no agents and no hooks. The browser arm is Claude with nothing of ours, so it has no server and no skills. The round starts with no skills at all, so its first results compare the tools alone with the browser.
 
-This round is also the baseline for what comes back. A skill, a tool or an agent is added one at a time, and kept only if a comparison with and without it shows it helps (see "Adding things back").
+This round is also the baseline for what comes back. A skill or a tool is added one at a time, and kept only if a comparison with and without it shows it helps (see "Adding things back").
 
 ## Test design
 
@@ -170,7 +170,7 @@ Sort every MCP-arm failure into one of eight kinds; each kind points to a differ
 | Misleading tool | The model picked the wrong tool, misused one, or went to the website for something a tool does | Fix the tool description or arguments |
 | Method mistake | The model had good data and handled it badly: it skipped a search a genealogist would run, accepted a same-name match, or left a conflict unresolved. Usually in both arms | A skill. The tester adds or improves one on a branch, builds the plugin, and reruns the MCP arm with it |
 | Missing knowledge | The model did not know a fact about the place, the period or its records | Reference material behind a lookup tool, or inside a skill |
-| Lost track | Late in a long run the model forgot or contradicted something it found earlier | A skill that has Claude keep notes in a file as it works. If that does not fix it, a candidate for an agent; the only kind that is |
+| Lost track | Late in a long run the model forgot or contradicted something it found earlier | A skill that has Claude keep notes in a file as it works. |
 | Browser-only | Something only a browser can do, such as a site with no FamilySearch equivalent | Nothing for the server to fix |
 
 A failed browser arm gets one of five kinds: Blocked, Too slow, Could not read a page, Did not find the record, Wrong conclusion.
@@ -212,7 +212,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **Keep it only if it holds up.** The same goes for a tool the server already has: `DENY=<tool>` runs a test without it.
 - **Check that the skill loaded.** A pass in a run where the skill never loaded says nothing about the skill.
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
-- **An agent comes back last.** Only a Lost track failure, or independent searches that could run side by side, makes the case for one. Everything else is a skill or a tool.
+- **No agents come back.** What an old agent did comes back as a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
 The lite runner loads the plugin's skills by default, and `SKILLS=0` runs the same test without them, as `DENY=<tool>` does for a tool. Its run log records the skills the session offered and the ones Claude loaded.
@@ -234,7 +234,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - Ask of every change: would this help an unrelated question?
 - Look hardest at changes to tool descriptions. Prefer fixes that add data or a missing capability over wording that steers the model toward one answer.
 - A method mistake, missing knowledge or a lost-track failure is not fixed by wording in a tool. It is fixed in a skill.
-- A new tool, a restored skill and an agent are the lead's decision, made from a comparison on the lite runner.
+- A new tool and a restored skill are Dallan and Richard's decision. The author runs the comparison on the lite runner and sends them the result.
 
 ### Catching what PRs miss
 

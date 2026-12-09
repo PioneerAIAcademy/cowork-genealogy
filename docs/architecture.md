@@ -791,13 +791,9 @@ Architecturally:
 > canonical template was one of the non-FS tools — which is part of why it and
 > its two siblings were removed.
 
-**Add a skill.** Note first that under the lead's 2026-09-22 ruling a new
-capability is an **agent**, not a skill — copy
-`packages/engine/plugin/agents/search-images.md`, the smallest agent that
-carries the `summary_for_user` return contract, and see "Agent frontmatter"
-below. **Do not copy `agents/search-wikipedia.md`**: it is exempt from that
-contract, and a copy of it fails `agent-return-contract.test.ts`. What follows
-applies to the skills that remain. Don't mutate the reference file. Then:
+**Add a skill.** A new capability is a skill, never an agent (lead,
+2026-12-09): follow `docs/comparison-testing-guide.md`, "Adding or improving a
+skill". What follows applies to the old stack's skills. Then:
 `docs/skill-authoring-guide.md` for the body; the `description` is linted twice
 at 1024 chars (§3.2); a skill meant to run inside `/research` also needs a
 **routing row** (§4) or it will never be reached; no network in `scripts/`; no
@@ -830,7 +826,8 @@ out of it (§3.1), then run `make eval-skill SKILL=<name>` — **and grade it.**
 Remember the unit suite grades a *single invocation in fresh context* — it will
 happily bless a cut that removes something only a multi-hour session needs.
 
-**Add a plugin agent.** Write the body self-contained (§3.4), spell every
+**Add a plugin agent.** Not any more: what an old agent did comes back as a
+skill or a tool. For the old stack only: write the body self-contained (§3.4), spell every
 tool (§5.2), pin `model:` deliberately, and give it an `AGENT_WRITABLE_SECTIONS`
 lane if it holds `research_append` (plus `agentCallers` rows for every writer
 tool it holds — "Give an agent a new tool", §5). Register it in the worker's
