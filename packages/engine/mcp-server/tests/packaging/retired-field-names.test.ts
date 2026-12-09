@@ -227,8 +227,8 @@ const RETIRED2 = "exhaustive_declaration";
 const FROZEN_PREFIXES2 = [
   // Run logs: record what an agent did on a date, editing falsifies it.
   "eval/runlogs/",
-  // Dated decision records and deep-dive findings: written at a point in
-  // time; the field name in them records what was true then.
+  // Dated decision records: written at a point in time; the field name in
+  // them records what was true then.
   "docs/adrs/",
   // Captured runs: the transcript and the research.json a real run PRODUCED on a
   // date. The field name in them is evidence of what the agent wrote at the time,

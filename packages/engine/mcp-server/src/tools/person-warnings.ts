@@ -4561,7 +4561,7 @@ const BIRTH_DEATH_FACT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A2 — defined in the match-merge workflow spec (M2/A2; deleted from main), NOT ported
+ * A2 — defined in the match-merge workflow spec (M2/A2; deleted from main; see docs/old-server.md), NOT ported
  * (we lack the FS `EventsOutsideLifespan` source). Returns the worst severity
  * of any non-birth/death event of one mob falling outside the OTHER mob's
  * [earliest-birth, latest-death] window, checked in both directions:

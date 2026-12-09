@@ -3,7 +3,7 @@
 #
 # Run this between attempts: the agent mutates research.json / tree.gedcomx.json
 # / results/ as it works, and a second run on top of a first one is testing
-# contaminated state. Contract: the feedback-case spec's §4 (deleted from main).
+# contaminated state. Contract: the feedback-case spec's §4 (deleted from main; see docs/old-server.md).
 #
 # Deliberately the ONLY thing a triager has to know about restoring a case —
 # the git baseline underneath is an implementation detail of

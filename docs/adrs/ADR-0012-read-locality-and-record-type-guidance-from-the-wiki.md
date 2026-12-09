@@ -20,7 +20,8 @@
 - **Superseded by:** —
 - **Applies to:** `packages/engine/plugin/skills/`, `packages/engine/mcp-server/src/tools/wiki-read.ts`, `packages/engine/mcp-server/src/tools/wiki-search.ts`, `packages/engine/mcp-server/src/tools/wiki-place-page.ts`, `packages/engine/mcp-server/src/data/census-table.ts`, `packages/engine/mcp-server/src/utils/census-note.ts` — *linted; keep current*
 - **Related:** ADR-0002 (where a capability goes), ADR-0003 (prose does not
-  bind), ADR-0004 (three tool spellings), ADR-0011 (write-boundary rules);
+  bind), ADR-0004 (three tool spellings), ADR-0011 (write-boundary rules), all
+  four deleted from main (`docs/old-server.md`, "Deleted ADRs");
   issues #1923, #1967, #2123, #2153, #2078, #2054, #2130, #1344, #1112, #2259
 
 ## Context
@@ -101,7 +102,7 @@ evidence classification, citation form: none of it is on the wiki.
 
 **An instruction to fetch is not a fetch.** `gps-mentor` names the wiki tools
 at five sites in its body and called neither across 91 invocations (ADR-0009,
-issue #1344). `locality-guide`'s pre-work block names its wiki calls as
+deleted from main and listed in `docs/old-server.md`, "Deleted ADRs"; issue #1344). `locality-guide`'s pre-work block names its wiki calls as
 unconditional members of a labelled list and they run at 96–97% across 73 e2e
 segments (`docs/architecture.md` §3.3, "`references/` — the fourth artifact,
 duplicated on purpose"). Placement decides whether the call happens.

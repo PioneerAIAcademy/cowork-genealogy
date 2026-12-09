@@ -1317,7 +1317,7 @@ because this is a write denied by a different guard.
 The `image_read` arm is harness-only; the `AGENT_ONLY_TOOLS` arm ships in the
 plugin hook too. The plugin ships a `PreToolUse` hook that binds on the
 hosted path — **measured**, by `make hook-smoke` — and binds in Cowork, probed
-live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
+live on 2026-07-30 (ADR-0005, deleted from main; see `docs/old-server.md`) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
 session (`old-server:packages/engine/plugin/hooks/hooks.json`; a deny binds even under
@@ -1327,7 +1327,7 @@ file-write tools, the device bridge's `device_commit_files`, `research_append`
 (since the caller-ownership rules shipped), `Agent` / `Task`, for the fork deny,
 and a final alternative naming every `AGENT_ONLY_TOOLS` and `MAIN_THREAD_DENIED` key. It still never sees an
 `extraction_append`-shaped MCP tool call. Porting the `image_read` policy there was
-**declined by lead ruling 2026-08-17** (ADR-0006) — declined, not pending. That
+**declined by lead ruling 2026-08-17** (ADR-0006, deleted from main; see `docs/old-server.md`) — declined, not pending. That
 decline is scoped to `image_read`: do not re-file *it* without evidence the
 sub-700 KB band is being hit. §6.1.1 covers `extraction_append` too, and ADR-0006
 rules on neither it nor the band criterion, which an `extraction_append` port
@@ -1338,7 +1338,7 @@ policy. The complementary *delegate* half — a general-purpose or otherwise
 unnamed subagent (anything but `record-structurer`, or the retired
 `record-extractor` on a replayed run) making the write — is caught
 post-hoc by `find_protected_writes_by_unnamed_delegate`
-(guardrail-enforcement-spec §11). That detector lists a main-thread
+(the guardrail-enforcement spec's §11). That detector lists a main-thread
 call among its "legitimate" cases, but only as an attribution class (a
 main-thread call is not an *unnamed-delegate* bypass); this hard deny is what
 actually forbids the router's main-thread call. The delegate half counts the
@@ -1355,7 +1355,7 @@ false-positive rate is calibrated. A non-`record-structurer` delegate's
 `extraction_append` therefore still succeeds today; it is recorded, not blocked.
 The same detector now also records such a delegate's `research_append` to
 `sources` or `assertions` — the same protected write by another door
-(guardrail-enforcement-spec §11) — likewise logged, never denied.
+(the guardrail-enforcement spec's §11) — likewise logged, never denied.
 Beyond the detector itself, `make e2e-guardrail-shadow` reports this family across
 the committed corpus, stored plus a `REPLAY=1` recompute, with the
 attribution denominator; it stays a reported signal, not a graduation count.
@@ -2616,8 +2616,8 @@ acting.
 | `eval/CLAUDE.md` | Eval-framework conventions; this spec is the e2e layer |
 
 The guardrail-enforcement and research step-mode specs, the research schema spec,
-the conclusion-tree and cost-latency plans and the record-extraction
-consolidation closing report that this spec cites were deleted from main;
+ADR-0005 and ADR-0006, the conclusion-tree and cost-latency plans and the
+record-extraction consolidation closing report that this spec cites were deleted from main;
 `docs/old-server.md`, "Docs deleted from main", says where they are.
 
 ---

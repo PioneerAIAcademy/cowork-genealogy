@@ -9,7 +9,7 @@ that caveat actually matters, not something embedded in every reader.
 
 A 34-line prototype measured 2026-08-25 found 23 result JSONs across 16 stale
 refs against zero runs behind an open PR that day, which is the reason a
-reader-embedded crawl was rejected (the guardrail-enforcement spec's §4, deleted from main).
+reader-embedded crawl was rejected (the guardrail-enforcement spec's §4, deleted from main; see docs/old-server.md).
 **That population count is a snapshot, not a standing property, and was
 re-measured rather than just reworded once it was found wrong**: within about
 a day of the 2026-08-25 measurement, a genuinely in-flight graded run

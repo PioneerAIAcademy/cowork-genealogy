@@ -1,6 +1,6 @@
 """Per-skill episode fingerprint report over committed e2e runs.
 
-The guardrail-enforcement spec's §7 (deleted from main), GitHub issue #1463 — §7's recency
+The guardrail-enforcement spec's §7 (deleted from main; see docs/old-server.md), GitHub issue #1463 — §7's recency
 check credits a guardrail skill through `recently_succeeded`, which reads
 `is_error` on `Skill` ledger entries and on typed `Agent`/`Task` spawns of the
 owner's name. Every `Skill` result in the corpus is a *launch acknowledgement*,

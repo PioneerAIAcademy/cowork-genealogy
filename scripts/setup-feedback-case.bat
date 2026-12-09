@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 REM Set up a feedback case directory from a submitted zip (Windows).
-REM Contract: the feedback-case spec's section 3 (deleted from main).
+REM Contract: the feedback-case spec's section 3 (deleted from main; see docs/old-server.md).
 REM Counterpart to setup-feedback-case.sh.
 
 set "FORCE=0"
@@ -208,6 +208,7 @@ if exist "!FB_JSON!" (
 echo.
 echo Then: /compare-state --against=what-went-wrong
 echo.
+echo The full workflow ^(the alpha feedback guide^) was deleted from main; docs\old-server.md says where it is.
 exit /b 0
 
 :git_baseline_failed
@@ -230,5 +231,5 @@ echo   ^<dest-dir^>              Optional. Default: %%USERPROFILE%%\feedback\^<s
 echo                           where ^<slug^> is the zip basename without ".zip".
 echo   --force                 Overwrite an existing non-empty dest-dir.
 echo.
-echo The full contract was the feedback-case spec's section 3, deleted from main.
+echo The full contract was the feedback-case spec's section 3, deleted from main; see docs/old-server.md.
 exit /b 2

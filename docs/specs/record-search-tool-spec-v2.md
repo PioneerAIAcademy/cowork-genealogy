@@ -665,7 +665,7 @@ first search, and applied it in 7: a passing run made 1–2 `record_search` call
 a failing one wandered to 9–10. Three rewordings and a restored pre-slim file
 did not move the rate (the search-records reference-routing deep dive,
 "ut_search_records_023 flaps at ~55%"; deleted from main; `docs/old-server.md` says where it is). A rule reached and not followed belongs on
-a call the agent already makes (ADR-0011). Measured 2026-10-08 with
+a call the agent already makes (ADR-0011, deleted from main; see `docs/old-server.md`). Measured 2026-10-08 with
 `--runs-per-test 10`: **4 of 10** passed without the hint (every failure never
 sent an abbreviated surname), **10 of 10** with it, each run sending `Halsteinsdr`
 after the first nil.

@@ -7,7 +7,7 @@ scans bundles OUTSIDE the repo, ignores `--test/--windows/--since/--replay`
 corpus is small and hand-collected, so dropping old ones would discard the
 sample rather than refresh it (issue #1558).
 
-The guardrail-enforcement spec's §7 (deleted from main). Every committed e2e runlog persists
+The guardrail-enforcement spec's §7 (deleted from main; see docs/old-server.md). Every committed e2e runlog persists
 its full `tool_calls` list, so
 `harness.skill_invocation.find_unguarded_protected_writes` can be replayed
 against the whole historical corpus for free — no new API spend.

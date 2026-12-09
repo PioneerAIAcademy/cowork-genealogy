@@ -128,7 +128,7 @@ export function createServer(principal: Principal): Server {
   // indentation is context unavailable for evidence, and it drives the
   // auto-compaction cycle that makes the agent re-fetch what it already had.
   // Nothing downstream parses the formatting; a human debugging a transcript can
-  // pipe it through `jq`. The research-performance plan's §C6 (deleted from main)
+  // pipe it through `jq`. The research-performance plan's §C6 (deleted from main; see docs/old-server.md)
   // has the measurement.
   const callTool = async (request: CallToolRequest) => {
     // Argument NAMES only (`unknown-args.ts`): a key that is not a parameter is

@@ -591,9 +591,9 @@ criterion.
 /mine-unit-test --e2e-run eval/runlogs/e2e/<slug>
 ```
 
-That turns the miss into a unit test. The fix-and-verify loop that came
-after it was in the skill lifecycle doc, deleted from main; this guide
-doesn't repeat it.
+That turns the miss into a unit test. The rest of the fix is
+[`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill";
+this guide doesn't repeat it.
 
 When a fixture's behavior shifts meaningfully, add a dated line to its
 `README.md` saying what changed. Next person to run it reads that first.
@@ -648,8 +648,8 @@ script**, using `compaction_report.py`/`make e2e-compaction` (issue #1155,
 splitting each run's `record_search` calls by compaction segment) as the
 example: the same timeline-segmentation method is needed again — issue #1144
 wants it applied to four guardrail skills' on-demand reference reads, and
-ADR-0003's "Revisit when" clause asks for a compaction-segment audit of a
-second skill body. A throwaway script gets rebuilt from scratch for each of
+ADR-0003 (deleted from main; `docs/old-server.md`, "Deleted ADRs") asks, in its "Revisit when"
+clause, for a compaction-segment audit of a second skill body. A throwaway script gets rebuilt from scratch for each of
 those; a module next to its siblings gets imported.
 
 **Mechanics.** `make e2e-compaction TEST=<slug> SINCE=all|N|YYYY-MM-DD`. Like
@@ -690,7 +690,7 @@ other local/remote-tracking ref, naming any graded run present elsewhere and
 absent from HEAD (excluding refs already merged into HEAD, so a run
 deliberately deleted from `main` doesn't read as one it's missing). Not
 embedded in the reports above on purpose — the guardrail-enforcement spec's
-§4 (deleted from main) has the measurement behind that call, and its own caveat about reading
+§4 (deleted from main; see `docs/old-server.md`) has the measurement behind that call, and its own caveat about reading
 that measurement as a standing property rather than a dated snapshot.
 
 ## The standing panel

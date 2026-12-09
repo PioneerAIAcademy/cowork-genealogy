@@ -1,8 +1,9 @@
 /**
  * Citations of paths the lite cut deleted (the plugin, the dropped project tools, the unit
  * eval) and of the old-stack docs deleted after it, in docs that the old-stack cleanup deletes
- * or rewrites. Docs that survive it had their citations fixed instead; this list holds only
- * the docs that cleanup owns, so it can only shrink, and that cleanup empties it.
+ * or rewrites, and in `docs/search-agent-prototype-report.md`, which stays until that cleanup
+ * deletes the test that reads it. Docs that survive it had their citations fixed instead. Only
+ * a deletion adds an entry here; nothing else may, and that cleanup empties the list.
  *
  * A citation is exempt only while its exact (file, kind, cited) triple is listed. An entry
  * whose file no longer cites it, or whose cited path, link or command exists again, fails
@@ -57,15 +58,9 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/agents/search-images.md" },
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/hooks/" },
   { file: "CLAUDE.md", kind: "path", cited: "packages/engine/plugin/references/" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0002-decompose-into-tools-skills-and-agents.md" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0003-anchor-cross-turn-rules-structurally.md" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0004-dual-spell-mcp-tool-names-in-agent-frontmatter.md" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0005-ship-the-write-lockdown-as-a-plugin-hook.md" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0006-restrict-capability-by-tool-identity.md" },
   { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md" },
   { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0009-refuted-agent-design-claims.md" },
   { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0010-record-structural-bets-in-a-ledger.md" },
-  { file: "docs/architecture.md", kind: "link", cited: "adrs/ADR-0011-put-guardrails-at-the-write-boundary.md" },
   { file: "docs/architecture.md", kind: "link", cited: "alpha-feedback-guide.md" },
   { file: "docs/architecture.md", kind: "link", cited: "gps-research-flow.md" },
   { file: "docs/architecture.md", kind: "link", cited: "realtime-architecture.md" },

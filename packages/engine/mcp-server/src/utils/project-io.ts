@@ -256,7 +256,7 @@ export type AtomicWriteBothOptions = WriteJsonBothOptions;
  * back-to-back shrinks the inconsistency window to microseconds, with
  * validate-on-next-open as the backstop.
  *
- * Spec: the validate-project refactor spec's §10 (deleted from main).
+ * Spec: the validate-project refactor spec's §10 (deleted from main; see docs/old-server.md).
  */
 export function atomicWriteBoth(
   projectPath: string,

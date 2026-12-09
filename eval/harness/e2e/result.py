@@ -336,7 +336,7 @@ class E2eResult:
     # ambiguity this field exists to remove.
     subagent_capture_status: str = "unknown"
 
-    # the guardrail-enforcement spec §8 (deleted from main) — the HARD guardrail
+    # the guardrail-enforcement spec §8 (deleted from main; see docs/old-server.md) — the HARD guardrail
     # detector's findings: a guardrail skill's effect present in the final
     # project state with no matching successful invocation anywhere in the run.
     # Lives at the top level, NOT inside `judge_output`, because it is a

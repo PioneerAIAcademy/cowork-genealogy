@@ -16,7 +16,7 @@
 - **Supersedes:** —
 - **Superseded by:** —
 - **Applies to:** `docs/task-lifecycle.md`, `.claude/agents/plan-critic.md`, `.claude/commands/critique-plan.md`, `.claude/agents/drift-critic.md`, `.claude/commands/check-drift.md`, `.claude/agents/task-reviewer.md`, `docs/specs/task-review-spec.md`, `.github/pull_request_template.md`
-- **Related:** ADR-0006, `docs/specs/task-review-spec.md` §3.1
+- **Related:** ADR-0006 (deleted from main; `docs/old-server.md`, "Deleted ADRs"), `docs/specs/task-review-spec.md` §3.1
 
 ## Context
 

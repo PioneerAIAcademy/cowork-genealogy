@@ -390,7 +390,7 @@ export class FsProjectStore implements ProjectStore {
    * with validate-on-next-open as the backstop. Order matters: pass the writes in
    * the order you want them committed (the merge tools pass [tree, research]).
    *
-   * Spec: the validate-project refactor spec's §10 (deleted from main).
+   * Spec: the validate-project refactor spec's §10 (deleted from main; see docs/old-server.md).
    */
   async writeJsonBoth(
     projectPath: string,

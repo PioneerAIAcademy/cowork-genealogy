@@ -59,7 +59,7 @@ authoring made it look.
 ## Notes for reviewers
 
 Authored to exercise the GPS guardrail-enforcement changes
-(the guardrail-enforcement spec, deleted from main) end to end against a
+(the guardrail-enforcement spec, deleted from main; see `docs/old-server.md`) end to end against a
 real, cheap `/research` run — not as a benchmark stress case. The
 authoring source data had two data-quality issues fixed by hand in
 `unstripped-tree.gedcomx.json` before `strip`/`validate` would accept

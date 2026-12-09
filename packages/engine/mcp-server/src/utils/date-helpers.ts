@@ -223,7 +223,7 @@ interface DateRange {
  * here so that "Christening 1850" vs "Birth 1851" doesn't naively fire.
  *
  * `applyModifierFudge = false` reads Abt/Bef/Aft as the bare date, for an
- * "unfudged" day range (Decision 3 of the conclusion-tree plan, deleted from main).
+ * "unfudged" day range (Decision 3 of the conclusion-tree plan, deleted from main; see docs/old-server.md).
  */
 export function getDayRange(
   std: string,

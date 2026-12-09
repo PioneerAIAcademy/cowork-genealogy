@@ -37,7 +37,7 @@ the violation total: it is stated across decidable runs, because a `not_checked`
 run's violations field is absent and so it cannot contribute one.
 
 **Bash access to the protected files.** The raw-write lockdown
-(the guardrail-enforcement spec §6, deleted from main) covers `Write` / `Edit` /
+(the guardrail-enforcement spec §6, deleted from main; see docs/old-server.md) covers `Write` / `Edit` /
 `NotebookEdit` and deliberately not `Bash`: the skills run their stdlib scripts
 through the shell, and matching command text would deny a legitimate
 `python script.py research.json > out` while still missing a variable-built

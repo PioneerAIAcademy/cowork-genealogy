@@ -226,3 +226,20 @@ Their numbers stay retired (`docs/adrs/README.md`, rule 1).
 | ADR-0009: Keep a standing ledger of refuted agent-design claims | `e6ac5ee8b:docs/adrs/ADR-0009-refuted-agent-design-claims.md` |
 | ADR-0010: Record every structural bet in one ledger, and treat only a researched rejection as a bar | `e6ac5ee8b:docs/adrs/ADR-0010-record-structural-bets-in-a-ledger.md` |
 | ADR-0011: Put a guardrail that must hold at the write boundary, not in skill prose | `e6ac5ee8b:docs/adrs/ADR-0011-put-guardrails-at-the-write-boundary.md` |
+
+### Every other doc deleted here
+
+Every path below is at the same commit: `git show e6ac5ee8b:<folder><file>`. The deep dives and
+ADRs are in the tables above; every file in the `deep-dives` folder is one of them.
+
+- The top level of `docs/` (34): `alpha-feedback-guide.md`, `alpha-user-guide-cowork.md`, `alpha-user-guide.md`, `contributor-issue-drafts.md`, `contributor-program.md`, `e2e-run-latency-findings.md`, `gps-research-flow.md`, `historical-context-invocation-audit.md`, `lead-themes-2026-09-05.md`, `lead-working-agreement.md`, `mcp-app-host-probe.md`, `onboarding-slides.html`, `per-pr-review-workflow.md`, `person-quality-vs-person-warnings-coverage.md`, `r2-activation-measurement-protocol.md`, `realtime-architecture.md`, `realtime-rearch-status.md`, `record-extraction-consolidation-closing-report.md`, `record-extraction-judge-audit.md`, `record-read-sidecar-scope.md`, `record-search-compaction-scope.md`, `research-as-a-job-decisions.md`, `research-as-a-job-phase2-status.md`, `research-as-a-job-phase2-test-plan.md`, `search-agent-capacity.md`, `skill-authoring-guide.md`, `skill-dataflow.md`, `skill-deep-dive-guide.md`, `skill-lifecycle.md`, `skill-mcp-testing-plan.md`, `skill-to-agent-pair-conversion.md`, `sponsor-status-update.html`, `translation-invocation-audit.md`, `translation-vocabulary-recall-probe.md`.
+- `docs/specs/` (21): `completion-halt-spec.md`, `eval-crud-ui-spec.md`, `evaluate-search-results-agent-spec.md`, `feedback-case-spec.md`, `gedcom-export-spec.md`, `gps-mentor-agent-spec.md`, `guardrail-enforcement-spec.md`, `hosted-web-workbench-spec.md`, `locality-guide-agent-spec.md`, `match-merge-workflow-spec.md`, `record-structurer-agent-spec.md`, `research-plan-agent-spec.md`, `research-schema-spec.md`, `research-step-mode-spec.md`, `sandbox-provider-spec.md`, `search-result-staging-spec.md`, `skill-rewrites-for-persistence-tools-spec.md`, `survey-surname-agent-spec.md`, `tree-diff-tool-spec.md`, `validate-project-refactor-spec.md`, `where-else-to-search-agent-spec.md`.
+- `docs/plan/` (25): `conclusion-tree-later.md`, `conclusion-tree.md`, `content-advisory-doctrine-plan.md`, `cost-latency-10x.md`, `enforcement-layer-phases.md`, `familysearch-handoff-later.md`, `familysearch-login-plan.md`, `fly-deploy-plan.md`, `image-read-context-policy.md`, `main-thread-residency-reduction.md`, `mcp-app-viewer.md`, `neon-postgres-plan.md`, `prompt-injection-defense-plan.md`, `research-as-a-job-later-REVISED.md`, `research-as-a-job-later.md`, `research-as-a-job-phase2-reading.md`, `research-as-a-job-phase2.md`, `research-as-a-job-phase3-loop.md`, `research-as-a-job-phase4-cold-start.md`, `research-as-a-job-phase5-prose.md`, `research-latency-reduction-plan.md`, `research-performance-2026-07-27.md`, `search-agent-prototype.md`, `single-asks-router-batch.md`, `standard-place-standardization.md`.
+- `docs/testing-guides/` (1): `gps-mentor-agent-testing-guide.md`.
+- The `diagnoses` folder under `docs/` (3): `wilkins-death-kentucky-headless-run1.md`, `wilkins-death-kentucky-headless-runs2-3.md`, `wilkins-death-kentucky-headless-runs4-10.md`.
+- The `2026-09-29-bounded-requests` capture under `docs/captures/` (4): `README.md`, `feed-ambiguous-and-where-are-we.json`, `feed-leave-it-at-that.json`, `research-leave-it-at-that.json`.
+- The repository root (2): `InstallHooks.bat`, `Screenshot 2026-09-25 at 15.03.08.png`.
+
+Four files the issue listed stay until #4984 deletes the tests that read them: `Reinstall.bat`,
+`docs/captures/2026-09-29-mcandrew-children/`, `docs/plan/familysearch-handoff.md` and
+`docs/search-agent-prototype-report.md`.

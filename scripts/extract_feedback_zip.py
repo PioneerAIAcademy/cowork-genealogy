@@ -2,7 +2,7 @@
 
 Usage: python3 -I scripts/extract_feedback_zip.py <zip> <dest>
 
-Used by setup-feedback-case.sh and by hand (the alpha feedback guide's Step 8, deleted from main)
+Used by setup-feedback-case.sh and by hand (the alpha feedback guide's Step 8, deleted from main; see docs/old-server.md)
 in place of `unzip`, which on macOS fails on the non-ASCII names a report title
 carries (#3706). On POSIX `zipfile` keeps a `\\` in a member name as a literal
 character, so a Windows desktop bundle's `results\\log_006.json` would land as

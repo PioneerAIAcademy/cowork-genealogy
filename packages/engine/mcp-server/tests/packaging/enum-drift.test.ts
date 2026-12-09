@@ -296,20 +296,60 @@ const specTableRows: SpecTableRow[] = extractSpecTableEnums(
 );
 
 /**
- * The closed enums the tree schema uses, read from its `$ref`s into
- * enums.schema.json. The spec that documents the tree must have a table row
- * for each; the list comes from the schema, not the spec, so a dropped row
- * still fails. The research.json enums lost their spec when the research
- * schema spec was deleted from main (docs/old-server.md lists it).
+ * The closed enums a JSON Schema constrains a field to, read from the parsed
+ * schema, never its text (a description that mentions a ref is not a use): a
+ * `$ref` whose decoded pointer names `#/$defs/<name>` in enums.schema.json, or a
+ * closed enum whose every value the schema pins as a string `const`/`enum`
+ * (the tree schema writes `relationship_type` that way, as `ParentChild` and
+ * `Couple` consts). Only the full value set counts: an inline `enum` pinning
+ * some of a closed enum's values is not a use of it. Sample values under
+ * `examples` and `default` are not rules, so the walk skips them. The spec that documents the tree must have a table row for
+ * each. The research.json enums lost their spec when the research schema spec
+ * was deleted from main (`docs/old-server.md` says which commit holds it).
  */
+function closedEnumsConstrainedBy(schema: unknown, closed: ClosedEnums): string[] {
+  const refs = new Set<string>();
+  const pinned = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node === null || typeof node !== "object") return;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "examples" || key === "default") continue;
+      if (key === "$ref" && typeof value === "string") {
+        const [file, pointer = ""] = value.split("#");
+        let decoded = "";
+        try {
+          decoded = decodeURIComponent(pointer);
+        } catch {
+          decoded = ""; // a malformed escape names no $def
+        }
+        const m = decoded.match(/^\/\$defs\/([^/]+)$/);
+        if (/(^|\/)enums\.schema\.json$/.test(file) && m) refs.add(m[1]);
+      } else if (key === "const" && typeof value === "string") {
+        pinned.add(value);
+      } else if (key === "enum" && Array.isArray(value)) {
+        for (const v of value) if (typeof v === "string") pinned.add(v);
+      }
+      walk(value);
+    }
+  };
+  walk(schema);
+  const found = [...closed.keys()].filter(
+    (name) =>
+      refs.has(name) ||
+      (closed.get(name)!.size > 0 && [...closed.get(name)!].every((v) => pinned.has(v))),
+  );
+  return found.sort();
+}
+
 const TREE_SCHEMA_PATH = join(projectRoot, "docs", "specs", "schemas", "tree-gedcomx.schema.json");
-const treeClosedEnums = [
-  ...new Set(
-    [...readFileSync(TREE_SCHEMA_PATH, "utf8").matchAll(/enums\.schema\.json#\/\$defs\/(\w+)/g)]
-      .map((m) => m[1])
-      .filter((name) => closedNames.has(name)),
-  ),
-].sort();
+const treeClosedEnums = closedEnumsConstrainedBy(
+  JSON.parse(readFileSync(TREE_SCHEMA_PATH, "utf8")),
+  canonical,
+);
 
 describe("spec enum-table values match schema", () => {
   it("the tree schema uses at least one closed enum, so the check below covers something", () => {
@@ -422,6 +462,52 @@ describe("spec enum-table values match schema", () => {
       const rows = extractSpecTableEnums(fixture, "fixture.md", closedNames);
       expect(rows, "open-enum table must not yield rows").toEqual([]);
     });
+  });
+});
+
+describe("which closed enums the tree schema constrains", () => {
+  it("counts a $ref into enums.schema.json, decoding the JSON pointer", () => {
+    const schema = { properties: { g: { $ref: "enums.schema.json#/%24defs/gender" } } };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual(["gender"]);
+  });
+
+  it("counts a closed enum whose every value the schema pins with const", () => {
+    const schema = { oneOf: [{ properties: { type: { const: "ParentChild" } } }, { properties: { type: { const: "Couple" } } }] };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual(["relationship_type"]);
+  });
+
+  it("does not count a ref named only in prose", () => {
+    const schema = { properties: { id: { type: "string", description: "unlike enums.schema.json#/$defs/record_basis" } } };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual([]);
+  });
+
+  it("counts nothing, and does not throw, for a malformed escape in a $ref", () => {
+    const schema = { properties: { g: { $ref: "enums.schema.json#/%E0%A4%A/gender" } } };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual([]);
+  });
+
+  it("does not count a $ref into a different file that ends the same way", () => {
+    const schema = { properties: { g: { $ref: "notenums.schema.json#/$defs/gender" } } };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual([]);
+  });
+
+  it("does not count values under examples or default", () => {
+    const schema = {
+      properties: {
+        type: { type: "string", examples: [{ const: "ParentChild" }, { const: "Couple" }] },
+        g: { default: { $ref: "enums.schema.json#/$defs/gender" } },
+      },
+    };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual([]);
+  });
+
+  it("does not count a $ref to an open enum", () => {
+    const schema = { properties: { t: { $ref: "enums.schema.json#/$defs/gedcomx_fact_type_recommended" } } };
+    expect(closedEnumsConstrainedBy(schema, canonical)).toEqual([]);
+  });
+
+  it("finds gender and relationship_type in the real tree schema", () => {
+    expect(treeClosedEnums).toEqual(expect.arrayContaining(["gender", "relationship_type"]));
   });
 });
 

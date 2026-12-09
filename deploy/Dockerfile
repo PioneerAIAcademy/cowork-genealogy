@@ -2,7 +2,7 @@
 #
 # ONE always-on container: the FastAPI control plane serves BOTH the
 # REST + WebSocket API AND the built static web client (apps/web/dist) from
-# the same origin. The Fly deploy plan (deleted from main) has the design.
+# the same origin. The Fly deploy plan (deleted from main; see docs/old-server.md) has the design.
 #
 # Stage 1 builds the web client (pnpm workspace -> apps/web/dist).
 # Stage 2 installs the Python server deps with uv.

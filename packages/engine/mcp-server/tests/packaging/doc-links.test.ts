@@ -160,11 +160,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "installed dependencies; gitignored, so it is absent at rest",
   },
   {
-    file: "docs/architecture.md",
-    path: "docs/ideas/",
-    why: "named as the rejected alternative in the ADR-0010 row; it must not exist",
-  },
-  {
     file: "docs/e2e-testing-guide.md",
     path: "eval/e2e-project/<slug>/",
     why: "created at runtime by `make e2e-project`; gitignored, so it is absent at rest",

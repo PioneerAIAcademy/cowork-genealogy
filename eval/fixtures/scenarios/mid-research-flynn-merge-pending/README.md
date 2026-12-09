@@ -24,7 +24,7 @@ complex mutating operations (merge, create-person + relationship).
 - `q_003` — research question about whether I3 ≡ KWCJ-JAM7.
 - `ps_002` — proof_summary at `probable` tier, vehicle `argument`, narrative
   confirming the identity. It carries no `claims`, so it records no identity
-  claim: under Decision 13 of the conclusion-tree plan (deleted from main) it authorizes
+  claim: under Decision 13 of the conclusion-tree plan (deleted from main; see `docs/old-server.md`) it authorizes
   nothing on its own, and `merge_tree_persons` asks for a justification (the
   user's instruction) before merging I3 into I4.
 

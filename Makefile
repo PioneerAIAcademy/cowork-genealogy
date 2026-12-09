@@ -507,7 +507,7 @@ probe-gateway-path: $(ENGINE_BUILD) ## P3b probe: the CLI behind a non-anthropic
 # postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001,
 # elasticmq :9324, plus the worker (D9–10; built from the repo root, see the compose
 # file) and the sqsd shim built from ./shim. Plan: the search-agent prototype plan
-# (deleted from main), "Week 1" D3 and "Week 2" D9–10.
+# (deleted from main; see docs/old-server.md), "Week 1" D3 and "Week 2" D9–10.
 # proto-up waits in a second call that names the long-running services only:
 # `up --wait` on the whole stack exits 1 the moment the minio-init one-shot
 # exits 0 (Compose v5.1.4) and abandons the wait before the worker is healthy.
@@ -960,7 +960,7 @@ e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a R
 
 .PHONY: replay-sizes
 replay-sizes: $(ENGINE_BUILD) ## Replay committed e2e tool calls against a base and a candidate engine build and diff answer sizes — zero model calls, zero network: make replay-sizes [BASE=<ref>] [TEST=<slug>] [TOOLS=a,b] [SECTION=a,b] [TRACKED_ONLY=1] [JSON=<path>]
-	# T1.4 of the cost-latency plan (deleted from main). Re-asks every recorded call to the
+	# T1.4 of the cost-latency plan (deleted from main; see docs/old-server.md). Re-asks every recorded call to the
 	# local-state read tools (research_query, project_context, person_warnings,
 	# merge_warnings, validate_research_schema — ~36% of recorded answer chars)
 	# to the BASE build (default: merge-base with origin/main, built once into a
@@ -1025,7 +1025,7 @@ eval-skill: $(ENGINE_BUILD) ## Run the skill eval harness, rebuilding first: mak
 .PHONY: gate-skill
 gate-skill: $(ENGINE_BUILD) ## Gate a candidate SKILL.md edit vs its step-4 run-log baseline on the mined test (advisory; writes no run-logs): make gate-skill SKILL=tree-edit TEST=ut_tree_edit_007 [DIMENSION="Correctness"]
 	# The verify step of the skill-improvement loop (the skill lifecycle doc's §6,
-	# deleted from main).
+	# deleted from main; see docs/old-server.md).
 	# Runs the mined motivating test on your working-tree
 	# candidate (one side, mock-backed) and compares to the incumbent scores from the
 	# skill's most recent run-log — the pre-edit `make eval-skill` run you did at
@@ -1599,6 +1599,7 @@ e2e-detector-diff: ## Old-vs-new replay of a detector correction over committed 
 e2e-narration-figures: ## Derive the plan's narration figures (R7): make e2e-narration-figures
 	# Pure analysis over committed run JSONs — no live run, no API. Derives the
 	# three load-bearing narration figures in the research-as-a-job later plan
+	# (deleted from main; see docs/old-server.md)
 	# so they cannot drift unnoticed as the corpus grows, which is how PR #2870's
 	# corpus figures drifted. Exits 2 on a zero-paragraph scan rather than
 	# reporting a cheerful 0%.
@@ -1608,7 +1609,7 @@ e2e-narration-figures: ## Derive the plan's narration figures (R7): make e2e-nar
 e2e-latency: ## Phase-0 latency breakdown of committed e2e runs: make e2e-latency (all) | TEST=<slug> | MD=1 for a Markdown table | BY_SKILL=1 for a per-skill phase breakdown | BY_STEP=1 for per-step wait+spend | SINCE=all|N|YYYY-MM-DD
 	# Pure analysis over committed run JSONs — no live run, no API. Answers
 	# "how much of wall-clock is model generation vs tool execution?" (the
-	# Phase 0 gate), from the research-latency reduction plan (deleted from main).
+	# Phase 0 gate), from the research-latency reduction plan (deleted from main; see docs/old-server.md).
 	# BY_SKILL needs a run committed after 2026-07-26 (timeline tool-name tagging);
 	# older runs report "no skill-phase data" rather than crashing.
 	# BY_STEP reads usage.per_turn, which only a step-mode run has; every other
@@ -1796,7 +1797,7 @@ eval-ui-e2e: $(JS_DEPS) ## Eval CRUD UI e2e tests — eval/app (Playwright, boot
 .PHONY: feedback-case
 feedback-case: ## Unpack a submitted alpha-feedback zip into a working project dir: make feedback-case ZIP=~/Downloads/feedback-….zip [DEST=~/feedback/<slug>] [FORCE=1]
 	# Wraps scripts/setup-feedback-case.sh (contract: the feedback-case spec's §3,
-	# deleted from main). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
+	# deleted from main; see docs/old-server.md). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
 	# checkout, and symlinks the plugin + repo skills in — so the result is a live
 	# research project you open in Claude Code and continue, not an archive.
 	# Windows: run scripts\setup-feedback-case.bat instead.

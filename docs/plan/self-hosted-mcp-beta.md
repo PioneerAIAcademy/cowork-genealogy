@@ -11,7 +11,7 @@ These parts of this plan describe the plugin stack the lite connector replaces, 
 ## What this is
 
 - A limited beta of the research assistant as a remote MCP connector, for people the lead invites. They add the connector by its address in Claude and sign in with FamilySearch. Nothing is installed locally.
-- MCP App cards show the research in the conversation (the MCP App plan, deleted from main). There is no browser viewer.
+- MCP App cards show the research in the conversation (the MCP App plan, deleted from main; see `docs/old-server.md`). There is no browser viewer.
 - It runs two of the three tiers in [the handoff plan](familysearch-handoff.md): the Python web tier with chat off, and the MCP tool server. There is no worker and no queue, because Claude runs in the user's own Claude app.
 - The web tier serves sign-in, a few plain pages, uploads, the download and the policies.
 - It runs on the lead's server, `malachi`, in Docker, with Postgres and MinIO, reached through Tailscale Funnel.
@@ -350,7 +350,7 @@ The lead's two agents hold the first group. The team builds the rest; an issue l
 | W2 Claude's authorization server | issue #3997 | remote-server agent | Merged; signed in live since 13 Nov |
 | E3 Sign-in link and wording | issue #3995 | remote-server agent | Merged; passed on `malachi` 26 Nov |
 | D2 Monitoring | issue #4867 | team | Before invited users |
-| MCP App cards, case file and fold | the MCP App plan (deleted from main) | MCP App agent | The fold, the first cards and the case file are on main and drew on `malachi` 26 Nov. The question card and the four step cards are issues #4857 to #4861 |
+| MCP App cards, case file and fold | the MCP App plan (deleted from main; see `docs/old-server.md`) | MCP App agent | The fold, the first cards and the case file are on main and drew on `malachi` 26 Nov. The question card and the four step cards are issues #4857 to #4861 |
 | G6 The router PR | issue #4297 | MCP App agent | Merged (PR #4872); a card drew at a research stop on `malachi` 26 Nov |
 | W4 Plain pages (D4) | issue #4001 | team | Done |
 | E5 Fit for a connector | issue #3996 | team | Done |

@@ -51,7 +51,7 @@ in calibration the same way.
 - **The grader must not have seen the judge's result**: `make proto-grade` or
   `make proto-compare` output, `docs/search-agent-prototype-report.md`,
   `docs/plan/familysearch-handoff.md`, the search-agent prototype plan (deleted
-  from main), or
+  from main; see `docs/old-server.md`), or
   issue #2904. If you have, someone else grades.
 
 ## Lite runs

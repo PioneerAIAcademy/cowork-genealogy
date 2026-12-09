@@ -416,7 +416,7 @@ value while the conflict is open (10 such persons across the committed e2e final
 trees, measured 2026-09-10). On `add_fact` it means "add this without a primary"
 and leaves any existing primary of that type alone; it never clears the type.
 **A merge never sets it.** `primary` follows a claim (Decision 34 of the
-conclusion-tree plan, deleted from main): any writer sets it only on a fact a live
+conclusion-tree plan, deleted from main; see `docs/old-server.md`): any writer sets it only on a fact a live
 affirmed claim at `probable` or better covers, and `research_append` clears it
 when that claim goes. `mergeFacts` (`src/utils/merge-gedcomx.ts`) keeps each
 input's flag and marks nothing; when two facts of one vital type would both
@@ -463,7 +463,7 @@ These losses are acceptable for the target use case (English-language Western ge
 
 ## 8. Worked Example
 
-The Patrick Flynn example from the research schema spec (deleted from main):
+The Patrick Flynn example from the research schema spec (deleted from main; see `docs/old-server.md`):
 
 ```json
 {

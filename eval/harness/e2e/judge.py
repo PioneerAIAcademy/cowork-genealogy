@@ -194,7 +194,8 @@ def _proof_summaries(final_research: dict[str, Any] | None) -> list[Any]:
     """The proof statements to grade for proof quality.
 
     Only `proof_summaries` is relevant — that's where GPS conclusions
-    live (the research schema spec's §5.11). We don't feed the whole
+    live (the research schema spec's §5.11, deleted from main; see
+    docs/old-server.md). We don't feed the whole
     research.json (it's large and mostly irrelevant to grading the
     written proof).
     """

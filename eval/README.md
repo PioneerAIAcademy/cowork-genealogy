@@ -1,6 +1,6 @@
 # Eval Framework
 
-Systematic evaluation of Cowork Genealogy skills. Tests live as version-controlled JSON; the harness runs them against the Claude Agent SDK; an LLM judge grades each run; humans verify the grades through the CRUD UI. The strategic plan (the skill and MCP testing plan) was deleted from main. See [`docs/specs/unit-test-spec.md`](../docs/specs/unit-test-spec.md) for the test format, and [`eval/CLAUDE.md`](CLAUDE.md) "Run log naming" for run-log naming and retention.
+Systematic evaluation of Cowork Genealogy skills. Tests live as version-controlled JSON; the harness runs them against the Claude Agent SDK; an LLM judge grades each run; humans verify the grades through the CRUD UI. The strategic plan (the skill and MCP testing plan) was deleted from main; see `docs/old-server.md`. See [`docs/specs/unit-test-spec.md`](../docs/specs/unit-test-spec.md) for the test format, and [`eval/CLAUDE.md`](CLAUDE.md) "Run log naming" for run-log naming and retention.
 
 New to how skills are built and improved? Start with [`docs/comparison-testing-guide.md`](../docs/comparison-testing-guide.md), "Adding or improving a skill".
 
@@ -217,11 +217,10 @@ The CRUD UI's run-log detail page (`/results/<skill>/<filename-without-ext>`) is
 
 - **[`eval/JUNIOR-WALKTHROUGH.md`](JUNIOR-WALKTHROUGH.md)** — your first PR as a junior genealogist: edit a skill, run the harness, review scores, push.
 - **[`eval/SENIOR-WALKTHROUGH.md`](SENIOR-WALKTHROUGH.md)** — reviewing a PR: pull, compare, dispute via PR comments, approve.
-- **The alpha user guide** (deleted from main) — what alpha testers actually do: real research in the hosted web app, then feedback. They do **not** author fixtures or run the harness (that changed 2026-07-18; the old ALPHA-WALKTHROUGH described a fixture-authoring role no alpha tester has).
 
 ## Workflow
 
-See [`eval/CLAUDE.md`](CLAUDE.md) "Run log naming" for run logs and the active state, and the per-PR review workflow doc (deleted from main) for the per-PR cadence. Short version:
+See [`eval/CLAUDE.md`](CLAUDE.md) "Run log naming" for run logs and the active state. Short version:
 
 1. Junior edits a skill / tests / scenarios / fixtures.
 2. Junior runs `make eval-skill SKILL=<skill>` (or `cd eval/harness && uv run python run_tests.py --skill <skill>`) → harness writes a `v{N}_<ts>.json` run log. The harness also **prunes that skill down to its 5 newest run logs**, deleting older ones with their annotations — so `git status` will show deletions you did not make. Commit them; they are the retention rule doing its job (GitHub issue #985). The newest run log is never pruned.
@@ -473,7 +472,7 @@ the lid open unless you're on power with an external display.
 
 - `docs/specs/unit-test-spec.md` — Unit-test JSON format + harness behavior.
 - `docs/specs/e2e-test-spec.md` — E2e test format + judge contract.
-- The eval CRUD UI spec (deleted from main) — CRUD UI design.
+- The eval CRUD UI spec (deleted from main; see `docs/old-server.md`) — CRUD UI design.
 - `docs/specs/schemas/research.schema.json` — `research.json` schema.
 - `docs/specs/simplified-gedcomx-spec.md` — `tree.gedcomx.json` schema.
 - `docs/specs/schemas/` — Machine-readable JSON schemas referenced above.

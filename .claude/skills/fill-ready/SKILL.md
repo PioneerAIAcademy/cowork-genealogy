@@ -445,7 +445,7 @@ milestone's own question:
   multi-hour run, so work that makes a run faster or cheaper is Beta-gating. Today
   that is the skill-to-agent conversions (`cluster:agent-conversion`) and every
   open card those are blocked on. The model/effort floor search is
-  one system-wide sweep, Wave 4 of the cost-latency plan (deleted from main). Promise owns
+  one system-wide sweep, Wave 4 of the cost-latency plan (deleted from main; see `docs/old-server.md`). Promise owns
   it, and it has no card to rank. Derive the set from that label and each
   card's `Blocked on` lines, not from a list.
 - **Public-launch gate** — *does a stranger's use, at volume and unsupervised,
