@@ -137,6 +137,18 @@
 //   MarriageNotice, Separation, DivorceFiling, DomesticPartnership, CivilUnion,
 //   NumberOfChildren, and a custom fact (data:,Engagement). A second Marriage
 //   with no id was added beside the first.
+// - A couple refused (400, "Failed to read request") a custom fact in every
+//   shape sent: Engagement with a date, a value, a date and value, a date and
+//   place, and all three; Marriage%20Settlement; Banns; Separation; and the
+//   GEDCOM X type. The same fact on a person answered 200. A couple CREATED with
+//   a custom fact answered 400 and the couple was there afterwards, with no
+//   facts (`probe-user-tree-open.ts coupleCustom`; the read after it was first
+//   run by hand).
+// - A person created with `living: true`, and one created with no `living`,
+//   read living. The living person took a changed fact, a custom fact, a note
+//   and a source tagged to Birth, and still read living. Two living people as a
+//   couple, a living child of a deceased parent and a living child of two
+//   living parents each answered 201 (`probe-user-tree-living.ts write`).
 // - Each person fact type above was sent once, with a date and a value, and
 //   read back from the person.
 // - `living: false` sent in a create was kept with a Birth only, a Burial only

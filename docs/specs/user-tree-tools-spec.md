@@ -277,8 +277,10 @@ call's `sources`, or a FamilySearch record or image ARK.
 **Living.** FamilySearch keeps the `living` a person is created with, through
 every later change to their facts but one: adding a `Death` fact makes them
 deceased and removing it makes them living, and an update that sends `living`
-changes nothing (all measured). It hides a living person from everyone but the
-owner.
+changes nothing (all measured). A person created with `living: true`, or with no
+`living` at all, is living, and a living person takes changed and custom facts, a
+note, a tagged source, a living or deceased spouse, a deceased parent and a living
+child (measured). It hides a living person from everyone but the owner.
 
 A person copied from Family Tree is created with Family Tree's own `living`, and
 the tool never works it out again: the rule below skips every person who has a
@@ -326,10 +328,31 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **A couple's facts** (measured): a couple stores `Marriage`, `Divorce`,
   `Annulment`, `CommonLawMarriage`, and FamilySearch's own `LivedTogether` and
   `CoupleNeverHadChildren`, and may hold several of one type (a second `Marriage`
-  is added, not replaced). It refuses every other type and refuses custom facts,
-  so a couple fact of another type (`Engagement`, `MarriageBanns`,
-  `MarriageLicense`, `Separation`) is saved as a custom fact on each of the two
-  people, its `value` naming the other.
+  is added, not replaced). It refuses every other type, and refuses a custom
+  fact whatever it carries (a date, a place, a value, or all three).
+- **A couple fact of any other type is one note on the couple**
+  (`Engagement`, `MarriageBanns`, `MarriageLicense`, `Separation`, or any other
+  label). The model sees no difference: it is a fact in the couple's `facts`,
+  with an `id`, and it is stored once, on the couple.
+  - The note is `POST /platform/tree/couple-relationships/{id}/notes` in the
+    GEDCOM X media type (measured for a plain note). Its subject is the fact's
+    `type`. Its text is a `Date:` line, a `Place:` line and a `Standard place:`
+    line, each only when the fact has one, then the `value`. The fact's `id` is
+    the note's id.
+  - A read turns every note on a couple back into a fact: `type` from the
+    subject, `date`, `place` and `standard_place` from the lines that name them,
+    and the rest of the text as `value`. A note the researcher wrote on the
+    website reads the same way, as a fact whose `type` is its subject and whose
+    `value` is its text.
+  - Such a fact has no `standard_date`, and no source can be tagged to it: a
+    source the save names on it is attached to the couple and read in the
+    couple's own `sources`.
+  - A change of `type` between the two kinds is a removal and an add, and the
+    answer gives the new id.
+- **A couple create that carries a refused fact answers 400 and still makes the
+  couple**, with no facts (measured). So the tool sends a couple only the fact
+  types it stores, and after any refused couple create it reads the two people's
+  relationships before it sends another.
 - **ParentChild** (measured): FamilySearch holds one record per child with
   `parent1` and `parent2`. A first parent creates the record
   (`childAndParentsRelationships`); a second parent of the same child who is the
@@ -466,6 +489,8 @@ scripts as the pattern, and writes the result into the probe's header.
 - What Family Tree returns for a living person other than the researcher's own:
   a relative the researcher entered, and one somebody else entered. `readPerson`
   expects no body (204) for a person it may not see.
+- Whether a note with a subject and no text is stored: a couple fact of a type
+  a couple does not store, with no date, place or value.
 - How many ids one bulk read takes.
 - `GET /platform/trees/{id}/persons` past its first page.
 - Whether a person read names the tree the person is in (its `collection` link).
