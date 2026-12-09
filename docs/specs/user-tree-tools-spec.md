@@ -66,11 +66,12 @@ the create of a new person follows the session's current tree (measured). So:
    that person's own read: an id that is not is refused with nothing sent. A relationship named by
    its own id (a change, or `removeRelationshipIds`) is read first, and both its
    people must be in the list.
-2. **After each create of a person, the new id is looked up in a fresh read of
-   that list.** The list showed a new person 0.8 s after its create (measured,
-   once). A person missing from it is looked up once more after a pause. A
-   person still missing was created in another tree: the tool deletes that
-   person, stops the save and says what happened.
+2. **The `AI Research` tree is selected immediately before each create of a
+   person** (`POST /platform/trees/current`), and the create is sent only when
+   that select succeeded. Nothing checks afterwards where the person landed. A
+   selection moved between the two calls, by the website or by another process,
+   puts the new person in the tree then selected; that is accepted until the
+   create itself can name a tree. The new person is added to the tree cache.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
    `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
    `personIds`, and a person's `family_tree_id`.
@@ -255,13 +256,15 @@ call's `sources`, or a FamilySearch record or image ARK.
   per sign-in, shared with the researcher's browser, read and set by `GET` and
   `POST /platform/trees/current`; the website's own session service
   (`src/utils/session-tree.ts`) reports the same selection, naming Family Tree
-  `PRIVATE` where the platform says `GLOBAL`. A create or a bulk read selects the
+  `PRIVATE` where the platform says `GLOBAL`. A bulk read selects the
   `AI Research` tree, reads the selection back and sends nothing unless it
-  matches, runs, and selects the earlier tree again, holding
-  `session-tree.ts`'s per-user lock throughout. Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call. The lock
-  is in one process, so rule 2 of "Only the `AI Research` tree is written" is what
-  catches a selection moved by the website or by another process.
+  matches, runs, and selects the earlier tree again. A save or a copy selects it
+  immediately before each person it creates (rule 2 of "Only the `AI Research`
+  tree is written") and selects the earlier tree again after the last one. Both
+  hold `session-tree.ts`'s per-user lock throughout. Every tool that answers from
+  the current tree takes that lock: `source_attachments` does on every call. The
+  lock is in one process, so it does not stop a selection moved by the website
+  or by another process.
 
 ### People
 
@@ -463,7 +466,7 @@ replace it. A restart empties it.
   measured ("Not yet measured"), a cache older than 10 minutes is rebuilt whole.
 - **Rule 1 of "Only the `AI Research` tree is written" may answer from it** for
   an id it holds. An id it does not hold is looked up in a fresh read of the
-  list, and rule 2 always reads the list afresh.
+  list. A person the tool creates is added without one (rule 2).
 - **`user_tree_read` never answers from it.**
 
 ### Copying and merging
@@ -544,7 +547,8 @@ scripts as the pattern, and writes the result into the probe's header.
 - How many ids one bulk read takes.
 - `GET /platform/trees/{id}/persons` past its first page.
 - Whether a person read names the tree the person is in (its `collection` link).
-  If it does, rules 1 and 2 need one read a person and no walk of the list.
+  If it does, rule 1 needs one read a person and no walk of the list, and one
+  read after a create shows where the person landed.
 - Which person-taking tools besides `person_read` answer for a user-tree person
   id, and which other tools answer from the session's current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
@@ -570,8 +574,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   until its rule is built:
   - a save, a removal and a merge naming a Family Tree person id, and a change or
     removal naming a Family Tree relationship id, send nothing;
-  - a person created while the current tree is another tree is deleted and
-    reported;
+  - each create of a person is sent directly after a select of the
+    `AI Research` tree, and is not sent when that select fails;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
