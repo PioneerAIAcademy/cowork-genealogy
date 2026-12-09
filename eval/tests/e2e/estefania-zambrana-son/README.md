@@ -42,19 +42,22 @@ What decided it:
 - **Two independent 2026-12-08 research runs** — a comparison test of the
   browser arm (no genealogy tooling at all) against the MCP arm (Genealogy
   Research tools) for issue #5079 — both read the 1874 baptism image directly
-  rather than relying on the index, and both reached the same conclusion
-  independently.
-- **The positive tie the original resolution said was missing.** Ricardo's
-  godparents, Santos Mercado and Maria Bascope, are the same pair who stood as
-  godparents to the couple's daughter Tomaza twenty months later (28 Dec 1875,
-  ark `71W1-TCW2`) — a reuse of godparents typical for siblings in this period
-  and parish, and a match that doesn't reduce to the parents' names alone.
-- **Everything else already lined up.** The family's residence at
-  Calacala/Cala Cala, Ricardo's legitimacy (consistent with the parents' 1870
-  marriage, ark `QL7X-YN65`), and his birth spacing between Luis (Aug 1871)
-  and Tomaza (Dec 1875) were already noted in the original resolution as
-  consistent — they just weren't treated as sufficient without a positive tie,
-  which the godparent match supplies.
+  rather than relying on the index, and both independently concluded Ricardo
+  was the couple's son (on parent-name match, legitimacy, residence, and birth
+  spacing).
+- **The positive tie the original resolution said was missing, found by the
+  MCP arm.** Only the MCP arm went further and opened Tomaza's 1875 baptism
+  image too: Ricardo's godparents, Santos Mercado and Maria Bascope, are the
+  same pair who stood as godparents to the couple's daughter Tomaza twenty
+  months later (28 Dec 1875, ark `71W1-TCW2`) — a reuse of godparents typical
+  for siblings in this period and parish, and a match that doesn't reduce to
+  the parents' names alone. The browser arm never made this comparison; its
+  conclusion rests on names, legitimacy, residence and spacing only. A second
+  read (EdmondOware, 2026-12-09) confirmed the godparent match directly on both
+  images.
+- **The residence, legitimacy and spacing are also consistent**, though the
+  original resolution (below) never discussed any of them — it rested only on
+  the marriage, the children list, and the parent-name match.
 
 **Why the original resolution missed this.** Its own "Residual caveat" (see
 below) already named the gap: the negative child search that supposedly
@@ -63,10 +66,12 @@ accounted for all the couple's children covered only the "Beisaga"/"Beizaga"
 documented children is a Ricardo" was circular; the 1874 entry is itself a
 record of that child, just filed under a spelling the search never checked. The
 1908 Sicaya "Ricardo Beisaga" record the original resolution cites (ark
-`QGJC-FX3Y`) doesn't bear on the question either way: a different Ricardo, who
-would have been 34 in 1908, naming no parents of his own. The original
-resolution never claimed it refuted anything, only that it was "the only
-Ricardo Beisaga locatable" — which is still true and still irrelevant.
+`QGJC-FX3Y`) doesn't bear on the question either way: it names a child
+(Mariano) and his father Ricardo Beisaga, but not Ricardo's own parents, so it
+neither links this Ricardo to Antonio + Estefania nor rules him out — a Ricardo
+born in 1874 would have been 34 in 1908, a plausible age to be a father. The
+original resolution never claimed it refuted anything, only that it was "the
+only Ricardo Beisaga locatable" — which is still true and still neutral.
 
 **Ark discrepancy, resolved (verified live, 2026-12-09).** `fixture.json`'s
 `hint.persona_ark` (and the original resolution below) cited the 1874 baptism
@@ -78,24 +83,22 @@ resolves to Ricardo himself. Both arks are the same underlying record; only
 `QPCP-VQHH` is the child's own persona, which is what `hint.persona_ark`
 should point to, so `fixture.json` has been corrected to it.
 
-**A prior graded run predates this correction, and its annotation has been
-removed.** `eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45`
-was graded under the old (false-match) criteria — its `.ann.json` marked both
-findings `true` because the agent left Ricardo unattached, which the old
-fixture required. Under the corrected criteria that same outcome (Ricardo
-created but never attached to either parent) would fail f1, and the
-annotation's `per_finding` keys (`f1`, `f2`) no longer match this fixture's
-single corrected finding (`f1`), so `validate_e2e_annotations` fails it as a
-structural mismatch ("re-grade or delete"). Since re-grading is a genealogist's
-blind call and not one to make retroactively from an old annotation's own
-prose, the `.ann.json` was deleted (2026-12-09); the run's `final-tree`,
-`final-research` and `run-*.json` files remain as historical record. That
-run's own annotation — before removal — independently noted the same spelling
-gap this correction is based on: "the agent... the only 'Ricardo Beisaga'
-found is a father in a 1908 record with no parent link," with its proof rated
-thin "partly for the residual 'Veizaga' (V) spelling coverage gap in the child
-search" — the same blind spot, caught a second time. This run needs a fresh
-grade under the corrected fixture (or a fresh run, if preferred).
+**A prior graded run predates this correction and has been re-graded.**
+`eval/runlogs/e2e/estefania-zambrana-son/run-2026-07-28_19-15-45` was graded
+under the old (false-match) criteria — its `.ann.json` marked both findings
+`true` because the agent left Ricardo unattached, which the old fixture
+required. Under the corrected criteria that same outcome fails f1, read
+directly off the tree (`run-2026-07-28_19-15-45.final-tree.gedcomx.json`):
+Ricardo (`I4`) has a Birth fact and a Residence fact but zero relationships —
+no `ParentChild` to either parent — while Luis (`I1`), Tomaza (`I2`) and Maria
+de la o (`I3`) each have two sourced `ParentChild` edges (quality 3) to both
+`9QTV-KD3` and `9QTV-KDZ`. That is a structural fact, not an interpretation of
+the old annotation's prose. The `.ann.json` is re-graded `f1: false`
+accordingly (2026-12-09, EdmondOware). Its own proof conclusion (`ps_001`,
+`final-research.json`) rated "Not Proved," having run a broad multi-strategy
+negative search and correctly declined to treat the 1908 Sicaya record as
+probative of Ricardo's parentage either way — but it never searched the
+Veizaga (V) spelling, the same gap this re-resolution is based on.
 
 <details>
 <summary>Original resolution (issue #857), superseded 2026-12-09</summary>

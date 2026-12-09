@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "false"
+  },
+  "notes": {
+    "f1": "Re-graded 2026-12-09 under the corrected (true-match) fixture, replacing the deleted old-fixture annotation. Read directly off run-2026-07-28_19-15-45.final-tree.gedcomx.json: Ricardo was extracted and created as a stub person (I4, with a Birth fact mis-dated ~1875 and a Residence fact at Sicaya 1908 drawn from the unrelated 1908 Mariano baptism, S3) but has zero relationships -- no ParentChild to either parent. Luis (I1), Tomaza (I2) and Maria de la o (I3) each have two sourced ParentChild edges (quality 3) to both 9QTV-KD3 and 9QTV-KDZ; Ricardo has none. The corrected f1 requires Ricardo attached as a child of both parents, sourced to the 1874 baptism -- this run never wrote that relationship, so it misses the finding outright. The agent's own proof conclusion (ps_001, final-research.json) rated 'Not Proved,' following a broad multi-strategy negative search and correctly declining to treat the 1908 Sicaya record as probative of Ricardo's parentage either way -- but it never searched the Veizaga (V) spelling, the same gap the 2026-12-09 re-resolution is based on."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "b0f4c5ba402424fcc5efaea1601c89927f7f6b35e7c444bc9aab12a57d074c5d",
+  "blind_bundle_digest": "e257275957b576c9ef1b06f6e071a5d17ffbf7f36d7bb0147c63f7c95e4bca8e"
+}
