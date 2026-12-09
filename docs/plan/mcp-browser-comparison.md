@@ -234,7 +234,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - Ask of every change: would this help an unrelated question?
 - Look hardest at changes to tool descriptions. Prefer fixes that add data or a missing capability over wording that steers the model toward one answer.
 - A method mistake, missing knowledge or a lost-track failure is not fixed by wording in a tool. It is fixed in a skill.
-- A new tool and a restored skill are the lead's decision. The author runs the comparison on the lite runner and sends the result to the lead and Richard.
+- A new tool and a restored skill are Dallan and Richard's decision. The author runs the comparison on the lite runner and sends them the result.
 
 ### Catching what PRs miss
 
