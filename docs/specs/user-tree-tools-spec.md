@@ -278,13 +278,18 @@ call's `sources`, or a FamilySearch record or image ARK.
 every later change to their facts but one: adding a `Death` fact makes them
 deceased and removing it makes them living, and an update that sends `living`
 changes nothing (all measured). It hides a living person from everyone but the
-owner. So the tool decides, and it only ever moves a person from living to
-deceased. It decides for each person a save or a copy creates, each person whose
-facts a save changes, and both people of each relationship either adds.
+owner.
+
+A person copied from Family Tree is created with Family Tree's own `living`, and
+the tool never works it out again: the rule below skips every person who has a
+`family_tree_id`. Only a `Death` fact changes them, as it does anyone.
+
+For everyone else the tool decides, and it only ever moves a person from living
+to deceased. It decides for each person a save creates, each person whose facts
+a save changes, and both people of each relationship a save adds.
 
 A person is deceased when any of these holds:
 - they have a `Death` or `Burial` fact;
-- they were copied from Family Tree, and Family Tree holds them as deceased;
 - their latest possible birth year is more than 110 years before this year.
 
 The latest possible birth year is the earliest of these that the tree gives:
@@ -405,8 +410,10 @@ The latest possible birth year is the earliest of these that the tree gives:
   the researcher's own living person in full (measured), and `readPerson` passes
   them on with `living: true`. A living person Family Tree does not show this
   researcher comes back from `readPerson` with an empty name and no facts: that
-  person is not created, and their row says so. The living rule then runs on
-  each person copied as living, as it does for a save.
+  person is not created, and their row says so.
+- **A copied person keeps Family Tree's living status**, living or deceased: the
+  copy sends the `living` that `readPerson` returns, and the living rule does not
+  run on them.
 - **`user_tree_merge`** (measured) reads `GET
   /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
   the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.
