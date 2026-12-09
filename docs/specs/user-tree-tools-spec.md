@@ -10,7 +10,9 @@ one: `user_tree_find`, `user_tree_read`, `user_tree_copy`, `user_tree_save` and
 The tree is a FamilySearch **user tree** named `AI Research` in the researcher's
 own FamilySearch account. Each researcher has one, every conversation uses it,
 and these tools read and write no other tree. It is not FamilySearch's Family
-Tree, and nothing here writes to Family Tree.
+Tree, and no tool here writes to a Family Tree person. A new person can land in
+another tree only through the gap rule 2 of "Only the `AI Research` tree is
+written" names.
 
 The model reads and writes one representation, the simplified GedcomX that
 `person_read` already returns (`simplified-gedcomx-spec.md`). The tools map it to
@@ -56,9 +58,10 @@ the create of a new person follows the session's current tree (measured). So:
 1. **Before any write, every person id the call names is looked up in the tree's
    own person list** (`GET /platform/trees/{id}/persons`, read for that call and
    followed through every page: it is documented as 100 people a page with a next
-   link, and measured only on trees of fewer than ten). An id the tree cache
-   holds ("The tree cache") needs no read of the list: a person never moves
-   between trees. A
+   link, and measured only on trees of fewer than ten). A person id that is a row's
+   `id` in the tree cache ("The tree cache"), never its `familyTreeId`, needs no
+   read of the list: a person id belongs to one tree (documented, not measured).
+   A
    call naming a person who is not in it is refused with nothing sent. This covers
    `persons[].id`, a relationship's endpoints, every removal, and
    `user_tree_merge`'s `keep` and `duplicate`. A fact, name, note or source
@@ -70,8 +73,8 @@ the create of a new person follows the session's current tree (measured). So:
    person** (`POST /platform/trees/current`), and the create is sent only when
    that select succeeded. **The current tree is read back straight after the
    create** (`GET /platform/trees/current`).
-   - When it is still the `AI Research` tree, the new person is added to the tree
-     cache and nothing else is read.
+   - When it is still the `AI Research` tree, nothing else is read, and the new
+     person is added to the tree cache when one is held.
    - When it is another tree, the website or another process moved the selection
      and the person may have landed there. The tool deletes the new person by id
      (`DELETE /platform/tree/persons/{pid}`, which reaches them in whichever tree
@@ -299,16 +302,30 @@ call's `sources`, or a FamilySearch record or image ARK.
 **The main one of a kind.** A read lists the main `Birth`, `Christening`, `Death`
 or `Burial` first and each alternate after it, all under the one `type`; a custom
 fact a researcher named `Birth (alternate)` on the website reads the same way.
-- **When the main one is removed and an alternate remains,** the first alternate
-  becomes the main one: the tool adds the real fact with the alternate's date,
-  place and value, moves its source tags to it, and deletes the alternate.
-  Removals in a save are counted before its new facts are placed, so a save that
-  replaces a birth leaves one birth and no alternate.
-- **`preferred: true` on an alternate** makes it the main one the same way, and
-  the former main one becomes an alternate.
-- In both cases the fact's id changes, and the answer gives the new one.
+- **A save that removes the main one and adds another of its type replaces
+  it.** Removals in a save are counted before its new facts are placed, so the
+  new one takes the main place: it is sent in the old one's place and
+  FamilySearch keeps the old id (measured). No delete is sent for that id, and
+  the answer gives that id as the new fact's. No alternate is promoted.
+- **When the main one is removed, nothing replaces it and an alternate
+  remains,** the first alternate becomes the main one: the tool adds the real
+  fact with the alternate's date, place and value, and deletes the alternate.
+- **`preferred: true` on an alternate** makes it the main one: the tool sends
+  the real fact with the alternate's date, place and value, which takes the
+  former main one's id, saves the former main one as an alternate, and deletes
+  the old alternate.
 - **`preferred: true` on a name** sets FamilySearch's `preferred` on that name,
   and a read lists it first.
+- **Tags follow the fact.** The main vital and the preferred name are tagged
+  only by type (`http://gedcomx.org/Birth`, `http://gedcomx.org/Name`): a tag by
+  id is refused for them (measured), and a type tag names whichever one is
+  first. So when the first one changes, the one leaving first place takes its
+  type tags as `conclusionId` tags, or loses them when it is removed, and the
+  one taking first place has its `conclusionId` tags turned into type tags. The
+  tags of the one leaving are changed before the tags of the one arriving.
+- **Ids change with places.** The answer gives the new id of each fact that
+  moved. An id the model held for the former main one may now name the fact
+  that took its place.
 
 **Living.** FamilySearch keeps the `living` a person is created with, through
 every later change to their facts but one: adding a `Death` fact makes them
@@ -470,7 +487,8 @@ replace it. A restart empties it.
 - **Filled** by the first find: the person list and the bulk read ("Finding and
   reading").
 - **Kept current by the tools' own writes:** a save, a copy and a merge each
-  update the rows of the people they wrote, added or removed.
+  update the rows of the people they wrote, added or removed, in a cache already
+  held. A write never starts one: only a find fills it.
 - **Kept current against other writers** (the website, another server): each
   find first reads `GET /platform/trees/{id}/changes` from the time of its last
   look, and re-reads only the people those changes name. Until that read is
