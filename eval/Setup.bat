@@ -8,7 +8,7 @@ echo.
 
 echo Checking Node.js and npm versions...
 where node >nul 2>nul
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: Node.js was not found on PATH. Install Node 26 LTS from https://nodejs.org
   echo and run Setup.bat again.
@@ -16,7 +16,7 @@ if errorlevel 1 (
   exit /b 1
 )
 call node "%~dp0..\scripts\check-node-floor.mjs"
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo Setup aborted.
   pause
@@ -25,7 +25,7 @@ if errorlevel 1 (
 
 echo Allowing local PowerShell scripts for the current user...
 powershell -NoProfile -Command "Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force"
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: Could not set the PowerShell execution policy.
   echo The uv installer cannot run until this succeeds. Setup aborted.
@@ -36,7 +36,7 @@ if errorlevel 1 (
 echo.
 echo Installing Python package manager (uv)...
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; irm https://astral.sh/uv/install.ps1 | iex"
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: uv installation failed. Setup aborted.
   pause
@@ -52,7 +52,7 @@ echo.
 echo Installing MCP server dependencies...
 cd ..\packages\engine\mcp-server
 call npm install
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: npm install in mcp-server failed. Setup aborted.
   cd ..\..\..\eval
@@ -63,7 +63,7 @@ if errorlevel 1 (
 echo.
 echo Building MCP server...
 call npm run build
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: MCP server build failed. Setup aborted.
   cd ..\..\..\eval
@@ -75,7 +75,7 @@ cd ..\..\..\eval
 echo.
 echo Installing Claude Code CLI globally (required by the test harness)...
 call npm install -g @anthropic-ai/claude-code
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: Claude Code CLI install failed. Setup aborted.
   echo If npm reported a permissions error, re-open cmd as Administrator
@@ -89,7 +89,7 @@ echo.
 echo Installing Python dependencies...
 cd harness
 call uv sync
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: uv sync failed. Setup aborted.
   cd ..

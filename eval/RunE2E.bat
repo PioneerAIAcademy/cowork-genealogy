@@ -8,6 +8,7 @@ echo and the plugin's skills, one turn, graded from its final reply
 echo (docs\specs\e2e-test-spec.md section 17). A real run hits LIVE FamilySearch and
 echo is billed. A dry run builds the run and prints what it would send, at no cost.
 echo.
+set SLUG=
 set /p SLUG="Which fixture (slug) do you want to run? (e.g. kenneth-quass-parents): "
 
 if "%SLUG%"=="" (
@@ -34,7 +35,7 @@ echo.
 echo Building MCP server (picks up any code changes from the last git pull)...
 cd ..\packages\engine\mcp-server
 call npm run build
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: MCP server build failed. Aborting run.
   cd ..\..\..\eval
@@ -58,9 +59,15 @@ rem set SKILLS=0 in the shell before launching to mirror it.
 set LITE_FLAGS=%DRY%
 if "%SKILLS%"=="0" set LITE_FLAGS=%LITE_FLAGS% --no-skills
 call uv run python -m e2e.run_lite --test %SLUG%%LITE_FLAGS%
+set LITE_RC=%errorlevel%
 cd ..
 
 echo.
+if not "%LITE_RC%"=="0" (
+  echo ERROR: the run exited with code %LITE_RC%. Check the slug and the messages above.
+  pause
+  exit /b %LITE_RC%
+)
 if not "%DRY%"=="" (
   echo Dry run done: nothing was sent. Run again and answer n for a real run.
 ) else (
