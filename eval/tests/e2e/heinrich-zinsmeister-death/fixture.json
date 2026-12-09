@@ -15,9 +15,10 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples.csv row 5, flags adds_birth/adds_death/adds_burial, confidence 3). Resolved 2026-07-30: false match, no findable substitute — the hint's ARK (ark:/61903/1:1:JWBL-QXJ) was directly verified to be an unrelated person (Elisabetha Meininger), not Heinrich Zinsmeister. Supersedes an incorrect 2026-07-29 'true match' resolution based on a fabricated AI research narrative. See README 'Notes for reviewers'.",
+  "notes": "Record-hint fixture (filtered-list-samples.csv row 5, flags adds_birth/adds_death/adds_burial, confidence 3). Resolved 2026-12-08 (issue #5088): true match. The hint ark:/61903/1:1:JWBL-QXJ is the Steinwenden Protestant burial of Heinrich Zinssmeister, 17 Dec 1854, widower of Elisabetha Engelskircher (page image ark:/61903/3:1:3Q9M-CSCB-X9F7-8, entry 63), and the Steinwenden civil death act no. 20 of 1854 gives the same death, 15 Dec 1854. Supersedes the 2026-07-30 false-match resolution, which misread the record; image_basis is true. See README 'Notes for reviewers'.",
   "hint": {
     "persona_ark": "ark:/61903/1:1:JWBL-QXJ",
-    "identity": "different"
-  }
+    "identity": "same"
+  },
+  "image_basis": true
 }
