@@ -144,7 +144,7 @@ appear more than once, with different collections.
   - Both `search-external-sites` and `research-plan` also claim "where should I
     look?".
 - **Whether the three tools bind live.** Only a live session checks this, and
-  only for the spelling that session exposes. `make agent-smoke` covers
+  only for the spelling that session exposes. `agent-smoke` (at the `old-server` tag) covers
   registration.
 - **What the user is shown.** The unit harness relays the whole return,
   including the lines above `---`. Production prints only what follows the
@@ -160,7 +160,7 @@ appear more than once, with different collections.
 
 ## 4. Verification
 
-- Unit suite: `make eval-skill SKILL=where-else-to-search`. It has five
+- Unit suite: `eval-skill` (at the `old-server` tag). It has five
   positives on live-captured `external-links-search-wets-*` fixtures and three
   direct-arm hand-backs graded on invariant.
 - Validators: `eval/harness/validators/test_where_else_to_search.py` checks:

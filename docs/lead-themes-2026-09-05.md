@@ -294,7 +294,7 @@ called six of the seven below "genuinely unruled," and that is now false:
 
 | Issue | What it is | Status |
 |---|---|---|
-| #2191 | the judge does not obey rules written in its own prompt and rubric, and nothing measures a prompt edit | **Ruled 2026-09-09** — instrument only, `prompt.md` untouched; rule 2b blocks and only a fresh `make eval-skill` run clears it; a `judge-regrade` make target is the card's other deliverable |
+| #2191 | the judge does not obey rules written in its own prompt and rubric, and nothing measures a prompt edit | **Ruled 2026-09-09** — instrument only, `prompt.md` untouched; rule 2b blocks and only a fresh `eval-skill` (at the `old-server` tag) run clears it; a `judge-regrade` make target is the card's other deliverable |
 | #2057 | one failing validator skips the *entire* judge, leaving every judged dimension ungraded on an unrelated failure | **Ruled 2026-09-07** — judge every non-aborted run; defective runs graded for diagnosis, excluded from the modal. **Ready** |
 | #2190 | negative-test framing ignores `grade_on_invariant`, and on four tests tells the judge the skill should route to itself | **Ruled 2026-09-07** — surface the judge's 1, do not soften the framing |
 | #1913 | a research-plan rubric dimension scored 3 in 67 of 67 and every axis is already deterministic | **Ruled 2026-09-09** — delete the dimension |
@@ -666,7 +666,7 @@ through. Break-then-restore tests one bad shape and one good tree — a single
 point in each direction, not a proof in either.
 
 The sharper problem is the instrument that decides whether a guardrail ships.
-`eval/harness/e2e/guardrail_shadow_report.py` replays a shadow check across the
+`guardrail_shadow_report.py` (at the `old-server` tag) replays a shadow check across the
 committed corpus, and ADR-0011 names it *"the instrument that produces a
 satisfying-shape rate before a graduation."* **In a replay the guard is both the
 detector and the ground truth.** It can count what it would have blocked; it has

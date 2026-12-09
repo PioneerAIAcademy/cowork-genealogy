@@ -395,7 +395,7 @@ names the holder on must equal the rows the tool reaches:
   tree `persons` via an `assertions` update, tree `sources` via a `sources`
   append — plus the `primary` clear on tree `persons` and `relationships`,
   which tool identity authorizes and no section routes. That tool and that map are the manifest's `hookRouting`, the one
-  copy both the packaging guard and `make e2e-writer-attribution` read, and
+  copy both the packaging guard and `e2e-writer-attribution` (at the `old-server` tag) read, and
   `plugin-hooks.test.ts` pins the tool to the one the hook gates. Every agent
   granted `research_append` must have a lane (`plugin-hooks.test.ts`, which
   reads an agent with no `tools:` key as holding it), so this is always
@@ -428,14 +428,14 @@ rule with no exceptions:
 
 | Field | Holds | Read by |
 |---|---|---|
-| `callers` | who **may** write the row: every permitted skill, the row's own owner when that owner is an agent, and an agent that owns a unit suite (`agent:citation`) | the unit plane (`harness/ownership.py`'s `writer_sets`), the writer tables above, the actual-writer direction (`ownership-manifest.test.ts`), `plugin-hooks.test.ts`, and `make e2e-writer-attribution` |
-| `hookCallers` | the agent the plugin `PreToolUse` hook permits, on a row claiming the `hook` plane | `plugin-hooks.test.ts`, which pins it against the hook's hardcoded map; the actual-writer direction; `make e2e-writer-attribution` |
-| `agentCallers` | the non-owner **agents** that write the row, each paired with the writer tools it reaches the row with | the actual-writer direction, `plugin-hooks.test.ts` (against the hook's lanes), and `make e2e-writer-attribution` — never as a permission |
+| `callers` | who **may** write the row: every permitted skill, the row's own owner when that owner is an agent, and an agent that owns a unit suite (`agent:citation`) | the unit plane (`harness/ownership.py`'s `writer_sets`), the writer tables above, the actual-writer direction (`ownership-manifest.test.ts`), `plugin-hooks.test.ts`, and `e2e-writer-attribution` (at the `old-server` tag) |
+| `hookCallers` | the agent the plugin `PreToolUse` hook permits, on a row claiming the `hook` plane | `plugin-hooks.test.ts`, which pins it against the hook's hardcoded map; the actual-writer direction; `e2e-writer-attribution` (at the `old-server` tag) |
+| `agentCallers` | the non-owner **agents** that write the row, each paired with the writer tools it reaches the row with | the actual-writer direction, `plugin-hooks.test.ts` (against the hook's lanes), and `e2e-writer-attribution` (at the `old-server` tag) — never as a permission |
 
 A fourth field, `toolAuthorized`, names no caller: it lists the writer tools a
 row authorizes by tool identity, for whoever calls them. The unit plane reads it
 (`writer_tool_sets`, then checks the delta is the tool's own write), and the
-actual-writer direction and `make e2e-writer-attribution` read it to skip that
+actual-writer direction and `e2e-writer-attribution` (at the `old-server` tag) read it to skip that
 (holder, tool) pair on that row.
 
 A non-owner agent goes in `callers` only when it owns a unit suite. The unit
@@ -475,7 +475,7 @@ from the five rows that name agent writers was rejected because it would remove
 the only enforcement plane over `tree.gedcomx.json` as a side effect of adding a
 lint.
 
-The observed counterpart is `make e2e-writer-attribution`, which reads what the
+The observed counterpart is `e2e-writer-attribution` (at the `old-server` tag), which reads what the
 committed corpus records a subagent actually calling. It is weaker — a writer
 that never fired is invisible to it — and it catches one thing the static side
 structurally cannot: a delegation to an `agent_type` that is not a shipped unit
