@@ -72,10 +72,14 @@ the create of a new person follows the session's current tree (measured). So:
    create** (`GET /platform/trees/current`).
    - When it is still the `AI Research` tree, the new person is added to the tree
      cache and nothing else is read.
-   - When it is another tree, the website or another process moved the selection,
-     so the tool reads the tree's person list. A new person on it is kept. One
-     missing from it, looked up once more after a pause, landed in the other
-     tree: the tool deletes that person, stops the save and says what happened.
+   - When it is another tree, the website or another process moved the selection
+     and the person may have landed there. The tool deletes the new person by id
+     (`DELETE /platform/tree/persons/{pid}`, which reaches them in whichever tree
+     holds them) and creates them again: select, create, read back. No person
+     list is read.
+   - After three tries for one person the tool stops the save and says what
+     happened. A delete that fails is reported with the person's id, so the
+     researcher can remove them.
    - A selection that moved and moved back between the three calls is not seen.
      That is accepted until the create itself can name a tree.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
@@ -583,8 +587,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
     removal naming a Family Tree relationship id, send nothing;
   - each create of a person is sent directly after a select of the
     `AI Research` tree and is not sent when that select fails, and a person
-    whose read-back names another tree and who is missing from the person list
-    is deleted and reported;
+    whose read-back names another tree is deleted and created again, three
+    tries at most;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
