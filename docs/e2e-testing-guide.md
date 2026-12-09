@@ -37,10 +37,10 @@ Which steps are yours depends on how you got here:
 | 1b Author | `/author-e2e-fixture` — pick a deceased, stable person | 🤖 Claude Code |
 | 2 Scope *(1b only)* | one question, 1–5 findings; keep the search anchors | 🤖 Claude Code |
 | 3 Validate *(1b only)* | check the answer is findable; `make e2e-validate TEST=<slug>` | ⌨️ Terminal |
-| 4 Debug live | `make e2e-project`, then `/research` in Cowork with the Viewer open | 🖥️ Cowork + Viewer |
-| 5 Run | `make e2e-run TEST=<slug>` — one fixture, median 56 min / $7.47 (n=172/147, range 35–108 min / $0.06–$25) | ⌨️ Terminal |
+| 4 Debug live | `e2e-project` (at the `old-server` tag), then `/research` in Cowork with the Viewer open | 🖥️ Cowork + Viewer |
+| 5 Run | `e2e-run` (at the `old-server` tag) — one fixture, median 56 min / $7.47 (n=172/147, range 35–108 min / $0.06–$25) | ⌨️ Terminal |
 | 6 Grade | `/grade-e2e-run` → commit the `.ann.json` (CI-enforced) — **grade blind, before reading the result** | 🤖 Claude Code |
-| 7 Read | `/interpret-e2e-result`; `make e2e-view` for the visual pass | 🤖 Claude Code |
+| 7 Read | `/interpret-e2e-result`; `e2e-view` (at the `old-server` tag) for the visual pass | 🤖 Claude Code |
 | 8 Attribute | read `narration[]` + `tool_calls[]`, fix in Step 4; `/mine-unit-test --e2e-run …` for a skill miss | 🤖 Claude Code |
 | 9 Land | commit fixture + run log + grade; open the PR | ⌨️ Terminal / GitHub |
 
@@ -70,7 +70,7 @@ longer — p10–p90 is 35–108 minutes across the committed corpus (n=172 for
 time, n=147 for cost; re-derive both with one scan of
 `eval/runlogs/e2e/*/run-*.json` (the git-tracked ones — an uncommitted local
 run log skews the sample), reading `usage.wall_clock_seconds` for time and
-`usage.total_cost_usd` for cost — note that `make e2e-latency SINCE=all`
+`usage.total_cost_usd` for cost — note that `e2e-latency` (at the `old-server` tag)
 reports one run per fixture and prints no median, so it will not reproduce
 these). Run one at a time. `max_cost_usd = 15.0`
 (`eval/harness/e2e/orchestrator.py`) is a reporting threshold, not a bound:
@@ -410,7 +410,7 @@ what you see, and save the headless run for the verdict.
    This is the step that costs an hour when it's skipped:
 
    ```bash
-   make cowork-install             # Windows: eval\CoworkInstall.bat
+   # (old) make cowork-install             # Windows: eval\CoworkInstall.bat   (deleted; at the old-server tag)
    ```
 
    It builds both and prints where to install each: the `.mcpb` in Claude
@@ -426,7 +426,7 @@ what you see, and save the headless run for the verdict.
 2. Seed an editable project from the fixture's starting state:
 
    ```bash
-   make e2e-project TEST=<slug>    # Windows: eval\SeedProject.bat
+   # (old) make e2e-project TEST=<slug>    # Windows: eval\SeedProject.bat   (deleted; at the old-server tag)
    ```
 
 3. Open `eval/e2e-project/<slug>/` in Cowork and run `/research`. Open the
@@ -450,7 +450,7 @@ Full walkthrough: `eval/README.md` → "Debug a fixture interactively".
 tool.** One fixture at a time:
 
 ```bash
-make e2e-run TEST=<slug>            # Windows: eval\RunE2E.bat
+# (old) make e2e-run TEST=<slug>            # deleted; at the old-server tag. A lite run: make e2e-lite-run TEST=<slug> (Windows: eval\RunE2E.bat)
 ```
 
 ## Step 6 — Grade the run 🤖 Claude Code
@@ -527,7 +527,7 @@ the most likely cause.
 
 It deliberately does **not** report the judge's grade: not the verdict, not
 the `proof_quality` score, not the `outcome` gate. For the same reason
-`make e2e-run` prints only the stop reason, the compliance result, and a
+`e2e-run` (at the `old-server` tag) prints only the stop reason, the compliance result, and a
 `[blocked context call] N` count when that array is non-empty, when a run finishes.
 
 If you'd rather read the files yourself, each run writes three:
@@ -541,7 +541,7 @@ If you'd rather read the files yourself, each run writes three:
 To page through that final state visually instead of in JSON:
 
 ```bash
-make e2e-view TEST=<slug>           # Windows: eval\ViewE2E.bat
+# (old) make e2e-view TEST=<slug>           # Windows: eval\ViewE2E.bat   (deleted; at the old-server tag)
 ```
 
 It copies the newest run's final tree + `research.json` into `eval/e2e-view/`
@@ -641,13 +641,13 @@ passing one; see [The standing panel](#the-standing-panel).
 ## Analyzing the committed corpus: a report target, not a script
 
 Steps 0–9 are about authoring one fixture. A different kind of task reads
-*every* committed run at once — `eval/harness/e2e/corpus_report.py`,
+*every* committed run at once — `corpus_report.py` (at the `old-server` tag),
 `nudge_report.py`, `latency_report.py`, `wiki_failure_report.py`,
 `compaction_report.py`, `ranked_read_report.py`, and their `make e2e-*` targets
 are all pure analysis over `eval/runlogs/e2e/**`: no live run, no API spend.
 
 **Why this lands as a permanent module + Makefile target, not a one-off
-script**, using `compaction_report.py`/`make e2e-compaction` (issue #1155,
+script**, using `compaction_report.py`/`e2e-compaction` (at the `old-server` tag) (issue #1155,
 splitting each run's `record_search` calls by compaction segment) as the
 example: the same timeline-segmentation method is needed again — issue #1144
 wants it applied to four guardrail skills' on-demand reference reads, and
@@ -655,7 +655,7 @@ ADR-0003's "Revisit when" clause asks for a compaction-segment audit of a
 second skill body. A throwaway script gets rebuilt from scratch for each of
 those; a module next to its siblings gets imported.
 
-**Mechanics.** `make e2e-compaction TEST=<slug> SINCE=all|N|YYYY-MM-DD`. Like
+**Mechanics.** `e2e-compaction` (at the `old-server` tag). Like
 the other aggregating reports, `SINCE` defaults to the last 14 days — too
 narrow for most compaction questions, since heavy compaction only shows up in
 long runs and the corpus turns over quickly. Pass an explicit `SINCE=<date>`
@@ -668,7 +668,7 @@ this target can print. A run committed before 2026-07-26 (#895) carries no
 per-message tool names and can't be segmented; it's excluded from the report
 and the exclusion is counted, never silently dropped.
 
-**`make e2e-ranked-reads TEST=<slug> SINCE=all|N|YYYY-MM-DD`** (issue #1156) is
+**`e2e-ranked-reads` (at the `old-server` tag)** (issue #1156) is
 the other half of that question: it joins each main-thread `record_read` back
 to the search that supplied it and reports how many landed inside the ranker's
 top 3. `SINCE=2026-08-04` is the invocation that answers it — the capture fix
@@ -684,7 +684,7 @@ and `person-evidence`, which run in fresh context and read the `recordId` they w
 handed — they are reported separately as delegated reads, never scored against
 the main thread's choice.
 
-**`make e2e-branch-only` is a different kind of tool** — not a run-log
+**`e2e-branch-only` (at the `old-server` tag) is a different kind of tool** — not a run-log
 analysis but a git-ref crawl (issue #1444). Every corpus report above reads
 `eval/runlogs/e2e/` in the current checkout only, and now says so on every
 run; this is what a human runs when that caveat actually matters — it fetches
@@ -726,9 +726,9 @@ with its re-run.
 The panel is **fixed**. Fixture difficulty varies enormously, so a month's
 aggregate is comparable to the next month's only when the mix is constant;
 swapping a fixture in because it looks more interesting today quietly ends the
-comparison. `make e2e-panel` prints each fixture's last run and its count over the
+comparison. `e2e-panel` (at the `old-server` tag) prints each fixture's last run and its count over the
 last 28 days (`SINCE=all` for the whole history) — the one number no other corpus
-report gives you, since `make e2e-corpus`'s `concentration:` block counts
+report gives you, since the `concentration:` block of `e2e-corpus` (at the `old-server` tag) counts
 violations per fixture rather than runs.
 
 ---
@@ -736,7 +736,7 @@ violations per fixture rather than runs.
 ## Windows equivalents
 
 Every `make` target in the fixture-authoring steps above has a batch file in
-`eval\`. The corpus reports (`make e2e-corpus`, `e2e-nudges`, `e2e-latency`,
+`eval\`. The corpus reports (`e2e-corpus` (at the `old-server` tag), `e2e-nudges`, `e2e-latency`,
 `e2e-wiki-failures`, `e2e-compaction`, `e2e-ranked-reads`, `e2e-routing-agreement`,
 `e2e-branch-only`)
 do not — run those from Git Bash or WSL. Double-click a batch file or run it
@@ -747,13 +747,13 @@ from that folder; each prompts for what it needs instead of taking
 |---|---|
 | `make e2e-preflight` | `eval\CheckSetup.bat` |
 | `make e2e-login` | `eval\Login.bat` |
-| `make cowork-install` | `eval\CoworkInstall.bat` |
+| `cowork-install` (at the `old-server` tag) | `eval\CoworkInstall.bat` |
 | `make mcpb` *(one artifact only)* | `eval\BuildMcpb.bat` |
 | `make plugin` *(one artifact only)* | `eval\BuildPlugin.bat` |
 | `make e2e-validate TEST=<slug>` | `eval\ValidateFixture.bat` |
-| `make e2e-project TEST=<slug>` | `eval\SeedProject.bat` |
-| `make e2e-run TEST=<slug>` | `eval\RunE2E.bat` |
-| `make e2e-view TEST=<slug>` | `eval\ViewE2E.bat` |
+| `e2e-project` (at the `old-server` tag) | `eval\SeedProject.bat` |
+| `make e2e-lite-run` | `eval\RunE2E.bat` |
+| `e2e-view` (at the `old-server` tag) | `eval\ViewE2E.bat` |
 | `make electron` | `eval\Viewer.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 

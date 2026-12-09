@@ -212,7 +212,7 @@ the artifact*.
 
 **And the genealogist half is the more expensive one to get wrong.** A bad
 developer premise surfaces when a test goes red. A bad genealogist premise
-surfaces inside a paid `make eval-skill` run — $8–12, 45–65 minutes, plus a
+surfaces inside a paid `eval-skill` (at the `old-server` tag) run — $8–12, 45–65 minutes, plus a
 genealogist's annotation pass — or not at all.
 
 **The cost is real and is not disputed:** roughly double a fill's review spend,
