@@ -20,10 +20,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 REAL_SCRIPT = REPO_ROOT / "scripts" / "setup-feedback-case.sh"
-#: The script under test. The real tree holds no plugin skills (they are at the
-#: old-server tag), and the script refuses such a checkout, so every case but the
-#: refusal's own runs a copy from a stand-in checkout that holds one
-#: (`_stand_in_checkout`).
+#: The script under test. Every case runs a copy from a stand-in checkout that
+#: holds one plugin skill (`_stand_in_checkout`), so none depends on which skills
+#: the real tree holds; the refusal's case runs a copy from one that holds none.
 SCRIPT = REAL_SCRIPT
 STAND_IN_SKILL = "demo-skill"
 
@@ -1038,20 +1037,19 @@ def test_bundle_python_files_are_never_imported(tmp_path, monkeypatch):
 
 
 def test_a_checkout_with_no_plugin_skills_is_refused_before_anything_is_written(tmp_path, monkeypatch):
-    """This tree's plugin is at the old-server tag: the script must say so and stop,
+    """A checkout whose plugin holds no skills: the script must say so and stop,
     not build a case with no skills linked."""
     slug = "feedback-no-plugin"
     zip_path = tmp_path / f"{slug}.zip"
     _build_minimal_zip(zip_path, slug)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    # A checkout whose plugin holds no skill, whatever the real tree holds now.
-    bare = tmp_path / "bare-checkout"
-    subprocess.run(["git", "init", "-q", str(bare)], check=True, capture_output=True)
-    (bare / "scripts").mkdir()
+    root = tmp_path / "skill-less-checkout"
+    subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
+    (root / "scripts").mkdir()
     for name in ("setup-feedback-case.sh", "extract_feedback_zip.py"):
-        shutil.copy2(REPO_ROOT / "scripts" / name, bare / "scripts" / name)
-    (bare / "packages" / "engine" / "plugin" / "skills").mkdir(parents=True)
-    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", bare / "scripts" / "setup-feedback-case.sh")
+        shutil.copy2(REPO_ROOT / "scripts" / name, root / "scripts" / name)
+    (root / "packages" / "engine" / "plugin" / "skills").mkdir(parents=True)
+    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", root / "scripts" / "setup-feedback-case.sh")
     result = _run_script(str(zip_path))
     assert result.returncode != 0, result.stdout
     assert "old-server" in result.stderr, result.stderr

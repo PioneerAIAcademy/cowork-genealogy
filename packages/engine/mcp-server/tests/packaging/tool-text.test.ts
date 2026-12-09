@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { allToolSchemas } from "../../src/tool-schemas.js";
 import { tsFiles } from "../helpers/import-graph.js";
@@ -319,7 +319,8 @@ describe("the pipeline", () => {
     write("src/skip.ts", 'export const skip = 1;\n');
     write("src/type-only.ts", 'export type T = 1;\n');
     write("src/d.json", "{}");
-    const names = (set: Set<string>): string[] => [...set].map((f) => f.slice(scratch.length + 1)).sort();
+    const names = (set: Set<string>): string[] =>
+      [...set].map((f) => relative(scratch, f).split(sep).join("/")).sort();
     const root = join(scratch, "src/a.ts");
     expect(names(walkImports([root], () => true))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts", "src/skip.ts"]);
     expect(names(walkImports([root], (_from, to) => !to.endsWith("skip.ts")))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts"]);
