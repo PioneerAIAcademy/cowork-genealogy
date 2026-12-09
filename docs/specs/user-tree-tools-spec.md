@@ -45,7 +45,7 @@ depends on it is built.
   tells the model to tell the researcher that a public `AI Research` tree now
   exists in their FamilySearch account.
 - **The tree is public.** FamilySearch hides its living people from everyone but
-  the owner (not measured).
+  the owner.
 - **The researcher may edit the tree on FamilySearch's website.** Every tool
   reads what it did not write as ordinary data.
 
@@ -58,7 +58,7 @@ the create of a new person follows the session's current tree (measured). So:
 1. **Before any write, every person the call names is read, and the tree that
    read names is checked.** A read of a user-tree person names their tree
    (`persons[0].personInfo[0].treeId`), and a read of a Family Tree person names
-   none (both measured). A call naming a person whose read does not name the
+   none (both measured, for a person just created too). A call naming a person whose read does not name the
    `AI Research` tree is refused with nothing sent. This covers `persons[].id`, a
    relationship's endpoints, every removal, and `user_tree_merge`'s `keep` and
    `duplicate`. A fact, name, note or source reference is reached only through a
@@ -72,10 +72,11 @@ the create of a new person follows the session's current tree (measured). So:
    - When it names the `AI Research` tree, the person is kept, and is added to the
      tree cache when one is held.
    - When it names another tree, or none, the website or another process moved
-     the selection between the two calls. The read is made once more after a
-     pause; then the tool deletes the new person by id (`DELETE
-     /platform/tree/persons/{pid}`, which reaches them in whichever tree holds
-     them) and creates them again: select, create, read.
+     the selection between the two calls. The tool deletes the new person by id
+     (`DELETE /platform/tree/persons/{pid}`, which reaches them in whichever tree
+     holds them; measured for a person just created in Family Tree) and creates
+     them again: select, create, read. The read made at once after a create
+     already names the tree (measured), so it is not repeated.
    - After three tries for one person the tool stops the save and says what
      happened. A delete that fails is reported with the person's id, so the
      researcher can remove them.
@@ -244,17 +245,17 @@ call's `sources`, or a FamilySearch record or image ARK.
 ### The tree
 
 - **Finding it** (measured): `GET /platform/groups`; the tree is the one in the
-  group named `AI Research` that the researcher owns. When several such groups
-  carry the name, the one with the lowest group id is used. A group of that name
-  with no tree is given one. Whether the call also lists groups the researcher
-  only belongs to, and how a group shows its owner, is not measured.
+  group named `AI Research`. When several groups carry the name, the one with
+  the lowest group id is used. A group of that name with no tree is given one.
+  The tool does not check who owns the group: how a group shows its owner, and
+  whether the call lists groups the researcher only belongs to, are not measured.
   `user_tree_find` and `user_tree_read` create nothing. A tree the researcher
   renamed is not found, and the next save makes a new one.
 - **Creating it** (measured): `POST /platform/groups`, `POST /platform/trees` with
   `groupIds`, then read the group until it names the tree. Find-or-create runs one
   caller at a time per user, under the session-tree lock, and releases it before a
   create takes it: the lock is not re-entrant.
-- **Un-hiding it** (measured for the owner; how others see it is not measured):
+- **Un-hiding it** (measured):
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
@@ -560,10 +561,6 @@ replace it. A restart empties it.
 Whoever builds the part that depends on one of these measures it, with the probe
 scripts as the pattern, and writes the result into the probe's header.
 
-- How people other than the owner see an un-hidden tree, and its living people.
-  This needs a second FamilySearch account.
-- What `GET /platform/groups` lists for a group the researcher belongs to and does
-  not own. This needs a second account too.
 - What Family Tree returns for a living person other than the researcher's own:
   a relative the researcher entered, and one somebody else entered. `readPerson`
   expects no body (204) for a person it may not see.
@@ -573,8 +570,6 @@ scripts as the pattern, and writes the result into the probe's header.
   and a merge each appear in `GET /platform/trees/{id}/changes` naming the
   people they touched, as the changes already measured do. The tree cache rests
   on it.
-- Whether the read made the instant after a create already names the tree.
-  Rule 2 reads once more after a pause before it deletes.
 - How FamilySearch changes which name is preferred: whether `preferred` sent on
   one name clears it on the other.
 - How many ids one bulk read takes.

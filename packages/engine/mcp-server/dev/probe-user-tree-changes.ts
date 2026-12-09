@@ -7,13 +7,19 @@
 //   npx tsx dev/probe-user-tree-changes.ts run
 //   npx tsx dev/probe-user-tree.ts cleanup
 //
-// It writes only to the hidden probe tree `setup` made. Every person is invented
-// and deceased. It reads one Family Tree person for comparison and changes none.
+// `run` writes only to the hidden probe tree `setup` made. Every person is
+// invented and deceased. It reads one Family Tree person for comparison.
+//
+// `familyTree` is the one step here that WRITES TO FAMILY TREE: it creates one
+// invented deceased person there and deletes them at once, to learn whether the
+// tools can remove a person a create misplaced. Run it only with the lead's say.
+//
+//   npx tsx dev/probe-user-tree-changes.ts familyTree
 
 import { LOCAL } from "../src/auth/principal.js";
 import { BROWSER_USER_AGENT } from "../src/constants.js";
-import { fsFetch } from "../src/utils/fs-fetch.js";
-import { API, FS, GX, backToFamilyTree, call, ensureOurs, fact, loadState, person, saveState, type State } from "./probe-user-tree.js";
+import { fsFetch, fsFetchWithTimeout } from "../src/utils/fs-fetch.js";
+import { API, FS, GX, backToFamilyTree, call, currentTree, ensureOurs, fact, loadState, person, saveState, type State } from "./probe-user-tree.js";
 
 const GXT = "http://gedcomx.org/";
 const FT_PERSON = "KNDX-MKG";
@@ -152,7 +158,52 @@ async function inspect(): Promise<void> {
   }
 }
 
-(process.argv[2] === "inspect" ? inspect() : run()).catch(async (e) => {
+const treeIdOf = (body: any): string | null => body?.persons?.[0]?.personInfo?.[0]?.treeId ?? null;
+
+/** A create and the read straight after it, with no pause between them. */
+async function createAndReadAtOnce(body: unknown): Promise<{ status: number; id: string | null; readStatus: number; treeId: string | null; gapMs: number }> {
+  const headers = { Accept: FS, "Content-Type": FS, "User-Agent": BROWSER_USER_AGENT };
+  const made = await fsFetchWithTimeout(LOCAL, `${API}/platform/tree/persons`, { method: "POST", headers, body: JSON.stringify({ persons: [body] }) }, 60_000);
+  await made.text();
+  const id = made.headers.get("x-entity-id");
+  if (!id) return { status: made.status, id: null, readStatus: 0, treeId: null, gapMs: 0 };
+  const t = Date.now();
+  const read = await fsFetch(LOCAL, `${API}/platform/tree/persons/${id}`, { headers: { Accept: FS, "User-Agent": BROWSER_USER_AGENT } });
+  const text = await read.text();
+  return { status: made.status, id, readStatus: read.status, treeId: treeIdOf(text ? JSON.parse(text) : null), gapMs: Date.now() - t };
+}
+
+/** WRITES TO FAMILY TREE: one invented deceased person, created and deleted at once. */
+async function familyTree(): Promise<void> {
+  const state = loadState();
+
+  // On the probe tree first: does the read made the instant after a create name the tree?
+  await ensureOurs(state);
+  const ours = await createAndReadAtOnce(person("Zzprobe Chi", "Aitestperson", "Male", [fact("Birth", "1800"), fact("Death", "1870")]));
+  if (ours.id) {
+    state.persons["ft-ours"] = ours.id;
+    saveState(state);
+  }
+  say(`probe tree: create ${ours.status}; read at once (${ours.gapMs} ms) ${ours.readStatus} names tree ${ours.treeId} (ours is ${state.treeId})`);
+
+  await backToFamilyTree();
+  const selected = await currentTree();
+  if (selected !== "GLOBAL") throw new Error(`Current tree is ${selected}, not GLOBAL: nothing created.`);
+  const theirs = await createAndReadAtOnce(person("Zzprobe Psi", "Aitestperson", "Male", [fact("Birth", "1800"), fact("Death", "1870")]));
+  say(`Family Tree: create ${theirs.status}; read at once ${theirs.readStatus} names tree ${theirs.treeId}`);
+  if (!theirs.id) return;
+  try {
+    const again = await call("ft-read-again", "GET", `/platform/tree/persons/${theirs.id}`);
+    say(`Family Tree: the same person read again ${again.status}, names tree ${treeIdOf(again.json)}`);
+  } finally {
+    const gone = await call("ft-delete", "DELETE", `/platform/tree/persons/${theirs.id}`, { reason: "probe: created by mistake" });
+    const after = await call("ft-after", "GET", `/platform/tree/persons/${theirs.id}`);
+    say(`Family Tree: delete of the person just created ${gone.status}; read afterwards ${after.status} (id ${theirs.id})`);
+  }
+}
+
+const phases: Record<string, () => Promise<void>> = { inspect, familyTree, run };
+(phases[process.argv[2] ?? "run"] ?? run)().catch(async (e) => {
   console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
   await backToFamilyTree();
   process.exitCode = 1;

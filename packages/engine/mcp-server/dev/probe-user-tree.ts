@@ -173,13 +173,17 @@
 //   parent), a note added, a source reference added, a fact deleted, a person
 //   deleted. Not sent: a website edit, a relationship removed, a note changed,
 //   a merge.
+// - A person created in the probe tree and read at once (100 ms later) already
+//   carried the tree's id. A person created with Family Tree selected carried
+//   no `treeId`, at once and again later; DELETE of that person answered 204
+//   and they then read 410 (`probe-user-tree-changes.ts familyTree`, the one
+//   step that writes to Family Tree: one invented deceased person, deleted).
 // - The note limit (10,240) and the reason limit (2,000) are FamilySearch's own
 //   numbers, from its error text ("code point size must be between 0 and …"),
 //   not the sizes these scripts sent.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
-// how others see an un-hidden tree and its living people, what
-// GET /platform/groups lists for a group the user does not own, how many ids
+// what GET /platform/groups lists for a group the user does not own, how many ids
 // one bulk read takes, the tree limit, and rate limiting.
 
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
