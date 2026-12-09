@@ -94,7 +94,7 @@ no `ParentChild` to either parent — while Luis (`I1`), Tomaza (`I2`) and Maria
 de la o (`I3`) each have two sourced `ParentChild` edges (quality 3) to both
 `9QTV-KD3` and `9QTV-KDZ`. That is a structural fact, not an interpretation of
 the old annotation's prose. The `.ann.json` is re-graded `f1: false`
-accordingly (2026-12-09, EdmondOware). Its own proof conclusion (`ps_001`,
+accordingly (2026-12-09, Cia-3). Its own proof conclusion (`ps_001`,
 `final-research.json`) rated "Not Proved," having run a broad multi-strategy
 negative search and correctly declined to treat the 1908 Sicaya record as
 probative of Ricardo's parentage either way — but it never searched the
