@@ -12,6 +12,9 @@ disagree:
 
 - ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
   live Family Tree, where the answer the fixture stripped was never removed.
+- ``USER_TREE_DENIALS``: the ``user_tree_*`` tools, refused by bare name in every lite
+  run. The run holds a copy of the operator's sign-in, and these read and write the
+  operator's own ``AI Research`` tree.
 - ``person_ancestors`` and every tool that reads a tree person through ``readPerson``
   (``person_read``, ``person_warnings``) are not refused: the engine answers them from the
   fixture's starting tree, which the runner writes into the run's own settings folder.
@@ -54,6 +57,17 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
     "source_attachments",
     "person_quality",
     "tree_gaps",
+)
+
+#: The tools that read and write the signed-in researcher's own ``AI Research`` tree
+#: (``user-tree-tools-spec.md``). A lite run carries a copy of the operator's sign-in, so
+#: every run refuses all five by name, whether or not the server serves each yet.
+USER_TREE_DENIALS: tuple[str, ...] = (
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge",
 )
 
 #: The record tools an answer-hiding refusal points the model to, less any the run refuses.
@@ -330,8 +344,9 @@ def foreign_person_ids(content: Any, tree_ids: frozenset[str]) -> list[str]:
 
 def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
     """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding
-    tool says why and names the record tools the run still allows; a ``DENY=`` tool
-    says only that it is not available, which is all that is true of it."""
+    tool says why and names the record tools the run still allows; a user-tree tool
+    or a ``DENY=`` tool says only that it is not available, which is all the model
+    needs to know of it."""
     if bare in ANSWER_HIDING_DENIALS:
         open_tools = [t for t in RECORD_TOOLS if t not in denied]
         hint = f" ({', '.join(open_tools)})" if open_tools else ""
@@ -339,14 +354,16 @@ def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
             f"{bare} is disabled in this benchmark run: it reads live Family Tree, which "
             f"still holds the answer this benchmark stripped; recover it from records instead{hint}."
         )
+    if bare in USER_TREE_DENIALS:
+        return "lite", f"{bare} is not available in this run."
     return "deny", f"{bare} is not available in this run."
 
 
 def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
-    """Every tool a lite run refuses by bare name: the answer-hiding set, then the
-    run's ``DENY=``."""
+    """Every tool a lite run refuses by bare name: the answer-hiding set, the
+    user-tree tools, then the run's ``DENY=``."""
     out: list[str] = []
-    for name in (*ANSWER_HIDING_DENIALS, *extra):
+    for name in (*ANSWER_HIDING_DENIALS, *USER_TREE_DENIALS, *extra):
         if name not in out:
             out.append(name)
     return tuple(out)

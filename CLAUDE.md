@@ -27,7 +27,7 @@ it moves to FamilySearch hardware before a public alpha. The hosted web alpha
 at the `old-server` tag. Much of this file still describes the old stack until it is
 rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
 
-A desktop extension for genealogy research: a TypeScript MCP server of 39
+A desktop extension for genealogy research: a TypeScript MCP server of 41
 stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin's
 agents, hooks and skills were removed from main; the old research stack lives only at the
 `old-server` git tag (`docs/old-server.md`). Sections below that describe the plugin, its

@@ -284,15 +284,21 @@ The current tree is read with `GET` and set with `POST {"treeId": …}` (204) on
 
 So the tool function takes an optional third argument, `{ treeId }`. With it,
 `withSessionTree` (`src/utils/session-tree.ts`) reads the current tree, switches
-to `treeId`, makes the call, and restores the original whether the call succeeds
+to `treeId`, reads the selection back (another tree read back throws, with nothing
+sent), makes the call, and restores the original whether the call succeeds
 or throws. A failed restore is an error, never silent. A switch still in flight
 is recorded, and `source-screen`'s SIGINT handlers call
 `restoreSwitchedSessionTrees()` before exiting, so Ctrl-C does not leave the
 session on the researcher tree. Callers on one principal
 run one at a time, because the selection is per session, not per request: while
 it is switched, every other caller on the session (the user's open browser tabs
-included) sees the researcher tree. The lock is in-process only, so two
-processes sharing a session can still interleave.
+included) sees the researcher tree. So every call takes the lock
+(`withSessionLock`), with a `treeId` or without one: a plain call made while
+`user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from the
+tree the session was on before. Those two tools' bulk read (`?pids=`) is the other
+caller that switches the tree (`user-tree-tools-spec.md`); `src/index.ts` and
+`src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
+in-process only, so two processes sharing a session can still interleave.
 
 `treeId` is **not** in the MCP schema. An agent has no tree id to pass, and the
 only caller today is `dev/source-screen.ts` (`snapshot --tree`, and the
