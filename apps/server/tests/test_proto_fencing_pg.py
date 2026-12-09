@@ -5,28 +5,16 @@ A redelivery is never refused -- it is the resume path -- so two attempts of one
 run at once: the newer claim's and the one it superseded. Every claim of an open turn mints
 the next ``turns.claim_epoch``; every write the older attempt could still make is
 conditioned on its epoch, and is a no-op once a newer claim holds the turn. The writes are
-in two processes: the worker's own (the close, the zero-progress counter, the transcript
-mirror) and the tool server's commit, which the worker reaches through the fence headers
-``options.tool_server_headers`` builds. No fake proves anything about a row lock, so the
-race runs here: a proxy over a real connection holds the newer claim at its commit
-(``CommitGate``), the stale attempt's write runs into it, and the release comes only once
-``pg_stat_activity`` shows that write waiting on the claim -- never inferred from a sleep.
-The race through the tool server's commit is not run here: the lite tool list has no tool
-that writes a project document, so the door cases below call ``convert_calendar``.
+in the worker's own process (the close, the zero-progress counter, the transcript mirror).
+The tool server no longer takes a project or a fence: it has only the connector door, so
+nothing here calls it. No fake proves anything about a row lock, so the race runs here: a
+proxy over a real connection holds the newer claim at its commit (``CommitGate``), the stale
+attempt's write runs into it, and the release comes only once ``pg_stat_activity`` shows that
+write waiting on the claim -- never inferred from a sleep.
 
-U4: the tool server's door sits in front of the fence. A project request is admitted only
-when its bearer's sha256 is the one the attempt stamped (``worker.STAMP_BEARER_SQL``) on that
-open turn of that project, else a 403 before any transport, which the MCP client raises at
-``initialize``. Every claim of an open turn clears the stamp, so each claim here is followed
-by the attempt's stamp, as the worker does before its CLI exists. The door does not test the
-epoch: both attempts of a turn bear ``t`` here, as one patron's attempts do absent a refresh,
-so once the newer attempt has stamped, the older one passes the door and the fence refuses it
-in-band; before it has stamped, the older one gets the 403.
-
-The tool server is ``node packages/engine/mcp-server/build/http.js``, two processes, the way
-two instances would run it (``_proto_tools``). Without the DSN, ``node`` or the build the
-module skips -- except under ``CI``, where it fails, so the job cannot pass by skipping.
-``make proto-grants-test`` builds the engine and runs it against the compose Postgres.
+Each claim is still followed by the attempt's bearer stamp (``worker.STAMP_BEARER_SQL``), as
+the worker does before its CLI exists. Without the DSN the module skips -- except under
+``CI``, where it fails, so the job cannot pass by skipping.
 """
 
 from __future__ import annotations
@@ -40,10 +28,9 @@ import psycopg
 import pytest
 from psycopg.types.json import Jsonb
 
-from proto.worker import options, worker
+from proto.worker import worker
 from proto.worker.session_store import PgSessionStore
 from tests._proto_pg import PROTO, database, session, sql, turn
-from tests._proto_tools import call_tool, http_statuses, result_text, spawn_tool_server
 
 WAIT_S = 10.0
 BEARER = "t"
@@ -55,12 +42,6 @@ def pg_dsn():
         yield dsn
 
 
-@pytest.fixture(scope="module")
-def servers(pg_dsn, tmp_path_factory):
-    """Tool servers S1 and S2 over the module database: two instances."""
-    with spawn_tool_server(pg_dsn, tmp_path_factory.mktemp("s1")) as s1, \
-            spawn_tool_server(pg_dsn, tmp_path_factory.mktemp("s2")) as s2:
-        yield s1, s2
 
 
 @pytest.fixture(autouse=True)
@@ -142,11 +123,6 @@ def stamp(dsn: str, row: dict, epoch: int, bearer: str = BEARER) -> None:
         assert worker.stamp_bearer(conn, row["turn_id"], epoch, bearer), "the stamp matched no open row"
 
 
-def headers(row: dict, epoch: int, bearer: str = BEARER) -> dict[str, str]:
-    """The worker's own header builder: a renamed or reformatted header fails here."""
-    return options.tool_server_headers(project_id=row["project_id"], bearer=bearer, turn_id=row["turn_id"],
-                                       claim_epoch=epoch)
-
 
 SECTIONS = ("questions", "plans", "log", "sources", "assertions", "person_evidence", "conflicts",
             "hypotheses", "timelines", "proof_summaries", "evaluations")
@@ -166,10 +142,6 @@ def seed_project(dsn: str, project_id: str) -> None:
                       ("starting-tree.gedcomx.json", SEED_TREE)):
         sql(dsn, "INSERT INTO documents (project_id, name, doc) VALUES (%s, %s, %s)", (project_id, name, Jsonb(doc)))
 
-
-# Any tool shows the door's answer: the door refuses before a tool runs. The lite server has
-# no tool that writes research.json, so the door cases call one that writes nothing.
-CALENDAR = ("convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}, "corrections": {"osNsYear": True}})
 
 
 async def lock_waiter(dsn: str, pattern: str, what: str) -> None:
@@ -196,45 +168,6 @@ def documents(dsn: str, project_id: str) -> list[tuple]:
                (project_id,))
 
 
-async def refused_at_door(server, hdrs: dict[str, str], name: str, args: dict) -> None:
-    """U4: the door's 403, raised by the MCP client at ``initialize`` -- the guard emitted
-    the refusal, the call did not merely fail -- so no tool ran. Bounded, so a client that
-    swallowed the refusal fails here rather than hangs."""
-    with pytest.raises(BaseException) as raised:
-        await asyncio.wait_for(call_tool(server, hdrs, name, args), WAIT_S * 3)
-    assert 403 in http_statuses(raised.value), f"not the door's 403: {raised.value!r}"
-
-
-def assert_forbidden(server, hdrs: dict[str, str], name: str, args: dict) -> None:
-    asyncio.run(refused_at_door(server, hdrs, name, args))
-
-
-def test_a_fence_naming_another_project_s_turn_is_refused(pg_dsn, servers):
-    """U4: a live turn's bearer and fence sent with another project's header is a 403 at the
-    door, and so is the other patron's turn with this bearer, and a project request with no
-    fence at all -- there is no turn to match. The legitimate direction: the caller's own
-    stamped turn, fenced, on its own project gets a tool call. The tool is convert_calendar,
-    which writes nothing, so this asserts the door's refusals and not a document set: no kept
-    tool writes a project document a refusal could have let through."""
-    s1, _ = servers
-    theirs = seeded(pg_dsn)
-    live = claim(pg_dsn, theirs, 1)
-    stamp(pg_dsn, theirs, live.epoch, "t-theirs")
-    ours = seeded(pg_dsn)
-    own = claim(pg_dsn, ours, 1)
-    stamp(pg_dsn, ours, own.epoch, "t-ours")
-    mine = ours["project_id"]
-
-    async def scenario():
-        forged = options.tool_server_headers(project_id=mine, bearer="t-theirs", turn_id=theirs["turn_id"],
-                                             claim_epoch=live.epoch)
-        await refused_at_door(s1, forged, *CALENDAR)
-        await refused_at_door(s1, headers(ours, own.epoch, "t-theirs"), *CALENDAR)
-        await refused_at_door(s1, {"Authorization": "Bearer t-ours", options.PROJECT_ID_HEADER: mine}, *CALENDAR)
-        return await call_tool(s1, headers(ours, own.epoch, "t-ours"), *CALENDAR)
-
-    fenced = asyncio.run(scenario())
-    assert not fenced.isError, result_text(fenced)
 
 
 # ── 3.2 the worker's own writes are fenced on real rows ───────────────────────────────
@@ -369,8 +302,7 @@ def test_a_fenced_batch_never_holds_the_turn_lock_across_an_await(pg_dsn):
 # ── 3.4 the sweep's close is the expiry ───────────────────────────────────────────────
 
 
-def test_a_sweep_close_fences_the_attempt_it_gave_up_on(pg_dsn, servers, monkeypatch):
-    s1, _ = servers
+def test_a_sweep_close_fences_the_attempt_it_gave_up_on(pg_dsn, monkeypatch):
     row = seeded(pg_dsn)
     assert claim(pg_dsn, row, 1).epoch == 1
     stamp(pg_dsn, row, 1)
@@ -381,8 +313,6 @@ def test_a_sweep_close_fences_the_attempt_it_gave_up_on(pg_dsn, servers, monkeyp
     assert row["turn_id"] in closed
     assert sql(pg_dsn, "SELECT completed_at IS NOT NULL, claim_epoch FROM turns WHERE turn_id = %s",
                (row["turn_id"],)) == [(True, 2)]
-    # U4: the turn is closed, so its own bearer and fence are a 403 at the door.
-    assert_forbidden(s1, headers(row, 1), *CALENDAR)
 
 
 def web_store():
@@ -394,11 +324,10 @@ def web_store():
     return PgStore
 
 
-def test_a_web_tier_fail_turn_fences_a_claimed_attempt(pg_dsn, servers):
+def test_a_web_tier_fail_turn_fences_a_claimed_attempt(pg_dsn):
     """A send that timed out after it landed is claimed before the web tier fails the turn:
     the close must fence that attempt, or it keeps writing beside the patron's resend. The
     legitimate direction: failing a row already closed keeps its closer's outcome and epoch."""
-    s1, _ = servers
     row = seeded(pg_dsn)
     tid = row["turn_id"]
     assert claim(pg_dsn, row, 1).epoch == 1
@@ -407,7 +336,6 @@ def test_a_web_tier_fail_turn_fences_a_claimed_attempt(pg_dsn, servers):
     assert sql(pg_dsn, "SELECT completed_at IS NOT NULL, outcome, claim_epoch FROM turns WHERE turn_id = %s",
                (tid,)) == [(True, "enqueue_failed", 2)], "the web tier's fail_turn did not fence the claim"
 
-    assert_forbidden(s1, headers(row, 1), *CALENDAR)  # U4: closed, so the door
     stale = PgSessionStore(pg_dsn, row["project_id"], turn_id=tid, claim_epoch=1)
     with pytest.raises(RuntimeError, match="superseded"):
         asyncio.run(stale.append(key(row), entries("after_fail")))
