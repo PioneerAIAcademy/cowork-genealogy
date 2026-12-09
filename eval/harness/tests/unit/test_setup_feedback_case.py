@@ -1044,7 +1044,14 @@ def test_a_checkout_with_no_plugin_skills_is_refused_before_anything_is_written(
     zip_path = tmp_path / f"{slug}.zip"
     _build_minimal_zip(zip_path, slug)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", REAL_SCRIPT)
+    # A checkout whose plugin holds no skill, whatever the real tree holds now.
+    bare = tmp_path / "bare-checkout"
+    subprocess.run(["git", "init", "-q", str(bare)], check=True, capture_output=True)
+    (bare / "scripts").mkdir()
+    for name in ("setup-feedback-case.sh", "extract_feedback_zip.py"):
+        shutil.copy2(REPO_ROOT / "scripts" / name, bare / "scripts" / name)
+    (bare / "packages" / "engine" / "plugin" / "skills").mkdir(parents=True)
+    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", bare / "scripts" / "setup-feedback-case.sh")
     result = _run_script(str(zip_path))
     assert result.returncode != 0, result.stdout
     assert "old-server" in result.stderr, result.stderr

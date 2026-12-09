@@ -386,7 +386,8 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
 
     monkeypatch.setattr(run_lite, "open_query", must_not_open)
     fixtures = _fixture_dir(tmp_path).parent
-    code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wiki_search"])
+    # `--no-skills`: the repo's plugin now ships a skill, and a run that loads one holds `Skill`.
+    code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--no-skills", "--deny", "wiki_search"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     assert report["builtin_tools"] == [] and report["setting_sources"] == []
