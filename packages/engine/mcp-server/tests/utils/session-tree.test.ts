@@ -8,6 +8,7 @@ import {
   SESSION_TREE_URL,
   restoreSwitchedSessionTrees,
   setSessionTree,
+  withSessionLock,
   withSessionTree,
 } from "../../src/utils/session-tree.js";
 import { getValidToken } from "../../src/auth/refresh.js";
@@ -70,7 +71,47 @@ describe("withSessionTree", () => {
     const seen = await withSessionTree(LOCAL, "9NMM-TEST", async () => s.tree);
     expect(seen).toBe("9NMM-TEST");
     expect(s.tree).toBe("PRIVATE");
-    expect(s.log).toEqual(["get:PRIVATE", "set:9NMM-TEST", "set:PRIVATE"]);
+    expect(s.log).toEqual(["get:PRIVATE", "set:9NMM-TEST", "get:9NMM-TEST", "set:PRIVATE"]);
+  });
+
+  it("reads the selection back, and runs nothing when another tree is selected", async () => {
+    let ran = false;
+    // Another process selects its own tree between the switch and the read-back.
+    let gets = 0;
+    const s: { tree: string; log: string[] } = fakeSession("PRIVATE", {
+      onGet: () => {
+        gets += 1;
+        if (gets === 2) s.tree = "OTHER-TREE";
+      },
+    });
+    await expect(
+      withSessionTree(LOCAL, "9NMM-TEST", async () => {
+        ran = true;
+      }),
+    ).rejects.toThrow("read back as OTHER-TREE, not 9NMM-TEST, so nothing was sent");
+    expect(ran).toBe(false);
+    expect(s.tree).toBe("PRIVATE");
+    expect(s.log).toEqual(["get:PRIVATE", "set:9NMM-TEST", "get:9NMM-TEST", "set:PRIVATE"]);
+  });
+
+  it("withSessionLock holds a switch's other callers until it is done", async () => {
+    const s = fakeSession("PRIVATE");
+    const seen: string[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const switched = withSessionTree(LOCAL, "9NMM-TEST", async () => {
+      seen.push(`switched on ${s.tree}`);
+      await held;
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    const plain = withSessionLock(LOCAL, async () => {
+      seen.push(`plain on ${s.tree}`);
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(seen).toEqual(["switched on 9NMM-TEST"]);
+    release();
+    await Promise.all([switched, plain]);
+    expect(seen).toEqual(["switched on 9NMM-TEST", "plain on PRIVATE"]);
   });
 
   it("restores the original when the call throws, and rethrows", async () => {
@@ -172,7 +213,7 @@ describe("the per-user 429 pause never holds or refuses the switch back (#3999)"
     });
     expect(seen).toBe("TREE-AAA");
     expect(s.tree).toBe("PRIVATE");
-    expect(s.log).toEqual(["get:PRIVATE", "set:TREE-AAA", "set:PRIVATE"]);
+    expect(s.log).toEqual(["get:PRIVATE", "set:TREE-AAA", "get:TREE-AAA", "set:PRIVATE"]);
   });
 
   it("on the error path too, and the call's own error is the one thrown", async () => {

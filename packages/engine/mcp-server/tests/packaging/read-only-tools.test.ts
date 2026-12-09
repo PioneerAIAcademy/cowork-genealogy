@@ -51,6 +51,10 @@ const WRITERS = [
   "login",
   "logout",
   "same_person", // records the match score in the project
+  // These two write nothing, but switch the FamilySearch session's current tree for
+  // their bulk read: a call beside them would answer from the researcher's tree.
+  "user_tree_find",
+  "user_tree_read",
 ];
 
 describe("READ_ONLY", () => {
