@@ -27,6 +27,7 @@
 //   npx tsx dev/probe-user-tree-save.ts deleteTwice # each kind of DELETE sent a second time
 //   npx tsx dev/probe-user-tree-save.ts nameTypeSwap # the preferred name swap with the two names' types swapped too
 //   npx tsx dev/probe-user-tree-save.ts noteCrossPerson # one person's note changed, then deleted, under another person's path
+//   npx tsx dev/probe-user-tree-save.ts retype      # a fact's type changed in place by id, and its source's tag rewritten to follow
 //
 // Each phase sends its writes once: run again in the same tree, it stops before
 // writing. Every create names the probe tree in its body, so the session stays
@@ -953,6 +954,99 @@ async function noteCrossPerson(state: State): Promise<void> {
   say(`A's note deleted under B's path: ${del.status}${why(del)}; A's notes ${JSON.stringify(await notesOf("cross-a-after-delete", a))}, B's ${JSON.stringify(await notesOf("cross-b-after-delete", b))}`);
 }
 
+/**
+ * A fact's type changed in place by its id, with the source tied to it re-tied to
+ * follow: an Occupation made a Religion; an alternate Birth made the Birth when
+ * the person has none; a Birth made a Christening; and an alternate promoted
+ * over a main Birth in separate steps, each leaving the person whole.
+ */
+async function retypeInPlace(state: State): Promise<void> {
+  once(state, "retype");
+  const whole = (f: any, type: string) => ({
+    id: f.id,
+    type,
+    ...(f.date?.original ? { date: { original: f.date.original } } : {}),
+    ...(f.value ? { value: f.value } : {}),
+  });
+  const factsOf = (p: any) => JSON.stringify((p?.facts ?? []).map((f: any) => [short(f.id), label(f.type), f.date?.original ?? null, f.value ?? null]));
+  const refsOf = (p: any) =>
+    JSON.stringify((p?.sources ?? []).map((r: any) => [String(r.descriptionId ?? r.description).split("/").pop(), (r.tags ?? []).map((t: any) => (t.resource ? label(t.resource) : `id:${short(t.conclusionId)}`))]));
+  const attach = async (step: string, pid: string, title: string, tags: unknown[]) => {
+    const sid = await newSource(state, title);
+    const a = await update(step, pid, { id: pid, sources: [{ description: descUrl(sid), tags }] });
+    if (failed(a)) say(`${step}: attach ${a.status}${why(a)}`);
+    return sid;
+  };
+  const retie = async (step: string, pid: string, sid: string, tags: unknown[]) => {
+    const p = await read(`${step}-refs`, pid);
+    const ref = (p?.sources ?? []).find((r: any) => String(r.descriptionId ?? r.description).split("/").pop() === sid);
+    const u = await update(step, pid, { id: pid, sources: [{ id: ref?.id, description: descUrl(sid), tags }] });
+    return u;
+  };
+  const of = (p: any, type: string) => (p?.facts ?? []).find((f: any) => f.type === type);
+
+  // 1. Occupation -> Religion, in place.
+  const a = await make(state, "retypeOcc", "Zzprobe Retypeocc", [fact("Birth", "1820"), fact("Occupation", "1850", undefined, "cooper")]);
+  let p = await read("rt-a-start", a);
+  const occ = of(p, GXT + "Occupation");
+  await attach("rt-a-attach", a, "Probe source for an occupation", [{ conclusionId: occ.id }]);
+  p = await read("rt-a-attached", a);
+  say(`a: start facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const u1 = await update("rt-a-retype", a, { id: a, facts: [whole(occ, GXT + "Religion")] });
+  p = await read("rt-a-after", a);
+  say(`a: the Occupation sent by its id as a Religion: ${u1.status}${why(u1)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+
+  // 2. Birth (alternate) -> Birth when the person has no Birth.
+  const b = await make(state, "retypeAlt", "Zzprobe Retypealt", [fact(alternate("Birth"), "1821")]);
+  p = await read("rt-b-start", b);
+  const alt = of(p, alternate("Birth"));
+  const sb = await attach("rt-b-attach", b, "Probe source for an alternate birth", [{ conclusionId: alt.id }]);
+  p = await read("rt-b-attached", b);
+  say(`b: start facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const u2 = await update("rt-b-retype", b, { id: b, facts: [whole(alt, GXT + "Birth")] });
+  p = await read("rt-b-after", b);
+  say(`b: the alternate sent by its id as the Birth: ${u2.status}${why(u2)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const t2 = await retie("rt-b-retie", b, sb, [{ resource: GXT + "Birth" }]);
+  p = await read("rt-b-retied", b);
+  say(`b: its source re-tied by type to the Birth: ${t2.status}${why(t2)}; sources ${refsOf(p)}`);
+
+  // 3. Birth -> Christening when the person has no Christening.
+  const c = await make(state, "retypeVital", "Zzprobe Retypevital", [fact("Birth", "1820")]);
+  p = await read("rt-c-start", c);
+  const birth = of(p, GXT + "Birth");
+  const sc = await attach("rt-c-attach", c, "Probe source for a birth", [{ resource: GXT + "Birth" }]);
+  p = await read("rt-c-attached", c);
+  say(`c: start facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const u3 = await update("rt-c-retype", c, { id: c, facts: [whole(birth, GXT + "Christening")] });
+  p = await read("rt-c-after", c);
+  say(`c: the Birth sent by its id as a Christening: ${u3.status}${why(u3)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const t3 = await retie("rt-c-retie", c, sc, [{ resource: GXT + "Christening" }]);
+  p = await read("rt-c-retied", c);
+  say(`c: its source re-tied by type to the Christening: ${t3.status}${why(t3)}; sources ${refsOf(p)}`);
+
+  // 4. An alternate promoted over a main Birth, in four separate writes.
+  const d = await make(state, "retypePromote", "Zzprobe Retypepromote", [fact("Birth", "1820"), fact(alternate("Birth"), "1821")]);
+  p = await read("rt-d-start", d);
+  const main = of(p, GXT + "Birth");
+  const other = of(p, alternate("Birth"));
+  const sMain = await attach("rt-d-attach-main", d, "Probe source for the main birth", [{ resource: GXT + "Birth" }]);
+  const sAlt = await attach("rt-d-attach-alt", d, "Probe source for the alternate birth", [{ conclusionId: other.id }]);
+  p = await read("rt-d-attached", d);
+  say(`d: start facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const s1 = await update("rt-d-demote", d, { id: d, facts: [whole(main, alternate("Birth"))] });
+  p = await read("rt-d-1", d);
+  say(`d step 1, the main Birth sent by its id as an alternate: ${s1.status}${why(s1)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const s2 = await retie("rt-d-retie-main", d, sMain, [{ conclusionId: main.id }]);
+  p = await read("rt-d-2", d);
+  say(`d step 2, its source re-tied to it by id: ${s2.status}${why(s2)}; sources ${refsOf(p)}`);
+  const s3 = await update("rt-d-promote", d, { id: d, facts: [whole(other, GXT + "Birth")] });
+  p = await read("rt-d-3", d);
+  say(`d step 3, the alternate sent by its id as the Birth: ${s3.status}${why(s3)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+  const s4 = await retie("rt-d-retie-alt", d, sAlt, [{ resource: GXT + "Birth" }]);
+  p = await read("rt-d-4", d);
+  say(`d step 4, its source re-tied by type to the Birth: ${s4.status}${why(s4)}; facts ${factsOf(p)}; sources ${refsOf(p)}`);
+}
+
 async function main(): Promise<void> {
   const state = loadState();
   if (!state.treeId) throw new Error("No probe tree recorded: run `probe-user-tree.ts setup` first.");
@@ -982,7 +1076,8 @@ async function main(): Promise<void> {
   else if (phase === "deleteTwice") await deleteTwice(state);
   else if (phase === "nameTypeSwap") await nameTypeSwap(state);
   else if (phase === "noteCrossPerson") await noteCrossPerson(state);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice|nameTypeSwap|noteCrossPerson");
+  else if (phase === "retype") await retypeInPlace(state);
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice|nameTypeSwap|noteCrossPerson|retype");
 }
 
 main().catch((e) => {

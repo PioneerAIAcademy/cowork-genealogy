@@ -96,7 +96,9 @@ of a new person follows the session's current tree, unless its body names a tree
    manifest tool with a copy of the operator's sign-in, so its hook denies all
    five by name (`e2e-test-spec.md` §17.3). A comparison run
    (`docs/comparison-testing-guide.md`) is Claude Desktop on the tester's own
-   `.mcpb` with no hook, and nothing keeps it off these tools yet.
+   `.mcpb`, built from `main`, with no hook. So `user_tree_save` joins the tool
+   list only with `user_tree_copy` and `user_tree_merge`, when all three are
+   built; until then its code and tests are on `main` but it is not advertised.
 
 ## Where research starts
 
@@ -195,7 +197,7 @@ side for one user.
 > next. A fact with no source has not been checked against a record. Returns
 > simplified GEDCOMX (persons, relationships, sources) as person_read does, with
 > the id of every fact, name and note; relatives carry names and vital facts
-> only. A person's `id` works only with the user_tree tools: give their
+> only, the alternate ones included. A person's `id` works only with the user_tree tools: give their
 > `family_tree_id` to any other tool. `notRead` lists people left out because
 > the answer was full: read them in another call. When a person's notes are too
 > long to return, each note has `characters` in place of `text`, and `warning`
@@ -238,15 +240,19 @@ side for one user.
 > without is new. `sources` adds to what supports an entry, and
 > `removeSources` unties a source from it. A person has one preferred name,
 > marked `preferred: true` when there are several: send `preferred: true` on
-> another to make it the preferred one. A person has one Birth, Christening,
-> Death and Burial: a new one replaces it, and the answer gives what it replaced.
-> To keep another, save it as `Birth (alternate)`, `Christening (alternate)`,
-> `Death (alternate)` or `Burial (alternate)`. A person from Family Tree is
-> brought in with user_tree_copy, not created here. Give a new person or source
-> a `key` so other entries in the same call can name it. Returns the ids
-> assigned, what was saved, anything FamilySearch refused and why, and
-> `treeCreated` with what to tell the researcher when this call made the tree. A
-> save is not all-or-nothing: what was saved stays saved.
+> another to make it the preferred one. Send a fact's `id` with a new `type` to
+> change its type; its sources go with it. A person has at most one Birth,
+> Christening, Death and Burial, changed by its `id` like any fact. Other evidence
+> for one goes in `Birth (alternate)`, `Christening (alternate)`,
+> `Death (alternate)` or `Burial (alternate)`: to keep the Birth beside a new one,
+> change its type to `Birth (alternate)`; to promote an alternate, change its type
+> to `Birth` and change or remove the Birth. A save that would leave two of one is
+> refused. A person from Family Tree is brought in with user_tree_copy, not
+> created here. Give a new person or source a `key` so other entries in the same
+> call can name it. Returns each entry this call wrote, with its id; what was
+> refused, unconfirmed or not sent, and why; `warnings`; and `treeCreated` with
+> what to tell the researcher when this call made the tree. A save is not
+> all-or-nothing: what was saved stays saved.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -260,7 +266,8 @@ side for one user.
 A `ref` in any `sources` list is a source id from this tree, a `key` from this
 call's `sources`, or a FamilySearch record or image ARK. `removeSources` and
 `remove` name a source by its id, which for a FamilySearch record or image is its
-ARK.
+ARK. A key the save does not take, at the top level or in an entry, refuses the
+call with nothing sent, naming the key.
 
 ### `user_tree_merge`
 
@@ -319,9 +326,10 @@ ARK.
 | The model sends | FamilySearch gets | Rests on |
 |---|---|---|
 | a new person | `POST /platform/tree/persons` with `personInfo: [{treeId}]` naming the `AI Research` tree, `gender`, `names` (each name form with `parts`), `facts` and `living`. The id is `X-Entity-Id`. | measured |
-| a changed name or fact | `POST /platform/tree/persons/{pid}` with the name or fact and its `id`. The id is kept. | measured |
+| a changed name or fact | `POST /platform/tree/persons/{pid}` with the name or fact and its `id`. The id is kept. A field the model does not send goes back as read, a place with its standard place and no lookup | measured |
 | a new fact on a saved person | the same call with no `id` | measured |
-| a `Birth`, `Christening`, `Death` or `Burial` for a person who has one | sent whole under the id of the one they have ("One of each vital") | measured for Birth |
+| a fact's `id` with another `type` | the fact sent whole by its id under the new type: it keeps its id and values, and its sources follow ("One of each vital") | measured |
+| a second `Birth`, `Christening`, `Death` or `Burial` | refused, naming the one the person has ("One of each vital") | measured for Birth |
 | `Birth (alternate)`, `Christening (alternate)`, `Death (alternate)`, `Burial (alternate)` | a custom fact, read back as that type | measured for Birth and Death |
 | a name's `prefix` or `suffix` | a name-form part of type `Prefix` or `Suffix`, in a create or in the name sent again by its id | measured |
 | a changed `gender` | `POST /platform/tree/persons/{pid}` with `gender` and no id; the gender keeps its id | measured |
@@ -332,7 +340,7 @@ ARK.
 | `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country. A place text is resolved once in a save for each date and set of context places it comes with | measured |
 | `standard_place` | used in place of resolving `place` when it is one standard place and the place resolver finds no contradiction between the two (`countryConsistency`, `divisionContradiction` in `src/utils/place-resolver.ts`); otherwise `place` is resolved as above | measured for the description URL |
 | `date` | `{original: <the text as written>}`. FamilySearch keeps it as sent and adds its own formal and normalized date when it reads the text: `Mar qtr 1851` as March 1851, `abt 12 Mar 1899, probably` as about 12 March 1899, and nothing for `the winter after the fire` | measured |
-| `family_tree_id` on a person already in the tree | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person. Sent in a create it is dropped without a word, so a copy sends it in an update after the create | measured |
+| `family_tree_id` on a person already in the tree | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person. Sent in a create it is dropped without a word, so a copy sends it in an update after the create. On a person linked to another Family Tree person, the new link is added, then the old one deleted by its own id; the living rule's Family Tree check reads the link the save leaves | measured |
 | a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`. A tag left naming it is ignored by a read and dropped when the tool next rewrites that reference | measured for facts |
 | a note in `remove` | `DELETE /platform/tree/persons/{pid}/notes/{id}`. An id in `remove` that is not a fact, name or source reference on the person's read is sent as a note delete | measured |
 | a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}`; a record named by its ARK is the reference whose description's `about` is that record | measured |
@@ -351,6 +359,14 @@ answered. That read also serves the check that a relationship is not created
 twice ("Relationships") and the tags a save rewrites ("Sources and which fact
 each supports").
 
+**What the save answers.** For each person, the entries this call wrote,
+created or changed, each with its id and as stored; an entry the call did not
+write is left out, so a person who gains one fact comes back with that fact, and
+a new person comes back whole. `user_tree_read` reads the whole person. Then
+the people removed; `refused`, `unconfirmed` and `notSent`, each entry naming
+the person, what it was and why; `treeCreated`; and `warnings`, anything else
+the model should pass on.
+
 **A `value` on a vital.** FamilySearch drops a `value` sent on a `Birth`,
 `Christening`, `Death` or `Burial`, with no error, and keeps each fact's reason
 (`attribution.changeMessage`) apart from every other fact's (both measured). So
@@ -368,32 +384,38 @@ types included, keeps its `value` as FamilySearch's own.
 
 **One of each vital.** FamilySearch holds one `Birth`, `Christening`, `Death`
 and `Burial` for a person: a second sent with no id replaces the first under its
-id (measured).
-- **A new one replaces the one the person has.** A `Birth` with no `id`, for a
-  person who has a `Birth`, is sent whole under that Birth's id, which
-  FamilySearch keeps: an update of a fact replaces it (measured). Its reason is
-  the new fact's `value`, or none, never the replaced one's. The answer gives
-  that id as the new fact's, and the date, place and `value` it replaced. A
-  removal of the replaced one in the same save sends no delete.
+id (measured). So a vital is changed like any other fact, by its id, and its
+sources stay with it unless the model unties them with `removeSources`. A save
+may leave a person at most one of each.
+- **A save that would leave two of one vital is refused** with nothing sent: a
+  vital with no `id` for a person who keeps the one they have, or two with no
+  `id`. The answer names the one the person has, with its id, and the ways on:
+  change it by its id; change its type to its alternate by id, to keep it beside
+  the new one; or `remove` it. A vital with no date, place, value or source, such
+  as the living rule's undated Death, counts as none: a new one takes its place
+  and its id.
+- **A type change by id moves the fact** (measured, `probe-user-tree-save.ts
+  retype`): it is sent whole by its id under the new type, keeping its id and
+  values. Its sources follow: a source tied to it by id is tied by type when it
+  becomes a vital, and one tied by type is tied to its id when it stops being
+  one, each reference written back once. Promoting an alternate over the Birth is
+  the Birth's type changed to `Birth (alternate)` and the alternate's to `Birth`,
+  in that order. A person's type changes and removals are sent before their new
+  facts, each as its own write, so no write leaves them two of a vital or none
+  they asked to keep.
+- **A removal and a new vital of the same type in one save** are sent as one
+  update under the removed one's id, with no delete.
 - **A new vital's type tag is untied from older sources.** A vital is tagged by
-  type, and a type tag names whichever fact holds that type (measured), so a
-  source of the one it replaced, or a type tag a deleted one left behind, would
-  read as supporting the new one. Whenever a `Birth`, `Christening`, `Death` or
-  `Burial` is saved with no `id`, the tool takes that type tag off every source
-  reference of the person that carries it and is not among the new fact's
-  `sources`, and writes each changed reference back once. An untied source stays on the person, tied to no fact. The answer
-  lists the sources it untied, and reports a reference whose rewrite failed,
-  naming its source.
-- **Two of one type for one person in a save** (two with no `id`, or one with no
-  `id` and a change to the person's one) refuse the save with nothing sent; the
-  answer says to send the other under its alternate type, such as
-  `Birth (alternate)`.
-- **The alternates are custom facts** (`data:,Birth%20(alternate)`). The tool
-  never moves a fact between an alternate type and its vital type: the model makes
-  an alternate the person's `Birth` by saving a new `Birth` with its date, place
-  and sources and removing the alternate. An alternate a researcher added on the
-  website reads the same way, and a person may have alternates and no vital of
-  their type.
+  type, and a type tag names whichever fact holds that type (measured), so a type
+  tag a removed one left behind would read as supporting the new one. Whenever a
+  `Birth`, `Christening`, `Death` or `Burial` is saved with no `id`, the tool
+  takes that type tag off every source reference of the person that carries it
+  and is not among the new fact's `sources`, and writes each changed reference
+  back once. An untied source stays on the person, tied to no fact.
+- **The alternates are custom facts** (`data:,Birth%20(alternate)`), matched
+  whatever their capitalization. An alternate a researcher added on the website
+  reads the same way, and a person may have alternates and no vital of their
+  type.
 
 **The preferred name.**
 - **`preferred: true` on a name.** The preferred name is one fixed place:
@@ -852,10 +874,12 @@ person").
   - a save that changes a person already in the tree reads that person once,
     before the write, and a save that creates a person reads them once, after;
   - a date is sent as written, and a read returns it with `standard_date`;
-  - a `Death` with no `id` for a person who has one is sent under that Death's
-    id, the old Death's sources lose their `Death` tag, and the answer gives the
-    replaced date and the untied sources;
+  - a `Death` with no `id` for a person who has a dated Death sends nothing and
+    names that Death's id; the same save changing that Death's type to
+    `Death (alternate)` by id sends the type change first, then the new Death,
+    and the old Death's source is tied to it by its id;
   - two `Birth`s for one person in one save send nothing;
+  - an `Occupation` sent by its id as a `Religion` keeps its id and its source;
   - a `value` saved on a death is read back on it, and is still on it after a
     later change to that death;
   - a change to a fact whose reason the researcher wrote leaves that reason on

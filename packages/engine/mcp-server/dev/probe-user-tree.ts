@@ -427,6 +427,19 @@
 // - `noteCrossPerson` (same run): person A's note, sent as a change under person
 //   B's path (POST .../persons/{B}/notes/{A's note id}), answered 404 and left
 //   the note as it was; a DELETE under B's path answered 404 and left it too.
+// - `retype` (fifth run, its own hidden tree, deleted): a fact's type changed in
+//   place by its id. An Occupation (1850, "cooper") sent by its id as a Religion
+//   answered 200, kept its id, date and value, and its source, tied to it by id,
+//   stayed tied with no rewrite. A `Birth (alternate)` sent by its id as the
+//   Birth, on a person with no Birth, answered 200 and kept its id; its source's
+//   tie by id, rewritten as a tie by type `Birth`, answered 200. A Birth sent by
+//   its id as a Christening answered 200 and kept its id; its source's type tie,
+//   rewritten from `Birth` to `Christening`, answered 200. On a person with a
+//   Birth (1820, source tied by type) and a `Birth (alternate)` (1821, source
+//   tied by id), four separate writes each answered 200 and left the person with
+//   at most one Birth: the Birth sent by its id as an alternate; its source
+//   re-tied to its id; the alternate sent by its id as the Birth; its source
+//   re-tied by type. Each id kept its own date and source.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree
