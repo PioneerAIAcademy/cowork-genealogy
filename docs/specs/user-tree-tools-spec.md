@@ -249,7 +249,7 @@ leaves out the sentences about relationships and sources until those are built.
 | `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree (rule 2). `person` is an id, or the `key` of a person not created. |
 | `unconfirmed` | object[] | The same shape: sent once with no answer and not sent again. A create of a person always lands here; another write does when the read that followed did not find it. |
 | `notSent` | object[] | The same shape: not sent because something it depends on failed, the save stopped, the call's time ran out, or FamilySearch refuses it on sight (a `Residence` with a date and neither place nor value). |
-| `treeCreated` | string | Present when this call made the tree: what to tell the researcher (it is public, living people are hidden). |
+| `treeCreated` | string | Present when this call made the tree: what to tell the researcher (it is public, or still hidden and why; living people are hidden). |
 | `notes` | string[] | Anything else the model should pass on: a save that stopped and why, a person not read back after the save. |
 
 **Errors.** A call refused with nothing sent (bad input, more than 5 people, an
@@ -288,6 +288,9 @@ the answer, with what was refused, unconfirmed and not sent.
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
+  When no person is confirmed in it (a lost create) or the un-hiding fails, the
+  tree stays hidden, `treeCreated` says so, and the next save that adds a person
+  tries again.
 - **The session's current tree** (measured). The bulk read `?pids=`, and the
   create of a person whose body names no tree, follow the FamilySearch session's
   current tree. It is one setting

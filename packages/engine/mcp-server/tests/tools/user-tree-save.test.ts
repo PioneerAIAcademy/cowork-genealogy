@@ -463,6 +463,30 @@ describe("the tree", () => {
     expect(fake.sent("/platform/groups/").filter((r) => r.method === "GET").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("stays hidden, and says so, when the call that made it confirms nobody; the next save that adds a person un-hides it", async () => {
+    let lose = true;
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        if (lose && r.method === "POST" && new URL(r.url).pathname === "/platform/tree/persons") {
+          lose = false;
+          await next();
+          throw new TypeError("fetch failed");
+        }
+        return next();
+      },
+    });
+    const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
+    const tree = [...fake.state.trees.values()][0];
+    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
+    expect(tree).toMatchObject({ hidden: true, private: true });
+    expect(out.treeCreated).not.toMatch(/it is public/);
+    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save that adds a person makes it public/);
+    const again = await save({ persons: [{ key: "b", gender: "Male", names: [{ given: "Bo", surname: "Aitest" }] }] });
+    expect(again.treeCreated).toBeUndefined();
+    expect(fake.state.trees.get(tree.id)).toMatchObject({ hidden: false, private: false, startingPersonId: again.persons[0].id });
+  });
+
   it("gives a group named AI Research with no tree a tree, and makes no second group", async () => {
     install({ groups: [{ id: "G-EMPTY", name: "AI Research", treeIds: [] }] });
     await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });

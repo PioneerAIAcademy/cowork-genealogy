@@ -666,15 +666,12 @@ class Save {
   private async createPeople(): Promise<void> {
     const fresh = this.input.persons.filter((p) => !p.id);
     if (fresh.length === 0) return;
+    let madeTree = false;
     if (!this.tree) {
       try {
         const made = await createResearchTree(this.w, this.groupId);
         this.tree = { groupId: made.groupId, treeId: made.treeId };
-        this.treeCreated =
-          "This call made a tree named AI Research in the researcher's FamilySearch account, to keep " +
-          "what this research finds. Tell the researcher: it is public on FamilySearch, its living people " +
-          "are hidden from everyone but them, and every conversation adds to it. Renaming it makes the " +
-          "next save start a new one.";
+        madeTree = true;
         if (!made.linked) this.notes.push("FamilySearch had not yet listed the new tree in its group when the save went on.");
       } catch (e) {
         if (!this.w.sent) throw e;
@@ -689,14 +686,28 @@ class Save {
       if (id) this.created.set(p, id);
       if (this.stopped) break;
     }
+    // A tree is un-hidden once a person is confirmed in it; until then it stays
+    // hidden, and the next save that adds a person tries again.
     const first = [...this.created.values()][0];
+    let problem: string | undefined = first ? undefined : "no person was confirmed saved in it";
     if (first) {
       try {
-        const problem = await unhideTree(this.w, treeId, first);
-        if (problem) this.notes.push(`The tree was not made public: ${problem}. The next save tries again.`);
+        problem = await unhideTree(this.w, treeId, first);
       } catch (e) {
-        this.notes.push(`The tree was not made public: ${message(e)}. The next save tries again.`);
+        problem = message(e);
       }
+      if (problem) this.notes.push(`The tree was not made public: ${problem}. The next save that adds a person tries again.`);
+    }
+    if (madeTree) {
+      this.treeCreated = problem
+        ? "This call made a tree named AI Research in the researcher's FamilySearch account, to keep what " +
+          `this research finds. It is still hidden (${problem}): the next save that adds a person makes it ` +
+          "public. Tell the researcher: once public, its living people are hidden from everyone but them, and " +
+          "every conversation adds to it. Renaming it makes the next save start a new one."
+        : "This call made a tree named AI Research in the researcher's FamilySearch account, to keep " +
+          "what this research finds. Tell the researcher: it is public on FamilySearch, its living people " +
+          "are hidden from everyone but them, and every conversation adds to it. Renaming it makes the " +
+          "next save start a new one.";
     }
     // People the loop never reached once the save stopped.
     for (const p of fresh) {

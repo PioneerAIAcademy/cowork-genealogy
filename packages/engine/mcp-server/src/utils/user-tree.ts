@@ -349,14 +349,14 @@ function nameTexts(p: FSUserTreePerson): string[] {
   return out;
 }
 
-export function yearOf(date: { original?: string; formal?: string } | undefined): number | undefined {
+function yearOf(date: { original?: string; formal?: string } | undefined): number | undefined {
   const formal = date?.formal?.match(/[+-](\d{4})/);
   if (formal) return Number(formal[1]);
   const original = date?.original?.match(/\b(\d{3,4})\b/);
   return original ? Number(original[1]) : undefined;
 }
 
-export function birthYear(p: FSUserTreePerson): number | undefined {
+function birthYear(p: FSUserTreePerson): number | undefined {
   const birth = (p.facts ?? []).find((f) => f.type === `${GX}Birth`);
   return yearOf(birth?.date) ?? yearOf({ original: p.display?.birthDate });
 }
