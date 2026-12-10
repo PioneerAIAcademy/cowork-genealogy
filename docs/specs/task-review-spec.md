@@ -212,7 +212,7 @@ the artifact*.
 
 **And the genealogist half is the more expensive one to get wrong.** A bad
 developer premise surfaces when a test goes red. A bad genealogist premise
-surfaces inside a paid `make eval-skill` run — $8–12, 45–65 minutes, plus a
+surfaces inside a paid `eval-skill` (at the `old-server` tag) run — $8–12, 45–65 minutes, plus a
 genealogist's annotation pass — or not at all.
 
 **The cost is real and is not disputed:** roughly double a fill's review spend,
@@ -231,7 +231,7 @@ reports filed automatically by the feedback endpoint — the body is a Drive lin
 and a `make feedback-case` command, and every question this agent asks
 (staleness, refuted premise, blast radius, what verifies it) is answered by
 working the case, not by reading the issue. Reviewing one costs ~110k tokens to
-learn nothing. The triage they do need is `docs/alpha-feedback-guide.md`.
+learn nothing.
 
 ## 7. Measurements
 

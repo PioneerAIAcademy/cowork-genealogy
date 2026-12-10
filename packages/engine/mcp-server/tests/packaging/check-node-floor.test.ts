@@ -125,21 +125,23 @@ describe("check-node-floor agrees with the engine lockfile", () => {
 
 describe("every reinstall path and eval\\Setup.bat check first", () => {
   /**
-   * Offset of a line matching `call` whose very next line is `if errorlevel 1`
-   * and stops the script: `exit /b` on that line, or inside the block it opens.
-   * -1 when there is no such pair.
+   * Offset of a line matching `call` whose very next line is an exit-code check
+   * (`if errorlevel 1`, or `if %errorlevel% neq 0`, which also catches a negative
+   * code) and stops the script: `exit /b` on that line, or inside the block it
+   * opens. -1 when there is no such pair.
    */
   function guardedCheck(text: string, call: RegExp): number {
     // Each line keeps its own ending, so offsets stay exact on the CRLF .bat files.
     const raw = text.split(/(?<=\n)/);
     const lines = raw.map((line) => line.replace(/\r?\n$/, ""));
     const EXIT = "exit /b (?:[1-9]|%errorlevel%)";
+    const GUARD = "if (?:errorlevel 1|%errorlevel% neq 0)";
     let offset = 0;
     for (let i = 0; i < lines.length - 1; i++) {
       const guard = lines[i + 1];
-      if (call.test(lines[i]) && /^if errorlevel 1 /i.test(guard)) {
+      if (call.test(lines[i]) && new RegExp(`^${GUARD} `, "i").test(guard)) {
         // cmd matches these words in any case: EXIT /B %ERRORLEVEL% stops too.
-        let stops = new RegExp(`^if errorlevel 1 ${EXIT}`, "i").test(guard);
+        let stops = new RegExp(`^${GUARD} ${EXIT}`, "i").test(guard);
         if (!stops && guard.trimEnd().endsWith("(")) {
           for (let j = i + 2; j < lines.length && !/^\s*\)\s*$/.test(lines[j]); j++) {
             if (new RegExp(`^\\s*${EXIT}`, "i").test(lines[j])) stops = true;

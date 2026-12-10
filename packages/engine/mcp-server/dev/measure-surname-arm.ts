@@ -1,4 +1,5 @@
-// Re-derive the surname-arm figures quoted in guardrail-enforcement-spec.md §9
+// Re-derive the surname-arm figures quoted in the guardrail-enforcement spec's §9
+// (deleted from main; see docs/old-server.md)
 // ("Options set aside") and in research-append-tool-spec.md's
 // core_identifier_conflict row.
 //

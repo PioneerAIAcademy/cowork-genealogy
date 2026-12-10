@@ -42,9 +42,9 @@ Repo `PioneerAIAcademy/cowork-genealogy`, project **1**. The panel is fixed:
 **Fixed on purpose.** Fixture difficulty varies enormously, so a month's aggregate
 is comparable to the next month's only if the mix is constant. Do not swap a
 fixture in because it looks more interesting today — that silently ends the
-comparison the panel exists for. The panel is defined once, in `PANEL` in
-`eval/harness/e2e/panel_report.py`, and `eval/harness/tests/unit/test_e2e_panel_report.py`
-fails if this table and that constant disagree.
+comparison the panel exists for. The panel was defined once, in `PANEL` in
+`panel_report.py` (in `eval/harness/e2e/` at the `old-server` tag), with a test
+that failed if this table and that constant disagreed.
 
 ## 1. Check the label exists, before anything else
 
@@ -66,9 +66,8 @@ gh label create e2e-panel --repo PioneerAIAcademy/cowork-genealogy \
 
 ## 2. Read where the panel stands
 
-```sh
-make e2e-panel
-```
+The `e2e-panel` report that read this was deleted with the old stack (it is at the
+`old-server` tag); read the fixtures' run logs directly.
 
 Per fixture: its last run and how many days ago, plus its run count over the last 28
 days. `SINCE=all` for the whole history — the all-time counts are a different number
@@ -166,7 +165,7 @@ pulled `main` (step 0). The run log records its own `git_sha`.
 
     make e2e-preflight            # Windows: eval\CheckSetup.bat
     make e2e-login                # Windows: eval\Login.bat   (~24h token)
-    make e2e-run TEST=<slug>      # Windows: eval\RunE2E.bat
+    make e2e-lite-run TEST=<slug>      # Windows: eval\RunE2E.bat
 
 **Expect <time range> minutes, and do not kill it.** The last five runs of this
 fixture took <per-run minutes> min, oldest first. Measured <date> at <sha> from
@@ -205,7 +204,7 @@ graded one, with a line in its body naming the run that slept. In this PR:
   (`eval/harness/e2e/blind_bundle.py`, `bundle_paths`), so editing either one
   breaks the digest of every earlier `.ann.json` for this fixture.
 - No `/mine-unit-test`. A new unit test makes that skill's run log inactive, and
-  `check_runlogs.py` then blocks the PR until a paid `make eval-skill` run lands.
+  `check_runlogs.py` then blocks the PR until a paid `eval-skill` run (at the `old-server` tag) lands.
   If a failure looks worth mining, say so in a comment on this issue.
 
 If it fails, read `narration[]` alongside `tool_calls[]` before blaming a skill
@@ -235,8 +234,8 @@ FamilySearch or OpenRouter credential.
 fixture's last five runs, rounded up (<recorded costs>). <k> of the five recorded
 no cost, so this is a floor. Measured <date> at <sha> from `usage.total_cost_usd`
 in the same run logs; every new run moves these figures. After you have graded,
-`make e2e-latency TEST=<slug>` shows the latest run, verdict included (Git Bash or
-WSL on Windows; it prints `cost: $None` when none was recorded).
+`e2e-latency` (a Makefile target at the `old-server` tag) shows the latest run, verdict
+included (it prints `cost: $None` when none was recorded).
 ```
 
 **Do not paste a run's expected findings into the body.** The grading pass in step
@@ -294,7 +293,7 @@ a sweep.
 ## 5. Verify before you repeat anything
 
 Every number you report comes from a command you ran this session — the coverage
-from `make e2e-panel`, the open issues from `gh`, each fixture's time and cost from
+from `e2e-panel` (at the `old-server` tag), the open issues from `gh`, each fixture's time and cost from
 its own run logs (§3). Do not carry a figure over from last week's report, and do
 not quote a corpus-wide or per-run cost median: nothing in this repo computes one,
 so a dollar figure in prose is a hand-maintained copy that rots. The exception is a
@@ -305,7 +304,7 @@ the checkout's sha and the command in the issue body.
 
 1. **Filed** — the four issues, one line each: fixture, title, and the fact that
    motivates it ("no run since 2026-07-13, 56d").
-2. **Where the panel stands** — the `make e2e-panel` table, and one sentence on the
+2. **Where the panel stands** — the `e2e-panel` table (at the `old-server` tag), and one sentence on the
    trend. Say it plainly when the answer is that nobody has run it.
 3. **Sweep** — panel issues proposed for closing, one line of reasoning each; and
    separately, the ones you are leaving because they are assigned or have a PR.

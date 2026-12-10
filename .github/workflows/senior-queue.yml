@@ -465,7 +465,7 @@ jobs:
             // A full sweep costs ~5 REST calls per non-draft open PR — about 130
             // today. `GITHUB_TOKEN` gets 1,000 REST requests/hour for the WHOLE
             // REPOSITORY (15,000 only on Enterprise Cloud; this org is on `free`),
-            // shared with project-status-sync, labeler, cosmetic-skip-strip and
+            // shared with project-status-sync, labeler and
             // this workflow's own per-PR and cron runs. CI completions arrive far
             // faster than that is affordable: 129 completions across the eight
             // targeted workflows in the hour 2026-09-01T11 alone, median gap 3s.

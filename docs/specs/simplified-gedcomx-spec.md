@@ -30,7 +30,7 @@ each of the two gates accepts. **Never use the JSON Schema alone as a validity g
 1. **Person IDs** — `project.subject_person_ids`, `person_evidence.person_id`, and `timelines.person_ids` reference `persons[].id`.
 2. **Source description IDs** — `sources[].gedcomx_source_description_id` in `research.json` references `sources[].id` here.
 
-`tree.gedcomx.json` is maintained under a two-layer rule: evidence facts and names materialize onto tree persons at identity-link time, each carrying provenance (a non-null source reference), while the `primary`/`preferred` flags express which materialized value is *concluded* (see `research-schema-spec.md` Section 8, "tree.gedcomx.json update timing"). During early research, it contains stub persons with whatever is known at project initialization.
+`tree.gedcomx.json` is maintained under a two-layer rule: evidence facts and names materialize onto tree persons at identity-link time, each carrying provenance (a non-null source reference), while the `primary`/`preferred` flags express which materialized value is *concluded* (the research schema spec's Section 8, "tree.gedcomx.json update timing", deleted from main; `docs/old-server.md` says where it is). During early research, it contains stub persons with whatever is known at project initialization.
 
 ### Top-level structure
 
@@ -315,7 +315,7 @@ round-trip. See §7 below.
 ## 5. Enums
 
 These are the tree's own controlled vocabularies. They are **not** the ones in
-`research-schema-spec.md` Section 2, even where a name looks the same: the
+`docs/specs/schemas/enums.schema.json` that `research.json` uses, even where a name looks the same: the
 tree's fact types are PascalCase (`Birth`), `research.json`'s are
 lowercase_with_underscores (`birth`). See "Casing convention" below.
 
@@ -415,8 +415,8 @@ fact of a vital type lands, so a pre-existing flag keeps asserting a concluded
 value while the conflict is open (10 such persons across the committed e2e final
 trees, measured 2026-09-10). On `add_fact` it means "add this without a primary"
 and leaves any existing primary of that type alone; it never clears the type.
-**A merge never sets it.** `primary` follows a claim (Decision 34 of
-`docs/plan/conclusion-tree.md`): any writer sets it only on a fact a live
+**A merge never sets it.** `primary` follows a claim (Decision 34 of the
+conclusion-tree plan, deleted from main; see `docs/old-server.md`): any writer sets it only on a fact a live
 affirmed claim at `probable` or better covers, and `research_append` clears it
 when that claim goes. `mergeFacts` (`src/utils/merge-gedcomx.ts`) keeps each
 input's flag and marks nothing; when two facts of one vital type would both
@@ -463,7 +463,7 @@ These losses are acceptable for the target use case (English-language Western ge
 
 ## 8. Worked Example
 
-The Patrick Flynn example from `research-schema-spec.md`:
+The Patrick Flynn example from the research schema spec (deleted from main; see `docs/old-server.md`):
 
 ```json
 {

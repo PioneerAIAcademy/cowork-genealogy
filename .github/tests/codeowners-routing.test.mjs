@@ -115,7 +115,7 @@ const TABLE = [
   // is the regression this table is here to catch.
   ['README.md', null],
   ['docs/architecture.md', null],
-  ['docs/specs/research-schema-spec.md', null],
+  ['docs/specs/simplified-gedcomx-spec.md', null],
   ['.claude/skills/fill-ready/SKILL.md', null],
   ['apps/server/proto/web/static/styles.css', null],
   ['apps/server/proto/web/static/favicon.svg', null],

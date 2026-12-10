@@ -214,7 +214,7 @@ propose a major that typechecks and still breaks behavior (`mcp` 2.0.0 removing
 especially for the engine's production dependencies, which ship inside the
 `.mcpb`, and hardest of all for `@modelcontextprotocol/sdk` — same failure class
 as the mcp break, and it ships. Note also that no CI job exercises the Cowork
-plugin path; run `make agent-smoke` before merging an Agent-SDK-chain major.
+plugin path; run `agent-smoke` (at the `old-server` tag) before merging an Agent-SDK-chain major.
 
 The `docker` entry is deliberately narrow. Both Dockerfiles pin *floating* tags,
 not digests, so it catches tag moves (`python:3.12` → `3.13`) and nothing else —

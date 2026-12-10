@@ -51,7 +51,8 @@ grades and counts in calibration the same way.
   overwrites PR #2906's grade. "The latest run" never means a prototype run.
 - **The grader must not have seen the judge's result**: the prototype's grade or
   compare output (a `compare-*/` folder), `docs/search-agent-prototype-report.md`,
-  `docs/plan/familysearch-handoff.md`, `docs/plan/search-agent-prototype.md`, or
+  `docs/plan/familysearch-handoff.md`, the search-agent prototype plan (deleted
+  from main; see `docs/old-server.md`), or
   issue #2904. If you have, someone else grades.
 
 ## Lite runs
