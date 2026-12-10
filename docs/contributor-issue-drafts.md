@@ -212,5 +212,5 @@ this changes every hosted turn.
 
 Add the `contributor` label to the existing issue. The tool half is pure
 arithmetic with a complete test table. The issue also replaces one section
-of `agents/convert-dates.md` and names one `make eval-skill SKILL=convert-dates`
+of `agents/convert-dates.md` and names one `eval-skill` (at the `old-server` tag)
 run; a genealogist reviews that part.

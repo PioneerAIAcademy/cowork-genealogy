@@ -417,7 +417,7 @@ measured rather than argued.
    reasoning is the deliverable, not the percentage.
 3. **Agent frontmatter binds even under `bypassPermissions`, but only by exact
    tool name.** A tool omitted from an agent's `tools:` is absent from it
-   (measured 2026-08-30, `make probe-agent-binding`). This entry used to call
+   (measured 2026-08-30, `probe-agent-binding` (at the `old-server` tag)). This entry used to call
    `disallowedTools:` "the last line of defence"; the omission already was, and
    the denies have since been deleted. The exact-name matching is the limit that
    matters here: the matcher decides whether the hook runs at all, so a name it
@@ -438,7 +438,7 @@ measured rather than argued.
    its own `protected_target` — an import, not a copy — wired through
    `skill_runner.py`'s `pretool_hook`, and that plane calls `owner_denied` too.
    What is still missing everywhere but the hosted path is not the *rule* but the
-   *binding*: whether a runtime loads `hooks.json` at all. `make hook-smoke`
+   *binding*: whether a runtime loads `hooks.json` at all. `hook-smoke` (at the `old-server` tag)
    measures that for the hosted SDK loader; Cowork has no instrument but a live
    session.
 
@@ -571,7 +571,7 @@ What exists holds the gates that did ship:
 > `eval/harness/tests/unit/test_write_lockdown_parity.py` — asserts the three
 > lockdown implementations agree, and fails on an unregistered fourth copy.
 
-> `eval/harness/e2e/guardrail_shadow_report.py` — replays a shadow check across
+> `guardrail_shadow_report.py` (at the `old-server` tag) — replays a shadow check across
 > the committed corpus. This is the instrument that produces a satisfying-shape
 > rate before a graduation, and it costs no API spend.
 

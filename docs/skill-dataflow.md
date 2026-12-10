@@ -33,7 +33,7 @@ the `PreToolUse` hook route a section's writes to exactly one caller.
 `tests/packaging/agent-tool-names.test.ts` fails any that does unless it is on the
 empty `SPAWN_ALLOWED` list. When an agent's work needs another agent — a page scan read,
 a record structured — it names that agent in its return and the main thread spawns it.
-The hosted loader would honour a depth-2 spawn (`make probe-agent-nesting`); Cowork and
+The hosted loader would honour a depth-2 spawn (`probe-agent-nesting` (at the `old-server` tag)); Cowork and
 depth 3 are unmeasured. See `docs/architecture.md`, "Agents do not spawn agents".
 
 **Thin router + agent.** A skill that resolves the request to one id, delegates and

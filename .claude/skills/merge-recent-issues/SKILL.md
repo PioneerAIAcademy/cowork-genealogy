@@ -120,7 +120,7 @@ Three checks, every proposed merge:
    (`gh issue view <N> --json state`).
 3. **Does it add a paid eval run?** If the absorbed issue's skill is already in
    the target's touch list, merging is free — say so. If it is not, the merge adds
-   a `make eval-skill` run plus an annotation pass, which is a real cost the lead
+   an `eval-skill` run (at the `old-server` tag) plus an annotation pass, which is a real cost the lead
    should see stated, not discovered later.
 
 An issue body is **a claim written on a particular day**. Verify any factual

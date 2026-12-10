@@ -172,13 +172,13 @@ the thread that ran the search cannot label its own hits from the list.
   already holds. The already-extracted precondition covers only the hit's own
   record.
 - **Whether the four tools bind live.** Only a live session checks this, and
-  only for the spelling it exposes. `make agent-smoke` covers registration.
+  only for the spelling it exposes. `agent-smoke` (at the `old-server` tag) covers registration.
 - **What the user is shown.** The unit harness relays the whole return; the
   router prints only what follows `---`.
 
 ## 6. Verification
 
-- Unit suite: `make eval-skill SKILL=evaluate-search-results`, direct arm. Five
+- Unit suite: `eval-skill` (at the `old-server` tag), direct arm. Five
   g9gj hits (a Match and a Possible Match already extracted, two Not a Match,
   one of them carrying a marriage fact, and a Match with no new fact), three on
   the `g9gj-fulltext-hits-unextracted` variant (two that carry new facts, and a
@@ -196,4 +196,4 @@ the thread that ran the search cannot label its own hits from the list.
   against the requested rows of the scenario's sidecar (one per spawn, each a
   tree-person `target`), the close's offered step and its count, and, on the
   yes-path, the one record-structurer spawn's source.
-- Registration: `make agent-smoke` after the agent lands.
+- Registration: `agent-smoke` (at the `old-server` tag) after the agent lands.

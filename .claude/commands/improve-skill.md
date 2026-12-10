@@ -41,7 +41,7 @@ Otherwise confirm both of these exist:
 
 If the skill exists but has no run-log directory, it has never been
 evaluated — say so and stop. There is nothing for the improver to read, and
-it will correctly refuse. The fix is `make eval-skill SKILL=$ARGUMENTS`
+it will correctly refuse. The fix is an `eval-skill` run (a Makefile target at the `old-server` tag)
 first, then grade it in `make eval-ui`.
 
 ## Step 3 — Warn about the two preconditions that silently weaken the result
@@ -57,7 +57,7 @@ blocks the run; both change how much the output is worth.
   the anti-overfitting check is inert — the agent is instructed to downgrade
   its confidence and say so. Mention that the user can set 2–3 in the CRUD
   UI (`make eval-ui`), but that doing so **after** a baseline run and
-  **before** `make gate-skill` invalidates the baseline the gate compares
+  **before** a `gate-skill` run invalidates the baseline the gate compares
   against. Setting hold-outs is a grading-relevant change; it belongs before
   the "before" run, not between it and the gate.
 
@@ -81,7 +81,7 @@ proposed edit against its cited evidence is the point of the loop, not
 overhead in front of it.
 
 After the user applies edits, the next step is
-`make gate-skill SKILL=$ARGUMENTS TEST=<the mined test's id>` — and then a
-full `make eval-skill SKILL=$ARGUMENTS` plus a grading pass, because the
+a `gate-skill` run on the mined test — and then a
+full `eval-skill` run (both at the `old-server` tag) plus a grading pass, because the
 `check-runlogs` CI gate requires the run log the PR adds to be *active*
 against the edited `SKILL.md` and fully annotated.

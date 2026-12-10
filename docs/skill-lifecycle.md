@@ -51,8 +51,8 @@ whichever project folder you point it at — it's how you *see* what the agent
 wrote rather than trusting the chat's summary of itself, so open it whenever
 you open a project in Cowork.
 
-**Everything happens in one checkout, on one branch.** `make eval-skill` and
-`make gate-skill` test the working tree, so that's where your skill edit has to
+**Everything happens in one checkout, on one branch.** `eval-skill` (at the `old-server` tag) and
+`gate-skill` (at the `old-server` tag) test the working tree, so that's where your skill edit has to
 be; Claude Code opens at the same repo root, because `mine-unit-test` writes
 into `eval/` relative to where you started it. The one exception is the
 **project folder you research in** — a seeded scratch project under
@@ -80,7 +80,7 @@ automatically — the Code tab and the `claude` CLI both read it. Two things to
 know: Claude Code prompts **once** to approve the project MCP server (approve
 it, or you have no genealogy tools), and after a tool-code change you rebuild
 with `make engine-build` (Windows: `eval\BuildMcpb.bat`, which also compiles)
-and start a new session so it picks up the new build. `make eval-skill` and
+and start a new session so it picks up the new build. `eval-skill` (at the `old-server` tag) and
 `eval\RunTests.bat` rebuild automatically when the engine is stale.
 
 **Cowork needs both artifacts installed into Claude Desktop**, and you redo
@@ -204,7 +204,7 @@ To poke at it by hand, seed an editable project from the fixture and research
 it yourself (this is 🖥️ Cowork, so reinstall first):
 
 ```bash
-make e2e-project TEST=<slug>        # Windows: eval\SeedProject.bat
+# (old) make e2e-project TEST=<slug>        # Windows: eval\SeedProject.bat   (deleted; at the old-server tag)
 ```
 
 Full walkthrough: [`e2e-testing-guide.md`](e2e-testing-guide.md).
@@ -287,7 +287,7 @@ it's the single biggest lever on whether the rest of the loop works.
 **Where:** ⌨️ terminal, then 🌐 the grading UI in your browser. **How:**
 
 ```bash
-make eval-skill SKILL=<skill>     # rebuilds the engine if stale, then runs
+# (old) make eval-skill SKILL=<skill>     # rebuilds the engine if stale, then runs   (deleted; at the old-server tag)
 make eval-ui                      # then open http://localhost:3000
 ```
 
@@ -539,7 +539,7 @@ most 3** edits per round. The discipline:
 then:
 
 ```bash
-make gate-skill SKILL=<skill> TEST=<test-id>
+# (old) make gate-skill SKILL=<skill> TEST=<test-id>   (deleted; at the old-server tag)
 ```
 
 **Windows:** double-click `eval\GateSkill.bat` — it asks for the skill and the
@@ -549,7 +549,7 @@ The gate re-runs just the test you mined and compares it against **your
 corrected grades** from step 4 — human judgment, not judge-versus-judge. It's
 fast and cheap, so iterate here rather than re-running the whole suite. It checks
 the motivating test only; a regression elsewhere in the suite is caught by the
-full `make eval-skill` run you must land before the PR can merge, not here. It
+full `eval-skill` (at the `old-server` tag) run you must land before the PR can merge, not here. It
 prints one of:
 
 - **LOOKS GOOD** — the failing dimension passes and nothing else in that test
@@ -601,7 +601,7 @@ underneath the step-4 run — so do one full run against the edited skill and
 grade it:
 
 ```bash
-make eval-skill SKILL=<skill>          # Windows: eval\RunTests.bat
+# (old) make eval-skill SKILL=<skill>          # Windows: eval\RunTests.bat   (deleted; at the old-server tag)
 make eval-ui                           # Windows: eval\Start.bat
 ```
 
@@ -654,7 +654,7 @@ locator rule that belongs in `citation` alone is a one-skill PR. But a doctrine
 change about how evidence is classified may have to land in `person-evidence`,
 `conflict-resolution` and `proof-conclusion` together, because shipping it in
 one and not the others leaves the skills contradicting each other mid-research.
-When that happens, edit them all in the same PR — and run `make eval-skill` for
+When that happens, edit them all in the same PR — and run `eval-skill` (at the `old-server` tag) for
 **each** touched skill, since the gate checks every skill the PR touches. What
 you should not do is bundle two *unrelated* fixes because they happened to
 share a branch.
@@ -688,7 +688,7 @@ be improved like any other skill.
 **Where:** ⌨️ terminal at the repo root. **How:**
 
 ```bash
-make optimize-skill SKILL=<skill>      # Windows: eval\OptimizeSkill.bat
+# (old) make optimize-skill SKILL=<skill>      # Windows: eval\OptimizeSkill.bat   (deleted; at the old-server tag)
 ```
 
 **This reaches `research` and nothing else.** The builder exits `ERROR: no
@@ -734,20 +734,20 @@ hand-catching the same class of issue ten rounds in, the loop isn't learning.
 | Step | Where | macOS / Linux | Windows |
 |---|---|---|---|
 | 0 Branch | ⌨️ terminal | `git checkout -b <short-task-name>` | GitHub Desktop → New branch… |
-| 1 Start from a failure | 🤖 / ⌨️ / 🖥️ | `make feedback-case ZIP=…` · `/interpret-e2e-result` · `make e2e-project TEST=…` | `scripts\setup-feedback-case.bat` · `eval\SeedProject.bat` |
+| 1 Start from a failure | 🤖 / ⌨️ / 🖥️ | `make feedback-case ZIP=…` · `/interpret-e2e-result` · `e2e-project` (at the `old-server` tag) | `scripts\setup-feedback-case.bat` · `eval\SeedProject.bat` |
 | *(side)* measure a hosted run | ⌨️ terminal | `make feedback-profile ZIP=…` — time and cost per session, agent, skill and tool | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
 | 2 Whose fault? | 🤖 Claude Code | read the project's `results/` files | same |
 | 3 Capture | 🤖 Claude Code | `/mine-unit-test [--project \| --e2e-run <dir>]` | same |
-| 4 Run + grade *(baseline)* | ⌨️ terminal → 🌐 browser | `make eval-skill SKILL=<name>`, `make eval-ui` | `eval\RunTests.bat`, `eval\Start.bat` |
+| 4 Run + grade *(baseline)* | ⌨️ terminal → 🌐 browser | `eval-skill` (at the `old-server` tag), `make eval-ui` | `eval\RunTests.bat`, `eval\Start.bat` |
 | 5 Improve | 🤖 Claude Code | `/audit-rubric <name>`, `/improve-skill <name>` | same |
-| 6 Verify | ⌨️ terminal | `make gate-skill SKILL=<name> TEST=<id>` | `eval\GateSkill.bat` |
+| 6 Verify | ⌨️ terminal | `gate-skill` (at the `old-server` tag) | `eval\GateSkill.bat` |
 | 7 Confirm in Cowork | 🖥️ Cowork | `make plugin`, `make mcpb`, then reinstall | `eval\BuildPlugin.bat`, `eval\BuildMcpb.bat` |
-| 8 Re-run + grade + PR | ⌨️ terminal → 🌐 → GitHub | `make eval-skill`, grade all, commit, PR | `eval\RunTests.bat`, then GitHub Desktop |
+| 8 Re-run + grade + PR | ⌨️ terminal → 🌐 → GitHub | `eval-skill` (at the `old-server` tag), grade all, commit, PR | `eval\RunTests.bat`, then GitHub Desktop |
 | *(side)* new capability | 🤖 Claude Code | the authoring guide + copy `agents/search-images.md` | same |
-| *(side)* description | ⌨️ terminal | `make optimize-skill SKILL=<name>` | `eval\OptimizeSkill.bat` |
+| *(side)* description | ⌨️ terminal | `optimize-skill` (at the `old-server` tag) | `eval\OptimizeSkill.bat` |
 
 **To run the improver on skill `X`:** it needs an *active*, *annotated* run
-log. So run the harness on current code (`make eval-skill SKILL=X`), grade it
+log. So run the harness on current code (`eval-skill` (at the `old-server` tag)), grade it
 in the UI, then type `/improve-skill X`. Against a stale or ungraded run log it
 proposes nothing and asks you to re-run — that's correct, not a failure.
 
@@ -844,7 +844,7 @@ git checkout -b citation-locator
 You're working in a practice project you seeded earlier from a terminal:
 
 ```
-make e2e-project TEST=schuster-census        # Windows: eval\SeedProject.bat
+# (old) make e2e-project TEST=schuster-census        # Windows: eval\SeedProject.bat   (deleted; at the old-server tag)
 ```
 
 That writes an editable project into `eval/e2e-project/schuster-census/`. Open
@@ -902,7 +902,7 @@ for Step 6.
 a brand-new skill would need them set in the UI first, *before* this run.
 
 ```
-make eval-skill SKILL=citation               # Windows: eval\RunTests.bat
+# (old) make eval-skill SKILL=citation               # Windows: eval\RunTests.bat   (deleted; at the old-server tag)
 make eval-ui                                 # Windows: eval\Start.bat
 ```
 
@@ -928,7 +928,7 @@ you paste the edits into `citation/SKILL.md` yourself.
 ### Step 6 — Verify the fix ⌨️ Terminal
 
 ```
-make gate-skill SKILL=citation TEST=ut_citation_k3f   # Windows: eval\GateSkill.bat
+# (old) make gate-skill SKILL=citation TEST=ut_citation_k3f   # Windows: eval\GateSkill.bat   (deleted; at the old-server tag)
 ```
 
 **LOOKS GOOD** → go do the final run. **NEEDS YOUR EYES** → adjust the edit and
@@ -947,7 +947,7 @@ you confirm the page/line is actually present.
 ### Step 8 — Re-run, grade, commit, and PR ⌨️ Terminal → 🌐 browser / GitHub
 
 ```
-make eval-skill SKILL=citation               # Windows: eval\RunTests.bat
+# (old) make eval-skill SKILL=citation               # Windows: eval\RunTests.bat   (deleted; at the old-server tag)
 make eval-ui                                 # Windows: eval\Start.bat
 ```
 

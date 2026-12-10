@@ -70,7 +70,7 @@ What is left: R2's live measurement, and the two stale eval runs (`research`,
 | Commit | What |
 |---|---|
 | `b7d84a0c8` | The "I need you" exit — `AskUserQuestion` ends the turn as `decision` |
-| `0e82c1da6` | `make e2e-narration-figures` — derives the plan's load-bearing figures |
+| `0e82c1da6` | `e2e-narration-figures` (at the `old-server` tag) — derives the plan's load-bearing figures |
 | `5d9c53e70` | Harness: an agent SPAWN counts toward a negative test's routing verdict; plus a `main`-red fix in `setup-feedback-case.sh` |
 | `98e179f75`, `0538d487d` | `export.py` writes the feed a hosted reader saw, and its wiring is guarded |
 | `7e3b9914a` | **R1** — router re-entry on every turn's system prompt. **DROPPED 2026-10-15** (lead): the Oct 8 merge of main removed it, and rather than port it the plugin's two front doors were collapsed into one. Nothing re-adds it. |
@@ -597,7 +597,7 @@ Two things make this concrete rather than cautious:
 - **Issue #1962's PR 5 was scheduled to edit `init-project/SKILL.md`'s "Obvious error
   detection" section** (drop
   three items from "Obvious error detection"), and that card prices its own cost as one
-  `make eval-skill SKILL=init-project` plus an annotation pass. A known, planned change
+  `eval-skill` (at the `old-server` tag) plus an annotation pass. A known, planned change
   — **superseded 2026-10-08**: the lead cancelled that PR, and the blocker is now #2122,
   which deletes `skills/init-project/` outright.
   to this exact skill is pending.

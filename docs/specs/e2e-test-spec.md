@@ -712,7 +712,7 @@ the suite isn't N variations of the same shape:
 
 Authors may add more tag dimensions as the suite grows
 (`record_type`, `ambiguity_level`, etc.). Tags are cross-run reporting
-metadata consumed by `make e2e-corpus` (§9); the per-invocation console
+metadata consumed by `e2e-corpus` (at the `old-server` tag) (§9); the per-invocation console
 roll-up does not display them (§7.4 blind-grading constraint).
 
 ---
@@ -784,7 +784,7 @@ Where e2e still departs from production (among them the flag-gated rules above,
 the tool blocks in §6.1, the hosted completion halt §6 does not emulate, and the
 hosted alpha's own system prompt, §16.5), those sections say so. How a patron's
 message, which carries no flag, is routed is measured by the single-ask panel
-(§16, `make e2e-single-ask`), not here.
+(§16, `e2e-single-ask` (at the `old-server` tag)), not here.
 
 `/research` is specified separately. For the contract that matters
 here:
@@ -818,16 +818,16 @@ no `total_cost_usd`** (all timeouts, plus a few `error`/`inactivity`), so the
 13 runs carrying neither a cost nor token counts carry no `duration_ms` either.
 Two ways fill the gap, and they are complementary, not rival: the pooled $/min
 imputation used here historically (~$0.1504/min), and the flat per-token estimate
-`make e2e-corpus`'s spend line now applies (`e2e/pricing.py`), which recovers the
+the spend line of `e2e-corpus` (at the `old-server` tag) now applies (`e2e/pricing.py`), which recovers the
 11 null-cost runs that still carry token counts (≈$123) and names the 13 that
 carry neither as unrecoverable rather than imputing them. Prefer the per-token
 estimate where token counts survive — it is calibrated (median ~0.90x recorded,
-`make e2e-corpus CALIBRATE=1`); the $/min figure is the fallback for the
+`e2e-corpus` (at the `old-server` tag)); the $/min figure is the fallback for the
 tokenless tail, and its minutes come from `usage.timeline` (`duration_ms` is null
 for every run in that tail), which covers 10 of the 13; the remaining 3 carry no
 wall-clock signal and are unmeasurable by either method. The means are ~**$8.59**
 and ~**59.9 min**, so a 20-fixture pass is about **$172** and **~20 h serial**.
-Budget a suite at the mean, and run `make e2e-corpus SINCE=all`
+Budget a suite at the mean, and run `e2e-corpus` (at the `old-server` tag)
 for the live figure rather than this snapshot. Nothing enforces a budget — see
 the `max_cost_usd` note in §6 step 5.
 
@@ -876,7 +876,7 @@ the `max_cost_usd` note in §6 step 5.
    error and exits non-zero (`2`, matching the other "this run never happened"
    exits, not `1` = "a test failed"). None of §8's artifacts is written, no
    `E2eResult` is constructed, and **the judge is never called**. "This run never
-   happened." The init-message abort is command-proved by `make agent-smoke`'s
+   happened." The init-message abort is command-proved by the `agent-smoke` (at the `old-server` tag)
    dead-stub arm; the ToolSearch backstop and the `run_e2e_test`
    fallback remain hand-proved only. Its dead-stub arm runs in no CI workflow;
    only its registration arm runs in CI (`server-tests.yml`).
@@ -999,7 +999,7 @@ the `max_cost_usd` note in §6 step 5.
    unattended` is the default) and nothing vetoes a stop: a step turn ends at its boundary on
    purpose, and the simulated researcher's reply, `next_reply`, continues the run (section F of
    `docs/specs/research-step-mode-spec.md`). No Stop hook is bound, and a run writes neither
-   `usage.continue_nudges` nor `usage.hand_back_classes`; `make e2e-nudges` leaves such
+   `usage.continue_nudges` nor `usage.hand_back_classes`; `e2e-nudges` (at the `old-server` tag) leaves such
    a run out and says how many it left out. `test_e2e_step_mode_stop.py` fails if any
    harness module binds a Stop hook again. The hosted planes' completion halt is NOT
    emulated: they end the turn at the PostToolUse of the proof-conclusion call that
@@ -1052,7 +1052,7 @@ the `max_cost_usd` note in §6 step 5.
    killed by a cap or an error carries no terminal class. Both are absent from runs made
    since phase 2; branch on key presence.
 
-   **Stall-detect + resume.** A step-mode run, which is every `make e2e-run`, ends
+   **Stall-detect + resume.** A step-mode run, which is every `e2e-run` (at the `old-server` tag), ends
    on a stall rather than resuming (lead, 2026-10-26), with the turn named in the
    error text. The resume path is still in `_run_agent` for a run with no step mode,
    but no entry point turns it on: `run_e2e` always runs a step mode
@@ -1316,7 +1316,7 @@ because this is a write denied by a different guard.
 
 The `image_read` arm is harness-only; the `AGENT_ONLY_TOOLS` arm ships in the
 plugin hook too. The plugin ships a `PreToolUse` hook that binds on the
-hosted path — **measured**, by `make hook-smoke` — and binds in Cowork, probed
+hosted path — **measured**, by `hook-smoke` (at the `old-server` tag) — and binds in Cowork, probed
 live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
@@ -1356,7 +1356,7 @@ false-positive rate is calibrated. A non-`record-structurer` delegate's
 The same detector now also records such a delegate's `research_append` to
 `sources` or `assertions` — the same protected write by another door
 (guardrail-enforcement-spec §11) — likewise logged, never denied.
-Beyond the detector itself, `make e2e-guardrail-shadow` reports this family across
+Beyond the detector itself, `e2e-guardrail-shadow` (at the `old-server` tag) reports this family across
 the committed corpus, stored plus a `REPLAY=1` recompute, with the
 attribution denominator; it stays a reported signal, not a graduation count.
 
@@ -1610,14 +1610,14 @@ which the compliance/correctness axis split fixed.
 | `compliance` | `pass` \| `fail` | **Process.** Whether the GPS guardrail skills actually ran — see §7.5. |
 | `guardrail_bypass_violations` | `string[]` | The specific bypasses, when `compliance` is `fail`. Top-level, not inside `judge_output`: it is a harness fact, and `interpret-e2e-result` is forbidden to read judge output at all. |
 | `outcome` | `pass` \| `partial` \| `fail` \| `ungraded` \| `skipped` | **The gate**, and it is the `verdict` — nothing else. Through `harness_schema_version` 5 it was `fail` whenever `compliance` failed, else the verdict; the §8 post-run compliance detectors were demoted from the gate on 2026-09-25 and now report on the compliance axis alone. The process exit code still keys on this, so a run that bypasses a guardrail exits green and the exit code reveals the verdict — the accepted cost, recorded in `guardrail-enforcement-spec.md` §8. A log at 5 or below stores the old fused value; readers re-derive rather than reading the stored key (`axes_from_runlog`). |
-| `harness_schema_version` | integer | `9` for the current shape. At `9`, `compliance` is strictly **looser** than at `8`: the same_person arm ("tree person '<id>' is new this run and has a person_evidence link, but 'same_person' was never called …") is retired, since `research_append` refuses an unscored link at write time, so a v1–v8 log can store a violation this code no longer raises (`make e2e-corpus` files it under `same_person (retired at v9)`, and `--recompute` lists the run under "TODAY's detector clears a violation the run recorded"). `outcome` does not move across `9`. At `8`, an `Agent`/`Task` call's `response_summary` carries the subagent's **full** return rather than its first 500 characters (bounds `_RUNLOG_AGENT_STRING_MAX` 8,000 and `_RUNLOG_AGENT_MAX_CHARS` 12,000, that tool only). The two are indistinguishable from the entry shape, so **branch on the version** before treating a v7-or-earlier `Agent` summary as complete — a relay-fidelity reader that does not will score the log's own truncation as content the relay dropped. Measured at bb3ee21c0 over the 203 committed e2e runs: 834 `Agent` strings truncated, median 2,274 / p95 7,092 / max 21,578. At `7`, `compliance` is strictly **looser** than at `6`: a typed `Agent`/`Task` spawn of a guardrail arm's name credits that arm as a `Skill` call does, a namespaced `Skill` name (`genealogy-research:<skill>`) credits too, and a protected write made by its owning agent is never a shadow violation, so a v1–v6 log can store a "was never successfully invoked" violation this code no longer raises (`corpus_report.py --recompute` re-derives it and lists the run as "stored N -> recomputed M" under "TODAY's detector clears a violation the run recorded" — the detector got looser, not the run better). `outcome` does not move across `7`. At `6` and above, `outcome` is the `verdict` alone; at `5` and below it is the old fusion (`fail` whenever `compliance` failed), so a v1–v5 log stores a value this code does not agree with and every reader re-derives it. At `5` **and above**, `response_summary` for `image_transcribe` calls preserves the full `transcription` field, bypassing both the per-string cap (`_RUNLOG_STRING_MAX`, 500 chars) and the backstop (`_RUNLOG_MAX_CHARS`, 4000 chars). At `4` and below, that field was truncated at 500 chars, though the transcriptions were often many times longer — so extraction-accuracy audits could not see what was read (`make e2e-transcription-join SINCE=all` reports the current count of truncated captures over its window). The two are indistinguishable from the entry shape — `response_summary` stays a string — so **branch on the version before treating a v4 `image_transcribe` summary as complete**. A `4` log **may or may not** carry `tool_calls[].result_chars`, `usage.message_usage`, `usage.thread_windows`, `usage.hand_back_classes` or `usage.betas`: those were added without a bump because they are additive and no existing field changed meaning, so branch on key presence, not on the version — at `4`, `tool_calls[].is_error` means the tool **threw or returned `{ok: false}`**, with one exception: the no-project answer (`reason: "no_project"`) returns `{ok: false}` and is deliberately **not** marked, because the user simply is not in a research project. Ask "did this call land?" with `did_not_land` in `harness/skill_invocation.py`, never with a bare `is_error` gate — a bare gate counts a write that never happened, silently. At `3` it meant only *threw*, so a returned failure read as a success. The two are indistinguishable from an entry, which is why the counter moved; see `result.py`'s history block. `2` is the same shape without `tool_calls[].is_error` — **except for `2` logs written after main `4541a4c5`, which have it** (the join shipped at main `4541a4c5` without a bump; `3` is what makes the distinction readable, and §7.5 "Historical runs" has the table). Where the key is absent an **errored** tool call reads as a successful invocation to every guardrail detector, so **`compliance` and the §7 shadow violation counts are not comparable across that boundary** — `outcome` is, since it is the verdict and those arms never touched it. `1` additionally has a head-truncated `response_summary` — **branch on this before diffing `response_summary` across two runs** (§15, "Evidence to read, in order", step 4). Absent on logs predating the compliance/correctness axis split. Not bumped for `narration`: a reader tells a narration-era log from an older one by whether the `narration` key is present, so that change needs no version branch. Not bumped for `tool_calls[].elapsed_s` / `result_elapsed_s` either (§8.1.1): a `9` log may or may not carry them, so branch on key presence. |
+| `harness_schema_version` | integer | `9` for the current shape. At `9`, `compliance` is strictly **looser** than at `8`: the same_person arm ("tree person '<id>' is new this run and has a person_evidence link, but 'same_person' was never called …") is retired, since `research_append` refuses an unscored link at write time, so a v1–v8 log can store a violation this code no longer raises (`e2e-corpus` (at the `old-server` tag) files it under `same_person (retired at v9)`, and `--recompute` lists the run under "TODAY's detector clears a violation the run recorded"). `outcome` does not move across `9`. At `8`, an `Agent`/`Task` call's `response_summary` carries the subagent's **full** return rather than its first 500 characters (bounds `_RUNLOG_AGENT_STRING_MAX` 8,000 and `_RUNLOG_AGENT_MAX_CHARS` 12,000, that tool only). The two are indistinguishable from the entry shape, so **branch on the version** before treating a v7-or-earlier `Agent` summary as complete — a relay-fidelity reader that does not will score the log's own truncation as content the relay dropped. Measured at bb3ee21c0 over the 203 committed e2e runs: 834 `Agent` strings truncated, median 2,274 / p95 7,092 / max 21,578. At `7`, `compliance` is strictly **looser** than at `6`: a typed `Agent`/`Task` spawn of a guardrail arm's name credits that arm as a `Skill` call does, a namespaced `Skill` name (`genealogy-research:<skill>`) credits too, and a protected write made by its owning agent is never a shadow violation, so a v1–v6 log can store a "was never successfully invoked" violation this code no longer raises (`corpus_report.py --recompute` re-derives it and lists the run as "stored N -> recomputed M" under "TODAY's detector clears a violation the run recorded" — the detector got looser, not the run better). `outcome` does not move across `7`. At `6` and above, `outcome` is the `verdict` alone; at `5` and below it is the old fusion (`fail` whenever `compliance` failed), so a v1–v5 log stores a value this code does not agree with and every reader re-derives it. At `5` **and above**, `response_summary` for `image_transcribe` calls preserves the full `transcription` field, bypassing both the per-string cap (`_RUNLOG_STRING_MAX`, 500 chars) and the backstop (`_RUNLOG_MAX_CHARS`, 4000 chars). At `4` and below, that field was truncated at 500 chars, though the transcriptions were often many times longer — so extraction-accuracy audits could not see what was read (`e2e-transcription-join` (at the `old-server` tag) reports the current count of truncated captures over its window). The two are indistinguishable from the entry shape — `response_summary` stays a string — so **branch on the version before treating a v4 `image_transcribe` summary as complete**. A `4` log **may or may not** carry `tool_calls[].result_chars`, `usage.message_usage`, `usage.thread_windows`, `usage.hand_back_classes` or `usage.betas`: those were added without a bump because they are additive and no existing field changed meaning, so branch on key presence, not on the version — at `4`, `tool_calls[].is_error` means the tool **threw or returned `{ok: false}`**, with one exception: the no-project answer (`reason: "no_project"`) returns `{ok: false}` and is deliberately **not** marked, because the user simply is not in a research project. Ask "did this call land?" with `did_not_land` in `harness/skill_invocation.py`, never with a bare `is_error` gate — a bare gate counts a write that never happened, silently. At `3` it meant only *threw*, so a returned failure read as a success. The two are indistinguishable from an entry, which is why the counter moved; see `result.py`'s history block. `2` is the same shape without `tool_calls[].is_error` — **except for `2` logs written after main `4541a4c5`, which have it** (the join shipped at main `4541a4c5` without a bump; `3` is what makes the distinction readable, and §7.5 "Historical runs" has the table). Where the key is absent an **errored** tool call reads as a successful invocation to every guardrail detector, so **`compliance` and the §7 shadow violation counts are not comparable across that boundary** — `outcome` is, since it is the verdict and those arms never touched it. `1` additionally has a head-truncated `response_summary` — **branch on this before diffing `response_summary` across two runs** (§15, "Evidence to read, in order", step 4). Absent on logs predating the compliance/correctness axis split. Not bumped for `narration`: a reader tells a narration-era log from an older one by whether the `narration` key is present, so that change needs no version branch. Not bumped for `tool_calls[].elapsed_s` / `result_elapsed_s` either (§8.1.1): a `9` log may or may not carry them, so branch on key presence. |
 
 Committed run logs are never rewritten, so readers of historical data must go
 through `e2e.result.axes_from_runlog`, which resolves all four shapes the
 corpus contains. Pre-detector runs (see §7.5) resolve to
 `compliance: not_checked` — an unknown, which is **never** counted as clean.
 
-`make e2e-corpus` prints the three axes, plus violation counts and
+`e2e-corpus` (at the `old-server` tag) prints the three axes, plus violation counts and
 concentration, across recent committed runs — the last 14 days by default,
 `SINCE=all` for the whole corpus. It names the window and the sample size in
 its own output, so a windowed number is never mistaken for a whole-corpus one.
@@ -1889,7 +1889,7 @@ refuses an unscored link to a reachable record persona at write time
 the ones the writer allows on purpose: a person minted from the very record the
 link cites. Runs before 9 store its message (`tree person '<id>' is new this run
 and has a person_evidence link, but 'same_person' was never called …`), which
-`make e2e-corpus` files under `same_person (retired at v9)`.
+`e2e-corpus` (at the `old-server` tag) files under `same_person (retired at v9)`.
 
 **A further check runs in shadow mode only: citation-string
 nulling.** `find_citation_nulling_in_conclusions` (in
@@ -1918,7 +1918,7 @@ time, so a run that legitimately stops before upload has empty citations by
 design — scoping to sources of an actual written conclusion is what keeps a
 future hard version from false-positiving on honest partial runs. Its entries
 carry `kind: "citation_nulling"` so `guardrail_shadow_report` counts them in
-their own bucket (`make e2e-guardrail-shadow`).
+their own bucket (`e2e-guardrail-shadow` (at the `old-server` tag)).
 
 **That fire rate has now been read, and the answer is zero: it does not
 graduate.** Across 159 committed runs the research-side arm flags nothing, and a
@@ -1967,7 +1967,7 @@ It **graduated on 2026-09-28**: `research_append` now refuses the
 `guardrail-enforcement-spec.md` §5), and in the e2e harness the detector stays
 as the document-plane reading. It logs to `guardrail_shadow_violations` and never
 touches `compliance`/`outcome`; its entries carry `kind: "conflict_unpersisted"`
-and a `proof_summary_id` for their own bucket (`make e2e-guardrail-shadow`). The
+and a `proof_summary_id` for their own bucket (`e2e-guardrail-shadow` (at the `old-server` tag)). The
 two planes share one labelled case file,
 `packages/engine/mcp-server/tests/guard-cases/unpersisted-conflict-resolution.json`,
 and must agree on every case in it. A live run now hits the refusal before the
@@ -1985,7 +1985,7 @@ call landed to resolve it. It keys on those tools across all server spellings.
 Like the citation-nulling check it **logs to `guardrail_shadow_violations` and
 never touches `compliance`/`outcome`**; its entries carry
 `kind: "unresolved_warning_refusal"` for its own bucket
-(`make e2e-guardrail-shadow`). Entries stored before the retarget carry the old
+(`e2e-guardrail-shadow` (at the `old-server` tag)). Entries stored before the retarget carry the old
 `"warnings_unchecked"`, and the report reads both.
 
 **Retargeted when the gate moved to the write boundary, and the name is now
@@ -2032,7 +2032,7 @@ Recording it is the prerequisite for any corpus-wide compliance number.
 persona-reachability narrowing, then its retirement at version 9, each let a
 run's stored violation count exceed what today's detectors recompute from the
 same trace — the opposite direction from the `is_error` join below, and the
-correct reading rather than a bug. `make e2e-corpus RECOMPUTE=1` names every such
+correct reading rather than a bug. `e2e-corpus` (at the `old-server` tag) names every such
 run in its `regressed` list.
 
 **`compliance` is not comparable across the `is_error` join.** (`outcome` no
@@ -2116,8 +2116,8 @@ Per run, under `eval/runlogs/e2e/<test-id>/`:
 | `run-<timestamp>.final-tree.gedcomx.json` | The agent's final tree (input to the judge) |
 | `run-<timestamp>.final-research.json` | The agent's final `research.json` |
 | `run-<timestamp>.ann.json` | *Optional.* A human's calibration grade of this run — present only when someone grades it, never auto-emitted (see §7.4) |
-| `reports/run-<timestamp>.txt` | *Gitignored, regenerable.* A plain-text reading of the run log — the main researcher's tokens, cost and busiest moment, every helper launch with its cost, time, busiest moment and squeezes, each MCP answer that reached an agent only as Claude Code's "too large, saved to file" notice (omitted when none), and a closing summary (`e2e/run_report.py`). Helper time is `subagents[].duration_seconds`, else the `duration_ms` in that helper's Agent-call trailer (joined on `agentId`; gone once the 14-day strip drops `response_summary`). Written after every `run-` run (never a `scratch_` one); `make e2e-report` backfills; only the newest five per fixture are kept. **Carries no verdict, recall or per-finding result until the run's `.ann.json` exists** (§7.4 — it sits in the folder the blind grader works from); `make e2e-report` re-renders it once graded. |
-| `comparison/NN_comparison.txt` | *Gitignored.* Two runs side by side — `make e2e-compare TEST=<slug>` (the two newest) or `BEFORE=`/`AFTER=`; numbered upward, newest five kept. Names whether the plugin skills + agents (`skills_hash`) and the recorded run settings differ. Verdict and recall only when **both** runs are graded (§7.4). |
+| `reports/run-<timestamp>.txt` | *Gitignored, regenerable.* A plain-text reading of the run log — the main researcher's tokens, cost and busiest moment, every helper launch with its cost, time, busiest moment and squeezes, each MCP answer that reached an agent only as Claude Code's "too large, saved to file" notice (omitted when none), and a closing summary (`e2e/run_report.py`). Helper time is `subagents[].duration_seconds`, else the `duration_ms` in that helper's Agent-call trailer (joined on `agentId`; gone once the 14-day strip drops `response_summary`). Written after every `run-` run (never a `scratch_` one); `e2e-report` (at the `old-server` tag) backfills; only the newest five per fixture are kept. **Carries no verdict, recall or per-finding result until the run's `.ann.json` exists** (§7.4 — it sits in the folder the blind grader works from); `e2e-report` (at the `old-server` tag) re-renders it once graded. |
+| `comparison/NN_comparison.txt` | *Gitignored.* Two runs side by side — `e2e-compare` (at the `old-server` tag) (the two newest) or `BEFORE=`/`AFTER=`; numbered upward, newest five kept. Names whether the plugin skills + agents (`skills_hash`) and the recorded run settings differ. Verdict and recall only when **both** runs are graded (§7.4). |
 
 ### 8.1 `run-<timestamp>.json` fields
 
@@ -2139,7 +2139,7 @@ editing one unreadable line, and it had already accreted a duplicated clause.
 | `blocked_context_calls[]` | Calls the per-context policy refused: a `SUBAGENT_ONLY_TOOLS` tool (`image_read` and, since 2026-10-29, the shipped hook's `AGENT_ONLY_TOOLS` — §6.1.1; `extraction_append` was a member until indexed-record extraction moved to a main-thread call), **or** an owned-section `research_append` write (§6.1.2). `blocked_by` is `"context"` for both, so only `tool` discriminates which guard fired; every entry in the committed corpus is the latter. Same entry shape, `blocked_by: "context"`. Separate from `blocked_tree_reads[]` because it is denied by a different guard. §6.1.1, §6.1.2. |
 | `narration[]` | The agent's prose between tool calls, each `{ tool_calls_before, kind, text }` — plus `thread` (`main` / `sub`) on `assistant` entries from `harness_schema_version` 8, since a subagent's own messages stream through the same branch. The nine `harness` / `blocked` append sites have no message in scope and carry no `thread`, so select on `kind == "assistant"` **and** `thread == "main"`, never on the absence of the key. `kind` in `assistant` / `blocked` / `harness`. `tool_calls_before` is a **count, not an index**: N means the entry sits between `tool_calls[N-1]` and `tool_calls[N]`, and 0 means before any tool call. |
 | `usage` | Tokens, cost, duration. See 8.1.2 for the fallback shape. |
-| `usage.per_turn` | **Step mode only** — one row per turn: `{index, step, wall_ms, sent, reply, duration_ms, duration_api_ms, num_turns, total_cost_usd}`. Written by `turn_loop.accumulate_usage`. The top-level quantities keep their whole-run meaning, so every existing reader works unchanged — but not all by summing: `total_cost_usd` and `duration_api_ms` are RUNNING totals the CLI already reports, so the latest turn's value is taken rather than the sum, which would multiply them (decided by the lead, 2026-10-26: a `ResultMessage` now arrives per TURN, and a plain assignment would have recorded only the last one and understated corpus spend quietly). `wall_ms` and `step` come from the turn rather than the `ResultMessage`. A turn that ran no step carries no `step`. Absent on every non-step run; `make e2e-latency BY_STEP=1` prints per-step p50/p90 wait and spend from it, in the order the run reached the steps, and says "no per-step data" rather than zeroes when it is absent. |
+| `usage.per_turn` | **Step mode only** — one row per turn: `{index, step, wall_ms, sent, reply, duration_ms, duration_api_ms, num_turns, total_cost_usd}`. Written by `turn_loop.accumulate_usage`. The top-level quantities keep their whole-run meaning, so every existing reader works unchanged — but not all by summing: `total_cost_usd` and `duration_api_ms` are RUNNING totals the CLI already reports, so the latest turn's value is taken rather than the sum, which would multiply them (decided by the lead, 2026-10-26: a `ResultMessage` now arrives per TURN, and a plain assignment would have recorded only the last one and understated corpus spend quietly). `wall_ms` and `step` come from the turn rather than the `ResultMessage`. A turn that ran no step carries no `step`. Absent on every non-step run; `e2e-latency` (at the `old-server` tag) prints per-step p50/p90 wait and spend from it, in the order the run reached the steps, and says "no per-step data" rather than zeroes when it is absent. |
 | `usage.wrap_up_after` | **Step mode only** — the step after which the simulated researcher answered `Wrap it up.` instead of `next_reply`'s choice (`--wrap-up-after`), exercising B2's link-then-conclude path. `null` on every other run. A run with this set is **not** comparable to a step run without it: it ends deliberately early, so its turn count, spend and per-step figures all describe a shorter run. |
 | `usage_source` | `result_message` (the SDK's `ResultMessage` arrived — authoritative, except on a run with more than one query, where its tokens, turns and `duration_ms` cover the last query and its cost and `duration_api_ms` the last CLI process, §8.1.5) or `streamed_fallback` (it did not). **A many-turn step-mode run is flagged by this field's caveat.** The caveat is detected by `result_message_covers_last_query_only`, which counts `system:init` rows, and a step-mode run emits one per turn (every committed step-mode log at schema 8 or above has as many as it has `per_turn` rows, measured 2026-11-30), so the reports that skip flagged runs leave it out, and its `whole_run_usage` is null (§8.1.5). Its tokens, `num_turns` and `duration_ms` are not the last query's, though: `accumulate_usage` sums them over its turns at assembly (`usage.per_turn`), and on 22 of the 26 committed step runs that sum plus the subagents' tokens equals the CLI's own per-model ledger (`usage.model_usage`) apart from one small Haiku 5.5 call outside both (measured 2026-11-30). The exclusion stands for the price, not the sum: un-flagging would write `whole_run_cost_usd_estimated`, which `merge_whole_run_usage` prices at Sonnet 4.6 rates (`pricing.estimate_cost_usd`), 30x Haiku 5.5's. |
 | `usage.message_usage` | Per-assistant-message context window, split by thread: `[thread, input, cache_read, cache_creation]`. See 8.1.4. |
@@ -2267,9 +2267,9 @@ Both fields are `null`, never a plausible substitute, in four cases:
   over its turns. `total_cost_usd` and `duration_api_ms` are per CLI process:
   they span the run when `resumes` is 0, and cover only the last process when it
   is not, because a stall-resume starts a new one. The test is
-  `result_message_covers_last_query_only` in `e2e/result.py`. `make e2e-latency`
-  (its whole-run summary and Markdown table), `make e2e-cache-window` and the cost
-  calibration exclude these runs by name (`multi-query`), and `make e2e-corpus`
+  `result_message_covers_last_query_only` in `e2e/result.py`. `e2e-latency` (at the `old-server` tag)
+  (its whole-run summary and Markdown table), `e2e-cache-window` (at the `old-server` tag) and the cost
+  calibration exclude these runs by name (`multi-query`), and `e2e-corpus` (at the `old-server` tag)
   says its `recorded` spend is a floor when a resumed run is in it.
 
 A single-query run with no subagents, and one whose capture failed
@@ -2284,7 +2284,7 @@ records a naive sum reporting 358,610 output tokens against a true 106,661.
 `turns[]` stays one entry per record, because the runaway readers and
 `max_output_tokens` need per-record shape.
 
-`make e2e-agent-spend` reads these fields and reports spend per agent. It counts a
+`e2e-agent-spend` (at the `old-server` tag) reads these fields and reports spend per agent. It counts a
 spawn with no `usage` object as uncovered rather than as zero, and prints no table
 at all when nothing in the corpus is priced. It also reports, per agent, the models
 seen, the max and median `peak_window_tokens`, and how many measured spawns
@@ -2326,7 +2326,7 @@ tokens at all. `total_cost_usd` itself stays null — the argument above stands,
 the authoritative field is never a guess. The estimate is a *different*, labelled
 figure, published beside its measured accuracy (median estimated/recorded across
 the runs carrying both; lead ruling 2026-08-10). Because a null-cost
-run already committed carries no `total_cost_usd_estimated`, `make e2e-corpus`
+run already committed carries no `total_cost_usd_estimated`, `e2e-corpus` (at the `old-server` tag)
 estimates at **report** time (not only in this write-time fallback) — otherwise
 every run committed before the field existed would stay at zero and the gap this
 closes would reopen.
@@ -2446,11 +2446,11 @@ The compliance line is always printed — a silent compliance line puts us back
 to one number meaning two things (§7.2.1). When a run resumed after a stall, a
 note under the cost line says the figures are a floor: its cost covers the last
 CLI process only (§8.1.5). Verdict-bearing totals (recall,
-gate, by-tag) are available via `make e2e-corpus` (below), which reads
+gate, by-tag) are available via `e2e-corpus` (at the `old-server` tag) (below), which reads
 committed run logs and is not part of the grading path.
 
-For totals **across** runs, use `make e2e-corpus`
-(`eval/harness/e2e/corpus_report.py`), which reads each committed run log in
+For totals **across** runs, use `e2e-corpus` (at the `old-server` tag)
+(`corpus_report.py` (at the `old-server` tag)), which reads each committed run log in
 the window through `axes_from_runlog` and reports all three axes, holding
 `not_checked` compliance separate from clean, then the violation detail
 beneath them.
@@ -2640,7 +2640,7 @@ nothing about the fixture.
 > split, a guardrail bypass overwrote the top-level `verdict` with `fail`, so
 > seventeen committed runs are in this shape; nine read `"verdict": "fail"` on disk while being
 > genealogically `pass`. Resolve any log through
-> `e2e.result.axes_from_runlog` (or just run `make e2e-corpus`) rather than
+> `e2e.result.axes_from_runlog` (or just run `e2e-corpus` (at the `old-server` tag)) rather than
 > reading the raw field, or the same fixture validates or doesn't depending
 > on when it was run.
 
@@ -2757,7 +2757,7 @@ changing anything, because the fix differs completely by cause.
    > **A third boundary: `image_transcribe` transcription completeness
    > (v4 → v5).** At v4 and below, `response_summary` for `image_transcribe`
    > calls was truncated at 500 chars, well under the length of many
-   > transcriptions (`make e2e-transcription-join SINCE=all` reports the
+   > transcriptions (`e2e-transcription-join` (at the `old-server` tag) reports the
    > current count of truncated captures over its window). At v5 and above, the
    > `transcription` key is preserved in full, bypassing
    > both the per-string cap and the backstop. The entry shape is unchanged —
@@ -2810,7 +2810,7 @@ the sources on a person, are these the same person, transcribe this — not a
 research job. Single-ask mode covers that use: it sends one
 message as one ordinary turn and checks which unit answered and what was saved.
 
-`make e2e-single-ask [TEST=<slug>]` runs `e2e.run_single_ask`. Omit `TEST` to run
+`e2e-single-ask` (at the `old-server` tag) runs `e2e.run_single_ask`. Omit `TEST` to run
 the whole panel. It prints a short block per fixture (a PASS, FAIL or KNOWN-FAIL
 line, then the units in order and any reason) and a closing count. It exits 0 when
 every fixture passes or fails with its `known_issue` set, 1 when any other fails or

@@ -353,7 +353,7 @@ only the contract that touches the case directory.
 | `compare-state` | Reads the case's current `research.json`, `tree.gedcomx.json` and `results/`, plus the recent transcript, and compares them against the tester's prose. `--against=what-went-wrong` targets `agent_did` (confirming the bug reproduces); `--against=desired` targets `agent_should_have` (verifying a fix). Returns `matches` / `partial` / `does-not-match`, or a plain result when the target field is empty — which is legitimate for either target, since the dialog requires only the Yes/No answer, and is never a reason to ask for a resubmit. Refuses to run outside a case directory. |
 | `mine-unit-test` | Carves the mid-flow scenario the failing sub-skill actually saw, builds mock fixtures from the saved `results/`, and writes a **draft** test into the repo — located via `.feedback-repo-root`, never the cwd. Reads the tester's Did/Should (and `correct_answer`, when supplied) from `_feedback/feedback.json` rather than re-interviewing anyone. Output is a first cut the user refines in the CRUD UI. |
 
-**Capture the test before the fix lands.** `make gate-skill` scores a candidate
+**Capture the test before the fix lands.** `gate-skill` (at the `old-server` tag) scores a candidate
 SKILL.md edit against the *pre-edit* annotated baseline for that test. A test
 mined after the fix cannot reproduce on the incumbent skill, so the gate
 returns `INCONCLUSIVE` and proves nothing. This ordering is a property of the
