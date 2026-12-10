@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay the completion gate's blocking-conflict predicate over the e2e corpus.
 
-The evidence trail behind `docs/specs/guardrail-enforcement-spec.md` §5
+The evidence trail behind the guardrail-enforcement spec's §5 (deleted from main; see docs/old-server.md)
 "Blocking conflicts before completion". ADR-0011 limit 2's bar is inspection
 rather than a rate: this prints the per-run refusal list so each one can be
 read, not just a count.

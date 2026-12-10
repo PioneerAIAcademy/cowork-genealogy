@@ -50,7 +50,7 @@
     {
       "detector": "find_unguarded_protected_writes",
       "kind": null,
-      "reason": "section 7 caller-attributed recency: retired permanently, never graduates (guardrail-enforcement-spec.md section 7)"
+      "reason": "section 7 caller-attributed recency: retired permanently, never graduates (the guardrail-enforcement spec's section 7, deleted from main; see docs/old-server.md)"
     }
   ]
 }

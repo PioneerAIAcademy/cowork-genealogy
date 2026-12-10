@@ -153,7 +153,7 @@ Test metadata.
 
 ### 3.2 `starting-research.json`
 
-A pre-populated `research.json` per `research-schema-spec.md`. At
+A pre-populated `research.json` per `docs/specs/schemas/research.schema.json`. At
 minimum:
 
 - `project.id`, `project.objective` (set to the researcher question),
@@ -315,7 +315,7 @@ The judge's grade on an `avoid` finding is backstopped by a
 deterministic harness check (`apply_avoid_guard` in `e2e/judge.py`, its
 checks in `e2e/avoid_guard.py`, applied by the orchestrator, by
 `grade_files` and by judge calibration). Which check a finding gets is read
-from its own shape (Decision 20 of `docs/plan/conclusion-tree.md`):
+from its own shape (Decision 20 of the conclusion-tree plan):
 
 - **Wrong-person** — the finding carries `details.wrong_candidate.records`.
   It fails when any tree name, fact, person, relationship or relationship
@@ -415,7 +415,7 @@ only on failure to confirm does not satisfy it.
 `antonio-lucas-spouse`, `thomas-seaver-other-wife` and
 `heinrich-zinsmeister-death` — once carried a required avoid finding the
 name-token guard failed on every run. The rebuilt guard subtracts the starting
-tree (Decision 20 of `docs/plan/conclusion-tree.md`), so none is unpassable,
+tree (Decision 20 of the conclusion-tree plan), so none is unpassable,
 and the pin that held the set is replaced by the pre-assertion check above.
 
 #### 3.4.2 Relationship findings: `matched` is derived, not trusted
@@ -737,8 +737,8 @@ flag rides on every reply so the router keeps passing `userPresent: no`), or a b
 wrap-up and ends cleanly on a question for the researcher, while research is left (it
 did not run proof-conclusion and the project is not completed), is answered with the
 fixture's own `researcher_question`, at most once per run. The run ends when the
-simulated researcher sends no reply (section F of
-`docs/specs/research-step-mode-spec.md` lists when) or one of §6's stop signals ends it.
+simulated researcher sends no reply (section F of the
+research step-mode spec lists when) or one of §6's stop signals ends it.
 `--step-mode step` runs one turn and sends no reply. `unattended` replaced `job` on
 2026-11-24, when "Keep going" was retired; older run logs record `usage.step_mode: "job"`
 and still load.
@@ -998,7 +998,7 @@ the `max_cost_usd` note in §6 step 5.
    **No continue-nudge (step mode phase 2).** A run is a step-mode run (`--step-mode
    unattended` is the default) and nothing vetoes a stop: a step turn ends at its boundary on
    purpose, and the simulated researcher's reply, `next_reply`, continues the run (section F of
-   `docs/specs/research-step-mode-spec.md`). No Stop hook is bound, and a run writes neither
+   the research step-mode spec). No Stop hook is bound, and a run writes neither
    `usage.continue_nudges` nor `usage.hand_back_classes`; `e2e-nudges` (at the `old-server` tag) leaves such
    a run out and says how many it left out. `test_e2e_step_mode_stop.py` fails if any
    harness module binds a Stop hook again. The hosted planes' completion halt is NOT
@@ -1317,7 +1317,7 @@ because this is a write denied by a different guard.
 The `image_read` arm is harness-only; the `AGENT_ONLY_TOOLS` arm ships in the
 plugin hook too. The plugin ships a `PreToolUse` hook that binds on the
 hosted path — **measured**, by `hook-smoke` (at the `old-server` tag) — and binds in Cowork, probed
-live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
+live on 2026-07-30 (ADR-0005, deleted from main; see `docs/old-server.md`) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
 session (`old-server:packages/engine/plugin/hooks/hooks.json`; a deny binds even under
@@ -1327,7 +1327,7 @@ file-write tools, the device bridge's `device_commit_files`, `research_append`
 (since the caller-ownership rules shipped), `Agent` / `Task`, for the fork deny,
 and a final alternative naming every `AGENT_ONLY_TOOLS` and `MAIN_THREAD_DENIED` key. It still never sees an
 `extraction_append`-shaped MCP tool call. Porting the `image_read` policy there was
-**declined by lead ruling 2026-08-17** (ADR-0006) — declined, not pending. That
+**declined by lead ruling 2026-08-17** (ADR-0006, deleted from main; see `docs/old-server.md`) — declined, not pending. That
 decline is scoped to `image_read`: do not re-file *it* without evidence the
 sub-700 KB band is being hit. §6.1.1 covers `extraction_append` too, and ADR-0006
 rules on neither it nor the band criterion, which an `extraction_append` port
@@ -1338,7 +1338,7 @@ policy. The complementary *delegate* half — a general-purpose or otherwise
 unnamed subagent (anything but `record-structurer`, or the retired
 `record-extractor` on a replayed run) making the write — is caught
 post-hoc by `find_protected_writes_by_unnamed_delegate`
-(guardrail-enforcement-spec §11). That detector lists a main-thread
+(the guardrail-enforcement spec's §11). That detector lists a main-thread
 call among its "legitimate" cases, but only as an attribution class (a
 main-thread call is not an *unnamed-delegate* bypass); this hard deny is what
 actually forbids the router's main-thread call. The delegate half counts the
@@ -1355,7 +1355,7 @@ false-positive rate is calibrated. A non-`record-structurer` delegate's
 `extraction_append` therefore still succeeds today; it is recorded, not blocked.
 The same detector now also records such a delegate's `research_append` to
 `sources` or `assertions` — the same protected write by another door
-(guardrail-enforcement-spec §11) — likewise logged, never denied.
+(the guardrail-enforcement spec's §11) — likewise logged, never denied.
 Beyond the detector itself, `e2e-guardrail-shadow` (at the `old-server` tag) reports this family across
 the committed corpus, stored plus a `REPLAY=1` recompute, with the
 attribution denominator; it stays a reported signal, not a graduation count.
@@ -1609,7 +1609,7 @@ which the compliance/correctness axis split fixed.
 | `verdict` | `pass` \| `partial` \| `fail` \| `ungraded` \| `skipped` | **Genealogical.** The judge's recall conclusion (§7.1), `ungraded` when the judge raised an exception (tree exists but was never graded — can be re-graded), or `skipped` when the judge didn't run (no tree). Never modified by anything else. |
 | `compliance` | `pass` \| `fail` | **Process.** Whether the GPS guardrail skills actually ran — see §7.5. |
 | `guardrail_bypass_violations` | `string[]` | The specific bypasses, when `compliance` is `fail`. Top-level, not inside `judge_output`: it is a harness fact, and `interpret-e2e-result` is forbidden to read judge output at all. |
-| `outcome` | `pass` \| `partial` \| `fail` \| `ungraded` \| `skipped` | **The gate**, and it is the `verdict` — nothing else. Through `harness_schema_version` 5 it was `fail` whenever `compliance` failed, else the verdict; the §8 post-run compliance detectors were demoted from the gate on 2026-09-25 and now report on the compliance axis alone. The process exit code still keys on this, so a run that bypasses a guardrail exits green and the exit code reveals the verdict — the accepted cost, recorded in `guardrail-enforcement-spec.md` §8. A log at 5 or below stores the old fused value; readers re-derive rather than reading the stored key (`axes_from_runlog`). |
+| `outcome` | `pass` \| `partial` \| `fail` \| `ungraded` \| `skipped` | **The gate**, and it is the `verdict` — nothing else. Through `harness_schema_version` 5 it was `fail` whenever `compliance` failed, else the verdict; the §8 post-run compliance detectors were demoted from the gate on 2026-09-25 and now report on the compliance axis alone. The process exit code still keys on this, so a run that bypasses a guardrail exits green and the exit code reveals the verdict — the accepted cost, recorded in the guardrail-enforcement spec, §8. A log at 5 or below stores the old fused value; readers re-derive rather than reading the stored key (`axes_from_runlog`). |
 | `harness_schema_version` | integer | `9` for the current shape. At `9`, `compliance` is strictly **looser** than at `8`: the same_person arm ("tree person '<id>' is new this run and has a person_evidence link, but 'same_person' was never called …") is retired, since `research_append` refuses an unscored link at write time, so a v1–v8 log can store a violation this code no longer raises (`e2e-corpus` (at the `old-server` tag) files it under `same_person (retired at v9)`, and `--recompute` lists the run under "TODAY's detector clears a violation the run recorded"). `outcome` does not move across `9`. At `8`, an `Agent`/`Task` call's `response_summary` carries the subagent's **full** return rather than its first 500 characters (bounds `_RUNLOG_AGENT_STRING_MAX` 8,000 and `_RUNLOG_AGENT_MAX_CHARS` 12,000, that tool only). The two are indistinguishable from the entry shape, so **branch on the version** before treating a v7-or-earlier `Agent` summary as complete — a relay-fidelity reader that does not will score the log's own truncation as content the relay dropped. Measured at bb3ee21c0 over the 203 committed e2e runs: 834 `Agent` strings truncated, median 2,274 / p95 7,092 / max 21,578. At `7`, `compliance` is strictly **looser** than at `6`: a typed `Agent`/`Task` spawn of a guardrail arm's name credits that arm as a `Skill` call does, a namespaced `Skill` name (`genealogy-research:<skill>`) credits too, and a protected write made by its owning agent is never a shadow violation, so a v1–v6 log can store a "was never successfully invoked" violation this code no longer raises (`corpus_report.py --recompute` re-derives it and lists the run as "stored N -> recomputed M" under "TODAY's detector clears a violation the run recorded" — the detector got looser, not the run better). `outcome` does not move across `7`. At `6` and above, `outcome` is the `verdict` alone; at `5` and below it is the old fusion (`fail` whenever `compliance` failed), so a v1–v5 log stores a value this code does not agree with and every reader re-derives it. At `5` **and above**, `response_summary` for `image_transcribe` calls preserves the full `transcription` field, bypassing both the per-string cap (`_RUNLOG_STRING_MAX`, 500 chars) and the backstop (`_RUNLOG_MAX_CHARS`, 4000 chars). At `4` and below, that field was truncated at 500 chars, though the transcriptions were often many times longer — so extraction-accuracy audits could not see what was read (`e2e-transcription-join` (at the `old-server` tag) reports the current count of truncated captures over its window). The two are indistinguishable from the entry shape — `response_summary` stays a string — so **branch on the version before treating a v4 `image_transcribe` summary as complete**. A `4` log **may or may not** carry `tool_calls[].result_chars`, `usage.message_usage`, `usage.thread_windows`, `usage.hand_back_classes` or `usage.betas`: those were added without a bump because they are additive and no existing field changed meaning, so branch on key presence, not on the version — at `4`, `tool_calls[].is_error` means the tool **threw or returned `{ok: false}`**, with one exception: the no-project answer (`reason: "no_project"`) returns `{ok: false}` and is deliberately **not** marked, because the user simply is not in a research project. Ask "did this call land?" with `did_not_land` in `harness/skill_invocation.py`, never with a bare `is_error` gate — a bare gate counts a write that never happened, silently. At `3` it meant only *threw*, so a returned failure read as a success. The two are indistinguishable from an entry, which is why the counter moved; see `result.py`'s history block. `2` is the same shape without `tool_calls[].is_error` — **except for `2` logs written after main `4541a4c5`, which have it** (the join shipped at main `4541a4c5` without a bump; `3` is what makes the distinction readable, and §7.5 "Historical runs" has the table). Where the key is absent an **errored** tool call reads as a successful invocation to every guardrail detector, so **`compliance` and the §7 shadow violation counts are not comparable across that boundary** — `outcome` is, since it is the verdict and those arms never touched it. `1` additionally has a head-truncated `response_summary` — **branch on this before diffing `response_summary` across two runs** (§15, "Evidence to read, in order", step 4). Absent on logs predating the compliance/correctness axis split. Not bumped for `narration`: a reader tells a narration-era log from an older one by whether the `narration` key is present, so that change needs no version branch. Not bumped for `tool_calls[].elapsed_s` / `result_elapsed_s` either (§8.1.1): a `9` log may or may not carry them, so branch on key presence. |
 
 Committed run logs are never rewritten, so readers of historical data must go
@@ -1872,7 +1872,7 @@ check over the final project state and the run's tool-call log
    route counts: a `Skill` call naming the skill, or a typed `Agent`/`Task`
    spawn whose `subagent_type`, plugin namespace stripped, names it (the
    direct spawn of a paired agent is the sanctioned in-loop route;
-   `guardrail-enforcement-spec.md` §2). An untyped or errored spawn credits
+   the guardrail-enforcement spec, §2). An untyped or errored spawn credits
    nothing. The message reads `'<arm>' was never successfully invoked in this
    run (no Skill call and no typed Agent/Task spawn of that name)` for every
    arm.
@@ -1885,7 +1885,7 @@ harness performs gets a real compliance result.
 **A second check, that a brand-new person's `person_evidence` link was scored
 by `same_person`, was retired at `harness_schema_version` 9.** `research_append`
 refuses an unscored link to a reachable record persona at write time
-(`guardrail-enforcement-spec.md` §4), and the cases the harness still raised were
+(the guardrail-enforcement spec, §4), and the cases the harness still raised were
 the ones the writer allows on purpose: a person minted from the very record the
 link cites. Runs before 9 store its message (`tree person '<id>' is new this run
 and has a person_evidence link, but 'same_person' was never called …`), which
@@ -1904,14 +1904,14 @@ but the citation *string* is explicitly out of scope there
 (`tree-materialization-spec.md`, "The ESM citation string is out of scope
 here"), and neither check above reads it. It is the cruz "11/14
 citation-less tree sources" / birkeland "F1/F2 citation-less conclusion facts"
-class from `record-extraction-consolidation-closing-report.md` §4, invisible to
+class from the record-extraction consolidation closing report's §4, invisible to
 the judge.
 
 Unlike the two hard checks, this one **logs to
 `guardrail_shadow_violations` and never touches `compliance`/`outcome`** — the
 repository's shadow → measure → graduate posture. **Not** the same as §7's recency check, which shares the
 posture but not the prospects: its measure step has no instrument, so it is
-shadow permanently rather than pending — `guardrail-enforcement-spec.md` §7,
+shadow permanently rather than pending — the guardrail-enforcement spec, §7,
 "What the success gate can and cannot see." The gate on a `proof_summaries` entry is
 deliberate: tree citations are populated by `proof-conclusion` at *upload*
 time, so a run that legitimately stops before upload has empty citations by
@@ -1924,7 +1924,7 @@ their own bucket (`e2e-guardrail-shadow` (at the `old-server` tag)).
 graduate.** Across 159 committed runs the research-side arm flags nothing, and a
 replay over every committed `final-research.json` reaches 1,884 concluded
 sources with a citation on all of them. Zero is not a licence — per
-`guardrail-enforcement-spec.md`, "zero is not 'low enough', it is nobody has seen
+the guardrail-enforcement spec, "zero is not 'low enough', it is nobody has seen
 this detector fire." The arm stays in shadow as a **regression pin**: the zero
 is a real invariant — a conclusion's citations are populated whenever a
 conclusion exists — and this is what would catch it breaking.
@@ -1964,7 +1964,7 @@ honest partial run does not fire.
 
 It **graduated on 2026-09-28**: `research_append` now refuses the
 `proof_summaries` write itself (`unpersistedConflictResolutionInvariants`,
-`guardrail-enforcement-spec.md` §5), and in the e2e harness the detector stays
+the guardrail-enforcement spec, §5), and in the e2e harness the detector stays
 as the document-plane reading. It logs to `guardrail_shadow_violations` and never
 touches `compliance`/`outcome`; its entries carry `kind: "conflict_unpersisted"`
 and a `proof_summary_id` for their own bucket (`e2e-guardrail-shadow` (at the `old-server` tag)). The
@@ -2013,7 +2013,7 @@ earlier run was graded by the `person_warnings` question and is not comparable.
 are filing order, not a census: the tree-side citation arm is written up above
 without one, and tree-encoding and tree-fact/assertion agreement ship with their
 own `kind` and their own bucket and no block here at all. The roster is the
-shadow-to-graduate table in `docs/specs/guardrail-enforcement-spec.md`, which
+shadow-to-graduate table in the guardrail-enforcement spec, which
 carries a row per check; when you add a kind, add the row, because this section
 is not where a reader will find it.
 
@@ -2089,7 +2089,7 @@ is a correctness statement, not a warning of a large shift: measured movement is
 ~1 entry in 555 runs. `is_error` *was* also blind to a writer tool that returns
 `{ok:false}` without throwing, until dispatch began marking those as errors; it
 remains blind to a skill that launches and then fails
-(`guardrail-enforcement-spec.md` §7), which is why the shift is this small. Runs
+(the guardrail-enforcement spec, §7), which is why the shift is this small. Runs
 recorded before that change carry the old classification, and are
 `HARNESS_SCHEMA_VERSION` 3 — the structural tell for it.
 
@@ -2099,11 +2099,11 @@ that always reads zero. Returned-but-not-thrown writer failures are now visible
 in `is_error`, so that delta will grow as version-4 runs accumulate —
 re-measure before relying on the ~1-entry figure above, and revisit the v-split
 then, or if the corpus accumulates errored `same_person`/`Skill` calls. Window
-calibration is not a pending task at all — see `guardrail-enforcement-spec.md`
+calibration is not a pending task at all — see the guardrail-enforcement spec,
 §7, "What the success gate can and cannot see."
 
 Design rationale, the shadow-mode sibling check, and the production layers these
-three sit alongside: `docs/specs/guardrail-enforcement-spec.md` (§8 for these
+three sit alongside: the guardrail-enforcement spec (§8 for these
 checks, §7 for the shadow-mode window).
 
 ## 8. Result Artifacts
@@ -2231,7 +2231,7 @@ is the parallel structured record, not the only one — which is why an
 sub-session and never enter it, so until the fields below existed an agent's cost
 could only be inferred as total-minus-main — a residual, not a measurement. One
 published claim over this corpus turned out to be nothing but that gap restated,
-and is retracted in `docs/plan/cost-latency-10x.md` appendix A3.
+and is retracted in the cost-latency plan's appendix A3.
 
 Two sibling fields now carry the whole-run figure:
 
@@ -2611,9 +2611,15 @@ acting.
 | Spec | Relationship |
 |------|--------------|
 | `unit-test-spec.md` | Complementary: unit tests cover skills in isolation with mocked MCP; e2e covers the full autonomous flow with live MCP |
-| `research-schema-spec.md` | Defines the shape of `starting-research.json` |
+| `docs/specs/schemas/research.schema.json` | Defines the shape of `starting-research.json` |
 | `simplified-gedcomx-spec.md` | Defines the shape of `starting-tree.gedcomx.json` |
 | `eval/CLAUDE.md` | Eval-framework conventions; this spec is the e2e layer |
+
+The guardrail-enforcement and research step-mode specs, the research schema spec,
+ADR-0005 and ADR-0006, the conclusion-tree and cost-latency plans and the
+record-extraction consolidation closing report that this spec cites were deleted from main;
+`docs/old-server.md`, "Every other doc deleted here" and "Deleted ADRs", say
+where they are.
 
 ---
 
@@ -2883,7 +2889,7 @@ Memories as sources, so a new source shows nothing about the deliverable
   exists. The autonomous run and the unit harness add `SOURCES_NOTE` alone.
 - **No continue nudges.** No harness run binds a Stop hook (step mode phase 2), and
   there is no stall resume (it sends a second message). This matches Cowork today and step
-  mode's cap 0 (`docs/specs/research-step-mode-spec.md`, decision 1).
+  mode's cap 0 (the research step-mode spec, decision 1).
 - **No live-tree block.** §6.1 exists to hide an answer key; a single-ask fixture
   has none, and asks like "review the sources attached to <PID>" need
   `person_read`. The fixture's own `blocked_tools` still applies.

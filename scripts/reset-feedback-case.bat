@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 REM Reset a feedback case directory to the pristine state it was imported in.
-REM Contract: docs/specs/feedback-case-spec.md section 4.
+REM Contract: the feedback-case spec's section 4 (deleted from main; see docs/old-server.md).
 REM Counterpart to reset-feedback-case.sh.
 REM
 REM Run this between attempts: the agent mutates research.json /

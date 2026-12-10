@@ -50,8 +50,7 @@ scripts\windows\deploy-status.bat
 - **Running e2e fixtures, skill evals, or building the shipped artifacts.**
   Those have double-clickable wrappers in `eval\` — `RunE2E.bat` (a lite run),
   `BuildMcpb.bat`, `BuildPlugin.bat` and the rest. They prompt for the fixture or skill name instead of taking arguments.
-  The mapping tables are in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md)
-  and [`docs/alpha-feedback-guide.md`](../../docs/alpha-feedback-guide.md).
+  The mapping table is in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md).
 - **Git hooks** — `eval\InstallHooks.bat`, once per clone.
 - **Feedback cases** — `scripts\setup-feedback-case.bat` and
   `scripts\reset-feedback-case.bat`, which take the zip or case directory as an

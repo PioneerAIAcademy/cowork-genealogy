@@ -154,3 +154,92 @@ The exports cut from files that stay, by file:
 | `1e7a0f4dc:packages/engine/mcp-server/src/utils/volume-rollup.ts` | `FULLTEXT_BATCH` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/validation/introduced-warnings.ts` | `CompetingParentage`, `competingParentage`, `findCompetingParentage`, `parentChildKey`, `staleJustifications` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/validation/types.ts` | `ValidationReport`, `ValidationResult`, `ValidationWarning`, `addError`, `addWarning`, `createReport`, `isObject`, `isValid` |
+
+## Docs deleted from main by #5166
+
+#5166 deleted the docs that described the old stack: the plugin, its agents and hooks,
+`research.json`, the hosted alpha and the FamilySearch worker. That covers the `deep-dives` and
+`diagnoses` folders under `docs/`, a captured session under `docs/captures/`, 21 specs, nine ADRs, most plans and
+the guides and reports about the old stack. Each is cited at
+`7cb1d04698bedb7e8ce5fabae22bd9be994b8ff7`, the commit before the PR:
+
+```bash
+git show 7cb1d0469:docs/specs/guardrail-enforcement-spec.md
+git ls-tree -r --name-only 7cb1d0469 -- docs/deep-dives
+```
+
+### Earlier agents' specs and deep dives
+
+A skill author reads these. The middle column is the skill whose row in
+`docs/comparison-testing-guide.md`'s "Earlier agents to read" column names the agent; "none" is an
+agent that column does not name. The column's other agents (`research-exhaustiveness`,
+`search-full-text`, `search-familysearch-wiki`, `source-evaluation`) had no spec or deep dive here.
+
+| Earlier agent | Comparison-guide skill | Deleted docs |
+|---|---|---|
+| `search-records` | `search-records` | `7cb1d0469:docs/deep-dives/search-records-findings-2026-08-28.md`, `7cb1d0469:docs/deep-dives/search-records-prohibition-list.md`, `7cb1d0469:docs/deep-dives/search-records-reference-routing.md` |
+| `research-plan` | `search-records` | `7cb1d0469:docs/specs/research-plan-agent-spec.md`, `7cb1d0469:docs/deep-dives/research-plan-findings-2026-08-24.md`, `7cb1d0469:docs/deep-dives/research-plan-prohibition-list.md` |
+| `where-else-to-search` | `search-records` | `7cb1d0469:docs/specs/where-else-to-search-agent-spec.md` |
+| `search-images` | `search-images` | `7cb1d0469:docs/deep-dives/search-images-findings-2026-08-20.md`, `7cb1d0469:docs/deep-dives/search-images-prohibition-list.md` |
+| `locality-guide` | `survey-the-place` | `7cb1d0469:docs/specs/locality-guide-agent-spec.md`, `7cb1d0469:docs/deep-dives/locality-guide-findings-2026-08-25.md`, `7cb1d0469:docs/deep-dives/locality-guide-prohibition-list.md` |
+| `person-evidence` | `judge-a-match` | `7cb1d0469:docs/deep-dives/person-evidence-findings-2026-08-24.md`, `7cb1d0469:docs/deep-dives/person-evidence-pairing-experiment-2026-09-01.md`, `7cb1d0469:docs/deep-dives/person-evidence-prohibition-list.md` |
+| `evaluate-search-results` | `judge-a-match` | `7cb1d0469:docs/specs/evaluate-search-results-agent-spec.md` |
+| `conflict-resolution` | `resolve-conflicts` | `7cb1d0469:docs/deep-dives/conflict-resolution-findings-2026-08-27.md`, `7cb1d0469:docs/deep-dives/conflict-resolution-prohibition-list.md` |
+| `translation` | `read-foreign-records` | `7cb1d0469:docs/translation-invocation-audit.md`, `7cb1d0469:docs/translation-vocabulary-recall-probe.md` |
+| `convert-dates` | `read-foreign-records` | `7cb1d0469:docs/deep-dives/convert-dates-findings-2026-08-19.md`, `7cb1d0469:docs/deep-dives/convert-dates-prohibition-list.md` |
+| `proof-conclusion` | `write-the-conclusion` | `7cb1d0469:docs/deep-dives/proof-conclusion-findings-2026-08-25.md`, `7cb1d0469:docs/deep-dives/proof-conclusion-prohibition-list.md` |
+| `citation` | none | `7cb1d0469:docs/deep-dives/citation-findings-2026-08-19.md`, `7cb1d0469:docs/deep-dives/citation-prohibition-list.md` |
+| `gps-mentor` | none | `7cb1d0469:docs/specs/gps-mentor-agent-spec.md` |
+| `historical-context` | none | `7cb1d0469:docs/deep-dives/historical-context-findings-2026-08-25.md`, `7cb1d0469:docs/deep-dives/historical-context-prohibition-list.md`, `7cb1d0469:docs/historical-context-invocation-audit.md` |
+| `hypothesis-tracking` | none | `7cb1d0469:docs/deep-dives/hypothesis-tracking-findings-2026-08-31.md`, `7cb1d0469:docs/deep-dives/hypothesis-tracking-prohibition-list.md` |
+| `init-project` | none | `7cb1d0469:docs/deep-dives/init-project-findings-2026-08-20.md`, `7cb1d0469:docs/deep-dives/init-project-prohibition-list.md` |
+| `question-selection` | none | `7cb1d0469:docs/deep-dives/question-selection-findings-2026-08-25.md`, `7cb1d0469:docs/deep-dives/question-selection-prohibition-list.md` |
+| `record-extraction` | none | `7cb1d0469:docs/deep-dives/record-extraction-findings-2026-08-28.md`, `7cb1d0469:docs/deep-dives/record-extraction-prohibition-list.md`, `7cb1d0469:docs/record-extraction-consolidation-closing-report.md`, `7cb1d0469:docs/record-extraction-judge-audit.md` |
+| `record-structurer` | none | `7cb1d0469:docs/specs/record-structurer-agent-spec.md` |
+| `search-external-sites` | none | `7cb1d0469:docs/deep-dives/search-external-sites-findings-2026-08-26.md`, `7cb1d0469:docs/deep-dives/search-external-sites-prohibition-list.md` |
+| `search-wikipedia` | none | `7cb1d0469:docs/deep-dives/search-wikipedia-findings-2026-08-22.md`, `7cb1d0469:docs/deep-dives/search-wikipedia-prohibition-list.md` |
+| `survey-surname` | none | `7cb1d0469:docs/specs/survey-surname-agent-spec.md` |
+| `timeline` | none | `7cb1d0469:docs/deep-dives/timeline-findings-2026-08-21.md`, `7cb1d0469:docs/deep-dives/timeline-prohibition-list.md` |
+| `validate-schema` | none | `7cb1d0469:docs/deep-dives/validate-schema-findings-2026-08-21.md`, `7cb1d0469:docs/deep-dives/validate-schema-prohibition-list.md` |
+
+### Claims already argued and disproved
+
+Check these before agreeing that a proposal is a good idea.
+
+- ADR-0009, the refutation ledger: `7cb1d0469:docs/adrs/ADR-0009-refuted-agent-design-claims.md`. Claims about
+  the agent design that were argued and disproved, kept so they are not re-derived.
+- The guardrail-enforcement spec, section 9 "Options set aside": `7cb1d0469:docs/specs/guardrail-enforcement-spec.md`.
+  The same record, scoped to guardrails.
+
+### Deleted ADRs
+
+Their numbers stay retired (`docs/adrs/README.md`, rule 1).
+
+| ADR | File |
+|---|---|
+| ADR-0002: Decompose into MCP tools, skills, and plugin agents by what each needs | `7cb1d0469:docs/adrs/ADR-0002-decompose-into-tools-skills-and-agents.md` |
+| ADR-0003: Anchor cross-turn rules structurally rather than in prose | `7cb1d0469:docs/adrs/ADR-0003-anchor-cross-turn-rules-structurally.md` |
+| ADR-0004: Spell every MCP tool name under all three server registrations | `7cb1d0469:docs/adrs/ADR-0004-dual-spell-mcp-tool-names-in-agent-frontmatter.md` |
+| ADR-0005: Ship the write lockdown as a plugin `PreToolUse` hook | `7cb1d0469:docs/adrs/ADR-0005-ship-the-write-lockdown-as-a-plugin-hook.md` |
+| ADR-0006: Restrict capability by tool identity, not by prompt or parameter | `7cb1d0469:docs/adrs/ADR-0006-restrict-capability-by-tool-identity.md` |
+| ADR-0008: Sync the schema copies by elimination, automatic generation, or lint | `7cb1d0469:docs/adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md` |
+| ADR-0009: Keep a standing ledger of refuted agent-design claims | `7cb1d0469:docs/adrs/ADR-0009-refuted-agent-design-claims.md` |
+| ADR-0010: Record every structural bet in one ledger, and treat only a researched rejection as a bar | `7cb1d0469:docs/adrs/ADR-0010-record-structural-bets-in-a-ledger.md` |
+| ADR-0011: Put a guardrail that must hold at the write boundary, not in skill prose | `7cb1d0469:docs/adrs/ADR-0011-put-guardrails-at-the-write-boundary.md` |
+
+### Every other doc deleted here
+
+Every path below is at the same commit: `git show 7cb1d0469:<folder><file>`. The deep dives and
+ADRs are in the tables above; every file in the `deep-dives` folder is one of them.
+
+- The top level of `docs/` (34): `alpha-feedback-guide.md`, `alpha-user-guide-cowork.md`, `alpha-user-guide.md`, `contributor-issue-drafts.md`, `contributor-program.md`, `e2e-run-latency-findings.md`, `gps-research-flow.md`, `historical-context-invocation-audit.md`, `lead-themes-2026-09-05.md`, `lead-working-agreement.md`, `mcp-app-host-probe.md`, `onboarding-slides.html`, `per-pr-review-workflow.md`, `person-quality-vs-person-warnings-coverage.md`, `r2-activation-measurement-protocol.md`, `realtime-architecture.md`, `realtime-rearch-status.md`, `record-extraction-consolidation-closing-report.md`, `record-extraction-judge-audit.md`, `record-read-sidecar-scope.md`, `record-search-compaction-scope.md`, `research-as-a-job-decisions.md`, `research-as-a-job-phase2-status.md`, `research-as-a-job-phase2-test-plan.md`, `search-agent-capacity.md`, `skill-authoring-guide.md`, `skill-dataflow.md`, `skill-deep-dive-guide.md`, `skill-lifecycle.md`, `skill-mcp-testing-plan.md`, `skill-to-agent-pair-conversion.md`, `sponsor-status-update.html`, `translation-invocation-audit.md`, `translation-vocabulary-recall-probe.md`.
+- `docs/specs/` (21): `completion-halt-spec.md`, `eval-crud-ui-spec.md`, `evaluate-search-results-agent-spec.md`, `feedback-case-spec.md`, `gedcom-export-spec.md`, `gps-mentor-agent-spec.md`, `guardrail-enforcement-spec.md`, `hosted-web-workbench-spec.md`, `locality-guide-agent-spec.md`, `match-merge-workflow-spec.md`, `record-structurer-agent-spec.md`, `research-plan-agent-spec.md`, `research-schema-spec.md`, `research-step-mode-spec.md`, `sandbox-provider-spec.md`, `search-result-staging-spec.md`, `skill-rewrites-for-persistence-tools-spec.md`, `survey-surname-agent-spec.md`, `tree-diff-tool-spec.md`, `validate-project-refactor-spec.md`, `where-else-to-search-agent-spec.md`.
+- `docs/plan/` (25): `conclusion-tree-later.md`, `conclusion-tree.md`, `content-advisory-doctrine-plan.md`, `cost-latency-10x.md`, `enforcement-layer-phases.md`, `familysearch-handoff-later.md`, `familysearch-login-plan.md`, `fly-deploy-plan.md`, `image-read-context-policy.md`, `main-thread-residency-reduction.md`, `mcp-app-viewer.md`, `neon-postgres-plan.md`, `prompt-injection-defense-plan.md`, `research-as-a-job-later-REVISED.md`, `research-as-a-job-later.md`, `research-as-a-job-phase2-reading.md`, `research-as-a-job-phase2.md`, `research-as-a-job-phase3-loop.md`, `research-as-a-job-phase4-cold-start.md`, `research-as-a-job-phase5-prose.md`, `research-latency-reduction-plan.md`, `research-performance-2026-07-27.md`, `search-agent-prototype.md`, `single-asks-router-batch.md`, `standard-place-standardization.md`.
+- `docs/testing-guides/` (1): `gps-mentor-agent-testing-guide.md`.
+- The `diagnoses` folder under `docs/` (3): `wilkins-death-kentucky-headless-run1.md`, `wilkins-death-kentucky-headless-runs2-3.md`, `wilkins-death-kentucky-headless-runs4-10.md`.
+- The `2026-09-29-bounded-requests` capture under `docs/captures/` (4): `README.md`, `feed-ambiguous-and-where-are-we.json`, `feed-leave-it-at-that.json`, `research-leave-it-at-that.json`.
+- The repository root (2): `InstallHooks.bat`, `Screenshot 2026-09-25 at 15.03.08.png`.
+
+Four files the issue listed stay until #4984 deletes the tests that read them: `Reinstall.bat`,
+`docs/captures/2026-09-29-mcandrew-children/`, `docs/plan/familysearch-handoff.md` and
+`docs/search-agent-prototype-report.md`.
