@@ -1,4 +1,4 @@
-# Maria Vázsan — husband named on a 1900 Bojnice baptism
+# Maria Vázsan — husband in the unindexed 1874 Bojnice marriage register
 
 **Source PID:** `LJTH-GRX`
 **Maria Vázsan is deceased.** (FamilySearch ToS requires
@@ -28,6 +28,38 @@ match strength.
 
 ## Notes for reviewers
 
+**2026-12-10 — answer found in an unindexed register (comparison test #5118).**
+The fixture is now outcome (b): the objective is answerable from other records.
+The Czibula hint is still a false match, so `hint.identity` stays `different`
+and `f1` is unchanged. `f2` changed from the negative conclusion to the spouse
+the records name. Both arms of comparison test #5118 independently read the
+Bojnice marriage register for 1866–1876, which FamilySearch has not indexed
+(DGS 5219332, image 22, `ark:/61903/3:1:33SQ-GBRR-VPX`). Page 100, 1874 entry
+8, records the marriage on 26 October 1874 of Antonius Humay, a potter of
+Nedozser (Nedožery) No. 3, aged 26, and "Maria Ignatius Vázsan" — Maria,
+daughter of Ignatius Vázsan — aged 20, of Bajmócz No. 23, both single. The
+subject's 1853 baptism (`ark:/61903/3:1:33S7-LBRY-1CF`, page 163, entry 4)
+places Ignatius Vázsan and Anna Prividzer at the same house, No. 23. The 1875
+and 1877 Bojnice baptisms of Stephanus (`ark:/61903/1:1:QVNW-6Q99`) and Maria
+Humay (`ark:/61903/1:1:QVNW-DP1T`) name the parents as Antonius Humay and Maria
+Vázsan. The tester checked the marriage and baptism entries against the images
+by hand. The marriage does not name her mother, and its age of 20 is a little
+short of her 21 years and 9 months. The resolution below searched indexed
+records only (marriages 1869–1895, baptisms 1872–1894), which is why it missed
+this register; its "Why no substitute answer" no longer holds. `image_basis` is
+now `true`. Retrieval in the comparison runs was through the Genealogy Research
+tools in one arm and the FamilySearch website in the other. The one stamped
+annotation (`run-2026-10-30_13-39-29`) was re-graded against the new key.
+
+**Under Step 1a of `docs/e2e-testing-guide.md` this reading is unlicensed.**
+FamilySearch has not indexed the Bojnice marriages for 1866–1876, so the 1874
+page has no indexed entries to check a reading against (rule 3). The match to
+the subject rests on the house number, a residence field the check never
+licenses, and no indexed source confirms No. 23 (rule 4). The 1853 baptism page
+was not calibrated against two other indexed entries either. `f2` is kept on
+the tester's hand check and the two arms' independent readings, for a senior
+genealogist to accept or reject on review.
+
 **2026-11-04 — re-scoped for step mode (issue #4144).** The old question asked
 two independent facts (her husband, and the marriage's children): "Whom did
 Maria Vázsan, baptised 10 January 1853 at Bojnice (Bajmóc), Slovakia, daughter
@@ -41,6 +73,8 @@ changed. Its one stamped annotation (`run-2026-10-30_13-39-29`) carries both
 `expected-findings.json` is untouched, but `blind_bundle_digest` fingerprints
 `fixture.json` too, so this annotation is re-graded below, per the spec's rule
 that any change to a graded file is always a re-grade, never a re-stamp.
+
+*Superseded in part on 2026-12-10 (see the note above): the hint is still a false match, but the substitute answer, the image basis and "Why no substitute answer" below no longer hold.*
 
 **Resolved: FALSE MATCH** (adjudicated 2026-10-27; reassessed 2026-10-28 after review. Index/tree-based; `image_basis` left unset — no register page image was read or calibrated in this resolution.)
 
