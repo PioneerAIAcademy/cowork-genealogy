@@ -28,6 +28,29 @@ match strength.
 
 ## Notes for reviewers
 
+**2026-12-10 — answer found in an unindexed register (comparison test #5118).**
+The fixture is now outcome (b): the objective is answerable from other records.
+The Czibula hint is still a false match, so `hint.identity` stays `different`
+and `f1` is unchanged. `f2` changed from the negative conclusion to the spouse
+the records name. Both arms of comparison test #5118 independently read the
+Bojnice marriage register for 1866–1876, which FamilySearch has not indexed
+(DGS 5219332, image 22, `ark:/61903/3:1:33SQ-GBRR-VPX`). Page 100, 1874 entry
+8, records the marriage on 26 October 1874 of Antonius Humay, a potter of
+Nedozser (Nedožery) No. 3, aged 26, and "Maria Ignatius Vázsan" — Maria,
+daughter of Ignatius Vázsan — aged 20, of Bajmócz No. 23, both single. The
+subject's 1853 baptism (`ark:/61903/3:1:33S7-LBRY-1CF`, page 163, entry 4)
+places Ignatius Vázsan and Anna Prividzer at the same house, No. 23. The 1875
+and 1877 Bojnice baptisms of Stephanus (`ark:/61903/1:1:QVNW-6Q99`) and Maria
+Humay (`ark:/61903/1:1:QVNW-DP1T`) name the parents as Antonius Humay and Maria
+Vázsan. The tester checked the marriage and baptism entries against the images
+by hand. The marriage does not name her mother, and its age of 20 is a little
+short of her 21 years and 9 months. The resolution below searched indexed
+records only (marriages 1869–1895, baptisms 1872–1894), which is why it missed
+this register; its "Why no substitute answer" no longer holds. `image_basis` is
+now `true`. Retrieval in the comparison runs was through the Genealogy Research
+tools in one arm and the FamilySearch website in the other. The one stamped
+annotation (`run-2026-10-30_13-39-29`) was re-graded against the new key.
+
 **2026-11-04 — re-scoped for step mode (issue #4144).** The old question asked
 two independent facts (her husband, and the marriage's children): "Whom did
 Maria Vázsan, baptised 10 January 1853 at Bojnice (Bajmóc), Slovakia, daughter
