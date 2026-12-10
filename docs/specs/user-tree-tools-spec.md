@@ -121,7 +121,7 @@ parameters are camelCase.
 | Couple relationship | `id`, `type`, `person1`, `person2`, `facts`, `sources` |
 | ParentChild relationship | `id`, `type`, `parent`, `child`, `subtype`, `sources` |
 | source | `id`, `title`, `citation`, `url` |
-| note (**new**) | `id`, `title`, `text` |
+| note (**new**) | `id`, `title`, `text`. A read gives `characters`, the length of the text, in place of `text` when the person's notes are too long to return ("Finding and reading") |
 
 - **Ids are FamilySearch's own,** and a read returns every one of them: a save
   names a fact, name or note by its id. A ParentChild id is the child-and-parents
@@ -182,11 +182,15 @@ side for one user.
 > the id of every fact, name and note; relatives carry names and vital facts
 > only. A person's `id` works only with the user_tree tools: give their
 > `family_tree_id` to any other tool. `notRead` lists people left out because
-> the answer was full: read them in another call. Writes nothing.
+> the answer was full: read them in another call. When a person's notes are too
+> long to return, each note has `characters` in place of `text`, and `warning`
+> says what to tell the researcher: read a note in full with `noteIds`. Writes
+> nothing.
 
 | Parameter | Type | Notes |
 |---|---|---|
 | `personIds` | string[] | Required, 1 to 5. Ids from this tree, or Family Tree ids of people copied into it. |
+| `noteIds` | string[] | 1 to 3 ids of notes on the one person in `personIds`. Those notes are returned in full, and that person's other notes without `text`. |
 | `includeCitations` | boolean | Default false: a source carries `id`, `title` and `url`. True adds `citation`. |
 
 ### `user_tree_copy`
@@ -563,6 +567,21 @@ The latest possible birth year is the earliest of these that the tree gives:
   characters, `src/constants.ts`). People are returned whole, in the order asked
   for, while they fit, and `notRead` lists the ids of the rest. The first person
   is returned whatever their size.
+- **A person who alone would pass that limit is returned with their notes by
+  title:** each note carries `id`, `title` and `characters`, the length of its
+  text, and no `text`. This holds wherever the person stands in the order, and
+  the limit is then applied to them in that form. The answer carries `warning`,
+  one sentence for each such person: their name and id, the total length of
+  their notes, that the notes are listed by title and one is read in full with
+  `noteIds`, and to tell the researcher and offer to shorten them. The model
+  shortens a note by reading it in full and saving it again under its id.
+- **`noteIds` reads notes in full.** It names 1 to 3 notes of the one person in
+  `personIds`. The answer is that person as any read returns them, with the
+  notes named in full, in the order named, while the answer fits, and every
+  other note of theirs by title, a named one that did not fit included.
+  `noteIds` with more than one person, and an id that is not a note of that
+  person, are refused. It makes no call a read does not make already: a
+  person's notes come in one read.
 
 ### Other tools and a saved person
 
