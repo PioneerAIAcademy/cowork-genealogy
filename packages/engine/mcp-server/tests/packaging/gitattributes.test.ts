@@ -104,9 +104,7 @@ const TEXT_FILES: Array<{ path: string; text: string; eol: string; why: string }
 const BINARY_FILES = [
   "eval/slides/junior-kickoff.pdf",
   "eval/tests/e2e/kenneth-quass-death/provided-documents/ancestry-texas-death-cert-quass.pdf",
-  "apps/electron/build/icon.png",
-  "apps/electron/build/icon.ico",
-  "apps/electron/build/icon.icns",
+  "eval/tests/e2e/frederick-curtiss-munson-parents/provided-documents/ancestry-brooklyn-city-directory-1888-jared-munson.png",
   // #4448: one of the three vendored cmap files with no NUL byte in its first 8000
   // bytes — the blanket rule alone would misclassify it as text.
   "apps/server/proto/web/static/pdfjs/cmaps/CNS2-V.bcmap",

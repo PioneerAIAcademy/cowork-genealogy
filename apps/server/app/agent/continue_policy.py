@@ -1,11 +1,7 @@
 """How a hosted turn ends, and what its ending is called.
 
-ONE copy for two planes. The hosted alpha (``real_agent.build_options``) and the
-prototype worker (``proto/worker/options.py``) both read the outcomes, the no-project
-note and the foreground rewrite from here; the worker already imports from this package
--- ``options.py`` takes ``direct_project_file_write`` and ``worker.py`` takes
-``map_message``, both from ``app.agent.real_agent`` -- so a module here serves both
-without a second implementation.
+The hosted alpha (``real_agent.build_options``) reads the outcomes, the no-project note
+and the foreground rewrite from here.
 
 Neither plane vetoes a stop. Step mode ends each turn at its boundary on purpose, and
 only the researcher's reply starts the next step (docs/specs/research-step-mode-spec.md).
@@ -103,15 +99,14 @@ ROUTING_GUIDANCE = (
 )
 
 
-# Set in the SDK env by both hosted planes (`real_agent._sdk_env`, the prototype worker's
-# options). The plugin's `no_project_route.py` hook defines the same name and stays silent
+# Set in the SDK env by the hosted alpha (`real_agent._sdk_env`). The plugin's `no_project_route.py` hook defines the same name and stays silent
 # when it is set, so its routing text reaches Cowork only and the hosted planes keep the
 # text-only fix ruled for them (issue #3768, 2026-10-27). Hook subprocesses inherit the
 # CLI's env. `test_the_hosted_flag_is_the_one_the_plugin_hook_reads` fails if the two differ.
 HOSTED_PLANE_ENV = "GENEALOGY_HOSTED_PLANE"
 
 
-# Delegation tools whose `run_in_background` both planes override to False.
+# Delegation tools whose `run_in_background` the hosted alpha overrides to False.
 # Lead ruling 2026-09-23, reaffirmed as the design 2026-09-29. Forcing the
 # foreground does NOT serialise the work: several Agent calls in one message
 # still run concurrently, so a fan-out of four extractors stays a fan-out.
@@ -135,8 +130,8 @@ HOSTED_PLANE_ENV = "GENEALOGY_HOSTED_PLANE"
 #
 # The Stop veto is gone (step mode phase 2), and the rewrite stays (decision 26): an
 # `Agent` call with no `run_in_background` key still runs in the background, so the
-# turn ends while its agent runs, and the prototype worker kills the CLI at the turn's
-# first result, taking a still-running agent with it.
+# turn ends while its agent runs, and a host that kills the CLI at the turn's first
+# result takes a still-running agent with it.
 DELEGATION_TOOLS = frozenset({"Agent", "Task"})
 
 

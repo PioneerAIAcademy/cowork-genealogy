@@ -4,9 +4,9 @@
 # THIS IS THE SUPERSET. `make test-all` delegates here, and the PR template
 # names it. Nothing else needs running before a PR.
 #
-# The suites DELEGATE to their Makefile targets instead of invoking `npm test` /
-# `pnpm test` directly. Those targets carry the dependency prerequisites
-# ($(JS_DEPS) / $(ENGINE_DEPS)), which install-and-stamp before running. Calling the package manager straight — what this script used
+# The suites DELEGATE to their Makefile targets instead of invoking `npm test`
+# directly. Those targets carry the dependency prerequisite ($(ENGINE_DEPS)),
+# which installs-and-stamps before running. Calling the package manager straight — what this script used
 # to do — is what let an empty packages/engine/mcp-server/node_modules surface
 # as five cryptic TS2307 "Cannot find module" errors instead of "deps not
 # installed".
@@ -33,12 +33,12 @@ run_suite() {  # run_suite <label> <cmd...>
 # Name the missing piece up front. Each of these otherwise fails deep inside a
 # suite with an error that never mentions which tool is absent.
 missing=""
-for tool in make npm pnpm uv; do
+for tool in make npm uv; do
   command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 if [ -n "$missing" ]; then
   echo "ERROR: required tool(s) not on PATH:$missing" >&2
-  echo "  make / npm / pnpm — see DEVELOPMENT.md 'Build commands'" >&2
+  echo "  make / npm        — see DEVELOPMENT.md 'Build commands'" >&2
   echo "  uv                — https://docs.astral.sh/uv/getting-started/installation/" >&2
   exit 1
 fi
@@ -64,17 +64,8 @@ if [ -L "$engine_modules" ] && [ -z "$(ls "$engine_modules/" 2>/dev/null)" ]; th
 fi
 
 # --- suites ------------------------------------------------------------------
-# typecheck first: turbo.json defines `test` and `typecheck` as separate tasks,
-# so no test suite ever runs tsc. It costs seconds.
-run_suite "ESLint"                       make -C "$ROOT" lint
-run_suite "Typecheck (turbo)"            make -C "$ROOT" typecheck
-run_suite "JS workspace tests (turbo)"   make -C "$ROOT" test-js
 run_suite "Control-plane tests (pytest)" make -C "$ROOT" server-test
 run_suite "MCP server tests (vitest)"    make -C "$ROOT" engine-test
-# No separate eval/app suite: it is a pnpm workspace member (#1488), so the
-# turbo `typecheck` and `test-js` suites above already cover it. Running
-# `eval-ui-test` here too would execute its vitest twice and report every
-# failure twice. `make eval-ui-test` survives as a standalone target.
 
 # harness-test carries the $(ENGINE_BUILD) prerequisite, and that build is a
 # real dependency: the harness's mock MCP server shells out to the COMPILED

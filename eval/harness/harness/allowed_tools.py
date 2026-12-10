@@ -37,8 +37,7 @@ from harness.workspace import DEFAULT_PLUGIN_AGENTS
 # Sub-skill delegation in a SKILL.md body: `Skill("<name>")`.
 #
 # Deliberately NOT placed alongside `agent_refs_in_text` in snapshot.py.
-# That module's scanners have a TS twin in eval/app/lib/snapshot.ts because
-# build_snapshot uses them, and adding a scanner there implies embedding the
+# That module's scanners are used by build_snapshot, and adding a scanner there implies embedding the
 # callee's SKILL.md in the caller's snapshot — which would flip
 # search-records' run log inactive on any edit to its four callees. Whether
 # that churn buys eval signal is the same question that removed
@@ -104,8 +103,7 @@ def declared_tools(fm: dict[str, Any]) -> list[str]:
 
     A skill declares `allowed-tools`; a plugin agent declares `tools`. The two
     never co-occur, so preferring the skill spelling is a total rule rather
-    than a precedence one. `eval/app/lib/skills.ts` reads the same pair for the
-    picker.
+    than a precedence one.
     """
     return list(fm.get("allowed-tools") or fm.get("tools") or [])
 

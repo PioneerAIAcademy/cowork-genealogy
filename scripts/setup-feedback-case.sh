@@ -135,7 +135,7 @@ if ! "$PY" -I "$SCRIPT_DIR/extract_feedback_zip.py" "$ZIP_PATH" "$DEST_DIR"; the
 fi
 
 # --- Verify the bundle actually landed ---
-# apps/electron/docs/feedback-json-spec.md guarantees all three in every
+# docs/specs/feedback-json-spec.md guarantees all three in every
 # submission: the two project files at the zip root, and the report.
 MISSING=()
 for required in research.json tree.gedcomx.json _feedback/feedback.json; do
