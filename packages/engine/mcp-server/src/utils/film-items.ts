@@ -14,6 +14,8 @@ export const OTHER_ITEMS_CAP = 10;
 export const OTHER_ITEMS_MAX_READS = 2 * OTHER_ITEMS_CAP;
 /** The whole lookup's time, listing and reading together. */
 export const OTHER_ITEMS_DEADLINE_MS = 15_000;
+/** Most films listed per page: one round of listing calls. */
+export const OTHER_ITEMS_MAX_FILMS = 6;
 const REQUEST_MS = 10_000;
 /** Below this, a request is not started. */
 const MIN_REQUEST_MS = 1_000;
@@ -90,7 +92,8 @@ async function readGroup(
 
 /**
  * For each film among `pageGroupNames` that is split into items, its groups the
- * page did not return, in page order of films and film order of groups: up to
+ * page did not return, in page order of films and film order of groups, from
+ * the page's first OTHER_ITEMS_MAX_FILMS films: up to
  * OTHER_ITEMS_CAP items, reading at most OTHER_ITEMS_MAX_READS descriptions,
  * within OTHER_ITEMS_DEADLINE_MS. Never throws: a film whose groups cannot be
  * listed, or a group whose description fails other than with a 403, becomes an
@@ -122,7 +125,7 @@ export async function otherItemsOnFilms(
 
   let budgetSpent = false;
   let budgetSpentReading = false;
-  const listed = await mapWithConcurrency(films, CONCURRENCY, async (film) => {
+  const listed = await mapWithConcurrency(films.slice(0, OTHER_ITEMS_MAX_FILMS), CONCURRENCY, async (film) => {
     try {
       return { film, groups: await fetchFilmGroupIds(film, principal, timing) };
     } catch (error) {
@@ -174,6 +177,10 @@ export async function otherItemsOnFilms(
   result.leftOut = pending.length - read + notListed;
   for (const [film, groups] of failedByFilm) {
     result.unchecked.push(`${film}: these groups could not be read: ${groups.join(", ")}`);
+  }
+  if (films.length > OTHER_ITEMS_MAX_FILMS) {
+    const more = films.length - OTHER_ITEMS_MAX_FILMS;
+    result.unchecked.push(`${more} more ${more === 1 ? "film on this page was" : "films on this page were"} not listed.`);
   }
   if (budgetSpentReading) {
     result.unchecked.push("FamilySearch's request budget ran out before every film group was read.");

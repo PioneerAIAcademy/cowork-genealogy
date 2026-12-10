@@ -663,7 +663,7 @@ on the full `groupName` is exact — no prefix fallback is needed.
 | `searchableOmitted` | string[]? | Present only when `omitSearchable` was set. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes) |
 | `otherItemsOnFilm` | OtherFilmItem[]? | Present only when some: items of this page's films that the page did not return, in film order, at most 10 a page. See [Other items on the film](#other-items-on-the-film) |
 | `otherItemsOnFilmLeftOut` | number? | Present only when above 0: groups on this page's films past that limit, not read |
-| `otherItemsOnFilmUnchecked` | string[]? | Present only when some: one line per film whose groups could not be listed (`<film>: its groups could not be listed (<why>)`) or whose group descriptions failed other than with a 403 (`<film>: these groups could not be read: <groupId> (<why>), …`) |
+| `otherItemsOnFilmUnchecked` | string[]? | Present only when some: one line per film whose groups could not be listed (`<film>: its groups could not be listed (<why>)`) or whose group descriptions failed other than with a 403 (`<film>: these groups could not be read: <groupId> (<why>), …`), one counting the films past the page's first 6 (`<n> more films on this page were not listed.`), and one when FamilySearch's request budget ran out while reading |
 
 **Each `VolumeGroup`:**
 
@@ -1171,9 +1171,12 @@ A search of Bojnice returned item 4 alone; items 1 and 2 are reachable only
 through the film. So for every volume on the page whose name is a split item
 (`<film>_<nnn>_<groupId>`), `otherItemsOnFilms` in `src/utils/film-items.ts`:
 
-1. Lists each film once, in page order: `GET /group/<film>/apid`, then
-   `GET /group/<apid>/children`, six films at a time (`fetchFilmGroupIds` in
-   `src/utils/image-group.ts`, the same listing `image_search` makes).
+1. Lists the page's first 6 films once each, in page order, in one round of
+   calls: `GET /group/<film>/apid`, then `GET /group/<apid>/children` (`fetchFilmGroupIds` in
+   `src/utils/image-group.ts`, the same listing `image_search` makes). The
+   rest are counted in one `otherItemsOnFilmUnchecked` line, `<n> more films on
+   this page were not listed.` Listing every film of a 50-volume page would
+   spend the whole deadline before any description was read.
 2. Takes the film's groups the page did not return, in film order, films in
    page order. A group on the page is never listed, whichever of its film's
    volumes brought the film in, and `omitSearchable` does not change which
@@ -1206,8 +1209,8 @@ wrong labels; the description's warning that a volume's places, dates and record
 types can be wrong applies to them too. An item listed here may also be on a
 later page of the same search.
 
-Cost: two calls per split film on the page and at most 20 descriptions, within
-15 s. A page with no split items costs nothing extra. Measured 2026-12-10, a
+Cost: two calls for each of the page's first 6 split films and at most 20
+descriptions, within 15 s. A page with no split items costs nothing extra. Measured 2026-12-10, a
 cold search of Bojnice went from 4 FamilySearch requests and 3.0 s to 18–31
 requests and 13–33 s, the spread FamilySearch's own response times that day:
 3.6–4.4 s finding the other place and 9.4–11.7 s for the film items, which the
@@ -1416,14 +1419,14 @@ images are digitized, indexed, or full-text processed.
 | `src/utils/place-resolver.ts` | `sameSitePlaces`, `SAME_SITE_MAX_KM`, `SAME_SITE_MAX_PLACES`, reading through the cached `placeReps` |
 | `src/utils/geo.ts` | **New.** `haversineDistance`, moved from `src/tools/distance.ts` so the resolver can use it (a util cannot import a tool), and the unrounded `haversineKm` it rounds |
 | `src/tools/distance.ts` | Imports and re-exports `haversineDistance` from `src/utils/geo.ts` |
-| `src/utils/film-items.ts` | **New.** `otherItemsOnFilms`, `OTHER_ITEMS_CAP`, `OTHER_ITEMS_MAX_READS`, `OTHER_ITEMS_DEADLINE_MS` |
+| `src/utils/film-items.ts` | **New.** `otherItemsOnFilms`, `OTHER_ITEMS_CAP`, `OTHER_ITEMS_MAX_READS`, `OTHER_ITEMS_DEADLINE_MS`, `OTHER_ITEMS_MAX_FILMS` |
 | `src/utils/image-group.ts` | `GroupMetadata` names the coverage fields the description already carries; `fetchFilmGroupIds`, the film listing `image_search` made inline |
 | `src/tools/image-search.ts` | Lists a film's groups with `fetchFilmGroupIds` |
 | `src/types/volume-search.ts` | `alsoSearched?`, `otherItemsOnFilm?`, `otherItemsOnFilmLeftOut?`, `otherItemsOnFilmUnchecked?` on `VolumeSearchResult`; `OtherFilmItem` |
 | `src/tools/volume-search.ts` | `volumeSearch(input, options, principal)` with `otherItems`, behind `volumeSearchTool`; add the other places' representation ids and `alsoSearched`, carried in a `vs1.` page token; list the film items after the full-text check; three sentences in the description |
 | `src/tools/locality-survey.ts` | The live volume search turns `otherItems` off; a volume level carries `alsoSearched` |
 | `docs/specs/locality-survey-tool-spec.md` | The same two points |
-| `tests/tools/volume-search.test.ts` | Cases 45–58, 70–76 |
+| `tests/tools/volume-search.test.ts` | Cases 45–58, 70–76, 82 |
 | `tests/utils/same-site-places.test.ts` | **New.** Cases 59–69, 77–79 |
 | `tests/tools/locality-survey.test.ts`, `tests/tools/locality-survey-volumes.test.ts` (**new**) | Cases 80–81 |
 | `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
@@ -1524,6 +1527,7 @@ images are digitized, indexed, or full-text processed.
 | 79 | A nearby place with an undated representation is dropped | Historical only |
 | 80 | `locality_survey`'s live volume search calls `volumeSearch` with `{ otherItems: false }` | Survey |
 | 81 | A survey volume level carries the search's `alsoSearched` | Survey |
+| 82 | A page of 30 split films lists only the first 6 (12 listing calls), returns their items, and counts the other 24 films in one `otherItemsOnFilmUnchecked` line | Film cap |
 
 ### Smoke test
 

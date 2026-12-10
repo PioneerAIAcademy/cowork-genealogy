@@ -1878,6 +1878,27 @@ describe("volumeSearchTool — a later page searches what page 1 did (#5118)", (
 });
 
 describe("otherItemsOnFilms — limits (#5118)", () => {
+  it("lists only the page's first six films and counts the rest in one line", async () => {
+    const films = Array.from({ length: 30 }, (_, i) => `00600${String(i).padStart(4, "0")}`);
+    mockFetch.mockImplementation(async (url: string) => {
+      const id = decodeURIComponent(url.split("/group/")[1] ?? "");
+      const film = films.find((f) => id.startsWith(f) || id.startsWith(`APID-${f}`));
+      if (id === `${film}/apid`) return textResponse(200, `APID-${film}`);
+      if (id === `APID-${film}/children`) return textResponse(200, JSON.stringify([`T${film}-ON`, `T${film}-IT`]));
+      const other = films.find((f) => id === `T${f}-IT`);
+      if (other) return textResponse(200, JSON.stringify({ groupName: `${other}_002_${id}`, coverages: [] }));
+      return textResponse(403, "");
+    });
+
+    const out = await otherItemsOnFilms(films.map((f) => `${f}_001_T${f}-ON`), LOCAL);
+
+    const listing = mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => /\/(apid|children)$/.test(u));
+    expect(listing).toHaveLength(12);
+    expect(out.items.map((i) => i.imageGroupNumber)).toEqual(films.slice(0, 6).map((f) => `${f}_002_T${f}-IT`));
+    expect(out.leftOut).toBe(0);
+    expect(out.unchecked).toEqual(["24 more films on this page were not listed."]);
+  });
+
   it("stops starting requests at its deadline and counts the groups it did not reach", async () => {
     let clock = 0;
     const ids = Array.from({ length: 15 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
