@@ -118,7 +118,11 @@ The issue says which arm runs first. Keep Chrome open.
 2. Pick Opus 5.5, the model every issue names, and check that its effort is set
    to high.
 3. Set the permission mode, in the menu under the message box, to **Auto**, not
-   Manual.
+   Manual. Auto lets Claude act on its own but pauses to ask if anything looks
+   unsafe. If the menu offers **Bypass permissions** instead of Auto, you are
+   probably in another part of Claude Desktop, such as Code: start a new chat
+   conversation instead. Never run a test with Bypass permissions. It asks
+   nothing, so nothing stops Claude before it changes FamilySearch.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
