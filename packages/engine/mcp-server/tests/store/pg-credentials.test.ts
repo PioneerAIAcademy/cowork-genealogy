@@ -11,7 +11,7 @@ import {
   SasPool,
   type SasClientLike,
 } from "../../src/store/pg-credentials.js";
-import { createPgS3Backend, readyLabel } from "../../src/store/pg-s3-project-store.js";
+import { createPgConnectorBackend, readyLabel } from "../../src/store/pg-connector.js";
 
 // U29: the tool server's Postgres credentials from a SAS fchDatabase object.
 // A fake `{ getSecureObject, clearCache }` stands in for @fs/sas-client.
@@ -329,16 +329,12 @@ describe("SasPool", () => {
   });
 });
 
-describe("createPgS3Backend with SAS credentials", () => {
+describe("createPgConnectorBackend with SAS credentials", () => {
   it("builds a SasPool, and its readiness probe re-reads SAS on a 28P01 without echoing the password", async () => {
     const { client } = fakeSas(obj(SECRET, "jdbc:postgresql://127.0.0.1:1/proto"), obj("two"));
     const creds = await SasPgCredentials.resolveAtStart(client, "pgobj");
     const refresh = vi.spyOn(creds, "refreshAfterAuthFailure");
-    const backend = createPgS3Backend({
-      dsn: "",
-      pgCredentials: creds,
-      s3: { bucket: "b", endpoint: "http://127.0.0.1:1", accessKeyId: "a", secretAccessKey: "s", forcePathStyle: true },
-    });
+    const backend = createPgConnectorBackend({ dsn: "", pgCredentials: creds });
     expect(backend.pool).toBeInstanceOf(SasPool);
     const connect = vi.spyOn(pg.Client.prototype, "connect").mockImplementation(async function (this: pg.Client) {
       throw authFail();
@@ -383,11 +379,7 @@ if (!LIVE_DSN) {
         clearCache: vi.fn(),
       };
       const creds = await SasPgCredentials.resolveAtStart(client, "pgobj");
-      const backend = createPgS3Backend({
-        dsn: "",
-        pgCredentials: creds,
-        s3: { bucket: "b", endpoint: "http://127.0.0.1:1", accessKeyId: "a", secretAccessKey: "s", forcePathStyle: true },
-      });
+      const backend = createPgConnectorBackend({ dsn: "", pgCredentials: creds });
       const spy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
       try {
         expect((await backend.pool.query("SELECT current_user AS u")).rows[0].u).toBe(role);
@@ -418,7 +410,7 @@ if (!LIVE_DSN) {
           new SasPgCredentials(client, "pgobj", { params: creds.params(), password: "new-pw" }),
           {},
         );
-        // As createPgS3Backend does: the cleanup's pg_terminate_backend can reach this pool's
+        // As createPgConnectorBackend does: the cleanup's pg_terminate_backend can reach this pool's
         // closing client, and a pool with no "error" listener throws it as uncaught (57P01).
         rotating.on("error", () => {});
         expect((await rotating.query("SELECT current_user AS u")).rows[0].u).toBe(role);

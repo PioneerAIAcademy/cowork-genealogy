@@ -325,49 +325,24 @@ proto-web: ## D11–12 web tier from the venv on :8085, against the compose post
 	  GENEALOGY_S3_ACCESS_KEY=proto GENEALOGY_S3_SECRET_KEY=protoproto \
 	  $(PROTO_SQS_ENV) uv run python proto/web/app.py
 
-# ── Search-agent prototype: D6–8 PgS3ProjectStore (packages/engine/mcp-server/src/store/) ─────
-# The Postgres+S3 ProjectStore's conformance suite needs only postgres, minio and the
-# bucket one-shot — no queue or web tier. Same two-call shape as
-# proto-up: `--wait` on the one-shot exits 1 the moment it finishes, so the wait
-# names the two long-running services; the suite creates the bucket itself if the
-# one-shot has not finished by the time it starts. The schema (U9: no initdb) comes from
-# migrate.py run from the host venv, so no image is built for it.
+# ── Search-agent prototype: the connector door's Postgres (packages/engine/mcp-server/src/store/) ─────
+# The connector door reads connector_tokens, users and familysearch_tokens, and nothing
+# else: the server keeps no project. So its Postgres tests need only the compose
+# postgres. The schema (U9: no initdb) comes from migrate.py run from the host venv, so
+# no image is built for it.
 .PHONY: proto-up-store
-proto-up-store: ## D6–8 store: start postgres + minio (+ the bucket one-shot), wait for health, and migrate the schema
-	$(PROTO_COMPOSE) up -d postgres minio minio-init
-	$(PROTO_COMPOSE) up -d --wait postgres minio
+proto-up-store: ## Connector door: start postgres, wait for health, and migrate the schema
+	$(PROTO_COMPOSE) up -d --wait postgres
 	cd apps/server && MIGRATE_PG_DSN=$(PROTO_PG_DSN) uv run python proto/migrate.py
 
-# Two arms. Static: the MinIO keys as GENEALOGY_S3_* (via PROTO_S3_*), with any exported
-# AWS_* keys unset so they cannot mask it. Keyless (U8): PROTO_S3_KEYLESS=1, the MinIO keys
-# as AWS_* and also as PROTO_S3_* (so a helper that stopped dropping them goes red), and
-# ~/.aws, SSO and instance metadata isolated, so the SDK default chain's environment
-# provider is the only way the store can sign.
+# The connector door against a real Postgres (tests/http/http-server-pg.test.ts) and
+# the SAS credential pool (tests/store/pg-credentials.test.ts). Both skip without
+# PROTO_PG_DSN, so `make engine-test` alone never reaches them. CI's twin is
+# engine-tests.yml's vitest-pg job.
 .PHONY: proto-store-test
-proto-store-test: proto-up-store ## D6–8 store: PgS3ProjectStore conformance + Postgres-specific cases against the compose postgres/minio
-	cd $(ENGINE_DIR) && env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY \
-	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
-	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
-	  npx vitest run tests/store/pg-s3-project-store.test.ts tests/http/http-server-pg.test.ts tests/store/pg-routing-store.test.ts tests/store/s3-orphan-sweep.test.ts tests/store/pg-credentials.test.ts
-	cd $(ENGINE_DIR) && env -u AWS_PROFILE -u AWS_SESSION_TOKEN \
-	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 PROTO_S3_BUCKET=projects \
-	  PROTO_S3_KEYLESS=1 PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
-	  AWS_ACCESS_KEY_ID=proto AWS_SECRET_ACCESS_KEY=protoproto \
-	  AWS_SHARED_CREDENTIALS_FILE=/nonexistent AWS_CONFIG_FILE=/nonexistent AWS_EC2_METADATA_DISABLED=true \
-	  npx vitest run tests/store/pg-s3-project-store.test.ts tests/http/http-server-pg.test.ts tests/store/pg-routing-store.test.ts tests/store/s3-orphan-sweep.test.ts
-
-# U15: the whole engine suite with every tool's project I/O on PgS3ProjectStore
-# (PROTO_STORE=pg: tests/setup/proto-store.ts installs tests/helpers/pg-routing-store.ts),
-# failing on any skipped test, then
-# proto-store-test's keyless arm. CI's twin is engine-tests.yml's vitest-pg job.
-# Static keys, with exported AWS_* unset as above.
-.PHONY: engine-test-pg
-engine-test-pg: proto-up-store $(ENGINE_DEPS) ## U15: engine vitest suite on the Postgres/S3 store (compose postgres/minio), nothing may skip
-	cd $(ENGINE_DIR) && env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY PROTO_STORE=pg \
-	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
-	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
-	  npm test
-	$(MAKE) proto-store-test
+proto-store-test: proto-up-store ## Connector door: the Postgres cases against the compose postgres
+	cd $(ENGINE_DIR) && PROTO_PG_DSN=$(PROTO_PG_DSN) \
+	  npx vitest run --reporter=default --reporter=./tests/setup/no-skip-reporter.ts tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
 
 .PHONY: engine-test
 engine-test: $(ENGINE_DEPS) ## Genealogy engine tests — packages/engine/mcp-server (vitest)
@@ -377,72 +352,36 @@ engine-test: $(ENGINE_DEPS) ## Genealogy engine tests — packages/engine/mcp-se
 engine-smoke-stdio: $(ENGINE_BUILD) ## Drive the built engine over stdio and call every offline tool once (no FamilySearch login needed)
 	cd $(ENGINE_DIR) && npx tsx dev/smoke-stdio.ts
 
-# D16 transport smoke: every advertised tool but the three auth exclusions, over Streamable
-# HTTP. build/http.js has no file root: it binds a PgS3ProjectStore per request from the
-# X-Genealogy-Project-Id header, so both arms need the compose postgres + minio and the
-# smoke passes one fresh project id (SMOKE_PROJECT_ID overrides it) with the anchor
-# /project as every call's projectPath. Default: build/http.js on a free loopback port for
-# the duration of the run, killed by the trap on every exit path, with the compose store's
-# GENEALOGY_* values. BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools`
-# service instead (proto-drive's BASE= switch), whose config.json is {"hosted": true}. The
-# tool server admits a project request only for the bearer stamped on an open turn of that
-# project (U4), so both arms pass --pg-dsn and the smoke seeds (then deletes) a stamped
-# turns row there: PROTO_PG_DSN, or NODE_PG_DSN (URL form, for node-postgres) on the BASE= arm. Both arms print the per-table
-# psql counts for the project id, even when the smoke fails; the target's exit status is
-# the smoke's.
-SMOKE_PROJECT_ID ?=
-# A caller that brings its own postgres + minio (the engine-smoke-http CI job,
-# which reuses the vitest-pg stack) sets SMOKE_STACK_DEP= to drop the compose
-# prerequisite, SMOKE_PG_CONTAINER to its own container name, and
-# SMOKE_OFFLINE_ONLY=1 to run just the SmokeStep.offline rows. Defaults keep a
-# developer's `make engine-smoke-http` exactly as it was.
+# D16 transport smoke: every advertised tool but the named exclusions, over Streamable
+# HTTP, through the connector door. The smoke seeds a connector caller (a user, their
+# encrypted FamilySearch token, a connector_tokens row) in the Postgres the server reads,
+# presents its token, and deletes the user on every exit path. Default: build/http.js on a
+# free loopback port for the duration of the run, killed by the trap on every exit path.
+# BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools` service
+# instead, seeding through NODE_PG_DSN (URL form, for
+# node-postgres) or PROTO_PG_DSN. The target's exit status is the smoke's.
+#
+# A caller that brings its own postgres (the engine-smoke-http CI job) sets
+# SMOKE_STACK_DEP= to drop the compose prerequisite, and SMOKE_OFFLINE_ONLY=1 to run
+# just the SmokeStep.offline rows. Defaults keep a developer's `make engine-smoke-http`.
 SMOKE_STACK_DEP ?= proto-up-store
-SMOKE_PG_CONTAINER ?= proto-postgres
 SMOKE_OFFLINE_ONLY ?=
 smoke_offline_flag = $(if $(filter 1 true yes on,$(SMOKE_OFFLINE_ONLY)),--offline-only,)
-# The connector arm (self-hosted beta E1). On by default for a developer run --
-# it is what the card's done-when exercises -- and SMOKE_CONNECTOR=0 turns it
-# off for a tools tier with no encryption key. Same truthiness idiom.
-SMOKE_CONNECTOR ?= 1
-smoke_connector_flag = $(if $(filter 1 true yes on,$(SMOKE_CONNECTOR)),--connector,)
-# One fresh id per run unless SMOKE_PROJECT_ID names one. Shell, not $(shell): a make-time
-# uuid would be fixed for the whole invocation, including `make -n`.
-smoke_http_id = id="$(SMOKE_PROJECT_ID)"; [ -n "$$id" ] || id="smoke-$$(node -e 'console.log(crypto.randomUUID())')"; echo "SMOKE_PROJECT_ID=$$id"
-# Guarded: these two docker execs sit in a ;-joined recipe that continues to
-# `exit $$status`, so a wrong container name would print to stderr and the
-# per-table counts would simply vanish from a failing log with nothing saying
-# why. Naming the empty case is the point -- SMOKE_PG_CONTAINER= reads like the
-# two neighbouring knobs, which genuinely do take empty.
-smoke_http_pg_counts = { [ -n "$(SMOKE_PG_CONTAINER)" ] || { echo "engine-smoke-http: SMOKE_PG_CONTAINER is empty; it names a container and has no empty form (the postgres counts were skipped)" >&2; false; }; } && docker exec $(SMOKE_PG_CONTAINER) psql -U postgres proto -c \
-	    "SELECT 'projects' AS tbl, count(*) FROM projects WHERE project_id = '$$id' \
-	     UNION ALL SELECT 'documents', count(*) FROM documents WHERE project_id = '$$id' \
-	     UNION ALL SELECT 'blobs', count(*) FROM blobs WHERE project_id = '$$id' \
-	     UNION ALL SELECT 'staging', count(*) FROM staging WHERE project_id = '$$id' \
-	     UNION ALL SELECT 'turns (0: seeded row deleted)', count(*) FROM turns WHERE project_id = '$$id'"; \
-	  docker exec $(SMOKE_PG_CONTAINER) psql -U postgres proto -c \
-	    "SELECT name, version, updated_at FROM documents WHERE project_id = '$$id' ORDER BY name"
 
 .PHONY: engine-smoke-http
-engine-smoke-http: $(ENGINE_BUILD) $(SMOKE_STACK_DEP) ## Drive the built engine over Streamable HTTP against the compose postgres + minio and call every tool but the three auth exclusions (BASE=http://127.0.0.1:8787 runs against the compose tools service; SMOKE_PROJECT_ID overrides the fresh id; SMOKE_OFFLINE_ONLY=1 runs only the rows needing no network or credentials, as CI does; SMOKE_STACK_DEP= skips proto-up-store for a caller bringing its own stack; SMOKE_PG_CONTAINER=<name> names that stack's postgres)
+engine-smoke-http: $(ENGINE_BUILD) $(SMOKE_STACK_DEP) ## Drive the built engine over Streamable HTTP through the connector door against the compose postgres, calling every tool but the named exclusions (BASE=http://127.0.0.1:8787 runs against the compose tools service; SMOKE_OFFLINE_ONLY=1 runs only the rows needing no network or credentials, as CI does; SMOKE_STACK_DEP= skips proto-up-store for a caller bringing its own postgres)
 ifdef BASE
-	@$(smoke_http_id); status=0; \
-	  ( cd $(ENGINE_DIR) && npx tsx dev/smoke-http.ts --base '$(BASE)' --project-id "$$id" --project-path /project $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(or $(NODE_PG_DSN),$(PROTO_PG_DSN))' ) || status=$$?; \
-	  $(smoke_http_pg_counts); \
-	  exit $$status
+	cd $(ENGINE_DIR) && npx tsx dev/smoke-http.ts --base '$(BASE)' $(smoke_offline_flag) --pg-dsn '$(or $(NODE_PG_DSN),$(PROTO_PG_DSN))'
 else
-	@$(smoke_http_id); status=0; \
+	@status=0; \
 	  cd $(ENGINE_DIR) || exit 1; \
 	  port=$$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'); \
-	  GENEALOGY_PG_DSN=$(PROTO_PG_DSN) GENEALOGY_S3_ENDPOINT=http://localhost:9000 \
-	    FS_TOKEN_ENC_KEY="$$FS_TOKEN_ENC_KEY" OAUTH_ISSUER="$$OAUTH_ISSUER" \
-	    GENEALOGY_S3_BUCKET=projects GENEALOGY_S3_ACCESS_KEY=proto GENEALOGY_S3_SECRET_KEY=protoproto \
-	    GENEALOGY_ANCHOR_PATH=/project \
+	  GENEALOGY_PG_DSN=$(PROTO_PG_DSN) FS_TOKEN_ENC_KEY="$$FS_TOKEN_ENC_KEY" OAUTH_ISSUER="$$OAUTH_ISSUER" \
 	    node build/http.js --host 127.0.0.1 --port $$port & pid=$$!; \
 	  trap 'kill $$pid 2>/dev/null; wait $$pid 2>/dev/null' EXIT; \
 	  for i in $$(seq 1 30); do kill -0 $$pid 2>/dev/null || break; curl -sf --max-time 0.5 "http://127.0.0.1:$$port/healthz" >/dev/null && break; sleep 0.5; done; \
 	  curl -sf --max-time 2 "http://127.0.0.1:$$port/healthz" >/dev/null || { echo "engine-smoke-http: build/http.js did not answer /healthz on :$$port within 30 s" >&2; exit 1; }; \
-	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" --project-id "$$id" --project-path /project $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
-	  $(smoke_http_pg_counts); \
+	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" $(smoke_offline_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
 	  exit $$status
 endif
 
@@ -635,32 +574,6 @@ comparison-import: ## Copy closed comparison-test issues into eval/runlogs/compa
 e2e-calibrate: ## Run judge calibration against committed run annotations (maintainer step; needs an API key)
 	cd eval/harness && uv run python -m e2e.calibrate_judge
 
-.PHONY: feedback-case
-feedback-case: ## Unpack a submitted alpha-feedback zip into a working project dir: make feedback-case ZIP=~/Downloads/feedback-….zip [DEST=~/feedback/<slug>] [FORCE=1]
-	# Wraps scripts/setup-feedback-case.sh (contract: the feedback-case spec's §3,
-	# deleted from main; see docs/old-server.md). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
-	# checkout, and symlinks the plugin + repo skills in — so the result is a live
-	# research project you open in Claude Code and continue, not an archive.
-	# Windows: run scripts\setup-feedback-case.bat instead.
-	@test -n "$(ZIP)" || { echo "ERROR: set ZIP, e.g. make feedback-case ZIP=~/Downloads/feedback-2026-07-21T09-14-22Z.zip" >&2; exit 1; }
-	bash scripts/setup-feedback-case.sh $(ZIP) $(DEST) $(if $(FORCE),--force,)
-
-.PHONY: feedback-reset
-feedback-reset: ## Reset a feedback case dir to its imported state between attempts: make feedback-reset CASE=~/feedback/<slug>
-	# The agent mutates the case as it works, so every attempt after the first
-	# needs the data reset (and a fresh Claude Code session — /clear — for the
-	# conversation). This is the only restore command a triager needs; the git
-	# baseline underneath is setup-feedback-case.sh's business, not theirs.
-	# Windows: run scripts\reset-feedback-case.bat instead.
-	@test -n "$(CASE)" || { echo "ERROR: set CASE, e.g. make feedback-reset CASE=~/feedback/feedback-2026-07-21T09-14-22Z" >&2; exit 1; }
-	bash scripts/reset-feedback-case.sh $(CASE)
-
-.PHONY: feedback-profile
-feedback-profile: ## Time and cost of hosted feedback bundles per session, agent, skill and tool: make feedback-profile ZIP=~/Downloads/feedback-….zip [SINCE=2026-10-01] [JSON=profile.json] (ZIP may name a bundle dir or a folder of them)
-	# Pure analysis, no API calls. Each zip is unpacked into its own temporary
-	# directory and removed after; nothing in a bundle is imported or run.
-	@test -n "$(ZIP)" || { echo "ERROR: set ZIP, e.g. make feedback-profile ZIP=~/Downloads/feedback-2026-10-18T17-59-18-178086Z.zip" >&2; exit 1; }
-	cd eval/harness && uv run python -m e2e.feedback_profile $(foreach z,$(ZIP),'$(abspath $(patsubst ~/%,$(HOME)/%,$(z)))') $(if $(SINCE),--since '$(SINCE)',) $(if $(JSON),--json '$(abspath $(patsubst ~/%,$(HOME)/%,$(JSON)))',)
 
 # ── Artifacts (desktop/Cowork deliverables and the Beanstalk bundles) ─────────
 # The build scripts are cross-platform Node (no bash / no `zip`, so the Windows
