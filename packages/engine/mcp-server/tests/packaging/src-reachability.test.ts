@@ -8,10 +8,7 @@ import { ENTRYPOINTS, relativeSpecifiers, unreachable } from "./src-reachability
 
 // Unreachable files another open issue deletes, with that issue. An entry fails
 // once its file is gone or reachable, so it is removed with the file.
-const DELETED_BY: Record<string, string> = {
-  "utils/project-io.ts": "#5164",
-  "validation/types.ts": "#5164 (only utils/project-io.ts imports it)",
-};
+const DELETED_BY: Record<string, string> = {};
 
 describe("every src file is reachable from an entrypoint", () => {
   const sources = Object.fromEntries(srcFiles().map(({ rel, source }) => [rel, source]));

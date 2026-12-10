@@ -90,10 +90,8 @@ def test_all_three_planes_load_the_same_boundary_file():
 def test_each_plane_gets_a_module_carrying_the_gate():
     sys.path.insert(0, str(REPO / "apps" / "server"))
     from e2e import orchestrator
-    from proto.worker import options
 
-    for load in (skill_runner.load_step_boundary, orchestrator.load_step_boundary,
-                 options.load_step_boundary):
+    for load in (skill_runner.load_step_boundary, orchestrator.load_step_boundary):
         module = load()
         assert callable(module.step_allowed), load
         assert hasattr(module, "StepGate"), load

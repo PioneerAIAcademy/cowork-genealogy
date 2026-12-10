@@ -7,8 +7,8 @@ hands back a response and never delivers ``http.disconnect`` mid-stream, so an
 endless stream cannot be tested through the route; the route is checked for its
 status and headers with ``stream_max_polls=1``.
 
-``proto/`` goes on sys.path the way test_proto_decide.py does for the shim: the tier
-imports ``enqueue`` as a top-level module because that is how the container lays it out.
+``proto/`` goes on sys.path: the tier imports ``enqueue`` as a top-level module because
+that is how the container lays it out.
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ import json
 import re
 import socket
 import sys
-import pathlib
 import threading
 import time
 import uuid
@@ -34,7 +33,6 @@ import yaml
 PROTO = Path(__file__).resolve().parents[1] / "proto"
 sys.path.insert(0, str(PROTO))
 
-from drive import parse_frame  # noqa: E402  (the driver's SSE parser; one parser, two callers)
 import turn_message  # noqa: E402  (the shared claim SQL, as the web image imports it)
 from web import app, auth  # noqa: E402  (queue_body: one definition for the fake store too)
 from web.app import (  # noqa: E402
@@ -410,9 +408,25 @@ def make_client(store: FakeStore, queue: FakeQueue, *, user: str | None = USER_A
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t", cookies=cookies)
 
 
+def parse_frame(raw: str) -> dict[str, Any]:
+    """One SSE frame as {id, data, comment, retry}; comment lines are kept, which no SSE
+    client library exposes."""
+    frame: dict[str, Any] = {"id": None, "data": None, "comment": None, "retry": None}
+    for line in raw.split("\n"):
+        if line.startswith(":"):
+            frame["comment"] = line[1:].strip()
+        elif line.startswith("id:"):
+            frame["id"] = int(line[3:].strip())
+        elif line.startswith("data:"):
+            frame["data"] = json.loads(line[5:].strip())
+        elif line.startswith("retry:"):
+            frame["retry"] = int(line[6:].strip())
+    return frame
+
+
 def parse_frames(body: str) -> list[dict[str, Any]]:
-    """Split an SSE body into {id, data, comment, retry} dicts with the driver's parser."""
-    return [vars(parse_frame(raw)) for raw in body.split("\n\n") if raw.strip()]
+    """Split an SSE body into {id, data, comment, retry} dicts."""
+    return [parse_frame(raw) for raw in body.split("\n\n") if raw.strip()]
 
 
 async def take(gen, n: int) -> list[dict[str, Any]]:
@@ -834,22 +848,15 @@ async def test_a_rescue_that_finds_nothing_leaves_a_stop_alone():
     assert not [sql for sql in conn.sql if "stop_requested_at = NULL" in sql]
 
 
-def test_the_rescue_claim_is_the_workers_own_statement():
-    """Two releasers are safe only because both run the SAME single-statement claim. The
-    route tests drive FakeStore, which re-implements it in Python, so the real SQL is
-    checked against the worker's -- if either drifts to a SELECT-then-UPDATE, the patron's
-    message can be enqueued twice and nothing else would notice."""
+def test_the_rescue_claim_is_the_shared_statement():
+    """The route tests drive FakeStore, which re-implements the claim in Python, so the real
+    SQL is checked here -- if it drifts to a SELECT-then-UPDATE, the patron's message can be
+    enqueued twice and nothing else would notice."""
     import inspect
 
     web = " ".join(inspect.getsource(app.PgStore._claim_held).split())
-    worker_src = (
-        pathlib.Path(__file__).resolve().parents[1] / "proto" / "worker" / "worker.py"
-    ).read_text(encoding="utf-8")
-    claim = " ".join(worker_src.split("def take_queued_turn", 1)[1].split("def ", 1)[0].split())
-    # The statement is `turn_message.CLAIM_HELD_SQL`, which both tiers
-    # import, so "the same statement" is now literally one string. Pin that both run it,
-    # and that it still has the shape the race tests rely on.
-    assert "turn_message.CLAIM_HELD_SQL" in claim, "the worker no longer runs the shared claim"
+    # The statement is `turn_message.CLAIM_HELD_SQL`. Pin that the web tier runs it, and
+    # that it still has the shape the race tests rely on.
     assert "turn_message.CLAIM_HELD_SQL" in web, "the web tier no longer runs the shared claim"
     shared = " ".join(turn_message.CLAIM_HELD_SQL.split())
     for fragment in (
@@ -1301,22 +1308,14 @@ def test_web_service_is_published_and_depends_on_postgres_the_migration_and_the_
     assert "shim" not in deps
 
 
-def test_web_service_sends_to_the_queue_the_shim_reads():
-    services = _compose()["services"]
-    assert _env(services["web"])["QUEUE_URL"] == _env(services["shim"])["QUEUE_URL"]
-
-
-def test_compose_web_and_worker_carry_dummy_sqs_chain_env():
-    """U7: both tiers sign SendMessage. In compose they sign with dummies elasticmq ignores,
+def test_compose_web_carries_dummy_sqs_chain_env():
+    """U7: the web tier signs SendMessage. In compose it signs with dummies elasticmq ignores,
     through the default chain's env provider, and IMDS stays off so a laptop never waits
-    on 169.254.169.254. Not GENEALOGY_*: the worker holds no store credentials."""
-    services = _compose()["services"]
-    web, worker_env = _env(services["web"]), _env(services["worker"])
+    on 169.254.169.254."""
+    web = _env(_compose()["services"]["web"])
     for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
-        assert web[name] and web[name] == worker_env[name], name
+        assert web[name], name
     assert web["AWS_EC2_METADATA_DISABLED"] == "true"
-    assert worker_env["AWS_EC2_METADATA_DISABLED"] == "true"
-    assert not [k for k in worker_env if k.startswith("GENEALOGY_")]
 
 
 # ── U7: the signed queue ─────────────────────────────────────────────────────────
@@ -1422,34 +1421,16 @@ def test_web_build_context_carries_enqueue_sql_and_the_client_config():
     repo = PROTO.parents[2]
     assert (repo / web["build"]["dockerfile"]).is_file()
     stages = _dockerfile_stages(PROTO / "web" / "Dockerfile")
-    assert list(stages) == ["spa", ""], "a node stage that builds the SPA, then the tier"
+    assert list(stages) == [""], "one stage: the tier"
     copies, _ = _copies(stages[""])
     assert copies["apps/server/proto/enqueue.py"] == "./"
     assert copies["apps/server/proto/sql"] == "./sql"
     assert copies["apps/server/proto/web"] == "./web"
     assert copies["packages/engine/mcp-server/config/familysearch.json"] == "./config/familysearch.json"
-    spa_copies, _ = _copies(stages["spa"])
-    for src in copies.keys() | spa_copies.keys():
+    for src in copies:
         assert (repo / src).exists(), f"the web Dockerfile copies {src}, which is not in the repo"
     # ./config/familysearch.json under WORKDIR /app is the path web/auth.py looks at first.
     assert auth.CLIENT_CONFIG_CANDIDATES[0].relative_to(auth.PROTO_DIR).as_posix() == "config/familysearch.json"
-
-
-def test_web_image_carries_the_sse_spa_where_web_dist_dir_points():
-    """U12 D18: the image serves the SPA too, so an image deploy cannot ship a tier where
-    `/` serves nothing. The build is the SSE variant, its output is what the tier stage
-    copies, and the relative WEB_DIST_DIR resolves (against /app, web/'s parent, which
-    is what spa.py takes as the tier root) to where it lands."""
-    stages = _dockerfile_stages(PROTO / "web" / "Dockerfile")
-    assert stages["spa"][0].startswith("FROM node:24-slim AS spa"), stages["spa"][0]
-    [build] = [ln for ln in stages["spa"] if "vite build" in ln]
-    assert "VITE_SESSION_TRANSPORT=sse" in build.split(), build
-    out = re.search(r"--outDir (\S+)", build).group(1)
-    copies, from_stage = _copies(stages[""])
-    assert from_stage == {out: "./web-dist"}, from_stage
-    assert "WORKDIR /app" in stages[""] and copies["apps/server/proto/web"] == "./web"
-    env = dict(ln.split()[1].split("=", 1) for ln in stages[""] if ln.startswith("ENV ") and "=" in ln.split()[1])
-    assert Path("/app", env["WEB_DIST_DIR"]) == Path("/app/web-dist")
 
 
 def _dockerfile_stages(path: Path) -> dict[str, list[str]]:
@@ -1495,7 +1476,7 @@ def test_003_web_only_adds_not_null_default_columns_to_sessions():
 
 
 async def test_create_session_on_a_seeded_project_and_refuse_a_bad_project_id():
-    # proto/seed.py loads a fixture under a project id, then opens the session on it.
+    # A fixture loaded under a project id, then a session opened on it.
     store, queue = FakeStore(), FakeQueue()
     async with make_client(store, queue) as c:
         r = await c.post("/api/sessions", json={"title": "Bagley", "project_id": "proj_bagley-father-1884_ab12cd"})

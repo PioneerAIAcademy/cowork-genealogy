@@ -12,9 +12,9 @@ name: workflow-logic-tests
 # senior teams, and there is no `*` default — and a line that breaks either parses
 # fine and is accepted, silently re-narrowing who may merge. In every case the run
 # goes green and the only detector is a human noticing weeks later. Nothing else in
-# CI reads these files: the JS suite (`make test-js`) covers web, electron,
-# viewer-ui and schema, and neither a workflow branch table nor a CODEOWNERS
-# invariant belongs in those packages.
+# CI reads these files: the engine and small-and-simple suites cover their own
+# packages, and neither a workflow branch table nor a CODEOWNERS invariant
+# belongs in those packages.
 #
 # WHAT THIS DOES NOT COVER. Only the pure decision functions. A green run here
 # says nothing about whether the App token can still write the board, whether

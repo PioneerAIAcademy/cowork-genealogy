@@ -4,8 +4,7 @@ The wheel bundles the Claude Code CLI, so the SDK version IS the CLI version:
 a unit or e2e run on a different one measures a runtime no user is on. The
 alpha's version is the `sandbox` dependency group in apps/server/pyproject.toml
 (what the E2B image installs); the harness's is whatever eval/harness/uv.lock
-resolves. When Richard's prototype worker becomes the production path, point
-this at its `proto-worker` group instead.
+resolves.
 """
 
 from __future__ import annotations

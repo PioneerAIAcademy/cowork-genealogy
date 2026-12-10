@@ -33,6 +33,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import {
   recordSearchTool,
+  searchRetryOptions,
   buildSearchUrl,
   applyAltNameAutoPair,
   validateInput,
@@ -53,16 +54,20 @@ import type {
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
-import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
+import { __resetUserLimitsForTests, awaitRecordSearchSlot } from "../../src/utils/user-limits.js";
+import { isFsBudgetExhausted } from "../../src/utils/fs-budget.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
 beforeEach(() => {
+  // The record-search budget is module state and covers LOCAL (#4707): without
+  // this, the file's searches would share one budget across tests.
+  __resetUserLimitsForTests();
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
   mockedGetValidToken.mockResolvedValue("test-token");
@@ -2204,6 +2209,10 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     vi.mocked(placeSearchNames).mockResolvedValue(null);
   });
 
+  // Rieti has 6 names. A place with 4 lets a test page twice per name inside
+  // the 8-request cap (4 x 2 = 8; #4707), which 6 names cannot (6 x 2 = 12).
+  const FOUR_NAMES = [PERIOD, MODERN, "Rieti, Umbria, Umbria, Italy", "Rieti, Umbria, Papal States"];
+  const fourNamePlace = () => vi.mocked(placeSearchNames).mockResolvedValue(FOUR_NAMES);
   const MARCHETTI = { surname: "Marchetti", collectionId: "2146202", recordType: "death" as const, deathYearFrom: 1913, deathYearTo: 1913 };
 
   it("finds Giuseppa Marchetti's death from the period place name, which alone misses her", async () => {
@@ -2282,6 +2291,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     // The typed search and the first page of the modern one run at t=0; the
     // clock then jumps past the deadline before the modern search's second page.
     const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    fourNamePlace();
     const base = mockFetch.getMockImplementation()!;
     mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) => {
       const res = await base(input, init);
@@ -2301,6 +2311,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 
   it("reads each search in pages of at most 100 when offset + count passes 100", async () => {
     byPlace[MODERN] = ids("MOD", 99).concat(ids("MOE", 60));
+    fourNamePlace();
     await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL);
     const modern = searchUrls.filter((u) => u.searchParams.get("q.deathLikePlace") === MODERN);
     expect(modern.map((u) => [u.searchParams.get("offset"), u.searchParams.get("count")])).toEqual([["0", "100"], ["100", "50"]]);
@@ -2309,13 +2320,33 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 
   it("refuses a page too deep to read every name, rather than switching orderings mid-paging", async () => {
     byPlace[PERIOD] = ids("PER", 3);
-    // 6 names x 5 pages of 100 = 30 requests, past the 24 allowed.
+    // 6 names x 2 pages of 100 = 12 requests, past the 8 allowed.
     await expect(
-      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 400 }, LOCAL),
-    ).rejects.toThrow(/too deep to search every name of the place: 6 names/);
+      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 100 }, LOCAL),
+    ).rejects.toThrow(/too deep to search every name of the place: 6 names, .* more than 8 requests/);
     expect(searchUrls).toHaveLength(0);
-    // 6 x 4 = 24 is still allowed.
-    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 300 }, LOCAL);
+    // 4 names x 2 pages = 8 is still allowed.
+    fourNamePlace();
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 100 }, LOCAL);
+    expect(searchUrls.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a one-year (census) search too deep for its names with the fact alone, no advice (#4707)", async () => {
+    // A 2-name county: offset 400 reads 5 pages per name, 10 requests, past 8.
+    const DENVER = "Denver, Denver, Colorado, United States";
+    vi.mocked(placeSearchNames).mockResolvedValue([DENVER, "Denver, Arapahoe, Colorado, United States"]);
+    const census = {
+      surname: "Flynn", recordType: "census" as const, residencePlace: DENVER,
+      residenceYearFrom: 1900, residenceYearTo: 1900, count: 100,
+    };
+    const err = (await recordSearchTool({ ...census, offset: 400 }, LOCAL).catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe(
+      "This page is too deep to search every name of the place: 2 names, each read from the start " +
+        "to offset + count = 500, would take more than 8 requests.",
+    );
+    expect(searchUrls).toHaveLength(0);
+    // Offset 300 (4 pages x 2 names = 8) still runs.
+    await recordSearchTool({ ...census, offset: 300 }, LOCAL);
     expect(searchUrls.length).toBeGreaterThan(0);
   });
 
@@ -2393,19 +2424,51 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   it("searches every combination of two expanded place fields", async () => {
     byPlace[`${MODERN} | ${MODERN}`] = [TARGET];
     const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, birthPlace: PERIOD }, LOCAL);
-    // 6 x 6 = 36 is past the 12-search cap: the longer list loses names from
-    // its end until the product fits (3 x 4 = 12), keeping typed and modern.
+    // 6 x 6 = 36 is past the 8-search cap: the longer list loses names from
+    // its end until the product fits, which first happens at 2 x 3 = 6 (the
+    // step before is 3 x 3 = 9), keeping typed and modern.
     const pairs = searchUrls.map((u) => [u.searchParams.get("q.deathLikePlace"), u.searchParams.get("q.birthLikePlace")]);
-    expect(pairs).toHaveLength(12);
-    expect(new Set(pairs.map((p) => p.join(" | "))).size).toBe(12);
+    expect(pairs).toHaveLength(6);
+    expect(new Set(pairs.map((p) => p.join(" | "))).size).toBe(6);
     expect(pairs[0]).toEqual([PERIOD, PERIOD]);
     expect(pairs).toContainEqual([MODERN, MODERN]);
     const birthNames = new Set(pairs.map((p) => p[1]));
     const deathNames = new Set(pairs.map((p) => p[0]));
-    expect(birthNames.size * deathNames.size).toBe(12);
+    expect(birthNames.size * deathNames.size).toBe(6);
     expect(deathNames.has("Rieti, Umbria, Papal States") || birthNames.has("Rieti, Umbria, Papal States")).toBe(false);
     expect(out.placeExpansion?.truncated).toBe(true);
     expect(out.results.map((r) => r.recordId)).toContain(`ark:/61903/1:1:${TARGET}`);
+  });
+
+  it("refuses, before sending anything, an expansion that will not fit the user's record-search budget (#4707)", async () => {
+    // 20 of LOCAL's 25 spent this minute; Rieti's 6 searches need 6.
+    for (let i = 0; i < 20; i++) await awaitRecordSearchSlot("local", 1, 0);
+    const err = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/slows record searches .* try again in about \d+ seconds\.$/);
+    expect(isFsBudgetExhausted(err)).toBe(true);
+    expect(searchUrls).toHaveLength(0);
+    // With 6 left it runs.
+    __resetUserLimitsForTests();
+    for (let i = 0; i < 19; i++) await awaitRecordSearchSlot("local", 1, 0);
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(searchUrls).toHaveLength(6);
+  });
+
+  it("gives a short-deadline search a retry span no longer than its timeout (#4707)", () => {
+    // fs-fetch.test.ts shows that this span makes a budget wait come out of
+    // the request's time; this pins that record_search asks for it.
+    expect(searchRetryOptions(4_000)).toEqual({ budgetMs: 4_000 });
+    expect(searchRetryOptions(25_000)).toEqual({ budgetMs: 10_000 });
+  });
+
+  it("cuts a place with more than 8 names to 8 searches and reports it truncated (#4707)", async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => (i === 0 ? PERIOD : `Rieti name ${i}, Italy`));
+    vi.mocked(placeSearchNames).mockResolvedValue(nine);
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    const searched = searchUrls.map((u) => u.searchParams.get("q.deathLikePlace"));
+    expect(searched).toHaveLength(8);
+    expect(searched).toEqual(nine.slice(0, 8));
+    expect(out.placeExpansion?.truncated).toBe(true);
   });
 
   it("searches the full product with no truncation when it fits", async () => {
@@ -2448,38 +2511,16 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 });
 
 describe("#4961 record_search holds no project state", () => {
-  /** `unboundProjectStore` behind a Proxy that counts every method call, so a
-   *  store access inside a swallowing try/catch is still seen. */
-  function countingStore(): { store: ProjectStore; calls: string[] } {
-    const calls: string[] = [];
-    const inner = unboundProjectStore("record_search must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    return { store, calls };
-  }
-
   const stale = { projectPath: "/tmp/old-project", subjectId: "I1", planItemId: "pli_001" } as never;
 
   it.each([
     ["a search with rows", { results: 1, index: 0, entries: [lincolnEntry()] }],
     ["a nil search", { results: 0, index: 0, entries: [] }],
-  ])("%s with stale project arguments never calls the store", async (_label, page) => {
+  ])("%s with stale project arguments returns no project fields", async (_label, page) => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(page as FSSearchResponse));
-    const { store, calls } = countingStore();
 
-    const out = await runWithProjectStore(store, () =>
-      recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL),
-    );
+    const out = await recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL);
 
-    expect(calls).toEqual([]);
     for (const key of ["staged", "ranked", "logId", "rankingSkipped", "unloggedSearches", "jurisdictionHints"]) {
       expect(out).not.toHaveProperty(key);
     }
@@ -2623,5 +2664,201 @@ describe("recordSearchTool: a recordCountry FamilySearch's index does not use", 
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Lincoln" }, LOCAL);
     expect(countryName).not.toHaveBeenCalled();
+  });
+});
+
+describe("record_search — who a relative persona's record is about", () => {
+  const ARK = "http://gedcomx.org/Persistent";
+  const name = (fullText: string) => ({ nameForms: [{ fullText }] });
+
+  /** A synthetic marriage-style record: groom and bride are principals; the
+   *  matched persona is the groom's father, married to the groom's mother. */
+  function relativeEntry(opts?: {
+    matched?: "father" | "groom";
+    groomBirth?: "display" | "fact" | "none";
+    fatherHasSpouse?: boolean;
+    linkFatherToGroom?: boolean;
+  }): FSSearchEntry {
+    const matched = opts?.matched ?? "father";
+    const groomBirth = opts?.groomBirth ?? "display";
+    const entryId = matched === "father" ? "RELA-0001" : "RELA-0002";
+    const persona = (id: string, ark: string, extra: Record<string, unknown>) => ({
+      id,
+      identifiers: { [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] },
+      ...extra,
+    });
+    const persons = [
+      persona("p_groom", "RELA-0002", {
+        principal: true,
+        names: [name("Tobias Quillfeather")],
+        display: {
+          name: "Tobias Quillfeather",
+          role: "Principal",
+          ...(groomBirth === "display" ? { birthDate: "1849" } : {}),
+        },
+        ...(groomBirth === "fact"
+          ? { facts: [{ type: "http://gedcomx.org/Birth", date: { original: "12 Mar 1849" } }] }
+          : {}),
+      }),
+      persona("p_bride", "RELA-0003", {
+        principal: true,
+        names: [name("Marisol Brackwater")],
+        display: { name: "Marisol Brackwater", role: "Principal", birthDate: "1852" },
+      }),
+      persona("p_father", "RELA-0001", {
+        principal: false,
+        names: [name("Edgar Quillfeather")],
+        display: { name: "Edgar Quillfeather", role: "Father" },
+      }),
+      persona("p_mother", "RELA-0004", {
+        principal: false,
+        names: [name("Hannelore Quillfeather")],
+        display: { name: "Hannelore Quillfeather", role: "Mother" },
+      }),
+    ];
+    const relationships = [
+      {
+        type: "http://gedcomx.org/Couple",
+        person1: { resource: "#p_groom" },
+        person2: { resource: "#p_bride" },
+      },
+      ...(opts?.linkFatherToGroom === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/ParentChild",
+            person1: { resource: "#p_father" },
+            person2: { resource: "#p_groom" },
+          }]),
+      ...(opts?.fatherHasSpouse === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/Couple",
+            // Persona on person2: the spouse is read off whichever side is not it.
+            person1: { resource: "#p_mother" },
+            person2: { resource: "#p_father" },
+          }]),
+    ];
+    return {
+      id: entryId,
+      content: { gedcomx: { persons, relationships } },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the principal's name and birth date and the persona's spouse for a relative persona", () => {
+    const r = mapEntry(relativeEntry())!;
+    expect(r.role).toBe("Father");
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+    expect(r.spouseName).toBe("Hannelore Quillfeather");
+  });
+
+  it("reads the principal's birth date off its Birth fact when display has none", () => {
+    expect(mapEntry(relativeEntry({ groomBirth: "fact" }))!.principalBirthDate).toBe("12 Mar 1849");
+  });
+
+  it("adds none of the fields for a principal persona", () => {
+    const r = mapEntry(relativeEntry({ matched: "groom" }))!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  it("omits each field the record does not give, and never picks between two unlinked principals", () => {
+    const r = mapEntry(
+      relativeEntry({ groomBirth: "none", fatherHasSpouse: false, linkFatherToGroom: false }),
+    )!;
+    expect(r.role).toBe("Father");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  /** A synthetic marriage from an index that flags only the groom as principal.
+   *  `persona` is the bride's `parent` or her `child` by someone else; neither
+   *  is tied to the groom. */
+  function groomOnlyEntry(persona: "parent" | "child"): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ends = persona === "parent" ? ["p_persona", "p_bride"] : ["p_bride", "p_persona"];
+    return {
+      id: "RELA-0011",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0012"),
+              display: { name: "Tobias Quillfeather", role: "Groom", birthDate: "1849" },
+            },
+            {
+              id: "p_bride",
+              principal: false,
+              identifiers: ids("RELA-0013"),
+              display: { name: "Marisol Brackwater", role: "Bride", birthDate: "1852" },
+            },
+            {
+              id: "p_persona",
+              principal: false,
+              identifiers: ids("RELA-0011"),
+              display: {
+                name: "Osric Brackwater",
+                role: persona === "parent" ? "Father Of Bride" : "Other",
+              },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: `#${ends[0]}` },
+              person2: { resource: `#${ends[1]}` },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the bride, not the groom, for the bride's parent when only the groom is flagged principal", () => {
+    const r = mapEntry(groomOnlyEntry("parent"))!;
+    expect(r.principalName).toBe("Marisol Brackwater");
+    expect(r.principalBirthDate).toBe("1852");
+  });
+
+  it("gives the record's only principal to a persona tied to neither him nor a child married to him", () => {
+    const r = mapEntry(groomOnlyEntry("child"))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+  });
+
+  it("omits the birth date alone when only the principal's birth is missing", () => {
+    const r = mapEntry(relativeEntry({ groomBirth: "none" }))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
+
+  it("keeps the fields through the answer's compaction", () => {
+    const row = mapEntry(relativeEntry())!;
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [row],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Tobias Quillfeather",
+      principalBirthDate: "1849",
+      spouseName: "Hannelore Quillfeather",
+    });
+    expect(out.results[0]).not.toHaveProperty("gedcomx");
   });
 });

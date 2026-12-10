@@ -292,8 +292,7 @@ its own body, so a later recording in another order, or with larger households, 
 - `packages/engine/mcp-server/src/tools/image-index.ts`: schema and `imageIndexTool`.
 - `packages/engine/mcp-server/src/types/image-index.ts`: input and answer types.
 - Registered in `src/tool-schemas.ts` (`allToolSchemas`, `READ_ONLY`), `src/server.ts` (dispatch),
-  `manifest.json` (`tools`), `dev/smoke-calls.ts` (a `tokenStep` row) and
-  `apps/server/proto/worker/options.py` (`FS_TOOLS`, the worker's reauth alarm).
+  `manifest.json` (`tools`) and `dev/smoke-calls.ts` (a `tokenStep` row).
 - `packages/engine/mcp-server/dev/try-image-index.ts`: the live one-shot above.
 - `packages/engine/mcp-server/tests/tools/image-index.test.ts`.
 
