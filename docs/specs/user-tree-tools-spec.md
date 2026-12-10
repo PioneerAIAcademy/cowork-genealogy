@@ -789,7 +789,8 @@ replace it. A restart empties it.
 ## Not yet measured
 
 These are measured in one probe pull request, as phases of
-`dev/probe-user-tree-save.ts`, before issue #5188 starts:
+`dev/probe-user-tree-save.ts`, before a save's relationships and sources are
+built:
 
 - Whether a user tree's child-and-parents record stores, reads back and changes
   each parent's marker (`AdoptiveParent`, `StepParent`, `FosterParent`,
