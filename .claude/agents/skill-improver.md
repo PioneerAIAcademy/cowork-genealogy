@@ -26,8 +26,7 @@ For skill `<X>` (paths relative to repo root):
   `eval/runlogs/unit/<X>/v{N}_<ts>.json` by (version, timestamp). **Ignore `scratch_*.json`.** Run-log
   format: [`eval/README.md`](../../eval/README.md) "Reading a run log"
   and [`eval/CLAUDE.md`](../../eval/CLAUDE.md).
-- **Its annotation sibling** `*.ann.json` — the human corrections; schema
-  `docs/specs/schemas/ann.schema.json` is the authority for field names.
+- **Its annotation sibling** `*.ann.json` — the human corrections.
   Each `corrections[]` entry is `{test_id, dimension_source,
   dimension_name, llm_score, corrected_score, comment}`; "agreed" is
   computed as `corrected_score == llm_score` (no separate field). A

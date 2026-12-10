@@ -33,8 +33,7 @@ For skill `<X>` (paths relative to repo root):
   `tests[].flaky`. Format: [`eval/README.md`](../../eval/README.md),
   [`eval/CLAUDE.md`](../../eval/CLAUDE.md).
 - **`.ann.json` sibling(s)** — corrections `{test_id, dimension_source,
-  dimension_name, llm_score, corrected_score, comment}` (schema
-  `docs/specs/schemas/ann.schema.json`).
+  dimension_name, llm_score, corrected_score, comment}`.
 - **`eval/tests/unit/<X>/rubric.md`** (the dimensions under audit) and the
   test files (to see which dimension each test can actually exercise).
 - **`make judge-report SKILL=<X>`** — the mechanical pass over the same data,

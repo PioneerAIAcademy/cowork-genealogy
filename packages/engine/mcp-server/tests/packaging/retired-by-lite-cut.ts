@@ -246,6 +246,7 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "docs/skill-lifecycle.md", kind: "make", cited: "eval-ui" },
   { file: "docs/skill-to-agent-pair-conversion.md", kind: "path", cited: "apps/server/proto/worker/worker.py" },
   { file: "docs/skill-to-agent-pair-conversion.md", kind: "path", cited: "apps/server/tests/test_proto_worker.py" },
+  { file: "docs/specs/eval-crud-ui-spec.md", kind: "path", cited: "docs/specs/schemas/ann.schema.json" },
   { file: "docs/specs/eval-crud-ui-spec.md", kind: "path", cited: "eval/app/" },
   { file: "docs/specs/eval-crud-ui-spec.md", kind: "path", cited: "eval/app/app/api/runlogs/[...id]/route.ts" },
   { file: "docs/specs/eval-crud-ui-spec.md", kind: "path", cited: "eval/app/lib/types.ts" },
