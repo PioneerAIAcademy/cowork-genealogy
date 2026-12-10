@@ -13,8 +13,9 @@
 //    by id and the save stops there.
 //
 // One lock for the researcher (`withSessionLock`) is held for the whole save, so
-// two saves in one server never change one person at the same moment. It is not
-// re-entrant: inside it the only bulk read is the held one.
+// two saves in one server never change one person at the same moment. A save reads
+// only the people it names and never reads, sets or restores the session's current
+// tree.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -24,7 +25,6 @@ import type {
   FSUserTreePerson,
   UserTreeAssignedId,
   UserTreeFact,
-  UserTreeLookAlike,
   UserTreeName,
   UserTreeSaveFact,
   UserTreeSaveInput,
@@ -46,12 +46,7 @@ import {
   USER_TREE_BUDGET_MS,
   familyTreeIdOf,
   findResearchGroup,
-  fold,
-  listTreePersonIds,
-  matches,
   normalizePersonId,
-  treePeople,
-  yearOf,
   type ResearchTree,
 } from "../utils/user-tree.js";
 import {
@@ -104,8 +99,8 @@ export const userTreeSaveSchema = {
     "person's first name is the preferred name, and the first birth, christening, " +
     "death or burial is the main one: send `preferred: true` on another to make it " +
     "first. Give a new person a `key` so the answer can name it. Returns the ids " +
-    "assigned, what was saved, anything FamilySearch refused and why, existing people " +
-    "who look like the ones added, and `treeCreated` with what to tell the researcher " +
+    "assigned, what was saved, anything FamilySearch refused and why, and `treeCreated` " +
+    "with what to tell the researcher " +
     "when this call made the tree. A save is not all-or-nothing: what was saved stays saved.",
   inputSchema: {
     type: "object" as const,
@@ -510,8 +505,6 @@ class Save {
   private treeCreated?: string;
   /** Why the save stopped; every write after it is not sent. */
   private stopped?: string;
-  /** A create was sent and not confirmed: it may land, so no later create adopts from the list. */
-  private lostCreate = false;
   private readonly thisYear = new Date().getUTCFullYear();
 
   constructor(
@@ -538,14 +531,12 @@ class Save {
       this.stop(`FamilySearch failed part-way through the save (${message(e)})`);
     }
     const persons = await this.answerPersons();
-    const lookAlikes = await this.lookAlikes();
     return {
       persons,
       ...(this.removedPersons.length > 0 ? { removedPersonIds: this.removedPersons } : {}),
       ...(this.refused.length > 0 ? { refused: this.refused } : {}),
       ...(this.unconfirmed.length > 0 ? { unconfirmed: this.unconfirmed } : {}),
       ...(this.notSent.length > 0 ? { notSent: this.notSent } : {}),
-      ...(lookAlikes.length > 0 ? { lookAlikes } : {}),
       ...(this.treeCreated ? { treeCreated: this.treeCreated } : {}),
       ...(this.notes.length > 0 ? { notes: this.notes } : {}),
     };
@@ -693,19 +684,8 @@ class Save {
       }
     }
     const treeId = this.tree.treeId;
-    // The tree's people before the creates: what a lost create is told apart from.
-    // A tree this call made had none. When the list cannot be read, a lost create
-    // is reported as unconfirmed, never matched against people already there.
-    let before: string[] | undefined = this.treeCreated ? [] : undefined;
-    if (!this.treeCreated) {
-      try {
-        before = await listTreePersonIds(this.principal, treeId, this.deadline);
-      } catch {
-        before = undefined;
-      }
-    }
     for (const p of fresh) {
-      const id = await this.createPerson(p, treeId, before);
+      const id = await this.createPerson(p, treeId);
       if (id) this.created.set(p, id);
       if (this.stopped) break;
     }
@@ -729,7 +709,7 @@ class Save {
   }
 
   /** Rule 2: the create names the tree in its body, and the new person is read straight after. */
-  private async createPerson(p: UserTreeSavePerson, treeId: string, before: string[] | undefined): Promise<string | undefined> {
+  private async createPerson(p: UserTreeSavePerson, treeId: string): Promise<string | undefined> {
     const who = label(p);
     if (this.stopped) {
       this.skip(who, "the new person", this.stopped);
@@ -798,22 +778,16 @@ class Save {
       return undefined;
     }
     if (!id) {
-      // A create is never sent again: a person found in the tree's list who was not
-      // there before is adopted, and one not found is reported.
-      id = await this.adopt(treeId, before);
-      if (!id) {
-        this.lostCreate = true;
-        this.unconfirmed.push({
-          person: who,
-          what: "the new person",
-          reason:
-            "sent once with no answer, and not in the tree's person list afterwards, so it was not sent again. " +
-            "user_tree_find shows whether it landed.",
-        });
-        this.skipDependents(p, "the person's create was not confirmed");
-        return undefined;
-      }
-      this.notes.push(`The create of ${who} got no answer; the new person ${id} found in the tree's list was taken as it.`);
+      // A create is never sent again, and what depends on the person is not sent.
+      this.unconfirmed.push({
+        person: who,
+        what: "the new person",
+        reason:
+          "sent once with no answer, so it was not sent again. Look for them with user_tree_find: if they " +
+          "are there, save the rest onto that id; do not add them again.",
+      });
+      this.skipDependents(p, "the person's create was not confirmed");
+      return undefined;
     }
 
     let read: TreePersonRead | null;
@@ -830,22 +804,7 @@ class Save {
       return undefined;
     }
     if (p.family_tree_id) await this.link(who, id, p.family_tree_id, undefined);
-    if (before) before.push(id);
     return id;
-  }
-
-  private async adopt(treeId: string, before: string[] | undefined): Promise<string | undefined> {
-    // A person in the list who was not there before could be an earlier lost
-    // create of this call that was reported unconfirmed: then nothing is adopted.
-    if (before === undefined || this.lostCreate) return undefined;
-    try {
-      const now = await listTreePersonIds(this.principal, treeId, this.deadline);
-      const had = new Set([...before, ...this.created.values()]);
-      const found = now.filter((id) => !had.has(id));
-      return found.length === 1 ? found[0] : undefined;
-    } catch {
-      return undefined;
-    }
   }
 
   /** A new person whose read names another tree, or none, is deleted by id and the save stops. */
@@ -1339,42 +1298,6 @@ class Save {
     return this.assigned.get(pid) ?? [];
   }
 
-  /** People already in the tree with a name in common and a birth within 5 years. */
-  private async lookAlikes(): Promise<UserTreeLookAlike[]> {
-    if (this.created.size === 0 || !this.tree) return [];
-    if (this.deadline - Date.now() < ANSWER_RESERVE_MS / 2) {
-      this.notes.push("Look-alikes were not checked: the call ran out of time.");
-      return [];
-    }
-    try {
-      const made = new Set(this.created.values());
-      const people = await treePeople(this.principal, this.tree.treeId, this.deadline, { held: true });
-      const others = people.ids.filter((id) => !made.has(id));
-      if (others.length === 0) return [];
-      const read = await people.read(others);
-      if (!read.complete) this.notes.push("Look-alikes were checked against part of the tree: the call ran out of time.");
-      const out: UserTreeLookAlike[] = [];
-      for (const [p, id] of this.created) {
-        const birth = (p.facts ?? []).find((f) => f.type === "Birth" && f.date);
-        const birthYear = birth ? yearOf({ original: dateText(birth.date!) }) : undefined;
-        const found = new Map<string, UserTreeLookAlike["people"][number]>();
-        for (const n of p.names ?? []) {
-          const nameTokens = fold(`${n.given ?? ""} ${n.surname ?? ""}`).split(/\s+/).filter(Boolean);
-          if (nameTokens.length === 0) continue;
-          for (const other of read.persons) {
-            if (!other.id || found.has(other.id)) continue;
-            if (matches(other, { nameTokens, ...(birthYear !== undefined ? { birthYear } : {}) })) found.set(other.id, lookAlikeRow(other));
-          }
-        }
-        if (found.size > 0) out.push({ id, ...(p.key ? { key: p.key } : {}), people: [...found.values()] });
-      }
-      return out;
-    } catch (e) {
-      this.notes.push(`Look-alikes were not checked: ${message(e)}.`);
-      return [];
-    }
-  }
-
   // ─── Bodies ───────────────────────────────────────────────────────────
 
   /** A fact as the tree takes it: its type, `date` in standard form, `place` with its link when one resolves. */
@@ -1460,7 +1383,7 @@ function planVital(kind: VitalKind, facts: Row[], sent: UserTreeSaveFact[], remo
   else if (preferred) first = { source: "new", entry: preferred };
   else if (main && !mainRemoved && !(mainEmpty && news.length > 0)) first = { source: "main" };
   else if (news.length > 0) first = { source: "new", entry: news[0] };
-  else if (leftAlts.length > 0) {
+  else if (mainRemoved && leftAlts.length > 0) {
     const alt = leftAlts[0];
     first = { source: "alt", alt, ...(ofKind.find((f) => f.id === alt.id) ? { entry: ofKind.find((f) => f.id === alt.id) } : {}) };
   }
@@ -1578,20 +1501,6 @@ function factOf(f: FSFact): UserTreeFact {
     ...(standard ? { standard_place: standard } : {}),
     ...(f.value ? { value: f.value } : {}),
   };
-}
-
-function lookAlikeRow(p: FSUserTreePerson): UserTreeLookAlike["people"][number] {
-  const preferred = (p.names ?? []).find((n) => n.preferred) ?? p.names?.[0];
-  const q = preferred ? partsOf(preferred) : { given: "", surname: "" };
-  const name = p.display?.name ?? `${q.given} ${q.surname}`.trim();
-  const vital = (t: string) => {
-    const f = (p.facts ?? []).find((x) => x.type === GX + t);
-    const text = [f?.date?.original, f?.place?.original].filter(Boolean).join(", ");
-    return text || undefined;
-  };
-  const birth = vital("Birth");
-  const death = vital("Death");
-  return { id: p.id!, name, ...(birth ? { birth } : {}), ...(death ? { death } : {}) };
 }
 
 function message(e: unknown): string {

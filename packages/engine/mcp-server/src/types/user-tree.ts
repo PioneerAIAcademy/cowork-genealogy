@@ -183,14 +183,6 @@ export interface UserTreeSaveProblem {
   reason: string;
 }
 
-export interface UserTreeLookAlike {
-  /** A person this save created. */
-  id: string;
-  key?: string;
-  /** People already in the tree with a name in common and a birth within 5 years. */
-  people: Array<{ id: string; name: string; birth?: string; death?: string }>;
-}
-
 export interface UserTreeSaveResult {
   persons: UserTreeSavedPerson[];
   removedPersonIds?: string[];
@@ -198,7 +190,6 @@ export interface UserTreeSaveResult {
   /** Sent, with no answer to say whether it landed, and not sent again. */
   unconfirmed?: UserTreeSaveProblem[];
   notSent?: UserTreeSaveProblem[];
-  lookAlikes?: UserTreeLookAlike[];
   /** Present when this call made the tree: what to tell the researcher. */
   treeCreated?: string;
   notes?: string[];

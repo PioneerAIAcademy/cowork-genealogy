@@ -187,7 +187,7 @@ describe("input that is refused before anything is read", () => {
 // ─── Named test 2: each create names the tree in its body, and is read after ─
 
 describe("rule 2: each create names the AI Research tree in its body, and the new person is read straight after", () => {
-  it("names the tree in every create, reads each new person next, and never selects a tree before or between writes", async () => {
+  it("names the tree in every create, reads each new person next, and never reads or sets the session's current tree", async () => {
     install(base());
     const out = await save({
       persons: [
@@ -204,9 +204,7 @@ describe("rule 2: each create names the AI Research tree in its body, and the ne
       expect(reqs[reqs.indexOf(c) + 1]).toMatchObject({ method: "GET", url: `${API}/platform/tree/persons/${id}` });
       expect(person(id).tree).toBe(TREE);
     }
-    const lastWrite = Math.max(...fake.writes().map((w) => reqs.indexOf(w)));
-    const firstSelect = reqs.findIndex((r) => r.url === SESSION_TREE_URL && r.method === "POST");
-    expect(firstSelect === -1 || firstSelect > lastWrite).toBe(true);
+    expect(reqs.filter((r) => r.url === SESSION_TREE_URL)).toEqual([]);
     expect(made.every((c) => c.current === FAMILY_TREE)).toBe(true);
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
@@ -267,75 +265,32 @@ describe("a create whose answer is lost is not sent twice", () => {
     return next();
   };
 
-  it("adopts the person the tree's list shows, and sends the create once", async () => {
-    install(base({ intercept: loseCreate(true) }));
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
-    expect(creates()).toHaveLength(1);
-    const made = [...fake.state.persons.values()].filter((p) => p.names[0]?.given === "Zeb");
-    expect(made).toHaveLength(1);
-    expect(out.persons[0]).toMatchObject({ id: made[0].id, key: "a", created: true });
-    expect(fake.state.notes[made[0].id]).toHaveLength(1);
-  });
-
-  it("reports one the list does not show as unconfirmed, and never sends it again", async () => {
-    install(base({ intercept: loseCreate(false) }));
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
-    expect(creates()).toHaveLength(1);
-    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
-    expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: 'the note "N"' })]);
-    expect(out.persons).toEqual([]);
-  });
-
-  it("when the tree's list could not be read before the creates, a lost create adopts nobody already there", async () => {
-    let listReads = 0;
-    install({
-      groups: [GROUP],
-      persons: [john()],
-      intercept: async (r, next) => {
-        const path = new URL(r.url).pathname;
-        if (r.method === "GET" && path === `/platform/trees/${TREE}/persons` && ++listReads === 1) return new Response(null, { status: 403 });
-        if (r.method === "POST" && path === "/platform/tree/persons") throw new TypeError("fetch failed");
-        return next();
-      },
-    });
-    const johnBefore = structuredClone(person("PSAV-JOHN"));
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
-    expect(creates()).toHaveLength(1);
-    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
-    expect(out.persons).toEqual([]);
-    expect(person("PSAV-JOHN")).toEqual(johnBefore);
-    expect(fake.state.notes["PSAV-JOHN"] ?? []).toEqual([]);
-  });
-
-  it("after one create is unconfirmed, a later lost create adopts nobody, not even the first one's person", async () => {
-    let listReads = 0;
-    let createsSent = 0;
-    install(
-      base({
-        intercept: async (r, next) => {
-          const path = new URL(r.url).pathname;
-          if (r.method === "GET" && path === `/platform/trees/${TREE}/persons` && ++listReads === 2) return new Response(null, { status: 403 });
-          if (r.method === "POST" && path === "/platform/tree/persons") {
-            if (++createsSent === 1) await next();
-            throw new TypeError("fetch failed");
-          }
-          return next();
-        },
-      }),
-    );
+  it.each([
+    ["landed", true],
+    ["did not land", false],
+  ])("a lost create that %s is sent once, reported unconfirmed, and nothing that depends on the person is sent", async (_, landed) => {
+    install(base({ intercept: loseCreate(landed) }));
     const before = new Set(fake.state.persons.keys());
     const out = await save({
-      persons: [
-        { key: "a", gender: "Male", names: [{ given: "Amos", surname: "Aitest" }] },
-        { key: "b", gender: "Female", names: [{ given: "Bess", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] },
-      ],
+      persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }], family_tree_id: "KWZZ-999" }],
     });
-    expect(creates()).toHaveLength(2);
-    expect((out.unconfirmed ?? []).map((u) => u.person).sort()).toEqual(["a", "b"]);
+    expect(creates()).toHaveLength(1);
+    expect(out.unconfirmed).toEqual([
+      { person: "a", what: "the new person", reason: expect.stringMatching(/user_tree_find.*save the rest onto that id; do not add them again/) },
+    ]);
+    expect(out.notSent).toEqual([
+      expect.objectContaining({ person: "a", what: "the link to Family Tree person KWZZ-999" }),
+      expect.objectContaining({ person: "a", what: 'the note "N"' }),
+    ]);
     expect(out.persons).toEqual([]);
-    const amos = [...fake.state.persons.keys()].filter((id) => !before.has(id));
-    expect(amos).toHaveLength(1);
-    expect(fake.state.notes[amos[0]] ?? []).toEqual([]);
+    expect(fake.state.requests.filter((r) => new URL(r.url).pathname === `/platform/trees/${TREE}/persons`)).toEqual([]);
+    expect(fake.writes()).toEqual(creates());
+    const made = [...fake.state.persons.keys()].filter((id) => !before.has(id));
+    expect(made).toHaveLength(landed ? 1 : 0);
+    for (const id of made) {
+      expect(fake.state.notes[id] ?? []).toEqual([]);
+      expect(person(id).familyTreeId).toBeUndefined();
+    }
   });
 });
 
@@ -493,21 +448,6 @@ describe("a new person", () => {
     expect(out.persons[0].notes).toEqual([{ id: expect.any(String), title: "Parents", text: "Two candidates." }]);
     expect(out.persons[0].ids).toEqual([{ kind: "note", id: out.persons[0].notes![0].id, what: "Parents" }]);
   });
-
-  it("names look-alikes already in the tree: a name in common and a birth within 5 years, read after the writes", async () => {
-    install(base());
-    const out = await save({
-      persons: [
-        { key: "a", gender: "Male", names: [{ given: "John", surname: "Doe" }], facts: [{ type: "Birth", date: "1804" }] },
-        { key: "b", gender: "Male", names: [{ given: "John", surname: "Doe" }], facts: [{ type: "Birth", date: "1830" }] },
-      ],
-    });
-    expect(out.lookAlikes).toEqual([{ id: out.persons[0].id, key: "a", people: [expect.objectContaining({ id: "PSAV-JOHN", name: "John Doe" })] }]);
-    const reqs = fake.state.requests;
-    const bulk = reqs.findIndex((r) => r.url.includes("?pids="));
-    expect(bulk).toBeGreaterThan(Math.max(...fake.writes().map((w) => reqs.indexOf(w))));
-    expect(fake.state.current).toBe(FAMILY_TREE);
-  });
 });
 
 describe("the tree", () => {
@@ -598,6 +538,16 @@ describe("a saved person's facts and names", () => {
     const facts = person("PSAV-JOHN").facts!;
     expect(facts.filter((f) => f.type === "Birth")).toEqual([expect.objectContaining({ id: "f-birth", date: "1802" })]);
     expect(facts.some((f) => f.type.startsWith("data:,Birth"))).toBe(false);
+  });
+
+  it("a person whose only Birth is an alternate keeps it as it is when a save adds something else", async () => {
+    const facts = [...john().facts!.filter((f) => f.type !== "Birth"), { id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }];
+    install(base({ persons: [{ ...john(), facts }] }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    expect(factPosts("PSAV-JOHN")[0].body.persons[0].facts.map((f: { type: string }) => f.type)).toEqual(["http://gedcomx.org/Occupation"]);
+    expect(deletes()).toEqual([]);
+    expect(person("PSAV-JOHN").facts!.find((f) => f.id === "f-alt")).toMatchObject({ type: "data:,Birth%20(alternate)", date: "1802" });
   });
 
   it("preferred: true on an alternate swaps it with the main one", async () => {

@@ -292,14 +292,6 @@ try {
     await new Promise((r) => setTimeout(r, HOLD_S * 1000));
     console.log("== HOLD over");
   }
-
-  // ─── Look-alikes ────────────────────────────────────────────────────────
-  const twin = await timed("save 3: a look-alike of a", () =>
-    userTreeSaveTool({ persons: [{ key: "twin", gender: "Male", names: [{ given: "Ezra", surname: SURNAME }], facts: [{ type: "Birth", date: "1803" }] }] } as never, LOCAL),
-  );
-  show("save 3 answer", twin);
-  for (const p of twin.persons) if (p.created) created.push(p.id);
-  check((twin.lookAlikes?.[0]?.people ?? []).some((p) => p.id === a.id), "save 3 names a as a look-alike");
 } catch (e) {
   exitCode = 1;
   console.error(`\nThe run stopped: ${(e as Error).stack ?? e}`);

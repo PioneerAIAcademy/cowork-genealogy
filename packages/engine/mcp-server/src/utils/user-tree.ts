@@ -10,7 +10,7 @@ import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
-import { getSessionTree, withSessionTree, withSessionTreeHeld } from "./session-tree.js";
+import { getSessionTree, withSessionTree } from "./session-tree.js";
 import type {
   FSChildAndParentsRelationship,
   FSRelationship,
@@ -108,7 +108,7 @@ export async function findResearchGroup(
 }
 
 /** Every person id in the tree's own person list, every page followed. */
-export async function listTreePersonIds(principal: Principal, treeId: string, deadline: number): Promise<string[]> {
+async function listTreePersonIds(principal: Principal, treeId: string, deadline: number): Promise<string[]> {
   const ids: string[] = [];
   let next: string | undefined = `/platform/trees/${encodeURIComponent(treeId)}/persons`;
   const seen = new Set<string>();
@@ -137,29 +137,13 @@ export interface TreePeople {
   read(only?: readonly string[]): Promise<BulkRead>;
 }
 
-/**
- * `held`: the caller already holds `session-tree.ts`'s lock (a save holds it for
- * the whole call), so the bulk read selects the tree without taking it again: the
- * lock is not re-entrant, and taking it here would wait on the caller forever.
- */
-export async function treePeople(
-  principal: Principal,
-  treeId: string,
-  deadline: number,
-  opts: { held?: boolean } = {},
-): Promise<TreePeople> {
+export async function treePeople(principal: Principal, treeId: string, deadline: number): Promise<TreePeople> {
   const ids = await listTreePersonIds(principal, treeId, deadline);
   const listed = new Set(ids);
   return {
     ids,
     read: (only) =>
-      bulkReadTreePersons(
-        principal,
-        treeId,
-        only === undefined ? ids : only.filter((id) => listed.has(id)),
-        deadline,
-        opts.held === true,
-      ),
+      bulkReadTreePersons(principal, treeId, only === undefined ? ids : only.filter((id) => listed.has(id)), deadline),
   };
 }
 
@@ -181,11 +165,10 @@ async function bulkReadTreePersons(
   treeId: string,
   ids: string[],
   deadline: number,
-  held: boolean,
 ): Promise<BulkRead> {
   const out: BulkRead = { persons: [], relationships: [], childAndParentsRelationships: [], complete: true };
   if (ids.length === 0) return out;
-  return (held ? withSessionTreeHeld : withSessionTree)(principal, treeId, async () => {
+  return withSessionTree(principal, treeId, async () => {
     const relIds = new Set<string>();
     const caprIds = new Set<string>();
     for (let i = 0; i < ids.length; i += BULK_READ_MAX_IDS) {
@@ -313,9 +296,8 @@ export function familyTreeIdOf(person: { "tree-person-references"?: FSUserTreePe
 }
 
 // ─── Matching ─────────────────────────────────────────────────────────────
-// One match for this tree: `user_tree_find`'s criteria, and `user_tree_save`'s
-// "existing people who look like the ones added" (a name in common, a birth within
-// `BIRTH_YEAR_SLACK` years), since the spec defines no other.
+// `user_tree_find`'s criteria: a name, a Family Tree link, a birth within
+// `BIRTH_YEAR_SLACK` years, a place.
 
 /** A birth matches this many years either side. */
 export const BIRTH_YEAR_SLACK = 5;

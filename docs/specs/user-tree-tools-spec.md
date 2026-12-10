@@ -70,10 +70,10 @@ of a new person follows the session's current tree, unless its body names a tree
    (`personInfo: [{ "treeId": <the tree's id> }]`), which puts the person in that
    tree whatever tree the session has selected (measured with Family Tree
    selected). A create naming a tree that is deleted or does not exist is refused
-   and creates nobody (measured: 403 and 400). No save or copy reads, sets or
-   restores the session's current tree before or between its writes; the one
-   read that selects it is the look-alike check after a save's last write
-   ("The answer"). **The new person is read straight after
+   and creates nobody (measured: 403 and 400). No create depends on the
+   session's current tree, and no save reads, sets or restores it. A copy
+   selects the `AI Research` tree only for the bulk read that finds who is
+   already copied. **The new person is read straight after
    the create, and the tree that read names is checked:** the field is not in
    FamilySearch's public documentation, and this read is what would show it being
    ignored.
@@ -219,9 +219,8 @@ side for one user.
 > and the first birth, christening, death or burial is the main one: send
 > `preferred: true` on another to make it first. Give a new person or source a `key` so other
 > entries in the same call can name it. Returns the ids assigned, what was saved,
-> anything FamilySearch refused and why, existing people who look like the ones
-> added, and `treeCreated` with what to tell the researcher when this call made
-> the tree. A save is not all-or-nothing: what was saved stays saved.
+> anything FamilySearch refused and why, and `treeCreated` with what to tell the
+> researcher when this call made the tree. A save is not all-or-nothing: what was saved stays saved.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -248,23 +247,10 @@ leaves out the sentences about relationships and sources until those are built.
 | `persons[].ids` | object[] | `{kind: "name" \| "fact" \| "note", id, what}` for each entry sent with no id, and for each fact whose id now names another fact (a vital that moved). `what` is the fact as sent, the note's title or the name. |
 | `removedPersonIds` | string[] | People removed. |
 | `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree (rule 2). `person` is an id, or the `key` of a person not created. |
-| `unconfirmed` | object[] | The same shape: sent once with no answer, not found by the read that followed, and not sent again. |
+| `unconfirmed` | object[] | The same shape: sent once with no answer and not sent again. A create of a person always lands here; another write does when the read that followed did not find it. |
 | `notSent` | object[] | The same shape: not sent because something it depends on failed, the save stopped, the call's time ran out, or FamilySearch refuses it on sight (a `Residence` with a date and neither place nor value). |
-| `lookAlikes` | object[] | `{id, key, people: [{id, name, birth, death}]}`: for each person this save created, people already in the tree who may be the same. |
 | `treeCreated` | string | Present when this call made the tree: what to tell the researcher (it is public, living people are hidden). |
-| `notes` | string[] | Anything else the model should pass on: a create adopted after a lost answer, a save that stopped and why. |
-
-**Look-alikes** are found with `user_tree_find`'s match (`matches` and
-`BIRTH_YEAR_SLACK` in `src/utils/user-tree.ts`): every word of one of the new
-person's names, folded for case and accents, within one of the other's names,
-and, when the new person was sent with a dated `Birth`, a birth year within 5
-years of it. After the
-save's last write, the tree's people are read with the bulk read under the lock
-the save already holds (`withSessionTreeHeld`, which selects the `AI Research`
-tree and selects the earlier tree again), and each new person is matched against
-everyone the save did not create. A failure of that read drops `lookAlikes` and
-says so in `notes`; it never undoes the save. A network call per pair
-(`matchPairs`) was set aside: it does not fit a 60 s save.
+| `notes` | string[] | Anything else the model should pass on: a save that stopped and why, a person not read back after the save. |
 
 **Errors.** A call refused with nothing sent (bad input, more than 5 people, an
 id outside the tree) throws a `RoutineAnswer`. A FamilySearch fault before
@@ -312,10 +298,10 @@ the answer, with what was refused, unconfirmed and not sent.
   `AI Research` tree, reads the selection back and sends nothing unless it
   matches, runs, and selects the earlier tree again, holding
   `session-tree.ts`'s per-user lock throughout. Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call. A save,
-  a copy and a merge never touch the selection: each create names its tree
-  (rule 2 of "Only the `AI Research` tree is written"), and every other write
-  goes by id.
+  current tree takes that lock: `source_attachments` does on every call. A save
+  and a merge never touch the selection, and a copy touches it only for that
+  read: each create names its tree (rule 2 of "Only the `AI Research` tree is
+  written"), and every other write goes by id.
 
 ### People
 
@@ -347,6 +333,8 @@ fact a researcher named `Birth (alternate)` on the website reads the same way.
 - **When the main one is removed, nothing replaces it and an alternate
   remains,** the first alternate becomes the main one: the tool adds the real
   fact with the alternate's date, place and value, and deletes the alternate.
+  Only then: an alternate on a person with no main one of its kind (one added
+  on the website) is left as it is unless the call names it.
 - **`preferred: true` on an alternate** makes it the main one: the tool sends
   the real fact with the alternate's date, place and value, which takes the
   former main one's id, saves the former main one as an alternate, and deletes
@@ -588,14 +576,10 @@ replace it. A restart empties it.
 - **A write is sent once.** Writes go through `fsFetchWithTimeout`, never the
   retrying `fsFetch`. On a 5xx or a lost answer the tool reads to see whether the
   write landed (the person's facts, notes, sources or relationships) and sends
-  again only if it did not. A create of a person is the exception: the one
-  person in the tree's person list who was not in it before the creates (the
-  list is read once before them) is adopted, and otherwise the create is
-  reported as unconfirmed and not sent again in that call, because the list may
-  not show them yet. Once one create is reported unconfirmed, no later create
-  in that call adopts anyone, since the new person in the list could be the
-  first one's. When the list could not be read before the creates, a lost
-  create is reported as unconfirmed, never matched against the tree.
+  again only if it did not. A create of a person is the exception: it is never
+  sent again. It is reported as unconfirmed, and what depends on the person is
+  not sent. The reason tells the model to look with `user_tree_find` and, if the
+  person is there, save the rest onto that id rather than add them again.
 - **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
   asked and sends again, within the call's time budget.
 - **A 2xx carrying a `Warning` header is a failure** (measured for a place),
