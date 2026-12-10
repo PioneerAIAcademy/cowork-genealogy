@@ -40,6 +40,14 @@ export interface RecordReadAnswerFields {
    *  page itself is readable, and a film number beside it invites a browse.
    *  Absent on a sidecar read and never staged (issue #4678). */
   imageGroupNumber?: string;
+  /** The entry's line (entry) number on its page: the text of the raw record's
+   *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` on VJRW-GQY,
+   *  entry #44 of a Bikács baptism register). Absent when FamilySearch indexed
+   *  none. */
+  lineNumber?: string;
+  /** The page's image number within its film: the ROOT `FS_IMAGE_NBR` value
+   *  (`"113"` on VJRW-GQY). Absent when FamilySearch indexed none. */
+  imageNumber?: string;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No
