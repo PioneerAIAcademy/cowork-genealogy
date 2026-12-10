@@ -14,6 +14,14 @@
 //   npx tsx dev/probe-user-tree-save.ts otherTree  # an update and a delete that name another tree
 //   npx tsx dev/probe-user-tree-save.ts tools      # how each person-taking tool answers for a probe-tree person
 //   npx tsx dev/probe-user-tree-save.ts ancestry <Family Tree person id>   # Family Tree is only read
+//   npx tsx dev/probe-user-tree-save.ts subtype     # each parent's marker on a child-and-parents record
+//   npx tsx dev/probe-user-tree-save.ts parentTag   # a source on that record tagged to one parent (after `subtype`)
+//   npx tsx dev/probe-user-tree-save.ts parentSlots # DELETE .../parent1, filling the empty slot, replacing a parent
+//   npx tsx dev/probe-user-tree-save.ts slotMarker  # a removed or replaced parent's marker and tagged source (after `parentTag`)
+//   npx tsx dev/probe-user-tree-save.ts residence   # a Residence with a date alone, as a custom fact
+//   npx tsx dev/probe-user-tree-save.ts genderAndParts  # a changed gender; a name's prefix and suffix
+//   npx tsx dev/probe-user-tree-save.ts relationshipRemovals  # a couple's fact, a couple note, a relationship's source
+//   npx tsx dev/probe-user-tree-save.ts changeKinds # a removed couple, a changed note and a merge in the change list
 //
 // Each phase sends its writes once: run again in the same tree, it stops before
 // writing. Every create names the probe tree in its body, so the session stays
@@ -485,6 +493,285 @@ async function tools(state: State): Promise<void> {
   }
 }
 
+const FEMALE = { gender: { type: GXT + "Female" } };
+const capPath = (id: string) => `/platform/tree/child-and-parents-relationships/${id}`;
+const capRead = async (step: string, id: string): Promise<any> => (await call(step, "GET", capPath(id))).json?.childAndParentsRelationships?.[0];
+const refOf = (r: any): string | undefined => r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split("/").pop() : undefined);
+const descUrl = (id: string) => `${API}/platform/sources/descriptions/${id}`;
+const tagsOf = (refs: any[]) => JSON.stringify(refs.map((r: any) => [String(r.descriptionId ?? r.description).split("/").pop(), (r.tags ?? []).map((t: any) => (t.resource ? label(t.resource) : `id:${short(t.conclusionId)}`))]));
+
+async function newSource(state: State, title: string): Promise<string> {
+  const s = await call(`source:${title}`, "POST", "/platform/sources/descriptions", {
+    media: GX,
+    body: { sourceDescriptions: [{ titles: [{ value: title }], citations: [{ value: `${title}, citation.` }] }] },
+  });
+  if (failed(s) || !s.entityId) throw new Error(`The source "${title}" was not created: ${s.status}`);
+  state.sources.push(s.entityId);
+  saveState(state);
+  return s.entityId;
+}
+
+async function newRecord(state: State, key: string, body: Record<string, unknown>): Promise<string> {
+  const a = await call(`capr:${key}`, "POST", "/platform/tree/relationships", { body: { childAndParentsRelationships: [body] } });
+  say(`${key}: created ${a.status}${why(a)}, id ${a.entityId}`);
+  if (failed(a) || !a.entityId) throw new Error(`The child-and-parents record ${key} was not created.`);
+  state.parents[key] = a.entityId;
+  saveState(state);
+  return a.entityId;
+}
+
+/** Each parent's marker (`parent1Facts`, `parent2Facts`) on a user tree's child-and-parents record: stored, read back, changed. */
+async function subtype(state: State): Promise<void> {
+  once(state, "subtype");
+  const father = await make(state, "subFather", "Zzprobe Subfather", [fact("Birth", "1790")]);
+  const mother = await make(state, "subMother", "Zzprobe Submother", [fact("Birth", "1795")], FEMALE);
+  const child = await make(state, "subChild", "Zzprobe Subchild", [fact("Birth", "1820")]);
+  const who: Record<string, string> = { [father]: "father", [mother]: "mother", [child]: "child" };
+  const shown = (c: any) =>
+    JSON.stringify(["parent1", "parent2"].map((slot) => [slot, who[refOf(c?.[slot]) ?? ""] ?? refOf(c?.[slot]) ?? null, (c?.[`${slot}Facts`] ?? []).map((f: any) => [short(f.id), label(f.type)])]));
+
+  const capr = await newRecord(state, "subtype", {
+    child: { resource: child },
+    parent1: { resource: father },
+    parent2: { resource: mother },
+    parent1Facts: [{ type: GXT + "AdoptiveParent" }],
+    parent2Facts: [{ type: GXT + "StepParent" }],
+  });
+  let r = await capRead("subtype-read", capr);
+  say(`created with AdoptiveParent on parent1 and StepParent on parent2, read back: ${shown(r)}`);
+
+  const p1 = r?.parent1Facts?.[0];
+  const p2 = r?.parent2Facts?.[0];
+  const change = await call("subtype-change", "POST", capPath(capr), {
+    body: { childAndParentsRelationships: [{ parent1Facts: [{ ...(p1?.id ? { id: p1.id } : {}), type: GXT + "FosterParent" }], parent2Facts: [{ ...(p2?.id ? { id: p2.id } : {}), type: GXT + "GuardianParent" }] }] },
+  });
+  r = await capRead("subtype-read-changed", capr);
+  say(`each marker sent again by its id as FosterParent and GuardianParent: ${change.status}${why(change)}; ${shown(r)}`);
+
+  const bio = await call("subtype-biological", "POST", capPath(capr), {
+    body: { childAndParentsRelationships: [{ parent1Facts: [{ ...(r?.parent1Facts?.[0]?.id ? { id: r.parent1Facts[0].id } : {}), type: GXT + "BiologicalParent" }] }] },
+  });
+  r = await capRead("subtype-read-biological", capr);
+  say(`parent1's marker sent again by its id as BiologicalParent: ${bio.status}${why(bio)}; ${shown(r)}`);
+
+  const added = await call("subtype-add", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ parent2Facts: [{ type: GXT + "AdoptiveParent" }] }] } });
+  r = await capRead("subtype-read-added", capr);
+  say(`a second marker on parent2, sent with no id: ${added.status}${why(added)}; ${shown(r)}`);
+}
+
+/** Whether a source on a child-and-parents record can be tagged to one parent: by the id of that parent's marker, and by the parent's person id. */
+async function parentTag(state: State): Promise<void> {
+  const capr = state.parents.subtype;
+  if (!capr) throw new Error("Run `subtype` first: this phase tags the record it made.");
+  once(state, "parentTag");
+  let r = await capRead("tag-read", capr);
+  const m1 = r?.parent1Facts?.[0]?.id;
+  const m2 = r?.parent2Facts?.[0]?.id;
+  say(`the record's markers: parent1 ${short(m1)}, parent2 ${short(m2)}`);
+  const tries: Array<[string, unknown[]]> = [
+    ["by the id of parent1's marker", [{ conclusionId: m1 }]],
+    ["by the id of parent2's marker", [{ conclusionId: m2 }]],
+    ["by parent1's person id", [{ conclusionId: refOf(r?.parent1) }]],
+    ["by the type http://gedcomx.org/BiologicalParent", [{ resource: GXT + "BiologicalParent" }]],
+  ];
+  for (const [what, tags] of tries) {
+    const sid = await newSource(state, `Probe source tagged ${what}`);
+    const a = await call(`tag-attach:${what}`, "POST", `${capPath(capr)}/source-references`, { body: { childAndParentsRelationships: [{ sources: [{ description: descUrl(sid), tags }] }] } });
+    say(`a source attached with a tag ${what}: ${a.status}${why(a)}`);
+  }
+  r = await capRead("tag-read-after", capr);
+  say(`the record's references and their tags, read back: ${tagsOf(r?.sources ?? [])}`);
+  const gx = await call("tag-read-sources-gx", "GET", `${capPath(capr)}/sources`, { media: GX });
+  const fsr = gx.status >= 400 ? await call("tag-read-sources-fs", "GET", `${capPath(capr)}/sources`) : gx;
+  say(`.../sources: ${fsr.status}; references ${tagsOf(fsr.json?.childAndParentsRelationships?.[0]?.sources ?? fsr.json?.relationships?.[0]?.sources ?? [])}`);
+}
+
+/** DELETE .../parent1 on a record with two parents; then filling the empty slot, and replacing a parent in place. */
+async function parentSlots(state: State): Promise<void> {
+  once(state, "parentSlots");
+  const father = await make(state, "slotFather", "Zzprobe Slotfather", [fact("Birth", "1790")]);
+  const mother = await make(state, "slotMother", "Zzprobe Slotmother", [fact("Birth", "1795")], FEMALE);
+  const second = await make(state, "slotSecond", "Zzprobe Slotsecond", [fact("Birth", "1791")]);
+  const third = await make(state, "slotThird", "Zzprobe Slotthird", [fact("Birth", "1792")]);
+  const child = await make(state, "slotChild", "Zzprobe Slotchild", [fact("Birth", "1820")]);
+  const who: Record<string, string> = { [father]: "father", [mother]: "mother", [second]: "second father", [third]: "third father" };
+  const shown = (c: any) => `parent1 ${who[refOf(c?.parent1) ?? ""] ?? refOf(c?.parent1) ?? "none"}, parent2 ${who[refOf(c?.parent2) ?? ""] ?? refOf(c?.parent2) ?? "none"}`;
+
+  const capr = await newRecord(state, "slots", { child: { resource: child }, parent1: { resource: father }, parent2: { resource: mother } });
+  const del = await call("slots-delete-parent1", "DELETE", `${capPath(capr)}/parent1`, { reason: "probe: not the father" });
+  let r = await capRead("slots-after-delete", capr);
+  say(`DELETE .../parent1 on a record with the father as parent1 and the mother as parent2: ${del.status}${why(del)}; now ${shown(r)}`);
+
+  const empty = refOf(r?.parent1) ? "parent2" : "parent1";
+  const fill = await call("slots-fill", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ [empty]: { resource: second } }] } });
+  r = await capRead("slots-after-fill", capr);
+  say(`a POST naming the second father as ${empty}, the empty slot: ${fill.status}${why(fill)}; now ${shown(r)}`);
+
+  const fathersSlot = refOf(r?.parent1) === second ? "parent1" : "parent2";
+  const replace = await call("slots-replace", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ [fathersSlot]: { resource: third } }] } });
+  r = await capRead("slots-after-replace", capr);
+  say(`a POST naming the third father as ${fathersSlot}, where the second father is: ${replace.status}${why(replace)}; now ${shown(r)}`);
+}
+
+/** What happens to a parent's marker and the source tagged to it when that parent is removed, or replaced in place. */
+async function slotMarker(state: State): Promise<void> {
+  const capr = state.parents.subtype;
+  if (!capr) throw new Error("Run `subtype` and `parentTag` first: this phase uses their record.");
+  once(state, "slotMarker");
+  const stand = await make(state, "markerStandIn", "Zzprobe Standin", [fact("Birth", "1793")]);
+  const swap2 = await make(state, "markerSwap", "Zzprobe Markerswap", [fact("Birth", "1794")], FEMALE);
+  const shown = (c: any) =>
+    `parent1 ${short(refOf(c?.parent1)) ?? "none"} markers ${JSON.stringify((c?.parent1Facts ?? []).map((f: any) => [short(f.id), label(f.type)]))}; parent2 ${short(refOf(c?.parent2))} markers ${JSON.stringify((c?.parent2Facts ?? []).map((f: any) => [short(f.id), label(f.type)]))}; references ${tagsOf(c?.sources ?? [])}`;
+  let r = await capRead("marker-start", capr);
+  say(`start: ${shown(r)}`);
+  const del = await call("marker-delete-parent1", "DELETE", `${capPath(capr)}/parent1`, { reason: "probe: not the father" });
+  r = await capRead("marker-after-delete", capr);
+  say(`DELETE .../parent1: ${del.status}${why(del)}; ${shown(r)}`);
+  const fill = await call("marker-fill", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ parent1: { resource: stand } }] } });
+  r = await capRead("marker-after-fill", capr);
+  say(`a POST naming another person (${short(stand)}) as parent1: ${fill.status}${why(fill)}; ${shown(r)}`);
+  const rep = await call("marker-replace-parent2", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ parent2: { resource: swap2 } }] } });
+  r = await capRead("marker-after-replace", capr);
+  say(`a POST naming another person (${short(swap2)}) as parent2, replacing the mother in place: ${rep.status}${why(rep)}; ${shown(r)}`);
+}
+
+/** A Residence with a date alone, sent as a custom fact labelled `Residence`, in a create and in an update. */
+async function residence(state: State): Promise<void> {
+  once(state, "residence");
+  const shown = (p: any) => JSON.stringify((p?.facts ?? []).map((f: any) => [label(f.type), f.date?.original ?? null, f.place?.original ?? null]));
+  const body = { personInfo: [{ treeId: state.treeId }], ...(person("Zzprobe Residence", "Aitestperson", "Male", [fact("Birth", "1820"), { type: "data:,Residence", date: { original: "1850" } }]) as object) };
+  const c = await call("residence-create", "POST", "/platform/tree/persons", { body: { persons: [body] } });
+  say(`a create carrying data:,Residence with a date alone: ${c.status}${why(c)}, id ${c.entityId}`);
+  let pid = c.entityId;
+  if (pid) {
+    state.persons.residenceCustom = pid;
+    saveState(state);
+  } else {
+    pid = await make(state, "residenceCustom", "Zzprobe Residence", [fact("Birth", "1820")]);
+  }
+  say(`read back: ${shown(await read("residence-created", pid))}`);
+  const u = await update("residence-update", pid, { id: pid, facts: [{ type: "data:,Residence", date: { original: "1860" } }] });
+  say(`an update adding data:,Residence with a date alone: ${u.status}${why(u)}; ${shown(await read("residence-updated", pid))}`);
+}
+
+/** A changed gender, and a name's prefix and suffix. */
+async function genderAndParts(state: State): Promise<void> {
+  once(state, "genderAndParts");
+  const form = (prefix: string | undefined, suffix: string | undefined) => ({
+    fullText: [prefix, "Zzprobe Parts Aitestperson", suffix].filter(Boolean).join(" "),
+    parts: [
+      ...(prefix ? [{ type: GXT + "Prefix", value: prefix }] : []),
+      { type: GXT + "Given", value: "Zzprobe Parts" },
+      { type: GXT + "Surname", value: "Aitestperson" },
+      ...(suffix ? [{ type: GXT + "Suffix", value: suffix }] : []),
+    ],
+  });
+  const parts = (p: any) => JSON.stringify((p?.names ?? []).map((n: any) => [short(n.id), (n.nameForms?.[0]?.parts ?? []).map((x: any) => `${label(x.type)}=${x.value}`), n.nameForms?.[0]?.fullText]));
+  const pid = await make(state, "genderParts", "Zzprobe Parts", [fact("Birth", "1820")], {
+    names: [{ type: GXT + "BirthName", preferred: true, nameForms: [form("Rev.", "Jr.")] }],
+  });
+  let p = await read("gp-start", pid);
+  say(`a name created with a Prefix and a Suffix: ${parts(p)}; gender ${label(p?.gender?.type)} (id ${short(p?.gender?.id)})`);
+
+  const g1 = await update("gp-gender", pid, { id: pid, gender: { type: GXT + "Female" } });
+  p = await read("gp-gender-after", pid);
+  say(`gender sent as Female with no id: ${g1.status}${why(g1)}; gender now ${label(p?.gender?.type)} (id ${short(p?.gender?.id)})`);
+  if (label(p?.gender?.type) !== "Female" && p?.gender?.id) {
+    const g2 = await update("gp-gender-id", pid, { id: pid, gender: { id: p.gender.id, type: GXT + "Female" } });
+    p = await read("gp-gender-id-after", pid);
+    say(`gender sent as Female with its id: ${g2.status}${why(g2)}; gender now ${label(p?.gender?.type)}`);
+  }
+
+  const name = (p?.names ?? [])[0];
+  const n = await update("gp-name-change", pid, { id: pid, names: [{ id: name.id, type: name.type, preferred: true, nameForms: [form(undefined, "Sr.")] }] });
+  p = await read("gp-name-after", pid);
+  say(`the name sent again by its id with the Prefix gone and the Suffix Sr.: ${n.status}${why(n)}; ${parts(p)}`);
+}
+
+/** Removing a couple's fact, a note on a couple, and a source from a couple and from a child-and-parents record. */
+async function relationshipRemovals(state: State): Promise<void> {
+  once(state, "relationshipRemovals");
+  const husband = await make(state, "rmHusband", "Zzprobe Rmhusband", [fact("Birth", "1800")]);
+  const wife = await make(state, "rmWife", "Zzprobe Rmwife", [fact("Birth", "1802")], FEMALE);
+  const child = await make(state, "rmChild", "Zzprobe Rmchild", [fact("Birth", "1825")]);
+  const c = await call("rm-couple", "POST", "/platform/tree/relationships", {
+    body: { relationships: [{ type: GXT + "Couple", person1: { resource: husband }, person2: { resource: wife }, facts: [fact("Marriage", "1824"), fact("Divorce", "1830")] }] },
+  });
+  say(`a couple with a Marriage and a Divorce: ${c.status}${why(c)}, id ${c.entityId}`);
+  if (failed(c) || !c.entityId) return;
+  const crid = c.entityId;
+  state.couples.removals = crid;
+  saveState(state);
+  const couplePath = `/platform/tree/couple-relationships/${crid}`;
+  const coupleFacts = async (step: string) => ((await call(step, "GET", couplePath)).json?.relationships?.[0]?.facts ?? []) as any[];
+
+  let facts = await coupleFacts("rm-couple-read");
+  const divorce = facts.find((f) => f.type === GXT + "Divorce");
+  const delFact = await call("rm-couple-fact", "DELETE", `${couplePath}/conclusions/${divorce?.id}`, { reason: "probe: not divorced" });
+  facts = await coupleFacts("rm-couple-read-after-fact");
+  say(`DELETE ${"..."}/couple-relationships/{id}/conclusions/{the Divorce's id}: ${delFact.status}${why(delFact)}; the couple's facts now ${JSON.stringify(facts.map((f) => label(f.type)))}`);
+
+  const note = await call("rm-couple-note", "POST", `${couplePath}/notes`, { media: GX, body: { relationships: [{ notes: [{ subject: "Engagement", text: "Date: 1823" }] }] } });
+  const delNote = await call("rm-couple-note-delete", "DELETE", `${couplePath}/notes/${note.entityId}`, { media: GX, reason: "probe: not engaged" });
+  const notes = await call("rm-couple-notes-after", "GET", `${couplePath}/notes`, { media: GX });
+  say(`a couple note made (${note.status}) and DELETE .../couple-relationships/{id}/notes/{its id}: ${delNote.status}${why(delNote)}; notes now ${notes.status === 204 ? 0 : (notes.json?.relationships?.[0]?.notes ?? []).length}`);
+
+  const s1 = await newSource(state, "Probe source on a couple");
+  const at = await call("rm-couple-source", "POST", `${couplePath}/source-references`, { media: GX, body: { relationships: [{ sources: [{ description: descUrl(s1) }] }] } });
+  const refs = async (step: string) => (await call(step, "GET", `${couplePath}/sources`, { media: GX })).json?.relationships?.[0]?.sources ?? [];
+  const before = await refs("rm-couple-sources");
+  const delRef = await call("rm-couple-source-delete", "DELETE", `${couplePath}/source-references/${before[0]?.id}`, { media: GX, reason: "probe: not this couple" });
+  say(`a source attached to the couple (${at.status}) and DELETE .../couple-relationships/{id}/source-references/{reference id}: ${delRef.status}${why(delRef)}; references before ${before.length}, after ${(await refs("rm-couple-sources-after")).length}`);
+
+  const capr = await newRecord(state, "removals", { child: { resource: child }, parent1: { resource: husband }, parent2: { resource: wife } });
+  const s2 = await newSource(state, "Probe source on a child-and-parents record");
+  const at2 = await call("rm-capr-source", "POST", `${capPath(capr)}/source-references`, { body: { childAndParentsRelationships: [{ sources: [{ description: descUrl(s2) }] }] } });
+  const capRefs = async (step: string) => ((await capRead(step, capr))?.sources ?? []) as any[];
+  const cb = await capRefs("rm-capr-sources");
+  const delCap = await call("rm-capr-source-delete", "DELETE", `${capPath(capr)}/source-references/${cb[0]?.id}`, { reason: "probe: not this family" });
+  say(`a source attached to the record (${at2.status}) and DELETE .../child-and-parents-relationships/{id}/source-references/{reference id}: ${delCap.status}${why(delCap)}; references before ${cb.length}, after ${(await capRefs("rm-capr-sources-after")).length}`);
+}
+
+/** Whether a removed relationship, a changed note and a merge each appear in the change list, naming the people they touched. */
+async function changeKinds(state: State): Promise<void> {
+  once(state, "changeKinds");
+  const a = await make(state, "ckA", "Zzprobe Changea", [fact("Birth", "1800")]);
+  const b = await make(state, "ckB", "Zzprobe Changeb", [fact("Birth", "1802")], FEMALE);
+  const keep = await make(state, "ckKeep", "Zzprobe Changedup", [fact("Birth", "1830")]);
+  const dup = await make(state, "ckDup", "Zzprobe Changedup", [fact("Birth", "1830"), fact("Burial", "1900")]);
+  const who: Record<string, string> = { [a]: "A", [b]: "B", [keep]: "keep", [dup]: "duplicate" };
+  const c = await call("ck-couple", "POST", "/platform/tree/relationships", { body: { relationships: [{ type: GXT + "Couple", person1: { resource: a }, person2: { resource: b } }] } });
+  const n = await call("ck-note", "POST", `/platform/tree/persons/${a}/notes`, { media: GX, body: { persons: [{ notes: [{ subject: "Probe note", text: "first text" }] }] } });
+  if (failed(c) || !c.entityId || !n.entityId) throw new Error("The couple or the note was not made.");
+
+  let latest = 0;
+  let next: string | undefined = `/platform/trees/${state.treeId}/changes`;
+  while (next) {
+    const page: any = (await call("ck-changes-before", "GET", next, { media: "application/json" })).json;
+    for (const e of page?.entries ?? []) latest = Math.max(latest, typeof e.updated === "number" ? e.updated : 0);
+    next = page?.links?.next?.href;
+  }
+  await sleep(2000);
+
+  const rm = await call("ck-couple-delete", "DELETE", `/platform/tree/couple-relationships/${c.entityId}`, { reason: "probe: not a couple" });
+  const ch = await call("ck-note-change", "POST", `/platform/tree/persons/${a}/notes/${n.entityId}`, { media: GX, body: { persons: [{ notes: [{ id: n.entityId, subject: "Probe note", text: "changed text" }] }] } });
+  const analysis = (await call("ck-merge-analysis", "GET", `/platform/tree/persons/${keep}/merges/${dup}`)).json?.mergeAnalyses?.[0];
+  const merge = await call("ck-merge", "POST", `/platform/tree/persons/${keep}/merges/${dup}`, {
+    reason: "probe: same person",
+    body: { merges: [{ resourcesToDelete: [], resourcesToCopy: analysis?.duplicateResources ?? [] }] },
+  });
+  say(`couple removed ${rm.status}, note changed ${ch.status}, duplicate merged into keep ${merge.status}${why(merge)}`);
+  await sleep(5000);
+
+  const after = (await call("ck-changes-after", "GET", `/platform/trees/${state.treeId}/changes?timestamp=${latest + 1}`, { media: "application/json" })).json?.entries ?? [];
+  say(`${after.length} changes after the last one made before these three`);
+  for (const e of after) {
+    const persons = [...new Set(((e.content?.gedcomx?.persons ?? []) as any[]).map((p) => String(p.id).split(".")[0]))];
+    const ops = (e.changeInfo ?? []).map((ci: any) => `${String(ci.operation).split("/").pop()} ${String(ci.objectType).split("/").pop()}`);
+    say(`  "${e.title}": ${JSON.stringify(ops)}; persons named ${JSON.stringify(persons.map((id) => who[id] ?? id))}; content ${JSON.stringify(Object.keys(e.content?.gedcomx ?? {}))}`);
+  }
+}
+
 async function main(): Promise<void> {
   const state = loadState();
   if (!state.treeId) throw new Error("No probe tree recorded: run `probe-user-tree.ts setup` first.");
@@ -501,7 +788,15 @@ async function main(): Promise<void> {
   else if (phase === "living") await living(state);
   else if (phase === "otherTree") await otherTree(state);
   else if (phase === "ancestry") await ancestry(state, process.argv[3]);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>");
+  else if (phase === "subtype") await subtype(state);
+  else if (phase === "parentTag") await parentTag(state);
+  else if (phase === "parentSlots") await parentSlots(state);
+  else if (phase === "slotMarker") await slotMarker(state);
+  else if (phase === "residence") await residence(state);
+  else if (phase === "genderAndParts") await genderAndParts(state);
+  else if (phase === "relationshipRemovals") await relationshipRemovals(state);
+  else if (phase === "changeKinds") await changeKinds(state);
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|residence|genderAndParts|relationshipRemovals|changeKinds");
 }
 
 main().catch((e) => {

@@ -212,11 +212,21 @@ async function bulkReadTreePersons(
   });
 }
 
-/** The person ids a change entry names: `<pid>.resulting`, `.previous` or `.removed`. */
+/**
+ * The person ids a change entry names. A change to a person names them in
+ * `persons` (`<pid>.resulting`, `.previous` or `.removed`); a change to a couple
+ * names its people only in `relationships`, and one to a child-and-parents record
+ * only in `child-and-parents-relationships` (measured 2026-12-10).
+ */
 export function changedPersonIds(entry: FSTreeChange): string[] {
-  const ids = (entry.content?.gedcomx?.persons ?? [])
-    .map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : ""))
-    .filter((id) => id !== "");
+  const g = entry.content?.gedcomx;
+  const refId = (r: { resourceId?: string; resource?: string } | undefined) =>
+    r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.split(":").pop() : undefined);
+  const ids = [
+    ...(g?.persons ?? []).map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : undefined)),
+    ...(g?.relationships ?? []).flatMap((r) => [refId(r.person1), refId(r.person2)]),
+    ...(g?.["child-and-parents-relationships"] ?? []).flatMap((r) => [refId(r.child), refId(r.parent1), refId(r.parent2)]),
+  ].filter((id): id is string => typeof id === "string" && id !== "");
   return [...new Set(ids)];
 }
 

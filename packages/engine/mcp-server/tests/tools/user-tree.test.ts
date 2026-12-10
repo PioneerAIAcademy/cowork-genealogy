@@ -402,6 +402,24 @@ describe("user_tree_find", () => {
     expect(fake.sent("/changes").length).toBeGreaterThan(1);
   });
 
+  it("with no arguments counts a relationship change for the people it joins", async () => {
+    const now = Date.now();
+    install(
+      family({
+        changes: {
+          [TREE]: [
+            { updated: now - 5_000, person: child.id },
+            { updated: now - 2_000, couple: [father.id, mother.id], removed: true },
+            { updated: now - 1_000, parents: { child: child.id, parent1: father.id } },
+          ],
+        },
+      }),
+    );
+    const out = await userTreeFindTool({}, LOCAL);
+    expect(out.rows.map((r) => r.id).sort()).toEqual([child.id, father.id, mother.id].sort());
+    expect(out.rows[out.rows.length - 1].id).toBe(mother.id);
+  });
+
   it("batches the bulk read at 200 ids and says when more than 25 match", async () => {
     const many: FakePerson[] = Array.from({ length: 230 }, (_, i) => ({
       id: `MANY-${String(i).padStart(4, "0")}`,

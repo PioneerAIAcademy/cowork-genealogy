@@ -318,9 +318,9 @@ ARK.
 | a new fact on a saved person | the same call with no `id` | measured |
 | a `Birth`, `Christening`, `Death` or `Burial` for a person who has one | sent whole under the id of the one they have ("One of each vital") | measured for Birth |
 | `Birth (alternate)`, `Christening (alternate)`, `Death (alternate)`, `Burial (alternate)` | a custom fact, read back as that type | measured for Birth and Death |
-| a name's `prefix` or `suffix` | a name-form part of type `Prefix` or `Suffix` | not measured |
-| a changed `gender` | `POST /platform/tree/persons/{pid}` with `gender` | not measured |
-| a `Residence` with a date and neither place nor value | not sent: FamilySearch refuses it, and in a create refuses the whole person with it. The rest of the person is saved, and the answer lists the fact as not saved, with the reason. If a custom fact labelled `Residence` with a date alone is stored ("Not yet measured"), it is sent that way instead and nothing is refused | measured |
+| a name's `prefix` or `suffix` | a name-form part of type `Prefix` or `Suffix`, in a create or in the name sent again by its id | measured |
+| a changed `gender` | `POST /platform/tree/persons/{pid}` with `gender` and no id; the gender keeps its id | measured |
+| a `Residence` with a date and neither place nor value | a custom fact, `data:,Residence`, which FamilySearch stores with a date alone and which reads back as `Residence`. A standard `Residence` with a date alone is refused, and in a create refuses the whole person with it | measured |
 | a fact `type` | itself when it is one of `Birth`, `Christening`, `Death`, `Burial`, `Cremation`, `Residence`, `Occupation`, `Immigration`, `Naturalization`, `MilitaryService`, `Religion`, `Nationality`, `Ethnicity`, `Caste`, `Clan`, `PhysicalDescription`, `BarMitzvah`, `Stillbirth`; any other type is a custom fact, `data:,<label>` with the label percent-encoded | measured: those 18 were stored, and `Adoption`, `Baptism`, `Census`, `Citizenship`, `Confirmation`, `Education`, `Emigration`, `LandTransaction`, `NumberOfChildren`, `NumberOfMarriages`, `Ordination`, `Probate`, `Property`, `Retirement` and `Will` were refused |
 | a custom fact read back | `type` is the label, decoded | measured |
 | `value` | the fact's own `value`, except on a `Birth`, `Christening`, `Death` or `Burial`, where it is the fact's reason, `attribution: {changeMessage: <the value>}` ("A `value` on a vital") | measured |
@@ -503,7 +503,7 @@ The latest possible birth year is the earliest of these that the tree gives:
   couple**, with no facts (measured). So the tool sends a couple only the fact
   types it stores, and after any refused couple create it reads the two people's
   relationships before it sends another.
-- **Changing a couple** (not measured): a fact in `remove` is `DELETE
+- **Changing a couple** (measured): a fact in `remove` is `DELETE
   /platform/tree/couple-relationships/{id}/conclusions/{fact id}`, or of
   `.../notes/{id}` for a fact kept as a note; a source in `remove` is `DELETE
   .../couple-relationships/{id}/source-references/{reference id}`.
@@ -511,32 +511,36 @@ The latest possible birth year is the earliest of these that the tree gives:
   `parent1` and `parent2`. A first parent creates the record
   (`childAndParentsRelationships`); a second parent of the same child who is the
   first parent's spouse in this tree, or the only other parent, is added to it by
-  `POST /platform/tree/child-and-parents-relationships/{id}` with `parent2`. Any
-  further parent starts a second record. A read returns one ParentChild per parent,
-  with the record's id, a dot and the parent's person id as its id, so the id
-  does not depend on the parent's slot.
-- **A parent's `subtype`** (not measured on a user tree) is the marker the record
-  keeps for each parent, in `parent1Facts` or `parent2Facts`: `AdoptiveParent`,
-  `StepParent`, `FosterParent` or `GuardianParent`, and `BiologicalParent` or
-  none for no subtype. If a user tree does not store these markers, a parent's
-  subtype is a note on the record, as a couple fact the couple does not store is
-  a note on the couple, and a read turns it back into `subtype`. A note on the
-  record takes the FamilySearch media type (measured).
-- **A ParentChild's `sources`.** A source is attached to the record, which holds
-  both parents (measured), so as attached it supports both. Whether a reference
-  on the record can be tagged to one parent, for example by the id of that
-  parent's marker, is not measured. If it can, a ParentChild's `sources` are tags,
-  as on a person. If not, the record carries a note for each parent with a
-  `Sources:` line naming the sources that support that parent, as a couple note
-  fact does, and a source on the record that no line names reads on both
+  `POST /platform/tree/child-and-parents-relationships/{id}` naming them in the
+  empty slot, `parent1` or `parent2`. Any further parent starts a second record.
+  A read returns one ParentChild per parent, with the record's id, a dot and the
+  parent's person id as its id, so the id does not depend on the parent's slot.
+- **A parent's `subtype`** (measured) is the marker the record keeps for each
+  parent, in `parent1Facts` or `parent2Facts`: `AdoptiveParent`, `StepParent`,
+  `FosterParent` or `GuardianParent`, and `BiologicalParent` or none for no
+  subtype. Each marker has an id. A marker sent again by its id changes in place
+  and keeps its id; one sent with no id is added beside the parent's marker, so
+  a change always goes by the id of the marker the parent has. A subtype taken
+  away is the marker sent again as `BiologicalParent`.
+- **A ParentChild's `sources`** (measured). A source is attached to the record,
+  which holds both parents, and tagged to one parent by the id of that parent's
+  marker (`{conclusionId}`); a tag naming the parent's person id, or a type, is
+  refused. A parent with no marker is first given a `BiologicalParent` marker, for
+  its id. A source on the record that no marker's tag names reads on both
   parents' links.
-- **Removing a ParentChild:** one parent of two is removed by `DELETE
-  /platform/tree/child-and-parents-relationships/{id}/parent2` (measured) or
-  `/parent1` (not measured). The only parent cannot be removed that way (400,
-  measured), so the record is deleted.
+- **Removing a ParentChild** (measured): one parent of two is removed by `DELETE
+  /platform/tree/child-and-parents-relationships/{id}/parent1` or `/parent2`,
+  which takes that parent's marker with it; the other parent keeps their slot.
+  A source tagged to the removed marker stays on the record with a tag that names
+  nothing, so the tool takes that marker's tag off each of the record's
+  references, and takes off the record a reference left with no tag, since the
+  link it supported is gone. The only parent cannot be removed that way (400), so
+  the record is deleted.
 - **Relationship removals are sent before relationship adds,** so a parent who
-  replaces a removed one joins the record that remains, as its only other parent,
-  instead of starting a second record.
+  replaces a removed one joins the record that remains, in the slot the removal
+  emptied, instead of starting a second record. A parent is never replaced in
+  place: a `POST` naming another person in a filled slot keeps that slot's
+  marker and the sources tagged to it, for the new parent (measured).
 - A relationship is never created twice: the read of each person before the write
   carries their couples and child-and-parents records (measured), and the tool
   checks them first, because FamilySearch stores a duplicate couple without
@@ -707,10 +711,15 @@ replace it. A restart empties it.
   look, and re-reads only the people those changes name. Each change names the
   people it touched (measured for changes made through these calls: a fact, a
   name, a couple, a parent-child record, a note, a source reference, a removed
-  fact and a removed person). Until an edit made on the website, a removed
-  relationship, a changed note and a merge are measured the same way ("Not yet
-  measured"), a cache older than 10 minutes is rebuilt whole; when all four name
-  the people they touched, the rebuild goes.
+  fact, a removed person, a removed couple, a changed note and a merge). A change
+  to a person names them in `persons`; a change to a couple names its people only
+  in `relationships[].person1` and `person2`, and one to a child-and-parents
+  record only in `child-and-parents-relationships[].child`, `parent1` and
+  `parent2` (measured), so the people are read from all three. A couple note
+  added or removed names only the couple, and no find row depends on one. Until
+  an edit made on the website is measured the same way ("Not yet measured"), a
+  cache older than 10 minutes is rebuilt whole; when it names the people it
+  touched, the rebuild goes.
 - **Only `user_tree_find`, and a copy's look for who is already copied, answer
   from it.** Rule 1 of "Only the `AI Research` tree is written" and
   `user_tree_read` read each person afresh. A person the tool creates is added
@@ -778,7 +787,7 @@ replace it. A restart empties it.
 | a note's text | 10,240 characters; a title is required | measured |
 | a fact's reason (`attribution.changeMessage`), which holds the `value` of a vital | 2,000 characters. An update whose first fact held one of 2,001 was refused and wrote nothing | measured |
 | one fact twice on a person | stored once | measured |
-| a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind. The tool does not send one ("People") | measured |
+| a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind. The tool sends one as a custom fact, which is stored ("People") | measured |
 | a `value` on a `Birth`, `Christening`, `Death` or `Burial` | not kept: dropped with no error, on a create and on an update. A custom fact `Birth (alternate)` and its kin keep their `value` (3,000 characters were kept). The tool keeps a vital's in its reason ("People") | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
@@ -788,29 +797,13 @@ replace it. A restart empties it.
 
 ## Not yet measured
 
-These are measured in one probe pull request, as phases of
-`dev/probe-user-tree-save.ts`, before a save's relationships and sources are
-built:
+Whoever builds the part that depends on one of these measures it, with the probe
+scripts as the pattern, and writes the result into the probe's header.
 
-- Whether a user tree's child-and-parents record stores, reads back and changes
-  each parent's marker (`AdoptiveParent`, `StepParent`, `FosterParent`,
-  `GuardianParent`).
-- Whether a source reference on a child-and-parents record can be tagged to one
-  parent, for example by the id of that parent's marker.
-- `DELETE .../child-and-parents-relationships/{id}/parent1` on a record with two
-  parents, and whether the second parent then moves into the first slot.
-- Whether a custom fact labelled `Residence` with a date alone is stored.
-- A changed `gender`, and a name's `prefix` and `suffix` parts.
-- Removing a couple's fact, a note on a couple, and a source from a couple and
-  from a child-and-parents record.
 - Whether an edit made on the website (through a browser signed in as the test
-  account), a removed relationship, a changed note and a merge each appear in
-  `GET /platform/trees/{id}/changes` naming the people they touched, as the
-  changes already measured do. The tree cache's 10-minute rebuild rests on it.
-
-Whoever builds the part that depends on one of the rest measures it, with the
-probe scripts as the pattern, and writes the result into the probe's header.
-
+  account) appears in `GET /platform/trees/{id}/changes` naming the people it
+  touched, as the changes made through these calls do. The tree cache's 10-minute
+  rebuild rests on it.
 - What Family Tree returns for a living person other than the researcher's own:
   a relative the researcher entered, and one somebody else entered. `readPerson`
   expects no body (204) for a person it may not see. The living rule's Family

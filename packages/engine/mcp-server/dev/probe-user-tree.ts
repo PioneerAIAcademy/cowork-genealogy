@@ -346,6 +346,60 @@
 //   and the session service PRIVATE. A tree selected by one route read as
 //   selected by the other.
 //
+// For relationships and sources, production, 2026-12-10 (`probe-user-tree-save.ts`,
+// one phase per item; one hidden tree made and deleted)
+// - `subtype`: a child-and-parents record created with parent1Facts
+//   [AdoptiveParent] and parent2Facts [StepParent] answered 201 and read back
+//   with both markers, each with an id. Each marker sent again by its id as
+//   FosterParent and GuardianParent answered 204 and kept its id; parent1's sent
+//   again by its id as BiologicalParent did the same. A marker sent with no id
+//   on parent2 answered 201 and was ADDED beside the one there: parent2 then had
+//   two markers.
+// - `parentTag`: a source attached to that record with the tag
+//   {conclusionId: <parent1's marker id>} answered 201, and one tagged to
+//   parent2's marker the same; each read back with its own tag, from the record
+//   and from .../sources. A tag naming parent1's person id answered 400
+//   ("invalid affectedConclusionIds"), and one by the type
+//   http://gedcomx.org/BiologicalParent 400 ("Failed to read request").
+// - `parentSlots`: DELETE .../parent1 on a record with a father as parent1 and a
+//   mother as parent2 answered 204; the mother stayed parent2 and parent1 was
+//   empty. A POST to the record naming another person as parent1 filled the
+//   empty slot (204), and a POST naming a third person as parent1, where the
+//   second was, replaced the second in place (204).
+// - `slotMarker`: DELETE .../parent1 took parent1's marker with it, but the
+//   source tagged to that marker stayed on the record with its tag, which now
+//   named nothing; a person then put in parent1 had no marker. A POST naming
+//   another person as parent2, where the mother was, kept parent2's two markers
+//   and the source tagged to one of them: in place, the new parent took the old
+//   one's subtype and tagged sources.
+// - `residence`: a person created with a custom fact data:,Residence carrying a
+//   date and nothing else answered 201 and read back with it; an update adding
+//   another answered 200. (A standard Residence with a date alone is refused:
+//   2026-12-08.)
+// - `genderAndParts`: a name created with Prefix "Rev." and Suffix "Jr." parts
+//   read back with both, in that order. The name sent again by its id with no
+//   Prefix and Suffix "Sr." answered 200 and read back with exactly those parts.
+//   A person's gender sent as Female with no id answered 200 and changed, keeping
+//   the gender's id.
+// - `relationshipRemovals`: DELETE .../couple-relationships/{id}/conclusions/
+//   {the Divorce's id} answered 204 and left the Marriage; DELETE
+//   .../couple-relationships/{id}/notes/{id} answered 204 and the couple had no
+//   notes; DELETE .../couple-relationships/{id}/source-references/{reference id}
+//   and the same on a child-and-parents record each answered 204 and the
+//   reference was gone.
+// - `changeKinds`: after the last change made before them, a couple removed, a
+//   person's note changed and a merge made five entries: "Couple Relationship
+//   Removed", "Person Note Changed" (naming the person in `persons`), "Person
+//   Merged" (naming both people), "Person Removed" (the duplicate) and "Burial
+//   Added" (the fact the merge copied to the survivor). Every change to a couple
+//   or a child-and-parents record seen in the tree, its creation and removal
+//   included, named no one in `persons`: a couple's people were in
+//   `relationships[].person1` and `person2`, a record's in
+//   `child-and-parents-relationships[].child`, `parent1` and `parent2` (the
+//   `.previous` entry of a parent removed still naming them). A couple note
+//   added or removed named only the couple's id. Not measured: an edit made on
+//   the website.
+//
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree
 // limit, and rate limiting.
