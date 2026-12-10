@@ -105,8 +105,8 @@ uv.lock @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogist
 /packages/engine/plugin/agents/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 
 # Eval fixtures and tests — genealogist-adjudicated scenario/expected-
-# findings JSON and e2e/unit test fixtures (docs/skill-lifecycle.md: these
-# are one co-edited unit with the skills they test).
+# findings JSON and e2e/unit test fixtures: these are one co-edited unit
+# with the skills they test.
 /eval/fixtures/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 /eval/tests/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 

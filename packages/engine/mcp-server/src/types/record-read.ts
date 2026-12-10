@@ -91,13 +91,3 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
 // `GedcomX` type from `./gedcomx.ts` for the actual parse; this file only
 // declares the thin wrapper the endpoint places around it.
 
-export interface FSRecordResponse {
-  // The recapi envelope nests the GedcomX payload under a top-level key.
-  // We treat the entire response as a GedcomX document since the recapi
-  // format is standard GedcomX JSON — persons, relationships, and
-  // sourceDescriptions live at the top level.
-  persons?: unknown[];
-  relationships?: unknown[];
-  sourceDescriptions?: unknown[];
-  places?: unknown[];
-}

@@ -29,23 +29,62 @@ match strength.
 
 ## Notes for reviewers
 
-**2026-11-04 — re-scoped for step mode (issue #4143).** The old question asked
-two independent facts (birth, and death): "When and where was Heinrich
-Zinsmeister of Steinwenden, Pfalz, Bavaria born, and when and where did he
-die?" Reworded `researcher_question` to death only — no finding in this
-fixture tests his birth at all (both `f1` and `f2` are about the death-record
-hint), so there was nothing to demote. No finding wording changed, and this
-fixture's one annotation carries neither `findings_hash` nor
-`blind_bundle_digest`, so it stays valid with no re-grading needed.
+**Resolved 2026-12-08 (issue #5088): true match.** This supersedes the
+2026-07-30 false-match resolution. The hint record
+(`ark:/61903/1:1:JWBL-QXJ`) is Heinrich's own burial. He died at
+Steinwenden on 15 December 1854 and was buried there on 17 December 1854.
+Retrieval was tool-assisted (`record_read` and `image_read`). The
+identity call is the assigned genealogist's (johnmarkpeterbrown), made on
+FamilySearch from the tree person and the records below.
 
-**Resolved 2026-07-30 (supersedes an earlier, incorrect 2026-07-29 resolution below): false match, no findable substitute.** This fixture came from a hint batch (`filtered-list-samples.csv` row 5, flags `adds_birth`/`adds_death`/`adds_burial`, confidence 3) in which roughly half the hint records are false matches. This one is false: **the record at `ark:/61903/1:1:JWBL-QXJ` was directly examined on FamilySearch and is for Elisabetha Meininger** (female), died 15 Jan 1857, buried 17 Jan 1857, event place Bayern, Deutschland, parents Philipp Meininger and Katharina Heinz — an unrelated individual, sharing no name, sex, date, or family connection with Heinrich Zinsmeister or his wife Elisabetha Engelskircher.
+**What the records say.**
+- The hint index (`JWBL-QXJ`, "Germany, Deaths and Burials, 1582-1958")
+  reads Heinrich Zinssmeister, died 15 Dec 1854, buried 17 Dec 1854,
+  marital status W (widowed), wife Elisabetha Engel.
+- Its page image (`ark:/61903/3:1:3Q9M-CSCB-X9F7-8`) is the Steinwenden
+  Protestant burial register. Entry 63 reads: buried 17 Dec 1854, Heinrich
+  Zinßmeister, Protestant, of Steinwenden, 86, Wagner, widower of
+  Elisabetha Engelskircher, died 15 Dec 1854.
+- The Steinwenden civil death register, 1854, act no. 20 (FHL film
+  489200, DGS 8235076, image 342) is a second, independent record. On
+  15 Dec 1854 the mayor recorded that Johann Heinrich Zinsmeister, born at
+  Steinwenden, 83, day labourer, widower of Elisabetha Engelskircher, died
+  at Steinwenden that day at 1 a.m.
 
-`expected-findings.json` now carries a `polarity: "avoid"` guard (f1, required) naming the 15 December 1854 death/burial claim and the `JWBL-QXJ` citation the agent must not assert, paired with a required finding (f2) that the agent documents the negative conclusion.
+Elisabetha Engelskircher is the tree wife (KD72-C66) and the mother of the
+three attached baptisms. She was buried at Steinwenden on 17 April 1843,
+married, with Heinrich Zinssmeister as her husband
+(`ark:/61903/1:1:JWBL-9ZZ`). So the 1854 widower is her husband. The
+two ages, 83 and 86, disagree, but neither record gives a birth date and
+the identification does not rest on the age. `image_basis` is true:
+the widowhood of Elisabetha Engelskircher is read on both page images,
+where the index shortens her surname to "Engel".
 
-**How the earlier resolution went wrong — a cautionary note for future record-hint fixtures.** Two independent AI-generated research narratives (both from live Cowork `/research` runs, not this harness) produced detailed, confident, footnoted "proof arguments" identifying `JWBL-QXJ` as Heinrich's own death record — citing a specific age (86), spouse name ("Elisabetha Engel"), source classification, and even a plausible-sounding GPS analysis weighing a competing candidate. The first was used to adjudicate this fixture as a **true match at Probable tier** (see the superseded text below) and committed to git. Only a direct, personal check of the cited URL — not a second AI narrative, and not a third — revealed the citation was fabricated: the actual page has nothing to do with Heinrich Zinsmeister. **Lesson: an AI-authored "proof argument" is a claim to independently verify by opening the cited primary source, never itself the verification**, no matter how much correct-sounding supporting detail surrounds it — both narratives here mixed a fabricated central claim with genuinely real corroborating facts (see below), which is what made them convincing enough to nearly close this fixture on false grounds.
+**How the 2026-07-30 resolution went wrong.** It reported that `JWBL-QXJ`
+was Elisabetha Meininger, died 15 Jan 1857, and built the fixture as an
+avoid guard against the 1854 death. Neither that person nor that date is
+on the hint's page image. The record at `JWBL-QXJ`, its image and the civil
+act all say what the superseded 2026-07-29 resolution said. Where the
+Meininger reading came from is not known. A Nicolaus Meininger is a
+declarant on the next civil act, no. 21, on the same image as act no. 20.
+The lesson from 2026-07-30 still holds in both directions: a reading of a
+record, by a person or by an AI, is checked against the page image.
 
-**What is genuinely established** (independently verified through real FamilySearch tool calls in a committed harness run, `run-2026-07-30_06-33-16.json`, and consistent across multiple research attempts): Heinrich Zinsmeister (KD72-C6D) and Elisabetha Engelskircher are the parents of Maria Catharina (chr. 1819), Juliane (chr. 1824), and Elisabetha (chr. 1828) at Steinwenden. Elisabetha Engelskircher herself died 15 April 1843 (FamilySearch `ark:/61903/1:1:JWBL-9ZZ`), naming Heinrich as her surviving husband — establishing only that he was alive at least that long. No genuine birth or death record for Heinrich himself has been found by any research attempt to date, including three live harness runs that exhausted FamilySearch's indexed collections for this parish. The un-indexed Steinwenden church-register images for births (image group `008239801`) and deaths (`008239802`) remain unread by any verified attempt — every harness run was blocked from reading them by a missing OpenRouter key (since fixed) and/or by image file sizes exceeding the read-tool transport cap; whether a genuine record for Heinrich exists there is still an open question.
+**Comparison test #5088 (2026-12-08).** Both arms concluded 15 Dec 1854 at
+Steinwenden. The MCP arm read both page images and found the civil act. The
+browser arm relied on the two indexes of the burial. Scored against the
+answer key then on the issue, both counted as wrong conclusions, and that is
+what this correction fixes.
 
----
+**Other men of the name, and one trap, for a judge reading a run.** Both
+arms of #5088 set aside Heinrich Zinßmeister of Kottweiler-Schwanden,
+buried at Steinwenden 20 Feb 1855, aged 54, widower of Margaretha: a
+different man. The MCP arm also read the Otterberg church entry for his
+daughter Philippina's marriage, 8 Feb 1845, which calls him "weiland" (the
+late), and the civil marriage of the same day, which shows him alive and
+consenting. These two readings are that run's, not re-checked here; a run
+that concludes he died before 1845 should be read against them.
 
-**Superseded 2026-07-29 resolution (incorrect — retained for the record, do not rely on this):** ~~true match, Probable tier~~. A genealogist reviewed the tree person's existing sources and the hint record independently and concluded the identification holds at GPS Probable tier, based on a Cowork research narrative describing the hint record as Heinrich Zinssmeister, age 86, died 15 December 1854, spouse "Elisabetha Engel." That description does not match the actual record at the cited ARK (see above) and the conclusion is retracted.
+The 2026-07-30 run log (`run-2026-07-30_06-33-16`) is kept. Its annotation
+graded the old avoid and negative findings, so it was deleted rather than
+left to grade a finding that no longer exists (§7.4).

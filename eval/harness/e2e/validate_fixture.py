@@ -258,10 +258,9 @@ _finding_type_token = finding_type_token
 def tree_integrity_errors(tree: dict[str, Any], filename: str) -> list[str]:
     """Structural checks JSON Schema 2020-12 cannot express.
 
-    Mirrors the engine's runtime `validateGedcomx` where the right answer is
-    unambiguous: a fixture that lints clean here but hard-fails `tree_edit`
-    mid-run burns the tokens the fixture pipeline exists to save (the exact
-    bug class of the repaired ParentChild-keys corpus). Four groups:
+    A fixture that lints clean here but holds a broken tree burns the tokens
+    the fixture pipeline exists to save (the exact bug class of the repaired
+    ParentChild-keys corpus). Four groups:
 
     * **Reference integrity** — relationship endpoints and source `ref`s
       must name objects in the document.
@@ -272,16 +271,13 @@ def tree_integrity_errors(tree: dict[str, Any], filename: str) -> list[str]:
       `living_gate` rules 1-2 in `e2e.author`; kept local to avoid an
       import cycle).
     * **Ancestry cycles** — no person may be their own ancestor through the
-      ParentChild edges (mirrors the engine's `detectAncestryCycles`, which
-      refuses every write that holds one).
+      ParentChild edges.
 
-    The runtime's two remaining name/fact checks live in the JSON Schema
-    itself, not here: `given` is required by the schema (spell an unknown
-    given name `""`, the engine's own stub convention), and the fact-type
-    enum carries an upper-initial `pattern` that catches the lowercase types
-    the runtime hard-fails on. Cross-gate agreement is pinned by the shared
-    vectors in docs/specs/schemas/tree-gate-vectors.json, consumed by both
-    this side's test_gate_vectors.py and the engine's gate-vectors.test.ts.
+    The name and fact-type checks live in the JSON Schema itself, not here:
+    `given` is required by the schema (spell an unknown given name `""`), and
+    the fact-type enum carries an upper-initial `pattern`. Agreement between
+    the two gates is pinned by the shared vectors in
+    docs/specs/schemas/tree-gate-vectors.json, consumed by test_gate_vectors.py.
     """
     errors: list[str] = []
     persons = [p for p in tree.get("persons") or [] if isinstance(p, dict)]
@@ -369,9 +365,8 @@ def _ancestry_cycle_errors(
 ) -> list[str]:
     """A person recorded as their own ancestor, directly or through a chain.
 
-    Ports the engine's `detectAncestryCycles` (validator.ts): a three-colour
-    DFS over child -> parents from the ParentChild edges, one error per
-    distinct cycle (deduped by its person set), in the engine's message shape.
+    A three-colour DFS over child -> parents from the ParentChild edges, one
+    error per distinct cycle (deduped by its person set).
     Iterative, so a deep pedigree cannot hit Python's recursion limit. Edges
     with a dangling endpoint are skipped; the reference check reports those.
     """
@@ -1232,7 +1227,7 @@ def wrong_person_record_errors(fixture_dir: Path, expected_findings: dict[str, A
     relationship and person avoid findings name a wrong person, and the guard
     identifies a wrong person by the records it was minted from. Without the
     list such a finding falls to the weaker name-and-role edge check
-    (conclusion-tree.md, Stage 1a).
+    (the conclusion-tree plan, Stage 1a; deleted from main; see docs/old-server.md).
     """
     try:
         meta = _load_json(Path(fixture_dir) / "fixture.json")

@@ -6,7 +6,7 @@ import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { CensusNote } from "../utils/census-note.js";
-import type { ChildSurnameNote, ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
+import type { ChildSurnameNote, ChildrenSearchNote, ExactRelativeNameNote, PatronymicSearchNote } from "../utils/search-advice.js";
 
 export interface FSDisplay {
   name?: string;
@@ -111,20 +111,6 @@ export interface FSSearchResponse {
 }
 
 // Tool I/O Types
-
-export type Sex = "Male" | "Female" | "Unknown";
-
-export type MaritalStatus = "Married" | "Single" | "Divorced" | "Widowed";
-
-export type RecordType =
-  | "birth"
-  | "marriage"
-  | "death"
-  | "census"
-  | "immigration"
-  | "military"
-  | "probate"
-  | "other";
 
 export interface RecordParent {
   name?: string;
@@ -337,6 +323,13 @@ export interface RecordSearchResult {
   // "principal". Present on 100% of search personas (measured 2026-09-14,
   // dev/probe-persona-role-coverage.ts).
   role?: string;
+  // On a persona that is a relative, not the principal: who the record is
+  // about, and the persona's spouse, as the record names them, so a hit can be
+  // screened without opening it. Flat for the same reason as `role`. Each is
+  // omitted when the record does not give it (resolveRelativePersonaContext).
+  principalName?: string;
+  principalBirthDate?: string;
+  spouseName?: string;
 }
 
 /** The input fields a place expansion searches under other names. */
@@ -397,8 +390,7 @@ export interface RecordSearchToolResponse {
   // METADATA ONLY — `scoredCount`, `returnedCount`, the subject and the
   // diagnostics — because the rows themselves are annotated in `results` above
   // and ordered best first, not duplicated here. Every scored candidate is
-  // annotated, not a top-N (#1212). `annotateResultsWithRanking` deletes
-  // `matches` off this block once it has moved the scores onto the rows.
+  // annotated, not a top-N (#1212).
   ranked?: RankSearchMatchesResult;
   placeExpansion?: PlaceExpansion;
   // Present only when `projectPath` was supplied. The host-staged handle to pass
@@ -427,6 +419,10 @@ export interface RecordSearchToolResponse {
   // On a search that carries `surname` and names a parent: that `surname`
   // drops a child indexed by given name only. Same placement.
   childSurname?: ChildSurnameNote;
+  // On a search that holds a father's, mother's, parent's or spouse's given
+  // name to its exact form: which flags the tool left off (a parent's, when the
+  // search names no child) and what any it sent drops. Same placement.
+  exactRelativeName?: ExactRelativeNameNote;
   // On a search that found nothing under a `recordCountry` FamilySearch's
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.

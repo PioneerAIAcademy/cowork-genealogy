@@ -54,20 +54,15 @@ def _engine_build_available() -> bool:
     the exact split-brain that loader's own truthy-only cache exists to avoid:
     a transient failure on the first call (e.g. the load timing out) would get
     locked in here as a permanent ``False`` for the rest of the session --
-    skipping all six ``requires_engine_build`` tests -- even though the
-    loader's own cache would have recovered on the very next call. Short-
-    circuits: an empty catalog means the build is gone, so the validator is
-    not probed in that case.
+    skipping every ``requires_engine_build`` test -- even though the
+    loader's own cache would have recovered on the very next call.
     """
     global _engine_build_available_cache
     if _engine_build_available_cache:
         return True
     from harness.mock_mcp import _load_build_tool_catalog
-    from harness.ts_validator import validate_parsed
 
-    if not _load_build_tool_catalog():
-        return False
-    available = validate_parsed({}, {}) is not None
+    available = bool(_load_build_tool_catalog())
     if available:
         _engine_build_available_cache = True
     return available

@@ -181,6 +181,7 @@ const LITE_TOOLS = [
   "place_distance", "place_population", "place_search", "place_search_all",
   "record_person_matches", "record_read", "record_record_matches", "record_search",
   "same_person", "source_attachments", "source_screen", "tree_gaps",
+  "user_tree_find", "user_tree_read",
   "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
 ];
 
@@ -198,8 +199,8 @@ async function listedTools(principal: Principal) {
 }
 
 describe("the lite tool list (issue #4960)", () => {
-  it("is exactly the 39 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
-    expect(LITE_TOOLS).toHaveLength(39);
+  it("is exactly the 41 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
+    expect(LITE_TOOLS).toHaveLength(41);
     expect(allToolSchemas.map((s) => s.name).sort()).toEqual(LITE_TOOLS);
     expect(manifest.tools.map((t: { name: string }) => t.name).sort()).toEqual(LITE_TOOLS);
     for (const p of [LOCAL, bearerPrincipal("t"), connectorPrincipal({ accessToken: "t", userId: "u" })]) {

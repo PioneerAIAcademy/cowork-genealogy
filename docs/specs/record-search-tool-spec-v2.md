@@ -408,19 +408,19 @@ town alone.
 |-------|------|-------------|
 | `spouseGivenName` | string | Spouse's given name. |
 | `spouseSurname` | string | Spouse's family name. |
-| `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. |
+| `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. Drops a record that gives a middle name or initial as well; see `exactRelativeName`. |
 | `spouseSurnameExact` | boolean | Strict match on the spouse's family name. |
 | `fatherGivenName` | string | Father's given name. |
 | `fatherSurname` | string | Father's family name. |
-| `fatherGivenNameExact` | boolean | Strict match on the father's given name. |
+| `fatherGivenNameExact` | boolean | Strict match on the father's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `fatherSurnameExact` | boolean | Strict match on the father's family name. |
 | `motherGivenName` | string | Mother's given name. |
 | `motherSurname` | string | Mother's family name. |
-| `motherGivenNameExact` | boolean | Strict match on the mother's given name. |
+| `motherGivenNameExact` | boolean | Strict match on the mother's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `motherSurnameExact` | boolean | Strict match on the mother's family name. |
 | `parentGivenName` | string | Parent's given name when sex unknown. |
 | `parentSurname` | string | Parent's family name when sex unknown. |
-| `parentGivenNameExact` | boolean | Strict match on the parent's given name. |
+| `parentGivenNameExact` | boolean | Strict match on the parent's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `parentSurnameExact` | boolean | Strict match on the parent's family name. |
 | `otherGivenName` | string | A given name appearing alongside the searched person, of unknown relationship. |
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
@@ -614,7 +614,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -644,6 +644,9 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 | `parents` | `{ name?, sex? }[]` \| undefined | Every parent the record names for this persona, from its own ParentChild rows, so one couple's children can be told from another's. Present only when the caller searched on `father*`, `mother*` or `parent*`. Says nothing about which parent was searched on. Omitted when `relativeTerms` would answer `unknown` for want of a persona or a relationship graph; an empty list means the record names no parent. Survives compaction. |
 | `batchNumber` | string \| undefined | The extraction batch this record came out of (e.g. `"M01048-5"`), read off the entry's `content.gedcomx.fields[]`. Feed it straight back as the `batchNumber` **input** to enumerate the rest of the batch. Undefined on any record that does not trace to an extraction batch, which is most of them — **absence carries no information** and is not a statement about the collection. See [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate) below. |
 | `role` | string \| undefined | FamilySearch's label for the persona's role on this record: `"Principal"`, `"Father"`, `"Mother"`, `"Spouse"`, or `"Other"`. Flat and top-level for the same reason as `relativeTerms` and `batchNumber`: the answer never carries `gedcomx`. This is FamilySearch's own vocabulary, not a `research.json` `record_role` value. Absent means unknown, never "principal". Present on 100% of search personas (measured 2026-09-14). `record_read` carries `principal` (boolean) on each person instead — the recapi endpoint does not expose the role string. |
+| `principalName` | string \| undefined | On a persona that is not the principal (`role` other than `"Principal"`, on an `ark` anchor): the name of the person the record is about, as the record gives it. The principal is the record's only principal other than the persona, or, when it has several (a marriage's bride and groom), the only one tied to the persona by a relationship row; otherwise omitted. Some marriage indexes flag only the groom as principal: when the only principal is not tied to the persona and the record couples him with the persona's own child, that child (the bride) is given instead. Lets a relative hit be screened without opening the record. Survives compaction. |
+| `principalBirthDate` | string \| undefined | The birth date of the person `principalName` names, as the record gives it (its display `birthDate`, else the original date of its Birth fact). Omitted when the record gives none; never estimated. |
+| `spouseName` | string \| undefined | On the same non-principal persona: the other endpoint of the persona's first Couple row on the record, by name. Omitted when the record names no spouse for the persona. |
 
 Output fields keep the `Date` naming because they hold the date as
 written on the record — which can include month and day even though
@@ -669,9 +672,9 @@ since the caller cannot be relied on to remember them.
 `ut_search_records_023` the model read that entry in every run, before its
 first search, and applied it in 7: a passing run made 1–2 `record_search` calls,
 a failing one wandered to 9–10. Three rewordings and a restored pre-slim file
-did not move the rate (`docs/deep-dives/search-records-reference-routing.md`,
-"ut_search_records_023 flaps at ~55%"). A rule reached and not followed belongs on
-a call the agent already makes (ADR-0011). Measured 2026-10-08 with
+did not move the rate (the search-records reference-routing deep dive,
+"ut_search_records_023 flaps at ~55%"; deleted from main; `docs/old-server.md` says where it is). A rule reached and not followed belongs on
+a call the agent already makes (ADR-0011, deleted from main; see `docs/old-server.md`). Measured 2026-10-08 with
 `--runs-per-test 10`: **4 of 10** passed without the hint (every failure never
 sent an abbreviated surname), **10 of 10** with it, each run sending `Halsteinsdr`
 after the first nil.
@@ -873,6 +876,38 @@ Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
 "childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
 ```
 
+### `exactRelativeName` — a relative's given name held to its exact form
+
+`fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and
+`spouseGivenNameExact` keep only records that give that relative exactly the
+given name searched. A record that gives a middle name or initial as well is
+dropped: live, a births search with surname, father's
+given name and father's surname set and the father's given name exact returned
+none of the records indexing that father with a middle initial, and the same
+search without the flag returned them first. A comparison test's MCP arm set the
+flag on its search for a man's children, read the answer as complete, and never
+reached the child that settled the question.
+
+A note alone did not stop it: on the rerun the agent set the flag again, the
+answer carried the note, and the agent still read the answer as complete. So on a
+search that names a parent and no child — a search for that parent's children —
+`fatherGivenNameExact`, `motherGivenNameExact` and `parentGivenNameExact` are not
+sent (`exactFlagsLeftOff(input)`, applied in `searchOnce` before the query is
+built). A search that names the person keeps them, and `spouseGivenNameExact` is
+always sent.
+
+A search that sets any of the four flags with that relative's given name is
+answered with a note naming them: `leftOff` lists the ones the tool did not send,
+and the note says so, and for any flag it did send, what that flag drops. It
+fires whatever the search returned. `givenNameExact` gets no note: its own
+description already says how it treats initials.
+
+Computed by `exactRelativeNameNote(input)` in `utils/search-advice.ts`.
+
+```json
+"exactRelativeName": { "flags": ["fatherGivenNameExact"], "leftOff": ["fatherGivenNameExact"], "note": "This search names a parent and no child, so `fatherGivenNameExact` was not sent. ..." }
+```
+
 ### `childrenSearch` — a parent search held to one collection or place
 
 A search that names a parent and no child, and carries a `collectionId`, a
@@ -886,7 +921,7 @@ Computed by `childrenSearchNote(input)` in `utils/search-advice.ts`.
 "childrenSearch": { "heldBy": ["collectionId"], "note": "This search names a parent and no child, ..." }
 ```
 
-All four are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
+All five are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
 sees what production sends for the arguments the agent used.
 
 ### `countryName` — a search that found nothing under a country name the index does not use
@@ -1590,6 +1625,12 @@ For each `entry` in `response.entries`:
     Omitted when no such field is present, which is the common case. See
     [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate).
 
+15. `principalName`, `principalBirthDate`, `spouseName` ←
+    `resolveRelativePersonaContext(entry.content.gedcomx, person, anchor)`, read
+    off the RAW gedcomx with the same name and birth-date derivation as
+    `personName` and `birthDate` above. Empty for a principal persona or a
+    `principal` anchor; each field omitted when the record does not give it.
+
 **Top-level fields:**
 
 - `query` ← echo of input (only fields the caller supplied).
@@ -1776,6 +1817,9 @@ either and importing from the other would make the two mutually importing.
   over the simplified doc. See the `relativeTerms` section above.
 - `resolveRecordParents(gedcomx, primaryId, terms, anchor)` — the `parents`
   list. Pure, same guards as `resolveRelativeTerms`.
+- `resolveRelativePersonaContext(gedcomx, persona, anchor)` — the
+  `principalName`, `principalBirthDate` and `spouseName` of a non-principal
+  persona (mapping step 15). Pure, over the raw gedcomx.
 - `parseUpstreamErrorBody(body)` — pull `errors[]` from a 400
   response body.
 
@@ -1791,10 +1835,11 @@ either and importing from the other would make the two mutually importing.
 ### `packages/engine/mcp-server/src/utils/search-advice.ts`
 
 - `searchAdvice(input, out)` — everything `record_search` adds to say how to
-  search next, keyed `patronymicSearch`, `childSurname`, `childrenSearch`, `census`
+  search next, keyed `patronymicSearch`, `childSurname`, `exactRelativeName`, `childrenSearch`, `census`
   (`SEARCH_ADVICE_KEYS`, the serialization order). The eval mock runs it out of
   the compiled build.
-- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `childrenSearchNote(input)`.
+- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `exactRelativeNameNote(input)`, `childrenSearchNote(input)`.
+- `exactFlagsLeftOff(input)` — the parent's `*GivenNameExact` flags `record_search` does not send on a search that names a parent and no child.
 
 ### `packages/engine/mcp-server/src/utils/census-note.ts`
 
@@ -1919,6 +1964,9 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
 | 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
 | 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
+| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
+| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
+| 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

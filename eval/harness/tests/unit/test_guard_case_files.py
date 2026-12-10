@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import ast
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -191,15 +190,6 @@ def test_registered_guard_meets_the_rule_and_replays(guard):
     if guard.get("harness_detector"):
         detector = getattr(skill_invocation, guard["harness_detector"])
         assert _replay_mismatches(case_file, detector) == []
-
-
-@pytest.mark.parametrize("guard", [g for g in _registry()["guards"] if g.get("writer_guard")], ids=lambda g: g["name"])
-def test_registered_writer_guard_is_exported(guard):
-    wg = guard["writer_guard"]
-    source = (REPO / wg["file"]).read_text(encoding="utf-8")
-    assert re.search(rf"^export function {re.escape(wg['function'])}\(", source, re.M), (
-        f"{wg['file']} exports no function {wg['function']}"
-    )
 
 
 # --- the precondition can fail: each check, broken on purpose ----------------

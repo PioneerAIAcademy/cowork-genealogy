@@ -3,7 +3,7 @@ name: Eval harness tests
 # Runs the eval harness's own pytest suite on PRs that touch anything the
 # suite covers. This is the gate that enforces, among other things:
 #   - the skill re-invocation-section lint
-#     (docs/specs/feedback-case-spec.md §5 + §9 step 7),
+#     (the feedback-case spec's §5 and §9 step 7, deleted from main; see docs/old-server.md),
 #   - research.json schema-stub / scenario-fixture validity against
 #     docs/specs/schemas/research.schema.json,
 #   - the two schema trees being byte-identical (test_schema_mirrors.py).

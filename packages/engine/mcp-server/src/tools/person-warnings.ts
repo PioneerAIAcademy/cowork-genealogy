@@ -1011,7 +1011,7 @@ export function hasExactBirthLikeDates(mob: Mob): boolean {
  * birth and die same day, but 2+ days before makes it physically
  * impossible).
  */
-export function hasDeathBeforeChildBirth(mob: Mob, days: number): boolean {
+export function __hasDeathBeforeChildBirthForTests(mob: Mob, days: number): boolean {
   return childrenBornAfterDeath(mob, days, DEATH, BIRTH).length > 0;
 }
 
@@ -1046,7 +1046,7 @@ function childrenBornAfterDeath(
  * tolerance) and at days = 365 for `hasDeathBeforeChildBirthFemale365`
  * (female).
  */
-export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
+export function __hasDeathBeforeChildBirthLikeForTests(mob: Mob, days: number): boolean {
   return (
     childrenBornAfterDeath(mob, days, DEATHLIKE_FACT_TYPES, BIRTHLIKE_FACT_TYPES)
       .length > 0
@@ -1343,7 +1343,7 @@ function findNoChildrenConflict(mob: Mob): NoChildrenConflictHit | null {
   return null;
 }
 
-export function hasNoChildrenConflict(mob: Mob): boolean {
+export function __hasNoChildrenConflictForTests(mob: Mob): boolean {
   return findNoChildrenConflict(mob) !== null;
 }
 
@@ -1391,7 +1391,7 @@ function findStillbirthConflict(mob: Mob): StillbirthConflictHit | null {
   return null;
 }
 
-export function hasStillbirthConflict(mob: Mob): boolean {
+export function __hasStillbirthConflictForTests(mob: Mob): boolean {
   return findStillbirthConflict(mob) !== null;
 }
 
@@ -3693,7 +3693,7 @@ function findEventInOtherCountry(mob: Mob): {
   return null;
 }
 
-export function hasEventInOtherCountry(mob: Mob): boolean {
+export function __hasEventInOtherCountryForTests(mob: Mob): boolean {
   return findEventInOtherCountry(mob) !== null;
 }
 
@@ -3797,7 +3797,7 @@ function checkHasPlaceStandardOtherCountry(mob: Mob): PersonWarning | null {
 // dry-run (merge_warnings). Single-anchor person_warnings passes
 // target === candidate === merged, so the census/marriage-guarded checks
 // self-suppress (a mob trivially shares its own census + marriage dates).
-// See docs/specs/match-merge-workflow-spec.md §7.
+// See the match-merge workflow spec's §7 (deleted from main; see docs/old-server.md).
 
 // ─── Issue #4287: impossible dates and family shapes ────────────────────────
 // Each check fires only when the dates cannot be right on any reading of them
@@ -4561,7 +4561,7 @@ const BIRTH_DEATH_FACT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A2 — defined in docs/specs/match-merge-workflow-spec.md (M2/A2), NOT ported
+ * A2 — defined in the match-merge workflow spec (M2/A2; deleted from main; see docs/old-server.md), NOT ported
  * (we lack the FS `EventsOutsideLifespan` source). Returns the worst severity
  * of any non-birth/death event of one mob falling outside the OTHER mob's
  * [earliest-birth, latest-death] window, checked in both directions:
@@ -4984,9 +4984,6 @@ function calculateNonFinalWarnings(
 //     (the merge-only bucket above), exactly as warnings.java:136.
 //   - `returnOnAnyWarning` is dropped: we always run every check and return
 //     every warning, no early-exit optimization.
-// The merge-mode entry point that builds target/candidate/merged from a
-// SimplifiedGedcomX pair-set lives in the merge_warnings tool
-// (src/tools/merge-warnings.ts), built on the pure mergeGedcomx.
 
 export function calculateWarnings(
   targetMob: Mob,

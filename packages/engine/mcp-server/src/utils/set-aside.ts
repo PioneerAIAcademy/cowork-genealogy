@@ -1,6 +1,5 @@
 // Which biological parent edges proof-summary claims set aside or rule out
-// (Decisions 9, 10 and 26 of docs/plan/conclusion-tree.md). Split from
-// conclusion-status.ts so a reader of the skip set does not import the claim rules.
+// (Decisions 9, 10 and 26 of the conclusion-tree plan, deleted from main; see docs/old-server.md).
 
 import { claimCoversEdge, disproofCoversEdge, isBiologicalClaim } from "./claim-join.js";
 import { PROOF_TIER_RANK } from "../validation/proof-tiers.js";

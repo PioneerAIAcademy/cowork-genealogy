@@ -1,13 +1,12 @@
 {
-  "$comment": "Shared test vectors pinning the agreement (and the documented seams) between the three tree.gedcomx.json validity gates: `schema` = the JSON Schema (tree-gedcomx.schema.json, run by harness.schema_validator), `integrity` = the fixture gate's structural mirror (tree_integrity_errors in eval/harness/e2e/validate_fixture.py — reference integrity, id uniqueness, ancestry cycles, and the fixture-only living-person ToS rule), `runtime` = the engine's validateGedcomx (packages/engine/mcp-server/src/validation/validator.ts, the tree_edit write gate). Each expectation is `true` when that gate reports zero errors. Consumed by eval/harness/tests/unit/test_gate_vectors.py (schema + integrity) and packages/engine/mcp-server/tests/validation/gate-vectors.test.ts (runtime) — one gate relaxing or tightening breaks its consumer, forcing this file (and therefore the other gates' review) to be updated in the same PR. The battery deliberately includes a passes-everything control and a fails-everything control so a silently no-opping checker cannot go unnoticed; any future gate audit should keep both. Note the intentional seams the vectors document rather than hide: duplicate ids and the living-person rules are fixture-gate-only (the runtime validator accepts them), and everything under `living` is invisible to the JSON Schema. The fact-type pattern is NOT a seam: the runtime check mirrors the schema's ^[A-Z] exactly (digit-initial and empty types fail both).",
+  "$comment": "Shared test vectors pinning the agreement (and the documented seams) between the two tree.gedcomx.json validity gates: `schema` = the JSON Schema (tree-gedcomx.schema.json, run by harness.schema_validator), `integrity` = the fixture gate's structural mirror (tree_integrity_errors in eval/harness/e2e/validate_fixture.py — reference integrity, id uniqueness, ancestry cycles, and the fixture-only living-person ToS rule). Each expectation is `true` when that gate reports zero errors. Consumed by eval/harness/tests/unit/test_gate_vectors.py — one gate relaxing or tightening breaks it, forcing this file (and therefore the other gate's review) to be updated in the same PR. The battery deliberately includes a passes-everything control and a fails-everything control so a silently no-opping checker cannot go unnoticed; any future gate audit should keep both. Note the intentional seam the vectors document rather than hide: everything under `living` is invisible to the JSON Schema.",
   "vectors": [
     {
       "name": "sane-control",
       "description": "A fully-featured valid tree: names with type/prefix/preferred, facts with standard sidecars, source-ref quality at BOTH QUAY boundaries (0 — the falsy value a truthiness slip would drop — and 3), a Couple with a sourced Marriage fact, a ParentChild with subtype and notes. Passes every gate — the positive control.",
       "expect": {
         "schema": true,
-        "integrity": true,
-        "runtime": true
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -130,8 +129,7 @@
       "description": "Broken in every dimension: missing sources section, invalid gender, empty names, unknown relationship type, dangling endpoint. Fails every gate — the negative control proving no checker is silently no-opping.",
       "expect": {
         "schema": false,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -157,11 +155,10 @@
     },
     {
       "name": "mononym-no-given",
-      "description": "A name with no `given` key. The schema and the runtime validator require `given` (spell an unknown one \"\"); the integrity mirror does not look at names.",
+      "description": "A name with no `given` key. The schema requires `given` (spell an unknown one \"\"); the integrity mirror does not look at names.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -186,8 +183,7 @@
       "description": "given: \"\" is the documented spelling of an unknown given name (the engine's living-person stub emits it). Valid everywhere.",
       "expect": {
         "schema": true,
-        "integrity": true,
-        "runtime": true
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -210,11 +206,10 @@
     },
     {
       "name": "lowercase-fact-type",
-      "description": "A research.json-cased fact type ('death'). The schema's pattern and the runtime's PascalCase check both reject it; the integrity mirror leaves fact types to the schema.",
+      "description": "A research.json-cased fact type ('death'). The schema's pattern rejects it; the integrity mirror leaves fact types to the schema.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -244,11 +239,10 @@
     },
     {
       "name": "dangling-child",
-      "description": "A typo'd ParentChild child id. JSON Schema 2020-12 cannot express intra-document references — this is the drift class the integrity mirror and the runtime validator exist to close.",
+      "description": "A typo'd ParentChild child id. JSON Schema 2020-12 cannot express intra-document references — this is the drift class the integrity mirror exists to close.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -278,11 +272,10 @@
     },
     {
       "name": "dangling-couple-fact-source-ref",
-      "description": "A dangling source ref inside a Couple relationship's Marriage fact — the runtime validator's former blind spot: it once passed both the schema (structurally blind to refs) and validateGedcomx (which never walked Couple facts).",
+      "description": "A dangling source ref inside a Couple relationship's Marriage fact. The schema is structurally blind to refs; the integrity mirror walks Couple facts too.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -338,8 +331,7 @@
       "description": "standrad_date — the closed-shape class: unknown keys must die at write time, not persist and fail a later lint far from the mistake.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -372,8 +364,7 @@
       "description": "assertion_id on a fact — the backlink materialize_facts stamps so a later assertion correction can find the fact it minted. Optional and a plain string; every gate must accept it, or the writer tools reject a document they themselves produce.",
       "expect": {
         "schema": true,
-        "integrity": true,
-        "runtime": true
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -404,11 +395,10 @@
     },
     {
       "name": "fact-assertion-id-nonstring",
-      "description": "assertion_id as a number. The allow-list admits the KEY, so only the per-field type check refuses it; a field added to one and not the other is accepted by the runtime validator and rejected by the JSON Schema, which the name-only drift test cannot see.",
+      "description": "assertion_id as a number. The schema's per-field type check refuses it; the integrity mirror checks references, not types.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -441,8 +431,7 @@
       "description": "preferred is const true — omit rather than setting false (the convention that keeps multi-name persons token-lean).",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -469,8 +458,7 @@
       "description": "quality: 5 — GEDCOM QUAY is 0-3.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -513,8 +501,7 @@
       "description": "quality: \"3\" — the persisted format wants the QUAY integer; the string form exists only inside the raw-GedcomX fsmcp:quality qualifier (gedcomx-convert-spec Rule 10 parses it).",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -557,8 +544,7 @@
       "description": "A person carries the sources FamilySearch attached to it, as refs into sources[] (simplified-gedcomx-spec §4.4). Valid in every gate.",
       "expect": {
         "schema": true,
-        "integrity": true,
-        "runtime": true
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -591,11 +577,10 @@
     },
     {
       "name": "dangling-person-source-ref",
-      "description": "A person-level source ref naming a source that is not in sources[]: the fixture gate and the runtime validator catch it; the JSON Schema cannot see references.",
+      "description": "A person-level source ref naming a source that is not in sources[]: the fixture gate catches it; the JSON Schema cannot see references.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -628,11 +613,10 @@
     },
     {
       "name": "person-sources-nonarray",
-      "description": "A person-level `sources` that is not an array. The runtime validator used to treat any non-array `sources` as empty; it now rejects it, as the JSON Schema does. The fixture gate checks references, not types.",
+      "description": "A person-level `sources` that is not an array. The JSON Schema rejects it. The fixture gate checks references, not types.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -661,11 +645,10 @@
     },
     {
       "name": "name-sources-nonarray",
-      "description": "The same non-array `sources` on a name: the one validator check covers every holder (names, facts, relationships, persons).",
+      "description": "The same non-array `sources` on a name: the schema's check covers every holder (names, facts, relationships, persons).",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -697,8 +680,7 @@
       "description": "The tree has exactly three sections; a places[] section is record-search context, not tree format (merge-gedcomx-spec §6.7 strips it from candidates).",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -727,11 +709,10 @@
     },
     {
       "name": "nonarray-persons",
-      "description": "A persons section that is an object, not an array. The integrity mirror iterates leniently (sees no persons); the schema and runtime reject the shape.",
+      "description": "A persons section that is an object, not an array. The integrity mirror iterates leniently (sees no persons); the schema rejects the shape.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": {
@@ -743,11 +724,10 @@
     },
     {
       "name": "duplicate-person-id",
-      "description": "Two persons sharing an id. A documented seam: only the fixture gate rejects it (strip's selectors become ambiguous); JSON Schema cannot express cross-item uniqueness and the runtime validator's id set silently collapses the duplicate.",
+      "description": "Two persons sharing an id. A documented seam: only the fixture gate rejects it (strip's selectors become ambiguous); JSON Schema cannot express cross-item uniqueness.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": true
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -782,11 +762,10 @@
     },
     {
       "name": "living-person",
-      "description": "living: true. A documented seam: the FamilySearch-ToS rule is fixture-gate-only — live project trees legitimately hold living people, so the schema and runtime accept them.",
+      "description": "living: true. A documented seam: the FamilySearch-ToS rule is fixture-gate-only — live project trees legitimately hold living people, so the schema accepts them.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": true
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -809,11 +788,10 @@
     },
     {
       "name": "missing-living",
-      "description": "No living field. Same fixture-only seam: absent is not deceased for the ToS gate, while the schema and runtime treat living as optional.",
+      "description": "No living field. Same fixture-only seam: absent is not deceased for the ToS gate, while the schema treats living as optional.",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": true
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -838,8 +816,7 @@
       "description": "given: 42 — scalar type drift between the gates was part of the audit's Tier-2 class; both shape gates reject it now.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -862,11 +839,10 @@
     },
     {
       "name": "primary-false",
-      "description": "primary: false on a fact — the twin of preferred-false. The schema (const: true) and the runtime reject it; absence is how 'not primary' is spelled. The old merge core wrote preferred: false on every merged non-preferred name, so read-time sanitation (tree-sanitize.ts) heals this in legacy documents before validation.",
+      "description": "primary: false on a fact — the twin of preferred-false. The schema (const: true) rejects it; absence is how 'not primary' is spelled. The old merge core wrote preferred: false on every merged non-preferred name, so dev/tree-sanitize.ts heals this in legacy documents.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -896,11 +872,10 @@
     },
     {
       "name": "digit-initial-fact-type",
-      "description": "A fact type starting with a digit. Both the schema pattern ^[A-Z] and the runtime's aligned check reject it (the runtime's former first-char toUpperCase comparison accepted digit-initial types — a gate seam closed by aligning the runtime to the pattern).",
+      "description": "A fact type starting with a digit. The schema pattern ^[A-Z] rejects it.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -929,11 +904,10 @@
     },
     {
       "name": "empty-fact-type",
-      "description": "A present-but-empty fact type. The schema pattern and the aligned runtime check both reject it; the former runtime check skipped empty strings entirely.",
+      "description": "A present-but-empty fact type. The schema pattern rejects it.",
       "expect": {
         "schema": false,
-        "integrity": true,
-        "runtime": false
+        "integrity": true
       },
       "tree": {
         "persons": [
@@ -962,11 +936,10 @@
     },
     {
       "name": "parentchild-2-cycle",
-      "description": "sane-control plus R3 recording I3 as I1's parent while R1 records I1 as I3's: a two-person ParentChild loop. Nothing else differs, so only the ancestry-cycle rule can fail it. Invisible to the JSON Schema (a cycle is not expressible there); the fixture gate and the runtime both refuse it (#4085).",
+      "description": "sane-control plus R3 recording I3 as I1's parent while R1 records I1 as I3's: a two-person ParentChild loop. Nothing else differs, so only the ancestry-cycle rule can fail it. Invisible to the JSON Schema (a cycle is not expressible there); the fixture gate refuses it (#4085).",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -1101,8 +1074,7 @@
       "description": "sane-control plus R3 (I3 parent of I2) and R4 (I2 parent of I1), closing I1 -> I3 -> I2 -> I1 through three people with no direct reverse link. Only the ancestry-cycle rule can fail it (#4085).",
       "expect": {
         "schema": true,
-        "integrity": false,
-        "runtime": false
+        "integrity": false
       },
       "tree": {
         "persons": [
@@ -1249,8 +1221,7 @@
       "description": "Pedigree collapse, the real genealogy shape a cycle check must not refuse: I1 is the parent of both I2 and I4, who are both recorded as parents of I3, so I3 reaches I1 by two lines. No person is their own ancestor. sane-control's persons plus I4 (living false, a given name); the Couple is left out so no parent is married to their child. Passes every gate (#4085).",
       "expect": {
         "schema": true,
-        "integrity": true,
-        "runtime": true
+        "integrity": true
       },
       "tree": {
         "persons": [

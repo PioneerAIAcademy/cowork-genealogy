@@ -153,6 +153,7 @@ updates:
     directories:
       - "/"
       - "/packages/engine/mcp-server"
+      - "/small-and-simple"
     schedule:
       interval: monthly
     # 5, not 2: npm groups only minor+patch, so every MAJOR arrives as its own
@@ -245,8 +246,8 @@ updates:
   # advisory on a base image still does too.
   - package-ecosystem: docker
     directories:
-      - "/deploy"
-      - "/apps/server/sandbox"
+      - "/apps/server/proto/web"
+      - "/apps/server/proto/tools"
     schedule:
       interval: monthly
     open-pull-requests-limit: 2   # per ECOSYSTEM, not per repo — see header

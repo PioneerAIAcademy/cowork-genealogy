@@ -4,17 +4,14 @@ This document defines the complete schema for `tree.gedcomx.json`, the deliverab
 
 **Machine-readable schema:** [`docs/specs/schemas/tree-gedcomx.schema.json`](schemas/tree-gedcomx.schema.json). Enum definitions are shared with `research.json` in [`docs/specs/schemas/enums.schema.json`](schemas/enums.schema.json). This prose document is normative for humans; the JSON Schema files are normative for machine validation.
 
-**The JSON Schema is deliberately weaker than the runtime validator on
+**The JSON Schema is deliberately weaker than the fixture gate on
 cross-references.** JSON Schema 2020-12 cannot express intra-document
 reference integrity — a typo'd relationship endpoint or a source `ref`
-naming no `sources[]` entry lints clean and then hard-fails `tree_edit`
-mid-run. The engine's `validateGedcomx`
-(`packages/engine/mcp-server/src/validation/validator.ts`) and the fixture
-gate's structural mirror (`tree_integrity_errors` in
-`eval/harness/e2e/validate_fixture.py`) both enforce those checks; the
-shared vectors in
-[`schemas/tree-gate-vectors.json`](schemas/tree-gate-vectors.json) pin the
-gates' agreement. **Never use the JSON Schema alone as a validity gate.**
+naming no `sources[]` entry lints clean. The fixture gate's structural check
+(`tree_integrity_errors` in `eval/harness/e2e/validate_fixture.py`) enforces
+those checks; the shared vectors in
+[`schemas/tree-gate-vectors.json`](schemas/tree-gate-vectors.json) pin what
+each of the two gates accepts. **Never use the JSON Schema alone as a validity gate.**
 
 ## 1. Overview
 
@@ -33,7 +30,7 @@ gates' agreement. **Never use the JSON Schema alone as a validity gate.**
 1. **Person IDs** — `project.subject_person_ids`, `person_evidence.person_id`, and `timelines.person_ids` reference `persons[].id`.
 2. **Source description IDs** — `sources[].gedcomx_source_description_id` in `research.json` references `sources[].id` here.
 
-`tree.gedcomx.json` is maintained under a two-layer rule: evidence facts and names materialize onto tree persons at identity-link time, each carrying provenance (a non-null source reference), while the `primary`/`preferred` flags express which materialized value is *concluded* (see `research-schema-spec.md` Section 8, "tree.gedcomx.json update timing"). During early research, it contains stub persons with whatever is known at project initialization.
+`tree.gedcomx.json` is maintained under a two-layer rule: evidence facts and names materialize onto tree persons at identity-link time, each carrying provenance (a non-null source reference), while the `primary`/`preferred` flags express which materialized value is *concluded* (the research schema spec's Section 8, "tree.gedcomx.json update timing", deleted from main; `docs/old-server.md` says where it is). During early research, it contains stub persons with whatever is known at project initialization.
 
 ### Top-level structure
 
@@ -232,12 +229,12 @@ ids — `normalize_tree` in `eval/harness/e2e/author.py` does exactly this
 for fixture authoring, and both validation gates reject a verbatim copy.
 
 **Legacy documents are healed at read, not rejected.** Trees persisted before
-the validator closed these shapes (`preferred: false` written by the old
+these shapes were closed (`preferred: false` written by the old
 merge core, top-level `places[]`, unknown keys, missing ids, string quality
-values, a person-level ref that names no source) are repaired in memory by every engine
-tool that reads `tree.gedcomx.json` (`src/validation/tree-sanitize.ts`), with
-one warning per healed class; the next successful tree write persists the
-healed document. Only unambiguous repairs are made — dangling references on
+values, a person-level ref that names no source) were repaired in memory by every
+old-stack tool that read `tree.gedcomx.json`, with one warning per healed class.
+The healer is now `packages/engine/mcp-server/dev/tree-sanitize.ts`. Only
+unambiguous repairs are made — dangling references on
 names, facts and relationships, swapped relationship endpoint keys, and
 duplicate ids still fail validation. A dangling person-level ref is dropped:
 it attests no particular value, and the healer used to drop every person-level
@@ -318,7 +315,7 @@ round-trip. See §7 below.
 ## 5. Enums
 
 These are the tree's own controlled vocabularies. They are **not** the ones in
-`research-schema-spec.md` Section 2, even where a name looks the same: the
+`docs/specs/schemas/enums.schema.json` that `research.json` uses, even where a name looks the same: the
 tree's fact types are PascalCase (`Birth`), `research.json`'s are
 lowercase_with_underscores (`birth`). See "Casing convention" below.
 
@@ -418,8 +415,8 @@ fact of a vital type lands, so a pre-existing flag keeps asserting a concluded
 value while the conflict is open (10 such persons across the committed e2e final
 trees, measured 2026-09-10). On `add_fact` it means "add this without a primary"
 and leaves any existing primary of that type alone; it never clears the type.
-**A merge never sets it.** `primary` follows a claim (Decision 34 of
-`docs/plan/conclusion-tree.md`): any writer sets it only on a fact a live
+**A merge never sets it.** `primary` follows a claim (Decision 34 of the
+conclusion-tree plan, deleted from main; see `docs/old-server.md`): any writer sets it only on a fact a live
 affirmed claim at `probable` or better covers, and `research_append` clears it
 when that claim goes. `mergeFacts` (`src/utils/merge-gedcomx.ts`) keeps each
 input's flag and marks nothing; when two facts of one vital type would both
@@ -466,7 +463,7 @@ These losses are acceptable for the target use case (English-language Western ge
 
 ## 8. Worked Example
 
-The Patrick Flynn example from `research-schema-spec.md`:
+The Patrick Flynn example from the research schema spec (deleted from main; see `docs/old-server.md`):
 
 ```json
 {

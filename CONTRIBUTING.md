@@ -54,9 +54,8 @@ Constraints to keep in mind:
   per-project context (e.g., `dna_companies` for a DNA-specialty
   skill, or `region_focus` for a regional researcher's profile),
   propose the schema extension in your PR — add the field to
-  `docs/specs/schemas/research.schema.json`, the
-  `docs/specs/research-schema-spec.md` table, and the validator at
-  the TypeScript validator at `packages/engine/mcp-server/src/validation/validator.ts`.
+  `docs/specs/schemas/research.schema.json` and the web mirror in
+  `packages/schema/`.
 - **Validation.** If your field must exist at project start, have
   `init-project` write it (it asks nothing about the researcher);
   otherwise read the field with a sensible default if absent.
@@ -65,8 +64,8 @@ To submit: fork, add the skill directory under `packages/engine/plugin/skills/`,
 the `SKILL.md`, add any reference docs under
 `packages/engine/plugin/skills/<your-skill>/references/`, and open a PR.
 Skills are verified by the eval harness rather than by a hand-written
-testing guide — see `docs/skill-lifecycle.md` for how a new skill gets
-tests and a rubric.
+testing guide. `docs/comparison-testing-guide.md`, "Adding or improving a
+skill", says how a skill is added and checked.
 
 ## MCP server contributions (rarer, higher leverage)
 

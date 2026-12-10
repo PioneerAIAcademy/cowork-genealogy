@@ -1,9 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import {
-  researchLogAppend,
-  PLAN_ITEM_WITHOUT_PROJECT_NOTE,
-} from "../../src/utils/research-log-write.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -57,7 +53,6 @@ import type {
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
-import { readStagedEnvelopeQuery } from "../../src/utils/results-staging.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
 import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
@@ -1798,23 +1793,58 @@ describe("#2367/#2336 role on results", () => {
   });
 });
 
+// Issue #5100: a children search with the father's given name exact returned
+// 24 births and dropped every child whose father was indexed with a middle
+// initial, the child that answered the question among them.
+describe("recordSearchTool — a parent's exact given name on a children search", () => {
+  it("is not sent when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true, fatherSurname: "Flynn" },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.fatherGivenName=Patrick");
+    expect(url).not.toContain("q.fatherGivenName.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
+  });
+
+  it("is sent when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherGivenName.exact=on");
+    expect(out.exactRelativeName?.leftOff).toBeUndefined();
+  });
+
+  it("leaves a spouse's exact given name as it is", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.spouseGivenName.exact=on");
+  });
+});
+
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
-  it("carries patronymicSearch, childSurname, childrenSearch and census, in that order, before results", async () => {
+  it("carries patronymicSearch, childSurname, exactRelativeName, childrenSearch and census, in that order, before results", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool(
-      { surname: "Moen", fatherGivenName: "Hans", recordCountry: "Norway", collectionId: "1401638" },
+      { surname: "Moen", fatherGivenName: "Hans", fatherGivenNameExact: true, recordCountry: "Norway", collectionId: "1401638" },
       LOCAL,
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
     expect(out.childSurname?.searched).toBe("Moen");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);
     const at = (k: string) => keys.indexOf(k);
     expect(at("patronymicSearch")).toBeGreaterThan(-1);
-    expect([at("patronymicSearch"), at("childSurname"), at("childrenSearch"), at("census")]).toEqual([
+    expect([at("patronymicSearch"), at("childSurname"), at("exactRelativeName"), at("childrenSearch"), at("census")]).toEqual([
+      at("results") - 5,
       at("results") - 4,
       at("results") - 3,
       at("results") - 2,
@@ -1827,6 +1857,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     const out = await recordSearchTool({ surname: "Lincoln", givenName: "Abraham" }, LOCAL);
     expect(out.patronymicSearch).toBeUndefined();
     expect(out.childSurname).toBeUndefined();
+    expect(out.exactRelativeName).toBeUndefined();
     expect(out.childrenSearch).toBeUndefined();
     expect(out.census).toBeUndefined();
   });
@@ -2656,5 +2687,201 @@ describe("recordSearchTool: a recordCountry FamilySearch's index does not use", 
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Lincoln" }, LOCAL);
     expect(countryName).not.toHaveBeenCalled();
+  });
+});
+
+describe("record_search — who a relative persona's record is about", () => {
+  const ARK = "http://gedcomx.org/Persistent";
+  const name = (fullText: string) => ({ nameForms: [{ fullText }] });
+
+  /** A synthetic marriage-style record: groom and bride are principals; the
+   *  matched persona is the groom's father, married to the groom's mother. */
+  function relativeEntry(opts?: {
+    matched?: "father" | "groom";
+    groomBirth?: "display" | "fact" | "none";
+    fatherHasSpouse?: boolean;
+    linkFatherToGroom?: boolean;
+  }): FSSearchEntry {
+    const matched = opts?.matched ?? "father";
+    const groomBirth = opts?.groomBirth ?? "display";
+    const entryId = matched === "father" ? "RELA-0001" : "RELA-0002";
+    const persona = (id: string, ark: string, extra: Record<string, unknown>) => ({
+      id,
+      identifiers: { [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] },
+      ...extra,
+    });
+    const persons = [
+      persona("p_groom", "RELA-0002", {
+        principal: true,
+        names: [name("Tobias Quillfeather")],
+        display: {
+          name: "Tobias Quillfeather",
+          role: "Principal",
+          ...(groomBirth === "display" ? { birthDate: "1849" } : {}),
+        },
+        ...(groomBirth === "fact"
+          ? { facts: [{ type: "http://gedcomx.org/Birth", date: { original: "12 Mar 1849" } }] }
+          : {}),
+      }),
+      persona("p_bride", "RELA-0003", {
+        principal: true,
+        names: [name("Marisol Brackwater")],
+        display: { name: "Marisol Brackwater", role: "Principal", birthDate: "1852" },
+      }),
+      persona("p_father", "RELA-0001", {
+        principal: false,
+        names: [name("Edgar Quillfeather")],
+        display: { name: "Edgar Quillfeather", role: "Father" },
+      }),
+      persona("p_mother", "RELA-0004", {
+        principal: false,
+        names: [name("Hannelore Quillfeather")],
+        display: { name: "Hannelore Quillfeather", role: "Mother" },
+      }),
+    ];
+    const relationships = [
+      {
+        type: "http://gedcomx.org/Couple",
+        person1: { resource: "#p_groom" },
+        person2: { resource: "#p_bride" },
+      },
+      ...(opts?.linkFatherToGroom === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/ParentChild",
+            person1: { resource: "#p_father" },
+            person2: { resource: "#p_groom" },
+          }]),
+      ...(opts?.fatherHasSpouse === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/Couple",
+            // Persona on person2: the spouse is read off whichever side is not it.
+            person1: { resource: "#p_mother" },
+            person2: { resource: "#p_father" },
+          }]),
+    ];
+    return {
+      id: entryId,
+      content: { gedcomx: { persons, relationships } },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the principal's name and birth date and the persona's spouse for a relative persona", () => {
+    const r = mapEntry(relativeEntry())!;
+    expect(r.role).toBe("Father");
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+    expect(r.spouseName).toBe("Hannelore Quillfeather");
+  });
+
+  it("reads the principal's birth date off its Birth fact when display has none", () => {
+    expect(mapEntry(relativeEntry({ groomBirth: "fact" }))!.principalBirthDate).toBe("12 Mar 1849");
+  });
+
+  it("adds none of the fields for a principal persona", () => {
+    const r = mapEntry(relativeEntry({ matched: "groom" }))!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  it("omits each field the record does not give, and never picks between two unlinked principals", () => {
+    const r = mapEntry(
+      relativeEntry({ groomBirth: "none", fatherHasSpouse: false, linkFatherToGroom: false }),
+    )!;
+    expect(r.role).toBe("Father");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  /** A synthetic marriage from an index that flags only the groom as principal.
+   *  `persona` is the bride's `parent` or her `child` by someone else; neither
+   *  is tied to the groom. */
+  function groomOnlyEntry(persona: "parent" | "child"): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ends = persona === "parent" ? ["p_persona", "p_bride"] : ["p_bride", "p_persona"];
+    return {
+      id: "RELA-0011",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0012"),
+              display: { name: "Tobias Quillfeather", role: "Groom", birthDate: "1849" },
+            },
+            {
+              id: "p_bride",
+              principal: false,
+              identifiers: ids("RELA-0013"),
+              display: { name: "Marisol Brackwater", role: "Bride", birthDate: "1852" },
+            },
+            {
+              id: "p_persona",
+              principal: false,
+              identifiers: ids("RELA-0011"),
+              display: {
+                name: "Osric Brackwater",
+                role: persona === "parent" ? "Father Of Bride" : "Other",
+              },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: `#${ends[0]}` },
+              person2: { resource: `#${ends[1]}` },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the bride, not the groom, for the bride's parent when only the groom is flagged principal", () => {
+    const r = mapEntry(groomOnlyEntry("parent"))!;
+    expect(r.principalName).toBe("Marisol Brackwater");
+    expect(r.principalBirthDate).toBe("1852");
+  });
+
+  it("gives the record's only principal to a persona tied to neither him nor a child married to him", () => {
+    const r = mapEntry(groomOnlyEntry("child"))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+  });
+
+  it("omits the birth date alone when only the principal's birth is missing", () => {
+    const r = mapEntry(relativeEntry({ groomBirth: "none" }))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
+
+  it("keeps the fields through the answer's compaction", () => {
+    const row = mapEntry(relativeEntry())!;
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [row],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Tobias Quillfeather",
+      principalBirthDate: "1849",
+      spouseName: "Hannelore Quillfeather",
+    });
+    expect(out.results[0]).not.toHaveProperty("gedcomx");
   });
 });

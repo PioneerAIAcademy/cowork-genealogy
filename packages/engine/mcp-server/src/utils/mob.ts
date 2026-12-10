@@ -66,13 +66,6 @@ export const MARRIAGELIKE_FACT_TYPES: ReadonlySet<string> = new Set([
   "MarriageIntent",
 ]);
 
-export const DIVORCELIKE_FACT_TYPES: ReadonlySet<string> = new Set([
-  "Divorce",
-  "DivorceFiling",
-  "Annulment",
-  "Separation",
-]);
-
 export const MIGRATIONLIKE_FACT_TYPES: ReadonlySet<string> = new Set([
   "Immigration",
   "Emigration",
@@ -140,7 +133,7 @@ export class Mob {
   readonly tree: SimplifiedGedcomX;
   readonly anchorId: string;
   /** The anchor's parents whose edge reads set aside or ruled out from proof-summary
-   *  claims (conclusion-status.ts `setAsideParents`, Decision 26): the parent-count
+   *  claims (Decision 26): the parent-count
    *  warnings do not count them. Empty unless a caller passes them. */
   readonly setAsideParentIds: ReadonlySet<string>;
 

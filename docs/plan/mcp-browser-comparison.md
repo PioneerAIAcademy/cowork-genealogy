@@ -13,7 +13,7 @@ We will show that a researcher who adds the Genealogy Research MCP server and it
 
 What is under test is the new lite server, plus each skill that earns a place beside it. The main model does all of the reasoning: there are no agents and no hooks. The browser arm is Claude with nothing of ours, so it has no server and no skills. The round starts with no skills at all, so its first results compare the tools alone with the browser.
 
-This round is also the baseline for what comes back. A skill, a tool or an agent is added one at a time, and kept only if a comparison with and without it shows it helps (see "Adding things back").
+This round is also the baseline for what comes back. A skill or a tool is added one at a time, and kept only if a comparison with and without it shows it helps (see "Adding things back").
 
 ## Test design
 
@@ -44,7 +44,7 @@ Rules that keep the comparison fair:
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
-- **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each visit to FamilySearch.org. All four files are attached to the issue, so the two results sit side by side.
+- **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
 
 ## Choosing tests and creating issues
 
@@ -153,8 +153,8 @@ An arm passes when its conclusion states every finding the answer key counts and
 
 | Browser arm | MCP arm | Label | What the tester does |
 | --- | --- | --- | --- |
-| Pass | Pass | `outcome:both-pass` | Records the results and closes the issue. |
-| Fail | Pass | `outcome:mcp-only` | Records why the browser arm failed. These rows are the evidence that the server does better than the website. |
+| Pass | Pass | `outcome:both-pass` | Records the results, fixes or reports each tool problem, and closes the issue. |
+| Fail | Pass | `outcome:mcp-only` | Records why the browser arm failed: those rows are the evidence that the server does better than the website. Fixes or reports each tool problem. |
 | Pass | Fail | `outcome:browser-only` | Finds the step where the MCP run fell behind the browser run, and fixes it. |
 | Fail | Fail | `outcome:neither` | Finds the record by hand, then works out whether the tools or the method fell short, and gets the MCP arm to pass. |
 
@@ -170,7 +170,7 @@ Sort every MCP-arm failure into one of eight kinds; each kind points to a differ
 | Misleading tool | The model picked the wrong tool, misused one, or went to the website for something a tool does | Fix the tool description or arguments |
 | Method mistake | The model had good data and handled it badly: it skipped a search a genealogist would run, accepted a same-name match, or left a conflict unresolved. Usually in both arms | A skill. The tester adds or improves one on a branch, builds the plugin, and reruns the MCP arm with it |
 | Missing knowledge | The model did not know a fact about the place, the period or its records | Reference material behind a lookup tool, or inside a skill |
-| Lost track | Late in a long run the model forgot or contradicted something it found earlier | A skill that has Claude keep notes in a file as it works. If that does not fix it, a candidate for an agent; the only kind that is |
+| Lost track | Late in a long run the model forgot or contradicted something it found earlier | A skill that has Claude keep notes in a file as it works. |
 | Browser-only | Something only a browser can do, such as a site with no FamilySearch equivalent | Nothing for the server to fix |
 
 A failed browser arm gets one of five kinds: Blocked, Too slow, Could not read a page, Did not find the record, Wrong conclusion.
@@ -212,10 +212,10 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **Keep it only if it holds up.** The same goes for a tool the server already has: `DENY=<tool>` runs a test without it.
 - **Check that the skill loaded.** A pass in a run where the skill never loaded says nothing about the skill.
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
-- **An agent comes back last.** Only a Lost track failure, or independent searches that could run side by side, makes the case for one. Everything else is a skill or a tool.
+- **No agents come back.** What an old agent did comes back as a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
-The lite runner loads no skill today. It needs to load the plugin's skills before the first skill decision. Until it does, tool changes merge and skill PRs stay open.
+The lite runner loads the plugin's skills by default, and `SKILLS=0` runs the same test without them, as `DENY=<tool>` does for a tool. Its run log records the skills the session offered and the ones Claude loaded.
 
 ## Developers: PRs and overfitting
 
@@ -234,7 +234,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - Ask of every change: would this help an unrelated question?
 - Look hardest at changes to tool descriptions. Prefer fixes that add data or a missing capability over wording that steers the model toward one answer.
 - A method mistake, missing knowledge or a lost-track failure is not fixed by wording in a tool. It is fixed in a skill.
-- A new tool, a restored skill and an agent are the lead's decision, made from a comparison on the lite runner.
+- A new tool and a restored skill are Dallan and Richard's decision. The author runs the comparison on the lite runner and sends them the result.
 
 ### Catching what PRs miss
 

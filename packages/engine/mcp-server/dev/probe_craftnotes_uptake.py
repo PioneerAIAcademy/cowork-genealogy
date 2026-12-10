@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Readout for the craftNotes uptake probe — the instrument behind the figures in
-ADR-0010's 2026-09-01 ledger row and the architecture guide's references section.
+ADR-0010's 2026-09-01 ledger row (ADR-0010 was deleted from main; docs/old-server.md,
+"Deleted ADRs", says where it is) and the architecture guide's references section.
 
     python3 probe_craftnotes_uptake.py <run-log.json> [<run-log.json> ...]
 

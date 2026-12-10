@@ -50,7 +50,7 @@ import {
   recordSearchSlotsFreeAt,
 } from "../utils/user-limits.js";
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
-import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
+import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { familySearchCountryName, mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -778,6 +778,107 @@ function appendCoupleEvents(
   }
 }
 
+function personaName(p: FSPerson): string | undefined {
+  return p.display?.name ?? p.names?.[0]?.nameForms?.[0]?.fullText;
+}
+
+function personaBirthDate(p: FSPerson): string | undefined {
+  return p.display?.birthDate ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "date");
+}
+
+function endpointId(ref: { resource?: string } | undefined): string | undefined {
+  return ref?.resource?.replace(/^#/, "") || undefined;
+}
+
+export interface RelativePersonaContext {
+  principalName?: string;
+  principalBirthDate?: string;
+  spouseName?: string;
+}
+
+/**
+ * Who a record is about, for a persona that is a relative on it rather than its
+ * principal, so a hit can be screened without opening the record.
+ *
+ * The principal is the record's only principal other than the persona, or,
+ * when it has several (a marriage's bride and groom), the only one tied to the
+ * persona by a relationship; otherwise no principal is reported. Some marriage
+ * indexes flag only the groom, so for the bride's parent, who is not tied to
+ * him, the bride is reported in his place. The spouse is
+ * the other endpoint of the persona's first Couple row. Each field is read off
+ * the record as written and omitted when the record does not give it. Nothing
+ * is reported for a principal persona or on a `principal` anchor.
+ */
+export function resolveRelativePersonaContext(
+  gedcomx: FSGedcomx | undefined,
+  persona: FSPerson,
+  anchor: PersonaAnchor,
+): RelativePersonaContext {
+  if (anchor !== "ark" || persona.principal === true || persona.display?.role === "Principal") {
+    return {};
+  }
+  const persons = gedcomx?.persons ?? [];
+  const relationships = gedcomx?.relationships ?? [];
+  const byId = new Map<string, FSPerson>();
+  for (const p of persons) if (p.id) byId.set(p.id, p);
+
+  const linkedToPersona = (other: FSPerson): boolean =>
+    !!persona.id &&
+    !!other.id &&
+    relationships.some((rel) => {
+      const ends = [endpointId(rel.person1), endpointId(rel.person2)];
+      return ends.includes(persona.id) && ends.includes(other.id);
+    });
+
+  // The persona's own child whom the record couples with `other`.
+  const childMarriedTo = (other: FSPerson): FSPerson | undefined => {
+    if (!persona.id || !other.id) return undefined;
+    const pairs = (type: string) =>
+      relationships
+        .filter((rel) => rel.type?.endsWith(type))
+        .map((rel) => [endpointId(rel.person1), endpointId(rel.person2)]);
+    const childIds = pairs("/ParentChild")
+      .filter(([parent]) => parent === persona.id)
+      .map(([, child]) => child);
+    const childId = pairs("/Couple")
+      .filter((ends) => ends.includes(other.id))
+      .flat()
+      .find((id) => id !== other.id && childIds.includes(id));
+    return childId ? byId.get(childId) : undefined;
+  };
+
+  const principals = persons.filter((p) => p.principal === true && p !== persona);
+  const linked = principals.filter(linkedToPersona);
+  let principal: FSPerson | undefined;
+  if (linked.length === 1) principal = linked[0];
+  else if (principals.length === 1) principal = childMarriedTo(principals[0]!) ?? principals[0];
+
+  let spouse: FSPerson | undefined;
+  if (persona.id) {
+    for (const rel of relationships) {
+      if (!rel.type?.endsWith("/Couple")) continue;
+      const a = endpointId(rel.person1);
+      const b = endpointId(rel.person2);
+      if (a !== persona.id && b !== persona.id) continue;
+      const otherId = a === persona.id ? b : a;
+      const other = otherId && otherId !== persona.id ? byId.get(otherId) : undefined;
+      if (other) {
+        spouse = other;
+        break;
+      }
+    }
+  }
+
+  const out: RelativePersonaContext = {};
+  const principalName = principal && personaName(principal);
+  const principalBirthDate = principal && personaBirthDate(principal);
+  const spouseName = spouse && personaName(spouse);
+  if (principalName) out.principalName = principalName;
+  if (principalBirthDate) out.principalBirthDate = principalBirthDate;
+  if (spouseName) out.spouseName = spouseName;
+  return out;
+}
+
 export function mapEntry(
   entry: FSSearchEntry,
   terms: readonly KinTerm[] = [],
@@ -790,8 +891,7 @@ export function mapEntry(
   const facts = person.facts ?? [];
   const display = person.display;
 
-  const personName =
-    display?.name ?? person.names?.[0]?.nameForms?.[0]?.fullText;
+  const personName = personaName(person);
 
   let sex: string | undefined;
   if (display?.gender) {
@@ -800,8 +900,7 @@ export function mapEntry(
     sex = lastPathSegment(person.gender.type);
   }
 
-  const birthDate =
-    display?.birthDate ?? pickFactOriginal(facts, endsWithBirth, "date");
+  const birthDate = personaBirthDate(person);
   const birthPlace =
     display?.birthPlace ?? pickFactOriginal(facts, endsWithBirth, "place");
   const deathDate =
@@ -896,6 +995,11 @@ export function mapEntry(
   if (batchNumber) result.batchNumber = batchNumber;
 
   if (display?.role) result.role = display.role;
+
+  const context = resolveRelativePersonaContext(entry.content?.gedcomx, person, anchor);
+  if (context.principalName) result.principalName = context.principalName;
+  if (context.principalBirthDate) result.principalBirthDate = context.principalBirthDate;
+  if (context.spouseName) result.spouseName = context.spouseName;
 
   // Resolved HERE, before the slim block deletes `result.gedcomx`, so the
   // finding survives into both the inline response and the staged sidecar
@@ -1253,6 +1357,11 @@ async function searchOnce(
   validateInput(input);
 
   const normalizedInput: RecordSearchInput = { ...input };
+  // A parent's exact given name drops the child whose record adds a middle name
+  // or initial; `exactRelativeName` says it was left off.
+  for (const flag of exactFlagsLeftOff(input as unknown as Record<string, unknown>)) {
+    delete normalizedInput[flag as keyof RecordSearchInput];
+  }
   if (normalizedInput.sex) {
     normalizedInput.sex = normalizeSex(normalizedInput.sex) ?? normalizedInput.sex;
   }
@@ -1443,7 +1552,10 @@ export const recordSearchToolSchema = {
     "Requires at least one anchor: surname, recordCountry or batchNumber. Other fields " +
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
-    "suggestions. Requires authentication — call the login tool first if " +
+    "suggestions. A result whose `role` is not Principal also gives the record's " +
+    "`principalName`, `principalBirthDate` and the persona's `spouseName` when the " +
+    "record names them: use them to screen whose record it is without opening it. " +
+    "Requires authentication — call the login tool first if " +
     "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
     "fuzzy spellings, and it keeps records where that field is EMPTY — for " +
@@ -1543,19 +1655,19 @@ export const recordSearchToolSchema = {
 
       spouseGivenName: { type: "string", description: "Spouse's given name (a person mentioned alongside the searched person as their spouse on the record). A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
       spouseSurname: { type: "string", description: "Spouse's family name. A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
-      spouseGivenNameExact: { type: "boolean", description: "Require the spouse's given name to be present and match exactly. Enumerated on two marriage populations." },
+      spouseGivenNameExact: { type: "boolean", description: "Require the spouse's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`). Enumerated on two marriage populations." },
       spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Same trade-off as `spouseGivenNameExact`." },
       fatherGivenName: { type: "string", description: "Father's given name (a person mentioned on the record as the searched person's father). A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherSurname: { type: "string", description: "Father's family name. A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
-      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly." },
+      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named." },
       fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Same trade-off as `fatherGivenNameExact`." },
       motherGivenName: { type: "string", description: "Mother's given name (a person mentioned on the record as the searched person's mother). A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherSurname: { type: "string", description: "Mother's family name. A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
-      motherGivenNameExact: { type: "boolean", description: "Require the mother's given name to be present and match exactly. The keep is enumerated on two populations, the drop on one." },
+      motherGivenNameExact: { type: "boolean", description: "Require the mother's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. The keep is enumerated on two populations, the drop on one." },
       motherSurnameExact: { type: "boolean", description: "Require the mother's family name to be present and match exactly. Same trade-off as `motherGivenNameExact`." },
       parentGivenName: { type: "string", description: "A parent's given name when the parent's sex is unknown. Use instead of `fatherGivenName` / `motherGivenName` when you don't know which parent. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
       parentSurname: { type: "string", description: "A parent's family name when the parent's sex is unknown. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
-      parentGivenNameExact: { type: "boolean", description: "Require the parent's given name to be present and match exactly. Enumerated on two populations." },
+      parentGivenNameExact: { type: "boolean", description: "Require the parent's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. Enumerated on two populations." },
       parentSurnameExact: { type: "boolean", description: "Require the parent's family name to be present and match exactly. Same trade-off as `parentGivenNameExact`." },
       otherGivenName: { type: "string", description: "Given name of a person who appears on the record alongside the searched person, of unknown relationship (use when you know two names co-occur but not how they relate). `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherSurname: { type: "string", description: "Family name of a person who appears on the record alongside the searched person, of unknown relationship. `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },

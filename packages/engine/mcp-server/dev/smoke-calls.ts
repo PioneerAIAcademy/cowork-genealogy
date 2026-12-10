@@ -28,6 +28,8 @@ export const EXCLUDED_TOOLS: Readonly<Record<string, string>> = {
   login: "every HTTP request is a bearer principal, so isHostedMode is true: answers HOSTED_LOGIN_UNAVAILABLE without touching tokens.json",
   logout: "a bearer principal has no token file: answers HOSTED_SESSION_MANAGED_MESSAGE without touching tokens.json",
   auth_status: "answers {loggedIn: token.length > 0} from the bearer alone, but is excluded with the other auth tools",
+  user_tree_find: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree to do it; the smoke run has no such tree",
+  user_tree_read: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree to do it; the smoke run has no such tree",
 };
 
 export interface CallResult {

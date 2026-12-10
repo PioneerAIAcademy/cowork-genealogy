@@ -1,7 +1,5 @@
-// One character budget shared among several parts of an answer, smallest claim first, two
-// ways. `catalog_search` shares its film-note room among hits about equally
-// (`shareBudget`), and `sidecar_read` fills a `refs` batch's room with whole refs
-// (`fillWholeFirst`).
+// One character budget shared among several parts of an answer, smallest claim first:
+// `catalog_search` shares its film-note room among hits about equally (`shareBudget`).
 
 /** The claims' indexes, smallest claim first; ties keep the claims' own order. */
 function smallestFirst(claims: readonly number[]): number[] {
@@ -34,29 +32,3 @@ export function shareBudget(
   return used;
 }
 
-/**
- * Fill `budget` with whole claims, smallest first. A claim no larger than what is left
- * is met in full. The first claim that is larger is settled by `settle(index, left)`,
- * which returns what that claim actually used, and every claim after it by
- * `settle(index, 0)`, so at most one claim is met in part. Ties keep the claims' own
- * order. Returns what each claim used, in the claims' order.
- */
-export function fillWholeFirst(
-  claims: readonly number[],
-  budget: number,
-  settle: (index: number, offer: number) => number,
-): number[] {
-  const used = claims.map(() => 0);
-  let left = Math.max(0, budget);
-  let full = false;
-  for (const i of smallestFirst(claims)) {
-    if (!full && claims[i] <= left) {
-      used[i] = claims[i];
-      left -= claims[i];
-      continue;
-    }
-    used[i] = settle(i, full ? 0 : left);
-    full = true;
-  }
-  return used;
-}

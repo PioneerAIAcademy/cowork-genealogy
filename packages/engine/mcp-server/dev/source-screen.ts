@@ -49,7 +49,7 @@ import { restoreSwitchedSessionTrees } from "../src/utils/session-tree.js";
 import { personQualityTool } from "../src/tools/person-quality.js";
 import { personWarningsTool } from "../src/tools/person-warnings.js";
 import { samePerson } from "../src/tools/same-person.js";
-import { sanitizeTree } from "../src/validation/tree-sanitize.js";
+import { sanitizeTree } from "./tree-sanitize.js";
 import { arkToBareId, toArk } from "../src/utils/ark.js";
 import { personaFor, selectSubjectPersona } from "../src/utils/record-persona-select.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";

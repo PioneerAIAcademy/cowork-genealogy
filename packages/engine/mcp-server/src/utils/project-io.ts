@@ -6,7 +6,7 @@
 // writeFile calls anywhere were auth tokens. These tools are the first to
 // overwrite the user's irreplaceable research, so their write primitives live
 // here as independently unit-tested utils rather than being reimplemented per
-// tool. Spec: docs/specs/validate-project-refactor-spec.md §10.
+// tool. Spec: the validate-project refactor spec's §10 (deleted from main; see docs/old-server.md).
 //
 // Nothing here touches the filesystem. Every read and write goes through the
 // active `ProjectStore` (src/store/), which is the file backend on the desktop
@@ -256,7 +256,7 @@ export type AtomicWriteBothOptions = WriteJsonBothOptions;
  * back-to-back shrinks the inconsistency window to microseconds, with
  * validate-on-next-open as the backstop.
  *
- * Spec: docs/specs/validate-project-refactor-spec.md §10.
+ * Spec: the validate-project refactor spec's §10 (deleted from main; see docs/old-server.md).
  */
 export function atomicWriteBoth(
   projectPath: string,

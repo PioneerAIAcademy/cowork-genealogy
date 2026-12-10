@@ -11,7 +11,6 @@ import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
 import { fetchWithRetry } from "./http.js";
 import { isMemoryArtifactUrl } from "./fs-image-fetch.js";
-import { isFsBudgetExhausted } from "./fs-budget.js";
 
 const API_BASE = "https://api.familysearch.org/platform/tree/persons";
 /** Single-memory lookup. Distinct from API_BASE, which is the *tree persons*
@@ -273,55 +272,6 @@ export async function fetchPortraitId(personId: string, principal: Principal): P
   } catch {
     return null;
   }
-}
-
-/** A story artifact is small text, not a multi-MB scan; it needs none of the
- *  image legs' headroom. */
-const STORY_TEXT_TIMEOUT_MS = 15_000;
-
-/**
- * A story's full text, straight off its artifact.
- *
- * The payload's own `descriptions[].value` is a 200-CHARACTER PREVIEW cut
- * mid-word, and the single-memory fetch returns the same 200, so the artifact is
- * the only route to the whole story. Measured 2026-09-15 across the probe
- * corpus: 5 of 6 text/plain artifacts served (311..12239 chars against that flat
- * 200) and 1 404'd. So this is worth doing and MUST fail soft per story -- one
- * missing artifact cannot cost the other five their text.
- *
- * Returns null rather than the preview on failure, deliberately: a 200-character
- * fragment cut mid-word, handed back in the same `text` field that elsewhere
- * carries a full transcription, reads as a complete short story to anyone (and
- * anything) downstream. Absent beats silently truncated.
- */
-export async function fetchStoryText(m: Memory): Promise<string | null> {
-  if (!m.artifactUrl) return null;
-  // Same host check the image leg runs on the same upstream field. Silent
-  // null rather than a throw: a story we cannot verify is a story we do not
-  // have, which is exactly how every other failure on this path degrades.
-  if (!isMemoryArtifactUrl(m.artifactUrl)) return null;
-  try {
-    // No credential: memory artifacts are public (measured -- no headers at all
-    // returns 200), and nothing should hand a token to a URL that arrived
-    // inside a response body.
-    const res = await fetchWithRetry(m.artifactUrl, {}, STORY_TEXT_TIMEOUT_MS);
-    if (res.status !== 200) return null;
-    const text = (await res.text()).trim();
-    return text.length > 0 ? text : null;
-  } catch (err) {
-    // Not "this story has no text" -- the server is rate-limited. Found by
-    // sweeping for catches whose try wraps a fetch; not in the review's list.
-    if (isFsBudgetExhausted(err)) throw err;
-    return null;
-  }
-}
-
-/** Media the OCR leg can read. Measured 2026-09-15: the model transcribes a PDF
- *  handed to it as an ordinary image_url data URL, so PDFs belong here -- they
- *  are 29 of the 221-memory corpus and carry the wills and certificates. */
-export function isTranscribable(m: Memory): boolean {
-  const t = m.mediaType.toLowerCase();
-  return t.startsWith("image/") || t === "application/pdf";
 }
 
 /** A story carries its own words; it is fetched, not OCR'd. */

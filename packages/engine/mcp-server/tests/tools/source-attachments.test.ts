@@ -181,7 +181,8 @@ describe("source_attachments", () => {
     const r = await sourceAttachmentsTool({ uris: [ark(1)] }, LOCAL, { treeId: "9NMM-TEST" });
 
     expect(r.attachments[ark(1)]).toEqual([{ personId: "RTPR-111", tags: ["Birth"] }]);
-    expect(seen).toEqual(["get", "set:9NMM-TEST", "attachments on 9NMM-TEST", "set:PRIVATE"]);
+    // The selection is read back before anything is sent.
+    expect(seen).toEqual(["get", "set:9NMM-TEST", "get", "attachments on 9NMM-TEST", "set:PRIVATE"]);
     expect(current).toBe("PRIVATE");
   });
 

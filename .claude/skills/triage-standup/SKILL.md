@@ -273,7 +273,7 @@ Checks that have actually caught things:
 - **Does it duplicate or subsume another open PR / branch?** Including one that
   is a strict subset of the same author's newer work.
 - **Is it prose patching something that became a tool contract?** Per
-  `docs/skill-lifecycle.md` §5, most findings are tooling or eval defects; a
+  CLAUDE.md's lane rule for skill findings, most findings are tooling or eval defects; a
   prose edit never compensates for either.
 - **Does it state the same rule three times, or add an unqualified absolute?**
   Appending an exception after an absolute is the shape behind repeated
