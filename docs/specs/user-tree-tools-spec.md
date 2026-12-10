@@ -319,11 +319,15 @@ fact's reason (`attribution.changeMessage`) apart from every other fact's (both
 measured). So the tool keeps the `value` of a main one in its reason, and a
 read returns that reason as the fact's `value`. Every other fact, an alternate
 included, keeps its `value` as FamilySearch's own.
-- An update of a fact that sends no reason erases it (measured), so each update
-  of a main one sends its reason again.
+- An update of a fact that sends no reason erases it (measured for a person's
+  facts; not measured for a name or for a couple's fact). So every update of a
+  fact or a name, a couple's fact included, sends back the reason its read
+  carried. A main one's is its `value`; any other's is one the researcher wrote
+  on the website.
 - In a swap the two change places in the one update: the former main one's
   reason goes out as its `value`, and the new main one's `value` as its reason
-  (measured).
+  (measured). An alternate with no `value` keeps its own reason as it becomes
+  the main one; an alternate with both loses its reason to its `value`.
 - A reason holds 2,000 characters, and a `value` FamilySearch keeps itself may
   be longer (both measured). So a `value` on any of the four types, main or
   alternate, is at most 2,000 characters: a longer one is refused with nothing
@@ -751,6 +755,8 @@ person").
     answer says the person may have no main death now;
   - a `value` saved on a death is read back on it, and is still on it after a
     later change to that death and after a swap with an alternate;
+  - a change to a fact whose reason the researcher wrote leaves that reason on
+    it;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
