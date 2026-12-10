@@ -165,7 +165,7 @@ Plus whatever you actually touched:
 | If you changed | Also run |
 |---|---|
 | An MCP tool | `npx tsx dev/try-<tool>.ts` from `packages/engine/mcp-server/` against the live API — write one if it doesn't exist, and run `dev/try-login.ts` first for an authenticated tool. Then read your implementation against `docs/specs/<tool>-tool-spec.md`, quoting both sides. |
-| Plugin agent frontmatter, tool binding, or the MCP-unavailable abort path | `make agent-smoke`. A missing prerequisite fails it rather than skipping it. Its registration arm also runs in CI (`server-tests.yml`); its dead-stub arm runs only here. |
+| Plugin agent frontmatter, tool binding, or the MCP-unavailable abort path | `agent-smoke` (at the `old-server` tag). A missing prerequisite fails it rather than skipping it. Its registration arm also runs in CI (`server-tests.yml`); its dead-stub arm runs only here. |
 | An e2e fixture | `make e2e-validate TEST=<slug>` |
 | Anything user-facing | Run it. `make server` / `make web`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
 | An HTTP route or `apps/server/` auth/allowlist code, anything that reads a token or writes to `~/.familysearch-mcp/`, or anything that renders user-supplied data in the viewer | `/security-review` |
@@ -418,9 +418,9 @@ git fetch origin && git checkout -b <branch> origin/main
 
 # 5. verify
 make test-all                        # everything; == scripts/test.sh
-make eval-skill SKILL=<name>         # anything in a skill's run-log snapshot
-make agent-smoke                     # plugin agent frontmatter / tool binding / MCP abort
-make hook-smoke                      # plugin PreToolUse hook actually binds (hosted loader)
+# (old) make eval-skill SKILL=<name>         # anything in a skill's run-log snapshot   (deleted; at the old-server tag)
+# (old) make agent-smoke                     # plugin agent frontmatter / tool binding / MCP abort   (deleted; at the old-server tag)
+# (old) make hook-smoke                      # plugin PreToolUse hook actually binds (hosted loader)   (deleted; at the old-server tag)
 make e2e-validate TEST=<slug>        # an e2e fixture changed
 /security-review                     # route, auth, token, or user state touched
 

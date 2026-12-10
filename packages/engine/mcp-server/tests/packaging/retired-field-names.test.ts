@@ -270,11 +270,6 @@ const ALLOWED2: Record<string, string> = {
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired field in order to ban it",
 
-  // ── Test fixtures that mirror the legacy shape ──
-  "eval/harness/tests/unit/test_e2e_corpus_report.py":
-    "test fixture _EXHAUSTIVENESS_GAP_RESEARCH mirrors the legacy exhaustive_declaration shape " +
-    "to prove the gap detector fires on pre-#2539 research.json documents",
-
   // ── Test function names — renaming would break CI attribution and coverage ──
   "eval/harness/tests/unit/test_skill_invocation.py":
     "two test function names (test_exhaustive_declaration_true_owned_by_research_exhaustiveness, " +
@@ -282,10 +277,6 @@ const ALLOWED2: Record<string, string> = {
   "eval/harness/tests/unit/test_e2e_context_block.py":
     "two test function names (test_exhaustive_declaration_claim_is_blocked, " +
     "test_exhaustive_declaration_claim_is_allowed) retain the old name for attribution",
-
-  // ── Rename attribution comments — cite the old name to document the rename ──
-  "eval/harness/e2e/guardrail_shadow_report.py":
-    "carries a rename-attribution comment '# renamed from exhaustive_declaration (#2539)'",
 
   // ── Active live specs that name the retired field in rename-note prose ──
   // These specs retain the old name only in '→ renamed …' attribution notes.

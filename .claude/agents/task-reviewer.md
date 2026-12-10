@@ -86,8 +86,8 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    sites into the body as a checklist**. This is the highest-value thing you do —
    the junior must never need to know the architecture guide exists.
 6. **The instrument.** Name the command that proves the change worked
-   (`make engine-test`, `make harness-test`, `make typecheck`, `make eval-skill
-   SKILL=<x>`, `make agent-smoke`, `dev/try-<tool>.ts`, a live `make e2e-run`).
+   (`make engine-test`, `make harness-test`, `make typecheck`, `dev/try-<tool>.ts`,
+   a live `make e2e-lite-run TEST=<slug>`).
    Then check §9.4: **if correctness rests on something nothing checks, say so in
    the body.** A task whose only correctness signal is human judgment is `senior`
    — that is what "green and wrong" means.
@@ -130,8 +130,8 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    What passes the four-way test → verdict `needs-a-decision`, written to the
    **For the lead** contract below. Do not promote it.
 8. **Hidden cost.** Editing a skill body, a rubric, or a unit test flips that
-   skill's run log inactive, so landing it needs a fresh `make eval-skill
-   SKILL=<name>` run plus a genealogist annotation — roughly $8–12 and 45–65
+   skill's run log inactive, so landing it needed a fresh `eval-skill` run
+   (at the `old-server` tag) plus a genealogist annotation — roughly $8–12 and 45–65
    minutes, and `check_runlogs.py` blocks the PR until it
    lands. A junior handed a "one-line fix" that carries this stalls. Say the cost
    in the body.
@@ -193,7 +193,7 @@ it goes. This covers only what is true whichever way the decisions below go.
 Omit the section when the verdict needs no edit.
 
 Every number you put in a body edit carries the command that reproduces it.
-Prefer naming the command to pasting its output — `make e2e-nudges SINCE=all`
+Prefer naming the command to pasting its output — `gh issue list --search <term>`
 stays true, a pasted count does not. When a number must be inline, stamp it
 `measured <date>, <command>` and say what would move it. An unstamped
 measurement is quoted forward as settled fact and cannot be re-checked; that is

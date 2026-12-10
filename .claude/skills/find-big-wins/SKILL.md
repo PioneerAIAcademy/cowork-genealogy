@@ -209,22 +209,14 @@ eliminate the whole class.
 This is where the walls are. It is measured, it is ours, and it is the half most
 likely to yield a proposal whose claim you can pre-verify.
 
-**The measured corpus.** Every one of these reads committed run logs and costs
-nothing:
-
-| Command | What it exposes |
-|---|---|
-| `make e2e-corpus` | the three axes, violation counts, per-arm split, per-fixture concentration. `SINCE=all` to drop the 14-day window |
-| `make e2e-latency` | where wall-clock actually goes, per phase (`BY_SKILL=1` per skill) |
-| `make skill-latency` | per-skill output-token profile from the unit run logs |
-| `make eval-timings` | the slowest tests per suite, with why |
-| `make judge-report` | rubric dimensions whose score never varies across a suite — a flat dimension grades nothing |
-| `make e2e-agent-tools` | tools an agent declares and never calls — dead capability |
-| `make e2e-guardrail-shadow` | what a shadow guardrail would have denied |
+**The measured corpus.** The reports that read committed run logs (`e2e-corpus`,
+`e2e-latency`, `skill-latency`, `eval-timings`, `judge-report`, `e2e-agent-tools`,
+`e2e-guardrail-shadow`) were deleted from the Makefile with the old stack; they are at
+the `old-server` tag.
 
 **Do not quote a violation *rate*** — the detectors are uncalibrated and no
-denominator is trustworthy, which is why `make e2e-corpus` prints counts and
-refuses a percentage. Quote counts, and read the report's concentration block
+denominator is trustworthy, which is why `e2e-corpus` printed counts and
+refused a percentage. Quote counts, and read the report's concentration block
 before quoting any total.
 
 **The standing lists of known holes.**
@@ -456,7 +448,7 @@ what you verified as a path, a symbol, or a command and its output.
 The three that go stale fastest here, and all three have bitten:
 
 - **Counts.** Issue totals, test counts, suite sizes, tool counts. Re-run them.
-- **Costs.** Per-run figures are recomputed by `make e2e-corpus`; the numbers
+- **Costs.** Per-run figures were recomputed by `e2e-corpus` (at the `old-server` tag); the numbers
   frozen into docs are older than the corpus.
 - **Upstream capabilities.** A platform fact more than a few weeks old is a
   guess. This is the whole point of the outside-the-repo layer — get it wrong

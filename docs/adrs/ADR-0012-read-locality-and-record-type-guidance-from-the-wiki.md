@@ -293,7 +293,7 @@ None — convention only, beyond two neighbours:
 > It does **not** catch a locality fact written into a body, a reachable
 > reference, or a tool description.
 
-> `eval/harness/e2e/wiki_failure_report.py` (`make e2e-wiki-failures`) — reports
+> `wiki_failure_report.py` (at the `old-server` tag) (`e2e-wiki-failures` (at the `old-server` tag)) — reports
 > the rate and causes of wiki-call failures across the e2e corpus.
 > It does **not** catch a wiki call that was never made.
 
