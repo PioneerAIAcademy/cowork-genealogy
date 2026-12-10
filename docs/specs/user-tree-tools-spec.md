@@ -349,15 +349,14 @@ researcher named `Birth (alternate)` on the website reads the same way.
   and new type alone lost its date and place (measured). The two changes are
   never sent apart: an alternate changed to the real type while the main one
   still holds it is written over the main one, under the main one's id
-  (measured).
+  (measured). Where the person has no main one of the kind, the alternate goes
+  alone and whole under the real type, and keeps its id (measured).
 - **A swap FamilySearch refuses may be half done.** An update is not all or
   nothing: one refused for its second fact had already changed its first, which
   left two alternates and no main death, and the person read as living
-  (measured). So after a swap that is refused the tool reads the person, and
-  where the former main one is now an alternate and nothing holds the real type,
-  sends it back under the real type. The answer reports the swap as refused. A
-  person it could not put back is reported with both facts' ids and the words
-  that they now read as living.
+  (measured). The tool sends nothing more. The answer reports the swap as
+  refused, with FamilySearch's reason, and says the person may now have no main
+  one of that kind: read them before trying again.
 - **When the main one is removed, nothing replaces it and an alternate
   remains,** the first alternate becomes the main one: the tool swaps the two as
   above and then deletes the former main one, so a person with a second death is
@@ -731,8 +730,7 @@ person").
   returns relatives only when asked, a create that answers with no body and an
   update that answers with the ids it wrote, a second vital replacing the first,
   a fact whose type changes in place and keeps its id, an update of a fact
-  replacing it whole, an update refused for one fact keeping its change to the
-  fact before it, a main vital keeping no `value`, each fact keeping its own
+  replacing it whole, a main vital keeping no `value`, each fact keeping its own
   reason until an update of it sends none, a name sent with
   `preferred: true` landing in the preferred name's id, tags replaced as a whole
   list, a tag left behind by a deleted fact, living following the death fact, the
@@ -747,8 +745,8 @@ person").
   - a date is sent as written, and a read returns it with `standard_date`;
   - `preferred: true` on an alternate death sends one update, both facts keep
     their ids, and the person stays deceased;
-  - a swap of two deaths refused after its first change leaves the person
-    deceased, with the main death they had;
+  - a swap of two deaths that FamilySearch refuses sends nothing more, and its
+    answer says the person may have no main death now;
   - a `value` saved on a death is read back on it, and is still on it after a
     later change to that death and after a swap with an alternate;
   - a save that adds one fact with a source leaves that source's other tags, and
