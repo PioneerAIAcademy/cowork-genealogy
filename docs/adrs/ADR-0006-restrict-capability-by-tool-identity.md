@@ -63,7 +63,7 @@ so there is nothing for the model to set.
 
 The agent then holds `extraction_append` and **not** `research_append` — simply
 omitted from `tools:`. **The omission is the whole mechanism.** Measured
-2026-08-30 (`make probe-agent-binding`): under `bypassPermissions` a tool omitted
+2026-08-30 (`probe-agent-binding` (at the `old-server` tag)): under `bypassPermissions` a tool omitted
 from `tools:` is absent from the agent, exactly as a denied one is. An earlier
 version of this ADR paired the omission with a `disallowedTools:` deny and said
 the deny was doing the work; it was not, and the deny has been deleted (ADR-0004).
@@ -135,7 +135,7 @@ mechanism, the second function parameter that dispatch cannot populate.
    agent that can still call `research_append` directly.
 
 **Risks.** No CI job verifies that either half binds at runtime — the lint checks
-spelling only (#1084/#1085, ADR-0004). `make probe-agent-binding` does, for the
+spelling only (#1084/#1085, ADR-0004). `probe-agent-binding` (at the `old-server` tag) does, for the
 hosted options, and as of 2026-08-30 both halves do; it is a live billed probe
 rather than a check, so it says nothing about a later CLI. And the same reasoning is wanted for
 identity scoring (`same_person`), where it has **not** been made to work: three
@@ -157,7 +157,7 @@ the second is unreachable from tool input by construction. That is the point of
 choosing this mechanism over a parameter.
 
 What is **not** covered: that the omission binds at runtime — no CI job checks
-it, and `make probe-agent-binding` is a live billed probe rather than a check;
+it, and `probe-agent-binding` (at the `old-server` tag) is a live billed probe rather than a check;
 that a *value* written into an owned section is correct.
 
 ## Revisit when

@@ -328,7 +328,7 @@ Open every conversation with the connector on.
        cd -
        ```
 
-    2. Install it by the click-path `make cowork-install` prints, without running the
+    2. Install it by the click-path `cowork-install` (at the `old-server` tag) prints, without running the
        target: Claude Desktop → Customize → Plugins → Yours, remove any Genealogy Research
        plugin, then + Add → Upload plugin → that zip. Fully quit and reopen Claude
        Desktop.

@@ -246,5 +246,5 @@ read images, write the log, or call the calendar tool.
   harness's direct-agent arm, since no skill remains in front of it). They pass
   with no loss on `expected_classifications`, at the pinned model and effort.
   `test_relay_carries_no_caller_facing_lines` is retired with the relay contract.
-- One `make e2e-run` on a fixture that needs an image read, showing a batch
+- One `e2e-run` (at the `old-server` tag) on a fixture that needs an image read, showing a batch
   document reaching `extraction_append` and its summary relayed unchanged.

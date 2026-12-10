@@ -825,24 +825,13 @@ def test_apply_tool_result_false_stays_false():
 #
 # `_run_agent`'s detectors need a live MCP server to fire, which is why the decision
 # logic lives in pure functions in e2e.mcp_health and is tested in
-# test_e2e_mcp_health.py. What IS testable here is the contract between the
-# orchestrator and run_e2e: the exception type they agree on.
+# test_e2e_mcp_health.py. What IS testable here is the exception type it raises.
 
 
 def test_mcp_unavailable_error_is_exported_and_is_a_runtime_error():
     from e2e.orchestrator import McpUnavailableError
 
     assert issubclass(McpUnavailableError, RuntimeError)
-
-
-def test_run_e2e_imports_the_same_exception_class():
-    """run_e2e's handler must catch the class the orchestrator raises — if these
-    ever diverge, an environment failure would fall through to the generic
-    handler and be reported as a harness ERROR."""
-    from e2e.orchestrator import McpUnavailableError
-    from e2e.run_e2e import McpUnavailableError as ImportedByRunner
-
-    assert ImportedByRunner is McpUnavailableError
 
 
 def test_mcp_unavailable_error_carries_the_operator_message():
@@ -1331,13 +1320,6 @@ def test_staged_transcription_capture_never_raises_on_a_missing_file(tmp_path):
     capture_staged_transcription(entry, _staged_response("results/.staging/x.json", "p"), tmp_path)
     capture_staged_transcription(entry, "not json at all", tmp_path)
     assert STAGED_TRANSCRIPTION_KEY not in entry
-
-
-def test_staged_transcription_key_matches_the_join_reports_copy():
-    from e2e import transcription_join_report
-    from e2e.orchestrator import STAGED_TRANSCRIPTION_KEY
-
-    assert transcription_join_report.STAGED_TRANSCRIPTION_KEY == STAGED_TRANSCRIPTION_KEY
 
 
 # --- #4950: every tool call and its result carry the run's elapsed time ------

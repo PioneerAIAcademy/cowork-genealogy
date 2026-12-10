@@ -239,7 +239,7 @@ six:
    `eval/harness/e2e/orchestrator.py` and
    `apps/server/app/agent/real_agent.py` (the hosted control plane), all
    registered in `eval/harness/tests/unit/test_write_lockdown_parity.py`, which
-   fails on an unregistered fourth. `eval/harness/e2e/corpus_report.py` carries a
+   fails on an unregistered fourth. `corpus_report.py` (at the `old-server` tag) carries a
    read-only `WATCHED_PROJECT_FILES` mirror of the same names. An earlier draft
    of this paragraph said "two more copies" and counted the parity TEST in place
    of the hosted implementation -- which is the very copy the next paragraph
@@ -451,7 +451,7 @@ other. Nothing re-verifies these rows on a schedule, and the numbers inside them
 (counts, dollar figures, idx offsets) are frozen at the pass that measured them.
 Read them as "this argument was tried and failed, for this reason," not as
 current measurements. Current measurements live in `docs/architecture.md` §9 and
-in `make e2e-corpus`.
+in `e2e-corpus` (at the `old-server` tag).
 
 ## Enforcement
 

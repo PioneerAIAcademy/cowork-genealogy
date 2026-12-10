@@ -1,12 +1,15 @@
 @echo off
 cd %~dp0
 
-echo === Cowork Genealogy E2E Benchmark — Run a test ===
+echo === Cowork Genealogy E2E Benchmark — Run a lite test ===
 echo.
-echo This runs ONE e2e fixture against LIVE FamilySearch. It is expensive:
-echo About an hour and single-digit dollars, with a long tail (docs\e2e-testing-guide.md, overview table, row 5). Run one at a time.
+echo This runs ONE e2e fixture as a lite run: Opus with the genealogy server's tools
+echo and the plugin's skills, one turn, graded from its final reply
+echo (docs\specs\e2e-test-spec.md section 17). A real run hits LIVE FamilySearch and
+echo is billed. A dry run builds the run and prints what it would send, at no cost.
 echo.
-set /p SLUG="Which fixture (slug) do you want to run? (e.g. kenneth-quass-death): "
+set SLUG=
+set /p SLUG="Which fixture (slug) do you want to run? (e.g. kenneth-quass-parents): "
 
 if "%SLUG%"=="" (
   echo.
@@ -14,6 +17,11 @@ if "%SLUG%"=="" (
   pause
   exit /b 1
 )
+
+set DRY=
+set DRYANS=
+set /p DRYANS="Dry run only (nothing sent, no cost)? [Y/n]: "
+if /i not "%DRYANS%"=="n" set DRY= --dry-run
 
 if not exist ..\packages\engine\mcp-server\node_modules\ (
   echo.
@@ -27,7 +35,7 @@ echo.
 echo Building MCP server (picks up any code changes from the last git pull)...
 cd ..\packages\engine\mcp-server
 call npm run build
-if errorlevel 1 (
+if %errorlevel% neq 0 (
   echo.
   echo ERROR: MCP server build failed. Aborting run.
   cd ..\..\..\eval
@@ -36,38 +44,44 @@ if errorlevel 1 (
 )
 cd ..\..\..\eval
 
-echo.
-echo Make sure you are logged in to FamilySearch (the `login` MCP tool)
-echo before running — the agent's tool calls hit live FS and need a token.
+if "%DRY%"=="" (
+  echo.
+  echo Make sure you are signed in to FamilySearch ^(Login.bat^): the run's tool
+  echo calls hit live FamilySearch and need a token.
+)
 echo.
 echo Running e2e fixture %SLUG%...
 echo.
 
 cd harness
-rem Optional P2 flags, set in the shell before launching (the Makefile's
-rem DENY_SHELL=1 / DENY_PROJECT_READS=1): deny the shell, and/or deny direct
-rem reads of the project folder so the agent must use the MCP tools.
-set E2E_FLAGS=
-if "%DENY_SHELL%"=="1" set E2E_FLAGS=%E2E_FLAGS% --deny-shell
-if "%DENY_PROJECT_READS%"=="1" set E2E_FLAGS=%E2E_FLAGS% --deny-project-reads
-rem The Makefile also has CONTEXT_1M=1 (--context-1m, the 1M-window SDK beta).
-rem It is DELIBERATELY not mirrored here, and this gap is a decision, not an
-rem oversight. A 1M-window run compacts differently, so it is not comparable to
-rem the corpus and must not be committed under eval/runlogs/e2e/. The panel runs
-rem the corpus is built from come from this entry point, so a flag that could be
-rem set by accident here would silently contaminate repo-wide figures. Run the
-rem 1M arm from the Makefile on a machine where that is the deliberate intent.
-rem CI rejects such a run if it is committed under eval/runlogs/e2e/.
-rem TOOL_SEARCH=0 (--no-tool-search, every tool schema loaded up front) is
-rem DELIBERATELY not mirrored either, for the same reason: an off run is not
-rem comparable to the corpus, the harness refuses it under eval/runlogs/e2e/,
-rem and CI rejects one committed there. Run it from the Makefile with
-rem RUNLOG_ROOT pointing outside the repo.
-call uv run python -m e2e.run_e2e --test %SLUG%%E2E_FLAGS%
+rem The Makefile's SKILLS=0 (--no-skills) runs the same test without the skills;
+rem set SKILLS=0 in the shell before launching to mirror it.
+set LITE_FLAGS=%DRY%
+if "%SKILLS%"=="0" set LITE_FLAGS=%LITE_FLAGS% --no-skills
+call uv run python -m e2e.run_lite --test %SLUG%%LITE_FLAGS%
+set LITE_RC=%errorlevel%
+cd ..
 
 echo.
-echo Done. If the run finished, it wrote three result files under eval\runlogs\e2e\%SLUG%\.
-echo Next, in Claude Code: /grade-e2e-run first, then /interpret-e2e-result.
-echo Then commit the run log, its .ann.json and both .final-* files (plus the fixture, if you authored it) via GitHub Desktop.
-echo If it says the host slept, do not grade it: commit its three files, keep the machine awake (eval\README.md) and re-run.
+if "%LITE_RC%"=="1" (
+  echo The run ended ungraded: no reply, the host slept, or the judge failed.
+  echo Its files are under eval\runlogs\e2e-lite\%SLUG%\. Read the messages above
+  echo before grading it; if the host slept, keep the machine awake and re-run.
+  pause
+  exit /b 1
+)
+if not "%LITE_RC%"=="0" (
+  echo ERROR: the run did not happen ^(exit code %LITE_RC%^). Check the slug, your
+  echo Claude and FamilySearch sign-ins, and the messages above.
+  pause
+  exit /b %LITE_RC%
+)
+if not "%DRY%"=="" (
+  echo Dry run done: nothing was sent. Run again and answer n for a real run.
+) else (
+  echo Done. If the run finished, it wrote its run log and final reply under
+  echo eval\runlogs\e2e-lite\%SLUG%\.
+  echo Next, in Claude Code: /grade-e2e-run first, then /interpret-e2e-result.
+  echo Then commit the run log, its .final-reply.md and its .ann.json via GitHub Desktop.
+)
 pause

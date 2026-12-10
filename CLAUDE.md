@@ -101,7 +101,7 @@ plane and `hosted_config()` writes them into the sandbox's config — but
 the compiled-in defaults still apply everywhere else, including every
 installed `.mcpb`. When one of those calls fails the agent gets an
 actionable error and then quietly ships a thinner answer, so the user sees
-nothing; `make e2e-wiki-failures` is what surfaces the current rate and its
+nothing; `e2e-wiki-failures` (at the `old-server` tag) surfaced the rate and its
 causes. Those failures are ordinary intermittent availability, not a
 locked-out audience.
 
@@ -145,7 +145,7 @@ locked-out audience.
   This is the durable tier; a live tool must have a live spec.
 - **Verification is automated, not a manual playbook.** New tools are
   verified by the eval harness (`eval/`, `make harness-test`,
-  `make eval-skill SKILL=<name>`, `eval/tests/e2e/` — **not** `make test`,
+  `eval/tests/e2e/` — **not** `make test`,
   which is `test-js` + `server-test` and reaches neither the harness nor
   the engine) and by `packages/engine/mcp-server/dev/try-*.ts` smoke scripts — **not**
   by writing a per-tool testing guide. The three surviving guides in
@@ -300,10 +300,10 @@ name (`@plugin:record-structurer`), so without the staging the Task call errors
 and the model silently falls back to a general-purpose stand-in that binds none
 of the `tools:`/`disallowedTools:` below (ADR-0004; skills are unaffected —
 the loader registers *those* under bare names). If you change how the hosted
-agent is configured, run `make agent-smoke`: it is the only check that reads
+agent is configured, run `agent-smoke` (at the `old-server` tag): it is the only check that reads
 what the runtime actually resolved. Its agent-registration arm now also runs in
 CI (`server-tests.yml`, keyless, under `AGENT_SMOKE=1`); its dead-stub arm and
-whether a granted tool actually *binds* (`make probe-agent-binding`) still have
+whether a granted tool actually *binds* (`probe-agent-binding`, at the `old-server` tag) still have
 no CI job.
 
 **Dual-spelled tool names.** (Heading kept as a stable anchor — the
@@ -344,7 +344,7 @@ because unrecognized entries are ignored so long as at least one resolves.
 
 **No agent declares `disallowedTools:` any more — omit the tool instead.**
 Under `bypassPermissions` **both** bind: a tool merely omitted from `tools:` is
-absent from the agent, exactly as a denied one is (`make probe-agent-binding`,
+absent from the agent, exactly as a denied one is (`probe-agent-binding`,
 2026-08-30, Claude Code 2.1.220 / SDK 0.2.128; re-run 2026-10-20 on 2.1.294 / SDK
 0.2.165 and 2026-10-22 on 2.1.308 / SDK 0.2.172, same result). Every deny we shipped named a
 tool already absent from the list above it, so all five were deleted as
@@ -405,7 +405,7 @@ entry. It imports `step_boundary.py`, which stays a library (lead, 2026-11-24), 
 turn in a per-session state file under a lockfile, and denies every out-of-group
 main-thread spawn, never halting. It gates only this plugin's research steps: the plugin's
 hooks load in Claude Code too, so any other agent or skill is left alone. It is silent under `GENEALOGY_HOSTED_PLANE`: the web app
-and the prototype gate in process. `make hook-smoke` drives the hosted loader, where it is
+and the prototype gate in process. `hook-smoke` (at the `old-server` tag) drives the hosted loader, where it is
 silent, so only a live connector or Cowork session proves it binds.
 
 **Fork subagents are off on every path, two ways.** Claude Code offers
@@ -449,7 +449,7 @@ entitled to make. `scripts/package-plugin.mjs`'s `INCLUDE` list must carry
 `"hooks"` or the directory never ships, which looks identical to the runtime
 refusing to load it — asserted by `tests/packaging/plugin-hooks.test.ts`.
 
-**After changing anything under `hooks/`, run `make hook-smoke`.**
+**After changing anything under `hooks/`, run `hook-smoke` (at the `old-server` tag).**
 `plugin-hooks.test.ts` proves the script *decides* correctly; only `hook-smoke`
 proves a runtime *binds* a hook (`PreToolUse`, and the relay note's `PostToolUse`), and since the script must never raise, a hook that
 stopped binding looks exactly like one with no opinion. It is live, billed, and
@@ -810,7 +810,7 @@ the second. Show a legitimate variant the check still accepts (a reflowed line, 
 renamed local, a valid alternate spelling), or you have built something that will
 be `skip`ped within a month. Replaying a check over committed runs tests the
 *first* direction only and cannot test the second at all, because in a replay the
-check is its own ground truth — `eval/harness/e2e/guardrail_shadow_report.py`.
+check is its own ground truth — `guardrail_shadow_report.py` (at the `old-server` tag).
 
 When the bug is the **second** instance of a class already fixed, write one
 shared guard, not a second one-off — the `encoding="utf-8"` AST lint replaced

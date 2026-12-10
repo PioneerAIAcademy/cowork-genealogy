@@ -109,11 +109,11 @@ decay — and smaller and less uniform than an aggregate read suggests.**
 Supplying `subjectId` itself, from `search-records/SKILL.md`, was left
 unmeasured under compaction. A compaction-segment audit of `search-records`
 via a different signal (`subjectId` supply rather than ranking-call rate;
-`make e2e-compaction`, issue #1155 — **not** the "second skill body" audit
+`e2e-compaction` (at the `old-server` tag), issue #1155 — **not** the "second skill body" audit
 the "Revisit when" clause below names, since this re-checks the same skill)
 found early-segment (0–2) supply higher than late-segment (3+) in aggregate
 — but not segment by segment, and not by a wide margin before the nudge
-shipped. Per segment, post-nudge (`make e2e-compaction` prints this row
+shipped. Per segment, post-nudge (`e2e-compaction` (at the `old-server` tag) prints this row
 unconditionally): 64.0% / 43.8% / 69.4% / 48.1% / 0.0% for segments 0–4.
 Segment 1 (43.8%) sits *below* segment 3 (48.1%), so supply is not monotone
 across segments, and segment 2 (69.4%) is the single highest of the five. The
@@ -135,7 +135,7 @@ both with the commands in `docs/e2e-testing-guide.md`. The post-nudge late
 figure is also sensitive to a single run: `victoriano-macatangay-parents`
 contributes 13 of those 29 late-segment calls, all at 0%; excluding it,
 late-segment supply is 81.2% (13/16) — see the per-run table
-`make e2e-compaction` prints. Comparing the two **disjoint** windows:
+`e2e-compaction` (at the `old-server` tag) prints. Comparing the two **disjoint** windows:
 early-segment supply rose about 12 points after `rankingSkipped`
 (45.8% → 58.1%) while late-segment supply moved barely at all
 (43.6% → 44.8%).
@@ -144,7 +144,7 @@ The published 58.1%/44.8% comparison is also between-run, and diluted by
 runs that never compact at all: of the 15 post-nudge runs with any
 `record_search` call, only 5 have both an early- and a late-segment call.
 Restricted to those 5 — the **paired**, within-run comparison
-`make e2e-compaction` also prints — EARLY is 79/94 = 84.0% against the same
+`e2e-compaction` (at the `old-server` tag) also prints — EARLY is 79/94 = 84.0% against the same
 LATE 13/29 = 44.8% (every late-segment call in this window comes from a
 paired run, so LATE is unchanged; EARLY rises once the 10 non-compacting
 runs are excluded). The within-run gap is larger, not smaller, than the
@@ -199,7 +199,7 @@ detector, and it cannot yet give a rate at all. It is uncalibrated (#999,
 before #972 the violations field was written only when non-empty, so "ran clean"
 and "did not emit" are indistinguishable and every post-detector run lands on
 `fail` or `not_checked`. **Do not quote a violation rate for this decision or
-against it.** `make e2e-corpus [SINCE=…]` reports what is countable — the
+against it.** `e2e-corpus` (at the `old-server` tag) reports what is countable — the
 violation total, the per-arm split (one arm dominates) and the per-fixture
 concentration (one fixture supplies several times its even share) — and refuses
 a percentage whose denominator would be doing the work.
