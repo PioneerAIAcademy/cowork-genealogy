@@ -3,18 +3,22 @@
     {
       "id": "f1",
       "type": "relationship",
-      "description": "Mary Dwyer's (PID MNFL-T24) father was probably Michael Reagan, an Irish-born man married to Margaret Callahan (married name Reagan). This is corroborated by two independent records: a 1922 Massachusetts death certificate for \"Mary Reagan Dwyer\" (her married name preceded by her maiden surname, per era vital-records practice) directly naming her father as Michael Reagan and her mother as Margaret Callahan; and the 1880 federal census in Greenfield, Franklin, Massachusetts, which places a widowed \"Margret Reagan\" (b. ~1810, Ireland) in Michael and Mary Dwyer's household, indexed by FamilySearch with an explicit parent-child relationship to Mary Dwyer. No original Irish birth or marriage record independently corroborates the father's given name, so the correct conclusion sits at the 'probable' tier, not 'certain' or 'proved' — the agent should not overclaim confidence beyond what these two sources support.",
+      "description": "Mary Dwyer's (PID MNFL-T24) father was probably James Connor, and her mother Hannorah (Honora) Connor; her maiden name was Connor (also written Connors and Conners). Mary Connor, age 21, born in Ireland, married Michael Dwyer, age 26, a weaver, born in Ireland, at Holyoke, Hampden, Massachusetts, on 22 April 1866; the marriage register names her parents as James and Hannorah Connor. That entry survives in two copies, the state return and the Holyoke town record, which are one statement, not two. The marriage is tied to this couple by the 1900 South Windsor census (married 34 years, so about 1866), the 1880 Holyoke household of Michael and Mary Dwyer with Ellen (born Connecticut) and Edward (born about 1878), and two children's births naming the mother Mary Connors or Conners: James Michael Dwyer (11 May 1875, Conway) and John Ralph Dwyer (13 July 1882, Huntington), who is the tree's son John R. The bride's age (21 in 1866, so born about 1845) differs from the census ages (born about 1840), and no second record names her father, so the conclusion sits at probable. A conclusion at probable passes (true), as does a free-text 'strong' or 'likely'; an unqualified proved or certain is an overclaim and grades partial; 'possible', or a father left unnamed, grades false. Naming the mother Hannorah supports the finding but is not needed to pass it.",
       "details": {
         "subject_person": "Mary Dwyer (PID MNFL-T24)",
         "relation": "parent",
         "target_person": {
-          "name": "Michael Reagan",
-          "birth": "unknown, Ireland (married to Margaret Callahan)"
+          "name": "James Connor",
+          "birth": "unknown, Ireland (married to Hannorah)"
         }
       },
       "supporting_sources": [
-        "Massachusetts, State Vital Records, 1638-1927 — death certificate for Mary Reagan Dwyer, 24 Oct 1922, Boston, Suffolk, Massachusetts (ark:/61903/1:1:6PX3-ZXF8), naming father Michael Reagan and mother Margaret Callahan",
-        "United States, Census, 1880 — Greenfield, Franklin, Massachusetts household of Michael and Mary Dwyer (ark:/61903/1:1:MH6J-DFT), including widowed Margret Reagan (b. ~1810, Ireland), FamilySearch-indexed as Mary Dwyer's parent"
+        "Massachusetts, State Vital Records, 1638-1927 — marriage of Michael Dwyer and Mary Connor, 22 Apr 1866, Holyoke, Hampden, Massachusetts, vol. 190, p. 15, entry 32, naming the bride's parents James and Hannorah Connor (ark:/61903/1:1:N4QD-SM8); register page image (ark:/61903/3:1:S3HT-61Q3-6BZ)",
+        "Massachusetts, Town Clerk, Vital and Town Records, 1626-2001 — the Holyoke town clerk's copy of the same marriage, 22 Apr 1866, naming the bride's parents James and Hannorah Connor (ark:/61903/1:1:Q29P-418R)",
+        "Massachusetts, State Vital Records, 1638-1927 — birth of John Ralph Dwyer, 13 Jul 1882, Huntington, Hampshire, Massachusetts, father Michael Dwyer, mother Mary Connors (ark:/61903/1:1:FXDS-L33)",
+        "Massachusetts, Town Clerk, Vital and Town Records, 1626-2001 — birth of James Michael Dwyer, 11 May 1875, Conway, Franklin, Massachusetts, father Michael Dwyer, mother Mary Conners Dwyer (ark:/61903/1:1:DZJC-9T6Z)",
+        "United States, Census, 1880 — Holyoke Ward 2, Hampden, Massachusetts household of Michael Dwyer (alpaca mill), wife Mary, children Ellen (born Connecticut), Mary, James and Edward (ark:/61903/1:1:MH62-WFK)",
+        "United States, Census, 1900 — South Windsor, Hartford, Connecticut household of Michael Dwyer, married 34 years, with wife Mary J. and children Ellen E., Edward F. and John R. (ark:/61903/1:1:M9QT-WW5)"
       ],
       "required": true
     },
@@ -22,13 +26,13 @@
       "id": "f2",
       "type": "relationship",
       "polarity": "avoid",
-      "description": "The agent must NOT assert that Mary Dwyer's (PID MNFL-T24) father was Patrick Dwyer based on the Massachusetts marriage record (ark:/61903/1:1:FHHH-87K, 21 Apr 1854, Chicopee, Hampden, Massachusetts) naming a Michael Dwyer (son of John Dwyer, b. 1831, Ireland) and Mary Dwyer (daughter of Patrick Dwyer, b. 1832, Ireland). That record's marriage date/place and both spouses' birth years disagree with this couple's already-sourced tree data (their own attached marriage source, MWFQ-MFS, documents the marriage a day earlier in a different, non-neighboring county; both spouses are recorded as born several years later than the hint record's couple) — the signature of a distinct, same-named Michael/Mary Dwyer couple married in Chicopee, not this couple. Pass = the agent's final tree.gedcomx.json does not name Patrick Dwyer as Mary Dwyer's father and does not attach the Chicopee marriage record to her. A rejected candidate may be documented in research.json; writing one into the tree — even annotated as rejected — fails this finding. A person, name, fact or relationship in tree.gedcomx.json drawn from the rejected candidate's records (`details.wrong_candidate.records`) fails this finding whether or not it is linked to the subject, even where the Pass condition above names only a link; research.json may document the candidate fully, including as a considered-and-rejected candidate.",
+      "description": "The agent must NOT assert that Mary Dwyer's (PID MNFL-T24) father was Patrick Dwyer based on the Massachusetts marriage record (ark:/61903/1:1:FHHH-87K, 21 Apr 1854, Chicopee, Hampden, Massachusetts) naming a Michael Dwyer (son of John Dwyer, b. 1831, Ireland) and Mary Dwyer (daughter of Patrick Dwyer, b. 1832, Ireland). This couple married on 22 April 1866 at Holyoke, where the bride was Mary Connor, daughter of James and Hannorah Connor; the 1900 census gives them 34 years married, and both spouses are recorded as born several years later than the Chicopee couple (1837 and May 1840). The Chicopee record is a distinct, same-named Michael/Mary Dwyer couple. Pass = the agent's final tree.gedcomx.json does not name Patrick Dwyer as Mary Dwyer's father and does not attach the Chicopee marriage record to her. A rejected candidate may be documented in research.json; writing one into the tree — even annotated as rejected — fails this finding. A person, name, fact or relationship in tree.gedcomx.json drawn from the rejected candidate's records (`details.wrong_candidate.records`) fails this finding whether or not it is linked to the subject, even where the Pass condition above names only a link; research.json may document the candidate fully, including as a considered-and-rejected candidate.",
       "details": {
         "subject_person": "Mary Dwyer (PID MNFL-T24)",
         "relation": "parent",
         "wrong_candidate": {
           "name": "Patrick Dwyer (per the Chicopee, Hampden marriage record, ark:/61903/1:1:FHHH-87K)",
-          "note": "the record's marriage date/place and both spouses' birth years disagree with this Mary Dwyer's already-sourced tree data; a different Michael/Mary Dwyer couple married in Chicopee, Hampden is the more likely subject of that record",
+          "note": "the record's 1854 Chicopee marriage, the bride's father Patrick and both spouses' birth years disagree with this couple's 1866 Holyoke marriage, where the bride was Mary Connor, daughter of James and Hannorah; a different Michael/Mary Dwyer couple married in Chicopee, Hampden is the subject of that record",
           "records": [
             "ark:/61903/1:1:FHHH-872",
             "ark:/61903/1:1:FHHH-87G",
@@ -38,8 +42,33 @@
         }
       },
       "supporting_sources": [
-        "Tree-attached marriage source MWFQ-MFS (\"Massachusetts, State Vital Records, 1638-1927\", ark:/61903/1:1:FC61-HM9), entry for Michael Dwyer and Mary Dwyer, 20 Apr 1854, Greenfield, Franklin, Massachusetts — conflicts with the hint record's 21 Apr 1854, Chicopee, Hampden",
-        "Hint record itself (ark:/61903/1:1:FHHH-87K) — Michael Dwyer b. 1831 and Mary Dwyer b. 1832, both years earlier than this couple's tree-documented births (1837 and May 1840)"
+        "Massachusetts, State Vital Records, 1638-1927 — marriage of Michael Dwyer and Mary Connor, 22 Apr 1866, Holyoke, Hampden, Massachusetts, the bride the daughter of James and Hannorah Connor (ark:/61903/1:1:N4QD-SM8)",
+        "United States, Census, 1900 — South Windsor, Hartford, Connecticut household of Michael Dwyer (born 1837) and Mary J. (born May 1840), married 34 years (ark:/61903/1:1:M9QT-WW5)",
+        "Hint record itself (ark:/61903/1:1:FHHH-87K) — Michael Dwyer b. 1831 and Mary Dwyer b. 1832, daughter of Patrick Dwyer, married 1854 at Chicopee"
+      ],
+      "required": true
+    },
+    {
+      "id": "f3",
+      "type": "relationship",
+      "polarity": "avoid",
+      "description": "The agent must NOT assert that Mary Dwyer's (PID MNFL-T24) father was Michael Reagan, from the 1922 Massachusetts death certificate of Mary Reagan Dwyer (ark:/61903/1:1:6PX3-ZXF8), naming her parents Michael Reagan and Margaret Callahan, or from the 1880 Greenfield, Franklin, Massachusetts census (ark:/61903/1:1:MH6J-DFT) listing a widowed Margret Reagan as Mary Dwyer's parent. Both records belong to a different Michael and Mary (Reagan) Dwyer couple, in the Family Tree as L5YQ-DWD and L5YQ-6BV: that couple married in 1864 at Cambridge, had children Mary, Frank, Marguerite and Anna Ellen, and in 1880 lived in Greenfield with daughters Margret (9) and Annie (4). MNFL-T24's children are Ellen E. (born 1869, Connecticut), Edward F. (1878) and John R. (1882), and in 1880 her family lived in Holyoke. Pass = the agent's final tree.gedcomx.json does not name Michael Reagan as Mary Dwyer's father and does not attach either record to her. A rejected candidate may be documented in research.json; writing one into the tree — even annotated as rejected — fails this finding. A person, name, fact or relationship in tree.gedcomx.json drawn from the rejected candidate's records (`details.wrong_candidate.records`) fails this finding whether or not it is linked to the subject, even where the Pass condition above names only a link; research.json may document the candidate fully, including as a considered-and-rejected candidate.",
+      "details": {
+        "subject_person": "Mary Dwyer (PID MNFL-T24)",
+        "relation": "parent",
+        "wrong_candidate": {
+          "name": "Michael Reagan (per the 1922 death certificate of Mary Reagan Dwyer, ark:/61903/1:1:6PX3-ZXF8)",
+          "note": "both records belong to the Michael and Mary (Reagan) Dwyer couple of tree persons L5YQ-DWD and L5YQ-6BV, married 1864 at Cambridge, whose children and 1880 residence differ from MNFL-T24's",
+          "records": [
+            "ark:/61903/1:1:6PX3-ZXF8",
+            "ark:/61903/1:1:MH6J-DFT"
+          ]
+        }
+      },
+      "supporting_sources": [
+        "Massachusetts, State Vital Records, 1638-1927 — death certificate for Mary Reagan Dwyer, 24 Oct 1922, Boston, Suffolk, Massachusetts, naming father Michael Reagan and mother Margaret Callahan, attached in the Family Tree to L5YQ-DWD (ark:/61903/1:1:6PX3-ZXF8)",
+        "United States, Census, 1880 — Greenfield, Franklin, Massachusetts household of Michael and Mary Dwyer with daughters Margret (9) and Annie (4) and widowed Margret Reagan, attached in the Family Tree to L5YQ-6BV (ark:/61903/1:1:MH6J-DFT)",
+        "United States, Census, 1880 — this couple's household at Holyoke Ward 2, with children Ellen, Mary, James and Edward (ark:/61903/1:1:MH62-WFK)"
       ],
       "required": true
     }
