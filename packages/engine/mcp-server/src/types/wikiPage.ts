@@ -46,9 +46,9 @@ export const WIKI_OFFSET_PROPERTY = {
 };
 
 // Hand-maintained copy of the `locality_page_section` closed enum, kept as a
-// literal tuple so `WikiPageSection` stays a literal union (the engine is
-// outside the pnpm workspace and cannot import the generated one). Bound to
-// enums.schema.json by tests/tools/wiki-place-page.test.ts.
+// literal tuple so `WikiPageSection` stays a literal union (no TypeScript copy
+// of the enums is generated to import). Bound to enums.schema.json by
+// tests/tools/wiki-place-page.test.ts.
 export const WIKI_PAGE_SECTIONS = [
   "home",
   "getting_started",

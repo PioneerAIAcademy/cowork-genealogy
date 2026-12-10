@@ -63,7 +63,7 @@ Verify:
 
 If any of the above fails — missing/unparseable file, wrong `schema_version`, or a
 missing/non-string target field — abort with a message that names the specific
-field and points the user at `apps/electron/docs/feedback-json-spec.md` §3. Do not
+field and points the user at `docs/specs/feedback-json-spec.md` §3. Do not
 proceed to the LLM comparison — surfacing a bad case fixture here is much better
 than a downstream judgment producing nonsense.
 

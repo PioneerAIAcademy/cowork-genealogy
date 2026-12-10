@@ -85,9 +85,7 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  * withdrawn to hold the change to its issue, so CLAUDE.md's reuse rule (two
  * near-duplicates is the signal to consolidate) is knowingly unmet here. The
  * type resolver below is not duplicated: no other test in the repo resolves
- * types, and the only sibling that reads interface members
- * (`packages/viewer-ui/src/__tests__/schema-interface-drift.test.ts`) sits in a
- * package the engine is deliberately excluded from sharing code with.
+ * types or reads interface members.
  *
  * NOTHING HAND-MAINTAINED. Both halves are derived from source, so a new tool
  * or a renamed field is covered without editing this file:

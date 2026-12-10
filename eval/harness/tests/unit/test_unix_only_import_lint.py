@@ -1,7 +1,7 @@
 """Repo-wide lint: Unix-only stdlib modules must not be imported at import time.
 
-A top-level ``import pwd`` in ``apps/server/proto/worker/turn_users.py`` made
-``proto.worker.worker`` unimportable on Windows, so ``make server-test`` -- and
+A top-level ``import pwd`` in ``apps/server/proto/worker/turn_users.py`` (since
+deleted) made ``proto.worker.worker`` unimportable on Windows, so ``make server-test`` -- and
 ``make test-all`` -- failed for every Windows developer whatever their PR touched
 (issue #3288, fixed in PR #3308). CI runs on Linux only, where ``pwd`` exists, so
 nothing caught it. This lint reads source, not platform, so a Linux runner catches
@@ -11,8 +11,8 @@ The rule: an import of a module in ``UNIX_ONLY`` anywhere that runs at import ti
 is flagged. That is everywhere except inside a ``def`` or ``async def`` body --
 class bodies and module-level ``if``/``try``/``with``/``for``/``match``
 blocks all run on import. There is no exemption for ``try: ... except ImportError``
-or ``if sys.platform ...``; the fix is a function-local import, as in
-``turn_users.parse``. ``from .pwd import x`` (``level > 0``) is a local module and
+or ``if sys.platform ...``; the fix is a function-local import.
+``from .pwd import x`` (``level > 0``) is a local module and
 is not flagged. The body of an ``if TYPE_CHECKING:`` block never runs, so it is
 not flagged; its ``else:`` branch does run and is.
 
@@ -49,12 +49,13 @@ UNIX_ONLY = frozenset(
     }
 )
 
-LAZY_EXAMPLE = "apps/server/proto/worker/turn_users.py"
+# A file outside eval/ that the walk must reach, so a walk rooted too low fails.
+SCAN_SENTINEL = "apps/server/app/main.py"
 
-# 517 .py files on 2026-10-13. parents[3] lands on eval/, which has its own
-# CLAUDE.md and 349 .py files -- the floor sits above that so a wrong root fails
-# here, not just on the LAZY_EXAMPLE check, and leaves room for a cleanup PR.
-MIN_FILES_SCANNED = 400
+# 390 .py files on 2026-12-10. parents[3] lands on eval/, which has its own
+# CLAUDE.md and 194 .py files -- the floor sits above that so a wrong root fails
+# here, not just on the SCAN_SENTINEL check, and leaves room for a cleanup PR.
+MIN_FILES_SCANNED = 300
 
 
 class _ImportTimeImports(ast.NodeVisitor):
@@ -94,8 +95,8 @@ def _offenders_in(source: str) -> list[tuple[int, str]]:
 
 
 def test_no_unix_only_import_at_import_time():
-    assert (REPO_ROOT / "pnpm-workspace.yaml").is_file(), (
-        f"repo-root detection is wrong: {REPO_ROOT} has no pnpm-workspace.yaml; "
+    assert (REPO_ROOT / "packages" / "engine" / "mcp-server" / "manifest.json").is_file(), (
+        f"repo-root detection is wrong: {REPO_ROOT} has no packages/engine/mcp-server/manifest.json; "
         "the lint would scan the wrong tree (a false green)."
     )
 
@@ -112,11 +113,11 @@ def test_no_unix_only_import_at_import_time():
         f"scanned only {len(scanned)} .py files under {REPO_ROOT}; expected more than "
         f"{MIN_FILES_SCANNED}. The walk is looking at the wrong tree."
     )
-    assert LAZY_EXAMPLE in scanned, f"{LAZY_EXAMPLE} was not scanned"
+    assert SCAN_SENTINEL in scanned, f"{SCAN_SENTINEL} was not scanned"
     assert not offenders, (
         "Unix-only module imported at import time -- the module cannot be imported on "
         "Windows, which breaks the test suite for the Windows half of the team. Move "
-        "the import inside the function that uses it (see turn_users.parse):\n  "
+        "the import inside the function that uses it:\n  "
         + "\n  ".join(sorted(offenders))
     )
 
@@ -166,14 +167,19 @@ def test_lazy_and_local_shapes_are_not_flagged():
     assert _offenders_in("if typing.TYPE_CHECKING:\n    from pwd import struct_passwd") == []
 
 
-def test_turn_users_lazy_import_is_accepted():
-    """The real fix shape must stay green. Proven non-vacuous first: if the lazy
-    import in parse() is ever removed, this test stops testing anything."""
-    source = (REPO_ROOT / LAZY_EXAMPLE).read_text(encoding="utf-8")
+def test_the_fix_shape_is_accepted():
+    """The fix for #3288 -- the lazy import inside the function that uses it --
+    must stay green. Proven non-vacuous first: the sample does import pwd."""
+    source = (
+        "from __future__ import annotations\n\n\n"
+        "def parse(name: str) -> int:\n"
+        "    import pwd\n\n"
+        "    return pwd.getpwnam(name).pw_uid\n"
+    )
     lazy = [
         node
         for node in ast.walk(ast.parse(source))
         if isinstance(node, ast.Import) and any(a.name == "pwd" for a in node.names)
     ]
-    assert lazy, f"{LAZY_EXAMPLE} no longer imports pwd; pick another lazy example"
+    assert lazy
     assert _offenders_in(source) == []

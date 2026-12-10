@@ -1,7 +1,7 @@
 """The completion halt (issue #3542 lead 1).
 
 When the main-thread proof-conclusion call completes the project, the main thread's next
-model call only paraphrases the agent's `summary_for_user`. Both hosted planes end the turn
+model call only paraphrases the agent's `summary_for_user`. The hosted alpha ends the turn
 at that call's PostToolUse and show the summary itself. The probe that showed a PostToolUse
 halt ends the turn is `dev/probe_posttool_halt.py`.
 
@@ -336,73 +336,6 @@ def test_handle_turn_adds_no_text_without_a_halt(tmp_path):
     assert "text" not in [e["kind"] for e in events]
 
 
-# ── the prototype worker: the arm in `make_posttool_hook` ────────────────────────────
-
-from proto.worker import options as worker_options  # noqa: E402
-
-
-def _worker_hook(status_before="active", research_now=None):
-    completed: list[str] = []
-    hook = worker_options.make_posttool_hook(
-        turn_id="t1", finish=lambda _id: None, log=lambda **_f: None,
-        research=lambda: research_now if research_now is not None else {"project": {"status": "completed"}},
-        status_before=lambda _use_id: status_before,
-        on_completed=completed.append,
-    )
-    return hook, completed
-
-
-def test_the_worker_halts_with_exactly_the_continue__dict():
-    hook, completed = _worker_hook()
-    out = _post(hook, _agent_call())
-    summary = cp.summary_for_user(_completing())
-    assert out == {"continue_": False, "stopReason": summary}, "no PreToolUse deny half"
-    assert completed == [summary]
-
-
-@pytest.mark.parametrize(
-    ("label", "status_before", "payload"),
-    [
-        ("completed before the call", "completed", _agent_call()),
-        ("a subagent's own Agent call", "active", _agent_call(agent_id="sub-1")),
-        ("another agent", "active", _agent_call(subagent_type="citation",
-                                                response={"agentType": "citation", "content": "x\n---\ny"})),
-        ("no summary in the return", "active", _agent_call(response={"content": "no rule here"})),
-    ],
-)
-def test_the_worker_does_not_halt(label, status_before, payload):
-    hook, completed = _worker_hook(status_before=status_before)
-    assert _post(hook, payload) == {}, label
-    assert completed == [], label
-
-
-def test_the_worker_does_not_halt_while_the_project_is_open():
-    hook, completed = _worker_hook(research_now={"project": {"status": "active"}})
-    assert _post(hook, _agent_call()) == {}
-    assert completed == []
-
-
-def test_an_unarmed_posttool_hook_never_halts():
-    """The existing callers pass none of the three: the hook only times calls."""
-    hook = worker_options.make_posttool_hook(turn_id="t1", finish=lambda _id: None)
-    assert _post(hook, _agent_call()) == {}
-
-
-def test_the_worker_allows_the_call_when_the_read_raises():
-    completed: list[str] = []
-
-    def boom():
-        raise OSError("store gone")
-
-    hook = worker_options.make_posttool_hook(
-        turn_id="t1", finish=lambda _id: None, log=lambda **_f: None,
-        research=boom, status_before=lambda _use_id: "active", on_completed=completed.append,
-    )
-    assert _post(hook, _agent_call()) == {}
-    assert completed == []
-
-
-
 # ── the review round: the completing call only, no raise, no summary after more text ──
 
 
@@ -414,9 +347,6 @@ def test_a_proof_conclusion_call_that_did_not_complete_the_project_never_halts(t
                 "content": "q_001 found.\n---\nA finding about q_001.\n\nNext we look at q_002."}
     assert _call_through(tmp_path, hooks, _agent_call(response=response), "active", "completed") == {}
     assert agent._hook_counter["completion_summary"] is None
-    hook, completed = _worker_hook()
-    assert _post(hook, _agent_call(response=response)) == {}
-    assert completed == []
 
 
 @pytest.mark.parametrize("name", [["Agent"], {"x": 1}, 7, None])

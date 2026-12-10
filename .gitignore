@@ -2,9 +2,6 @@
 # form `make worktree-link` creates to share deps from the primary worktree.
 node_modules
 packages/engine/mcp-server/build/
-# tsconfig.smoke.json's output (U12): the eb-tools bundle's compiled smoke, built in the
-# builder's stage; this catches a manual `tsc -p tsconfig.smoke.json` in the checkout.
-packages/engine/mcp-server/smoke-build/
 
 # Local Claude Code MCP-server registration. Machine-specific: it hardcodes
 # an absolute path to the local build output, so it's never portable across
@@ -39,9 +36,6 @@ local/
 .local/
 personal/
 .tool-versions
-
-# Eval CRUD UI (eval/app/) — populated by step 1 of the plan
-eval/app/lib/schema/
 
 # Scratch run logs — partial/--test/--all/--tag harness invocations.
 # Never committed; local debugging only. See eval/CLAUDE.md, "Run log naming".
@@ -86,9 +80,6 @@ eval/runlogs/e2e/*/*.session.jsonl
 # merges (issue #1342). A vitest guard blocks them from returning.
 eval/runlogs/e2e/*/*.transcript.md
 
-# Playwright test artifacts.
-eval/app/test-results/
-eval/app/playwright-report/
 
 # gstack tool runtime data (not project state).
 .gstack/
@@ -101,12 +92,26 @@ coverage/
 # Web capture evaluation (local research, not committed).
 docs/web-capture-eval/
 
-# ── Hosted web workbench (monorepo) ──────────────────────────────
+# ── Leftovers of trees deleted in #4984 Part 1 ───────────────────
+# An older checkout still holds their untracked build output and installs on disk.
+# Kept ignored so none is committed by `git add -A`; `make clean-deps` removes the
+# dependency trees. proto/exports/ is never removed for you: it may hold a
+# researcher's project documents.
+/node_modules
+/apps/web/
+/apps/electron/
+/apps/mcp-viewer/
+/packages/schema/
+/packages/viewer-ui/
+/eval/app/
 .turbo/
+packages/engine/mcp-server/smoke-build/
+packages/engine/mcp-server/viewer/
+apps/server/proto/exports/
+
+# ── Build output and the FastAPI control plane ───────────────────
 dist/
 out/
-apps/web/dist/
-packages/*/dist/
 # FastAPI control plane: venv, SQLite DB, local env, bytecode
 apps/server/.venv/
 apps/server/*.db
@@ -116,8 +121,6 @@ __pycache__/
 *.pyc
 # LocalProvider mock sandbox project dirs + local viewer backup mirror
 .workbench-data/
-# The MCP App page, copied here by `make mcp-viewer-build` for the viewer server.
-packages/engine/mcp-server/viewer/page/viewer.html
 # Build provenance written into the E2B build context by build-image.sh and baked
 # into the image as BUILD_INFO.json. Generated on every build, never committed:
 # a tracked copy would dirty the tree on each `make sandbox-image` and would go
@@ -148,5 +151,3 @@ packages/engine/mcp-server/dev/.matcher-cache/
 # The prototype's old operator FamilySearch token file: kept so stale copies from before U3
 # (which replaced it with the patron's grant) never land in git
 apps/server/proto/.fs-token
-# A session's project documents exported out of the prototype store (make proto-export)
-apps/server/proto/exports/

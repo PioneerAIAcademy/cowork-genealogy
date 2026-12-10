@@ -9,12 +9,10 @@ full file for an agent the run executes, `<path>#frontmatter` holding only
 The judge prompt is tracked separately via `judge_prompt_hash` (it's global
 and not part of skill-side state).
 
-The `normalize(path, content) → str` contract is shared with the
-TypeScript CRUD UI (eval/app/lib/snapshot.ts). Both sides must produce
-byte-identical canonical text for the active-state check to work
-across Windows + macOS + Linux developer machines. Test vectors in
-`tests/test_snapshot.py` + `eval/app/tests/unit/snapshot.test.ts` are
-the shared contract.
+The `normalize(path, content) → str` contract must produce byte-identical
+canonical text across Windows + macOS + Linux developer machines for the
+active-state check to work. Test vectors in `tests/test_snapshot.py` are
+the contract.
 
 See eval/CLAUDE.md, "Snapshot model".
 """
@@ -39,36 +37,30 @@ _MCP_SRC_PREFIX = "packages/engine/mcp-server/src/"
 # Plugin-agent delegation references in a SKILL.md body: `@plugin:<name>`.
 # A suite whose SKILL.md names at least one is a ROUTER suite (`router_suites`):
 # its main thread sees every staged agent's frontmatter when it picks one, so
-# its snapshot fingerprints every agent (`agent_embed_forms`). Mirrored by
-# AGENT_REF_RE / agentRefsInText in eval/app/lib/snapshot.ts — the two must
-# match (shared test vectors in tests/unit/test_snapshot.py +
-# eval/app/tests/unit/snapshot.test.ts).
+# its snapshot fingerprints every agent (`agent_embed_forms`).
 _AGENT_REF_RE = re.compile(r"@plugin:([a-z0-9-]+)")
 
 # The key suffix of an agent fingerprinted by its frontmatter only: an agent no
 # included test runs live (`execution.run_agents`) is denied at its spawn, so
 # only the frontmatter a router reads can change the run (#3568). The suffix
 # keeps a reduced digest from colliding with the full-body key of the same
-# file, which an older run log may hold. Mirrored by AGENT_FRONTMATTER_SUFFIX in
-# eval/app/lib/snapshot.ts.
+# file, which an older run log may hold.
 AGENT_FRONTMATTER_SUFFIX = "#frontmatter"
 
 # The frontmatter keys a router reads: what it can delegate to and when. Kept in
-# this fixed order, so reordering keys in a file changes nothing. Shared with
-# FRONTMATTER_KEYS in eval/app/lib/snapshot.ts.
+# this fixed order, so reordering keys in a file changes nothing.
 _FRONTMATTER_KEYS = ("name", "description", "tools", "disallowedTools")
 _FRONTMATTER_KEY_LINE_RE = re.compile(r"^([A-Za-z][A-Za-z0-9_-]*):")
 # What a line inside a key's block may start with: indentation, a comment, or a
 # list item (YAML accepts `- Read` at column 0 under `tools:`). Any other
 # column-0 line is a key this parser does not read — `"tools":`, `tools :` —
-# so the fingerprint falls back to the whole text. Space and tab only, so the
-# two sides cannot disagree on what counts as whitespace (U+0085, U+2028).
+# so the fingerprint falls back to the whole text. Space and tab only, so no
+# reader can disagree on what counts as whitespace (U+0085, U+2028).
 _FRONTMATTER_CONTINUATION_STARTS = (" ", "\t", "#", "-")
 
 _AGENTS_REL = "packages/engine/plugin/agents"
 
-# A snapshot value in `schema_version` >= 3 — sha256 hex. Shared shape with
-# `HASH_RE` in eval/app/lib/snapshot.ts.
+# A snapshot value in `schema_version` >= 3 — sha256 hex.
 _HASH_RE = re.compile(r"^[a-f0-9]{64}$")
 
 # Stripped from a test JSON before hashing: prose a human reads, which cannot
@@ -134,11 +126,7 @@ def normalize(repo_relative_path: str, content: bytes) -> str:
 
 
 def agent_refs_in_text(text: str) -> list[str]:
-    """Sorted unique plugin-agent names referenced as `@plugin:<name>`.
-
-    Shared contract with `agentRefsInText` in eval/app/lib/snapshot.ts —
-    both sides must return the same names for the same input.
-    """
+    """Sorted unique plugin-agent names referenced as `@plugin:<name>`."""
     return sorted(set(_AGENT_REF_RE.findall(text)))
 
 
@@ -380,9 +368,8 @@ def hash_snapshot(snapshot: dict[str, str]) -> dict[str, str]:
 def is_hashed_snapshot(snapshot: dict[str, str]) -> bool:
     """True when every value is a sha256 hex digest (schema_version >= 3).
 
-    Detected by shape rather than by `schema_version` because the two callers
-    that hold the envelope (`check_runlogs.py`, `eval/app/lib/fs/runlogs.ts`)
-    pass only the map. Requiring *every* value to match — not any — keeps a
+    Detected by shape rather than by `schema_version` because the caller that
+    holds the envelope (`check_runlogs.py`) passes only the map. Requiring *every* value to match — not any — keeps a
     legacy content snapshot from being misread: it would take a run whose
     every tracked file normalized to a bare 64-char hex string.
     """
@@ -446,9 +433,6 @@ def diff_snapshot_vs_disk(snapshot: dict[str, str], repo_root: Path) -> dict[str
 
 def _contained_abs_path(repo_root: Path, rel: str) -> Path | None:
     """`rel` resolved under `repo_root`, or None if it escapes.
-
-    Mirrors `resolveWithin` in eval/app/lib/fs/safe-path.ts, which the twin of
-    this module has to agree with.
 
     Deliberately LEXICAL. `os.path.abspath` normalizes `..` without following
     symlinks, which is what `path.resolve` does on the TypeScript side.

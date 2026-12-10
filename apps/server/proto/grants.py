@@ -141,10 +141,6 @@ WRITE_XACT_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, hashtext(%s))"
 QUEUE_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, hashtext(%s))"
 # One key for the tier, not per patron: the cap counts every user.
 ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, 0)"
-# U19: retention TRIES the queue lock, never waits: admit_message and delete_session hold it
-# and then lock the sessions row retention already holds, so a wait could deadlock. The same
-# key as QUEUE_LOCK_SQL, or the exclusion is void (a test pins the two together).
-QUEUE_TRY_LOCK_SQL = "SELECT pg_try_advisory_xact_lock(%s::int4, hashtext(%s))"
 # Before QUEUE_LOCK_SQL, in the same transaction; the value is ``queue_lock_timeout(s)``.
 QUEUE_LOCK_TIMEOUT_SQL = "SELECT set_config('lock_timeout', %s, true)"
 WRITE_LOCK_TIMEOUT_SQL = f"SET LOCAL lock_timeout = '{WRITE_LOCK_TIMEOUT_S}s'"

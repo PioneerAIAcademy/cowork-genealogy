@@ -37,7 +37,7 @@ Which steps are yours depends on how you got here:
 | 1b Author | `/author-e2e-fixture` — pick a deceased, stable person | 🤖 Claude Code |
 | 2 Scope *(1b only)* | one question, 1–5 findings; keep the search anchors | 🤖 Claude Code |
 | 3 Validate *(1b only)* | check the answer is findable; `make e2e-validate TEST=<slug>` | ⌨️ Terminal |
-| 4 Debug live | `e2e-project` (at the `old-server` tag), then `/research` in Cowork with the Viewer open | 🖥️ Cowork + Viewer |
+| 4 Debug live | `e2e-project` (at the `old-server` tag), then `/research` in Cowork | 🖥️ Cowork |
 | 5 Run | `e2e-run` (at the `old-server` tag) — one fixture, median 56 min / $7.47 (n=172/147, range 35–108 min / $0.06–$25) | ⌨️ Terminal |
 | 6 Grade | `/grade-e2e-run` → commit the `.ann.json` (CI-enforced) — **grade blind, before reading the result** | 🤖 Claude Code |
 | 7 Read | `/interpret-e2e-result`; `e2e-view` (at the `old-server` tag) for the visual pass | 🤖 Claude Code |
@@ -52,11 +52,6 @@ Which steps are yours depends on how you got here:
 | 🤖 | **Claude Code** | The **Code tab** of the Claude desktop app opened on your **repo root**, or `claude` in a terminal there — either works, and the Code tab is the usual Windows path. **Not** Cowork. The `/`-commands below are repo-local dev skills under `.claude/skills/`, picked up automatically in this checkout and identical on every platform. | Author the fixture, interpret the result, grade the run. |
 | 🌐 | **Alpha website** | <https://genealogy-workbench.fly.dev>, the hosted research app, signed in with your FamilySearch account. | Run the research the way a user does, and send feedback on it. |
 | 🖥️ | **Cowork** | The shipping product, with the plugin + MCP extension installed. | Watch `/research` work on the fixture live, before you spend money on a headless run. |
-
-A fourth surface matters throughout: the **Research Viewer** (Electron,
-`make electron`), which renders the research log, assertions, conflicts and
-sources of whichever project folder you point it at. It's how you *see* what the
-agent wrote instead of trusting the chat's summary of itself.
 
 ## What e2e tests are
 
@@ -397,7 +392,7 @@ problem. Omit `TEST=` to lint every fixture.
 Field tables, the hand-authoring path, cascade rules, and `provided-documents/`
 detail: spec §§2–3, §6.2.
 
-## Step 4 — Debug `/research` live, before you pay for a run 🖥️ Cowork + Viewer
+## Step 4 — Debug `/research` live, before you pay for a run 🖥️ Cowork
 
 A headless run can't show you *why* the agent stopped or skipped a step — and
 it charges you a median 56 minutes to not tell you (see Step 5's cost/time
@@ -426,10 +421,8 @@ what you see, and save the headless run for the verdict.
    # (old) make e2e-project TEST=<slug>    # Windows: eval\SeedProject.bat   (deleted; at the old-server tag)
    ```
 
-3. Open `eval/e2e-project/<slug>/` in Cowork and run `/research`. Open the
-   **same folder** in the Research Viewer (`make electron`, Windows:
-   `eval\Viewer.bat`) to watch the research log, assertions and conflicts
-   appear live — and ask Claude *"why didn't you search X?"* as it works.
+3. Open `eval/e2e-project/<slug>/` in Cowork and run `/research`, and ask
+   Claude *"why didn't you search X?"* as it works.
 
 Full walkthrough: `eval/README.md` → "Debug a fixture interactively".
 
@@ -535,14 +528,13 @@ If you'd rather read the files yourself, each run writes three:
 | `run-<ts>.final-tree.gedcomx.json` | The agent's final tree — what the judge graded |
 | `run-<ts>.final-research.json` | The agent's final `research.json` |
 
-To page through that final state visually instead of in JSON:
+To copy that final state into a project folder of its own:
 
 ```bash
 # (old) make e2e-view TEST=<slug>           # Windows: eval\ViewE2E.bat   (deleted; at the old-server tag)
 ```
 
-It copies the newest run's final tree + `research.json` into `eval/e2e-view/`
-for the Research Viewer (`make electron`, Windows: `eval\Viewer.bat`).
+It copies the newest run's final tree + `research.json` into `eval/e2e-view/`.
 
 **Verdict:** `pass` (all required findings matched) / `partial` (some) / `fail`
 (none) / `ungraded` (the judge raised an exception — tree exists, can be
@@ -568,8 +560,8 @@ Full field reference: spec §8.
 
 Read `narration[]` alongside `tool_calls[]` first — most failures are obvious
 from them. Each narration entry carries `tool_calls_before` — the number of
-tool calls that preceded it — so the two replay as one trace. If something needs fixing, fix it in **Step 4** (Cowork +
-Viewer) and re-run, rather than guessing blind.
+tool calls that preceded it — so the two replay as one trace. If something needs fixing, fix it in **Step 4** (Cowork)
+and re-run, rather than guessing blind.
 
 **Not for a panel run:** do not fix and re-run. Land the run at the verdict it
 earned; see [The standing panel](#the-standing-panel).
@@ -751,7 +743,6 @@ from that folder; each prompts for what it needs instead of taking
 | `e2e-project` (at the `old-server` tag) | `eval\SeedProject.bat` |
 | `make e2e-lite-run` | `eval\RunE2E.bat` |
 | `e2e-view` (at the `old-server` tag) | `eval\ViewE2E.bat` |
-| `make electron` | `eval\Viewer.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 
 The `/`-commands (`/author-e2e-fixture`, `/resolve-record-hint`,
