@@ -2082,8 +2082,8 @@ Other environment differences that bite:
   budget above 60s is therefore aspirational in Cowork: the call is aborted with
   `tool "…" timed out after 60s` before the tool's own budget fires, and its
   eventual result is discarded. The harnesses and the hosted control plane
-  register the server over stdio and are **not** capped. `IMAGE_FETCH_TIMEOUT_MS`
-  (90s) and the 60s budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
+  register the server over stdio and are **not** capped. `IMAGE_FETCH_BUDGET_MS`
+  (80s for a whole image read) and the 60s budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
   ceiling too (`wikipedia.ts` shares one 55s deadline across its requests). **No automated check reaches this** — neither harness
   goes through the bridge — so it is only observable in a live Cowork session.
 

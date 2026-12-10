@@ -940,14 +940,14 @@ Where to look first:
   Response so the caller's existing `!response.ok` error path is preserved.
   Use `fetchWithRetry` for new call sites; `fetchWithTimeout` is still
   exported for the handful of excluded sites that manage their own retry or
-  carry timeouts too long for the budget (`fs-image-fetch` 90s,
+  carry timeouts too long for the budget (`fs-image-fetch` 80s per image read,
   `match-engine`). Node's global `fetch`
   never times out on its own; a stalled upstream connection
   (FamilySearch/Imperva, the wiki-query-api sidecar) hangs the
   call forever otherwise. This file is the only one allowed to call the global
   `fetch` directly (enforced by `tests/packaging/no-bare-fetch.test.ts`).
-  Default timeout 30s; pass a longer one as the third argument (90s for
-  `fs-image-fetch.ts`'s multi-MB scan,
+  Default timeout 30s; pass a longer one as the third argument (up to 80s for
+  `fs-image-fetch.ts`'s multi-MB scan, downloaded in parallel byte ranges,
   60s for `wiki_search` and `collections_search`; `wikipedia_search`'s three
   requests share one 55s deadline, under the Cowork bridge's 60s abort). Size a
   raise from the measured e2e corpus, not by guessing. The
