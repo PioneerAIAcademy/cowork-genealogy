@@ -324,7 +324,7 @@ message-3 control), while a halt ends a Cowork turn with nothing on screen.
 import. This replaces the 2026-10-21 amendment, under which the alpha ran on router
 prose alone, "keep going" was one bounded turn, and no plugin step hook existed. "Keep
 going" itself is retired: it runs one step, like "Continue.". The hook is silent under
-`GENEALOGY_HOSTED_PLANE`, so `make hook-smoke`, which drives the hosted loader, cannot
+`GENEALOGY_HOSTED_PLANE`, so `hook-smoke` (at the `old-server` tag), which drives the hosted loader, cannot
 show it binds; only a live connector or Cowork session can. Two claude.ai connector
 sittings (2026-11-25, 2026-11-26) showed it binding, recorded in
 research-step-mode-spec.md's enforcement table.

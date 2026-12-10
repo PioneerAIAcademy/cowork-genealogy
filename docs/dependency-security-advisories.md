@@ -306,7 +306,7 @@ Any dependency `electron` declares is reached the same way.
   defaults to webp; there is no `public/`; and `next/image` is used nowhere.
   **`GHSA-p293-qw3h-jr36` is not an image bug** — it is unauthenticated RCE on
   *windows-hosted* servers, App Router included, with no documented workaround, and
-  `eval/app` is App Router and is launched on Windows by `eval/Start.bat`. What limits
+  `eval/app` is App Router and was launched on Windows by `Start.bat` (in `eval/` at the `old-server` tag). What limits
   it is the host and the reach, neither of which the image argument touches: it needs a
   Windows filesystem, both npm scripts bind `--hostname 127.0.0.1`, and `middleware.ts`
   403s any non-loopback `Host` on `/api/:path*`. Fixed because it is two lines and this
@@ -487,7 +487,7 @@ propose a major that typechecks and still breaks behavior (`mcp` 2.0.0 removing
 especially for the engine's production dependencies, which ship inside the
 `.mcpb`, and hardest of all for `@modelcontextprotocol/sdk` — same failure class
 as the mcp break, and it ships. Note also that no CI job exercises the Cowork
-plugin path; run `make agent-smoke` before merging an Agent-SDK-chain major.
+plugin path; run `agent-smoke` (at the `old-server` tag) before merging an Agent-SDK-chain major.
 
 The `docker` entry is deliberately narrow. Both Dockerfiles pin *floating* tags,
 not digests, so it catches tag moves (`python:3.12` → `3.13`) and nothing else —

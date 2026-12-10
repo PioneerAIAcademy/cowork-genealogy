@@ -18,8 +18,7 @@ import { config } from '../../middleware'
  *   on nothing. All tests passed.
  *
  * The module header calls the binding "the other half of this control … neither
- * is sufficient alone", and `Start.bat` carries "do not change the binding
- * without changing this URL". Both were prose nothing enforced.
+ * is sufficient alone". That was prose nothing enforced.
  *
  * The matcher half was filed in #2037 behind a ruleset decision it does not
  * depend on — the required-check half needs the lead; asserting a string does
@@ -216,30 +215,5 @@ describe('the control is actually wired', () => {
       expect(cmd, `${s} must bind loopback`).toMatch(/(?:--hostname|-H)[=\s]*127\.0\.0\.1(?:\s|$)/)
       expect(cmd.match(/--hostname|-H/g) ?? [], `${s}: a later hostname flag wins`).toHaveLength(1)
     }
-  })
-
-  it('Start.bat opens the address the binding actually serves', () => {
-    // The pairing the .bat comment describes. 127.0.0.1 listens on IPv4 loopback
-    // only — nothing listens on ::1. `localhost` may resolve to ::1 first, which
-    // is untested on Windows, so the launcher uses the address that cannot depend
-    // on the resolver. Nothing enforced the pairing either.
-    // Anchored to the launch line itself. `toContain` was satisfied by any
-    // occurrence anywhere in the file — including the comment above — and the
-    // negative ruled out only one wrong spelling, so a comment mentioning the
-    // address plus a launcher on 0.0.0.0 passed both.
-    //
-    // The PORT is the other half of the address, and it was a literal 3000 with
-    // nothing tying it to the script. `Start.bat` runs the dev script, so adding
-    // `--port 4000` there left this green while the launcher opened a dead port
-    // — the same pairing failure the host half exists to prevent. Derived from
-    // the script now, over both spellings of the flag.
-    const pkg = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')
-    ) as { scripts: Record<string, string> }
-    const port = pkg.scripts.dev.match(/(?:--port|-p)[=\s]*(\d+)/)?.[1] ?? '3000'
-    const bat = fs.readFileSync(path.resolve(__dirname, '../../../Start.bat'), 'utf8')
-    expect(bat, `Start.bat must open the port the dev script serves (${port})`).toMatch(
-      new RegExp(String.raw`^start http://127\.0\.0\.1:${port}\s*$`, 'm'),
-    )
   })
 })

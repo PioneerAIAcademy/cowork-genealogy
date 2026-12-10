@@ -75,7 +75,7 @@ ADR originally gave.** It said `disallowedTools:` binds even under
 `bypassPermissions` while an omission alone does not, making the deny "the last
 line" keeping `record-extractor` off the broad `research_append`. The first half
 is true; the second is false. Probed 2026-08-30 against Claude Code 2.1.220 /
-SDK 0.2.128 (`make probe-agent-binding`, reproduced twice): under
+SDK 0.2.128 (`probe-agent-binding` (at the `old-server` tag), reproduced twice): under
 `bypassPermissions` a tool merely **omitted** from `tools:` is absent from the
 agent, exactly as a denied one is. The omission is the load-bearing half; the
 deny restates it.
@@ -207,7 +207,7 @@ general-purpose stand-in that binds none of the deny list (#939).
 > plugin body; and fails any agent that names a tool in **both** `tools:` and
 > `disallowedTools:`, which can make the runtime refuse the agent outright.
 
-> `make probe-agent-binding` (`apps/server/dev/probe_agent_binding.py`) — a
+> `probe-agent-binding` (at the `old-server` tag) (`apps/server/dev/probe_agent_binding.py`) — a
 > live, billed probe rather than a check: spawns a probe agent under the exact
 > hosted options and reads whether a real tool call landed, off the
 > `tool_result` rather than the agent's prose. Six arms — granted, granted **and**

@@ -1090,7 +1090,7 @@ Action: host `wiki-query-api` and the Pop-Stats API on production infra and poin
 >   throws so either adapter's suite can import it against a live instance.
 > - **The live E2B end-to-end test was not built as an automated test.** The
 >   equivalent coverage is a one-off manual verification recorded as C4 in
->   `docs/realtime-rearch-status.md` plus `make agent-smoke`, which checks only
+>   `docs/realtime-rearch-status.md` plus `agent-smoke` (at the `old-server` tag), which checks only
 >   that the hosted path resolves the plugin agents. Nothing in CI exercises
 >   create→chat→delta→suspend→resume against a real sandbox.
 
