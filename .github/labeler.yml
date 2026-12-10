@@ -5,7 +5,7 @@
 # actually filters or routes on it.
 
 # Source code is the developer-facing half of this repo. Python is the eval
-# harness (eval/harness, eval/triggering) and the FastAPI control plane
+# harness (eval/harness) and the FastAPI control plane
 # (apps/server); TypeScript is the MCP server (packages/engine/mcp-server)
 # and small-and-simple/.
 #

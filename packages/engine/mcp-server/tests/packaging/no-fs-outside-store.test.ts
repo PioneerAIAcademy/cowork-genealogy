@@ -1,18 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { srcFiles, srcSource, withoutComments } from "./src-files.js";
 
-// Every read and write of project state goes through src/store/ (`ProjectStore`).
-// A module that imports `fs` reaches the project directory around that seam —
-// which works on the desktop and does nothing, or the wrong thing, under a
-// backend that is not a directory. So the import is banned everywhere but the
-// file backend itself, auth (per-user files under ~/.familysearch-mcp, which
-// are not project state), the bundled-data reader, and the build-stamp reader
-// (build/build-info.json is compiler output written by `npm run build`, not
-// project state — the same class as the bundled data). Porting every tool
-// proves forty-nine existentials; this proves the universal.
+// The server keeps no project state: no tool reads or writes a project folder,
+// on the desktop or on the connector (#4961, #5164). So the fs import is banned
+// everywhere but auth (per-user files under ~/.familysearch-mcp, which are not
+// project state), the bundled-data reader, and the build-stamp reader
+// (build/build-info.json is compiler output written by `npm run build` — the
+// same class as the bundled data). A tool that starts writing files again has
+// to import fs, and this fails.
 
 const EXEMPT = new Set([
-  "store/fs-project-store.ts",
   "auth/config.ts",
   "auth/tokenManager.ts",
   "utils/bundled-data.ts",
@@ -23,7 +20,7 @@ const EXEMPT = new Set([
 // binding list (reflowed across lines or not), a bare side-effect import,
 // `require()`, and a dynamic `import()`; the `node:` prefix and the `/promises`
 // subpath included. The quote must sit directly against `fs`, so a relative
-// module that merely starts with "fs" (`./fs-project-store.js`) never matches.
+// module that merely starts with "fs" (`./fs-image-fetch.js`) never matches.
 const FS_MODULE = String.raw`["'](?:node:)?fs(?:/promises)?["']`;
 const FS_REFERENCE = new RegExp(
   [
@@ -38,7 +35,7 @@ function referencesFs(source: string): boolean {
   return FS_REFERENCE.test(withoutComments(source));
 }
 
-describe("no fs import outside the project store", () => {
+describe("no fs import outside auth and the bundled-file readers", () => {
   it("flags every way a module can bind fs", () => {
     const offenders = [
       `import { readFile } from "fs/promises";`,
@@ -59,7 +56,7 @@ describe("no fs import outside the project store", () => {
     const fine = [
       `import { join } from "path";`,
       `import {\n  join,\n  resolve,\n} from "node:path";`,
-      `import { FsProjectStore } from "./fs-project-store.js";`,
+      `import { fsFetch } from "./fs-fetch.js";`,
       `import { fetchFsImageBytes } from "../utils/fs-image-fetch.js";`,
       `import { AsyncLocalStorage } from "node:async_hooks";`,
       `// a comment may say import "fs" without importing it`,
@@ -71,16 +68,15 @@ describe("no fs import outside the project store", () => {
     }
   });
 
-  it("only the file backend, auth and the bundled-data reader import fs", () => {
+  it("only auth, the bundled-data reader and the build-stamp reader import fs", () => {
     const offenders = srcFiles()
       .filter(({ rel }) => !EXEMPT.has(rel))
       .filter(({ source }) => referencesFs(source))
       .map(({ rel }) => rel);
     expect(
       offenders,
-      `fs imported outside src/store/ — read and write project state through ` +
-        `getProjectStore() (or the utils/project-io and results-staging ` +
-        `helpers) instead:\n${offenders.join("\n")}`,
+      `fs imported outside auth and the bundled-file readers — the server keeps ` +
+        `no project state, so no tool reads or writes a file:\n${offenders.join("\n")}`,
     ).toEqual([]);
   });
 

@@ -9,8 +9,6 @@ import {
 } from "../../src/tools/build-external-search-url.js";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
-import { fileStoreOnly } from "../helpers/store-backend.js";
-import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 
 describe("build_external_search_url", () => {
   describe("one passing case per site", () => {
@@ -2084,24 +2082,9 @@ describe("build_external_search_url", () => {
       expect(page.ok && page.handoffLine).toBe(`Open this search:\n${parish}`);
     });
 
-    it("given stale project arguments, writes nothing, refuses nothing and never calls the store", async () => {
-      const calls: string[] = [];
-      const inner = unboundProjectStore("build_external_search_url must not touch the project store");
-      const store = new Proxy(inner, {
-        get(target, prop, receiver) {
-          const value = Reflect.get(target, prop, receiver);
-          if (typeof value !== "function") return value;
-          return (...args: unknown[]) => {
-            calls.push(String(prop));
-            return (value as (...a: unknown[]) => unknown).apply(target, args);
-          };
-        },
-      });
+    it("given stale project arguments, refuses nothing and returns no project fields", async () => {
       const stale = { projectPath: "/tmp/old-project", planItemId: "pli_999", standardPlace: "Nowhere" } as object;
-      const r = await runWithProjectStore(store, () =>
-        buildExternalSearchUrlTool({ site: "ancestry", attributes: { surname: "Flynn" }, ...stale }),
-      );
-      expect(calls).toEqual([]);
+      const r = await buildExternalSearchUrlTool({ site: "ancestry", attributes: { surname: "Flynn" }, ...stale });
       expect(r.ok).toBe(true);
       expect(r).not.toHaveProperty("logId");
       expect(r).not.toHaveProperty("captureSteps");
