@@ -372,6 +372,14 @@
 //   another person as parent2, where the mother was, kept parent2's two markers
 //   and the source tagged to one of them: in place, the new parent took the old
 //   one's subtype and tagged sources.
+// - `parentRetag`: on a record made with no markers, a BiologicalParent marker
+//   sent with no id to each parent answered 204 and read back, one per parent,
+//   each with an id. A source attached tagged to both markers answered 201 and
+//   read back with both tags. A reference sent again by its id to
+//   .../source-references with the tag of parent2's marker alone answered 204
+//   and read back with that tag alone, the same reference id; a reference with
+//   no tag, sent again by its id with the tag of parent1's marker, answered 204
+//   and read back with it, the same reference id.
 // - `residence`: a person created with a custom fact data:,Residence carrying a
 //   date and nothing else answered 201 and read back with it; an update adding
 //   another answered 200. (A standard Residence with a date alone is refused:

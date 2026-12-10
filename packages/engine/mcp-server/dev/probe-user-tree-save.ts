@@ -18,6 +18,7 @@
 //   npx tsx dev/probe-user-tree-save.ts parentTag   # a source on that record tagged to one parent (after `subtype`)
 //   npx tsx dev/probe-user-tree-save.ts parentSlots # DELETE .../parent1, filling the empty slot, replacing a parent
 //   npx tsx dev/probe-user-tree-save.ts slotMarker  # a removed or replaced parent's marker and tagged source (after `parentTag`)
+//   npx tsx dev/probe-user-tree-save.ts parentRetag # markers given to parents with none; a source's parent tags changed in place
 //   npx tsx dev/probe-user-tree-save.ts residence   # a Residence with a date alone, as a custom fact
 //   npx tsx dev/probe-user-tree-save.ts genderAndParts  # a changed gender; a name's prefix and suffix
 //   npx tsx dev/probe-user-tree-save.ts relationshipRemovals  # a couple's fact, a couple note, a relationship's source
@@ -635,6 +636,60 @@ async function slotMarker(state: State): Promise<void> {
   say(`a POST naming another person (${short(swap2)}) as parent2, replacing the mother in place: ${rep.status}${why(rep)}; ${shown(r)}`);
 }
 
+/**
+ * A record whose parents have no marker: each given a `BiologicalParent` marker; then
+ * a reference's parent tags changed in place, by the reference's id, from both
+ * parents to one and from none to one.
+ */
+async function parentRetag(state: State): Promise<void> {
+  once(state, "parentRetag");
+  const father = await make(state, "retagFather", "Zzprobe Retagfather", [fact("Birth", "1790")]);
+  const mother = await make(state, "retagMother", "Zzprobe Retagmother", [fact("Birth", "1795")], FEMALE);
+  const child = await make(state, "retagChild", "Zzprobe Retagchild", [fact("Birth", "1820")]);
+  const capr = await newRecord(state, "retag", { child: { resource: child }, parent1: { resource: father }, parent2: { resource: mother } });
+  const markers = (c: any) => JSON.stringify(["parent1Facts", "parent2Facts"].map((k) => (c?.[k] ?? []).map((f: any) => [short(f.id), label(f.type)])));
+  const refs = (c: any) => JSON.stringify((c?.sources ?? []).map((r: any) => [short(r.id), String(r.descriptionId ?? r.description).split("/").pop(), (r.tags ?? []).map((t: any) => `id:${short(t.conclusionId)}`)]));
+  let r = await capRead("retag-start", capr);
+  say(`a record made with no markers, read back: markers ${markers(r)}`);
+
+  const give = await call("retag-markers", "POST", capPath(capr), {
+    body: { childAndParentsRelationships: [{ parent1Facts: [{ type: GXT + "BiologicalParent" }], parent2Facts: [{ type: GXT + "BiologicalParent" }] }] },
+  });
+  r = await capRead("retag-markers-read", capr);
+  const m1 = r?.parent1Facts?.[0]?.id;
+  const m2 = r?.parent2Facts?.[0]?.id;
+  say(`a BiologicalParent marker sent with no id to each parent: ${give.status}${why(give)}; markers ${markers(r)} (parent1 ${short(m1)}, parent2 ${short(m2)})`);
+  if (!m1 || !m2) throw new Error("The markers were not stored; stopping.");
+
+  const both = await newSource(state, "Probe source for both parents");
+  const none = await newSource(state, "Probe source tagged to no parent");
+  const a1 = await call("retag-attach-both", "POST", `${capPath(capr)}/source-references`, { body: { childAndParentsRelationships: [{ sources: [{ description: descUrl(both), tags: [{ conclusionId: m1 }, { conclusionId: m2 }] }] }] } });
+  const a2 = await call("retag-attach-none", "POST", `${capPath(capr)}/source-references`, { body: { childAndParentsRelationships: [{ sources: [{ description: descUrl(none) }] }] } });
+  r = await capRead("retag-attached", capr);
+  say(`one source attached tagged to both markers (${a1.status}${why(a1)}) and one with no tag (${a2.status}${why(a2)}): references [id, source, tags] ${refs(r)}`);
+  const refFor = (c: any, sid: string) => (c?.sources ?? []).find((x: any) => String(x.descriptionId ?? x.description).split("/").pop() === sid);
+
+  const routes: Array<[string, string]> = [
+    ["POST .../source-references", `${capPath(capr)}/source-references`],
+    ["POST to the record", capPath(capr)],
+  ];
+  const retag = async (what: string, sid: string, tags: unknown[], expect: string[]) => {
+    for (const [how, path] of routes) {
+      const before = refFor(await capRead(`retag-before:${what}`, capr), sid);
+      if (!before?.id) throw new Error(`No reference for ${what}; stopping.`);
+      const u = await call(`retag:${what}:${how}`, "POST", path, { body: { childAndParentsRelationships: [{ sources: [{ id: before.id, description: descUrl(sid), tags }] }] } });
+      const c = await capRead(`retag-after:${what}:${how}`, capr);
+      const after = refFor(c, sid);
+      const got = (after?.tags ?? []).map((t: any) => t.conclusionId).sort();
+      const ok = JSON.stringify(got) === JSON.stringify([...expect].sort());
+      say(`${what}, sent by the reference's id with ${how}: ${u.status}${why(u)}; references now ${refs(c)}; ${ok ? "the tags are now the ones sent" : "the tags are NOT the ones sent"}, reference id ${after?.id === before.id ? "kept" : `changed (${short(after?.id)})`}`);
+      if (ok) return;
+    }
+  };
+  await retag("the both-parents source cut to parent2's tag", both, [{ conclusionId: m2 }], [m2]);
+  await retag("the untagged source tagged to parent1", none, [{ conclusionId: m1 }], [m1]);
+}
+
 /** A Residence with a date alone, sent as a custom fact labelled `Residence`, in a create and in an update. */
 async function residence(state: State): Promise<void> {
   once(state, "residence");
@@ -792,11 +847,12 @@ async function main(): Promise<void> {
   else if (phase === "parentTag") await parentTag(state);
   else if (phase === "parentSlots") await parentSlots(state);
   else if (phase === "slotMarker") await slotMarker(state);
+  else if (phase === "parentRetag") await parentRetag(state);
   else if (phase === "residence") await residence(state);
   else if (phase === "genderAndParts") await genderAndParts(state);
   else if (phase === "relationshipRemovals") await relationshipRemovals(state);
   else if (phase === "changeKinds") await changeKinds(state);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|residence|genderAndParts|relationshipRemovals|changeKinds");
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds");
 }
 
 main().catch((e) => {

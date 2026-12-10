@@ -523,19 +523,29 @@ The latest possible birth year is the earliest of these that the tree gives:
   a change always goes by the id of the marker the parent has. A subtype taken
   away is the marker sent again as `BiologicalParent`.
 - **A ParentChild's `sources`** (measured). A source is attached to the record,
-  which holds both parents, and tagged to one parent by the id of that parent's
-  marker (`{conclusionId}`); a tag naming the parent's person id, or a type, is
-  refused. A parent with no marker is first given a `BiologicalParent` marker, for
-  its id. A source on the record that no marker's tag names reads on both
-  parents' links.
+  which holds both parents, and tagged to each parent it supports by the id of
+  that parent's marker (`{conclusionId}`); a tag naming the parent's person id,
+  or a type, is refused. A parent with no marker is first given a
+  `BiologicalParent` marker, sent with no id, for its id; it reads as no
+  subtype, as no marker does. A reference's tags are changed by sending it again
+  by its id to `.../source-references` with the whole new list, which replaces
+  the old one and keeps the reference's id.
+- **A reference with no tag reads on every parent the record holds.** Only the
+  website or Family Tree makes one. Before the tool changes a record's parents
+  or sources, it tags each such reference to the parents the record holds, from
+  a read of the record, so a parent who joins later does not take it on.
+- **A source comes off one parent's link** by losing that parent's marker tag. A
+  reference left with no tag comes off the record (`DELETE
+  .../source-references/{id}`), since with no tag it would read on the other
+  parent's link. On a ParentChild, `removeSources` and `remove` both do this:
+  the record has no place for a source tied to neither parent.
 - **Removing a ParentChild** (measured): one parent of two is removed by `DELETE
   /platform/tree/child-and-parents-relationships/{id}/parent1` or `/parent2`,
   which takes that parent's marker with it; the other parent keeps their slot.
   A source tagged to the removed marker stays on the record with a tag that names
-  nothing, so the tool takes that marker's tag off each of the record's
-  references, and takes off the record a reference left with no tag, since the
-  link it supported is gone. The only parent cannot be removed that way (400), so
-  the record is deleted.
+  nothing, so the tool then takes each source off that parent's link, as above,
+  by the marker's id from the read of the record before the removal. The only
+  parent cannot be removed that way (400), so the record is deleted.
 - **Relationship removals are sent before relationship adds,** so a parent who
   replaces a removed one joins the record that remains, in the slot the removal
   emptied, instead of starting a second record. A parent is never replaced in
@@ -576,8 +586,9 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **`sources` on a changed fact, name or relationship adds** to what supports it,
   and leaves what supported it before. **`removeSources` unties:** the tag naming
   that fact or name comes off each source named, and the source stays on the
-  person, or on the relationship. `remove` takes a source off the person or the
-  relationship entirely.
+  person, or on the couple. `remove` takes a source off the person or the couple
+  entirely. On a ParentChild both take the source off that parent's link alone
+  ("A source comes off one parent's link").
 - **A reference's tags are replaced as a whole** (measured), and a save sends only
   the fields that change. So the tool takes the person's source references and
   their tags from the read made before the write (measured: a read by id carries
@@ -869,6 +880,14 @@ person").
     a tag the tool did not write, in place;
   - `sources` on a changed fact adds a tag and keeps the fact's other sources,
     and `removeSources` takes one tag off and leaves the source on the person;
+  - `removeSources` on one parent's ParentChild leaves a source the other
+    parent shares on the other parent's link, and takes one only that parent
+    had off the record; a source with no tag, taken off one parent, reads on the
+    other parent's link alone;
+  - a parent removed and another put in the slot: the new parent reads with
+    none of the removed parent's sources, and the other parent keeps theirs;
+  - a second parent who joins a record holding a source with no tag does not
+    read with that source;
   - a record cited by its ARK on two people reads back under that ARK on both;
   - a save giving `family_tree_id` to a new person sends nothing;
   - a save that would make a person with a `family_tree_id` deceased, whom
