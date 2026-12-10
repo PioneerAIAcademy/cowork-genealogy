@@ -238,8 +238,10 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
   };
 
   /** A read by id: answers for a person of ANY tree, whatever is selected (probe:
-   *  "With GLOBAL selected, all of these worked on user-tree people: a read by id"). */
-  function readById(pid: string, withDescriptions: boolean): Response {
+   *  "With GLOBAL selected, all of these worked on user-tree people: a read by id").
+   *  Relatives' person records come only with `?relatives=true`, as on production
+   *  (measured 2026-12-09 and 2026-12-10); the relationship records come always. */
+  function readById(pid: string, withDescriptions: boolean, withRelatives: boolean): Response {
     const p = state.persons.get(pid);
     if (!p) return empty(state.deleted.has(pid) ? 410 : 404);
     const myCouples = couples.filter((c) => c.person1 === pid || c.person2 === pid);
@@ -248,7 +250,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     for (const c of myCouples) [c.person1, c.person2].forEach((x) => relIds.add(x));
     for (const c of myCaprs) [c.child, c.parent1, c.parent2].forEach((x) => x && relIds.add(x));
     relIds.delete(pid);
-    const relatives = [...relIds].map((id) => state.persons.get(id)).filter((x): x is FakePerson => !!x);
+    const relatives = withRelatives ? [...relIds].map((id) => state.persons.get(id)).filter((x): x is FakePerson => !!x) : [];
     const descIds = new Set<string>();
     for (const r of p.sources ?? []) descIds.add(r.descriptionId);
     for (const c of myCouples) for (const r of c.sources ?? []) descIds.add(r.descriptionId);
@@ -550,7 +552,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       return notes.length === 0 ? empty(204) : json({ relationships: [{ id: m[1], notes }] });
     }
     m = path.match(/^\/platform\/tree\/persons\/([^/]+)$/);
-    if (m) return readById(m[1], u.searchParams.get("sourceDescriptions") === "true");
+    if (m) return readById(m[1], u.searchParams.get("sourceDescriptions") === "true", u.searchParams.get("relatives") === "true");
     m = path.match(/^\/platform\/sources\/descriptions\/([^/]+)$/);
     if (m) return descriptions.has(m[1]) ? json({ sourceDescriptions: [fsDescription(m[1])] }) : empty(404);
     throw new Error(`fake FamilySearch: unexpected GET ${url}`);

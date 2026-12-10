@@ -942,7 +942,7 @@ describe("living", () => {
     expect(out.persons[0].living).toBe(false);
   });
 
-  it("reads one step to relatives already in the tree: a father born 1700 makes an undated child deceased", async () => {
+  it("reads no relative from the tree: a father born 1700 leaves an undated child as they are, and the read asks for no relatives", async () => {
     install({
       groups: [GROUP],
       persons: [
@@ -952,7 +952,23 @@ describe("living", () => {
       caprs: [{ id: "CAPR", child: "PKID-001", parent1: "PFAT-001" }],
     });
     await save({ persons: [{ id: "PKID-001", facts: [{ type: "Occupation", value: "Spinster" }] }] });
-    expect(person("PKID-001").living).toBe(false);
+    expect(person("PKID-001").living).toBe(true);
+    expect(factPosts("PKID-001")).toHaveLength(1);
+    expect(fake.state.requests.filter((r) => r.url.includes("relatives="))).toEqual([]);
+    expect(fake.state.requests.filter((r) => r.method === "GET" && r.url.includes("PFAT-001"))).toEqual([]);
+  });
+
+  it("counts the dated facts of a couple the person is in, from the person's own read", async () => {
+    install({
+      groups: [GROUP],
+      persons: [
+        { id: "PHUS-001", tree: TREE, gender: "Male", living: true, names: [{ id: "h", given: "Hus", surname: "Aitest", preferred: true }] },
+        { id: "PWIF-001", tree: TREE, gender: "Female", living: true, names: [{ id: "w", given: "Wif", surname: "Aitest", preferred: true }] },
+      ],
+      couples: [{ id: "CPL", person1: "PHUS-001", person2: "PWIF-001", facts: [{ id: "m", type: "Marriage", date: "1820" }] }],
+    });
+    await save({ persons: [{ id: "PHUS-001", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(person("PHUS-001").living).toBe(false);
   });
 
   it("a person linked to Family Tree keeps Family Tree's living, whatever their facts", async () => {
@@ -975,11 +991,10 @@ describe("living", () => {
     expect(countedYear("about 1801")).toBe(1806);
     expect(countedYear("after 1801")).toBeUndefined();
     expect(countedYear("before 1810")).toBe(1810);
-    const none = { spouses: [], children: [], fathers: [], mothers: [], coupleFacts: [] };
-    expect(isDeceased([{ label: "Residence", date: `${THIS_YEAR - 111}` }], none, THIS_YEAR)).toBe(true);
-    expect(isDeceased([{ label: "Residence", date: `${THIS_YEAR - 110}` }], none, THIS_YEAR)).toBe(false);
-    expect(isDeceased([], { ...none, mothers: [THIS_YEAR - 170] }, THIS_YEAR)).toBe(true);
-    expect(isDeceased([], { ...none, mothers: [THIS_YEAR - 160] }, THIS_YEAR)).toBe(false);
+    expect(isDeceased([{ label: "Residence", date: `${THIS_YEAR - 111}` }], [], THIS_YEAR)).toBe(true);
+    expect(isDeceased([{ label: "Residence", date: `${THIS_YEAR - 110}` }], [], THIS_YEAR)).toBe(false);
+    expect(isDeceased([], [THIS_YEAR - 111], THIS_YEAR)).toBe(true);
+    expect(isDeceased([], [THIS_YEAR - 110], THIS_YEAR)).toBe(false);
   });
 });
 

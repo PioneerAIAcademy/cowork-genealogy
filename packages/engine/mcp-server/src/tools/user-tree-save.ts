@@ -367,71 +367,32 @@ interface LivingFact {
   date?: string;
 }
 
-/** A relative's year: the earliest year among their own dated facts. */
-function relativeYear(facts: LivingFact[]): number | undefined {
-  const ys = facts.map((f) => countedYear(f.date)).filter((y): y is number => y !== undefined);
-  return ys.length > 0 ? Math.min(...ys) : undefined;
-}
-
-interface Relatives {
-  spouses: number[];
-  children: number[];
-  fathers: number[];
-  mothers: number[];
-  /** Years of the dated facts of couples the person is in. */
-  coupleFacts: number[];
-}
-
-const NO_RELATIVES: Relatives = { spouses: [], children: [], fathers: [], mothers: [], coupleFacts: [] };
-
-/** Deceased when a `Death` or `Burial` is held, or the latest possible birth year is more than 110 years back. */
-export function isDeceased(facts: LivingFact[], rel: Relatives, thisYear: number): boolean {
+/**
+ * Deceased when a `Death` or `Burial` is held, or the latest possible birth year
+ * (the earliest year of the person's own dated facts and of the couples they are
+ * in) is more than 110 years back.
+ */
+export function isDeceased(facts: LivingFact[], coupleYears: number[], thisYear: number): boolean {
   if (facts.some((f) => ["Death", "Burial"].includes(f.label) || ["Death", "Burial"].includes(alternateKind(f.label) ?? ""))) {
     return true;
   }
-  const limits = [
-    ...facts.map((f) => countedYear(f.date)),
-    ...rel.coupleFacts,
-    ...rel.spouses.map((y) => y + 25),
-    ...rel.children.map((y) => y - 12),
-    ...rel.fathers.map((y) => y + 75),
-    ...rel.mothers.map((y) => y + 55),
-  ].filter((y): y is number => y !== undefined);
+  const limits = [...facts.map((f) => countedYear(f.date)), ...coupleYears].filter((y): y is number => y !== undefined);
   if (limits.length === 0) return false;
   return thisYear - Math.min(...limits) > LIVING_SPAN_YEARS;
 }
 
-/** The person's relatives already in the tree, from their read: one step and no further. */
-function relativesOf(read: TreePersonRead): Relatives {
+/** The years of the dated facts of couples the person is in, from their own read. */
+function coupleYearsOf(read: TreePersonRead): number[] {
   const pid = read.person.id ?? "";
-  const byId = new Map((read.body.persons ?? []).filter((p) => p.id).map((p) => [p.id!, p]));
-  const yearOfPerson = (id: string | undefined) => {
-    const p = id ? byId.get(id) : undefined;
-    return p ? relativeYear(livingFacts(p.facts ?? [])) : undefined;
-  };
   const refId = (r: { resourceId?: string; resource?: string } | undefined) =>
     r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split("/").pop() : undefined);
-  const out: Relatives = { spouses: [], children: [], fathers: [], mothers: [], coupleFacts: [] };
-  const push = (into: number[], y: number | undefined) => y !== undefined && into.push(y);
+  const out: number[] = [];
   for (const r of read.body.relationships ?? []) {
     if (!String(r.type ?? "").endsWith("Couple")) continue;
-    const a = refId(r.person1);
-    const b = refId(r.person2);
-    if (a !== pid && b !== pid) continue;
-    push(out.spouses, yearOfPerson(a === pid ? b : a));
-    for (const f of r.facts ?? []) push(out.coupleFacts, countedYear(f.date?.original));
-  }
-  for (const c of read.body.childAndParentsRelationships ?? []) {
-    const child = refId(c.child);
-    const parents = [refId(c.parent1), refId(c.parent2)];
-    if (child === pid) {
-      for (const p of parents) {
-        if (!p) continue;
-        const female = byId.get(p)?.gender?.type === `${GX}Female`;
-        push(female ? out.mothers : out.fathers, yearOfPerson(p));
-      }
-    } else if (parents.includes(pid)) {
-      push(out.children, yearOfPerson(child));
+    if (refId(r.person1) !== pid && refId(r.person2) !== pid) continue;
+    for (const f of r.facts ?? []) {
+      const y = countedYear(f.date?.original);
+      if (y !== undefined) out.push(y);
     }
   }
   return out;
@@ -756,7 +717,7 @@ class Save {
     const preferredAt = Math.max(0, (p.names ?? []).findIndex((n) => n.preferred === true));
     const deceased = isDeceased(
       facts.map((x) => ({ label: x.fsLabel, ...(x.fact.date ? { date: x.fact.date } : {}) })),
-      NO_RELATIVES,
+      [],
       this.thisYear,
     );
     const body = {
@@ -1047,7 +1008,7 @@ class Save {
     const realDeathAfter = death.first !== undefined;
     const deathRemoved = death.main !== undefined && removing.has(death.main.id) && death.first === undefined;
     if (!familyTreeIdOf(person) && !realDeathAfter) {
-      const deceased = isDeceased(finalFacts, relativesOf(e.read), this.thisYear);
+      const deceased = isDeceased(finalFacts, coupleYearsOf(e.read), this.thisYear);
       if (deceased && (person.living === true || deathRemoved)) {
         // The one change FamilySearch reads: a Death fact with no date.
         death.first = { source: "new", entry: { type: "Death" } };

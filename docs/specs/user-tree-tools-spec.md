@@ -405,7 +405,8 @@ The latest possible birth year is the earliest of these that the tree gives:
 - A relative's year is the earliest year among the relative's **own** dated facts.
   It never comes from another relative, so the rule reaches one step and no
   further: an undated mother of an undated wife stays living.
-- Only relatives in this save or already in the tree count. Siblings do not.
+- Only a relative joined to the person by a relationship this save adds counts,
+  and the tool reads no relative from the tree. Siblings do not.
 - A date that names a range counts at its last year, and `about` adds 5 years. A
   date that says only "after" a year gives no limit.
 - A new person found deceased is created with `living: false`, and FamilySearch
