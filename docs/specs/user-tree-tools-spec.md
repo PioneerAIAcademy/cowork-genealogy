@@ -789,8 +789,10 @@ What FamilySearch answers each of them for a saved person's id (measured:
   asked and sends again, within the call's time budget.
 - **A 2xx is a success, with or without a `Warning` header.** The write is
   reported as saved, with its id, and the warning is passed on.
-- **A save is ordered** sources, people, facts and names, relationship removals,
-  relationships, tags, notes, other removals. The answer lists what was saved,
+- **A save is ordered** sources; people; each person's type changes and fact
+  and name removals ("One of each vital"), then their other facts and names;
+  relationship removals; relationships; tags; notes; and last the removals of
+  notes, sources and people. The answer lists what was saved,
   what FamilySearch refused with its own reason (read from the `Warning` header),
   and what was not sent because something it depends on failed.
 - **A save is sized to finish inside one tool call** (60 s on the bridge): at
