@@ -114,6 +114,15 @@ call that ends in a throw after a 429 or 5xx answer records that status for the 
 story text) are not paused, and neither is switching a session's current tree back after
 a call that switched it (a 429 on it still pauses the user).
 
+Record searches have their own per-user budget, on every surface, `LOCAL` included: at
+most **25** requests to `/service/search/hr/v2/personas` in any rolling 60 s per
+FamilySearch user, a deep page counting 3 (issue #4707; FamilySearch slows a user's
+record searches past about 30 a minute). A request waits in arrival order for a slot
+that frees within the same allowance as the 429 pause, and otherwise refuses with
+`FamilySearch slows record searches past about 30 a minute per account, and this
+account has used its share; try again in about N seconds.` Details:
+`docs/specs/record-search-tool-spec-v2.md`, "FamilySearch's per-user record-search limit".
+
 A call's `fs_status` is its first failing FamilySearch status, or its first status when
 none failed. A request that timed out, waiting for the answer or reading its body, records
 `timeout`, which counts as a failure; `-` means no FamilySearch request was made.
