@@ -272,7 +272,15 @@ export class TreeWriter {
       };
     }
     if (took) return { kind: "ok", status: 0, confirmedByRead: true };
-    const second = await this.send(req);
+    let second: WriteOutcome;
+    try {
+      second = await this.send(req);
+    } catch (e) {
+      return {
+        kind: "lost",
+        reason: `${first.reason}; a read showed it had not landed, and sending it again failed (${e instanceof Error ? e.message : String(e)})`,
+      };
+    }
     if (second.kind === "lost") return { kind: "lost", reason: `sent twice with no answer either time, so it may not be saved (${second.reason})` };
     // The first one went out: a write that could not be sent again is unconfirmed.
     if (second.kind === "notSent") {
@@ -414,23 +422,40 @@ async function groupTree(w: TreeWriter, gid: string, treeId: string | undefined)
   return undefined;
 }
 
+/** Why a tree is not known to be public: `mayBePublic` when the write that makes it so went out with no answer. */
+export interface UnhideProblem {
+  reason: string;
+  mayBePublic: boolean;
+}
+
 /**
  * Un-hides the tree once a person is in it: read it, and `POST` its whole object
  * back with `hidden: false`, `private: false` and `startingPersonId` (a `POST`
- * replaces the tree, so no field is left out). Returns what went wrong, if anything.
+ * replaces the tree, so no field is left out, and sending it again changes
+ * nothing). A lost answer is checked by reading the tree. Returns what went
+ * wrong, if anything.
  */
-export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId: string): Promise<string | undefined> {
-  const res = await treeGet(w.principal, `/platform/trees/${encodeURIComponent(treeId)}`, FS_MEDIA, w.deadline);
-  if (!res.ok || res.status === 204) return `FamilySearch answered ${res.status} reading the tree`;
-  const tree = ((await res.json()) as { trees?: FSTree[] }).trees?.[0];
-  if (!tree) return "FamilySearch returned no tree";
-  if (tree.hidden === false && tree.private === false) return undefined;
-  const out = await w.send({
-    method: "POST",
-    path: `/platform/trees/${encodeURIComponent(treeId)}`,
-    body: { trees: [{ ...tree, id: treeId, startingPersonId: tree.startingPersonId ?? startingPersonId, hidden: false, private: false }] },
-  });
-  return out.kind === "ok" ? undefined : describe(out);
+export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId: string): Promise<UnhideProblem | undefined> {
+  const path = `/platform/trees/${encodeURIComponent(treeId)}`;
+  const read = async (): Promise<FSTree | string> => {
+    const res = await treeGet(w.principal, path, FS_MEDIA, w.deadline);
+    if (!res.ok || res.status === 204) return `FamilySearch answered ${res.status} reading the tree`;
+    return ((await res.json()) as { trees?: FSTree[] }).trees?.[0] ?? "FamilySearch returned no tree";
+  };
+  const isPublic = (t: FSTree) => t.hidden === false && t.private === false;
+  const tree = await read();
+  if (typeof tree === "string") return { reason: tree, mayBePublic: false };
+  if (isPublic(tree)) return undefined;
+  const out = await w.sendChecked(
+    { method: "POST", path, body: { trees: [{ ...tree, id: treeId, startingPersonId: tree.startingPersonId ?? startingPersonId, hidden: false, private: false }] } },
+    async () => {
+      const now = await read();
+      if (typeof now === "string") throw new Error(now);
+      return isPublic(now);
+    },
+  );
+  if (out.kind === "ok") return undefined;
+  return { reason: describe(out), mayBePublic: out.kind === "lost" };
 }
 
 export function describe(o: WriteOutcome): string {

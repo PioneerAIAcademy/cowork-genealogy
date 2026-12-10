@@ -598,6 +598,52 @@ describe("the tree", () => {
     expect(out.notSent).toBeUndefined();
   });
 
+  it.each([
+    ["landed: the read finds it public, and the answer says so", false],
+    ["and the read that checks it fails: the answer says it may already be public", true],
+  ])("an un-hide whose answer is lost is checked by a read: %s", async (_, readFails) => {
+    let lost = false;
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        const path = new URL(r.url).pathname;
+        if (!lost && r.method === "POST" && /^\/platform\/trees\/[^/]+$/.test(path)) {
+          lost = true;
+          await next();
+          throw new TypeError("fetch failed");
+        }
+        if (lost && readFails && r.method === "GET" && /^\/platform\/trees\/[^/]+$/.test(path)) return new Response(null, { status: 400 });
+        return next();
+      },
+    });
+    const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
+    const tree = [...fake.state.trees.values()][0];
+    expect(tree).toMatchObject({ hidden: false, private: false });
+    expect(fake.state.requests.filter((r) => r.method === "POST" && /^\/platform\/trees\/[^/]+$/.test(new URL(r.url).pathname))).toHaveLength(1);
+    expect(out.treeCreated).not.toMatch(/still hidden/);
+    if (readFails) {
+      expect(out.treeCreated).toMatch(/It may already be public: the change that makes it public got no answer/);
+      expect(out.notes).toEqual(expect.arrayContaining([expect.stringMatching(/may not have been made public.*makes sure/)]));
+    } else {
+      expect(out.treeCreated).toMatch(/it is public on FamilySearch/);
+      expect((out.notes ?? []).some((n) => /made public/.test(n))).toBe(false);
+    }
+  });
+
+  it("when the tree cannot be made, each new person's notes and Family Tree link are listed as not sent", async () => {
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        if (r.method === "POST" && new URL(r.url).pathname === "/platform/trees") return new Response(null, { status: 400 });
+        return next();
+      },
+    });
+    const out = await save({
+      persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], family_tree_id: "KWZZ-999", notes: [{ title: "N", text: "T" }] }],
+    });
+    expect(out.notSent?.map((x) => x.what)).toEqual(["the new person", "the link to Family Tree person KWZZ-999", 'the note "N"']);
+  });
+
   it("gives a group named AI Research with no tree a tree, and makes no second group", async () => {
     install({ groups: [{ id: "G-EMPTY", name: "AI Research", treeIds: [] }] });
     await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
@@ -888,6 +934,28 @@ describe("a saved person's facts and names", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("a write read as not landed whose resend then fails outright is unconfirmed, not 'not sent'", async () => {
+    let posts = 0;
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (r.method === "POST" && new URL(r.url).pathname === "/platform/tree/persons/PSAV-JOHN") {
+            posts++;
+            if (posts === 1) throw new TypeError("fetch failed");
+            return new Response(null, { status: 401 });
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(posts).toBe(2);
+    expect(out.unconfirmed).toEqual([
+      { person: "PSAV-JOHN", what: "Occupation: Cooper", reason: expect.stringMatching(/a read showed it had not landed, and sending it again failed/) },
+    ]);
+    expect((out.notSent ?? []).some((x) => x.what === "Occupation: Cooper")).toBe(false);
   });
 
   it("a write lost after it landed, whose check read then fails, is unconfirmed and not sent again", async () => {

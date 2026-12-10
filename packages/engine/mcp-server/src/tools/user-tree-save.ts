@@ -62,6 +62,7 @@ import {
   readTreePerson,
   treeIdOf,
   unhideTree,
+  type UnhideProblem,
   TreeCreateLost,
   userTreeFactType,
   vitalKind,
@@ -398,6 +399,11 @@ function coupleYearsOf(read: TreePersonRead): number[] {
   return out;
 }
 
+/** How a write that something waited on failed: an unconfirmed one may have landed. */
+function notSaved(o: WriteOutcome | undefined): string {
+  return o?.kind === "lost" ? "was not confirmed saved" : "was not saved";
+}
+
 function livingFacts(facts: FSFact[]): LivingFact[] {
   return facts.map((f) => ({ label: factLabel(f.type), ...(f.date?.original ? { date: f.date.original } : {}) }));
 }
@@ -642,7 +648,10 @@ class Save {
         } else {
           this.stop(message(e));
         }
-        for (const p of fresh) this.skip(label(p), "the new person", this.stopped!);
+        for (const p of fresh) {
+          this.skip(label(p), "the new person", this.stopped!);
+          this.skipDependents(p, this.stopped!);
+        }
         return;
       }
     }
@@ -657,21 +666,29 @@ class Save {
     // A tree is un-hidden once a person is confirmed in it; until then it stays
     // hidden, and the next save that adds a person tries again.
     const first = [...this.created.values()][0];
-    let problem: string | undefined = first ? undefined : "no person was confirmed saved in it";
+    let problem: UnhideProblem | undefined = first ? undefined : { reason: "no person was confirmed saved in it", mayBePublic: false };
     if (first) {
       try {
         problem = await unhideTree(this.w, treeId, first);
       } catch (e) {
-        problem = message(e);
+        problem = { reason: message(e), mayBePublic: false };
       }
-      if (problem) this.notes.push(`The tree was not made public: ${problem}. The next save that adds a person tries again.`);
+      if (problem) {
+        this.notes.push(
+          problem.mayBePublic
+            ? `The tree may not have been made public: ${problem.reason}. The next save that adds a person makes sure.`
+            : `The tree was not made public: ${problem.reason}. The next save that adds a person tries again.`,
+        );
+      }
     }
     if (madeTree) {
+      const state = problem?.mayBePublic
+        ? `It may already be public: the change that makes it public got no answer (${problem.reason}), and the next save that adds a person makes sure.`
+        : `It is still hidden (${problem?.reason}): the next save that adds a person makes it public.`;
       this.treeCreated = problem
         ? "This call made a tree named AI Research in the researcher's FamilySearch account, to keep what " +
-          `this research finds. It is still hidden (${problem}): the next save that adds a person makes it ` +
-          "public. Tell the researcher: once public, its living people are hidden from everyone but them, and " +
-          "every conversation adds to it. Renaming it makes the next save start a new one."
+          `this research finds. ${state} Tell the researcher: once public, its living people are hidden from ` +
+          "everyone but them, and every conversation adds to it. Renaming it makes the next save start a new one."
         : "This call made a tree named AI Research in the researcher's FamilySearch account, to keep " +
           "what this research finds. Tell the researcher: it is public on FamilySearch, its living people " +
           "are hidden from everyone but them, and every conversation adds to it. Renaming it makes the " +
@@ -691,6 +708,7 @@ class Save {
     const who = label(p);
     if (this.stopped) {
       this.skip(who, "the new person", this.stopped);
+      this.skipDependents(p, this.stopped);
       return undefined;
     }
     const facts: Array<{ fact: UserTreeSaveFact; fsLabel: string }> = [];
@@ -1136,7 +1154,7 @@ class Save {
       if (first === undefined) {
         this.removals.push({ pid, id: main.id, what: factWhat({ type: kind, ...merged(main, undefined) }), path: `${path}/conclusions/${encodeURIComponent(main.id)}` });
       } else if (firstOut?.kind !== "ok") {
-        this.skip(pid, `the removal of ${kind} ${main.id}`, `the ${kind} that was to take its place was not saved`);
+        this.skip(pid, `the removal of ${kind} ${main.id}`, `the ${kind} that was to take its place ${notSaved(firstOut)}`);
       }
     }
     for (const alt of plan.removedAlts) {
@@ -1209,7 +1227,7 @@ class Save {
     for (const r of this.removals) {
       const after = await r.after;
       if (r.after !== undefined && after?.kind !== "ok") {
-        this.skip(r.pid, `the removal of ${r.what}`, "what it waited on was not saved");
+        this.skip(r.pid, `the removal of ${r.what}`, `what it waited on ${notSaved(after)}`);
         continue;
       }
       await this.write(r.pid, `the removal of ${r.what}`, { method: "DELETE", path: r.path, reason: DELETE_REASON, ...(r.media ? { media: r.media } : {}) }, async () => {

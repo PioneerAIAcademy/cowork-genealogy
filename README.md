@@ -88,7 +88,7 @@ and why.
 
 Main ships one file for Claude Desktop, and one app beside it:
 
-- **The MCP server** (`genealogy-mcp.mcpb`), a desktop extension with 41
+- **The MCP server** (`genealogy-mcp.mcpb`), a desktop extension with 42
   stateless tools. It does the searching and reading, so it runs on your
   computer, where it can reach the internet. No release publishes it: build it
   from source (below). The research plugin was removed from main; the old stack
