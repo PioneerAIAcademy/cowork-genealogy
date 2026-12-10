@@ -158,7 +158,7 @@ jobs:
 
       - name: Run the connector door's Postgres tests
         working-directory: packages/engine/mcp-server
-        run: npx vitest run tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
+        run: npx vitest run --reporter=default --reporter=./tests/setup/no-skip-reporter.ts tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
 
   # The transport smoke: drives the COMPILED build/http.js over a real MCP SDK
   # Streamable HTTP transport, through the connector door with a caller it

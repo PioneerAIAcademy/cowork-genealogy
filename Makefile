@@ -799,7 +799,7 @@ proto-up-store: ## Connector door: start postgres, wait for health, and migrate 
 .PHONY: proto-store-test
 proto-store-test: proto-up-store ## Connector door: the Postgres cases against the compose postgres
 	cd $(ENGINE_DIR) && PROTO_PG_DSN=$(PROTO_PG_DSN) \
-	  npx vitest run tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
+	  npx vitest run --reporter=default --reporter=./tests/setup/no-skip-reporter.ts tests/http/http-server-pg.test.ts tests/store/pg-credentials.test.ts
 
 .PHONY: engine-test
 engine-test: $(ENGINE_DEPS) ## Genealogy engine tests — packages/engine/mcp-server (vitest)
