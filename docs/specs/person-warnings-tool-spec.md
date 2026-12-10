@@ -178,7 +178,7 @@ The shipped shape is `PersonWarning` in
 | `message` | string | Human-readable description of the problem |
 | `facts` | `{id, type, date}[]?` | The facts the check examined, resolved. Optional — MobWarnings carries only the tag; the TS port attaches contributing facts where cheaply retrievable. `date` is the fact's raw `date`, falling back to `standard_date`, and `null` when it has neither — **not** `getStandardDate()`, which inverts that precedence and normalizes through `stdDate()` (a record's `~1818` would come back `Abt 1818`). Three fields exactly: `hasEventAfterDeath1` cites every self fact and `merge_warnings` multiplies that by mob size |
 | `relatedPersonId` | string? | Person ID of the related person, when the check involves a relationship (e.g., the father in `earliestChildBirthToBirthMale14`). Omitted when not applicable |
-| `mobRole` | string? | Merge-mode only (`merge_warnings`): which mob surfaced the warning — `"target"`, `"candidate"`, `"merged"`, or `"relative"`. Single-anchor `person_warnings` never sets it. See `match-merge-workflow-spec.md` §7.5 |
+| `mobRole` | string? | Merge-mode only (`merge_warnings`): which mob surfaced the warning — `"target"`, `"candidate"`, `"merged"`, or `"relative"`. Single-anchor `person_warnings` never sets it. The match-merge workflow spec's §7.5 (deleted from main; see `docs/old-server.md`) had the design |
 
 **Warning id format.** The tree-writer warning gate uses a stable id
 to key justifications: `${issueType}|${personId}|${relatedPersonId ?? ""}|${sorted facts[].id joined by ","}`.
@@ -1460,8 +1460,7 @@ Grep for `calculateWarnings` when sizing the blast radius.
 **The prose counts in this spec are not linted.** `catalogueTags()` compares the
 tag *set* only, so every sentence stating a total ("the N tags", "M of the K
 self-checks") ships stale and silent. Update them with step 7; `git grep -n` for
-the old numbers across this file and
-`docs/person-quality-vs-person-warnings-coverage.md`, and read the hits rather
+the old numbers across this file, and read the hits rather
 than trusting a single-line replacement — several of these sentences wrap.
 
 No schema changes needed — warnings are a flat array of the same

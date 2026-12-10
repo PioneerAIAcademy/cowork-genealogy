@@ -191,7 +191,7 @@ The project owner merges. Done.
 
 ## Cadence
 
-Per `docs/per-pr-review-workflow.md`: target 1 business day from PR open to senior response. If you're over capacity, escalate to the senior volunteer pool. If a PR sits for >2 days, the senior engineer takes it.
+Per the per-PR review workflow (its doc was deleted from main; see `docs/old-server.md`): target 1 business day from PR open to senior response. If you're over capacity, escalate to the senior volunteer pool. If a PR sits for >2 days, the senior engineer takes it.
 
 ## What you don't do
 

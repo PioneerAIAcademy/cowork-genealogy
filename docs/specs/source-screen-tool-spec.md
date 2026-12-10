@@ -13,7 +13,8 @@ The tool reports and removes nothing. All scoring lives in one function
 (`sourceScreenTool` in `src/tools/source-screen.ts`); no other tool or agent
 runs a parallel screen. A writer that removed what the screen flags was
 dropped with removal itself, so capability stays split by tool identity
-(ADR-0006): every agent that may screen holds only a reader.
+(ADR-0006, deleted from main; see `docs/old-server.md`): every agent that may screen
+holds only a reader.
 
 It is a new tool, not a `person_warnings` mode: `person_warnings` is offline and
 returns a warnings list, while this tool calls the matcher and

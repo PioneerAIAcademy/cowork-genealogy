@@ -340,8 +340,8 @@ hooks-test: ## Repo-tooling hooks — scripts/claude-hooks (stdlib python3, no v
 # ── Search-agent prototype: D3 compose skeleton (apps/server/proto/) ─────
 # postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001,
 # elasticmq :9324, plus the worker (D9–10; built from the repo root, see the compose
-# file) and the sqsd shim built from ./shim. Plan: docs/plan/search-agent-prototype.md,
-# "Week 1" D3 and "Week 2" D9–10.
+# file) and the sqsd shim built from ./shim. Plan: the search-agent prototype plan
+# (deleted from main; see docs/old-server.md), "Week 1" D3 and "Week 2" D9–10.
 # proto-up waits in a second call that names the long-running services only:
 # `up --wait` on the whole stack exits 1 the moment the minio-init one-shot
 # exits 0 (Compose v5.1.4) and abandons the wait before the worker is healthy.
@@ -884,8 +884,8 @@ eval-ui-e2e: $(JS_DEPS) ## Eval CRUD UI e2e tests — eval/app (Playwright, boot
 
 .PHONY: feedback-case
 feedback-case: ## Unpack a submitted alpha-feedback zip into a working project dir: make feedback-case ZIP=~/Downloads/feedback-….zip [DEST=~/feedback/<slug>] [FORCE=1]
-	# Wraps scripts/setup-feedback-case.sh (contract: docs/specs/feedback-case-spec.md
-	# §3). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
+	# Wraps scripts/setup-feedback-case.sh (contract: the feedback-case spec's §3,
+	# deleted from main; see docs/old-server.md). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
 	# checkout, and symlinks the plugin + repo skills in — so the result is a live
 	# research project you open in Claude Code and continue, not an archive.
 	# Windows: run scripts\setup-feedback-case.bat instead.

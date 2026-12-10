@@ -1,7 +1,8 @@
-// Streamable HTTP entrypoint (docs/plan/search-agent-prototype.md, D16;
-// self-hosted beta E1). A second entrypoint beside the stdio one (index.ts),
-// never a replacement: the same createServer(principal) chain — only how the
-// principal arrives differs, and it is per request, never process state.
+// Streamable HTTP entrypoint (the search-agent prototype plan's D16, deleted
+// from main; see docs/old-server.md; self-hosted beta E1). A second entrypoint
+// beside the stdio one (index.ts), never a replacement: the same
+// createServer(principal) chain — only how the principal arrives differs, and it
+// is per request, never process state.
 //
 // ONE door, the connector's. Every `/mcp` request carries a connector token as
 // `Authorization: Bearer`; it is looked up by its sha256 through

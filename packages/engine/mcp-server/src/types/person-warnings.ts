@@ -49,7 +49,7 @@ export interface PersonWarning {
    * Optional. Merge-mode only (`merge_warnings`). Which mob surfaced the
    * warning, so the coherence gate can phrase "merging would introduce …".
    * Single-anchor `person_warnings` never sets this (target === candidate ===
-   * merged). See `docs/specs/match-merge-workflow-spec.md` §7.5.
+   * merged). See the match-merge workflow spec's §7.5 (deleted from main; see docs/old-server.md).
    */
   mobRole?: "target" | "candidate" | "merged" | "relative";
 }
