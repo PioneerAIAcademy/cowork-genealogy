@@ -822,8 +822,13 @@ async function changeKinds(state: State): Promise<void> {
   say(`${after.length} changes after the last one made before these three`);
   for (const e of after) {
     const persons = [...new Set(((e.content?.gedcomx?.persons ?? []) as any[]).map((p) => String(p.id).split(".")[0]))];
+    const g: any = e.content?.gedcomx ?? {};
+    const joined = [
+      ...((g.relationships ?? []) as any[]).flatMap((r) => [refOf(r.person1), refOf(r.person2)]),
+      ...((g["child-and-parents-relationships"] ?? []) as any[]).flatMap((r) => [refOf(r.child), refOf(r.parent1), refOf(r.parent2)]),
+    ].filter((id): id is string => typeof id === "string");
     const ops = (e.changeInfo ?? []).map((ci: any) => `${String(ci.operation).split("/").pop()} ${String(ci.objectType).split("/").pop()}`);
-    say(`  "${e.title}": ${JSON.stringify(ops)}; persons named ${JSON.stringify(persons.map((id) => who[id] ?? id))}; content ${JSON.stringify(Object.keys(e.content?.gedcomx ?? {}))}`);
+    say(`  "${e.title}": ${JSON.stringify(ops)}; persons named ${JSON.stringify(persons.map((id) => who[id] ?? id))}; people a relationship names ${JSON.stringify([...new Set(joined)].map((id) => who[id] ?? id))}; content ${JSON.stringify(Object.keys(e.content?.gedcomx ?? {}))}`);
   }
 }
 

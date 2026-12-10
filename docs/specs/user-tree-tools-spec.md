@@ -533,14 +533,18 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **A reference with no tag reads on every parent the record holds.** Only the
   website or Family Tree makes one, and the tool changes it only when a save
   names it, so a parent who joins the record later reads with it too. That is
-  accepted: it is what such a reference means on FamilySearch.
+  accepted: it is what such a reference means on FamilySearch. A reference whose
+  tags all name markers the record no longer has is not one of these: it reads
+  on no parent's link.
 - **A source comes off one parent's link** by losing that parent's marker tag. A
   reference left with no tag comes off the record (`DELETE
   .../source-references/{id}`), since with no tag it would read on the other
-  parent's link. A reference with no tag that the save names is tagged instead
-  to the record's other parent, given a `BiologicalParent` marker first if they
-  have none. On a ParentChild, `removeSources` and `remove` both do this: the
-  record has no place for a source tied to neither parent.
+  parent's link. A reference with no tag that `removeSources` or `remove` names
+  is tagged instead to the record's other parent, given a `BiologicalParent`
+  marker first if they have none; with no other parent, it comes off the record.
+  One that `sources` names already supports that parent, so nothing is sent. On a
+  ParentChild, `removeSources` and `remove` both do this: the record has no place
+  for a source tied to neither parent.
 - **Removing a ParentChild** (measured): one parent of two is removed by `DELETE
   /platform/tree/child-and-parents-relationships/{id}/parent1` or `/parent2`,
   which takes that parent's marker with it; the other parent keeps their slot.
@@ -609,7 +613,10 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **A read inverts the tags** into `sources` on each fact and name. A tag whose
   fact is gone is ignored, and so is a `Gender` tag, which no field here holds. A
   reference left with no tag on a fact or name is listed in the person's own
-  `sources`. A save keeps the tags it ignores on a read.
+  `sources`. A save keeps the tags it ignores on a read, except a tag naming a
+  fact, name or marker that is gone, which it drops from any reference it
+  rewrites: FamilySearch refused a tag naming an id that is not a conclusion
+  (measured), and such a tag supports nothing.
 
 ### Notes
 
@@ -887,7 +894,11 @@ person").
   - `removeSources` on one parent's ParentChild leaves a source the other
     parent shares on the other parent's link, and takes one only that parent
     had off the record; a source with no tag, taken off one parent, reads on the
-    other parent's link alone;
+    other parent's link alone, and `sources` naming it on one parent sends
+    nothing;
+  - a source whose only tag names a removed parent's marker reads on no
+    parent's link, and a reference rewritten with a tag naming a deleted fact
+    is sent without that tag;
   - a parent removed and another put in the slot: the new parent reads with
     none of the sources tagged to the removed parent, and the other parent keeps
     theirs;
