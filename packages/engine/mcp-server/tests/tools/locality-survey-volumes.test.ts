@@ -11,7 +11,7 @@ import { LOCAL } from "../../src/auth/principal.js";
 describe("locality_survey's live volume search", () => {
   it("turns off a film's other items and passes the arguments through", async () => {
     mockVolumeSearch.mockResolvedValue({ query: { standardPlace: "x", pageSize: 10 }, totalResults: 0, results: [] });
-    const args = { standardPlace: "Bojnice, Prievidza, Slovakia", summary: true };
+    const args = { standardPlace: "Bojnice, Prievidza, Slovakia", summary: true as const };
 
     await liveSurveyDeps(LOCAL).volumes(args);
 
