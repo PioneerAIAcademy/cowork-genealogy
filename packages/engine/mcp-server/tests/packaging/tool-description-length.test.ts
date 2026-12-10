@@ -239,7 +239,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 13798 -> 14016: the tool-level description names `principalName`,
   // `principalBirthDate` and `spouseName` on a non-principal result (2536
   // tool-level + 11480 params, measured independently).
-  ["record_search", 14016],
+  // 14016 -> 14525: the father's, mother's, parent's, spouse's and other
+  // `*SurnameExact` each say that exact drops the spellings fuzzy keeps, so it
+  // can drop the target (2536 tool-level + 11989 params, measured independently).
+  ["record_search", 14525],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

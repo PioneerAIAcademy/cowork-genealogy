@@ -409,23 +409,23 @@ town alone.
 | `spouseGivenName` | string | Spouse's given name. |
 | `spouseSurname` | string | Spouse's family name. |
 | `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. Drops a record that gives a middle name or initial as well; see `exactRelativeName`. |
-| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. |
+| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
 | `fatherGivenName` | string | Father's given name. |
 | `fatherSurname` | string | Father's family name. |
 | `fatherGivenNameExact` | boolean | Strict match on the father's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `fatherSurnameExact` | boolean | Strict match on the father's family name. |
+| `fatherSurnameExact` | boolean | Strict match on the father's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
 | `motherGivenName` | string | Mother's given name. |
 | `motherSurname` | string | Mother's family name. |
 | `motherGivenNameExact` | boolean | Strict match on the mother's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `motherSurnameExact` | boolean | Strict match on the mother's family name. |
+| `motherSurnameExact` | boolean | Strict match on the mother's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
 | `parentGivenName` | string | Parent's given name when sex unknown. |
 | `parentSurname` | string | Parent's family name when sex unknown. |
 | `parentGivenNameExact` | boolean | Strict match on the parent's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `parentSurnameExact` | boolean | Strict match on the parent's family name. |
+| `parentSurnameExact` | boolean | Strict match on the parent's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
 | `otherGivenName` | string | A given name appearing alongside the searched person, of unknown relationship. |
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
 | `otherGivenNameExact` | boolean | Strict match on the other given name. |
-| `otherSurnameExact` | boolean | Strict match on the other family name. |
+| `otherSurnameExact` | boolean | Strict match on the other family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
 
 **A relative name does not require the relative to be present.** Left
 unqualified, these fields keep records that match, keep records where
