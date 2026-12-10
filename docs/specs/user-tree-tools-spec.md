@@ -232,7 +232,8 @@ side for one user.
 > true. The tree is public on FamilySearch, with living people hidden from
 > everyone but the researcher, so a note on a deceased person must not carry
 > details of a living one. An entry with an `id` changes that entry, and only the
-> fields sent; one without is new. `sources` adds to what supports an entry, and
+> fields sent, except a note, which is sent whole with its `title` and `text`; one
+> without is new. `sources` adds to what supports an entry, and
 > `removeSources` unties a source from it. A person has one preferred name,
 > marked `preferred: true` when there are several: send `preferred: true` on
 > another to make it the preferred one. A person has one Birth, Christening,
@@ -326,7 +327,7 @@ ARK.
 | a fact `type` | itself when it is one of `Birth`, `Christening`, `Death`, `Burial`, `Cremation`, `Residence`, `Occupation`, `Immigration`, `Naturalization`, `MilitaryService`, `Religion`, `Nationality`, `Ethnicity`, `Caste`, `Clan`, `PhysicalDescription`, `BarMitzvah`, `Stillbirth`; any other type is a custom fact, `data:,<label>` with the label percent-encoded | measured: those 18 were stored, and `Adoption`, `Baptism`, `Census`, `Citizenship`, `Confirmation`, `Education`, `Emigration`, `LandTransaction`, `NumberOfChildren`, `NumberOfMarriages`, `Ordination`, `Probate`, `Property`, `Retirement` and `Will` were refused |
 | a custom fact read back | `type` is the label, decoded | measured |
 | `value` | the fact's own `value`, except on a `Birth`, `Christening`, `Death` or `Burial`, where it is the fact's reason, `attribution: {changeMessage: <the value>}` ("A `value` on a vital") | measured |
-| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country. Each place text is resolved once in a save | measured |
+| `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country. A place text is resolved once in a save for each date and set of context places it comes with | measured |
 | `standard_place` | used in place of resolving `place` when it is one standard place and the place resolver finds no contradiction between the two (`countryConsistency`, `divisionContradiction` in `src/utils/place-resolver.ts`); otherwise `place` is resolved as above | measured for the description URL |
 | `date` | `{original: <the text as written>}`. FamilySearch keeps it as sent and adds its own formal and normalized date when it reads the text: `Mar qtr 1851` as March 1851, `abt 12 Mar 1899, probably` as about 12 March 1899, and nothing for `the winter after the fire` | measured |
 | `family_tree_id` on a person already in the tree | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person. Sent in a create it is dropped without a word, so a copy sends it in an update after the create | measured |
@@ -625,8 +626,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   (the title) and `text`; a change is a `POST` to `.../notes/{id}`.
 - A person read carries no notes: `user_tree_read` reads `.../notes` for each
   person asked for, and a save reads none. A note change sends its title and
-  text under its id. A note id that is not the person's is answered 404 by
-  FamilySearch, which the answer reports.
+  text under its id, so a note with an `id` and no `title` or no `text` is
+  refused with nothing sent. A note id that is not the person's is answered 404
+  by FamilySearch, which the answer reports.
 - A save's answer gives each note it wrote by `id` and `title`, without its
   `text`, and reads no notes to build it.
 
@@ -752,8 +754,8 @@ What FamilySearch answers each of them for a saved person's id (measured:
   source description, an attachment and a parent marker, and an update that
   carries a new name or fact; so is a merge. On a 5xx or a lost answer it is
   reported as unconfirmed, and what depends on it is not sent. A write by id (a
-  changed fact, name, note, gender or relationship, a reference's tag list) and a
-  delete are sent once more; a 404 or 410 on a resent delete means the first one
+  changed fact, name, note, gender or relationship, a reference's tag list, the
+  tree's un-hide) and a delete are sent once more; a 404 or 410 on a resent delete means the first one
   landed (measured). For an unconfirmed person the reason tells the model to look
   with `user_tree_find` and, if the person is there, save the rest onto that id
   rather than add them again.
