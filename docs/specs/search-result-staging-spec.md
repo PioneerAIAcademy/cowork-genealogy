@@ -59,7 +59,7 @@ was retained nowhere until extraction wrote `sources[].transcription` — and AD
 **single document**, so the envelope is a **one-element `results[]`** (§5) rather than a second
 shape: `returned_count` is 1 and finalize recomputes it as usual. The engine exports the two sets
 separately — `STAGING_SEARCH_TOOLS` (the two above) and `STAGING_CAPABLE_TOOLS` (every producer)
-— and the eval mock's search notes mirror the SEARCH set (`eval/CLAUDE.md`, "Eval vs production parity").
+— and the eval mock's search notes mirror the SEARCH set (`eval/CLAUDE.md`, "Eval vs production parity", at the `old-server` tag).
 **Every nag stays on the search set:** the nil-search note, the unlogged-search note (the reader
 skips an acquisition file) and `research_log_append`'s retained-none warning (§6). An acquisition
 file is finalized by the extraction that uses it: `extraction_append` logs each `record_read` and

@@ -2819,7 +2819,7 @@ MCP server unavailable — §6).
 
 ### 16.1 Directories
 
-- Fixtures: `eval/tests/e2e-single-ask/<slug>/`.
+- Fixtures: `e2e-single-ask/<slug>` (at the `old-server` tag).
 - Run logs: `eval/runlogs/e2e-single-ask/<slug>/run-<timestamp>.json`. They are not
   committed; a PR that changes a fixture's result pastes the printed block instead.
 - **Which PRs owe a run:** one that changes the research skill's `SKILL.md`, any

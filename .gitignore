@@ -86,13 +86,6 @@ eval/runlogs/e2e/*/*.session.jsonl
 # merges (issue #1342). A vitest guard blocks them from returning.
 eval/runlogs/e2e/*/*.transcript.md
 
-# Description-optimizer output (make optimize-skill). Regenerable; runlogs/optimizer
-# is excluded from the release gate + comparisons (eval/CLAUDE.md).
-eval/runlogs/optimizer/*
-!eval/runlogs/optimizer/.gitkeep
-# Single-ask e2e runs are not committed (e2e-test-spec.md §16.1); the PR pastes the printed block.
-eval/runlogs/e2e-single-ask/
-
 # Playwright test artifacts.
 eval/app/test-results/
 eval/app/playwright-report/

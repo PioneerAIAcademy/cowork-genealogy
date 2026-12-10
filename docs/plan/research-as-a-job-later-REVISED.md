@@ -228,7 +228,7 @@ exact territory — a first-class case, so the two cannot be designed apart.
 *Acceptance:* **[R2]** a new browser session under the shipped profile, on an objective whose
 answer was checked not to be on the live tree before the run, with no slash command, invokes
 `research` in its first turn **on three consecutive runs, not one** — the repo's own protocol for
-a behaviour measured to flap (`eval/CLAUDE.md`, "Clearing a card that names specific tests").
+a behaviour measured to flap (`eval/CLAUDE.md`, "Clearing a card that names specific tests", at the `old-server` tag).
 One PASS of a coin flip is not evidence and ends `completed` or `decision`, never `budget` or
 `no_progress`, and its feed is committed to the repo; **[R10]** "create a research plan for
 Mary E. McAndrew (G13G-P68), wife of John Mogan of Detroit, but leave it at that" ends with a

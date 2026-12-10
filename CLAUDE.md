@@ -200,7 +200,7 @@ that fits:
 **A failing test is never a new issue.** Don't delete, skip or `xfail` a test to
 land and then file one to restore it. Make it pass in this PR; if its fix belongs
 to another open issue, put the restore in that issue's done-when
-(`eval/CLAUDE.md`, "Grading Scale").
+(`eval/CLAUDE.md`, "Grading Scale", at the `old-server` tag).
 
 **While working a PR, Claude does not propose new issues.** No "follow-ups",
 "out of scope" or "suggested issues" lists, and no "should I file an issue for
@@ -866,7 +866,7 @@ cp1252 on Windows — and crashes with `UnicodeDecodeError` on the em-dashes
 and smart quotes that SKILL.md, the test JSON, and `research.json`
 routinely contain. It works on macOS/Linux (utf-8 default) but breaks for
 the Windows-based genealogist team, and it has bitten us repeatedly (the
-eval-harness scripts, `eval/triggering/`). This applies to **every** Python
+eval-harness scripts, `triggering` (at the `old-server` tag)). This applies to **every** Python
 call with no exceptions — harness/dev scripts, GH-action checks, stdlib-only
 skill `scripts/`, the `apps/server/` FastAPI control plane, **and test files**
 (`tests/`, `*_test.py`, `test_*.py`) alike. It applies even when the result is

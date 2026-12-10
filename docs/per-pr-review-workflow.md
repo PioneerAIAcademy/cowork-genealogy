@@ -7,8 +7,8 @@ and their reasoning*, and check any mechanic against the live source first:
 
 | For | Read instead |
 |---|---|
-| Run-log naming, retention, the active state, the snapshot model | [`eval/CLAUDE.md`](../eval/CLAUDE.md) "Run log naming" and "Snapshot model" |
-| What the CI gate actually enforces | `eval/CLAUDE.md` § "GitHub Action rules" — now eight blocking rules + two warns, plus the `eval-cosmetic-skip` bypass, none of which are described here |
+| Run-log naming, retention, the active state, the snapshot model | [`eval/CLAUDE.md`](../eval/CLAUDE.md) "Run log naming" and "Snapshot model", at the `old-server` tag |
+| What the CI gate actually enforces | `eval/CLAUDE.md` § "GitHub Action rules" (at the `old-server` tag) — now eight blocking rules + two warns, plus the `eval-cosmetic-skip` bypass, none of which are described here |
 | The skill-improvement loop | [`docs/skill-lifecycle.md`](skill-lifecycle.md) |
 
 **§2.4 is superseded and was never built.** The per-test `test_content_hash`
@@ -118,7 +118,7 @@ The histogram is what makes bimodality visible — a skill with 5 fails + 5 pass
 
 ### 2.4 Tests are mutable; content hash auto-excludes from comparison
 
-> **Superseded by `eval/CLAUDE.md` "Snapshot model".**
+> **Superseded by `eval/CLAUDE.md` "Snapshot model" (at the `old-server` tag).**
 > The per-test `test_content_hash` field is gone. The whole-snapshot
 > model replaces it: each run log embeds a sha256 digest of every
 > skill-side file used in the run, and the comparison view diffs the
@@ -178,7 +178,7 @@ The corrected_score is the *final* human verdict after senior PR review. If a ju
 
 ### 2.8 GitHub Action: runlog discipline
 
-> **Superseded by `eval/CLAUDE.md` "GitHub Action rules".**
+> **Superseded by `eval/CLAUDE.md` "GitHub Action rules" (at the `old-server` tag).**
 > There is no per-skill run-log count. The run log the PR adds (else the
 > latest full-skill run log) must be active on skill-side files (snapshot matches working
 > tree) and its `.ann.json` must have an entry for every dimension **of

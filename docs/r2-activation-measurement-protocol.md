@@ -32,7 +32,7 @@ Plus: each feed is committed.
 ## One objective, three runs — not three objectives
 
 R2 cites "the repo's own protocol for a behaviour measured to flap", which is
-`eval/CLAUDE.md` § "Clearing a card that names specific tests": `--runs-per-test 3` on
+`eval/CLAUDE.md` § "Clearing a card that names specific tests" (at the `old-server` tag): `--runs-per-test 3` on
 **the same test**. Three runs of one objective is therefore the correct reading, and it
 is also the better measurement — holding the objective constant leaves the trigger as the
 only variable, and the trigger is the thing #2927 measured as a coin flip.

@@ -214,7 +214,7 @@ With the zip from Step 1 in hand, **from the repo root**, run:
 **macOS / Linux:**
 
 ```bash
-make feedback-case ZIP=~/Downloads/feedback-2026-07-21T09-14-22Z.zip
+# (old) make feedback-case ZIP=~/Downloads/feedback-2026-07-21T09-14-22Z.zip   (deleted; at the old-server tag)
 
 # or call the script directly:
 scripts/setup-feedback-case.sh ~/Downloads/feedback-2026-07-21T09-14-22Z.zip
@@ -238,7 +238,7 @@ The script:
   `%USERPROFILE%\feedback\<slug>\` on Windows (slug = the zip basename) —
   `research.json`, `tree.gedcomx.json`, `results/` (the actual tool responses),
   `_feedback/feedback.json` with Marta's answers, and the session transcript,
-- snapshots that pristine state so `make feedback-reset` can restore it later,
+- snapshots that pristine state so `feedback-reset` (at the `old-server` tag) can restore it later,
 - writes a `.feedback-repo-root` marker telling the workflow skills where your
   repo lives,
 - wires per-skill links (symlinks on macOS/Linux, directory junctions on
@@ -269,7 +269,7 @@ The script:
 > **Why the snapshot matters — it's the retry mechanism.** The case folder is a
 > *capture*: unlike an e2e fixture, there is no `e2e-project` (at the `old-server` tag) to re-seed it
 > from. Running the agent mutates it, so every attempt after the first starts
-> from a reset. That's one command (`make feedback-reset`, below) — you'll run
+> from a reset. That's one command (`feedback-reset` (at the `old-server` tag), below) — you'll run
 > it several times, so it's worth knowing now.
 
 ## Step 3 — Reproduce it 🤖 Claude Code (case folder) + Viewer
@@ -444,7 +444,7 @@ Back in the **case folder**, reset both halves as in Step 3 — the data back to
 the state it was imported in, and the conversation with `/clear`:
 
 ```bash
-make feedback-reset CASE=~/feedback/<slug>   # Windows: scripts\reset-feedback-case.bat
+# (old) make feedback-reset CASE=~/feedback/<slug>   # Windows: scripts\reset-feedback-case.bat   (deleted; at the old-server tag)
 ```
 
 Then paste Marta's original prompt again, and when it finishes ask:
@@ -598,8 +598,8 @@ Drive folder as the immutable record, so re-importing later is always possible.
 |---|---|---|
 | 0 Notice | research; spot it; write Did/Should | 🌐 Workbench |
 | 1 Claim + branch | assign the issue to yourself; read the tester's words in the body, download the zip only if Step 2 needs it; `git checkout -b <short-task-name>` | 🌐 GitHub → ⌨️ Terminal (repo) |
-| 2 Unpack | `make feedback-case ZIP=<zip>`; copy the prompt it prints, or recover it from the session log when the box was left blank (check for a `_truncation_note`) | ⌨️ Terminal (repo) |
-| *(side)* Measure | `make feedback-profile ZIP=<zip>` prints the session's time and cost per agent, skill and tool (Windows: in `eval\harness`, `uv run python -m e2e.feedback_profile <zip>`) | ⌨️ Terminal (repo) |
+| 2 Unpack | `feedback-case` (at the `old-server` tag); copy the prompt it prints, or recover it from the session log when the box was left blank (check for a `_truncation_note`) | ⌨️ Terminal (repo) |
+| *(side)* Measure | `feedback-profile` (at the `old-server` tag) prints the session's time and cost per agent, skill and tool (Windows: in `eval\harness`, `uv run python -m e2e.feedback_profile <zip>`) | ⌨️ Terminal (repo) |
 | 3 Reproduce | paste the user's prompt; viewer open; `/compare-state --against=what-went-wrong` | 🤖 Claude Code (case dir) + Viewer |
 | 4 Classify | skill, tool, or grading fault? | 🤖 Claude Code (case dir) |
 | 5 Capture | `/mine-unit-test --project <case-dir>`; scrub PII | 🤖 Claude Code (case dir) |
@@ -610,27 +610,27 @@ Drive folder as the immutable record, so re-importing later is always possible.
 | 10 Clean up | delete both case directories and the downloaded zip | ⌨️ Terminal / file manager |
 
 **Between any two attempts** (Step 3 retries, Step 7):
-`make feedback-reset CASE=~/feedback/<slug>` for the data, plus `/clear` for a
+`feedback-reset` (at the `old-server` tag) for the data, plus `/clear` for a
 fresh session. Both halves, every time.
 
 ### Windows equivalents
 
-Every `make` target above has a batch file except `make feedback-profile`,
+Every `make` target above has a batch file except `feedback-profile` (at the `old-server` tag),
 whose row gives the command to type in `eval\harness`. Double-click a batch
 file, or run it from `eval\`; each prompts for what it needs instead of taking
 `SKILL=`-style arguments, and rebuilds the MCP server first where that matters.
 
 | Instead of | Use |
 |---|---|
-| `make feedback-case ZIP=<zip>` | `scripts\setup-feedback-case.bat <zip>` (pass the zip path) |
-| `make feedback-profile ZIP=<zip>` | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
+| `feedback-case` (at the `old-server` tag) | `scripts\setup-feedback-case.bat <zip>` (pass the zip path) |
+| `feedback-profile` (at the `old-server` tag) | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
 | `eval-skill` (at the `old-server` tag) | `eval\RunTests.bat` |
 | `make eval-ui` | `eval\Start.bat` |
 | `gate-skill` (at the `old-server` tag) | `eval\GateSkill.bat` |
 | `make electron` | `eval\Viewer.bat` |
 | `make e2e-login` | `eval\Login.bat` |
 | `make plugin` / `make mcpb` | `eval\BuildPlugin.bat` / `eval\BuildMcpb.bat` |
-| `make feedback-reset CASE=<dir>` | `scripts\reset-feedback-case.bat` |
+| `feedback-reset` (at the `old-server` tag) | `scripts\reset-feedback-case.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 
 The `/`-commands (`/compare-state`, `/mine-unit-test`, `/audit-rubric`,

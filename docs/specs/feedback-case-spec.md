@@ -260,15 +260,15 @@ budget loop in the Electron bundler (`apps/electron/src/main/feedback.ts`).
 
 ## 3. The case directory contract
 
-Produced by `scripts/setup-feedback-case.sh` (and its `.bat` counterpart),
-wrapped by `make feedback-case ZIP=…`. Pinned by
-`eval/harness/tests/unit/test_setup_feedback_case.py`.
+Produced by `setup-feedback-case.sh` (at the `old-server` tag) (and its `.bat` counterpart),
+wrapped by `feedback-case` (at the `old-server` tag). Pinned by
+`test_setup_feedback_case.py` (at the `old-server` tag).
 
 Given a zip, the setup script MUST:
 
 | # | Guarantee |
 |---|---|
-| 1 | Unzip into `~/feedback/<slug>/` (`%USERPROFILE%\feedback\<slug>\` on Windows), where `<slug>` is the zip basename. An explicit destination may be passed instead. The `.sh` extracts with stdlib Python `zipfile` (`scripts/extract_feedback_zip.py`; requires `python3` or `python`, checked before `--force` removes anything) and rewrites `\` to `/` in member names; the `.bat` uses `Expand-Archive`. Under both, a `\`-separated or non-ASCII (UTF-8-flagged) member lands at its `/` path. |
+| 1 | Unzip into `~/feedback/<slug>/` (`%USERPROFILE%\feedback\<slug>\` on Windows), where `<slug>` is the zip basename. An explicit destination may be passed instead. The `.sh` extracts with stdlib Python `zipfile` (`extract_feedback_zip.py` (at the `old-server` tag); requires `python3` or `python`, checked before `--force` removes anything) and rewrites `\` to `/` in member names; the `.bat` uses `Expand-Archive`. Under both, a `\`-separated or non-ASCII (UTF-8-flagged) member lands at its `/` path. |
 | 2 | Refuse a non-empty destination unless `--force` (`FORCE=1`) is given. |
 | 3 | Write `.feedback-repo-root` containing the absolute path of the repo checkout the script itself lives in. This is how the workflow skills find the repo to write test output into — they MUST resolve it from this marker rather than assuming the cwd. |
 | 4 | Append `.claude/` to the case's `.gitignore`, preserving any existing entries, creating the file if absent. |
@@ -284,8 +284,8 @@ untracked and ignored).
 ## 4. Resetting a case
 
 Running the agent mutates the case, so every attempt after the first must start
-from a reset. `scripts/reset-feedback-case.sh` / `.bat`, wrapped by
-`make feedback-reset CASE=…`, MUST:
+from a reset. `reset-feedback-case.sh` (at the `old-server` tag) / `.bat`, wrapped by
+`feedback-reset` (at the `old-server` tag), MUST:
 
 - Restore every tracked file to the `imported` baseline and remove files the
   agent added.

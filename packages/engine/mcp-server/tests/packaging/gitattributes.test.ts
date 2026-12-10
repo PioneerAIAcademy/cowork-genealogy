@@ -102,7 +102,6 @@ const TEXT_FILES: Array<{ path: string; text: string; eol: string; why: string }
  * silently mangled by the blanket rule.
  */
 const BINARY_FILES = [
-  "eval/slides/junior-kickoff.pdf",
   "eval/tests/e2e/kenneth-quass-death/provided-documents/ancestry-texas-death-cert-quass.pdf",
   "apps/electron/build/icon.png",
   "apps/electron/build/icon.ico",

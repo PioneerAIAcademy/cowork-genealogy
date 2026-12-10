@@ -22,8 +22,8 @@ eyes — but the loop is yours end to end.
 ```
 
 If you're brand new, read the two walkthroughs first:
-[`eval/JUNIOR-WALKTHROUGH.md`](../eval/JUNIOR-WALKTHROUGH.md) (genealogist)
-and [`eval/SENIOR-WALKTHROUGH.md`](../eval/SENIOR-WALKTHROUGH.md).
+`JUNIOR-WALKTHROUGH.md` (at the `old-server` tag) (genealogist)
+and `SENIOR-WALKTHROUGH.md` (at the `old-server` tag).
 
 Two things are **not** in this numbered loop because they're not the common
 path: authoring a brand-new skill, and tuning a skill's description. Both have
@@ -170,7 +170,7 @@ The common case. Unpack the case from ⌨️ the repo root, then reproduce the b
 by replaying the tester's **exact** prompt:
 
 ```bash
-make feedback-case ZIP=~/Downloads/feedback-<timestamp>.zip
+# (old) make feedback-case ZIP=~/Downloads/feedback-<timestamp>.zip   (deleted; at the old-server tag)
 # Windows: scripts\setup-feedback-case.bat <zip path>
 ```
 
@@ -183,7 +183,7 @@ Viewer open. The tester's Did/Should is already written down for you in
 Between attempts, reset **both** halves — the data and the conversation:
 
 ```bash
-make feedback-reset CASE=~/feedback/<slug>
+# (old) make feedback-reset CASE=~/feedback/<slug>   (deleted; at the old-server tag)
 # Windows: scripts\reset-feedback-case.bat <case folder>
 ```
 
@@ -708,7 +708,7 @@ task wrong" problem is a **body** fix. Don't conflate them.
 The optimizer builds should-trigger / should-not-trigger query sets from your
 positive and negative tests, then tunes the description against them. It never
 runs the skill or a tool. Apply the proposed description as a human-reviewed
-SKILL.md edit; its report lands in `eval/runlogs/optimizer/`, separate from
+SKILL.md edit; its report lands in `optimizer` (at the `old-server` tag), separate from
 your test run logs. It makes real API calls, so it costs money and is **not**
 in CI.
 
@@ -734,8 +734,8 @@ hand-catching the same class of issue ten rounds in, the loop isn't learning.
 | Step | Where | macOS / Linux | Windows |
 |---|---|---|---|
 | 0 Branch | ⌨️ terminal | `git checkout -b <short-task-name>` | GitHub Desktop → New branch… |
-| 1 Start from a failure | 🤖 / ⌨️ / 🖥️ | `make feedback-case ZIP=…` · `/interpret-e2e-result` · `e2e-project` (at the `old-server` tag) | `scripts\setup-feedback-case.bat` · `eval\SeedProject.bat` |
-| *(side)* measure a hosted run | ⌨️ terminal | `make feedback-profile ZIP=…` — time and cost per session, agent, skill and tool | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
+| 1 Start from a failure | 🤖 / ⌨️ / 🖥️ | `feedback-case` (at the `old-server` tag) · `/interpret-e2e-result` · `e2e-project` (at the `old-server` tag) | `scripts\setup-feedback-case.bat` · `eval\SeedProject.bat` |
+| *(side)* measure a hosted run | ⌨️ terminal | `feedback-profile` (at the `old-server` tag) — time and cost per session, agent, skill and tool | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
 | 2 Whose fault? | 🤖 Claude Code | read the project's `results/` files | same |
 | 3 Capture | 🤖 Claude Code | `/mine-unit-test [--project \| --e2e-run <dir>]` | same |
 | 4 Run + grade *(baseline)* | ⌨️ terminal → 🌐 browser | `eval-skill` (at the `old-server` tag), `make eval-ui` | `eval\RunTests.bat`, `eval\Start.bat` |
@@ -971,7 +971,7 @@ Everyday docs:
 | Improve a SKILL.md body from eval results | `/improve-skill <name>` — the `skill-improver` agent |
 | Author and run an e2e benchmark fixture | [`docs/e2e-testing-guide.md`](e2e-testing-guide.md) |
 | Triage an alpha tester's feedback zip | [`docs/alpha-feedback-guide.md`](alpha-feedback-guide.md) |
-| Do your first PR (genealogist / senior) | [`eval/JUNIOR-WALKTHROUGH.md`](../eval/JUNIOR-WALKTHROUGH.md), [`eval/SENIOR-WALKTHROUGH.md`](../eval/SENIOR-WALKTHROUGH.md) |
+| Do your first PR (genealogist / senior) | `JUNIOR-WALKTHROUGH.md` (at the `old-server` tag), `SENIOR-WALKTHROUGH.md` (at the `old-server` tag) |
 
 **Go deeper only if you're changing the machinery itself** — you don't need
 these to follow the flow above:
@@ -980,7 +980,7 @@ these to follow the flow above:
 |---|---|
 | Skill architecture — how skills, agents, and tools bind | [`docs/architecture.md`](architecture.md) |
 | Test JSON format, fixtures, validators | `old-server:docs/specs/unit-test-spec.md` |
-| Per-PR review + run-log naming and retention | [`docs/per-pr-review-workflow.md`](per-pr-review-workflow.md), [`eval/CLAUDE.md`](../eval/CLAUDE.md) "Run log naming" |
-| The vendored description optimizer | `eval/triggering/` (vendoring notes in `VENDORED.md`) |
+| Per-PR review + run-log naming and retention | [`docs/per-pr-review-workflow.md`](per-pr-review-workflow.md), [`eval/CLAUDE.md`](../eval/CLAUDE.md) "Run log naming" (at the `old-server` tag) |
+| The vendored description optimizer | `triggering` (at the `old-server` tag) (vendoring notes in `VENDORED.md`) |
 | The e2e fixture format and judge contract | [`docs/specs/e2e-test-spec.md`](specs/e2e-test-spec.md) |
 | The feedback-case contract (baseline, marker file, lints) | [`docs/specs/feedback-case-spec.md`](specs/feedback-case-spec.md) |

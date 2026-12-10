@@ -24,7 +24,7 @@ happened), and reports whether the state matches.
 This skill is part of the feedback-case workflow documented in
 [`docs/specs/feedback-case-spec.md`](../../../docs/specs/feedback-case-spec.md).
 You are running inside an unzipped case directory wired by
-`scripts/setup-feedback-case.sh`.
+`setup-feedback-case.sh` (at the `old-server` tag).
 
 ## Invocation
 
@@ -167,7 +167,7 @@ beyond Read / Bash / Glob for file inspection. Use Claude Sonnet 4.6
 
 | Situation | Action |
 |---|---|
-| `_feedback/feedback.json` is missing | Abort with "Not a feedback-case directory. Run `scripts/setup-feedback-case.sh <zip>` first; see docs/specs/feedback-case-spec.md §3." |
+| `_feedback/feedback.json` is missing | Abort with "Not a feedback-case directory. Run `setup-feedback-case.sh <zip>` (at the `old-server` tag) first; see docs/specs/feedback-case-spec.md §3." |
 | `_feedback/feedback.json` exists but the target field is empty | Not an abort, and never a resubmit request — the submission dialog requires only the Yes/No answer, so blank is legitimate. Stop with a plain result naming the empty field, quote the submission's Notes verbatim if it has any, and point the reader at `_feedback/session-log.jsonl` when the bundle has one (it is optional, a Cowork submission has none, and a trimmed log drops its oldest entries, so a `_truncation_note` at the head means the prompt may be gone too). |
 | `--against` flag missing or invalid | Print usage (`--against=what-went-wrong` or `--against=desired`) and abort. |
 | The case directory has no git baseline (no `.git/`) | Warn but continue — the user may be running this outside the standard setup. State-diff falls back to reading the canonical files only. |

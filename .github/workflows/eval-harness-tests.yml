@@ -80,8 +80,8 @@ jobs:
           # guard_project_files.py alone never runs the test that exists to catch
           # it. Keep in sync with IMPLEMENTATIONS in that module.
           #
-          # `^apps/server/` (broadened from `^apps/server/app/agent/`) and
-          # `^eval/triggering/` also gate the repo-wide encoding lint
+          # `^apps/server/` (broadened from `^apps/server/app/agent/`) also gates
+          # the repo-wide encoding lint
           # (tests/unit/test_encoding_lint.py, issue #1285) and the Unix-only
           # import lint (test_unix_only_import_lint.py, issue #3310), which
           # AST-scan every .py in the repo. `\.py$` (issue #3310) is the catch-all
@@ -95,11 +95,7 @@ jobs:
           # fill-ready/collisions.py too. The trailing `\.py$` catches every .py
           # under .claude/skills/; this entry is for a non-.py fixture landing in
           # lib/tests/, which must still trigger the job.
-          #
-          # `^scripts/` (issue #1776): test_setup_feedback_case.py shells out to
-          # scripts/setup-feedback-case.sh. Without it a scripts/-only diff
-          # reported success without running it.
-          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/triggering/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/schema/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
+          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/schema/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \

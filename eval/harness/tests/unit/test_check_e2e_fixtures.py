@@ -306,10 +306,9 @@ def test_two_runs_of_one_draft_fixture_warn_once(tmp_path, monkeypatch):
     assert len(check_e2e_fixtures.check_added_runlogs_resolved(rels)) == 1
 
 
-# --- 1M-window gate (blocking, #2581) --------------------------------------
+# --- run-log selectors (#2581) ---------------------------------------------
 
-_1M = ["context-1m-2025-08-07"]
-QDIR = "eval/runlogs/_2491-exploratory-quarantine"
+QDIR = "eval/runlogs/_sibling"  # any directory beside eval/runlogs/e2e/
 
 
 def _write_log(repo: Path, rel: str, usage) -> Path:
@@ -346,186 +345,47 @@ def _ar(repo, commit, monkeypatch, *rels: str) -> tuple[list, str]:
     return check_e2e_fixtures.git_ar_e2e_runlogs(), head
 
 
-def test_1m_run_added_to_the_corpus_is_a_violation(tmp_path, monkeypatch):
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    v = check_e2e_fixtures.check_added_runlogs_not_1m(sel, head)
-    assert len(v) == 1, v
-    assert f"run-{TS}.json" in v[0]
-    # The error must name the sanctioned home (#2581 requires it). Assert the
-    # mechanism substring, not the whole sentence, so a reflow cannot red this.
-    assert "outside eval/runlogs/e2e/" in v[0], v[0]
-
-
-def test_1m_run_RENAMED_into_the_corpus_is_a_violation(tmp_path, monkeypatch):
-    """The case `--diff-filter=A` cannot see: promotion out of quarantine."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    src = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"betas": _1M})
-    commit(src.as_posix())
-    dst = f"eval/runlogs/e2e/smith/run-{TS}.json"
-    (repo / dst).parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(repo / src), str(repo / dst))
-    sel, head = _ar(repo, commit, monkeypatch, src.as_posix(), dst)
-    assert [p.as_posix() for p in sel] == [dst], sel
-    assert len(check_e2e_fixtures.check_added_runlogs_not_1m(sel, head)) == 1
-    # The A-scoped selector the two warn checks read cannot see this at all.
-    assert check_e2e_fixtures.git_added_e2e_runlogs() == []
-
-
-def test_a_1m_log_left_in_quarantine_is_not_selected(tmp_path, monkeypatch):
-    """Selector-level on purpose: the path filter lives there, so calling the
-    CHECK directly with a quarantine path would red a correct implementation."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"betas": _1M})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert sel == []
-    assert check_e2e_fixtures.check_added_runlogs_not_1m(sel, head) == []
-
-
-def test_moving_a_run_OUT_of_the_corpus_is_not_a_violation(tmp_path, monkeypatch):
-    """The false-positive direction, and the remediation path a reddened
-    developer takes. Under a selector that took the rename's SOURCE this reds."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    src = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    commit(src.as_posix())
-    dst = f"{QDIR}/smith/run-{TS}.json"
-    (repo / dst).parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(repo / src), str(repo / dst))
-    sel, head = _ar(repo, commit, monkeypatch, src.as_posix(), dst)
-    assert sel == []
-    assert check_e2e_fixtures.check_added_runlogs_not_1m(sel, head) == []
-
-
-def test_the_rule_reads_the_HEAD_TREE_not_the_working_directory(tmp_path, monkeypatch):
-    """Committed clean, then edited on disk to look like a 1M run.
-
-    A `Path.read_text` implementation reds here. Every other row in this block
-    writes AND commits, so without this one the issue's central requirement --
-    read from the HEAD_SHA tree -- is falsified by nothing.
-    """
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": []})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    (repo / rel).write_text(json.dumps({"usage": {"betas": _1M}}), encoding="utf-8")
-    assert check_e2e_fixtures.check_added_runlogs_not_1m(sel, head) == []
-
-
-def test_a_1m_run_committed_then_blanked_on_disk_still_reds(tmp_path, monkeypatch):
-    """The inverse. A working-directory read would go green here."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    (repo / rel).write_text(json.dumps({"usage": {"betas": []}}), encoding="utf-8")
-    assert len(check_e2e_fixtures.check_added_runlogs_not_1m(sel, head)) == 1
-
-
-def test_a_1m_log_written_but_never_committed_is_not_selected(tmp_path, monkeypatch):
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    head = commit("seed.txt")
-    _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    monkeypatch.setenv("BASE_SHA", head)
-    monkeypatch.setenv("HEAD_SHA", head)
-    assert check_e2e_fixtures.git_ar_e2e_runlogs() == []
-
-
-@pytest.mark.parametrize("usage", [
-    {"betas": []},            # the shape spriggs-parents-1898 actually carries
-    _ABSENT,                  # 174 of the 175 committed runs
-    {},                       # usage present, betas absent
-    {"betas": None},
-    {"betas": "context-1m-2025-08-07"},   # truthy NON-list
-    {"betas": {}},
-    None,                     # usage null
-    [],                       # usage not a dict
-    5,
-])
-def test_shapes_that_are_not_a_1m_run_pass_without_crashing(tmp_path, monkeypatch, usage):
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", usage)
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert check_e2e_fixtures.check_added_runlogs_not_1m(sel, head) == []
-
-
-def test_malformed_json_is_skipped_not_crashed(tmp_path, monkeypatch):
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = Path(f"eval/runlogs/e2e/smith/run-{TS}.json")
-    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-    (repo / rel).write_text("{not json", encoding="utf-8")
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert check_e2e_fixtures.check_added_runlogs_not_1m(sel, head) == []
-
-
 def test_a_sibling_carrying_betas_is_not_selected(tmp_path, monkeypatch):
     """`.ann.json` / `.final-*` are excluded by `_is_primary_runlog`."""
     repo, commit = _git_repo(tmp_path, monkeypatch)
     _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    a = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.ann.json", {"betas": _1M})
-    t = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.final-tree.gedcomx.json", {"betas": _1M})
+    a = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.ann.json", {"betas": []})
+    t = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.final-tree.gedcomx.json", {"betas": []})
     sel, _head = _ar(repo, commit, monkeypatch, a.as_posix(), t.as_posix())
     assert sel == []
 
 
 # --- main() exit-code behavior --------------------------------------------
 
-def test_main_fails_on_a_1m_run_and_does_not_claim_OK(tmp_path, monkeypatch, capsys):
-    """Drives main() through the REAL selectors — no stub on either.
-
-    Without this the exit-code wiring is untested: replacing the rule's result
-    with `[]` in main() left all 57 other tests green. The OK-line assertion is
-    the separate half — "wired the return but forgot to move the success line"
-    is its own defect, and it prints a pass banner on a failing run.
-    """
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    base = commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    tree, ann = _siblings(rel)
-    (repo / tree).write_text("{}", encoding="utf-8")
-    (repo / ann).write_text("{}", encoding="utf-8")   # graded, so ONLY the 1M rule fires
-    monkeypatch.setenv("BASE_SHA", base)
-    monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix(), tree, ann))
-    assert check_e2e_fixtures.main() == 1
-    out = capsys.readouterr().out
-    assert "::error::" in out and "1M context window" in out, out
-    assert "E2E gates OK" not in out, "claimed OK on a run it failed"
-
 
 def test_main_reports_BOTH_gates_when_both_fire(tmp_path, monkeypatch, capsys):
-    """The issue requires the new rule's output stay visible when the grading
-    gate also fails, and this is the realistic shape: the quarantine's runs
-    carry a tree and no annotation, so an added 1M run trips both.
-
-    An implementation that appended the beta block after the grading gate's
-    early `return 1` passes every other row in this file.
+    """One run log that trips both blocking gates reports both: a tree with no
+    annotation, and a leaked key. An implementation that returned after the
+    grading gate's errors would hide the credential one.
     """
     repo, commit = _git_repo(tmp_path, monkeypatch)
     _write_log(repo, "seed.txt", _ABSENT)
     base = commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
+    rel = _write_runlog_body(
+        repo, "smith", TS,
+        _runlog_with_summary('1\t{\n2\t  "openRouterApiKey": "sk-or-v1-FAKE0penR0uterKey"\n3\t}'),
+    )
     tree, _ann = _siblings(rel)
-    (repo / tree).write_text("{}", encoding="utf-8")   # tree, NO ann -> grading gate fires too
+    (repo / tree).write_text("{}", encoding="utf-8")   # tree, NO ann -> grading gate fires
     monkeypatch.setenv("BASE_SHA", base)
     monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix(), tree))
     assert check_e2e_fixtures.main() == 1
     out = capsys.readouterr().out
     assert f"run-{TS}.ann.json" in out, "grading-gate error missing"
-    assert "1M context window" in out, "1M error missing"
+    assert "OPENROUTER-KEY" in out, "credential error missing"
 
 
-def test_promoting_an_UNGRADED_run_out_of_quarantine_is_caught(tmp_path, monkeypatch, capsys):
+def test_moving_an_UNGRADED_run_into_the_corpus_is_caught(tmp_path, monkeypatch, capsys):
     """The grading gate reads the AR set, so a rename-in no longer slips past.
 
-    Every run in eval/runlogs/_2491-exploratory-quarantine/ has a final tree and
-    no annotation (measured: 4 trees, 0 anns), so this is the exact population
-    the gate rejects arriving by the one route `--diff-filter=A` cannot see.
+    A run with a final tree and no annotation, moved in from a sibling
+    directory, is the population the gate rejects arriving by the one route
+    `--diff-filter=A` cannot see.
     Point the gate back at the A set and this row reds on its own.
     """
     repo, commit = _git_repo(tmp_path, monkeypatch)
@@ -549,7 +409,7 @@ def test_promoting_an_UNGRADED_run_out_of_quarantine_is_caught(tmp_path, monkeyp
 
 
 def test_main_OK_line_reports_both_denominators(tmp_path, monkeypatch, capsys):
-    """A pure quarantine->corpus rename adds nothing, so an N-only line would
+    """A pure rename into the corpus adds nothing, so an N-only line would
     read `OK (0 added run log(s) checked)` on a run that checked one file."""
     repo, commit = _git_repo(tmp_path, monkeypatch)
     src = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"betas": []})
@@ -565,126 +425,6 @@ def test_main_OK_line_reports_both_denominators(tmp_path, monkeypatch, capsys):
 
 
 # --- Tool-search-off gate (blocking, T1.6) ---------------------------------
-
-
-def test_tool_search_off_run_added_to_the_corpus_is_a_violation(tmp_path, monkeypatch):
-    """Only the FLAT `usage.tool_search` is set, as `--no-tool-search` writes it
-    on a run whose init carried no `tools` list. Reading the nested SDK block
-    (`usage.usage`) finds nothing and greens this row."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"tool_search": False})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    v = check_e2e_fixtures.check_added_runlogs_tool_search_on(sel, head)
-    assert len(v) == 1, v
-    assert f"run-{TS}.json" in v[0] and "usage.tool_search = false" in v[0]
-    assert "outside eval/runlogs/e2e/" in v[0], v[0]
-
-
-def test_tool_search_off_run_RENAMED_into_the_corpus_is_a_violation(tmp_path, monkeypatch):
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    src = _write_log(
-        repo, f"{QDIR}/smith/run-{TS}.json",
-        {"tool_search": False, "tool_search_offered": False},
-    )
-    commit(src.as_posix())
-    dst = f"eval/runlogs/e2e/smith/run-{TS}.json"
-    (repo / dst).parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(repo / src), str(repo / dst))
-    sel, head = _ar(repo, commit, monkeypatch, src.as_posix(), dst)
-    assert [p.as_posix() for p in sel] == [dst], sel
-    assert len(check_e2e_fixtures.check_added_runlogs_tool_search_on(sel, head)) == 1
-
-
-def test_requested_on_but_offered_off_is_a_violation(tmp_path, monkeypatch):
-    """An "on" run turned off underneath it (an inherited
-    CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS): what was asked says on, the init
-    list says off. A gate that read only `tool_search` greens this row."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(
-        repo, f"eval/runlogs/e2e/smith/run-{TS}.json",
-        {"tool_search": True, "tool_search_offered": False},
-    )
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    v = check_e2e_fixtures.check_added_runlogs_tool_search_on(sel, head)
-    assert len(v) == 1 and "usage.tool_search_offered = false" in v[0], v
-
-
-@pytest.mark.parametrize("usage", [
-    _ABSENT,                                              # every run committed before T1.6
-    {},                                                   # usage present, both keys absent
-    {"betas": []},                                        # the shape the corpus carries today
-    {"tool_search": True},
-    {"tool_search": True, "tool_search_offered": True},
-    {"tool_search": True, "tool_search_offered": None},   # init carried no `tools` list
-    {"tool_search": None},
-    {"tool_search": 0, "tool_search_offered": ""},        # falsy, but not False
-    {"usage": {"tool_search": False}},                    # the NESTED SDK block is not the field
-    None,
-    [],
-])
-def test_shapes_that_are_not_a_tool_search_off_run_pass(tmp_path, monkeypatch, usage):
-    """Strict `is False`. A truthiness test (`not usage.get(...)`) reds the
-    absent rows — the whole committed corpus."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", usage)
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert check_e2e_fixtures.check_added_runlogs_tool_search_on(sel, head) == []
-
-
-def test_a_tool_search_off_log_left_outside_the_corpus_is_not_selected(tmp_path, monkeypatch):
-    """The sanctioned home: the same log in a sibling directory is not read."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT); commit("seed.txt")
-    rel = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"tool_search": False})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert sel == []
-    assert check_e2e_fixtures.check_added_runlogs_tool_search_on(sel, head) == []
-
-
-def test_main_fails_on_a_tool_search_off_run_and_does_not_claim_OK(tmp_path, monkeypatch, capsys):
-    """Graded, not 1M, no credential — so ONLY this gate can fire. Dropping its
-    wiring in main() greens the exit code."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    base = commit("seed.txt")
-    rel = _write_log(
-        repo, f"eval/runlogs/e2e/smith/run-{TS}.json",
-        {"betas": [], "tool_search": False, "tool_search_offered": False},
-    )
-    tree, ann = _siblings(rel)
-    (repo / tree).write_text("{}", encoding="utf-8")
-    (repo / ann).write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("BASE_SHA", base)
-    monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix(), tree, ann))
-    assert check_e2e_fixtures.main() == 1
-    out = capsys.readouterr().out
-    assert "::error::" in out and "tool search off" in out, out
-    assert "E2E gates OK" not in out, "claimed OK on a run it failed"
-
-
-def test_main_passes_a_tool_search_on_run(tmp_path, monkeypatch, capsys):
-    """The other direction through main(): a graded run that recorded both
-    fields True is accepted."""
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    base = commit("seed.txt")
-    rel = _write_log(
-        repo, f"eval/runlogs/e2e/smith/run-{TS}.json",
-        {"betas": [], "tool_search": True, "tool_search_offered": True},
-    )
-    tree, ann = _siblings(rel)
-    (repo / tree).write_text("{}", encoding="utf-8")
-    # The inert annotation `_make_e2e_run` writes, so validation skips it.
-    (repo / ann).write_text(json.dumps({"per_finding": {"f1": None}}), encoding="utf-8")
-    monkeypatch.setenv("BASE_SHA", base)
-    monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix(), tree, ann))
-    assert check_e2e_fixtures.main() == 0
-    assert "E2E gates OK" in capsys.readouterr().out
-
-
 
 
 def test_main_grading_gate_blocks_missing_ann(tmp_path, monkeypatch):
@@ -794,27 +534,6 @@ def test_the_gate_does_not_credit_an_annotation_added_after_HEAD_SHA(tmp_path, m
     assert len(check_e2e_fixtures.check_added_runlogs_graded([rel], ungraded_head)) == 1
 
 
-def test_the_1m_rule_reads_the_head_ARGUMENT_not_the_checkouts_HEAD(tmp_path, monkeypatch):
-    """The 1M rule's `head` must be consulted, not the working HEAD.
-
-    Sibling of `test_the_gate_reads_the_HEAD_SHA_tree_not_the_checkout_s_HEAD`
-    on the grading-gate side, and it exists for the same reason: the two
-    HEAD-tree rows above build their repo so the commit they make IS HEAD, which
-    makes `head` and the literal "HEAD" indistinguishable — swapping them left
-    the whole suite green. CI checks out the MERGE commit while HEAD_SHA is the
-    PR head, so the trees genuinely differ there.
-    """
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    commit("seed.txt")
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    # A LATER commit blanks it: the working HEAD is clean, `head` is not.
-    _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": []})
-    commit(rel.as_posix())
-    assert len(check_e2e_fixtures.check_added_runlogs_not_1m(sel, head)) == 1
-
-
 def test_the_AR_selector_reads_its_head_not_the_working_tree(tmp_path, monkeypatch):
     """A run log that arrives only in a commit AFTER `head` is not selected.
 
@@ -830,7 +549,7 @@ def test_the_AR_selector_reads_its_head_not_the_working_tree(tmp_path, monkeypat
     sel, _head = _ar(repo, commit, monkeypatch, mine.as_posix())
     assert [p.as_posix() for p in sel] == [mine.as_posix()], sel
     # Someone else's run lands after HEAD_SHA; the pinned range must not see it.
-    later = _write_log(repo, "eval/runlogs/e2e/jones/run-2026-07-01_09-00-00.json", {"betas": _1M})
+    later = _write_log(repo, "eval/runlogs/e2e/jones/run-2026-07-01_09-00-00.json", {"betas": []})
     commit(later.as_posix())
     assert [p.as_posix() for p in check_e2e_fixtures.git_ar_e2e_runlogs()] == [mine.as_posix()]
 
@@ -850,7 +569,7 @@ def test_both_selectors_pin_rename_detection_against_the_runners_gitconfig(tmp_p
         ["git", "-C", str(repo), "config", "diff.renames", "false"],
         check=True, capture_output=True, text=True, encoding="utf-8",
     )
-    src = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"betas": _1M})
+    src = _write_log(repo, f"{QDIR}/smith/run-{TS}.json", {"betas": []})
     commit(src.as_posix())
     dst = f"eval/runlogs/e2e/smith/run-{TS}.json"
     (repo / dst).parent.mkdir(parents=True, exist_ok=True)
@@ -858,40 +577,6 @@ def test_both_selectors_pin_rename_detection_against_the_runners_gitconfig(tmp_p
     sel, _head = _ar(repo, commit, monkeypatch, src.as_posix(), dst)
     assert [p.as_posix() for p in sel] == [dst], sel
     assert check_e2e_fixtures.git_added_e2e_runlogs() == []
-
-
-def test_a_non_1m_beta_is_still_a_violation(tmp_path, monkeypatch):
-    """The rule flags ANY non-empty `usage.betas`, not just the 1M one.
-
-    The producer only ever writes the 1M list or `[]` today, so this pins the
-    behaviour rather than describing a case in the corpus: a run carrying some
-    other beta is equally not corpus-comparable, and a future beta must not slip
-    through by not being the one named in the message.
-    """
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    _write_log(repo, "seed.txt", _ABSENT)
-    commit("seed.txt")
-    rel = _write_log(
-        repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": ["some-other-beta"]}
-    )
-    sel, head = _ar(repo, commit, monkeypatch, rel.as_posix())
-    assert len(check_e2e_fixtures.check_added_runlogs_not_1m(sel, head)) == 1
-
-
-def test_an_unreadable_blob_refuses_instead_of_reading_as_not_1m(tmp_path, monkeypatch):
-    """A file the selector reported but `git show` cannot read must not be clean.
-
-    The blob is known to be in the tree at `head` -- that is how it was
-    selected -- so a non-zero `git show` is an anomaly, not evidence of no
-    betas. Returning None here reported a file that was never opened as
-    not-a-1M-run, and nothing in the output distinguished the two: the OK line
-    counts files SELECTED, not files PARSED.
-    """
-    repo, commit = _git_repo(tmp_path, monkeypatch)
-    rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    commit(rel.as_posix())
-    with pytest.raises(check_e2e_fixtures.GateUnavailable):
-        check_e2e_fixtures.check_added_runlogs_not_1m([rel], "0" * 40)
 
 
 def test_main_turns_an_unreadable_blob_into_an_error_not_a_traceback(
@@ -907,8 +592,10 @@ def test_main_turns_an_unreadable_blob_into_an_error_not_a_traceback(
     _write_log(repo, "seed.txt", _ABSENT)
     base = commit("seed.txt")
     rel = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": []})
+    tree, _ann = _siblings(rel)
+    (repo / tree).write_text("{}", encoding="utf-8")   # a tree makes the grading gate read the log
     monkeypatch.setenv("BASE_SHA", base)
-    monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix()))
+    monkeypatch.setenv("HEAD_SHA", commit(rel.as_posix(), tree))
 
     def boom(head, r):
         raise check_e2e_fixtures.GateUnavailable("simulated unreadable blob")
@@ -1741,8 +1428,7 @@ def test_credential_gate_scans_a_lite_run_log(tmp_path, monkeypatch, capsys):
 
 
 def test_a_clean_lite_run_log_passes_every_gate(tmp_path, monkeypatch, capsys):
-    """Only the credential gate reads lite logs: a lite run has no tree or annotation
-    yet, runs no 1M window and runs with tool search off, by design."""
+    """Only the credential gate reads lite logs: a lite run has no tree."""
     _lite_pr(tmp_path, monkeypatch, "a normal search returned three records")
     assert check_e2e_fixtures.main() == 0
     out = capsys.readouterr().out
@@ -1961,16 +1647,15 @@ def test_main_prints_the_regrade_warning_even_when_a_blocking_gate_fires(
     """Placement: a warning printed after the gates would never reach the PR
     that also trips one."""
     repo, commit, base = _rg_base(tmp_path, monkeypatch)
-    one_m = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": _1M})
-    tree, ann = _siblings(one_m)
-    (repo / tree).write_text("{}", encoding="utf-8")
-    (repo / ann).write_text("{}", encoding="utf-8")
-    commit(one_m.as_posix(), tree, ann)
+    ungraded = _write_log(repo, f"eval/runlogs/e2e/smith/run-{TS}.json", {"betas": []})
+    tree, _ann = _siblings(ungraded)
+    (repo / tree).write_text("{}", encoding="utf-8")   # tree, NO ann -> grading gate fires
+    commit(ungraded.as_posix(), tree)
     _rg_head(repo, commit, base, monkeypatch, findings=_reworded_f1(),
              ann={"annotator": "claude", "per_finding": {"f1": "false", "f2": "false"}})
     assert check_e2e_fixtures.main() == 1
     out = capsys.readouterr().out
-    assert "1M context window" in out, out
+    assert f"run-{TS}.ann.json" in out, out
     assert re.search(r"::warning::annotation '.*' finding f2", out), out
 
 

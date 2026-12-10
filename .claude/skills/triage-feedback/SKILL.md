@@ -81,7 +81,7 @@ entry" was a 403 on a Memories artifact, and a "yes, worked well" bundle had its
 whole tree blanked by redaction.
 
 The zip is at `~/Downloads/feedback-<timestamp>.zip`, named in the body's
-`make feedback-case ZIP=...` line. If it is not there, stop and ask the lead to
+`feedback-case` (at the `old-server` tag) line. If it is not there, stop and ask the lead to
 download it from the body's Drive link. Extract it to the scratchpad with
 `python3 -I scripts/extract_feedback_zip.py <zip> <dir>` (`python` on Windows; not
 `unzip`, which fails on non-ASCII names on macOS) and read:
@@ -236,7 +236,7 @@ Write into the body:
 
 **A routing finding gets a single-ask fixture.** When the finding is about which
 unit answered a message (the router skipped, the wrong agent, a bounded ask run
-as a job), check `eval/tests/e2e-single-ask/` for a fixture of the same shape: an
+as a job), check `e2e-single-ask` (at the `old-server` tag) for a fixture of the same shape: an
 empty folder or a seeded project, a person ID or none, the same owner. When none
 has that shape, the written instructions say "add a single-ask fixture" from this
 bundle's message (`docs/specs/e2e-test-spec.md` §16.2). One fixture per failure

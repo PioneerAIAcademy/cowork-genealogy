@@ -682,7 +682,7 @@ to understand before reading either:
   live gain that day), and warning when an open PR touches
   `eval/runlogs/e2e/` (needs network access in a module deliberately kept
   pure-analysis). What shipped instead: `e2e-branch-only` (at the `old-server` tag)
-  (`eval/harness/scripts/branch_only_runlogs.py`) diffs `git ls-tree` between
+  (`branch_only_runlogs.py` (at the `old-server` tag)) diffs `git ls-tree` between
   HEAD and every local/remote-tracking ref already known to the checkout, and
   excludes any ref already merged into HEAD — a merged-then-deliberately-deleted
   run is not a run HEAD is missing, only a run HEAD chose to drop; without the
@@ -1242,7 +1242,7 @@ being caught in a fabrication, which is the false-deny budget this row exists
 to state.
 
 **Populations.** The two figures above are the unit and e2e planes.
-`eval/runlogs/_2491-exploratory-quarantine/` is counted in neither: it holds 58
+`_2491-exploratory-quarantine` (at the `old-server` tag) is counted in neither: it holds 58
 `plan_items` update ops setting `completed`, 1 of them refused. The `plans`
 denominator above (376) spans all three planes, so the two are not directly
 reconcilable — said here rather than left for whoever re-derives.
