@@ -346,6 +346,101 @@
 //   and the session service PRIVATE. A tree selected by one route read as
 //   selected by the other.
 //
+// For relationships and sources, production, 2026-12-10 (`probe-user-tree-save.ts`,
+// one phase per item; one hidden tree made and deleted)
+// - `subtype`: a child-and-parents record created with parent1Facts
+//   [AdoptiveParent] and parent2Facts [StepParent] answered 201 and read back
+//   with both markers, each with an id. Each marker sent again by its id as
+//   FosterParent and GuardianParent answered 204 and kept its id; parent1's sent
+//   again by its id as BiologicalParent did the same. A marker sent with no id
+//   on parent2 answered 201 and was ADDED beside the one there: parent2 then had
+//   two markers.
+// - `parentTag`: a source attached to that record with the tag
+//   {conclusionId: <parent1's marker id>} answered 201, and one tagged to
+//   parent2's marker the same; each read back with its own tag, from the record
+//   and from .../sources. A tag naming parent1's person id answered 400
+//   ("invalid affectedConclusionIds"), and one by the type
+//   http://gedcomx.org/BiologicalParent 400 ("Failed to read request").
+// - `parentSlots`: DELETE .../parent1 on a record with a father as parent1 and a
+//   mother as parent2 answered 204; the mother stayed parent2 and parent1 was
+//   empty. A POST to the record naming another person as parent1 filled the
+//   empty slot (204), and a POST naming a third person as parent1, where the
+//   second was, replaced the second in place (204).
+// - `slotMarker`: DELETE .../parent1 took parent1's marker with it, but the
+//   source tagged to that marker stayed on the record with its tag, which now
+//   named nothing; a person then put in parent1 had no marker. A POST naming
+//   another person as parent2, where the mother was, kept parent2's two markers
+//   and the source tagged to one of them: in place, the new parent took the old
+//   one's subtype and tagged sources.
+// - `parentRetag`: on a record made with no markers, a BiologicalParent marker
+//   sent with no id to each parent answered 204 and read back, one per parent,
+//   each with an id. A source attached tagged to both markers answered 201 and
+//   read back with both tags. A reference sent again by its id to
+//   .../source-references with the tag of parent2's marker alone answered 204
+//   and read back with that tag alone, the same reference id; a reference with
+//   no tag, sent again by its id with the tag of parent1's marker, answered 204
+//   and read back with it, the same reference id.
+// - `residence`: a person created with a custom fact data:,Residence carrying a
+//   date and nothing else answered 201 and read back with it; an update adding
+//   another answered 200. (A standard Residence with a date alone is refused:
+//   2026-12-08.)
+// - `genderAndParts`: a name created with Prefix "Rev." and Suffix "Jr." parts
+//   read back with both, in that order. The name sent again by its id with no
+//   Prefix and Suffix "Sr." answered 200 and read back with exactly those parts.
+//   A person's gender sent as Female with no id answered 200 and changed, keeping
+//   the gender's id.
+// - `relationshipRemovals`: DELETE .../couple-relationships/{id}/conclusions/
+//   {the Divorce's id} answered 204 and left the Marriage; DELETE
+//   .../couple-relationships/{id}/notes/{id} answered 204 and the couple had no
+//   notes; DELETE .../couple-relationships/{id}/source-references/{reference id}
+//   and the same on a child-and-parents record each answered 204 and the
+//   reference was gone.
+// - `changeKinds`: after the last change made before them, a couple removed, a
+//   person's note changed and a merge made five entries: "Couple Relationship
+//   Removed", "Person Note Changed" (naming the person in `persons`), "Person
+//   Merged" (naming both people), "Person Removed" (the duplicate) and "Burial
+//   Added" (the fact the merge copied to the survivor). Every change to a couple
+//   or a child-and-parents record seen in the tree, its creation and removal
+//   included, named no one in `persons`: a couple's people were in
+//   `relationships[].person1` and `person2`, a record's in
+//   `child-and-parents-relationships[].child`, `parent1` and `parent2` (the
+//   `.previous` entry of a parent removed still naming them). A couple note
+//   added or removed named only the couple's id.
+// - `nameSwap` (second run, same day, its own hidden tree, deleted): a person
+//   with a preferred BirthName "Namea" (reason A) and an AlsoKnownAs "Nameb"
+//   (reason B). ONE update sending "Nameb" and reason B under the preferred
+//   name's id and "Namea" and reason A under the alternate's, each with its own
+//   type and its preferred flag as it was, answered 200: the preferred name kept
+//   its id and flag and read "Nameb" with reason B, the alternate kept its id and
+//   read "Namea" with reason A. The update answered with both ids. A second
+//   update sending "Namec" (reason C) under the preferred name's id and "Nameb"
+//   as a new AlsoKnownAs with no id answered 200: three names, the preferred one
+//   "Namec" under its own id, the new alternate "Nameb" under a new id.
+// - `deleteTwice` (same run): each DELETE sent a second time after a 204. A
+//   person's fact, a note and a source reference answered 404 the second time;
+//   a couple and a person answered 410.
+// - `nameTypeSwap` (fourth run, its own hidden tree, deleted): a preferred
+//   BirthName "Brown" and a MarriedName "Smith". ONE update sending "Smith",
+//   MarriedName and its reason under the preferred name's id, and "Brown",
+//   BirthName and its reason under the other's, each with its flag as it was,
+//   answered 200: each id kept its flag and took the type, text and reason sent.
+// - `noteCrossPerson` (same run): person A's note, sent as a change under person
+//   B's path (POST .../persons/{B}/notes/{A's note id}), answered 404 and left
+//   the note as it was; a DELETE under B's path answered 404 and left it too.
+// - `retype` (fifth run, its own hidden tree, deleted): a fact's type changed in
+//   place by its id. An Occupation (1850, "cooper") sent by its id as a Religion
+//   answered 200, kept its id, date and value, and its source, tied to it by id,
+//   stayed tied with no rewrite. A `Birth (alternate)` sent by its id as the
+//   Birth, on a person with no Birth, answered 200 and kept its id; its source's
+//   tie by id, rewritten as a tie by type `Birth`, answered 200. A Birth sent by
+//   its id as a Christening answered 200 and kept its id; its source's type tie,
+//   rewritten from `Birth` to `Christening`, answered 200. On a person with a
+//   Birth (1820, source tied by type) and a `Birth (alternate)` (1821, source
+//   tied by id), four separate writes each answered 200 and left the person with
+//   at most one Birth: the Birth sent by its id as an alternate; its source
+//   re-tied to its id; the alternate sent by its id as the Birth; its source
+//   re-tied by type. Each id kept its own date and source.
+//
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree
 // limit, and rate limiting.
