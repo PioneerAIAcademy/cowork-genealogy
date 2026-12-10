@@ -306,6 +306,37 @@ describe("a create whose answer is lost is not sent twice", () => {
     expect(person("PSAV-JOHN")).toEqual(johnBefore);
     expect(fake.state.notes["PSAV-JOHN"] ?? []).toEqual([]);
   });
+
+  it("after one create is unconfirmed, a later lost create adopts nobody, not even the first one's person", async () => {
+    let listReads = 0;
+    let createsSent = 0;
+    install(
+      base({
+        intercept: async (r, next) => {
+          const path = new URL(r.url).pathname;
+          if (r.method === "GET" && path === `/platform/trees/${TREE}/persons` && ++listReads === 2) return new Response(null, { status: 403 });
+          if (r.method === "POST" && path === "/platform/tree/persons") {
+            if (++createsSent === 1) await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const before = new Set(fake.state.persons.keys());
+    const out = await save({
+      persons: [
+        { key: "a", gender: "Male", names: [{ given: "Amos", surname: "Aitest" }] },
+        { key: "b", gender: "Female", names: [{ given: "Bess", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] },
+      ],
+    });
+    expect(creates()).toHaveLength(2);
+    expect((out.unconfirmed ?? []).map((u) => u.person).sort()).toEqual(["a", "b"]);
+    expect(out.persons).toEqual([]);
+    const amos = [...fake.state.persons.keys()].filter((id) => !before.has(id));
+    expect(amos).toHaveLength(1);
+    expect(fake.state.notes[amos[0]] ?? []).toEqual([]);
+  });
 });
 
 // ─── One lock for the whole save ──────────────────────────────────────────
@@ -608,12 +639,47 @@ describe("a saved person's facts and names", () => {
     ]);
   });
 
+  it("when the former preferred name cannot be kept as an alternate, the preferred name and the old alternate are left as they were", async () => {
+    install(
+      base({
+        intercept: async (r, next) => {
+          const n = r.body?.persons?.[0]?.names?.[0];
+          return r.method === "POST" && n && !n.id ? new Response(null, { status: 400 }) : next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
+    const names = person("PSAV-JOHN").names;
+    expect(names.find((n) => n.preferred)).toMatchObject({ id: "n-pref", given: "John", surname: "Doe" });
+    expect(names.find((n) => n.id === "n-alt")).toMatchObject({ given: "Johnny", surname: "Doe" });
+    expect(deletes()).toEqual([]);
+    expect(out.refused).toEqual([expect.objectContaining({ person: "PSAV-JOHN", what: "the former preferred name John Doe, kept as an alternate" })]);
+    expect(out.notSent).toEqual([expect.objectContaining({ person: "PSAV-JOHN", what: "the name Johnny Doe, made the preferred one" })]);
+  });
+
   it("a new name with preferred: true takes the preferred name's place, and the former one stays as an alternate", async () => {
     install(base());
     await save({ persons: [{ id: "PSAV-JOHN", names: [{ given: "Jonathan", surname: "Doe", preferred: true }] }] });
     const names = person("PSAV-JOHN").names;
     expect(names.find((n) => n.preferred)).toMatchObject({ id: "n-pref", given: "Jonathan" });
     expect(names.filter((n) => !n.preferred).map((n) => n.given).sort()).toEqual(["John", "Johnny"]);
+  });
+
+  it("a person FamilySearch returns nothing for after the save is listed by id alone, with a note saying why", async () => {
+    let wrote = false;
+    install(
+      base({
+        intercept: async (r, next) => {
+          const path = new URL(r.url).pathname;
+          if (r.method === "POST" && path === "/platform/tree/persons/PSAV-JOHN") wrote = true;
+          if (wrote && r.method === "GET" && path === "/platform/tree/persons/PSAV-JOHN") return new Response(null, { status: 404 });
+          return next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", gender: "Unknown" }] });
+    expect(out.persons).toEqual([expect.objectContaining({ id: "PSAV-JOHN", names: [] })]);
+    expect(out.notes).toEqual(expect.arrayContaining([expect.stringContaining("PSAV-JOHN was not read back after the save")]));
   });
 
   it("changes a saved person's gender", async () => {

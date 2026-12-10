@@ -510,6 +510,8 @@ class Save {
   private treeCreated?: string;
   /** Why the save stopped; every write after it is not sent. */
   private stopped?: string;
+  /** A create was sent and not confirmed: it may land, so no later create adopts from the list. */
+  private lostCreate = false;
   private readonly thisYear = new Date().getUTCFullYear();
 
   constructor(
@@ -800,6 +802,7 @@ class Save {
       // there before is adopted, and one not found is reported.
       id = await this.adopt(treeId, before);
       if (!id) {
+        this.lostCreate = true;
         this.unconfirmed.push({
           person: who,
           what: "the new person",
@@ -832,7 +835,9 @@ class Save {
   }
 
   private async adopt(treeId: string, before: string[] | undefined): Promise<string | undefined> {
-    if (before === undefined) return undefined;
+    // A person in the list who was not there before could be an earlier lost
+    // create of this call that was reported unconfirmed: then nothing is adopted.
+    if (before === undefined || this.lostCreate) return undefined;
     try {
       const now = await listTreePersonIds(this.principal, treeId, this.deadline);
       const had = new Set([...before, ...this.created.values()]);
@@ -964,9 +969,45 @@ class Save {
     const wasType = preferred.type ? factLabel(preferred.type) : "BirthName";
     const toText = `${to.given} ${to.surname}`.trim();
     const wasText = `${was.given} ${was.surname}`.trim();
+    const moveWhat = `the name ${toText}, made the preferred one`;
+    const sameAsWas = (x: GedcomXName) => partsOf(x).given === was.given && partsOf(x).surname === was.surname;
+    const textChanges = !(was.given === to.given && was.surname === to.surname);
+
+    // The former preferred name is kept, as an alternate, before anything takes
+    // its place, and the read after shows it kept as a name of its own: a second
+    // copy FamilySearch folded into the first would be lost by the overwrite.
+    if (textChanges) {
+      const kept = await this.write(
+        pid,
+        `the former preferred name ${wasText}, kept as an alternate`,
+        { method: "POST", path, body: { persons: [{ id: pid, names: [nameBody({ given: was.given, surname: was.surname, type: wasType })] }] } },
+        async () => ((await this.reread(pid))?.person.names ?? []).some((x) => !preIds.has(x.id) && sameAsWas(x)),
+      );
+      if (kept?.kind !== "ok") {
+        if (kept) this.skip(pid, moveWhat, `the former preferred name ${wasText} could not be kept as an alternate`);
+        return;
+      }
+      let held = false;
+      try {
+        held = ((await this.reread(pid))?.person.names ?? []).some((x) => !preIds.has(x.id) && sameAsWas(x));
+      } catch (e) {
+        this.skip(pid, moveWhat, `the former preferred name ${wasText} could not be read back (${message(e)})`);
+        return;
+      }
+      if (!held) {
+        this.skip(pid, moveWhat, `FamilySearch did not keep ${wasText} as a separate alternate name, so the preferred name was left as it was`);
+        return;
+      }
+      this.expect(pid, {
+        kind: "name",
+        what: `${wasText} (the former preferred name, kept as an alternate)`,
+        match: (x) => !preIds.has(x.id) && sameAsWas(x as GedcomXName),
+      });
+    }
+
     const out = await this.write(
       pid,
-      `the name ${toText}, made the preferred one`,
+      moveWhat,
       { method: "POST", path, body: { persons: [{ id: pid, names: [nameBody({ id: preferred.id, ...to, preferred: true })] }] } },
       async () => {
         const r = await this.reread(pid);
@@ -974,29 +1015,8 @@ class Save {
         return now !== undefined && partsOf(now).given === to.given && partsOf(now).surname === to.surname;
       },
     );
-    if (out?.kind !== "ok") {
-      if (out) this.skip(pid, `the former preferred name ${wasText}, kept as an alternate`, "the new preferred name was not saved");
-      return;
-    }
+    if (out?.kind !== "ok") return;
     this.assign(pid, { kind: "name", id: preferred.id!, what: `${toText} (now the preferred name${alt?.id ? `; it was ${alt.id}` : ""})` });
-    if (was.given === to.given && was.surname === to.surname) {
-      if (alt?.id) this.queueNameRemoval(pid, path, alt, out);
-      return;
-    }
-    const sameAsWas = (x: GedcomXName) => partsOf(x).given === was.given && partsOf(x).surname === was.surname;
-    const kept = await this.write(
-      pid,
-      `the former preferred name ${wasText}, kept as an alternate`,
-      { method: "POST", path, body: { persons: [{ id: pid, names: [nameBody({ given: was.given, surname: was.surname, type: wasType })] }] } },
-      async () => ((await this.reread(pid))?.person.names ?? []).some((x) => !preIds.has(x.id) && sameAsWas(x)),
-    );
-    if (kept?.kind === "ok") {
-      this.expect(pid, {
-        kind: "name",
-        what: `${wasText} (the former preferred name, kept as an alternate)`,
-        match: (x) => !preIds.has(x.id) && sameAsWas(x as GedcomXName),
-      });
-    }
     if (alt?.id) this.queueNameRemoval(pid, path, alt, out);
   }
 
@@ -1279,6 +1299,9 @@ class Save {
         this.notes.push(`${pid} was not read back after the save (${message(e)}); user_tree_read gives them as saved.`);
       }
       if (!read) {
+        if (!this.notes.some((n) => n.startsWith(`${pid} was not read back`))) {
+          this.notes.push(`${pid} was not read back after the save (FamilySearch returned no person); its entry here gives only the id, so user_tree_read gives them as saved.`);
+        }
         out.push({ id: pid, ...(p.key ? { key: p.key } : {}), created: !p.id, living: false, gender: p.gender ?? "Unknown", names: [] });
         continue;
       }

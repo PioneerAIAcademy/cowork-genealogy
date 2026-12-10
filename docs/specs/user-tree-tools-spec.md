@@ -354,9 +354,11 @@ fact a researcher named `Birth (alternate)` on the website reads the same way.
 - **`preferred: true` on a name** works as on a vital. FamilySearch writes a
   name sent with `preferred: true` into the preferred name, which keeps its id,
   whatever id the name was sent with (measured: `dev/try-user-tree.ts`,
-  2026-12-10). So the tool sends the chosen name into the preferred name's id,
-  adds the former preferred name back as an alternate, and deletes the old
-  alternate. The answer gives the preferred name's id as the chosen name's, and
+  2026-12-10). So the tool first adds the former preferred name back as an
+  alternate and reads it back as a name of its own, then sends the chosen name
+  into the preferred name's id, and last deletes the old alternate. When the
+  former name cannot be kept, nothing else is sent for that move, so no name is
+  lost. The answer gives the preferred name's id as the chosen name's, and
   the new id of the former one. A read lists the preferred name first. Because
   the move rewrites the preferred name's id, a call that moves it and also
   changes the preferred name, or sends two names with `preferred: true` for one
@@ -590,7 +592,9 @@ replace it. A restart empties it.
   person in the tree's person list who was not in it before the creates (the
   list is read once before them) is adopted, and otherwise the create is
   reported as unconfirmed and not sent again in that call, because the list may
-  not show them yet. When the list could not be read before the creates, a lost
+  not show them yet. Once one create is reported unconfirmed, no later create
+  in that call adopts anyone, since the new person in the list could be the
+  first one's. When the list could not be read before the creates, a lost
   create is reported as unconfirmed, never matched against the tree.
 - **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
   asked and sends again, within the call's time budget.

@@ -48,6 +48,10 @@
  *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
  *   website's Latest Changes shows) gained no entry right after, after the hold,
  *   or after the people were removed. Read through the API, not on the website.
+ * - A fourth run, after the preferred-name move was reordered to keep the former
+ *   preferred name first: every check passed. FamilySearch keeps an alternate
+ *   whose text equals the preferred name as a name of its own, with its own id,
+ *   so the move's read-back finds it before the preferred name is overwritten.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
