@@ -405,8 +405,20 @@
 //   `relationships[].person1` and `person2`, a record's in
 //   `child-and-parents-relationships[].child`, `parent1` and `parent2` (the
 //   `.previous` entry of a parent removed still naming them). A couple note
-//   added or removed named only the couple's id. Not measured: an edit made on
-//   the website.
+//   added or removed named only the couple's id.
+// - `nameSwap` (second run, same day, its own hidden tree, deleted): a person
+//   with a preferred BirthName "Namea" (reason A) and an AlsoKnownAs "Nameb"
+//   (reason B). ONE update sending "Nameb" and reason B under the preferred
+//   name's id and "Namea" and reason A under the alternate's, each with its own
+//   type and its preferred flag as it was, answered 200: the preferred name kept
+//   its id and flag and read "Nameb" with reason B, the alternate kept its id and
+//   read "Namea" with reason A. The update answered with both ids. A second
+//   update sending "Namec" (reason C) under the preferred name's id and "Nameb"
+//   as a new AlsoKnownAs with no id answered 200: three names, the preferred one
+//   "Namec" under its own id, the new alternate "Nameb" under a new id.
+// - `deleteTwice` (same run): each DELETE sent a second time after a 204. A
+//   person's fact, a note and a source reference answered 404 the second time;
+//   a couple and a person answered 410.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree

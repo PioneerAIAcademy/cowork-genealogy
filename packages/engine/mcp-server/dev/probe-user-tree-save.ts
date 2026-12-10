@@ -23,6 +23,8 @@
 //   npx tsx dev/probe-user-tree-save.ts genderAndParts  # a changed gender; a name's prefix and suffix
 //   npx tsx dev/probe-user-tree-save.ts relationshipRemovals  # a couple's fact, a couple note, a relationship's source
 //   npx tsx dev/probe-user-tree-save.ts changeKinds # a removed couple, a changed note and a merge in the change list
+//   npx tsx dev/probe-user-tree-save.ts nameSwap    # the preferred name's text swapped with an alternate's in one update; a new preferred name
+//   npx tsx dev/probe-user-tree-save.ts deleteTwice # each kind of DELETE sent a second time
 //
 // Each phase sends its writes once: run again in the same tree, it stops before
 // writing. Every create names the probe tree in its body, so the session stays
@@ -832,6 +834,76 @@ async function changeKinds(state: State): Promise<void> {
   }
 }
 
+/**
+ * The preferred name changed by text, each name under its own id with its
+ * `preferred` flag as it was: two names' texts and reasons swapped in one update;
+ * then a new text in the preferred name and its old text as a new alternate, in
+ * one update.
+ */
+async function nameSwap(state: State): Promise<void> {
+  once(state, "nameSwap");
+  const why2 = (r: string) => ({ attribution: { changeMessage: r } });
+  const pid = await make(state, "nameSwap", "Zzprobe Namea", [fact("Birth", "1820")], {
+    names: [
+      { type: GXT + "BirthName", preferred: true, nameForms: nameForm("Zzprobe Namea"), ...why2("reason A") },
+      { type: GXT + "AlsoKnownAs", preferred: false, nameForms: nameForm("Zzprobe Nameb"), ...why2("reason B") },
+    ],
+  });
+  const shown = (p: any) =>
+    JSON.stringify((p?.names ?? []).map((n: any) => [short(n.id), label(n.type), n.preferred === true, n.nameForms?.[0]?.fullText, n.attribution?.changeMessage ?? null]));
+  let p = await read("swap-names-start", pid);
+  say(`start [id, type, preferred, text, reason]: ${shown(p)}`);
+  const a = (p?.names ?? []).find((n: any) => n.preferred === true);
+  const b = (p?.names ?? []).find((n: any) => n.preferred !== true);
+  if (!a || !b) throw new Error("The two names were not made; stopping.");
+
+  const swap = await update("swap-names", pid, {
+    id: pid,
+    names: [
+      { id: a.id, type: a.type, preferred: true, nameForms: nameForm("Zzprobe Nameb"), ...why2("reason B") },
+      { id: b.id, type: b.type, preferred: false, nameForms: nameForm("Zzprobe Namea"), ...why2("reason A") },
+    ],
+  });
+  p = await read("swap-names-after", pid);
+  say(`the two texts and reasons swapped in one update, each under its own id, flags as they were: ${swap.status}${why(swap)}; ${shown(p)}`);
+  say(`the update answered with names ${JSON.stringify((swap.json?.persons?.[0]?.names ?? []).map((n: any) => short(n.id)))}`);
+
+  const fresh = await update("swap-names-new", pid, {
+    id: pid,
+    names: [
+      { id: a.id, type: a.type, preferred: true, nameForms: nameForm("Zzprobe Namec"), ...why2("reason C") },
+      { type: GXT + "AlsoKnownAs", preferred: false, nameForms: nameForm("Zzprobe Nameb"), ...why2("reason B") },
+    ],
+  });
+  p = await read("swap-names-new-after", pid);
+  say(`a new text in the preferred name and its old text as a new alternate, in one update: ${fresh.status}${why(fresh)}; ${shown(p)}`);
+}
+
+/** Each kind of DELETE sent a second time, as a resend after a lost answer would be. */
+async function deleteTwice(state: State): Promise<void> {
+  once(state, "deleteTwice");
+  const pid = await make(state, "deleteTwice", "Zzprobe Deltwice", [fact("Birth", "1820"), fact("Occupation", "1850", undefined, "cooper")]);
+  const wife = await make(state, "deleteTwiceWife", "Zzprobe Deltwicewife", [fact("Birth", "1822")], FEMALE);
+  const gone = await make(state, "deleteTwiceGone", "Zzprobe Deltwicegone", [fact("Birth", "1823")]);
+  const p = await read("del-start", pid);
+  const occ = (p?.facts ?? []).find((f: any) => f.type === GXT + "Occupation");
+  const note = await call("del-note", "POST", `/platform/tree/persons/${pid}/notes`, { media: GX, body: { persons: [{ notes: [{ subject: "Probe note", text: "to delete twice" }] }] } });
+  const sid = await newSource(state, "Probe source to delete twice");
+  await update("del-attach", pid, { id: pid, sources: [{ description: descUrl(sid) }] });
+  const refs = (await read("del-refs", pid))?.sources ?? [];
+  const couple = await call("del-couple", "POST", "/platform/tree/relationships", { body: { relationships: [{ type: GXT + "Couple", person1: { resource: pid }, person2: { resource: wife } }] } });
+  const twice = async (what: string, path: string, media?: string) => {
+    const first = await call(`del-1:${what}`, "DELETE", path, { reason: "probe: delete twice", ...(media ? { media } : {}) });
+    const second = await call(`del-2:${what}`, "DELETE", path, { reason: "probe: delete twice", ...(media ? { media } : {}) });
+    say(`${what}: first DELETE ${first.status}${why(first)}; second ${second.status}${why(second)}`);
+  };
+  await twice("a fact", `/platform/tree/persons/${pid}/conclusions/${occ?.id}`);
+  await twice("a note", `/platform/tree/persons/${pid}/notes/${note.entityId}`, GX);
+  await twice("a source reference", `/platform/tree/persons/${pid}/source-references/${refs[0]?.id}`, GX);
+  await twice("a couple", `/platform/tree/couple-relationships/${couple.entityId}`);
+  await twice("a person", `/platform/tree/persons/${gone}`);
+}
+
 async function main(): Promise<void> {
   const state = loadState();
   if (!state.treeId) throw new Error("No probe tree recorded: run `probe-user-tree.ts setup` first.");
@@ -857,7 +929,9 @@ async function main(): Promise<void> {
   else if (phase === "genderAndParts") await genderAndParts(state);
   else if (phase === "relationshipRemovals") await relationshipRemovals(state);
   else if (phase === "changeKinds") await changeKinds(state);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds");
+  else if (phase === "nameSwap") await nameSwap(state);
+  else if (phase === "deleteTwice") await deleteTwice(state);
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice");
 }
 
 main().catch((e) => {
