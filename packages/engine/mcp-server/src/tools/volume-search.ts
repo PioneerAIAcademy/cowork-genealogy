@@ -556,6 +556,10 @@ export const volumeSearchSchema = {
     "(fulltextSearchable). " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
+    "A search for a town returns the volumes catalogued at the town or within it, not " +
+    "those catalogued at the municipality or department above it, and many registers " +
+    "are catalogued there: search the place above as well, and read each volume's " +
+    "`places` to see where it was catalogued. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
     "pass back nextPageToken " +
     "(with the same standardPlace, years, record-type groups and pageSize) as " +
