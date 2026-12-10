@@ -218,17 +218,19 @@ Read the tool problems in the MCP arm's `closing.md`. Skip an image that
 FamilySearch restricts, and a search that was right to find nothing. For each of
 the others:
 
-1. Add a row to the issue's Failures table with Arm "MCP". Say which tool call
-   went wrong and how, and give one of these as the Kind: Missing tool, Tool
-   error, Thin tool result or Misleading tool. The next sections describe each.
-2. Search the open issues and PRs for the tool's name. If one covers the
-   problem, comment there with the tool call and a link to your issue, and put
-   its number in the PR column. That problem is done.
+1. Add a row to the issue's Failures table with Arm "MCP". Say what went wrong,
+   and give one of these as the Kind: Missing tool, Tool error, Thin tool result
+   or Misleading tool. The table under "The browser arm passed and the MCP arm
+   failed" describes each.
+2. Search the open issues and PRs for the tool's name, or for what a missing tool
+   would do. If one covers the problem, comment there with what went wrong and a
+   link to your issue, and put its number in the PR column. That problem is done.
 3. Otherwise fix it. Do items 1 to 3 of "Changing a tool". Then, in a new
-   conversation, ask Claude to make the same tool call again.
-4. Open a PR that links the issue and shows that call's result before and after
-   your fix. Put its number in the PR column, then do items 2 and 3 of "After the
-   rerun". You do not run either arm again.
+   conversation, ask Claude to do the same thing again.
+4. Open a PR that shows the result before and after your fix. In it, write
+   `Part of #<your issue's number>`, never "Closes" or "Fixes": those close the
+   issue when the PR merges. Put the PR's number in the PR column, then do items
+   2 and 3 of "After the rerun". You do not run either arm again.
 5. If you cannot fix it, write what you tried in the issue, change its
    `genealogist` label to `developer`, and unassign yourself.
 
@@ -356,8 +358,10 @@ The instructions.
 
 **After the rerun**
 
-1. If the arm passes, open a PR that links the issue. Say which test failed before
-   and passes now, and name one question outside the tests that you tried it on.
+1. If the arm passes, open a PR. In it, write `Part of #<your issue's number>`,
+   never "Closes" or "Fixes": those close the issue when the PR merges. Say which
+   test failed before and passes now, and name one question outside the tests that
+   you tried it on.
 2. Before it merges, run the e2e tests that use the tool or skill you changed (two
    or three), plus one picked at random, on the lite runner (`make e2e-lite-run`,
    [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Put a table
