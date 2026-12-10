@@ -2625,3 +2625,199 @@ describe("recordSearchTool: a recordCountry FamilySearch's index does not use", 
     expect(countryName).not.toHaveBeenCalled();
   });
 });
+
+describe("record_search — who a relative persona's record is about", () => {
+  const ARK = "http://gedcomx.org/Persistent";
+  const name = (fullText: string) => ({ nameForms: [{ fullText }] });
+
+  /** A synthetic marriage-style record: groom and bride are principals; the
+   *  matched persona is the groom's father, married to the groom's mother. */
+  function relativeEntry(opts?: {
+    matched?: "father" | "groom";
+    groomBirth?: "display" | "fact" | "none";
+    fatherHasSpouse?: boolean;
+    linkFatherToGroom?: boolean;
+  }): FSSearchEntry {
+    const matched = opts?.matched ?? "father";
+    const groomBirth = opts?.groomBirth ?? "display";
+    const entryId = matched === "father" ? "RELA-0001" : "RELA-0002";
+    const persona = (id: string, ark: string, extra: Record<string, unknown>) => ({
+      id,
+      identifiers: { [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] },
+      ...extra,
+    });
+    const persons = [
+      persona("p_groom", "RELA-0002", {
+        principal: true,
+        names: [name("Tobias Quillfeather")],
+        display: {
+          name: "Tobias Quillfeather",
+          role: "Principal",
+          ...(groomBirth === "display" ? { birthDate: "1849" } : {}),
+        },
+        ...(groomBirth === "fact"
+          ? { facts: [{ type: "http://gedcomx.org/Birth", date: { original: "12 Mar 1849" } }] }
+          : {}),
+      }),
+      persona("p_bride", "RELA-0003", {
+        principal: true,
+        names: [name("Marisol Brackwater")],
+        display: { name: "Marisol Brackwater", role: "Principal", birthDate: "1852" },
+      }),
+      persona("p_father", "RELA-0001", {
+        principal: false,
+        names: [name("Edgar Quillfeather")],
+        display: { name: "Edgar Quillfeather", role: "Father" },
+      }),
+      persona("p_mother", "RELA-0004", {
+        principal: false,
+        names: [name("Hannelore Quillfeather")],
+        display: { name: "Hannelore Quillfeather", role: "Mother" },
+      }),
+    ];
+    const relationships = [
+      {
+        type: "http://gedcomx.org/Couple",
+        person1: { resource: "#p_groom" },
+        person2: { resource: "#p_bride" },
+      },
+      ...(opts?.linkFatherToGroom === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/ParentChild",
+            person1: { resource: "#p_father" },
+            person2: { resource: "#p_groom" },
+          }]),
+      ...(opts?.fatherHasSpouse === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/Couple",
+            // Persona on person2: the spouse is read off whichever side is not it.
+            person1: { resource: "#p_mother" },
+            person2: { resource: "#p_father" },
+          }]),
+    ];
+    return {
+      id: entryId,
+      content: { gedcomx: { persons, relationships } },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the principal's name and birth date and the persona's spouse for a relative persona", () => {
+    const r = mapEntry(relativeEntry())!;
+    expect(r.role).toBe("Father");
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+    expect(r.spouseName).toBe("Hannelore Quillfeather");
+  });
+
+  it("reads the principal's birth date off its Birth fact when display has none", () => {
+    expect(mapEntry(relativeEntry({ groomBirth: "fact" }))!.principalBirthDate).toBe("12 Mar 1849");
+  });
+
+  it("adds none of the fields for a principal persona", () => {
+    const r = mapEntry(relativeEntry({ matched: "groom" }))!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  it("omits each field the record does not give, and never picks between two unlinked principals", () => {
+    const r = mapEntry(
+      relativeEntry({ groomBirth: "none", fatherHasSpouse: false, linkFatherToGroom: false }),
+    )!;
+    expect(r.role).toBe("Father");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  /** A synthetic marriage from an index that flags only the groom as principal.
+   *  `persona` is the bride's `parent` or her `child` by someone else; neither
+   *  is tied to the groom. */
+  function groomOnlyEntry(persona: "parent" | "child"): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ends = persona === "parent" ? ["p_persona", "p_bride"] : ["p_bride", "p_persona"];
+    return {
+      id: "RELA-0011",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0012"),
+              display: { name: "Tobias Quillfeather", role: "Groom", birthDate: "1849" },
+            },
+            {
+              id: "p_bride",
+              principal: false,
+              identifiers: ids("RELA-0013"),
+              display: { name: "Marisol Brackwater", role: "Bride", birthDate: "1852" },
+            },
+            {
+              id: "p_persona",
+              principal: false,
+              identifiers: ids("RELA-0011"),
+              display: {
+                name: "Osric Brackwater",
+                role: persona === "parent" ? "Father Of Bride" : "Other",
+              },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: `#${ends[0]}` },
+              person2: { resource: `#${ends[1]}` },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the bride, not the groom, for the bride's parent when only the groom is flagged principal", () => {
+    const r = mapEntry(groomOnlyEntry("parent"))!;
+    expect(r.principalName).toBe("Marisol Brackwater");
+    expect(r.principalBirthDate).toBe("1852");
+  });
+
+  it("gives the record's only principal to a persona tied to neither him nor a child married to him", () => {
+    const r = mapEntry(groomOnlyEntry("child"))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+  });
+
+  it("omits the birth date alone when only the principal's birth is missing", () => {
+    const r = mapEntry(relativeEntry({ groomBirth: "none" }))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
+
+  it("keeps the fields through the answer's compaction", () => {
+    const row = mapEntry(relativeEntry())!;
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [row],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Tobias Quillfeather",
+      principalBirthDate: "1849",
+      spouseName: "Hannelore Quillfeather",
+    });
+    expect(out.results[0]).not.toHaveProperty("gedcomx");
+  });
+});
