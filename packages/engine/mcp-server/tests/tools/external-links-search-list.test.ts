@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { externalLinksSearchTool } from "../../src/tools/external-links-search.js";
 import { collectionKey, dedupeCollections } from "../../src/utils/external-collections-store.js";
-import { settleWithNoProjectStore, withNoProjectStore } from "../helpers/no-project-store.js";
 
 // The curated list a place returns: how rows are merged, ordered and capped, and
 // that the tool keeps no project state. Only the network and the place resolver
@@ -172,49 +171,39 @@ describe("external_links_search — no project state", () => {
   // What a caller that still sends a `projectPath` would pass.
   const STRAY = { projectPath: "/somewhere/proj_0123456789abcdef" };
 
-  it("never calls the project store, ignores a stray projectPath, and returns only the list", async () => {
+  it("ignores a stray projectPath and returns only the list", async () => {
     mockFetch.mockResolvedValueOnce(response(paRows));
-    const { result, calls } = await withNoProjectStore(() =>
-      externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never),
-    );
+    const result = await externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never);
     expect(result.totalForPlace).toBe(3);
     expect(result.returned).toBe(3);
-    expect(calls).toEqual([]);
     for (const key of ["stored", "collectionsError", "staged", "stagingError", "unloggedSearches", "nilSearchNeedsLog"]) {
       expect(result).not.toHaveProperty(key);
     }
   });
 
-  it("calls no store for a place with no links at all", async () => {
+  it("returns an empty list for a place with no links at all", async () => {
     mockFetch.mockResolvedValueOnce(response([]));
-    const { result, calls } = await withNoProjectStore(() =>
-      externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never),
-    );
+    const result = await externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never);
     expect(result.returned).toBe(0);
-    expect(calls).toEqual([]);
   });
 
   it("refuses a place over the 1,000-row cap without recording it, and says nothing about a project", async () => {
     mockFetch.mockResolvedValueOnce(response([{ url: "https://example.org/a" }], 1998));
-    const { outcome, calls } = await settleWithNoProjectStore(() =>
+    const [outcome] = await Promise.allSettled([
       externalLinksSearchTool({ standardPlace: "United States", ...STRAY } as never),
-    );
+    ]);
     expect(outcome.status).toBe("rejected");
     const message = outcome.status === "rejected" ? (outcome.reason as Error).message : "";
     expect(message).toMatch(/1998 curated links.*no list is returned\. For a smaller place inside it/s);
     expect(message).not.toMatch(/projectPath|stored|project/i);
-    expect(calls).toEqual([]);
   });
 
-  it("refuses a partial list without touching a store", async () => {
+  it("refuses a partial list", async () => {
     mockFetch.mockResolvedValueOnce(response([{ url: "https://example.org/a" }], 999));
-    const { outcome, calls } = await settleWithNoProjectStore(() =>
-      externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never),
-    );
+    const [outcome] = await Promise.allSettled([externalLinksSearchTool({ standardPlace: PA, ...STRAY } as never)]);
     expect(outcome.status).toBe("rejected");
     const message = outcome.status === "rejected" ? (outcome.reason as Error).message : "";
     expect(message).toMatch(/1 of the 999/);
     expect(message).not.toMatch(/stored|surface this/i);
-    expect(calls).toEqual([]);
   });
 });

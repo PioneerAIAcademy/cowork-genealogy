@@ -2,16 +2,14 @@ import { createHash } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { Server as HttpServer } from "node:http";
 
-// What the connector door does with a call that names no project, which is every call the lite
-// server takes (self-hosted beta, docs/plan/self-hosted-mcp-beta.md, "The lite connector"). The
-// door admits it on the connector bearer alone: one token lookup, no owner check, no store bound,
-// nothing written. Every store here rejects loudly, so a call that touched one would show.
+// What the connector door does with a call (self-hosted beta, docs/plan/self-hosted-mcp-beta.md,
+// "The lite connector"). The door admits it on the connector bearer alone: one token lookup, and the
+// tool runs as that user. No tool takes a project, and the server binds nothing per request.
 //
-// Kept apart from http-server.test.ts, which pins the sign-in side with calls that also name no
-// project (the 401 for no token or an unknown one, and a lookup that throws: its E1 tests).
-// No tool takes a project, so any tool takes these calls. The
-// first group (`auth_status`, `login`, `logout`) needs no store. The second is three tools the old
-// gate refused for want of a projectPath: one with no network, two that reach the mocked upstream.
+// Kept apart from http-server.test.ts, which pins the sign-in side (the 401 for no token or an
+// unknown one, and a lookup that throws: its E1 tests). The first group (`auth_status`, `login`,
+// `logout`) needs no network. The second is three tools: one with no network, two that reach the
+// mocked upstream.
 
 // What reaches upstream, to see which token a tool's FamilySearch request carries. Every tool's
 // external call goes through utils/http.ts (tests/packaging/no-bare-fetch.test.ts), so mocking its
@@ -30,37 +28,10 @@ vi.mock("../../src/utils/http.js", async (importOriginal) => {
   return { ...actual, fetchWithRetry: capture, fetchWithTimeout: capture };
 });
 
-import {
-  startHttpServer,
-  type AuthorizeRequest,
-  type AuthorizeResult,
-} from "../../src/http-server.js";
+import { startHttpServer } from "../../src/http-server.js";
 import { allToolSchemas } from "../../src/tool-schemas.js";
-import {
-  setProjectStore,
-  unboundProjectStore,
-  type ClaimFence,
-  type OwnedProjectIds,
-  type ProjectStore,
-} from "../../src/store/project-store.js";
 
 const sha256 = (value: string): string => createHash("sha256").update(value, "utf8").digest("hex");
-
-// The doubles stand in for the Postgres lookups the entrypoint wires. A call that names no project
-// must reach none of them but `lookupConnector`.
-const bindStore = vi.fn(
-  (
-    _projectId: string,
-    _signal: AbortSignal,
-    _fence?: ClaimFence,
-    _opts?: { anchorPath?: string; ownerId?: string },
-  ): ProjectStore => unboundProjectStore("a call that names no project used a project store"),
-);
-const authorize = vi.fn(async (_req: AuthorizeRequest): Promise<AuthorizeResult> => ({ ok: true }));
-const projectOwner = vi.fn(async (_projectId: string) => ({ exists: false, ownerId: null as string | null }));
-const ownedProjects = vi.fn(
-  async (_userId: string): Promise<OwnedProjectIds> => ({ ids: [], truncated: false }),
-);
 
 // Two users, so the case that looks at the FamilySearch request has a user and a token of its own:
 // `connectorSession` (utils/session-check.ts) remembers a user's verdict for 60 s, and a second
@@ -82,17 +53,11 @@ let server: HttpServer;
 let base: string;
 
 beforeAll(async () => {
-  // As build/http.js installs it: a call outside a request binding fails instead of reaching a file.
-  setProjectStore(unboundProjectStore("the process store was used by a call that names no project"));
   server = await startHttpServer({
     host: "127.0.0.1",
     port: 0,
     baseConfig: {},
-    bindStore,
-    authorize,
     lookupConnector,
-    projectOwner,
-    ownedProjects,
   });
   const address = server.address();
   if (!address || typeof address !== "object") throw new Error("server did not bind a port");
@@ -100,17 +65,16 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  setProjectStore(null);
   server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
 beforeEach(() => {
-  for (const double of [bindStore, authorize, projectOwner, ownedProjects, lookupConnector]) double.mockClear();
+  lookupConnector.mockClear();
   upstream.calls.length = 0;
 });
 
-/** One JSON-RPC POST, presenting `token` as the connector bearer and nothing else: no project header. */
+/** One JSON-RPC POST, presenting `token` as the connector bearer and nothing else. */
 const rpc = (body: unknown, token: string) =>
   fetch(`${base}/mcp`, {
     method: "POST",
@@ -132,17 +96,9 @@ const call = (name: string, args: Record<string, unknown>) => ({
 
 type ToolReply = { result?: { isError?: boolean; content: Array<{ type: string; text: string }> } };
 
-/** Nothing about a project was asked of anything: no owner lookup, no listing, no store, no worker check. */
-function expectNoProjectTouched(): void {
-  expect(bindStore).not.toHaveBeenCalled();
-  expect(projectOwner).not.toHaveBeenCalled();
-  expect(ownedProjects).not.toHaveBeenCalled();
-  expect(authorize).not.toHaveBeenCalled();
-}
-
-describe("the connector door with no project", () => {
+describe("the connector door runs a call on the bearer alone", () => {
   it.each(["auth_status", "login", "logout"])(
-    "%s, with no projectPath, runs on the connector bearer alone",
+    "%s runs on the connector bearer alone",
     async (tool) => {
       const res = await rpc(call(tool, {}), TOKEN);
       expect(res.status).toBe(200);
@@ -155,14 +111,13 @@ describe("the connector door with no project", () => {
       expect(JSON.parse(text)).not.toHaveProperty("refused");
       expect(text).not.toContain("No project");
       expect(lookupConnector).toHaveBeenCalledExactlyOnceWith(sha256(TOKEN));
-      expectNoProjectTouched();
     },
   );
 
-  // Tools the old gate refused for want of a projectPath. The first needs no network, so its own answer
-  // shows it ran. The other two reach the mocked upstream, which answers 401 to everything: they fail
-  // with their own words, and that they asked at all is what shows the gate let them through (a refusal
-  // at the gate reaches nothing). Their answer text is not pinned.
+  // The first needs no network, so its own answer shows it ran. The other two reach the mocked upstream,
+  // which answers 401 to everything: they fail with their own words, and that they asked at all is what
+  // shows the door let them through (a refusal at the door reaches nothing). Their answer text is not
+  // pinned.
   it.each([
     {
       tool: "convert_calendar",
@@ -171,7 +126,7 @@ describe("the connector door with no project", () => {
     },
     { tool: "record_search", args: { surname: "Smoke" }, reachesUpstream: true },
     { tool: "place_search", args: { placeName: "Orwigsburg" }, reachesUpstream: true },
-  ])("$tool, with no projectPath, runs: the gate does not refuse it", async ({ tool, args, reachesUpstream }) => {
+  ])("$tool runs: the door does not refuse it", async ({ tool, args, reachesUpstream }) => {
     const res = await rpc(call(tool, args), TOKEN);
     expect(res.status).toBe(200);
     const reply = (await res.json()) as ToolReply;
@@ -189,7 +144,6 @@ describe("the connector door with no project", () => {
       expect(JSON.parse(text)).toHaveProperty("ok", true);
     }
     expect(lookupConnector).toHaveBeenCalledExactlyOnceWith(sha256(TOKEN));
-    expectNoProjectTouched();
   });
 
   it("the tool runs as the user: its FamilySearch request carries the user's token, never the connector token", async () => {
@@ -202,10 +156,9 @@ describe("the connector door with no project", () => {
       expect(authorization).toBe(`Bearer ${USERS[TOKEN_FOR_UPSTREAM]!.familySearchToken}`);
       expect(authorization).not.toContain(TOKEN_FOR_UPSTREAM);
     }
-    expectNoProjectTouched();
   });
 
-  it("initialize and tools/list need no project either", async () => {
+  it("initialize and tools/list are admitted on the bearer", async () => {
     const initialize = await rpc(
       {
         jsonrpc: "2.0",
@@ -239,7 +192,6 @@ describe("the connector door with no project", () => {
       ]),
     );
     expect(lookupConnector).toHaveBeenCalledTimes(2);
-    expectNoProjectTouched();
   });
 
   it("a tools/call with no arguments key at all is admitted", async () => {
@@ -248,6 +200,5 @@ describe("the connector door with no project", () => {
     const reply = (await res.json()) as ToolReply;
     expect(reply.result?.isError ?? false).toBe(false);
     expect(JSON.parse(reply.result!.content[0]!.text)).toHaveProperty("loggedIn");
-    expectNoProjectTouched();
   });
 });

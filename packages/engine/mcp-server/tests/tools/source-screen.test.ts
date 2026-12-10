@@ -22,7 +22,6 @@ import { extractImageArk } from "../../src/tools/record-read.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { connectorToolResult, RoutineAnswer, writerToolResult, type OkFalseResult } from "../../src/tool-result.js";
-import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 import type { SourceScreenAttachment, SourceScreenResult } from "../../src/types/source-screen.js";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "record-extract");
@@ -134,15 +133,6 @@ describe("source_screen", () => {
     expect(r).not.toHaveProperty("notes");
   });
 
-  it("never touches the project store", async () => {
-    setTree([JOHN_1852(["S1", "S2"])], [S1, S2]);
-    useRecords([CENSUS(), DEATH_OK()]);
-    const r = await runWithProjectStore(unboundProjectStore("source_screen touched the project store"), () =>
-      sourceScreenTool({ personId: "I1" }, LOCAL, { ...reads(), matchPairs: matcher({ "I1|p_260900945": 0.1 }) }),
-    );
-    expect(r.ok, JSON.stringify(r)).toBe(true);
-    expect((r as SourceScreenResult).attachments).toHaveLength(2);
-  });
 
   it("reads each record once, four at a time, and the family once with relatives' sources", async () => {
     const bares = ["DDDD-111", "DDDD-222", "DDDD-333", "DDDD-444", "DDDD-555", "DDDD-666"];

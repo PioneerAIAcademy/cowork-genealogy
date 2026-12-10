@@ -133,11 +133,10 @@ running `npm ci --omit=dev` against it — never by mutating the developer's
    `package-lock.json`, `build/`, `config/`, `.mcpbignore`.
 3. `npm ci --omit=dev --omit=optional --ignore-scripts` inside the stage —
    production `node_modules` only: no devDependencies, and no
-   optionalDependencies either (`pg`, `@aws-sdk/client-s3` and
-   `@smithy/node-http-handler` are the hosted `PgS3ProjectStore`'s clients; the
-   desktop server never loads that module). `--ignore-scripts` skips dependency
-   lifecycle scripts for a deterministic, side-effect-free install.
-   `scripts/verify-mcpb.sh` forbids all three optional packages in the packed
+   optionalDependencies either (`pg` is the hosted tool server's client for the
+   connector-token database; the desktop server never loads that module).
+   `--ignore-scripts` skips dependency lifecycle scripts for a deterministic,
+   side-effect-free install. `scripts/verify-mcpb.sh` forbids `pg` in the packed
    bundle.
 4. `npx mcpb validate <stage>` — fails the build on a non-conformant
    manifest (`mcpb pack` also validates).
