@@ -360,10 +360,13 @@ The instructions.
    and passes now, and name one question outside the tests that you tried it on.
 2. Before it merges, run the e2e tests that use the tool or skill you changed (two
    or three), plus one picked at random, on the lite runner (`make e2e-lite-run`,
-   [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Run each
-   test twice on your branch and twice on `main`, and put a table in the PR of
-   which tests passed and failed on each. A change that fixes your test and
+   [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Put a table
+   in the PR of which tests passed and failed. A change that fixes your test and
    breaks another does not merge as it is.
+   - **A fix to a tool:** run each test once, on your branch. If one fails, run
+     that test on `main` too. If it fails there as well, your fix did not break it.
+   - **A new tool, or any change to a skill:** run each test twice on your branch
+     and twice on `main`.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the
