@@ -660,7 +660,8 @@ scripts as the pattern, and writes the result into the probe's header.
 - `GET /platform/trees/{id}/persons` past its first page.
 - How the person-taking tools not listed under "Other tools and a saved person"
   answer for a user-tree person id, and which tools besides `person_ancestors`,
-  `tree_gaps` and the bulk read answer from the session's current tree. A Family Tree
+  `tree_gaps`, `source_attachments` and the bulk read answer from the session's
+  current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
 - Rate limiting. A write answered in about 130 ms (median of 6), so a save of 5
   people is some tens of calls.
