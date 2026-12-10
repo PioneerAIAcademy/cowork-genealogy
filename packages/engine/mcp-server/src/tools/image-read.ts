@@ -34,7 +34,7 @@ export interface ImageReadResult {
   height?: number;
   /** The part of the page returned, as fractions of its width and height. */
   region?: Crop;
-  /** The page's own image id on its film (`004995614_02061`). Absent for a
+  /** The page's own image id on its film (NUMBER_NUMBER). Absent for a
    *  Memory, and for an ARK whose image id could not be tied to the page
    *  returned. */
   imageId?: string;

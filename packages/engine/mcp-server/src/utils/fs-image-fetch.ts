@@ -529,7 +529,7 @@ export async function fetchFsImageBytes(
   };
 }
 
-/** The lookup is one small JSON answer (0.3 to 1.2 s measured); this is a
+/** The lookup is one small JSON answer (0.4 to 1.4 s measured); this is a
  *  hang-catcher, kept short because the image is already in hand. */
 const IMAGE_ID_LOOKUP_TIMEOUT_MS = 10_000;
 
@@ -558,7 +558,7 @@ function pathHasSegment(url: string, apid: string): boolean {
 }
 
 /**
- * The image id (`004995614_02061`) of the page an image ARK's bytes came from,
+ * The image id (NUMBER_NUMBER) of the page an image ARK's bytes came from,
  * or undefined.
  *
  * Asked for JSON, a 3:1:/3:2: ARK's resolver URL answers with the stored image's
