@@ -232,7 +232,7 @@
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
 //
 // For the save, production, 2026-12-10 (`probe-user-tree-save.ts`, one phase per
-// item; two hidden trees made and deleted, and a third inside `otherTree`)
+// item; three hidden trees made and deleted, and one more inside `otherTree`)
 // - `dates`: FamilySearch keeps `date.original` exactly as sent and adds its own
 //   `formal` and `normalized` when it reads the text: "Mar qtr 1851" +1851-03
 //   "March 1851"; "abt 12 Mar 1899, probably" A+1899-03-12 "about 12 March
@@ -257,6 +257,19 @@
 //   there overwrote the main Death's date under the main one's id and left the
 //   alternate as it was. A {conclusionId} tag on an alternate Birth was still on
 //   that fact, under the same id, after the two Births swapped in one update.
+// - `swapWhole`: a main Death and its alternate, each with a date and a place,
+//   swapped in one update that sent each whole under the other's type: 200, and
+//   each id kept its date and place. The same update sending each fact's id and
+//   new type alone answered 200 and left both with no date and no place: an
+//   update of a fact replaces it. An update whose first fact was the main Death
+//   as the alternate type and whose second carried a formal date that does not
+//   parse answered 400 ("cannot parse formal date") AND had changed the first:
+//   two alternates, no main Death, and the person read `living: true`.
+// - `vitalValue`: a `value` sent on a main Birth, Christening, Death and Burial
+//   in a create was gone on the read, with no error, and so was one sent on the
+//   main Birth in an update (200). The alternate of each kept its `value`, and
+//   so did an Occupation. In `swapWhole` the alternate Death's `value` was gone
+//   once it was the main Death.
 // - `names`: an alternate name sent by its id with `preferred: true` was
 //   written into the preferred name, whose id stayed and whose own text was
 //   lost; the alternate stayed as it was. Both names in one update, the

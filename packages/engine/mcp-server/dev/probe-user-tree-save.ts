@@ -6,6 +6,8 @@
 //   npx tsx dev/probe-user-tree-save.ts dates      # a date as written, with and without a formal date
 //   npx tsx dev/probe-user-tree-save.ts answers    # what a create, an update, a note and an attach answer with; a source on a read
 //   npx tsx dev/probe-user-tree-save.ts swap       # a main Death or Birth and its alternate changing type in place
+//   npx tsx dev/probe-user-tree-save.ts swapWhole  # the same with a place and a value, and an update FamilySearch refuses
+//   npx tsx dev/probe-user-tree-save.ts vitalValue # which facts keep a `value`
 //   npx tsx dev/probe-user-tree-save.ts names      # `preferred: true` on an alternate name
 //   npx tsx dev/probe-user-tree-save.ts living     # `living` sent on an update
 //   npx tsx dev/probe-user-tree-save.ts otherTree  # an update and a delete that name another tree
@@ -175,6 +177,77 @@ async function swap(state: State): Promise<void> {
   const births = await update("swap-tag-update", d, { id: d, facts: [retype(main, alternate("Birth")), retype(alt, GXT + "Birth")] });
   p = await read("swap-tag-after", d);
   say(`after the Births swapped in one update: ${births.status}${why(births)}; births ${ofKind(p, "Birth")}; tags ${tags(p)}`);
+}
+
+/** Which of a person's facts keep a `value`: the four main vitals, their alternates, and one other type. */
+async function vitalValue(state: State): Promise<void> {
+  once(state, "vitalValue");
+  const kinds = ["Birth", "Christening", "Death", "Burial"];
+  const shown = (p: any) => JSON.stringify((p?.facts ?? []).map((f: any) => [label(f.type), f.date?.original ?? null, f.value ?? null]));
+  const pid = await make(state, "saveVitalValue", "Zzprobe Vitalvalue", [
+    ...kinds.map((k, i) => fact(k, String(1820 + i * 20), "Leeds, Yorkshire, England", `a value on the ${k}`)),
+    ...kinds.map((k, i) => fact(alternate(k), String(1821 + i * 20), undefined, `a value on the alternate ${k}`)),
+    fact("Occupation", "1850", undefined, "weaver"),
+  ]);
+  let p = await read("vital-value-created", pid);
+  say(`created with a value on every fact: ${shown(p)}`);
+  const birth = factOf(p, GXT + "Birth");
+  const u = await update("vital-value-update", pid, { id: pid, facts: [{ id: birth.id, type: GXT + "Birth", date: { original: "1820" }, value: "a value sent again in an update" }] });
+  p = await read("vital-value-updated", pid);
+  say(`the main Birth sent again by id with a value: ${u.status}${why(u)}; ${JSON.stringify([label(factOf(p, GXT + "Birth")?.type), factOf(p, GXT + "Birth")?.value ?? null])}`);
+}
+
+/** Whether a place and a value stay with a fact whose type changes, and what a refused update of two facts leaves behind. */
+async function swapWhole(state: State): Promise<void> {
+  once(state, "swapWhole");
+  const deaths = [
+    fact("Birth", "1820"),
+    fact("Death", "1890", "Leeds, Yorkshire, England", "from the parish register"),
+    fact(alternate("Death"), "1891", "York, Yorkshire, England", "from the burial register"),
+  ];
+  const pair = (p: any) => [factOf(p, GXT + "Death"), factOf(p, alternate("Death"))];
+  const whole = (f: any, type: string) => ({
+    id: f.id,
+    type,
+    ...(f.date?.original ? { date: { original: f.date.original } } : {}),
+    ...(f.place?.original ? { place: { original: f.place.original } } : {}),
+    ...(f.value ? { value: f.value } : {}),
+  });
+  const shown = (p: any) =>
+    JSON.stringify((p?.facts ?? []).filter((f: any) => label(f.type).includes("Death")).map((f: any) => [short(f.id), label(f.type), f.date?.original ?? null, f.place?.original ?? null, f.value ?? null]));
+
+  const a = await make(state, "saveWholeSwap", "Zzprobe Wholeswap", deaths);
+  let p = await read("whole-start", a);
+  let [main, alt] = pair(p);
+  say(`start: living=${p?.living} deaths ${shown(p)}`);
+  const one = await update("whole-update", a, { id: a, facts: [whole(main, alternate("Death")), whole(alt, GXT + "Death")] });
+  p = await read("whole-after", a);
+  say(`ONE update, each fact sent whole under the other's type: ${one.status}${why(one)}; living=${p?.living} deaths ${shown(p)}`);
+
+  const b = await make(state, "saveWholeBare", "Zzprobe Wholebare", deaths);
+  p = await read("bare-start", b);
+  [main, alt] = pair(p);
+  const bare = await update("bare-update", b, { id: b, facts: [{ id: main.id, type: alternate("Death") }, { id: alt.id, type: GXT + "Death" }] });
+  p = await read("bare-after", b);
+  say(`ONE update, each fact sent with its id and new type only: ${bare.status}${why(bare)}; living=${p?.living} deaths ${shown(p)}`);
+
+  const c = await make(state, "saveWholeRefused", "Zzprobe Wholerefused", deaths);
+  p = await read("refused-start", c);
+  [main, alt] = pair(p);
+  const bad = await update("refused-update", c, {
+    id: c,
+    facts: [whole(main, alternate("Death")), { ...whole(alt, GXT + "Death"), date: { original: "1891", formal: "not a formal date" } }],
+  });
+  p = await read("refused-after", c);
+  say(`ONE update whose second fact carries a malformed formal date: ${bad.status}${why(bad)}; living=${p?.living} deaths ${shown(p)}`);
+  if (failed(bad)) return;
+
+  const d = await make(state, "saveWholeRefusedType", "Zzprobe Wholerefusedtype", deaths);
+  p = await read("refused-type-start", d);
+  [main, alt] = pair(p);
+  const worse = await update("refused-type-update", d, { id: d, facts: [whole(main, alternate("Death")), whole(alt, GXT + "NotAFactType")] });
+  p = await read("refused-type-after", d);
+  say(`ONE update whose second fact has a type FamilySearch does not have: ${worse.status}${why(worse)}; living=${p?.living} deaths ${shown(p)}`);
 }
 
 /** `preferred: true` sent on an alternate name, alone and beside the preferred name. */
@@ -356,11 +429,13 @@ async function main(): Promise<void> {
   else if (phase === "tools") await tools(state);
   else if (phase === "answers") await answers(state);
   else if (phase === "swap") await swap(state);
+  else if (phase === "swapWhole") await swapWhole(state);
+  else if (phase === "vitalValue") await vitalValue(state);
   else if (phase === "names") await names(state);
   else if (phase === "living") await living(state);
   else if (phase === "otherTree") await otherTree(state);
   else if (phase === "ancestry") await ancestry(state, process.argv[3]);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|names|living|otherTree|tools|ancestry <Family Tree person id>");
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|names|living|otherTree|tools|ancestry <Family Tree person id>");
 }
 
 main().catch((e) => {

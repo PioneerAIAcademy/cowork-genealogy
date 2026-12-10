@@ -315,11 +315,21 @@ researcher named `Birth (alternate)` on the website reads the same way.
 - **`preferred: true` on an alternate** makes it the main one. The tool sends
   one update that carries both facts whole, each under its own id with the
   other's type: the main one as the alternate type first, the alternate as the
-  real type second. Each fact keeps its id, and through a swap of two deaths the
-  person stays deceased (measured for `Birth` and `Death`). The two changes are
+  real type second. Each fact keeps its id, its date and its place, and through
+  a swap of two deaths the person stays deceased (measured for `Birth` and
+  `Death`). Whole, because an update of a fact replaces it: one sent with its id
+  and new type alone lost its date and place (measured). The two changes are
   never sent apart: an alternate changed to the real type while the main one
   still holds it is written over the main one, under the main one's id
   (measured).
+- **A swap FamilySearch refuses may be half done.** An update is not all or
+  nothing: one refused for its second fact had already changed its first, which
+  left two alternates and no main death, and the person read as living
+  (measured). So after a swap that is refused the tool reads the person, and
+  where the former main one is now an alternate and nothing holds the real type,
+  sends it back under the real type. The answer reports the swap as refused. A
+  person it could not put back is reported with both facts' ids and the words
+  that they now read as living.
 - **When the main one is removed, nothing replaces it and an alternate
   remains,** the first alternate becomes the main one: the tool swaps the two as
   above and then deletes the former main one, so a person with a second death is
@@ -634,6 +644,7 @@ replace it. A restart empties it.
 | a fact's reason (`attribution.changeMessage`), which these tools do not use | 2,000 characters | measured |
 | one fact twice on a person | stored once | measured |
 | a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind. The tool does not send one ("People") | measured |
+| a `value` on a main `Birth`, `Christening`, `Death` or `Burial` | not kept: dropped with no error, on a create and on an update. An alternate of each keeps its `value`, and loses it when it becomes the main one | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
 | ids in one bulk read (`?pids=`) | 200; 400 ids answered 400, "A maximum of 200 person ids are allowed." | measured (2026-12-09) |
@@ -650,9 +661,6 @@ scripts as the pattern, and writes the result into the probe's header.
   expects no body (204) for a person it may not see.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
-- What an update that carries both type changes of a swap leaves behind when
-  FamilySearch refuses it, and whether a place and a value sent with a changed
-  type are kept: the swaps measured carried dated facts and all landed.
 - Whether an edit made on the website, a removed relationship, a changed note
   and a merge each appear in `GET /platform/trees/{id}/changes` naming the
   people they touched, as the changes already measured do. The tree cache rests
@@ -682,7 +690,9 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   name, a create that follows it unless its body names a tree, a read by id that
   returns relatives only when asked, a create that answers with no body and an
   update that answers with the ids it wrote, a second vital replacing the first,
-  a fact whose type changes in place and keeps its id, a name sent with
+  a fact whose type changes in place and keeps its id, an update of a fact
+  replacing it whole, an update refused for one fact keeping its change to the
+  fact before it, a main vital keeping no `value`, a name sent with
   `preferred: true` landing in the preferred name's id, tags replaced as a whole
   list, a tag left behind by a deleted fact, living following the death fact, the
   note limits, and a write whose answer is lost. These tests are named, and each
@@ -696,6 +706,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   - a date is sent as written, and a read returns it with `standard_date`;
   - `preferred: true` on an alternate death sends one update, both facts keep
     their ids, and the person stays deceased;
+  - a swap of two deaths refused after its first change leaves the person
+    deceased, with the main death they had;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
