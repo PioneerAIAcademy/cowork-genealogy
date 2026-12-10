@@ -246,8 +246,8 @@ leaves out the sentences about relationships and sources until those are built.
 | `persons` | object[] | Each person the save created or changed, read back after its last write: `id`, `key` (a new person's), `created`, `living`, `gender`, `names`, `facts` (main one first), `notes`, `family_tree_id`, and `ids`. |
 | `persons[].ids` | object[] | `{kind: "name" \| "fact" \| "note", id, what}` for each entry sent with no id, and for each fact whose id now names another fact (a vital that moved). `what` is the fact as sent, the note's title or the name. |
 | `removedPersonIds` | string[] | People removed. |
-| `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree (rule 2). `person` is an id, or the `key` of a person not created. |
-| `unconfirmed` | object[] | The same shape: sent once with no answer and not sent again. A create of a person always lands here; another write does when the read that followed did not find it. |
+| `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree, or none, or failed (rule 2): deleted, or given with the id to delete by hand. `person` is an id, or the `key` of a person not created. |
+| `unconfirmed` | object[] | The same shape: it may have landed, and was not sent again. A create of a person, the group or the tree lands here when no answer came; another write does when the read that checks it fails, when that read showed it had not landed and the call ran out of time before it could be sent again, or when it was sent twice with no answer either time. `person` is absent for the group and the tree. |
 | `notSent` | object[] | The same shape: not sent because something it depends on failed, the save stopped, the call's time ran out, or FamilySearch refuses it on sight (a `Residence` with a date and neither place nor value). |
 | `treeCreated` | string | Present when this call made the tree: what to tell the researcher (it is public, or still hidden and why; living people are hidden). |
 | `notes` | string[] | Anything else the model should pass on: a save that stopped and why, a person not read back after the save. |
@@ -281,7 +281,11 @@ the answer, with what was refused, unconfirmed and not sent.
   `user_tree_find` and `user_tree_read` create nothing. A tree the researcher
   renamed is not found, and the next save makes a new one.
 - **Creating it** (measured): `POST /platform/groups`, `POST /platform/trees` with
-  `groupIds`, then read the group until it names the tree. Find-or-create runs one
+  `groupIds`, then read the group until it names the tree. A read of the group
+  that fails counts as not listed yet. A create of the group or the tree that
+  gets no answer is not sent again: the tool reads the group for a tree, goes on
+  with one it lists, and otherwise reports the create under `unconfirmed` and
+  stops the save, so the next save finds whatever landed. Find-or-create runs one
   caller at a time per user, under the lock a save holds for the whole call
   ("Sources and which fact each supports").
 - **Un-hiding it** (measured):
@@ -342,6 +346,9 @@ fact a researcher named `Birth (alternate)` on the website reads the same way.
   the real fact with the alternate's date, place and value, which takes the
   former main one's id, saves the former main one as an alternate, and deletes
   the old alternate.
+- **The former main one is kept first.** When it cannot be saved as an
+  alternate, nothing takes its place and the new alternates of its kind are not
+  sent; changes to and removals of the other alternates still go out.
 - **`preferred: true` on a name** works as on a vital. FamilySearch writes a
   name sent with `preferred: true` into the preferred name, which keeps its id,
   whatever id the name was sent with (measured: `dev/try-user-tree.ts`,

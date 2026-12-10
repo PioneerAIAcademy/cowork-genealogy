@@ -62,6 +62,7 @@ import {
   readTreePerson,
   treeIdOf,
   unhideTree,
+  TreeCreateLost,
   userTreeFactType,
   vitalKind,
   type FSNote,
@@ -674,13 +675,20 @@ class Save {
         if (!made.linked) this.notes.push("FamilySearch had not yet listed the new tree in its group when the save went on.");
       } catch (e) {
         if (!this.w.sent) throw e;
-        this.stop(message(e));
+        if (e instanceof TreeCreateLost) {
+          this.unconfirmed.push({ what: e.what, reason: e.message });
+          this.stop(`${e.what} got no answer`);
+        } else {
+          this.stop(message(e));
+        }
         for (const p of fresh) this.skip(label(p), "the new person", this.stopped!);
         return;
       }
     }
     const treeId = this.tree.treeId;
+    const reached = new Set<UserTreeSavePerson>();
     for (const p of fresh) {
+      reached.add(p);
       const id = await this.createPerson(p, treeId);
       if (id) this.created.set(p, id);
       if (this.stopped) break;
@@ -710,9 +718,8 @@ class Save {
     }
     // People the loop never reached once the save stopped.
     for (const p of fresh) {
-      if (this.created.has(p) || this.stopped === undefined) continue;
+      if (reached.has(p) || this.stopped === undefined) continue;
       const who = label(p);
-      if ([...this.notSent, ...this.refused, ...this.unconfirmed].some((x) => x.person === who)) continue;
       this.skip(who, "the new person", this.stopped);
       this.skipDependents(p, this.stopped);
     }
@@ -1106,6 +1113,9 @@ class Save {
     const { main, first, mainRemoved } = plan;
     const keepMain = main !== undefined && !mainRemoved && !plan.mainEmpty;
     let firstOut: WriteOutcome | undefined;
+    // When the former main one cannot be kept, nothing takes its place, and the
+    // new alternates wait with it; changes to and removals of other alternates go on.
+    let keepFailed = false;
 
     if (first && first.source !== "main") {
       // The former main one stays, as an alternate, before anything takes its place.
@@ -1124,9 +1134,11 @@ class Save {
         if (kept?.kind !== "ok") {
           this.skip(pid, factWhat({ type: kind, ...(first.entry ?? {}) }), `the former main ${kind} could not be kept as an alternate`);
           for (const f of plan.others) this.skip(pid, factWhat(f), `the main ${kind} was not changed`);
-          return;
+          keepFailed = true;
         }
       }
+    }
+    if (first && first.source !== "main" && !keepFailed) {
       // Sent with no id, the real fact takes the main one's place: FamilySearch keeps
       // that id when there is one (measured).
       const values = first.source === "alt" ? merged(first.alt, first.entry) : merged(undefined, first.entry);
@@ -1151,7 +1163,9 @@ class Save {
       await this.sendFact(pid, path, { id: main!.id, type: kind, ...values }, kind, context, preIds);
     }
 
-    for (const f of plan.others) await this.sendFact(pid, path, { type: kind, ...merged(undefined, f) }, alternateLabel(kind), context, preIds);
+    if (!keepFailed) {
+      for (const f of plan.others) await this.sendFact(pid, path, { type: kind, ...merged(undefined, f) }, alternateLabel(kind), context, preIds);
+    }
     for (const { alt, change } of plan.altChanges) {
       await this.sendFact(pid, path, { id: alt.id, type: kind, ...merged(alt, change) }, alternateLabel(kind), context, preIds);
     }

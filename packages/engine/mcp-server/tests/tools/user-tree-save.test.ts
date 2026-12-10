@@ -274,6 +274,27 @@ describe("rule 2: each create names the AI Research tree in its body, and the ne
     expect(fake.state.persons.has(madeId)).toBe(deleteStatus !== 204);
   });
 
+  it("a later new person with the same name as one that stopped the save is still listed as not sent", async () => {
+    let bad = true;
+    const newPerson = /^\/platform\/tree\/persons\/(?!PSAV-|KWZZ-)[^/]+$/;
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (bad && r.method === "GET" && newPerson.test(new URL(r.url).pathname)) {
+            bad = false;
+            return new Response(null, { status: 400 });
+          }
+          return next();
+        },
+      }),
+    );
+    const zeb = { gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] };
+    const out = await save({ persons: [zeb, { ...zeb, facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(creates()).toHaveLength(1);
+    expect(out.refused).toEqual([expect.objectContaining({ person: "Zeb Aitest", what: "the new person" })]);
+    expect(out.notSent).toEqual([expect.objectContaining({ person: "Zeb Aitest", what: "the new person" })]);
+  });
+
   it("a create naming a tree FamilySearch no longer has is refused, and nobody is created", async () => {
     install({ groups: [{ id: "G", name: "AI Research", treeIds: ["9DEL-TREE"] }], deletedTrees: ["9DEL-TREE"] });
     fake.state.trees.delete("9DEL-TREE");
@@ -516,6 +537,67 @@ describe("the tree", () => {
     expect(fake.state.trees.get(tree.id)).toMatchObject({ hidden: false, private: false, startingPersonId: again.persons[0].id });
   });
 
+  it("goes on with a tree whose create got no answer once the group lists it", async () => {
+    let lose = true;
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        if (lose && r.method === "POST" && new URL(r.url).pathname === "/platform/trees") {
+          lose = false;
+          await next();
+          throw new TypeError("fetch failed");
+        }
+        return next();
+      },
+    });
+    const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
+    const trees = [...fake.state.trees.values()];
+    expect(trees).toHaveLength(1);
+    expect(fake.state.requests.filter((r) => r.method === "POST" && new URL(r.url).pathname === "/platform/trees")).toHaveLength(1);
+    expect(person(out.persons[0].id).tree).toBe(trees[0].id);
+    expect(out.treeCreated).toMatch(/public on FamilySearch/);
+    expect(out.notSent).toBeUndefined();
+    expect(out.unconfirmed).toBeUndefined();
+  });
+
+  it.each([
+    ["/platform/groups", "the AI Research tree's group"],
+    ["/platform/trees", "the AI Research tree"],
+  ])("a create of %s that got no answer and is not found is unconfirmed, not sent again, and never called not made", async (path, what) => {
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        if (r.method === "POST" && new URL(r.url).pathname === path) throw new TypeError("fetch failed");
+        return next();
+      },
+    });
+    const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
+    expect(fake.state.requests.filter((r) => r.method === "POST" && new URL(r.url).pathname === path)).toHaveLength(1);
+    expect(out.unconfirmed).toEqual([{ what, reason: expect.stringMatching(/^sent once with no answer .*so it was not sent again/) }]);
+    expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
+    expect(JSON.stringify(out)).not.toMatch(/did not make/);
+    expect(creates()).toEqual([]);
+  }, 20_000);
+
+  it("a read of the new group that fails is taken as not linked yet: the person is saved and the tree reported", async () => {
+    let bad = true;
+    install({
+      persons: [familyTreePerson()],
+      intercept: async (r, next) => {
+        if (bad && r.method === "GET" && new URL(r.url).pathname.startsWith("/platform/groups/")) {
+          bad = false;
+          return new Response("not json", { status: 200, headers: { "content-type": "application/json" } });
+        }
+        return next();
+      },
+    });
+    const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
+    expect(creates()).toHaveLength(1);
+    expect(out.persons).toHaveLength(1);
+    expect(out.treeCreated).toMatch(/public on FamilySearch/);
+    expect(out.notSent).toBeUndefined();
+  });
+
   it("gives a group named AI Research with no tree a tree, and makes no second group", async () => {
     install({ groups: [{ id: "G-EMPTY", name: "AI Research", treeIds: [] }] });
     await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
@@ -602,6 +684,40 @@ describe("a saved person's facts and names", () => {
     expect(deletes()).toEqual([]);
     expect(person("PSAV-JOHN").facts!.find((f) => f.id === "f-alt")).toMatchObject({ type: "data:,Birth%20(alternate)", date: "1802" });
   });
+
+  it.each([["refused", false], ["lost, with a check read that fails", true]])(
+    "when the former main Birth cannot be kept (%s), its replacement waits, and changes to other alternates still go out",
+    async (_, lost) => {
+      let posts = 0;
+      let failRead = false;
+      install(
+        base({
+          persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }, { id: "f-alt2", type: "data:,Birth%20(alternate)", date: "1804" }] }],
+          intercept: async (r, next) => {
+            const path = new URL(r.url).pathname;
+            if (r.method === "POST" && path === "/platform/tree/persons/PSAV-JOHN" && ++posts === 1) {
+              if (!lost) return new Response(null, { status: 400 });
+              failRead = true;
+              await next();
+              throw new TypeError("fetch failed");
+            }
+            if (failRead && r.method === "GET" && path === "/platform/tree/persons/PSAV-JOHN") {
+              failRead = false;
+              return new Response(null, { status: 400 });
+            }
+            return next();
+          },
+        }),
+      );
+      const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Birth", date: "1805", preferred: true }, { id: "f-alt", date: "1803" }], remove: ["f-alt2"] }] });
+      const facts = person("PSAV-JOHN").facts!;
+      expect(facts.find((f) => f.id === "f-birth")).toMatchObject({ date: "3 Feb 1801" });
+      expect(facts.find((f) => f.id === "f-alt")).toMatchObject({ date: "1803" });
+      expect(facts.find((f) => f.id === "f-alt2")).toBeUndefined();
+      expect(out.notSent).toEqual([expect.objectContaining({ person: "PSAV-JOHN", what: "Birth, 1805" })]);
+      expect(lost ? out.unconfirmed : out.refused).toEqual([expect.objectContaining({ person: "PSAV-JOHN" })]);
+    },
+  );
 
   it("preferred: true on an alternate swaps it with the main one", async () => {
     install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }] }] }));
@@ -743,6 +859,35 @@ describe("a saved person's facts and names", () => {
     expect(factPosts("PSAV-JOHN")).toHaveLength(1);
     expect(out.unconfirmed).toBeUndefined();
     expect(out.refused).toBeUndefined();
+  });
+
+  it("a write lost near the end of the call, read as not landed, and then out of time is unconfirmed, not 'not sent'", async () => {
+    const realNow = Date.now.bind(Date);
+    let skew = 0;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + skew);
+    try {
+      let lost = false;
+      install(
+        base({
+          intercept: async (r, next) => {
+            if (!lost && r.method === "POST" && new URL(r.url).pathname === "/platform/tree/persons/PSAV-JOHN") {
+              lost = true;
+              skew = 38_000;
+              throw new TypeError("fetch failed");
+            }
+            return next();
+          },
+        }),
+      );
+      const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+      expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+      expect(out.unconfirmed).toEqual([
+        { person: "PSAV-JOHN", what: "Occupation: Cooper", reason: expect.stringMatching(/a read showed it had not landed, and the call then ran out of time/) },
+      ]);
+      expect(out.notSent).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("a write lost after it landed, whose check read then fails, is unconfirmed and not sent again", async () => {

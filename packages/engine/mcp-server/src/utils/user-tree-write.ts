@@ -273,9 +273,12 @@ export class TreeWriter {
     }
     if (took) return { kind: "ok", status: 0, confirmedByRead: true };
     const second = await this.send(req);
-    return second.kind === "lost"
-      ? { kind: "lost", reason: `sent twice with no answer either time, so it may not be saved (${second.reason})` }
-      : second;
+    if (second.kind === "lost") return { kind: "lost", reason: `sent twice with no answer either time, so it may not be saved (${second.reason})` };
+    // The first one went out: a write that could not be sent again is unconfirmed.
+    if (second.kind === "notSent") {
+      return { kind: "lost", reason: `${first.reason}; a read showed it had not landed, and ${second.reason.replace(/^the call /, "the call then ")}` };
+    }
+    return second;
   }
 }
 
@@ -333,10 +336,21 @@ const TREE_DESCRIPTION = "What the researcher's AI research assistant found and 
 /** Waits between reads of a new group, until it names its new tree. */
 const LINK_WAITS_MS = [250, 500, 1_000, 2_000, 2_500, 2_500];
 
+/** A create of the group or the tree that got no answer: it may have landed, and is not sent again. */
+export class TreeCreateLost extends Error {
+  constructor(
+    readonly what: string,
+    reason: string,
+  ) {
+    super(reason);
+  }
+}
+
 /**
  * Makes the `AI Research` tree: a group (unless `groupId` names one with no tree),
  * then a tree in it, then reads the group until it names the tree (measured).
- * Throws when FamilySearch refuses either create: nothing else can be saved.
+ * Throws when FamilySearch refuses either create, and `TreeCreateLost` when one got
+ * no answer and the group does not show it: nothing else can be saved.
  */
 export async function createResearchTree(w: TreeWriter, groupId?: string): Promise<ResearchTree & { linked: boolean }> {
   let gid = groupId;
@@ -346,28 +360,58 @@ export async function createResearchTree(w: TreeWriter, groupId?: string): Promi
       path: "/platform/groups",
       body: { groups: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION }] },
     });
-    if (g.kind !== "ok" || !g.entityId) throw new Error(`FamilySearch did not make the AI Research tree's group: ${describe(g)}.`);
-    gid = g.entityId;
+    if (g.kind === "lost" || (g.kind === "ok" && !g.entityId)) {
+      throw new TreeCreateLost(
+        "the AI Research tree's group",
+        `sent once with no answer${g.kind === "lost" ? ` (${g.reason})` : ""}, so it was not sent again; the next save finds the group if it was made`,
+      );
+    }
+    if (g.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree's group: ${describe(g)}.`);
+    gid = g.entityId!;
   }
   const t = await w.send({
     method: "POST",
     path: "/platform/trees",
     body: { trees: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION, groupIds: [gid] }] },
   });
-  if (t.kind !== "ok" || !t.entityId) throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);
-  const treeId = t.entityId;
+  if (t.kind === "lost" || (t.kind === "ok" && !t.entityId)) {
+    // It may have landed: the group names it once it has.
+    const found = await groupTree(w, gid, undefined);
+    if (found) return { groupId: gid, treeId: found, linked: true };
+    throw new TreeCreateLost(
+      "the AI Research tree",
+      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, and the group did not list a tree afterwards, so it was not sent again; the next save finds it if it was made`,
+    );
+  }
+  if (t.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);
+  const treeId = t.entityId!;
+  const linked = (await groupTree(w, gid, treeId)) !== undefined;
+  return { groupId: gid, treeId, linked };
+}
+
+/**
+ * Reads the group until it names `treeId` (or, with none given, any tree), within
+ * the waits and the call's time. A read that fails counts as not listed yet.
+ */
+async function groupTree(w: TreeWriter, gid: string, treeId: string | undefined): Promise<string | undefined> {
   for (const wait of [0, ...LINK_WAITS_MS]) {
     if (wait > 0) {
       if (w.timeLeft() < wait + 5_000) break;
       await sleep(wait);
     }
-    const res = await treeGet(w.principal, `/platform/groups/${encodeURIComponent(gid)}`, FS_MEDIA, w.deadline);
-    if (res.ok && res.status !== 204) {
-      const body = (await res.json()) as { groups?: Array<{ treeIds?: string[] }> };
-      if ((body.groups?.[0]?.treeIds ?? []).includes(treeId)) return { groupId: gid, treeId, linked: true };
+    try {
+      const res = await treeGet(w.principal, `/platform/groups/${encodeURIComponent(gid)}`, FS_MEDIA, w.deadline);
+      if (res.ok && res.status !== 204) {
+        const body = (await res.json()) as { groups?: Array<{ treeIds?: string[] }> };
+        const ids = (body.groups?.[0]?.treeIds ?? []).filter((id) => typeof id === "string" && id !== "");
+        const hit = treeId === undefined ? ids[0] : ids.find((id) => id === treeId);
+        if (hit) return hit;
+      }
+    } catch {
+      // Not listed yet, as far as this read can tell: read again after the next wait.
     }
   }
-  return { groupId: gid, treeId, linked: false };
+  return undefined;
 }
 
 /**
