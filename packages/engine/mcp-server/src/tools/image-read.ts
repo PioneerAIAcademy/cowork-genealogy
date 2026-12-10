@@ -5,9 +5,11 @@ import {
   fetchFsImageBytes,
   extractImageContextQuery,
   foldImageArkInput,
+  lookUpImageId,
+  neighbourImageIds,
   type FsImageInput,
 } from "../utils/fs-image-fetch.js";
-import { imageViewerUrl } from "../utils/ark.js";
+import { dgsImageId, imageViewerUrl } from "../utils/ark.js";
 import { memoryPageId, resolveMemoryArtifactUrl } from "../utils/memories.js";
 import { MAX_INLINE_IMAGE_BYTES, checkCrop, shapeImage, type Crop } from "../utils/image-fit.js";
 
@@ -32,6 +34,14 @@ export interface ImageReadResult {
   height?: number;
   /** The part of the page returned, as fractions of its width and height. */
   region?: Crop;
+  /** The page's own image id on its film (`004995614_02061`). Absent for a
+   *  Memory, and for an ARK whose image id could not be tied to the page
+   *  returned. */
+  imageId?: string;
+  /** The image ids before and after it on the film: pass one as `imageId` to
+   *  read that page. No `previousImageId` for a film's first image. */
+  previousImageId?: string;
+  nextImageId?: string;
 }
 
 type Content =
@@ -53,7 +63,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
     pageId !== null ? { ...input, memoryArtifactUrl: await resolveMemoryArtifactUrl(pageId, principal) } : input;
   const { url, label, fallbackUrl, memoryShape } = resolveFsImageInput(forFetch, "image_read");
 
-  const { bytes, contentType, resolvedUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
+  const { bytes, contentType, resolvedUrl, finalUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
 
   const viewerUrl = imageViewerUrl({ imageId: input.imageId, ark: input.ark }, extractImageContextQuery);
 
@@ -73,6 +83,11 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
   }
 
   const shaped = shapeImage(bytes, contentType, label, crop);
+  // The page's own place on its film: given, or inside a dgs: URL, or asked of
+  // the ARK that served the bytes. A Memory has none: lookUpImageId asks only
+  // an ARK's resolver URL.
+  const pageImageId =
+    input.imageId ?? dgsImageId(resolvedUrl) ?? (await lookUpImageId(resolvedUrl, finalUrl, principal));
   const metadata: ImageReadResult = {
     url: resolvedUrl,
     ...(viewerUrl ? { viewerUrl } : {}),
@@ -86,6 +101,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
       right: round(shaped.region.right),
       bottom: round(shaped.region.bottom),
     },
+    ...(pageImageId ? { imageId: pageImageId, ...neighbourImageIds(pageImageId) } : {}),
   };
   return [
     { type: "image", data: base64(shaped.bytes), mimeType: shaped.mimeType },
@@ -107,7 +123,9 @@ export const imageReadToolSchema = {
     "memoryArtifactUrl. The whole page comes back shrunk to fit the model's image limits, with its pixel size. " +
     "To read small or faint writing, call again with crop: a box given as fractions of the whole page (0 to 1), " +
     "read off the full-page image; to zoom inside a crop, map through its `region`. The crop comes back at the highest resolution the limits allow, slightly " +
-    "widened, and `region` says which part of the page it covers. A PDF Memory comes back as the PDF. " +
+    "widened, and `region` says which part of the page it covers. An entry can run onto the next page: " +
+    "`nextImageId` and `previousImageId`, when present, are the pages after and before this one on its film, and " +
+    "each is read by passing it as imageId. A PDF Memory comes back as the PDF. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",

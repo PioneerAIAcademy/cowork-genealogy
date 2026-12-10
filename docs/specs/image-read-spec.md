@@ -153,10 +153,9 @@ pass the full URL when one is available, precisely to avoid this trap.
 An autonomous run holds only what the tools give it for such a record —
 the `1:1:` index ARK, `record_read`'s `sources[]`, and the bare `3:1:`
 image ARK — never the browser page URL with its `i=`/`cc=`/`groupId=`.
-**Investigated live (2026-08-07, re-verified 2026-08-10): the route exists,
-but nothing reaches it yet — the bare ARK's own resolver metadata names a
-clean `imageId` for the correct page, and no shipped tool fetches it (last
-bullet).**
+**Investigated live (2026-08-07, re-verified 2026-08-10): the route exists
+— the bare ARK's own resolver metadata names a clean `imageId` for the correct
+page — and since 2026-12-10 `image_read` reports it (last bullet).**
 
 - Fetching the bare ARK's resolver URL (`ark:/61903/3:1:9392-9ZVZ-X`) with
   `Accept: application/json` (rather than `image/*`, which returns bytes)
@@ -184,22 +183,83 @@ bullet).**
   `i=`/`cc=`/`groupId=` forwarding above. The JSON `name` is the more reliable
   signal because it names the image explicitly rather than depending on redirect
   behavior.
-- **No tool surfaces the JSON route today.** `image_read`/`arkToImageUrl`
-  request `image/*` and get bytes only, never the JSON `name`/`parents`;
-  `record_read`'s output carries no `imageGroupNumber`/`imageId`/`i=`/`cc=`/
-  `groupId` (only the bare `3:1:` ARK); `image_search` takes an
-  `imageGroupNumber` and returns *every* image in a group, with no ARK
-  lookup and no page pointer; `volume_search` maps a place to groups but
-  takes no ARK. `imageGroupNumber` is input-only on both search tools
-  (`record-search.ts`, `fulltext-search.ts`), never returned.
+- **`image_read` surfaces the JSON route (since 2026-12-10).** It asks
+  the ARK's resolver URL for JSON after the bytes are in hand and reports the
+  `name` as `imageId`: see "The pages before and after" below. `record_read`
+  still carries only the bare `3:1:` ARK, and `image_search` and `volume_search`
+  take no ARK.
 
-**Bounded follow-up (a tool-contract change, not a skill edit):** have
-`record_read` (or the resolver) read the ARK's JSON and surface `name` —
-giving an autonomous run a direct, unambiguous `imageId` for the correct
-page without the browser URL. It changes a tool's output shape and the
-simplified-GedcomX surface, so it is a separate senior task. The instrument
-for this finding is the live API plus a human reviewer; no CI check can
-grade it (`docs/architecture.md` §9.4).
+### The pages before and after
+
+A register entry often starts at the foot of one page and ends at the top of
+the next. The metadata therefore names the page's own place on its film and
+the places either side of it:
+
+- `imageId`: the page's image id, `{imageGroupNumber}_{sequence}`.
+- `nextImageId`, `previousImageId`: the sequence raised and lowered by one, at
+  its own width (`004995614_00099` → `004995614_00100`). Passing one as
+  `imageId` reads that page. The first image of a film (sequence 1 or 0) has no
+  `previousImageId`.
+
+Where the id comes from:
+
+| Input | `imageId` is |
+|---|---|
+| `imageId` | the id given: no request |
+| a `dgs:<id>/dist.jpg` URL | the id in the URL: no request |
+| a `3:1:`/`3:2:` ARK, in any spelling | looked up (below) |
+| a `/$dist` URL, a Memory | absent |
+
+**The lookup.** After the image is fetched, one more GET of the URL that
+served it (the fallback URL when the fallback did), with
+`Accept: application/json`, through `fsFetchWithTimeout` with a 10 s budget
+(`lookUpImageId`, `src/utils/fs-image-fetch.ts`). FamilySearch answers with the
+stored image's `name`, `apid` and `childCount`. The id is reported only when
+all of these hold:
+
+- the URL asked is a document-image ARK's resolver URL on `familysearch.org`
+  (the request carries the user's token, so no other host is asked);
+- the answer is 2xx JSON, `name` has the image-id shape, and `childCount` is
+  not above 0 (a node with children is a folder of images);
+- **`apid` is a non-empty string and one whole segment of the path the bytes
+  finally came from.** FamilySearch redirects the image request to the stored
+  image, `…/<apid>/dist.jpg`, and the response's own `url` is that address. This
+  ties the id to the bytes: when the resolver serves another page than the one
+  its JSON names (the 1881-for-1887 case above), or the redirect stops naming
+  an `apid`, no id is reported, and none is better than a wrong one.
+
+The lookup never fails a read. Any other answer, a network failure or a
+timeout leaves the three fields out, and the image comes back as it would
+have. Its cost is one more FamilySearch request per read by ARK, crops
+included. On the connector it passes the same pause gate as every FamilySearch
+call, a 429 on it pauses the user, and a failed lookup after a good image shows
+as the call's FamilySearch status in the operator's log line
+(`keptFamilySearchStatus`, `src/http-server.ts`), though the tool call
+succeeded.
+
+The neighbours are places on the film, not checked against it: checking would
+cost a listing of the whole film on every read. One that does not exist answers
+404, and the message says so (Errors).
+
+**Measured 2026-12-10** with `dev/probe-image-read-neighbours.ts`, on six URLs:
+`ark:/61903/3:1:33S7-9R5N-9TMG`, `ark:/61903/3:1:939F-V1S1-K5`,
+`ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041`, and `ark:/61903/3:1:9392-9ZVZ-X`
+bare, with `?i=112&cc=1858355&groupId=1858355` and with `?i=999…`. All six
+answered 200 `application/json` in 0.4 to 1.4 s with a `name` of image-id shape
+and `childCount: 0`. In all six the bytes came from `…/<apid>/dist.jpg` with the
+JSON's `apid`, and their SHA-256 equalled that of `dgs:<name>/dist.jpg`. In all
+six the ids one later and one earlier opened. `004995614_02062`, the page after
+the first ARK, begins with the rest of the marriage entry that the first page
+breaks off in. `004995614_09999` and `004995614_00000` both answered 404. A
+malformed ARK answered 400 and a `3:2:` ARK that does not exist 404, neither
+with a `name`.
+
+Before this, a route existed only by accident: `image_index` returns a
+`sortKey` per indexed persona that contains the film and image number
+(`000000000_004995614_02061_…`). It is not documented as the page's number, it
+costs a call that reads every record on the page, and a page with no indexed
+record has none (`image_index` on `ark:/61903/3:1:939F-V1S1-K5`, a page
+`fulltext_search` returns, lists no persona).
 
 Fetching requires a valid FamilySearch bearer token.
 
@@ -271,6 +331,11 @@ Two content blocks:
   width?: number       // The returned image's pixel size
   height?: number
   region?: { left, top, right, bottom } // The part of the page returned, as fractions (3 places)
+  imageId?: string     // The page's own image id on its film ("The pages before and after").
+                       // Absent for a Memory and a /$dist URL, and for an ARK whose id
+                       // could not be tied to the bytes returned.
+  previousImageId?: string // The image ids either side of it; pass one as imageId to read
+  nextImageId?: string     // that page. No previousImageId for a film's first image.
 }
 ```
 
@@ -289,6 +354,7 @@ Two content blocks:
 | A Memories page lookup fails, or names no file | The `resolveMemoryArtifactUrl` messages (`src/utils/memories.ts`) |
 | FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
 | FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may carry an anchor the prototype counts as an auth failure (`REAUTH_HITS` in `apps/server/proto/turn.py`). |
+| FamilySearch returns **404** for an image id (an `imageId`, or a `dgs:` URL) | "FamilySearch image fetch failed: 404 {statusText}. No image {imageId}: it may be before the first image of film {film}, after its last, or in a gap. image_search with imageGroupNumber {film} gives the film's image ids." A `nextImageId` past a film's end lands here. |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |

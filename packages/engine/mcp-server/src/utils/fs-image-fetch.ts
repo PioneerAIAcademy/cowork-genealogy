@@ -6,7 +6,7 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
-import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // fetchWithTimeout's budget covers headers and body together, and a full-size
@@ -303,6 +303,11 @@ export interface FetchedFsImage {
    *  that report the URL back (e.g. image_read's metadata.url) don't cite
    *  a URL that actually failed when the fallback is what worked. */
   resolvedUrl: string;
+  /** Where the bytes finally came from, after FamilySearch's redirects: the
+   *  response's own `url`. It names the stored image (`…/<apid>/dist.jpg`),
+   *  which is what `lookUpImageId` checks an image id against. Undefined when
+   *  the response carried none. */
+  finalUrl?: string;
 }
 
 interface FetchAttempt {
@@ -311,6 +316,8 @@ interface FetchAttempt {
   statusText: string;
   contentType?: string;
   bytes?: Uint8Array;
+  /** The response's own `url`, after redirects. */
+  finalUrl?: string;
   /** Set only when the response was 2xx but not an image — distinguished from
    *  a plain HTTP failure so the final error message stays specific about
    *  which one happened, per the last attempt made. */
@@ -357,6 +364,7 @@ async function attemptFsImageFetch(
     statusText: response.statusText,
     contentType: rawContentType.split(";")[0].trim(),
     bytes: new Uint8Array(buffer),
+    ...(typeof response.url === "string" && response.url ? { finalUrl: response.url } : {}),
   };
 }
 
@@ -495,6 +503,19 @@ export async function fetchFsImageBytes(
             "arks, and needs an imageGroupNumber from volume_search.)"
         );
       }
+      // An image id is a film number and a place on the film, so a 404 on one
+      // is a place the film does not have: past its last image, before its
+      // first, or in a gap between two runs. Measured 2026-12-10 (#5219): one
+      // past a film's end and sequence 00000 both answer 404.
+      const imageId = attempt.status === 404 ? dgsImageId(resolvedUrl) : undefined;
+      if (imageId) {
+        const film = imageId.split("_")[0];
+        throw new Error(
+          `${failed}. No image ${imageId}: it may be before the first image of film ` +
+            `${film}, after its last, or in a gap. image_search with imageGroupNumber ` +
+            `${film} gives the film's image ids.`
+        );
+      }
     }
     throw new Error(failed);
   }
@@ -504,5 +525,95 @@ export async function fetchFsImageBytes(
     contentType: attempt.contentType,
     resolvedUrl,
     sizeBytes: attempt.bytes.byteLength,
+    ...(attempt.finalUrl ? { finalUrl: attempt.finalUrl } : {}),
   };
+}
+
+/** The lookup is one small JSON answer (0.3 to 1.2 s measured); this is a
+ *  hang-catcher, kept short because the image is already in hand. */
+const IMAGE_ID_LOOKUP_TIMEOUT_MS = 10_000;
+
+/** True for a document-image ARK's resolver URL on familysearch.org, the one
+ *  URL that answers a JSON request with the stored image's `name`. A `/$dist`
+ *  URL and a Memory's file URL are on another host and are not asked. */
+function isArkResolverUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      /^(www\.)?familysearch\.org$/.test(parsed.hostname) &&
+      isDocumentImageArk(decodeURIComponent(parsed.pathname).replace(/^\//, ""))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** True when `apid` is one whole segment of the URL's path. */
+function pathHasSegment(url: string, apid: string): boolean {
+  try {
+    return new URL(url).pathname.split("/").includes(apid);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The image id (`004995614_02061`) of the page an image ARK's bytes came from,
+ * or undefined.
+ *
+ * Asked for JSON, a 3:1:/3:2: ARK's resolver URL answers with the stored image's
+ * `name` (its image id) and `apid`. `url` is the URL the bytes were fetched from
+ * and `finalUrl` where they finally came from, which names the stored image as
+ * `…/<apid>/dist.jpg`. The id is returned only when the two `apid`s are the
+ * same, so it is the id of the page returned and not of another page of a
+ * multi-image ARK (image-read-spec.md, "The pages before and after").
+ *
+ * Never throws and never fails the read: any answer it cannot use is undefined.
+ */
+export async function lookUpImageId(
+  url: string,
+  finalUrl: string | undefined,
+  principal: Principal,
+): Promise<string | undefined> {
+  if (!finalUrl) return undefined;
+  if (!isArkResolverUrl(url)) return undefined;
+  try {
+    const response = await fsFetchWithTimeout(
+      principal,
+      url,
+      { headers: { Accept: "application/json", "User-Agent": BROWSER_USER_AGENT } },
+      IMAGE_ID_LOOKUP_TIMEOUT_MS,
+    );
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("json")) {
+      // An unread body holds its socket until it is collected.
+      await response.text().catch(() => "");
+      return undefined;
+    }
+    const body = (await response.json()) as { name?: unknown; apid?: unknown; childCount?: unknown } | null;
+    if (body === null || typeof body !== "object") return undefined;
+    const { name, apid, childCount } = body;
+    if (typeof name !== "string" || !IMAGE_ID_PATTERN.test(name)) return undefined;
+    // A node with children is a folder of images, not one page.
+    if (typeof childCount === "number" && childCount > 0) return undefined;
+    if (typeof apid !== "string" || apid === "" || !pathHasSegment(finalUrl, apid)) return undefined;
+    return name;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The image ids one place before and after `imageId` on its film: the sequence
+ * part lowered and raised by one, at its own width. No `previousImageId` for
+ * the first image. They are places on the film, not checked against it: one
+ * past the film's end answers 404 (see fetchFsImageBytes).
+ */
+export function neighbourImageIds(imageId: string): { previousImageId?: string; nextImageId?: string } {
+  if (!IMAGE_ID_PATTERN.test(imageId)) return {};
+  const [film, sequence] = imageId.split("_");
+  const n = Number(sequence);
+  if (!Number.isSafeInteger(n)) return {};
+  const at = (value: number): string => `${film}_${String(value).padStart(sequence.length, "0")}`;
+  return { ...(n > 1 ? { previousImageId: at(n - 1) } : {}), nextImageId: at(n + 1) };
 }
