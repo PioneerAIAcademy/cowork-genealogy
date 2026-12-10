@@ -241,6 +241,29 @@ const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearch
     },
   },
   {
+    // Spec §10.2. Open the printed URL in a browser: the page lists 22 births
+    // (measured 2026-12-10). Without `w`, the same search lists none.
+    label: "geneteka, a birth search in Podkarpackie",
+    input: {
+      site: "geneteka",
+      attributes: { givenName: "Jan", surname: "Kowalski", birthYear: 1850, birthPlace: "Mielec, Mielec, Podkarpackie, Poland" },
+    },
+  },
+  {
+    label: "geneteka, Polish letters in a name are sent as UTF-8",
+    input: {
+      site: "geneteka",
+      attributes: { givenName: "Józef", surname: "Kowalski", birthYear: 1850, birthPlace: "Mielec, Mielec, Podkarpackie, Poland" },
+    },
+  },
+  {
+    label: "geneteka, a historical place form (expect place_unresolved, no URL)",
+    input: {
+      site: "geneteka",
+      attributes: { surname: "Kowalski", birthYear: 1850, birthPlace: "Mielec, Mielec District, Galicia" },
+    },
+  },
+  {
     // Issue #4402. Open the printed URL in a real browser: it should list
     // FABBIE S MCELWEE, Serial Patent SER-569015, 24 Feb 1917, Broadwater
     // County (verified 2026-11-11, spec §10). A headless browser shows an
