@@ -9,8 +9,9 @@ import ts from "typescript";
  * never emits (#2476).
  *
  * The viewer reads a `results/<log_id>.json` sidecar, which is the verbatim
- * `record_search` response — `research-schema-spec.md` §5.4.1 types `payload`
- * as "the verbatim MCP tool response, loosely typed". `packages/schema` hand-
+ * `record_search` response — the research schema spec (§5.4.1, deleted from
+ * main; see docs/old-server.md) typed `payload` as "the verbatim MCP tool
+ * response, loosely typed". `packages/schema` hand-
  * mirrors the part of that shape the viewer renders, and nothing compared the
  * two: `schema-interface-drift.test.ts` drives off `research.schema.json` and
  * `tree-gedcomx.schema.json` `$defs`, and there is no JSON Schema for sidecar
