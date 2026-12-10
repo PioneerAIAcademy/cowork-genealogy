@@ -438,8 +438,8 @@ const FULL_DATE = /^\d{1,2} ([A-Z][a-z]{2}) (\d{3,4})$/;
  * A record read's fuller date: FamilySearch's `Interpreted` value of the fact's
  * `Date` field when it gives a day, month and year and `date.original` gives
  * less. Some collections index only the year as written while the record's
- * interpreted date carries the day (VJRW-GQY: `1881` and `22 Oct 1881`, the
- * baptism day on the register). Taken only when every such value standardizes to
+ * interpreted date carries the day and month of the event (`1850` beside
+ * `12 Mar 1850`). Taken only when every such value standardizes to
  * the same date, its year is the only year `date.original` names, and its month
  * is the original's month when the original standardizes to a month and year.
  */

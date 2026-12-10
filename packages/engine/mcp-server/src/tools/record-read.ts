@@ -61,7 +61,7 @@ export const recordReadSchema = {
     "indexed them: use them to find the entry on the page image. " +
     "A fact's `standard_date` can be fuller than its `date`: some collections " +
     "index only the year as written, and FamilySearch's interpreted date gives " +
-    "the day and month (`date` \"1881\", `standard_date` \"22 Oct 1881\"). " +
+    "the day and month (`date` \"1850\", `standard_date` \"12 Mar 1850\"). " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
