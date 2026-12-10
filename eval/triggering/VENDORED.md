@@ -34,7 +34,7 @@ as advisory and apply the proposed description as a human-reviewed SKILL.md edit
 `make optimize-skill` writes `results.json` + the HTML report to
 `eval/runlogs/optimizer/<ts>/` (excluded from the run-log gates + comparisons).
 
-Spec / rationale / lifecycle: `docs/skill-lifecycle.md` §8.
+Spec / rationale / lifecycle: the skill lifecycle doc's §8 (deleted from main; `docs/old-server.md` says where it is).
 
 Provenance: copied from the local skill-creator cache on 2026-06-10. Record the
 upstream commit here when re-vendoring.

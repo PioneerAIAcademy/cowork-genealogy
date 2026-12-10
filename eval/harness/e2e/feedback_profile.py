@@ -6,7 +6,7 @@ plus `sessions/<sid>/session-log.jsonl` for any other session) and each subagent
 transcript beside it (`subagents/agent-<id>.jsonl` and its `.meta.json`). A zip
 argument has its `_feedback/` members unpacked into a new temporary directory of
 its own, removed on exit; nothing in a bundle is imported or run, and nothing
-read from one is committed (`docs/alpha-feedback-guide.md`).
+read from one is committed (TEAM-AGREEMENT.md, section 2).
 
 How each figure is measured:
 

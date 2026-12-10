@@ -105,9 +105,8 @@ Tool specs live in `docs/specs/<tool>-tool-spec.md`.
 
 The plugin ships 2 skills covering the full GPS research cycle. Skills
 are listed in roughly the order you'd use them in a research project.
-For a plain-language account of the research method itself — the GPS
-cycle, the judgment made at each stage, and what to expect from a
-session — see [gps-research-flow.md](gps-research-flow.md).
+The plain-language account of the research method (the GPS research flow
+doc) was deleted from main; `docs/old-server.md` says where it is.
 
 ### Starting and resuming
 
@@ -238,5 +237,5 @@ The `/research` orchestrator handles this routing automatically.
 | `research.json` | GPS audit trail — all analytical state | Most skills |
 | `tree.gedcomx.json` | Simplified GedcomX — resolved persons, relationships, sources | init-project, extraction_append (sources), person-evidence agent (stubs), proof-conclusion (facts/relationships), tree-edit agent |
 
-Specs: `docs/specs/research-schema-spec.md` and
+Schemas and specs: `docs/specs/schemas/research.schema.json` and
 `docs/specs/simplified-gedcomx-spec.md`.
