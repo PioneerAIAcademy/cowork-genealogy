@@ -4,17 +4,14 @@ This document defines the complete schema for `tree.gedcomx.json`, the deliverab
 
 **Machine-readable schema:** [`docs/specs/schemas/tree-gedcomx.schema.json`](schemas/tree-gedcomx.schema.json). Enum definitions are shared with `research.json` in [`docs/specs/schemas/enums.schema.json`](schemas/enums.schema.json). This prose document is normative for humans; the JSON Schema files are normative for machine validation.
 
-**The JSON Schema is deliberately weaker than the runtime validator on
+**The JSON Schema is deliberately weaker than the fixture gate on
 cross-references.** JSON Schema 2020-12 cannot express intra-document
 reference integrity — a typo'd relationship endpoint or a source `ref`
-naming no `sources[]` entry lints clean and then hard-fails `tree_edit`
-mid-run. The engine's `validateGedcomx`
-(`packages/engine/mcp-server/src/validation/validator.ts`) and the fixture
-gate's structural mirror (`tree_integrity_errors` in
-`eval/harness/e2e/validate_fixture.py`) both enforce those checks; the
-shared vectors in
-[`schemas/tree-gate-vectors.json`](schemas/tree-gate-vectors.json) pin the
-gates' agreement. **Never use the JSON Schema alone as a validity gate.**
+naming no `sources[]` entry lints clean. The fixture gate's structural check
+(`tree_integrity_errors` in `eval/harness/e2e/validate_fixture.py`) enforces
+those checks; the shared vectors in
+[`schemas/tree-gate-vectors.json`](schemas/tree-gate-vectors.json) pin what
+each of the two gates accepts. **Never use the JSON Schema alone as a validity gate.**
 
 ## 1. Overview
 
@@ -232,12 +229,12 @@ ids — `normalize_tree` in `eval/harness/e2e/author.py` does exactly this
 for fixture authoring, and both validation gates reject a verbatim copy.
 
 **Legacy documents are healed at read, not rejected.** Trees persisted before
-the validator closed these shapes (`preferred: false` written by the old
+these shapes were closed (`preferred: false` written by the old
 merge core, top-level `places[]`, unknown keys, missing ids, string quality
-values, a person-level ref that names no source) are repaired in memory by every engine
-tool that reads `tree.gedcomx.json` (`src/validation/tree-sanitize.ts`), with
-one warning per healed class; the next successful tree write persists the
-healed document. Only unambiguous repairs are made — dangling references on
+values, a person-level ref that names no source) were repaired in memory by every
+old-stack tool that read `tree.gedcomx.json`, with one warning per healed class.
+The healer is now `packages/engine/mcp-server/dev/tree-sanitize.ts`. Only
+unambiguous repairs are made — dangling references on
 names, facts and relationships, swapped relationship endpoint keys, and
 duplicate ids still fail validation. A dangling person-level ref is dropped:
 it attests no particular value, and the healer used to drop every person-level

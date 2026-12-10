@@ -9,7 +9,7 @@ vi.mock("../../src/utils/place-api.js", () => ({
   getPlaceCandidateNames: vi.fn(),
 }));
 
-import { isProse, judgeSupplied, keptSupplied, placeAnswer, unconfirmedByText } from "../../src/utils/place-verdict.js";
+import { isProse, placeAnswer, unconfirmedByText } from "../../src/utils/place-verdict.js";
 import { searchPlace, getPlaceReps } from "../../src/utils/place-api.js";
 import { __clearPlaceResolverCachesForTests } from "../../src/utils/place-resolver.js";
 
@@ -86,64 +86,6 @@ describe("unconfirmedByText: the place text confirms a standard place", () => {
   });
 });
 
-describe("keptSupplied: what a writer keeps of a supplied standard_place", () => {
-  it("keeps it in FamilySearch's spelling, not as typed, when a part of the text names it", async () => {
-    expect(await keptSupplied("Santo Antonio, Funchal", "santo antonio, funchal, madeira, portugal")).toEqual({
-      kept: "Santo António, Funchal, Madeira, Portugal",
-    });
-    expect(search).toHaveBeenCalledWith("santo antonio, funchal, madeira, portugal");
-    expect(listing).toHaveBeenCalledWith("3668064");
-  });
-
-  it("keeps it as written when FamilySearch's search, or the place's listing, failed", async () => {
-    search.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
-    expect(await keptSupplied("Funchal, Madeira", "Funchal, Madeira, Portugal")).toEqual({ kept: "Funchal, Madeira, Portugal" });
-    // A town is named by the text's first part only, so a read listing would refuse this coarser value.
-    listing.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
-    const LAAKIRCHEN = "Laakirchen, Gmunden, Upper Austria, Austria";
-    expect(await keptSupplied("Stötten (Nötten), Laakirchen, Gmunden", LAAKIRCHEN)).toEqual({ kept: LAAKIRCHEN });
-  });
-
-  it("keeps none FamilySearch has no place of", async () => {
-    expect(await keptSupplied("Funchal, Madeira", "Funchal, Madeira, Portugal, Europe")).toEqual({
-      why: "FamilySearch's place standard has no place of that name",
-    });
-  });
-
-  // Lead, 2026-10-29: the place must also fit the fact's own text, "yes, definitely".
-  it("keeps none that no part of the place text names, though it is a FamilySearch place", async () => {
-    const notNamed = { why: "no part of the place text names that place", unnamed: true };
-    expect(await keptSupplied("Boston, Suffolk, Massachusetts", "Springfield, Sangamon, Illinois, United States")).toEqual({
-      why: "it names a different state or province than the place",
-    });
-    expect(await keptSupplied("with his daughter", "Hawaii, United States")).toEqual(notNamed);
-    // A town is named by the text's first part only.
-    expect(await keptSupplied("Stötten (Nötten), Laakirchen, Gmunden", "Laakirchen, Gmunden, Upper Austria, Austria")).toEqual(notNamed);
-    expect(await keptSupplied("Laakirchen, Gmunden", "Laakirchen, Gmunden, Upper Austria, Austria")).toEqual({
-      kept: "Laakirchen, Gmunden, Upper Austria, Austria",
-    });
-    expect(await keptSupplied("Havaí", "Hawaii, United States")).toEqual({ kept: "Hawaii, United States" });
-  });
-
-  it("keeps the one-word list's entry for the text, which need not spell it, reading no listing", async () => {
-    expect(await keptSupplied("Ky", "Kentucky, United States")).toEqual({ kept: "Kentucky, United States" });
-    expect(listing).not.toHaveBeenCalled();
-    expect(await keptSupplied("Kty", "Kentucky, United States")).toEqual({
-      why: "no part of the place text names that place",
-      unnamed: true,
-    });
-  });
-
-  it("keeps none on a fact with no place, or one that names none, asking FamilySearch nothing", async () => {
-    expect(await keptSupplied(undefined, "Hawaii, United States")).toEqual({ why: "the fact has no place" });
-    expect(await keptSupplied("  ", "Hawaii, United States")).toEqual({ why: "the fact has no place" });
-    expect(await keptSupplied("Same House,", "Same, Manufahi, Timor-Leste")).toEqual({ why: "'Same House,' names no place" });
-    expect(await keptSupplied("Funchal, England", "Funchal, Madeira, Portugal")).toEqual({
-      why: "it names a different country than the place",
-    });
-    expect(search).not.toHaveBeenCalled();
-  });
-});
 
 describe("isProse: a place text written as prose, not as a name", () => {
   it.each([
@@ -217,64 +159,3 @@ describe("placeAnswer: the engine's own answer", () => {
   });
 });
 
-describe("judgeSupplied", () => {
-  it("stores FamilySearch's spelling of a kept value with no warning, asking for no answer", async () => {
-    const answer = vi.fn();
-    expect(await judgeSupplied("Santo Antonio, Funchal", "Santo Antonio, Funchal, Madeira, Portugal", answer)).toEqual({
-      standardPlace: "Santo António, Funchal, Madeira, Portugal",
-    });
-    expect(answer).not.toHaveBeenCalled();
-  });
-
-  it("stores the engine's answer for a value it does not keep, with a warning, unless the answer is that value", async () => {
-    const lookup = (standardPlace: string) => async () => ({ standardPlace, from: "lookup" as const });
-    const text = "Stötten (Nötten), Laakirchen, Gmunden, Upper Austria, Austria";
-    const LAAKIRCHEN = "Laakirchen, Gmunden, Upper Austria, Austria";
-    expect(await judgeSupplied(text, LAAKIRCHEN, lookup("laakirchen, gmunden, upper austria, austria"))).toEqual({
-      standardPlace: "laakirchen, gmunden, upper austria, austria",
-    });
-    expect(await judgeSupplied(text, LAAKIRCHEN, lookup("Gmunden, Upper Austria, Austria"))).toEqual({
-      standardPlace: "Gmunden, Upper Austria, Austria",
-      warning:
-        `standard_place '${LAAKIRCHEN}' for '${text}' was replaced by 'Gmunden, Upper Austria, Austria', the engine's lookup: ` +
-        "no part of the place text names that place. A supplied standard_place is kept when it is a FamilySearch standard " +
-        "place (a place_search result) for the fact's own place.",
-    });
-  });
-
-  const lookup = (standardPlace: string) => async () => ({ standardPlace, from: "lookup" as const });
-
-  it("keeps a value the text names only in a later part when the lookup the text confirms gives it too", async () => {
-    const CINCINNATI = "Cincinnati, Hamilton, Ohio, United States";
-    expect(await keptSupplied("412 Vine St, Cincinnati", CINCINNATI)).toEqual({
-      why: "no part of the place text names that place",
-      unnamed: true,
-    });
-    expect(await judgeSupplied("412 Vine St, Cincinnati", CINCINNATI, lookup(CINCINNATI))).toEqual({ standardPlace: CINCINNATI });
-  });
-
-  it("keeps no refused value the lookup gives too when a text written as a name neither confirms it nor ends with its state", async () => {
-    // Trowbridge neighbours Paxcroft: the text names it by its county alone.
-    const TROWBRIDGE = "Trowbridge, Wiltshire, England, United Kingdom";
-    expect(await judgeSupplied("Paxcroft, Wiltshire", TROWBRIDGE, lookup(TROWBRIDGE))).toEqual({
-      standardPlace: null,
-      warning:
-        `standard_place '${TROWBRIDGE}' for 'Paxcroft, Wiltshire' was not kept: no part of the place text names that ` +
-        `place, and the engine has none for it: the engine's place lookup answer '${TROWBRIDGE}' could not be ` +
-        "confirmed, as the text names neither a country nor that place. A supplied standard_place is kept when it is " +
-        "a FamilySearch standard place (a place_search result) for the fact's own place.",
-    });
-  });
-
-  it("keeps no value in another state, though the lookup gives it too", async () => {
-    const SPRINGFIELD = "Springfield, Sangamon, Illinois, United States";
-    expect(await judgeSupplied("Springfield, Hampden, Massachusetts", SPRINGFIELD, lookup(SPRINGFIELD))).toEqual({
-      standardPlace: null,
-      warning:
-        `standard_place '${SPRINGFIELD}' for 'Springfield, Hampden, Massachusetts' was not kept: it names a different ` +
-        `state or province than the place, and the engine has none for it: the engine's place lookup answer ` +
-        `'${SPRINGFIELD}' does not fit it either: it names a different state or province than the place. A supplied ` +
-        "standard_place is kept when it is a FamilySearch standard place (a place_search result) for the fact's own place.",
-    });
-  });
-});

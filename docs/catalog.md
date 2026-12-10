@@ -16,7 +16,7 @@ Agents sections below describe that old stack.
 
 ## MCP tools
 
-The MCP server exposes 39 tools, the same list on every surface.
+The MCP server exposes 41 tools, the same list on every surface.
 
 ### FamilySearch records and places
 
@@ -41,6 +41,8 @@ The MCP server exposes 39 tools, the same list on every surface.
 | `tree_gaps` | Survey a FamilySearch tree for holes it likely has records for (parents missing before a line ends, couples with no children, gaps between births, a wife with no surname, a person with no birth date or place, a deceased adult with no spouse or death date) across up to 8 generations of ancestors and 4 of descendants; returns the holes with a search year range, place, one single-fact research `question` per hole, collection coverage (with census years and place level) and `pendingHints` (how many of FamilySearch's pending record hints are about the event the hole is missing, read from the collection title, with a census counted only if taken in the hole's window), holes with a fitting hint first, never the tree; living people never carry a hole | OAuth |
 | `person_ancestors` | FamilySearch Family Tree pedigree — a person (or, when no ID is given, the logged-in user) plus up to N generations of ancestors, each tagged with its Ahnentafel (ascendancy) number; relationships are endpoint-closed, and `notes[]` reports any edge dropped for naming a person not returned | OAuth |
 | `source_attachments` | Check whether source ARKs are already attached to tree persons | OAuth |
+| `user_tree_find` | Find people in the researcher's own `AI Research` tree (what earlier conversations saved, not Family Tree) by name, Family Tree id, birth year or place, or with no arguments the people changed most recently: up to 25 rows with parents and spouses, `truncated`, and `treeExists: false` when nothing has been saved. Writes nothing; creates no tree | OAuth |
+| `user_tree_read` | Read 1 to 5 people of the researcher's own `AI Research` tree in full, by their id or the Family Tree id they were copied from: the id of every fact, name and note, the sources that support each fact and name, the person's notes, and `family_tree_id`; a couple's facts include those saved as notes on it; relatives carry names and vital facts. Writes nothing | OAuth |
 | `volume_search` | Search FamilySearch's Records Management Service for digitized volumes (image groups) by place and year range, optionally filtered to one or more `recordTypeGroups` (selecting a group also returns the groups nested beneath it) — returns coverage metadata, `recordSearchablePercent`, and `fulltextSearchable` per volume, 50 volumes a page by default (`pageSize` 1–50). With `summary: true` on the first page it also counts every matching volume by record-type group (browse-only and full-text-only included), and the page defaults to 10 volumes. With `omitSearchable: true` it drops already-searchable volumes out of `results` into one-line entries in `searchableOmitted`, for a caller planning a browse | OAuth |
 | `external_links_search` | FS-curated third-party genealogy URLs by place; optional year filter | None |
 | `locality_survey` | One call runs locality-guide's whole records survey for a place and period: population, collections, volumes and outside links (the place and its parent below county level), the Catalog, the four wiki place pages and the vital-records page, chosen to fit one answer; with a project, stages it for `research_append`'s `surveyRef` | OAuth |

@@ -405,19 +405,19 @@ town alone.
 |-------|------|-------------|
 | `spouseGivenName` | string | Spouse's given name. |
 | `spouseSurname` | string | Spouse's family name. |
-| `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. |
+| `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. Drops a record that gives a middle name or initial as well; see `exactRelativeName`. |
 | `spouseSurnameExact` | boolean | Strict match on the spouse's family name. |
 | `fatherGivenName` | string | Father's given name. |
 | `fatherSurname` | string | Father's family name. |
-| `fatherGivenNameExact` | boolean | Strict match on the father's given name. |
+| `fatherGivenNameExact` | boolean | Strict match on the father's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `fatherSurnameExact` | boolean | Strict match on the father's family name. |
 | `motherGivenName` | string | Mother's given name. |
 | `motherSurname` | string | Mother's family name. |
-| `motherGivenNameExact` | boolean | Strict match on the mother's given name. |
+| `motherGivenNameExact` | boolean | Strict match on the mother's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `motherSurnameExact` | boolean | Strict match on the mother's family name. |
 | `parentGivenName` | string | Parent's given name when sex unknown. |
 | `parentSurname` | string | Parent's family name when sex unknown. |
-| `parentGivenNameExact` | boolean | Strict match on the parent's given name. |
+| `parentGivenNameExact` | boolean | Strict match on the parent's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `parentSurnameExact` | boolean | Strict match on the parent's family name. |
 | `otherGivenName` | string | A given name appearing alongside the searched person, of unknown relationship. |
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
@@ -608,7 +608,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -870,6 +870,38 @@ Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
 "childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
 ```
 
+### `exactRelativeName` — a relative's given name held to its exact form
+
+`fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and
+`spouseGivenNameExact` keep only records that give that relative exactly the
+given name searched. A record that gives a middle name or initial as well is
+dropped: live, a births search with surname, father's
+given name and father's surname set and the father's given name exact returned
+none of the records indexing that father with a middle initial, and the same
+search without the flag returned them first. A comparison test's MCP arm set the
+flag on its search for a man's children, read the answer as complete, and never
+reached the child that settled the question.
+
+A note alone did not stop it: on the rerun the agent set the flag again, the
+answer carried the note, and the agent still read the answer as complete. So on a
+search that names a parent and no child — a search for that parent's children —
+`fatherGivenNameExact`, `motherGivenNameExact` and `parentGivenNameExact` are not
+sent (`exactFlagsLeftOff(input)`, applied in `searchOnce` before the query is
+built). A search that names the person keeps them, and `spouseGivenNameExact` is
+always sent.
+
+A search that sets any of the four flags with that relative's given name is
+answered with a note naming them: `leftOff` lists the ones the tool did not send,
+and the note says so, and for any flag it did send, what that flag drops. It
+fires whatever the search returned. `givenNameExact` gets no note: its own
+description already says how it treats initials.
+
+Computed by `exactRelativeNameNote(input)` in `utils/search-advice.ts`.
+
+```json
+"exactRelativeName": { "flags": ["fatherGivenNameExact"], "leftOff": ["fatherGivenNameExact"], "note": "This search names a parent and no child, so `fatherGivenNameExact` was not sent. ..." }
+```
+
 ### `childrenSearch` — a parent search held to one collection or place
 
 A search that names a parent and no child, and carries a `collectionId`, a
@@ -883,7 +915,7 @@ Computed by `childrenSearchNote(input)` in `utils/search-advice.ts`.
 "childrenSearch": { "heldBy": ["collectionId"], "note": "This search names a parent and no child, ..." }
 ```
 
-All four are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
+All five are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
 sees what production sends for the arguments the agent used.
 
 ### `countryName` — a search that found nothing under a country name the index does not use
@@ -1724,10 +1756,11 @@ either and importing from the other would make the two mutually importing.
 ### `packages/engine/mcp-server/src/utils/search-advice.ts`
 
 - `searchAdvice(input, out)` — everything `record_search` adds to say how to
-  search next, keyed `patronymicSearch`, `childSurname`, `childrenSearch`, `census`
+  search next, keyed `patronymicSearch`, `childSurname`, `exactRelativeName`, `childrenSearch`, `census`
   (`SEARCH_ADVICE_KEYS`, the serialization order). The eval mock runs it out of
   the compiled build.
-- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `childrenSearchNote(input)`.
+- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `exactRelativeNameNote(input)`, `childrenSearchNote(input)`.
+- `exactFlagsLeftOff(input)` — the parent's `*GivenNameExact` flags `record_search` does not send on a search that names a parent and no child.
 
 ### `packages/engine/mcp-server/src/utils/census-note.ts`
 
@@ -1852,6 +1885,9 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
 | 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
 | 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
+| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
+| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
+| 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

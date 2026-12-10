@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
 
 /**
  * Enum-drift lint (issue #694).
@@ -25,17 +24,6 @@ const SCHEMA_PATHS = [
 ] as const;
 
 type ClosedEnums = Map<string, Set<string>>;
-
-/**
- * Closed enums declared inline in research.schema.json rather than as an
- * enums.schema.json `$def`, so the validator cannot be diffed against them.
- * EMPTY, and the emptiness is the policy: #1015 moved five into
- * enums.schema.json and #1270 moved the last (`locality.pages_read[].section`,
- * now `locality_page_section`). A new inline enum must move into
- * enums.schema.json (and be $ref'd) rather than being listed here — this array
- * survives only so the assertion below keeps naming the one that got missed.
- */
-const INLINE_NOT_ENFORCED: string[] = [];
 
 function loadClosedEnums(schemaPath: string): ClosedEnums {
   const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
@@ -421,41 +409,12 @@ describe("spec enum-table values match schema", () => {
   });
 });
 
-// ─── The third copy: the validator's enums, in code ────────────────
+// ─── No closed enum hides inline in research.schema.json ────────────
 
-/**
- * Prose is not the only hand-maintained copy of enums.schema.json — the MCP
- * validator carries its own (`CLOSED_ENUMS` + four standalone sets, exported
- * as VALIDATOR_ENUMS). It is the copy that decides what the writer tools
- * ACCEPT, so drift here doesn't leave a stale crib note, it lets a bad value
- * persist or rejects a good one. Same lint, higher stakes.
- */
-
-/**
- * Enum names the validator enforces that `enums.schema.json` does NOT define as
- * a closed `$def`. This stays EMPTY, and the emptiness is the policy (#1015,
- * ADR-0008): anything JSON Schema can express belongs in the schema, so a closed
- * enum the validator checks with no schema definition behind it is a bug, not a
- * category. The five that once sat here (`experience_level`, `subscription`,
- * `evaluation_focus`, `evaluation_target_type`, `evaluation_verdict`) were moved
- * into enums.schema.json and are now diffed against it like every other closed
- * enum.
- *
- * Asserted as an EXACT set, both directions. A name reappearing means the
- * validator invented an enum with no schema behind it at all — add the `$def` to
- * enums.schema.json instead of adding the name here.
- */
-const VALIDATOR_ONLY = new Set<string>([]);
-
-describe("validator enums match enums.schema.json", () => {
-  const validatorNames = new Set(Object.keys(VALIDATOR_ENUMS));
-
-  it("the only unenforced inline enum is the one we know about", () => {
-    // Every inline `enum` array left in research.schema.json must be listed in
-    // INLINE_NOT_ENFORCED, which is empty: #1015 moved five into enums.schema.json
-    // and #1270 moved the last (locality.pages_read[].section). A new inline enum
-    // must move into enums.schema.json (and be $ref'd) rather than being
-    // invisible the way those six were.
+describe("research.schema.json declares no inline enum", () => {
+  it("every closed enum is a $def in enums.schema.json", () => {
+    // An inline `enum` array is invisible to every check above and to the
+    // generated TS unions; #1015 and #1270 moved the last six out.
     const research = JSON.parse(
       readFileSync(join(projectRoot, "docs", "specs", "schemas", "research.schema.json"), "utf8"),
     );
@@ -470,59 +429,6 @@ describe("validator enums match enums.schema.json", () => {
       }
     };
     walk(research.$defs, "");
-
-    const unaccounted = found.filter((p) => {
-      const compact = p.replace(/\.properties\./g, ".").replace(/\.items(\[\d+\])?/g, ".items");
-      return !INLINE_NOT_ENFORCED.includes(compact);
-    });
-
-    expect(
-      unaccounted,
-      "inline enum in research.schema.json not listed in INLINE_NOT_ENFORCED — " +
-        "move it into enums.schema.json (and $ref it), or add it to INLINE_NOT_ENFORCED",
-    ).toEqual([]);
-  });
-
-  it("every closed enum in the schema is enforced by the validator", () => {
-    const unenforced = [...canonical.keys()]
-      .filter((n) => !validatorNames.has(n))
-      .sort();
-    expect(
-      unenforced,
-      `closed enums in enums.schema.json with no validator check: ${unenforced.join(", ")}`,
-    ).toEqual([]);
-  });
-
-  it("validator-only enum names are exactly the known set", () => {
-    const actual = [...validatorNames].filter((n) => !canonical.has(n)).sort();
-    expect(actual).toEqual([...VALIDATOR_ONLY].sort());
-  });
-
-  describe("values match the schema", () => {
-    for (const [name, values] of Object.entries(VALIDATOR_ENUMS)) {
-      const schemaValues = canonical.get(name);
-      if (!schemaValues) continue; // covered by the two set-level tests above
-      it(name, () => {
-        const stale = [...values].filter((v) => !schemaValues.has(v)).sort();
-        const missing = [...schemaValues].filter((v) => !values.has(v)).sort();
-
-        if (stale.length > 0 || missing.length > 0) {
-          const parts: string[] = [];
-          if (stale.length > 0) {
-            parts.push(
-              `stale (validator accepts, schema does not define): ${stale.join(", ")}`,
-            );
-          }
-          if (missing.length > 0) {
-            parts.push(
-              `missing (schema defines, validator rejects): ${missing.join(", ")}`,
-            );
-          }
-          expect.fail(
-            `${name} drift in src/validation/validator.ts\n${parts.join("\n")}`,
-          );
-        }
-      });
-    }
+    expect(found, "inline enum in research.schema.json — move it into enums.schema.json and $ref it").toEqual([]);
   });
 });

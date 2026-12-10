@@ -25,31 +25,7 @@ export const RELATION_CATEGORY: Record<string, string> = Object.assign(
     brother: "sibling", sister: "sibling", sibling: "sibling",
   },
 );
-const RELATION_WORDS = Object.keys(RELATION_CATEGORY).join("|");
 
-// A value LABELS the other party in two shapes that need different patterns.
-// An earlier single pattern spanning `[^,]*?` was wrong both ways: a stray
-// `[KEY:` colon suppressed real sibling refusals, and one comma in `Father of
-// the groom, named as X` made it miss and wrongly refuse a correct assertion.
-//
-// Only ONE label guard is needed. A label with no ` of ` -- `father: Jan
-// Roelfs`, `father named as Casper` -- never reaches here, because
-// STATES_SUBJECT_ROLE requires ` of `. A second guard for those was written,
-// measured against the corpus, found to change nothing, and deleted; do not
-// add it back.
-//
-// By role: `Father of groom named as Tellef`. The party being named is
-// identified by ROLE -- a bare lowercase word -- so it is the other party. A
-// CAPITALISED token there is a name, so the value states the subject's own tie
-// and must not be skipped.
-const LABELS_BY_ROLE = new RegExp(
-  `^\\s*(?:the\\s+)?(?:${RELATION_WORDS})\\s+of\\s+(?:the\\s+)?(\\w+)[\\s,]*(?::|\\s+named\\b)`,
-  "i",
-);
-const STATES_SUBJECT_ROLE = new RegExp(
-  `^\\s*(?:the\\s+)?(${RELATION_WORDS})\\s+of\\s+`,
-  "i",
-);
 
 /** Exported only so the cross-language drift test can pin it against the
  *  Python `_relationship_category`: the table alone does not cover the
@@ -64,23 +40,3 @@ export function relationshipCategory(value: unknown): string | undefined {
   return RELATION_CATEGORY[value.toLowerCase().trim().replace(/_inferred$/, "")];
 }
 
-/** The category the VALUE claims for the record subject, or undefined when it
- *  does not speak to the subject's own role. Exported so the cross-language
- *  drift test can pin it against the Python copy in
- *  `eval/harness/validators/extraction_validators.py`: the rule exists twice
- *  because the harness and the engine share no runtime, and nothing else keeps
- *  the two in step. */
-export function subjectRoleInValue(value: string): string | undefined {
-  const byRole = LABELS_BY_ROLE.exec(value);
-  // A lowercase ASCII token is a role word, not a name. Must stay an explicit
-  // class, never a case test: `=== toLowerCase()` is true for a token with no
-  // case (`2`) where the Python mirror's .islower() is false, so the two
-  // disagreed in both directions before this. The capture stays `\w+` although
-  // that is ASCII here and Unicode there: with this guard both spellings reach
-  // the same verdict either way, and widening it to `\S+?` was reverted as
-  // unobservable.
-  if (byRole && /^[a-z]+$/.test(byRole[1])) return undefined;
-  const m = STATES_SUBJECT_ROLE.exec(value);
-  if (!m) return undefined;
-  return RELATION_CATEGORY[m[1].toLowerCase()];
-}

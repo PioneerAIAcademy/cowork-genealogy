@@ -1,0 +1,494 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+vi.mock("../../src/auth/refresh.js", () => ({
+  getValidToken: vi.fn(),
+}));
+vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
+  return { ...actual, resolveStandardPlace: vi.fn().mockResolvedValue(null) };
+});
+
+import { getValidToken } from "../../src/auth/refresh.js";
+import { LOCAL } from "../../src/auth/principal.js";
+import { userTreeFindTool } from "../../src/tools/user-tree-find.js";
+import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
+import { sourceAttachmentsTool } from "../../src/tools/source-attachments.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
+import {
+  FAMILY_TREE,
+  createFakeFamilySearch,
+  type FakeFamilySearch,
+  type FakeOptions,
+  type FakePerson,
+} from "../helpers/fake-user-tree-fs.js";
+
+const TREE = "9NMM-TREE";
+const GROUP = { id: "9MMN-GRP", name: "AI Research", treeIds: [TREE] };
+const GX = "http://gedcomx.org/";
+
+const father: FakePerson = {
+  id: "PJPP-FATH",
+  tree: TREE,
+  gender: "Male",
+  familyTreeId: "KNDX-MKG",
+  names: [
+    { id: "n-pref", given: "Zzprobe Alpha", surname: "Aitestperson", preferred: true },
+    { id: "n-alt", given: "Alpha", surname: "Aitestperson" },
+  ],
+  facts: [
+    { id: "f-birth", type: "Birth", date: "3 Feb 1801", place: "Boston, Massachusetts" },
+    { id: "f-death", type: "Death", date: "1870" },
+    { id: "f-res", type: "Residence", date: "1850", place: "Boston, Massachusetts" },
+    { id: "f-will", type: "data:,Will", date: "12 Mar 1869", value: "Left the farm to his son" },
+  ],
+  sources: [
+    // Two tags by type, one by id, and one naming a fact that was deleted (probe: "a tag …
+    // is left behind when the fact is deleted").
+    {
+      id: "r1",
+      descriptionId: "SRC-CENSUS",
+      tags: [{ resource: `${GX}Name` }, { resource: `${GX}Birth` }, { conclusionId: "f-res" }, { conclusionId: "f-gone" }],
+    },
+    { id: "r2", descriptionId: "SRC-WILL", tags: [{ conclusionId: "f-will" }] },
+    { id: "r3", descriptionId: "SRC-LOOSE" },
+    { id: "r4", descriptionId: "SRC-ALT", tags: [{ conclusionId: "n-alt" }, { resource: `${GX}Gender` }] },
+    { id: "r5", descriptionId: "SRC-GONE", tags: [{ conclusionId: "f-gone" }] },
+  ],
+};
+const mother: FakePerson = {
+  id: "PJPG-MOTH",
+  tree: TREE,
+  gender: "Female",
+  names: [{ id: "m-name", given: "Zzprobe Beta", surname: "Aitestperson", preferred: true }],
+  facts: [{ id: "m-birth", type: "Birth", date: "about 1805", place: "Salem, Massachusetts" }],
+};
+const child: FakePerson = {
+  id: "PJPP-CHLD",
+  tree: TREE,
+  gender: "Male",
+  names: [{ id: "c-name", given: "Zzprobe Gamma", surname: "Aitestperson", preferred: true }],
+  facts: [
+    { id: "c-birth", type: "Birth", date: "1830" },
+    { id: "c-res", type: "Residence", date: "1860", place: "Ohio" },
+  ],
+};
+/** A Family Tree person: a read by id answers for them under any selection. */
+const familyTreeOnly: FakePerson = {
+  id: "KWZZ-999",
+  tree: FAMILY_TREE,
+  gender: "Male",
+  names: [{ id: "x-name", given: "Not", surname: "Saved", preferred: true }],
+};
+const linkedFamilyTreePerson: FakePerson = { ...familyTreeOnly, id: "KNDX-MKG", names: [{ id: "k", given: "Real", surname: "Person", preferred: true }] };
+
+const DESCRIPTIONS = [
+  { id: "SRC-CENSUS", title: "1850 census, Boston", citation: "Census citation", about: "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB" },
+  { id: "SRC-WILL", title: "Will, 1869", citation: "Will citation" },
+  { id: "SRC-LOOSE", title: "A loose source" },
+  { id: "SRC-ALT", title: "Alternate name source" },
+  { id: "SRC-GONE", title: "Cites only a deleted fact" },
+  { id: "SRC-MARR", title: "Marriage record" },
+];
+
+function family(extra: FakeOptions = {}): FakeOptions {
+  return {
+    groups: [GROUP],
+    persons: [father, mother, child, familyTreeOnly, linkedFamilyTreePerson],
+    couples: [
+      {
+        id: "98PY-CPL",
+        person1: father.id,
+        person2: mother.id,
+        facts: [{ id: "cf-marr", type: "Marriage", date: "1828" }],
+        sources: [{ id: "cr1", descriptionId: "SRC-MARR", tags: [{ conclusionId: "cf-marr" }] }],
+      },
+    ],
+    caprs: [{ id: "SGPX-CAPR", child: child.id, parent1: father.id, parent2: mother.id }],
+    descriptions: DESCRIPTIONS,
+    notes: {
+      [father.id]: [
+        { id: "note-1", subject: "Parents: candidates", text: "Two candidate fathers; Sigma ruled out." },
+        { id: "note-2", subject: "Searches", text: "Boston births 1795-1805: nothing." },
+      ],
+    },
+    ...extra,
+  };
+}
+
+let fake: FakeFamilySearch;
+function install(opts: FakeOptions): FakeFamilySearch {
+  fake = createFakeFamilySearch(opts);
+  vi.stubGlobal("fetch", vi.fn(fake.fetch));
+  return fake;
+}
+
+beforeEach(() => {
+  vi.mocked(getValidToken).mockReset();
+  vi.mocked(getValidToken).mockResolvedValue("test-token");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("with no AI Research group", () => {
+  it("user_tree_find answers treeExists: false and neither tool sends a POST", async () => {
+    install({ persons: [familyTreeOnly] });
+    expect(await userTreeFindTool({ name: "Saved" }, LOCAL)).toEqual({ rows: [], truncated: false, treeExists: false });
+    await expect(userTreeReadTool({ personIds: ["KWZZ-999"] }, LOCAL)).rejects.toBeInstanceOf(RoutineAnswer);
+    expect(fake.posts()).toEqual([]);
+    expect(fake.sent("/platform/tree/persons")).toEqual([]);
+  });
+
+  it("finds no tree in a group of another name, or in one that has no tree", async () => {
+    install({ groups: [{ id: "1", name: "AI Research probe", treeIds: [TREE] }, { id: "2", name: "AI Research" }] });
+    expect((await userTreeFindTool({}, LOCAL)).treeExists).toBe(false);
+  });
+});
+
+describe("user_tree_read", () => {
+  it("reads nobody for a Family Tree id that no saved person is linked to", async () => {
+    install(family());
+    const read = userTreeReadTool({ personIds: ["KWZZ-999"] }, LOCAL);
+    await expect(read).rejects.toBeInstanceOf(RoutineAnswer);
+    await expect(read).rejects.toThrow(/KWZZ-999 is not in the researcher's AI Research tree/);
+    expect(fake.sent("/platform/tree/persons/KWZZ-999")).toEqual([]);
+  });
+
+  it("reads the saved person linked to a Family Tree id, and says so", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: ["kndx-mkg"] }, LOCAL);
+    expect(out.persons[0].id).toBe(father.id);
+    expect(out.persons[0].family_tree_id).toBe("KNDX-MKG");
+    expect(out.notes).toContain(`KNDX-MKG is a Family Tree id; the saved person copied from it is ${father.id}.`);
+    expect(fake.sent("/platform/tree/persons/KNDX-MKG")).toEqual([]);
+  });
+
+  it("reads the people it can and names the id it refused", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [mother.id, "KWZZ-999"] }, LOCAL);
+    expect(out.persons[0].id).toBe(mother.id);
+    expect(out.notes?.some((n) => n.includes("Not read: KWZZ-999"))).toBe(true);
+  });
+
+  it("requests no memories and returns the id of every fact, name and note", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(fake.state.requests.filter((r) => /memories|portrait/.test(r.url))).toEqual([]);
+    const p = out.persons[0];
+    expect(p.names.map((n) => n.id)).toEqual(["n-pref", "n-alt"]);
+    expect(p.facts?.map((f) => f.id).sort()).toEqual(["f-birth", "f-death", "f-res", "f-will"]);
+    expect(p.notes).toEqual([
+      { id: "note-1", title: "Parents: candidates", text: "Two candidate fathers; Sigma ruled out." },
+      { id: "note-2", title: "Searches", text: "Boston births 1795-1805: nothing." },
+    ]);
+    expect(p.facts?.find((f) => f.id === "f-will")?.type).toBe("Will");
+  });
+
+  it("puts a two-tag reference on both facts, an untagged one on the person, and ignores a tag whose fact is gone", async () => {
+    install(family());
+    const p = (await userTreeReadTool({ personIds: [father.id] }, LOCAL)).persons[0];
+    const fact = (id: string) => p.facts?.find((f) => f.id === id);
+    expect(fact("f-birth")?.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("f-res")?.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("f-will")?.sources).toEqual([{ ref: "SRC-WILL" }]);
+    expect(fact("f-death")?.sources).toBeUndefined();
+    expect(p.names[0].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.names[1].sources).toEqual([{ ref: "SRC-ALT" }]);
+    // r3 has no tag; r5's only tag names a deleted fact: both are the person's own.
+    expect(p.sources).toEqual([{ ref: "SRC-LOOSE" }, { ref: "SRC-GONE" }]);
+  });
+
+  it("gives relationships their FamilySearch ids and a couple's tags to its fact", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    const couple = out.relationships.find((r) => r.type === "Couple");
+    expect(couple?.id).toBe("98PY-CPL");
+    expect(couple?.facts?.[0]).toMatchObject({ id: "cf-marr", type: "Marriage", sources: [{ ref: "SRC-MARR" }] });
+    expect(couple?.sources).toBeUndefined();
+    const pc = out.relationships.filter((r) => r.type === "ParentChild").map((r) => [r.id, r.parent, r.child]);
+    expect(pc).toContainEqual(["SGPX-CAPR.1", father.id, child.id]);
+  });
+
+  it("reads a Birth (alternate) as a second Birth after the main one, each with its own id", async () => {
+    const twoBirths: FakePerson = {
+      id: "PJPP-TWOB",
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: "tb-name", given: "Two", surname: "Births", preferred: true }],
+      facts: [
+        // FamilySearch's order puts the alternate first; the read puts the main one first.
+        { id: "tb-alt", type: "data:,Birth%20(alternate)", date: "1806", place: "Salem, Massachusetts" },
+        { id: "tb-death-alt", type: "data:,Death+(alternate)", date: "1881" },
+        { id: "tb-birth", type: "Birth", date: "about 1805" },
+        { id: "tb-res", type: "Residence", date: "1850" },
+        { id: "tb-death", type: "Death", date: "1880" },
+      ],
+      sources: [{ id: "tb-r", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }, { conclusionId: "tb-alt" }] }],
+    };
+    install(family({ persons: [twoBirths] }));
+    const p = (await userTreeReadTool({ personIds: [twoBirths.id] }, LOCAL)).persons[0];
+    expect(p.facts?.map((f) => [f.type, f.id])).toEqual([
+      ["Birth", "tb-birth"],
+      ["Birth", "tb-alt"],
+      ["Residence", "tb-res"],
+      ["Death", "tb-death"],
+      ["Death", "tb-death-alt"],
+    ]);
+    // A by-type Birth tag names the main one; a tag by id names the alternate.
+    expect(p.facts?.[0].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts?.[1].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts?.[1]).not.toHaveProperty("preferred");
+  });
+
+  it("gives a tag by type left behind by a deleted main Birth to the person, not to the alternate", async () => {
+    const onlyAlt: FakePerson = {
+      id: "PJPP-ONLA",
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: "oa-name", given: "Only", surname: "Alternate", preferred: true }],
+      facts: [{ id: "oa-alt", type: "data:,Birth%20(alternate)", date: "1806" }],
+      sources: [
+        { id: "oa-r1", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }] },
+        { id: "oa-r2", descriptionId: "SRC-WILL", tags: [{ conclusionId: "oa-alt" }] },
+      ],
+    };
+    install(family({ persons: [onlyAlt] }));
+    const p = (await userTreeReadTool({ personIds: [onlyAlt.id] }, LOCAL)).persons[0];
+    expect(p.facts).toEqual([{ id: "oa-alt", type: "Birth", date: "1806", standard_date: "1806", sources: [{ ref: "SRC-WILL" }] }]);
+    expect(p.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+  });
+
+  it("lists the preferred name first, with no flag", async () => {
+    const altFirst: FakePerson = {
+      id: "PJPP-ALTN",
+      tree: TREE,
+      gender: "Male",
+      names: [
+        { id: "an-alt", given: "Jack", surname: "Doe" },
+        { id: "an-pref", given: "John", surname: "Doe", preferred: true },
+      ],
+    };
+    install(family({ persons: [altFirst] }));
+    const p = (await userTreeReadTool({ personIds: [altFirst.id] }, LOCAL)).persons[0];
+    expect(p.names.map((n) => n.id)).toEqual(["an-pref", "an-alt"]);
+    expect(p.names[0]).not.toHaveProperty("preferred");
+  });
+
+  it("reads each note on a couple as a fact of that couple", async () => {
+    const base = family();
+    install({
+      ...base,
+      notes: {
+        ...base.notes,
+        "98PY-CPL": [
+          { id: "cn-eng", subject: "Engagement", text: "Date: 1827\nPlace: Salem\nStandard place: Salem, Essex, Massachusetts, United States\nAnnounced in church" },
+          { id: "cn-web", subject: "Separation", text: "Lived apart after 1850, per the 1850 census." },
+          { id: "cn-date", subject: "MarriageBanns", text: "Date: 3 May 1828" },
+        ],
+      },
+    });
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    const couple = out.relationships.find((r) => r.type === "Couple");
+    expect(couple?.facts).toEqual([
+      expect.objectContaining({ id: "cf-marr", type: "Marriage", sources: [{ ref: "SRC-MARR" }] }),
+      {
+        id: "cn-eng",
+        type: "Engagement",
+        date: "1827",
+        place: "Salem",
+        standard_place: "Salem, Essex, Massachusetts, United States",
+        value: "Announced in church",
+      },
+      { id: "cn-web", type: "Separation", value: "Lived apart after 1850, per the 1850 census." },
+      { id: "cn-date", type: "MarriageBanns", date: "3 May 1828" },
+    ]);
+    expect(fake.sent("/couple-relationships/98PY-CPL/notes")).toHaveLength(1);
+  });
+
+  it("reads a couple's notes once, and a couple with none adds no fact", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id, mother.id] }, LOCAL);
+    expect(out.relationships.find((r) => r.type === "Couple")?.facts?.map((f) => f.id)).toEqual(["cf-marr"]);
+    expect(fake.sent("/couple-relationships/98PY-CPL/notes")).toHaveLength(1);
+  });
+
+  it("gives relatives names and vital facts only, and sources carry no citation unless asked", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    const kid = out.persons.find((p) => p.id === child.id)!;
+    expect(kid.facts?.map((f) => f.type)).toEqual(["Birth"]);
+    expect(kid.notes).toBeUndefined();
+    expect(out.sources.find((s) => s.id === "SRC-CENSUS")).toEqual({
+      id: "SRC-CENSUS",
+      title: "1850 census, Boston",
+      url: "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB",
+    });
+    const cited = await userTreeReadTool({ personIds: [father.id], includeCitations: true }, LOCAL);
+    expect(cited.sources.find((s) => s.id === "SRC-CENSUS")?.citation).toBe("Census citation");
+  });
+
+  it("refuses a bad personIds before reading anything", async () => {
+    install(family());
+    await expect(userTreeReadTool({ personIds: [] }, LOCAL)).rejects.toThrow(/1 to 5/);
+    await expect(userTreeReadTool({ personIds: ["A", "B", "C", "D", "E", "F"] }, LOCAL)).rejects.toThrow(/1 to 5/);
+    await expect(userTreeReadTool({ personIds: [""] }, LOCAL)).rejects.toThrow(/non-empty/);
+    expect(fake.state.requests).toEqual([]);
+  });
+});
+
+describe("user_tree_find", () => {
+  it("matches on any of a person's names, and lists parents and spouses with their names", async () => {
+    install(family());
+    const out = await userTreeFindTool({ name: "alpha aitestperson" }, LOCAL);
+    expect(out).toMatchObject({ treeExists: true, truncated: false });
+    expect(out.rows).toEqual([
+      {
+        id: father.id,
+        name: "Zzprobe Alpha Aitestperson",
+        gender: "Male",
+        birth: "3 Feb 1801, Boston, Massachusetts",
+        death: "1870",
+        familyTreeId: "KNDX-MKG",
+        parents: [],
+        spouses: [{ id: mother.id, name: "Zzprobe Beta Aitestperson" }],
+      },
+    ]);
+    const kid = (await userTreeFindTool({ name: "Gamma" }, LOCAL)).rows[0];
+    expect(kid.parents).toEqual([
+      { id: father.id, name: "Zzprobe Alpha Aitestperson" },
+      { id: mother.id, name: "Zzprobe Beta Aitestperson" },
+    ]);
+  });
+
+  it("finds by Family Tree id, birth year within 5, and place of any fact", async () => {
+    install(family());
+    const ids = async (input: Record<string, unknown>) => (await userTreeFindTool(input, LOCAL)).rows.map((r) => r.id);
+    expect(await ids({ familyTreeId: "kndx-mkg" })).toEqual([father.id]);
+    expect(await ids({ birthYear: 1806 })).toEqual([father.id, mother.id]);
+    expect(await ids({ birthYear: 1807 })).toEqual([mother.id]);
+    expect(await ids({ birthYear: 1835 })).toEqual([child.id]);
+    expect(await ids({ place: "ohio" })).toEqual([child.id]);
+    expect(await ids({ place: "Boston", name: "Gamma" })).toEqual([]);
+  });
+
+  it("reads only the tree's own people, with the tree selected, and restores the selection", async () => {
+    install(family());
+    await userTreeFindTool({ name: "Aitestperson" }, LOCAL);
+    const bulk = fake.sent("?pids=");
+    expect(bulk).toHaveLength(1);
+    expect(bulk[0].current).toBe(TREE);
+    expect(bulk[0].url).not.toContain("KWZZ-999");
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("with no arguments returns the people changed most recently, newest first", async () => {
+    const now = Date.now();
+    install(
+      family({
+        changes: {
+          [TREE]: [
+            { updated: now - 200 * 86_400_000, person: child.id },
+            { updated: now - 3_000, person: father.id },
+            { updated: now - 2_000, person: mother.id },
+            { updated: now - 1_000, person: "PJPP-GONE", removed: true },
+          ],
+        },
+      }),
+    );
+    const out = await userTreeFindTool({}, LOCAL);
+    expect(out.rows.map((r) => r.id)).toEqual([mother.id, father.id, child.id]);
+    // A week back named too few people, so the list was read again from further back.
+    expect(fake.sent("/changes").length).toBeGreaterThan(1);
+  });
+
+  it("batches the bulk read at 200 ids and says when more than 25 match", async () => {
+    const many: FakePerson[] = Array.from({ length: 230 }, (_, i) => ({
+      id: `MANY-${String(i).padStart(4, "0")}`,
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: `nm-${i}`, given: "Many", surname: "Smith", preferred: true }],
+    }));
+    install({ groups: [GROUP], persons: many, listPageSize: 100 });
+    const out = await userTreeFindTool({ name: "Smith" }, LOCAL);
+    expect(out.rows).toHaveLength(25);
+    expect(out.truncated).toBe(true);
+    expect(fake.sent("/persons?start=")).toHaveLength(2);
+    const bulk = fake.sent("?pids=");
+    expect(bulk.map((r) => new URL(r.url).searchParams.get("pids")!.split(",").length)).toEqual([200, 30]);
+  });
+
+  it("refuses a birthYear that is not a whole year", async () => {
+    install(family());
+    await expect(userTreeFindTool({ birthYear: "1850" }, LOCAL)).rejects.toThrow(/whole year/);
+  });
+});
+
+describe("the session's current tree", () => {
+  it("sends no bulk read when the selection reads back as another tree, and selects the earlier one again", async () => {
+    install(family({ selectInstead: { when: TREE, selects: "SOME-OTHER" } }));
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/read back as SOME-OTHER, not 9NMM-TREE/);
+    expect(fake.sent("?pids=")).toEqual([]);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("fails, rather than answering nobody, when the selection moves during the bulk read", async () => {
+    let moved = false;
+    install(
+      family({
+        onRequest: (r) => {
+          if (r.url.includes("?pids=") && !moved) {
+            moved = true;
+            fake.state.current = FAMILY_TREE;
+          }
+        },
+      }),
+    );
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    moved = false;
+    await expect(userTreeReadTool({ personIds: ["KNDX-MKG"] }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("reads a 204 with the tree still selected as a batch of no one, not as a moved selection", async () => {
+    install(family({ bulkStatus: 204 }));
+    expect(await userTreeFindTool({ name: "Alpha" }, LOCAL)).toEqual({ rows: [], truncated: false, treeExists: true });
+    expect(fake.sent("?pids=")).toHaveLength(1);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("selects the earlier tree again when the bulk read throws", async () => {
+    install(family({ bulkStatus: 403 }));
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/403/);
+    expect(fake.sent("?pids=")).toHaveLength(1);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+
+  it("source_attachments called during a bulk read answers from the earlier tree", async () => {
+    const uri = "ark:/61903/1:1:TEST-0001";
+    const key = "https://www.familysearch.org/ark:/61903/1:1:TEST-0001";
+    const entry = (pid: string) => [{ persons: [{ entityId: pid, tags: [] }] }];
+    let during: Promise<unknown> | undefined;
+    install(
+      family({
+        attachments: { [FAMILY_TREE]: { [key]: entry("FT-PERSON") }, [TREE]: { [key]: entry("TREE-PERSON") } },
+        onRequest: (r) => {
+          if (r.url.includes("?pids=") && !during) during = sourceAttachmentsTool({ uris: [uri] }, LOCAL);
+        },
+      }),
+    );
+    await userTreeFindTool({ name: "Alpha" }, LOCAL);
+    expect(await during).toEqual({ attachments: { [uri]: [{ personId: "FT-PERSON", tags: [] }] }, unattached: [] });
+    const attach = fake.sent("links/sources/attachments");
+    expect(attach.map((r) => r.current)).toEqual([FAMILY_TREE]);
+  });
+
+  it("sourceAttachmentsTool with a treeId still returns, answering from that tree", async () => {
+    const uri = "ark:/61903/1:1:TEST-0001";
+    const key = "https://www.familysearch.org/ark:/61903/1:1:TEST-0001";
+    install(family({ attachments: { [TREE]: { [key]: [{ persons: [{ entityId: "TREE-PERSON", tags: [] }] }] } } }));
+    const out = await sourceAttachmentsTool({ uris: [uri] }, LOCAL, { treeId: TREE });
+    expect(out.attachments[uri]).toEqual([{ personId: "TREE-PERSON", tags: [] }]);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+});

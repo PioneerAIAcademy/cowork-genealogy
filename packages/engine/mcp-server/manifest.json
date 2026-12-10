@@ -149,6 +149,12 @@
     },
     {
       "name": "catalog_search"
+    },
+    {
+      "name": "user_tree_find"
+    },
+    {
+      "name": "user_tree_read"
     }
   ],
   "compatibility": {

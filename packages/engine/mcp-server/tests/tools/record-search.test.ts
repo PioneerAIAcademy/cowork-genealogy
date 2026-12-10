@@ -1,9 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import {
-  researchLogAppend,
-  PLAN_ITEM_WITHOUT_PROJECT_NOTE,
-} from "../../src/utils/research-log-write.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -56,7 +52,6 @@ import type {
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
-import { readStagedEnvelopeQuery } from "../../src/utils/results-staging.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
 import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
@@ -1792,23 +1787,58 @@ describe("#2367/#2336 role on results", () => {
   });
 });
 
+// Issue #5100: a children search with the father's given name exact returned
+// 24 births and dropped every child whose father was indexed with a middle
+// initial, the child that answered the question among them.
+describe("recordSearchTool — a parent's exact given name on a children search", () => {
+  it("is not sent when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true, fatherSurname: "Flynn" },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.fatherGivenName=Patrick");
+    expect(url).not.toContain("q.fatherGivenName.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
+  });
+
+  it("is sent when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherGivenName.exact=on");
+    expect(out.exactRelativeName?.leftOff).toBeUndefined();
+  });
+
+  it("leaves a spouse's exact given name as it is", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.spouseGivenName.exact=on");
+  });
+});
+
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
-  it("carries patronymicSearch, childSurname, childrenSearch and census, in that order, before results", async () => {
+  it("carries patronymicSearch, childSurname, exactRelativeName, childrenSearch and census, in that order, before results", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool(
-      { surname: "Moen", fatherGivenName: "Hans", recordCountry: "Norway", collectionId: "1401638" },
+      { surname: "Moen", fatherGivenName: "Hans", fatherGivenNameExact: true, recordCountry: "Norway", collectionId: "1401638" },
       LOCAL,
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
     expect(out.childSurname?.searched).toBe("Moen");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);
     const at = (k: string) => keys.indexOf(k);
     expect(at("patronymicSearch")).toBeGreaterThan(-1);
-    expect([at("patronymicSearch"), at("childSurname"), at("childrenSearch"), at("census")]).toEqual([
+    expect([at("patronymicSearch"), at("childSurname"), at("exactRelativeName"), at("childrenSearch"), at("census")]).toEqual([
+      at("results") - 5,
       at("results") - 4,
       at("results") - 3,
       at("results") - 2,
@@ -1821,6 +1851,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     const out = await recordSearchTool({ surname: "Lincoln", givenName: "Abraham" }, LOCAL);
     expect(out.patronymicSearch).toBeUndefined();
     expect(out.childSurname).toBeUndefined();
+    expect(out.exactRelativeName).toBeUndefined();
     expect(out.childrenSearch).toBeUndefined();
     expect(out.census).toBeUndefined();
   });

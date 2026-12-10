@@ -22,7 +22,6 @@ import pytest
 from e2e.advisory_report import (
     ACTED,
     IGNORED,
-    LOG_NO_PERSIST_MARKER,
     NEVER_HELD,
     NOT_OBSERVABLE,
     SEARCH_SHIP_COMMIT,
@@ -422,13 +421,6 @@ def test_logpersist_fired_when_the_capture_is_cut_after_the_note(tmp_path, as_te
     ]
     rows = scan([_write_run(tmp_path, calls)]).rows
     assert _states(rows, "log-without-persistence") == Counter({ACTED: 1})
-
-
-@pytest.mark.parametrize("rel, marker", [
-    ("packages/engine/mcp-server/src/utils/research-log-write.ts", LOG_NO_PERSIST_MARKER),
-])
-def test_validation_marker_is_what_the_producer_writes(rel, marker):
-    assert marker in (REPO_ROOT / rel).read_text(encoding="utf-8"), rel
 
 
 class _StubProbe:

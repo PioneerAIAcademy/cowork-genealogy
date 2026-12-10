@@ -27,7 +27,7 @@ it moves to FamilySearch hardware before a public alpha. The hosted web alpha
 at the `old-server` tag. Much of this file still describes the old stack until it is
 rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
 
-A desktop extension for genealogy research: a TypeScript MCP server of 39
+A desktop extension for genealogy research: a TypeScript MCP server of 41
 stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin's
 agents, hooks and skills were removed from main; the old research stack lives only at the
 `old-server` git tag (`docs/old-server.md`). Sections below that describe the plugin, its
@@ -569,14 +569,12 @@ Three architectural rules made this design necessary:
 Net effect: shared per-project state goes in `research.json`. Its schema is
 specified as JSON Schema under `docs/specs/schemas/` and mirrored independently
 in `packages/schema/` (JSON Schema + hand-maintained TypeScript types in
-`src/index.ts`, consumed by viewer-ui/web/server). The engine's runtime check is
-the hand-maintained `validate_research_schema` (`validator.ts`) — it does **not**
-load the JSON Schema, so it must be edited too. There are three kinds of schema
+`src/index.ts`, consumed by viewer-ui/web/server). The engine holds no
+`research.json` validator. There are three kinds of schema
 change, with different (and easy-to-undercount) site lists:
 
 - **New field or section:** `docs/specs/schemas/research.schema.json`, the prose
-  table in `docs/specs/research-schema-spec.md`, the validator
-  (`packages/engine/mcp-server/src/validation/validator.ts`), **and** the web
+  table in `docs/specs/research-schema-spec.md`, **and** the web
   mirror (`packages/schema/schemas/research.schema.json` + the matching `interface`
   in `packages/schema/src/index.ts`, where optionality follows `required` and
   nullability follows the schema's own type: a field absent from `required` takes
@@ -593,7 +591,7 @@ change, with different (and easy-to-undercount) site lists:
 - **New value on a closed enum** (e.g. `record_basis`): the enum lives in
   `enums.schema.json` (`$defs`), **not** `research.schema.json` (which only
   `$ref`s it). Edit `enums.schema.json` in *both* schema trees (`docs/specs/schemas/`
-  and `packages/schema/schemas/`), the `CLOSED_ENUMS` set in `validator.ts`, and the
+  and `packages/schema/schemas/`) and the
   prose tables/discussion in `research-schema-spec.md`. **Do not hand-edit the TS
   union**: `packages/schema/src/enums.generated.ts` is emitted from that package's
   own `enums.schema.json` by `packages/schema/scripts/gen-enums.mjs`, chained into `build`,
@@ -610,18 +608,9 @@ change, with different (and easy-to-undercount) site lists:
   persons, names, facts, relationships, or sources: in addition to the spec
   (`docs/specs/simplified-gedcomx-spec.md`) and the schema mirrors above, the
   **closed per-object field allow-lists** in
-  `packages/engine/mcp-server/src/validation/tree-shape.ts` must be edited —
-  the validator enforces `additionalProperties: false` from those sets, so an
-  unlisted field makes every writer tool (`tree_edit`, `tree_correct`, the
-  merge tools, `research_append`'s tree write) reject the write. Two more
-  engine sites go with it: the matching `Simplified*` interface in
-  `src/types/gedcomx.ts`, and the field's **type** check in `validator.ts`'s
-  `checkTree*` function — the allow-list admits the key, and only that says what
-  type it must be, so a field in one and not the other is accepted by the
-  runtime validator and rejected by the JSON Schema with nothing catching it
-  (`tree-shape-drift.test.ts` compares field NAMES). The legacy
-  healer (`tree-sanitize.ts`) reads the same sets; check whether the change
-  needs a heal rule for pre-change trees.
+  `packages/engine/mcp-server/src/validation/tree-shape.ts` must be edited
+  (`tree-shape-drift.test.ts` compares their field NAMES with the JSON Schema),
+  and so must the matching `Simplified*` interface in `src/types/gedcomx.ts`.
 
 The fixed profile lives in `HOUSE_RESEARCHER_PROFILE`
 (`packages/engine/mcp-server/src/tools/project-create.ts`); the objective
@@ -914,7 +903,7 @@ Where to look first:
   state (`research.json`, `tree.gedcomx.json`, `results/`, `images/`). Tools
   reach it through `src/utils/project-io.ts` (`readProjectJson`,
   `atomicWriteJson(projectPath, ref, obj)`, `withProjectLock`),
-  and `results-staging.ts`, or call `getProjectStore()` for a
+  or call `getProjectStore()` for a
   raw read; refs are project-relative, never absolute paths. The desktop and
   both harnesses run `FsProjectStore`; a hosted deployment installs another
   backend with `setProjectStore()` and no tool changes. A shared server binds a
@@ -1049,10 +1038,9 @@ templates directly:
 - **A new MCP tool** — copy `src/tools/wikipedia.ts` and its sibling four files.
   The full site list is in `DEVELOPMENT.md` → "How to add a new feature" and
   `docs/architecture.md` → "The engine's three-way decomposition".
-- **A new capability** — under the lead's 2026-09-22 ruling a new capability is
-  an **agent**, not a skill: copy `packages/engine/plugin/agents/search-images.md`.
-  If you are editing one of the skills that remain, keep their rule: **no
-  network in skill `scripts/`.**
+- **A new capability** — a skill, never an agent (lead, 2026-12-09): follow
+  `docs/comparison-testing-guide.md`, "Adding or improving a skill". What an old
+  agent did comes back as a skill or a tool.
 - **Checking an implementation against its spec** — read it against
   `docs/specs/<tool>-tool-spec.md` yourself, or ask a general-purpose subagent
   to, quoting both sides. The spec is the source of truth.
@@ -1079,16 +1067,3 @@ reviews on the PR.
 - Don't reference files across the `packages/engine/mcp-server/` and `packages/engine/plugin/`
   directories at runtime. Build-time references via the build scripts
   are fine, runtime references are not.
-
-## Working reference agent
-
-`packages/engine/plugin/agents/search-images.md` is the reference to copy when
-wiring a new agent to one of the other tools. It shows every part an agent
-needs: the invocation contract, a routing section that hands work back by name
-rather than spawning it, the three tool spellings, and the `summary_for_user`
-return contract. Don't mutate `search-images` itself; create a new agent file.
-
-Do **not** copy `search-wikipedia.md`, though it is smaller. It is exempt from
-the return contract (on the PENDING list in
-`tests/packaging/agent-return-contract.test.ts`), so an agent copied from it
-fails that test.

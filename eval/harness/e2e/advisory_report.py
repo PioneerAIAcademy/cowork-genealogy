@@ -123,19 +123,16 @@ EXTRACTION_APPEND = "extraction_append"
 _EXTRACTED_STATUS_RE = re.compile(r'status\\*"\s*:\s*\\*"extracted\\*"')
 LOG_APPEND = "research_log_append"
 
-# Producer-verified marker substrings (NOT corpus-derived — sources-without-
-# assertions never fires in the corpus, so only the producer can confirm the
-# string): `sourcesWithoutAssertionsWarning` (research-append.ts) and
-# `logWithoutPersistenceWarning` (utils/research-log-write.ts), pinned by
-# `test_validation_marker_is_what_the_producer_writes`.
+# Marker substrings the old stack's `sourcesWithoutAssertionsWarning` and
+# `logWithoutPersistenceWarning` wrote. Both producers are gone, so the strings in committed runs are fixed.
 SRC_NO_ASSERT_MARKER = "zero assertions drawn from them"
 LOG_NO_PERSIST_MARKER = "logged with a positive outcome but no sources"
 
 # A staged-results ref as it appears in an `unloggedSearches` note and as a
 # `stagedResultsRef` on a later log append.
 _STAGING_REF_RE = re.compile(r"results/\.staging/[^\s,\"]+?\.json")
-# The producer's "…, and N more" tail (`formatUnloggedRefs`, results-staging.ts):
-# the refs it summarised instead of listing, which `_acted_unlogged` cannot check.
+# The "…, and N more" tail of an `unloggedSearches` note: the refs it summarised
+# instead of listing, which `_acted_unlogged` cannot check.
 _MORE_REFS_RE = re.compile(r"and (\d+) more")
 
 # The four mutually-exclusive per-call states. (The summarised "N more" refs an
@@ -397,7 +394,7 @@ def _unlogged_note(fire_call: dict, doc: dict | None) -> str:
 def _acted_unlogged(calls: list[dict], idx: int, fire_call: dict,
                     doc: dict | None) -> str:
     """A later successful `research_log_append` names one of the refs the note
-    listed. The producer (`formatUnloggedRefs`) always lists at least one ref, so
+    listed. The note always lists at least one ref, so
     acted/ignored is always decidable; the summarised "N more" tail it may append
     is counted separately on the row, never used to classify the call."""
     refs = set(_STAGING_REF_RE.findall(_unlogged_note(fire_call, doc)))

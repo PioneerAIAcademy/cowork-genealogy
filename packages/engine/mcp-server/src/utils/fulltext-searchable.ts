@@ -4,7 +4,6 @@ import { fsFetch } from "./fs-fetch.js";
 import type { FulltextGroupNumberResponse } from "../types/volume-search.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
 import { mapWithConcurrency } from "./place-resolver.js";
-import type { FulltextSearchableLoader } from "../types/volume-search.js";
 
 const FULLTEXT_GROUP_URL =
   "https://sg30p0.familysearch.org/service/search/fulltext/search/groupNumber";
@@ -84,10 +83,6 @@ export async function fetchFulltextSearchableBatched(
  *  `types/volume-search.ts` and re-exported here — see the note there for why a
  *  writer tool must not import it from this module. */
 export type { FulltextSearchableLoader } from "../types/volume-search.js";
-
-export function fulltextSearchableLoader(principal: Principal): FulltextSearchableLoader {
-  return (ids: string[]) => fetchFulltextSearchableBatched(ids, principal);
-}
 
 /**
  * Emitted on a nil `fulltext_search` against an `imageGroupNumber` FamilySearch

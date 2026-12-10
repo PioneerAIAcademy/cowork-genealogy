@@ -613,11 +613,9 @@ JSON carries no comments, so the file itself is not the rationale's home:
 the safety case for each entry — what was checked, what was ruled out, and
 why — lives in the commit message that added it. Read the current file for
 the exact list; `git log -p -- .claude/settings.json` for why each entry is
-there. `record_search` is the one non-obvious entry — it is not read-only (stages a sidecar under
-`results/.staging/`, pruned after 24h — `results-staging.ts`), kept because
-the writes stay in the tool's own scratch directory — the entry itself is a
-bare string, and the adding commit's own text doesn't make that argument: it
-calls `record_search` read-only outright, which this paragraph corrects.
+there. `record_search` was the one non-obvious entry: when it was added it staged a
+sidecar under `results/.staging/`, and it was kept because those writes stayed in
+the tool's own scratch directory. It stages nothing now.
 
 ### 3.6 The lane rule — classify a finding before you edit prose
 
@@ -789,13 +787,9 @@ Architecturally:
 > canonical template was one of the non-FS tools — which is part of why it and
 > its two siblings were removed.
 
-**Add a skill.** Note first that under the lead's 2026-09-22 ruling a new
-capability is an **agent**, not a skill — copy
-`packages/engine/plugin/agents/search-images.md`, the smallest agent that
-carries the `summary_for_user` return contract, and see "Agent frontmatter"
-below. **Do not copy `agents/search-wikipedia.md`**: it is exempt from that
-contract, and a copy of it fails `agent-return-contract.test.ts`. What follows
-applies to the skills that remain. Don't mutate the reference file. Then:
+**Add a skill.** A new capability is a skill, never an agent (lead,
+2026-12-09): follow `docs/comparison-testing-guide.md`, "Adding or improving a
+skill". What follows applies to the old stack's skills. Then:
 `docs/skill-authoring-guide.md` for the body; the `description` is linted twice
 at 1024 chars (§3.2); a skill meant to run inside `/research` also needs a
 **routing row** (§4) or it will never be reached; no network in `scripts/`; no
@@ -828,7 +822,8 @@ out of it (§3.1), then run `make eval-skill SKILL=<name>` — **and grade it.**
 Remember the unit suite grades a *single invocation in fresh context* — it will
 happily bless a cut that removes something only a multi-hour session needs.
 
-**Add a plugin agent.** Write the body self-contained (§3.4), spell every
+**Add a plugin agent.** Not any more: what an old agent did comes back as a
+skill or a tool. For the old stack only: write the body self-contained (§3.4), spell every
 tool (§5.2), pin `model:` deliberately, and give it an `AGENT_WRITABLE_SECTIONS`
 lane if it holds `research_append` (plus `agentCallers` rows for every writer
 tool it holds — "Give an agent a new tool", §5). Register it in the worker's
@@ -1646,7 +1641,7 @@ tool and it belongs in that module**, so there is no second copy to drift.
 `tree_forget`, and `materialize_facts` each **validate the whole project in
 memory and block only on errors the call itself introduces** — pre-existing
 schema drift in a section the call does not touch is demoted to a warning rather
-than freezing the write (`validation/introduced-errors.ts`); a call that
+than freezing the write; a call that
 introduces an error still writes nothing. **One exception, and it is the only
 one:** `research_append`'s assertion-`update` op also rewrites the tree fact
 that assertion minted, and a rewrite that fails validation is rolled back and
@@ -1764,7 +1759,7 @@ product one.)*
 |---|---|---|
 | 1 | `docs/specs/schemas/research.schema.json` | `make engine-test` |
 | 2 | the prose table in `docs/specs/research-schema-spec.md` (and `simplified-gedcomx-spec.md` Section 5) | `make engine-test` (`enum-drift.test.ts`) — closed-enum value rows only; the field tables and prose descriptions stay unchecked |
-| 3 | `src/validation/validator.ts` `RESEARCH_SHAPES` (hand-maintained — it does **not** load the JSON Schema); for a new section also `ID_PREFIXES` and the section's own `validate*` pass | `make engine-test`; the `validate*` pass, only one rule: an optional field the schema types without a null branch must be refused when null, derived from the schema by the "null on an optional, non-nullable property" table in `tests/validation/validator.test.ts`. The pass's other checks are pinned by nothing |
+| 3 | *(none: the engine holds no research.json validator)* | — |
 | 4 | `packages/schema/schemas/research.schema.json` | `make harness-test` — held **byte-identical** to site 1 (and every schema) by `test_schema_mirrors.py`, which loops both trees |
 | 5 | `packages/schema/src/index.ts` — the TS `interface` | field **names and optionality** (schema `required` vs the TS `?`, both directions) for the `$defs` and the two document roots, via `make test-js` (`packages/viewer-ui/src/__tests__/schema-interface-drift.test.ts`); still unchecked — the *value types* (`\| null` nullability, a closed enum typed as `string`) and the three interfaces mirroring inline `items` objects, which neither half of that lint reaches. One value-type constraint is now held, by a type-level assertion in that package's own `tsc` rather than by this lint: `Plan.items` is a non-empty tuple, mirroring the schema's only property-level `minItems` (`packages/schema/src/type-assertions.ts`) |
 | 6 | `src/tools/research-append-examples.ts` — the worked-example registry; the section's `DEF_FOR` row in `tests/packaging/research-append-examples.test.ts` | `make engine-test` requires an example for every `RESEARCH_APPEND_SECTIONS` section and a `DEF_FOR` row for every example, checks each against the schema, and round-trips every registry example through `research_append` (`SECTIONS_WITH_EXAMPLES` in `tests/tools/research-append.test.ts`, read from the registry) |
@@ -1775,9 +1770,9 @@ product one.)*
 | 11 | *(a section `research_append` writes)* its `SECTIONS` entry in `src/tools/research-append.ts` (prefix, stamp, `updatableFields`) and its name in `RESEARCH_APPEND_SECTIONS`, the `section` enum | **nothing** — a section left out is simply unwritable; once listed, sites 6 and 12 bind it |
 | 12 | *(new section)* its row in `docs/specs/schemas/ownership.json` | `make engine-test` (`ownership-manifest.test.ts`: one row per schema property and `research_append` section, and `merge_tree_persons` among the writer tools of every section the site-14 walker reaches) |
 | 13 | *(new array section)* `src/tools/research-query.ts`: `RESEARCH_QUERY_SECTIONS` with a `SECTION_FILTERS` entry, or `RESEARCH_QUERY_EXCLUDED` with its reason; `RESEARCH_QUERY_OPTIONAL_SECTIONS` when the schema does not require it; the section list in the tool's description | `make engine-test` (`research-query.test.ts`: every array section queryable or excluded, the optional set exact; `tsc`: the filter entry); the description, nothing |
-| 14 | *(holds tree person ids)* `src/validation/person-id-refs.ts` — `PersonIdRefField`, `PERSON_ID_REF_FIELDS` and a block in `iteratePersonIdRefs`, the one walker behind the validator's dangling-id check and `merge_tree_persons`' re-key; `ResearchRefsUpdated` and its zero object in `src/tools/merge-shared.ts`; the re-pointed list in `merge_tree_persons`' description | **nothing** for the walker: an unwalked id is never re-keyed by a merge or reported once it dangles. Once walked, `make engine-test` requires the `ResearchRefsUpdated` key (`tsc`) and site 12's writer tool |
+| 14 | *(holds tree person ids)* `ResearchRefsUpdated` and its zero object in `src/tools/merge-shared.ts`; the re-pointed list in `merge_tree_persons`' description | **nothing** |
 | 15 | *(new section whose site-12 row claims `hook`)* `packages/engine/plugin/hooks/guard_project_files.py` — the route (`OWNED_SECTIONS`, or the field, claim or append map that fits) and the owner's `AGENT_WRITABLE_SECTIONS` lane; a behavioural block in `tests/packaging/plugin-hooks.test.ts`; its row in the register of `docs/specs/guardrail-enforcement-spec.md` §4. Then `make hook-smoke` | `make engine-test` (`plugin-hooks.test.ts`: the routed sections equal the manifest rows claiming `hook`, every routed agent has a lane, every lane section names the agent on its row); the deny itself, only the behavioural block; the binding, `make hook-smoke`, which no CI job runs; the register row, nothing |
-| 16 | *(new array section)* the harness tables: `eval/harness/validators/test_research.py` `_PROJECT_ID_PREFIXES`, `eval/harness/validators/test_universal.py` `DIFFED_SECTIONS`, `eval/harness/harness/replay.py` `SECTION_ID_PREFIX`, and, for a site-12 row claiming `unit`, an `ADDED` entry with its reason in `eval/harness/tests/unit/test_ownership_manifest.py` | `make harness-test` for all four: the three prefix and section tables against site 3's `ID_PREFIXES` (`test_status_question_validator.py` for `_PROJECT_ID_PREFIXES`, `test_section_tables.py` for `DIFFED_SECTIONS` and `SECTION_ID_PREFIX`), and `ADDED` against the manifest's unit-plane writer sets |
+| 16 | *(new array section)* the harness tables: `eval/harness/validators/test_research.py` `_PROJECT_ID_PREFIXES`, `eval/harness/validators/test_universal.py` `DIFFED_SECTIONS`, `eval/harness/harness/replay.py` `SECTION_ID_PREFIX`, and, for a site-12 row claiming `unit`, an `ADDED` entry with its reason in `eval/harness/tests/unit/test_ownership_manifest.py` | `make harness-test` for all four: the three prefix and section tables against `research.schema.json`'s id patterns (`test_status_question_validator.py` for `_PROJECT_ID_PREFIXES`, `test_section_tables.py` for `DIFFED_SECTIONS` and `SECTION_ID_PREFIX`), and `ADDED` against the manifest's unit-plane writer sets |
 | 17 | *(new section)* the tool specs: `docs/specs/research-append-tool-spec.md` (the section union, and a §5 row per precondition), `docs/specs/research-query-tool-spec.md` (the union, the filter row, the optional list); *(holds tree person ids)* `docs/specs/tree-forget-tool-spec.md` §4's walked list and `docs/specs/merge-gedcomx-spec.md`'s `researchRefsUpdated`, re-point and remap lists | **nothing** |
 
 Two things the site list alone won't tell you:
@@ -1788,8 +1783,7 @@ Two things the site list alone won't tell you:
   schema and 7 for sibling-outlier rendering; **nothing checks that 8 exists.**
   A change touching only 1–5 is a schema change, not a feature.
 - **Run `make test-all`.** A schema field lands in four different suites —
-  `engine-test` (sites 1, 3, 6, 7, 12, 13 and 15, and 14 once the walker yields the
-  field), `harness-test` (the JSON-schema mirror, site 4,
+  `engine-test` (sites 1, 6, 7, 12, 13 and 15), `harness-test` (the JSON-schema mirror, site 4,
   byte-identical across both trees via `test_schema_mirrors.py`, and site 16's
   four tables), `test-js` (the
   TS-interface mirror, site 5) and `typecheck` (site 10) — and no shorter target
@@ -1797,8 +1791,8 @@ Two things the site list alone won't tell you:
 
 **Add a value to a closed enum** (e.g. `record_basis`, `proof_tier`). The enum
 lives in `enums.schema.json` (`$defs`), **not** `research.schema.json` (which
-only `$ref`s it). Edit `enums.schema.json` in **both** schema trees,
-`CLOSED_ENUMS` in `validator.ts`, and the prose tables.
+only `$ref`s it). Edit `enums.schema.json` in **both** schema trees and the
+prose tables.
 `tests/packaging/enum-drift.test.ts` checks prose against the schema.
 
 **Do not hand-edit the TypeScript union.** `packages/schema/src/enums.generated.ts`
@@ -1818,21 +1812,11 @@ than let a hand-written union silently shadow a generated one.
 **Add a field to the tree (simplified GedcomX).** Everything above, **plus** two
 engine sites the research.json list has no counterpart for:
 
-- the closed per-object field allow-lists in `src/validation/tree-shape.ts`. The
-  validator enforces `additionalProperties: false` from those sets, so an
-  unlisted field makes **every writer tool reject the write.**
+- the closed per-object field allow-lists in `src/validation/tree-shape.ts`.
   `tests/validation/tree-shape-drift.test.ts` diffs those sets against the
   schema, by field NAME only.
 - the matching `Simplified*` interface in `src/types/gedcomx.ts`, which the tools
-  are typed against, **and** the field's type check in `validator.ts`'s
-  `checkTree*` function. `tree-shape.ts` admits the key; only `checkTreeStrings`
-  (or its sibling) says what type it must be, so a field added to the allow-list
-  and not there is accepted by the runtime validator at the wrong type and
-  rejected by the JSON Schema. Nothing catches that, because the drift test
-  compares names.
-
-Check whether the change needs a heal rule in `tree-sanitize.ts` for pre-change
-trees.
+  are typed against.
 
 ---
 
@@ -2183,7 +2167,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `make e2e-run TEST=<fixture>` | one fixture against **live FamilySearch**. Order of magnitude: single-digit dollars and about an hour, with a long tail either way | everything outside that fixture. A capped or timed-out run is the expensive tail, not an exception — and runs that abort before a `ResultMessage` record **no cost at all**, so any total is a floor. **Re-derive rather than quote:** `make e2e-latency` reads per-fixture cost and wall-clock off the committed logs. Nothing recomputes a corpus-wide median — `make e2e-corpus`'s spend line reports recorded / estimated / unrecoverable **totals**, not a per-run central tendency — so a figure written into prose here is a hand-maintained copy, which is why this cell no longer carries one. |
 | `make matcher-accuracy` | the **matcher's ranking** over the record-hint fixtures whose `fixture.json` `hint.identity` is `same` or `different`, each pair scored through `matchPairs` (`packages/engine/mcp-server/src/utils/matcher.ts`, the call `same_person` and ranking make, so it measures whichever matcher config.json names): the AUC, the confusion table at the person-evidence bands (score > 0.7 and > 0.4), and the pairs those bands misrank. Needs a FamilySearch login (`make e2e-login`), so no CI job runs it. Exits non-zero when the AUC falls below `MIN_AUC` (default 0.65), and when nothing was scored, a class is empty or a labelled fixture could not be scored (e2e spec §3.6.2) | `unresolved`, `null` and draft hints — listed as skipped, never scored; the inputs `rank_search_matches` hands the matcher (a staged search hit, not a `record_read` of the hinted persona); FamilySearch's own hint ranking; whether an agent acts on the score. A floor, not a pinned value: a matcher change that lowers the AUC but stays above `MIN_AUC` passes |
 | `make e2e-single-ask [TEST=<slug>]` | one **ordinary turn** per fixture (`eval/tests/e2e-single-ask/`) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
-| `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding only the genealogy server, no plugin, no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused, the person tools answering from the fixture's starting tree through a settings folder of the run's own, and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
+| `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding the genealogy server and the skills-only plugin's skills (`SKILLS=0` runs without them), no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused, the person tools answering from the fixture's starting tree through a settings folder of the run's own, and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
 | `make e2e-lite-grade RUN=<run-<ts>.json>` | an **old-stack run graded from its final reply** by the same reply judge, written to the lite run-log folder so it compares with a lite run on the same footing. One judge call | the old run's tree grade and files, which it never touches; a log before harness schema 8, or one whose calls carry no thread tag, whose reply cannot be told from a subagent's; a run ending on the CLI's API-error text, which is not a reply. Spec §17 |
 
 ### 9.2 The lint layer

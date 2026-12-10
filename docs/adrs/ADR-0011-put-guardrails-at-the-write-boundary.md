@@ -330,8 +330,7 @@ measured rather than argued.
    through. #1572 applied this to the write gate itself: validating the whole
    project and refusing every writer tool on a pre-existing drifted section —
    even a call that never touched it — was a false deny reaching the researcher,
-   so the gate now blocks only on errors the call introduces
-   (`validation/introduced-errors.ts`). What it knowingly leaves undone: the
+   so the gate now blocks only on errors the call introduces. What it knowingly leaves undone: the
    tolerated fields still hold real evidence (`sources[].author`/`title` is
    citation content, `assertions[].person_id` the assertion-to-person link,
    `conflicts[].resolution_notes` the researcher's reasoning), so a legacy-shaped

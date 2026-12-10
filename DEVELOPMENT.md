@@ -205,10 +205,9 @@ Example: adding a "list providers" feature.
 
 4. **Manually test by installing both artifacts in Claude Desktop.**
 
-Copy the templates for steps 1 and 2: `src/tools/wikipedia.ts` plus its sibling
-four files for a tool, and `packages/engine/plugin/agents/search-images.md`
-for a capability — under the lead's 2026-09-22 ruling a new capability is an
-agent, not a skill. Before the PR, read the implementation against its
+Copy the template for step 1: `src/tools/wikipedia.ts` plus its sibling four
+files. A new capability is a skill, never an agent: follow
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". Before the PR, read the implementation against its
 `docs/specs/<tool>-tool-spec.md` and quote both sides on any drift.
 
 (The `mcp-tool-scaffolder`, `cowork-skill-builder`, and `spec-review` subagents

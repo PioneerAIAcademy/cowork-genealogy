@@ -4,7 +4,7 @@ import { fsFetch } from "../utils/fs-fetch.js";
 import { readForbidden } from "../utils/fs-forbidden.js";
 import { describeFetchError } from "../utils/http.js";
 import { arkToUrl, toArk } from "../utils/ark.js";
-import { withSessionTree } from "../utils/session-tree.js";
+import { withSessionLock, withSessionTreeHeld } from "../utils/session-tree.js";
 import type {
   SourceAttachmentsInput,
   SourceAttachmentsApiResponse,
@@ -79,20 +79,33 @@ async function fetchAttachmentMap(
 /**
  * `opts.treeId` answers for that tree instead of the Family Tree. The endpoint
  * takes no tree parameter, so the session's current tree is switched for the
- * call (`withSessionTree`). Not advertised in the MCP schema: an agent has no
+ * call (`withSessionTreeHeld`). Not advertised in the MCP schema: an agent has no
  * tree id to pass.
+ *
+ * Every call holds the session-tree lock, since the endpoint answers from
+ * whichever tree is selected: a `user_tree_*` read that has the researcher's own
+ * tree selected finishes and restores it before this reads.
  */
 export async function sourceAttachmentsTool(
   input: SourceAttachmentsInput,
   principal: Principal,
   opts: { treeId?: string } = {},
 ): Promise<SourceAttachmentsResult> {
-  if (opts.treeId) {
-    return withSessionTree(principal, opts.treeId, () => sourceAttachmentsTool(input, principal));
-  }
   if (!Array.isArray(input.uris) || input.uris.length === 0) {
     throw new Error("uris array must not be empty.");
   }
+  const { treeId } = opts;
+  return withSessionLock(principal, () =>
+    treeId
+      ? withSessionTreeHeld(principal, treeId, () => readAttachments(input, principal))
+      : readAttachments(input, principal),
+  );
+}
+
+async function readAttachments(
+  input: SourceAttachmentsInput,
+  principal: Principal,
+): Promise<SourceAttachmentsResult> {
 
   // Callers pass ARKs (canonical `ark:/61903/...`, the form record_search and
   // fulltext_search now emit) or full resolver URLs. The attachments API keys

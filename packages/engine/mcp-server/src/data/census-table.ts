@@ -378,33 +378,6 @@ export function placeMatches(forms: readonly string[], standardPlace: string): b
   });
 }
 
-export function rowCovers(row: CensusRow, standardPlace: string): boolean {
-  return placeMatches(row.covers, standardPlace);
-}
-
-/** The rows of `year` that cover both places — a census expected between two
- *  events only when one enumeration would have found the person at either. */
-export function rowsForInterval(
-  placeA: string,
-  placeB: string,
-  year: number,
-  table: readonly CensusRow[] = CENSUS_TABLE,
-): CensusRow[] {
-  return table.filter((r) => r.year === year && rowCovers(r, placeA) && rowCovers(r, placeB));
-}
-
-/** Some row of the table, any year, covers the place. */
-export function isCoveredPlace(standardPlace: string, table: readonly CensusRow[] = CENSUS_TABLE): boolean {
-  return table.some((r) => rowCovers(r, standardPlace));
-}
-
-/** Some row covers a place whose last segment is `country`, so the table lists
- *  that country even where it covers only part of it. */
-export function countryHasRows(country: string, table: readonly CensusRow[] = CENSUS_TABLE): boolean {
-  const want = country.trim().toLowerCase();
-  return table.some((r) => r.covers.some((c) => segments(c).pop() === want));
-}
-
 /** Every row that names a fragment's year for a place the fragment covers. */
 export function fragmentViolations(
   table: readonly CensusRow[] = CENSUS_TABLE,

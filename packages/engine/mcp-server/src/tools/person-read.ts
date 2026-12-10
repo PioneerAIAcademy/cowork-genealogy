@@ -273,6 +273,11 @@ export interface PersonReadOutcome {
   /** The relatives (FamilySearch PIDs) whose attached sources could not be read, so
    *  `project_create` can name them and read them later. Empty when none were skipped. */
   relativeSourcesSkipped?: string[];
+  /** The FamilySearch body the result was converted from, siblings merged in. The
+   *  converter drops what `user_tree_read` reads from it: each source reference's
+   *  `tags`, `tree-person-references`, and the relationships' ids. Absent for a
+   *  living person (no body) and a tree fixture. */
+  raw?: FSTreeResponse;
 }
 
 /**
@@ -291,6 +296,11 @@ export async function readPerson(
     relativeSources?: boolean;
     /** `true`: read only the descriptions cited on edges that name the subject. */
     subjectEdgeSourcesOnly?: boolean;
+    /** `false`: read no memories (`user_tree_read`). */
+    memories?: boolean;
+    /** Where a person who is not found was looked for, in the not-found and
+     *  deleted answers. Defaults to "the FamilySearch Family Tree". */
+    treeName?: string;
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
@@ -301,7 +311,13 @@ export async function readPerson(
   const pid = personId.trim();
   const fixture = await loadTreeFixture(principal);
   if (fixture) return fixturePersonRead(fixture, pid);
-  const { result, resolvedId } = await fetchAndConvert(principal, pid, 0, deadline);
+  const { result, resolvedId, raw } = await fetchAndConvert(
+    principal,
+    pid,
+    0,
+    deadline,
+    opts.treeName ?? "the FamilySearch Family Tree",
+  );
 
   // The subject is `persons[0]`, GUARANTEED rather than inherited from whatever order
   // FamilySearch sent. Downstream has to be able to say which entries are the subject's
@@ -366,7 +382,7 @@ export async function readPerson(
       : Promise.resolve({ descriptions: [], skipped: [] });
 
   let memoryKinds: Record<string, MemoryKind> = {};
-  if (result.persons.some((p) => p.id === resolvedId && !p.living)) {
+  if (opts.memories !== false && result.persons.some((p) => p.id === resolvedId && !p.living)) {
     ({ sources: result.sources, kinds: memoryKinds } = await mergeMemories(
       resolvedId,
       result.sources,
@@ -408,7 +424,7 @@ export async function readPerson(
   }
 
   keepResolvableSourceRefs(result);
-  return { result, resolvedId, memoryKinds, relativeSourcesSkipped };
+  return { result, resolvedId, memoryKinds, relativeSourcesSkipped, ...(raw ? { raw } : {}) };
 }
 
 /**
@@ -640,7 +656,8 @@ async function fetchAndConvert(
   redirectsFollowed: number,
   /** Shared with the memories phase; the fan-out is bounded by it too. */
   deadline: number,
-): Promise<{ result: PersonReadResult; resolvedId: string }> {
+  treeName: string,
+): Promise<{ result: PersonReadResult; resolvedId: string; raw?: FSTreeResponse }> {
   const url = buildUrl(pid, true, true);
   const res = await fsFetch(principal, url, {
     headers: {
@@ -671,7 +688,7 @@ async function fetchAndConvert(
         `FamilySearch tree API error: 301 redirect missing Location header for ${pid}.`,
       );
     }
-    return fetchAndConvert(principal, newId, redirectsFollowed + 1, deadline);
+    return fetchAndConvert(principal, newId, redirectsFollowed + 1, deadline, treeName);
   }
 
   if (outcome === "unauthorized") {
@@ -681,12 +698,10 @@ async function fetchAndConvert(
     throw new Error(`Person ${pid} is restricted and cannot be viewed.`);
   }
   if (outcome === "not_found") {
-    throw new RoutineAnswer(`Person ${pid} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${pid} not found in ${treeName}.`);
   }
   if (outcome === "deleted") {
-    throw new RoutineAnswer(
-      `Person ${pid} has been deleted from the FamilySearch Family Tree.`,
-    );
+    throw new RoutineAnswer(`Person ${pid} has been deleted from ${treeName}.`);
   }
   if (outcome === "rate_limited") {
     throw new Error(
@@ -709,6 +724,7 @@ async function fetchAndConvert(
   return {
     result: await convertResponse(merged, pid),
     resolvedId: pid,
+    raw: merged,
   };
 }
 
@@ -1003,12 +1019,10 @@ function fillSourceRefs<T extends { id?: string; sources?: GedcomXSourceReferenc
  *
  * `synthesizeParentChild` expands one CAPR into one edge PER PARENT, so an
  * unpruned CAPR naming a co-parent we did not import emits an edge whose parent
- * is not in `persons[]`. validator.ts:1847 makes that a hard error
- * (`parent '...' not found in persons`) and `project_create` -- alone among the
- * tree writers, it never calls `sanitizeTree` -- refuses the ENTIRE write.
+ * is not in `persons[]`. No schema can see that: a reference inside the
+ * document is checked by nothing downstream.
  *
- * BUT THIS IS NO LONGER THE LAST LINE OF DEFENCE, and an earlier version of
- * this comment claiming it was got that wrong. `dropDanglingEdges` runs over
+ * This pass is not the only guard against it. `dropDanglingEdges` runs over
  * the CONVERTED output and drops any edge with an endpoint outside `persons[]`,
  * so deleting the `known.has` tests below fails no test in the suite -- it is
  * masked. What this pass still buys is narrower and worth keeping: it prunes on

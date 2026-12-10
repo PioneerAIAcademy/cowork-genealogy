@@ -5,9 +5,7 @@ import {
   HEAD_ONLY_US_CENSUS_YEARS,
   checkRow,
   fragmentViolations,
-  isCoveredPlace,
   placeMatches,
-  rowsForInterval,
   titleYears,
   type CensusRow,
 } from "../../src/data/census-table.js";
@@ -88,25 +86,6 @@ describe("placeMatches", () => {
   });
 });
 
-describe("rowsForInterval", () => {
-  const table = [
-    row({ year: 1855, label: "New York", covers: ["New York, United States"] }),
-    row({ year: 1860, label: "United States", covers: ["New York, United States", "Ohio, United States"] }),
-  ];
-  it("needs one row covering both places", () => {
-    expect(rowsForInterval("Albany, New York, United States", "Utica, Oneida, New York, United States", 1855, table)).toHaveLength(1);
-    expect(rowsForInterval("Albany, New York, United States", "Columbus, Franklin, Ohio, United States", 1855, table)).toEqual([]);
-    expect(rowsForInterval("Albany, New York, United States", "Columbus, Franklin, Ohio, United States", 1860, table)).toHaveLength(1);
-  });
-});
-
-describe("isCoveredPlace", () => {
-  it("a place no row covers is not covered", () => {
-    expect(isCoveredPlace("Manila, Metro Manila, Philippines")).toBe(false);
-    expect(isCoveredPlace("Philadelphia, Philadelphia, Pennsylvania, United States")).toBe(true);
-  });
-});
-
 describe("titleYears and checkRow", () => {
   it("reads single and listed years, refuses a range", () => {
     expect(titleYears("United States, Census, 1850")).toEqual([1850]);
@@ -131,7 +110,8 @@ describe("titleYears and checkRow", () => {
 });
 
 describe("US federal coverage", () => {
-  const at = (place: string, year: number) => rowsForInterval(place, place, year).map((r) => r.label);
+  const at = (place: string, year: number) =>
+    CENSUS_TABLE.filter((r) => r.year === year && placeMatches(r.covers, place)).map((r) => r.label);
   it("lost and not-yet-enumerated areas expect no federal row", () => {
     expect(at("Lexington, Fayette, Kentucky, United States", 1800)).toEqual([]);
     expect(at("Houston, Harris, Texas, United States", 1840)).toEqual([]);

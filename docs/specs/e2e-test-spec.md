@@ -25,7 +25,8 @@ actually run (§7.5). Recall and compliance are reported separately and
 reported beside an `outcome` gate that carries the genealogical verdict (§7.2.1). Per-PR
 regression coverage is the job of unit tests (see `unit-test-spec.md`);
 e2e is run on demand, one test at a time. A lite run (§17) asks the same fixtures of
-a model with no plugin and is graded from its final reply instead of a tree.
+a model with no project, holding the server and the plugin's skills, and is graded
+from its final reply instead of a tree.
 
 **What this benchmark does and does not claim.** Recall measures fact
 recovery, not sound reasoning — an agent can recover a right answer from
@@ -2962,17 +2963,21 @@ Each fixture's README records the measured figure from the run log's
 
 ## 17. Lite runs
 
-A lite run asks an autonomous fixture's question of Opus 5.5 holding only the
-genealogy MCP server: no plugin (no skills, agents or plugin hooks), no project
-(no `research.json`, no `tree.gedcomx.json`), one turn. It is graded from the
+A lite run asks an autonomous fixture's question of Opus 5.5 holding the
+genealogy MCP server and the skills of the skills-only plugin
+(`packages/engine/plugin`, `genealogy-skills`): no agents, no plugin hooks, no project
+(no `research.json`, no `tree.gedcomx.json`), one turn. `SKILLS=0` runs the same test
+without the skills, so one command gives each side of "with and without" a skill. It is graded from the
 model's final reply, not from a tree. It measures the MCP-lite product, where the
 model brings the method and the server only answers.
 
-`make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]` runs
+`make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [SKILLS=0] [DRY_RUN=1]` runs
 `e2e.run_lite`, a runner of its own: it imports the orchestrator's fixture loading
 and result helpers and adds no path to the orchestrator. `DRY_RUN=1` prints what
 the run would send (model, tools, denials, budget, caps, prompt, the empty workspace)
-and stops before any session; the environment is not printed. It exits 0 when the
+and stops before any session; the environment is not printed. A dry run starts no
+session, so it prints the skills the run would offer, which are the plugin folder's
+(`skills_would_offer`), and the switch (`skills_enabled`). It exits 0 when the
 run is graded, 1 when it ended ungraded (no reply, a host sleep, or the judge
 failed), and 2 when it never happened (§17.2).
 
@@ -3002,14 +3007,33 @@ not the same directory. Old-stack runs are made from a worktree at the
   first. A fixture with neither (a `PID-TODO` placeholder and a tree-ID subject) gets
   the question alone.
 - **The session** (`build_lite_options`): an empty temporary workspace,
-  `setting_sources=[]`, `tools=[]` (no built-in tools) and the built-ins named again
-  in `disallowed_tools`, the genealogy server as every run spawns it, tool search
-  off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
+  `setting_sources=[]`, `tools=[]` (no built-in tools; `Skill` alone in a run that
+  loads skills, next bullet) and the built-ins named again in `disallowed_tools`, the
+  genealogy server as every run spawns it, tool search off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
   The only hook is the run's PreToolUse hook: no relay, routing or sources note.
-  Tool search has to be off: `ToolSearch` is a built-in, and the run has none. §6
+  Tool search has to be off: `ToolSearch` is a built-in, and the run does not hold it. §6
   calls a run with tool search off not comparable to the corpus, so a lite run's cost
   and time differ from an old-stack run's on that axis as well as on the model and
   the plugin.
+- **The skills.** A run asks for every folder under `packages/engine/plugin/skills/`
+  that holds a `SKILL.md`, by its full name, `genealogy-skills:<folder>`. It copies
+  `.claude-plugin/` and `skills/`, which is what `make plugin` ships, into its own
+  temporary folder beside the workspace and loads that copy
+  (`plugins=[{"type": "local", …}]`), so a `hooks/` or `agents/` folder left in a
+  checkout cannot load. `skills=` names each skill, never `"all"`: the CLI hides and
+  refuses every skill off the list, which keeps out a plugin synced from the operator's
+  account, and `setting_sources` stays an explicit `[]`, since left unset `skills=`
+  loads the operator's settings. The model then holds one built-in tool, `Skill`
+  (`tools=["Skill"]`), which leaves `disallowed_tools` for that run because a disallow
+  outranks `tools=`. The hook lets a `Skill` call through only when it names one of the
+  run's skills, by full name or folder name (the CLI loads either), and it counts
+  toward the tool-call cap; any other `Skill` call is refused and recorded
+  `lite_surface`. A session also lists the CLI's own bundled skills (`deep-research`,
+  `dataviz` and others) with the plugin's skills on or off; the model is not offered
+  them and the CLI refuses a call for one (measured 2026-12-07, CLI 2.1.308), so the
+  two sides of a comparison differ only by the plugin's skills. With `SKILLS=0`
+  (`--no-skills`), or a plugin holding no skill, none of this applies: no plugin, no
+  `skills=` and no `Skill` tool.
 - **One turn.** No continue nudges and no stall resume, as in single-ask (§16.3).
 - **Caps** are the fixture's (§6), applied as the old stack applies them, so the two
   compare like for like; most fixtures set none and get the defaults. The tool-call
@@ -3028,7 +3052,11 @@ not the same directory. Old-stack runs are made from a worktree at the
   server tool ends `lite_tool_surface`: the options did not bind. So does a genealogy
   tool the lite list (`manifest.json`, which equals the server's list) does not hold,
   listed at session start or called later: a stale build, or a server entry pointed
-  at the old stack, still serves `project_create`. A server that is unavailable ends
+  at the old stack, still serves `project_create`. `Skill` is the one exception, in a
+  run that loads skills and only there. Such a run ends `skills_unavailable` when the
+  session reports a plugin that failed to load (`plugin_errors`), or does not list one
+  of the run's skills: otherwise a plugin that failed to load would produce a "with
+  skills" run with no skill in it. A server that is unavailable ends
   `mcp_unavailable`, as in §6.
 - **In the run**, a `person_read`, `person_ancestors` or `person_warnings` answer that
   names an id the run's starting tree does not hold (a `persons` entry's `id`, or a
@@ -3038,7 +3066,7 @@ not the same directory. Old-stack runs are made from a worktree at the
   replaced as too large is checked from the file it saved, or failing that from every
   id in the part it shows.
 - **Never happened** (exit 2, nothing written): `lite_tool_surface`,
-  `mcp_unavailable`, `tree_fixture_ignored`, or a run whose every call to an allowed
+  `mcp_unavailable`, `tree_fixture_ignored`, `skills_unavailable`, or a run whose every call to an allowed
   tool failed, since its reply is the model's memory, not research. The sign-in tools (`auth_status`,
   `login`, `logout`) count neither way: a FamilySearch sign-in error sends the model
   to `login`. A run that called no allowed tool is graded: the model chose not to.
@@ -3055,7 +3083,12 @@ not the same directory. Old-stack runs are made from a worktree at the
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
   `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`, the
   prompt, the engine commit, the final
-  reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
+  reply and the judge's output, and three fields on the skills: `skills_enabled` (the
+  switch), `skills_offered` (the plugin's skills in the list the session gave at its
+  start, not a listing of the folder, which says nothing about what bound) and
+  `skills_loaded` (each of the run's skills a `Skill` call named whose result came back
+  without an error). A pass in a run where the skill never loaded says nothing about
+  the skill. These sit beside the usual `tool_calls`, `narration`, `usage`,
   `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
   `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
   fields), the tool-call count is `len(tool_calls)`, and cost is
@@ -3099,14 +3132,29 @@ behind. The log names the tree in `tree_fixture`. A build without the
 switch is refused before the run, and a person tool answering with someone outside the
 starting tree ends the run unwritten (§17.2).
 
+The hook also refuses, by bare name, the five tools that read and write the
+researcher's own `AI Research` tree: `user_tree_find`, `user_tree_read`,
+`user_tree_copy`, `user_tree_save` and `user_tree_merge` (`user-tree-tools-spec.md`).
+The run carries a copy of the operator's sign-in, so they would read and write the
+operator's own tree. They are refused in lite runs only; a comparison test has no hook,
+and its operator signs in as themself. A name the server does not serve yet is refused
+as off the surface (`blocked_context_calls`, `"lite_surface"`) until it is served.
+
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused
 before anything runs. The fixture's own `blocked_tools` still apply (§6.1). Every
 refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the tools
-above, `"deny"` for a `DENY=` tool, `"fixture"` for the fixture's own), and the run
+and the user-tree tools above, `"deny"` for a `DENY=` tool, `"fixture"` for the
+fixture's own), and the run
 log lists them all (`denied_tools`, `fixture_blocked_tools`). A tool refused for
 hiding the answer is told so and pointed at the record tools the run still allows; a
-`DENY=` tool is told only that it is not available in this run.
+user-tree tool or a `DENY=` tool is told only that it is not available in this run.
+
+A run that loads skills grants `Skill` and never `Read`. A skill in this plugin is one
+file, `SKILL.md`, which the `Skill` tool loads itself, and `Read` takes absolute paths,
+so it would let the model open `eval/tests/e2e/<slug>/expected-findings.json`. A skill
+that gains a `references/` folder needs a `Read` limited to the run's copy of the
+plugin, decided then.
 
 A fixture whose question names its answer keeps that question, so the comparison
 with its old-stack run is like for like; the reply judge credits such a finding only

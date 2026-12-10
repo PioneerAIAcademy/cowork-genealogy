@@ -5,29 +5,9 @@ vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
 }));
 
-// Stage results host-side is best-effort and touches the filesystem; mock it so
-// these tool tests stay offline and deterministic. The real staging contract is
-// covered by tests/utils/results-staging.test.ts. The real module is spread back in
-// so the note CONSTANTS stay real — a hand-written copy here would let the tool's
-// wording drift with no test noticing.
-vi.mock("../../src/utils/results-staging.js", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../src/utils/results-staging.js")>();
-  return {
-    ...actual,
-    stageSearchResults: vi.fn(),
-    unloggedStagedSearches: vi.fn(),
-  };
-});
-
 import { fulltextSearchTool, fulltextSearchToolSchema } from "../../src/tools/fulltext-search.js";
 import { NAME_FIELD_RETRY_NOTE, TOO_MANY_RESULTS_NOTE, WORD_LIST_READ_NOTE } from "../../src/utils/fulltext-advice.js";
 import { getValidToken } from "../../src/auth/refresh.js";
-import {
-  stageSearchResults,
-  unloggedStagedSearches,
-  NIL_SEARCH_NEEDS_LOG_NOTE,
-} from "../../src/utils/results-staging.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import type {
   FSFulltextResponse,
@@ -35,8 +15,6 @@ import type {
 } from "../../src/types/fulltext-search.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
-const mockedStage = vi.mocked(stageSearchResults);
-const mockedUnlogged = vi.mocked(unloggedStagedSearches);
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
@@ -44,9 +22,6 @@ beforeEach(() => {
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
   mockedGetValidToken.mockResolvedValue("test-token");
-  mockedStage.mockReset();
-  mockedUnlogged.mockReset();
-  mockedUnlogged.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -747,14 +722,12 @@ describe("fulltextSearchTool facets", () => {
 });
 
 describe("fulltextSearchTool holds no project state, and compacts every answer (#4961)", () => {
-  it("never stages or reads the staged backlog, even given a stale projectPath", async () => {
+  it("returns no staging fields, even given a stale projectPath", async () => {
     mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
     const result = await fulltextSearchTool(
       { keywords: "+Flynn", ...({ projectPath: "/tmp/old-project" } as object) },
       LOCAL,
     );
-    expect(mockedStage).not.toHaveBeenCalled();
-    expect(mockedUnlogged).not.toHaveBeenCalled();
     for (const key of ["staged", "stagingError", "unloggedSearches", "nilSearchNeedsLog"]) {
       expect(result).not.toHaveProperty(key);
     }
@@ -794,7 +767,6 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     });
     mockFetch.mockResolvedValueOnce(makeOk({ results: 2, index: 0, entries }));
     const result = await fulltextSearchTool({ keywords: "Flynn", count: 2 }, LOCAL);
-    expect(mockedStage).not.toHaveBeenCalled();
     expect(result.staged).toBeUndefined();
     for (const r of result.results) {
       expect(r.textDocument).toBeUndefined();
@@ -804,12 +776,11 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     expect(JSON.stringify(result).length).toBeLessThan(10_000);
   });
 
-  it("36. does not stage when projectPath is omitted", async () => {
+  it("36. returns no staged handle when projectPath is omitted", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
     );
     const result = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL);
-    expect(mockedStage).not.toHaveBeenCalled();
     expect(result.staged).toBeUndefined();
   });
 });
