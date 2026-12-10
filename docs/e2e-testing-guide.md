@@ -452,19 +452,11 @@ calibration number becomes a rubber stamp. Grade first, then interpret.
 Every committed run gets graded in the same PR — **this one is CI-enforced.**
 The `check-e2e-fixtures` gate blocks any run log *added, or renamed into the
 corpus,* in your PR that produced a final tree but ships no `run-<ts>.ann.json`
-beside it — so promoting a run out of quarantine is caught too. (A treeless
+beside it — so moving a run in from a sibling directory is caught too. (A treeless
 run — crashed or skipped before a final tree — is exempt; there's nothing to
 grade. So is a `host_slept` run: the machine slept, so the judge was skipped and
 the run is left out of the rates. Do not grade it; see the stop-reason table
 below.)
-
-The same gate also reds a run log whose `usage.betas` is non-empty — a run made
-with `--context-1m`. A 1M window is not corpus-comparable, so keep it in a
-sibling directory such as `_2491-exploratory-quarantine` (at the `old-server` tag) rather
-than under `eval/runlogs/e2e/`. It reds one made with tool search off
-(`usage.tool_search` or `usage.tool_search_offered` false — `--no-tool-search`,
-which the harness already refuses to write under `eval/runlogs/e2e/`) for the
-same reason.
 
 ```
 /grade-e2e-run
