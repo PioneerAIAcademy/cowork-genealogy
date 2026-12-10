@@ -45,6 +45,7 @@ import type {
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { callTool } from "../helpers/call-tool.js";
 import { markFsRefusal, configureFsBudget, __resetFsBudgetForTests } from "../../src/utils/fs-budget.js";
+import { otherItemsOnFilms } from "../../src/utils/film-items.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -1815,5 +1816,128 @@ describe("volume_search description (#5118)", () => {
       expect(d).toContain(field);
     }
     expect(d).toContain("can be wrong, so check the volume's first images");
+  });
+});
+
+describe("volumeSearchTool — a later page searches what page 1 did (#5118)", () => {
+  const EXTRA = [{ placeId: "6444417", fullNames: ["Bajmócz, Nyitra, Hungary"], repIds: ["3411409"] }];
+
+  function servePage(token?: string) {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/group/search")) {
+        return makeOkResponse(makeSearchResponse([makeGroup()], token ? { nextPageToken: token } : {}));
+      }
+      return makeFulltextResponse([]);
+    });
+  }
+
+  it("carries the other places in nextPageToken, and the next page sends them without looking them up", async () => {
+    mockPlaceIdToRepIds.mockResolvedValue(["7107151", "7107154"]);
+    mockSameSitePlaces.mockResolvedValueOnce(EXTRA);
+    servePage("UPSTREAM-1");
+
+    const first = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(first.nextPageToken).toMatch(/^vs1\./);
+    servePage("UPSTREAM-2");
+    const second = await volumeSearchTool({ standardPlace: BOJNICE, pageToken: first.nextPageToken }, LOCAL);
+
+    expect(mockSameSitePlaces).toHaveBeenCalledTimes(1);
+    const searches = mockFetch.mock.calls.filter((c) => String(c[0]).endsWith("/group/search"));
+    const body = JSON.parse(searches[searches.length - 1][1].body);
+    expect(body.nextPageToken).toBe("UPSTREAM-1");
+    expect(body.coverage.placeRepIds).toEqual([7107151, 7107154, 3411409]);
+    expect(second.alsoSearched).toEqual(["Bajmócz, Nyitra, Hungary"]);
+    expect(second.nextPageToken).toMatch(/^vs1\./);
+  });
+
+  it("keeps upstream's token as it is when no other place was searched, and adds none on the next page", async () => {
+    servePage("UPSTREAM-1");
+    const first = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+    expect(first.nextPageToken).toBe("UPSTREAM-1");
+
+    // Even if the lookup would now find one, page 2 searches what page 1 did.
+    mockSameSitePlaces.mockResolvedValue(EXTRA);
+    servePage();
+    const second = await volumeSearchTool({ standardPlace: BOJNICE, pageToken: "UPSTREAM-1" }, LOCAL);
+
+    const searches = mockFetch.mock.calls.filter((c) => String(c[0]).endsWith("/group/search"));
+    expect(searches).toHaveLength(2);
+    const body = JSON.parse(searches[1][1].body);
+    expect(body.nextPageToken).toBe("UPSTREAM-1");
+    expect(body.coverage.placeRepIds).toEqual([2968392]);
+    expect(second).not.toHaveProperty("alsoSearched");
+  });
+
+  it("refuses a damaged token of its own before any request", async () => {
+    await expect(
+      volumeSearchTool({ standardPlace: BOJNICE, pageToken: "vs1.not-json" }, LOCAL),
+    ).rejects.toThrow("pageToken is not one this tool returned");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("otherItemsOnFilms — limits (#5118)", () => {
+  it("stops starting requests at its deadline and counts the groups it did not reach", async () => {
+    let clock = 0;
+    const ids = Array.from({ length: 15 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const meta = Object.fromEntries(ids.map((id, i) => [id, itemMeta(String(i + 2).padStart(3, "0"), id, [])]));
+    serveFilmPage([], { children: ids, meta });
+    const served = mockFetch.getMockImplementation()!;
+    // Every request takes 6 s of the 15 s.
+    mockFetch.mockImplementation(async (url: string) => {
+      clock += 6_000;
+      return served(url);
+    });
+
+    const out = await otherItemsOnFilms([`${FILM}_001_M00X-999`], LOCAL, () => clock);
+
+    // Listing took 12 s; one batch of six started with 3 s left; none after.
+    expect(out.items).toHaveLength(6);
+    expect(out.leftOut).toBe(9);
+    expect(out.unchecked).toEqual([]);
+  });
+
+  it("stops reading at a spent FamilySearch budget and says so once", async () => {
+    // Search, full-text, the film's apid and children, then three descriptions.
+    configureFsBudget({ perMinute: 7 });
+    try {
+      serveFilmPage([ITEM_4]);
+      const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+      expect(result.otherItemsOnFilm).toHaveLength(3);
+      expect(result.otherItemsOnFilmLeftOut).toBe(2);
+      expect(result.otherItemsOnFilmUnchecked).toEqual([
+        "FamilySearch's request budget ran out before every film group was read.",
+      ]);
+    } finally {
+      __resetFsBudgetForTests();
+    }
+  });
+
+  it("reads no description once the budget has refused a film's listing", async () => {
+    const other = "005219330";
+    serveFilmPage([], {
+      overrides: { [`/group/${other}/apid`]: () => Promise.reject(markFsRefusal(new Error("budget spent"))) },
+    });
+
+    const out = await otherItemsOnFilms([`${FILM}_004_M99X-H72`, `${other}_020_M9PR-J54`], LOCAL);
+
+    expect(out.items).toEqual([]);
+    expect(out.leftOut).toBe(5);
+    expect(out.unchecked).toEqual([`${other}: its groups could not be listed (budget spent)`]);
+    expect(filmCalls().filter((u) => /\/group\/(M99X|MMFY)-/.test(u))).toEqual([]);
+  });
+
+  it("still reports a failure read in the batch where the cap was reached", async () => {
+    const ids = Array.from({ length: 15 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const meta = Object.fromEntries(ids.map((id, i) => [id, itemMeta(String(i + 2).padStart(3, "0"), id, [])]));
+    serveFilmPage([], { children: ids, meta, overrides: { [`/group/${ids[11]}`]: () => textResponse(404, "") } });
+
+    const out = await otherItemsOnFilms([`${FILM}_001_M00X-999`], LOCAL);
+
+    expect(out.items).toHaveLength(10);
+    // Read 12: 10 listed, one item past the cap, one failure; 3 never read.
+    expect(out.leftOut).toBe(4);
+    expect(out.unchecked).toEqual([`${FILM}: these groups could not be read: ${ids[11]} (404)`]);
   });
 });

@@ -459,11 +459,66 @@ export function filterSearchableVolumes(result: VolumeSearchResult): VolumeSearc
   return { ...result, results: kept, searchableOmitted: lines };
 }
 
+// A page token that carries the other places page 1 searched, so a later page
+// sends the same body without looking them up again: a lookup that failed on
+// one page and not the other would change the body, and upstream answers 409.
+const TOKEN_PREFIX = "vs1.";
+
+interface CarriedPlaces {
+  repIds: string[];
+  alsoSearched: string[];
+}
+
+function wrapPageToken(token: string, carried: CarriedPlaces): string {
+  if (carried.repIds.length === 0) return token;
+  const body = JSON.stringify({ t: token, r: carried.repIds, a: carried.alsoSearched });
+  return TOKEN_PREFIX + Buffer.from(body, "utf8").toString("base64url");
+}
+
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/** A caller's pageToken: upstream's token, and the other places page 1 searched
+ *  (none for a token this tool did not wrap). */
+function unwrapPageToken(pageToken: string): { token: string; carried: CarriedPlaces } {
+  if (!pageToken.startsWith(TOKEN_PREFIX)) {
+    return { token: pageToken, carried: { repIds: [], alsoSearched: [] } };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(pageToken.slice(TOKEN_PREFIX.length), "base64url").toString("utf8"));
+  } catch {
+    parsed = null;
+  }
+  const { t, r, a } = (parsed ?? {}) as Record<string, unknown>;
+  if (typeof t !== "string" || !isStrings(r) || !isStrings(a)) {
+    throw new Error(
+      "pageToken is not one this tool returned; re-issue this search from the first page, omitting pageToken."
+    );
+  }
+  return { token: t, carried: { repIds: r, alsoSearched: a } };
+}
+
+/** What a caller inside the server can turn off. */
+export interface VolumeSearchOptions {
+  /** List the page's films' other items (default true). */
+  otherItems?: boolean;
+}
+
 export async function volumeSearchTool(
   input: VolumeSearchInput,
   principal: Principal
 ): Promise<VolumeSearchResult> {
+  return volumeSearch(input, {}, principal);
+}
+
+export async function volumeSearch(
+  input: VolumeSearchInput,
+  options: VolumeSearchOptions,
+  principal: Principal
+): Promise<VolumeSearchResult> {
   validate(input);
+  const page = input.pageToken ? unwrapPageToken(input.pageToken) : null;
 
   // fsFetch handles auth internally; the first FS call will surface a login
   // error if needed. Place resolution runs first (no auth required).
@@ -495,13 +550,23 @@ export async function volumeSearchTool(
   }
   // The same town filed under another place (an earlier jurisdiction) holds
   // volumes no search of this place reaches. Extra, so a failed lookup only
-  // leaves them out.
-  const sameSite = await sameSitePlaces(placeId).catch((error: unknown): SameSitePlace[] => {
-    if (isFsBudgetExhausted(error)) throw error;
-    return [];
-  });
-  const placeRepIds = [...new Set([...ownRepIds, ...sameSite.flatMap((p) => p.repIds)])];
-  const alsoSearched = [...new Set(sameSite.flatMap((p) => p.fullNames))];
+  // leaves them out. A later page searches what page 1 did, from its token.
+  let carried: CarriedPlaces;
+  if (page) {
+    carried = page.carried;
+  } else {
+    const sameSite = await sameSitePlaces(placeId).catch((error: unknown): SameSitePlace[] => {
+      if (isFsBudgetExhausted(error)) throw error;
+      return [];
+    });
+    const own = new Set(ownRepIds);
+    carried = {
+      repIds: [...new Set(sameSite.flatMap((p) => p.repIds))].filter((id) => !own.has(id)),
+      alsoSearched: [...new Set(sameSite.flatMap((p) => p.fullNames))],
+    };
+  }
+  const placeRepIds = [...new Set([...ownRepIds, ...carried.repIds])];
+  const alsoSearched = carried.repIds.length > 0 ? carried.alsoSearched : [];
 
   // The RMS API filters by ISO date strings; volume coverage is a year-range
   // concern, so derive whole-year bounds from the integer year inputs.
@@ -532,7 +597,7 @@ export async function volumeSearchTool(
     returnChildCounts: true,
     active: true,
     pageSize,
-    ...(input.pageToken ? { nextPageToken: input.pageToken } : {}),
+    ...(page ? { nextPageToken: page.token } : {}),
   };
 
   const [response, summary] = await Promise.all([
@@ -553,7 +618,10 @@ export async function volumeSearchTool(
     : new Set<string>();
 
   const results = groups.map((g) => mapGroup(g, fulltextSet));
-  const otherItems = await otherItemsOnFilms(groupNames, principal);
+  const otherItems =
+    options.otherItems === false
+      ? { items: [], leftOut: 0, unchecked: [] }
+      : await otherItemsOnFilms(groupNames, principal);
 
   const query: VolumeSearchResult["query"] = { standardPlace: input.standardPlace, pageSize };
   if (input.startYear != null) query.startYear = input.startYear;
@@ -573,7 +641,7 @@ export async function volumeSearchTool(
   };
 
   if (response.nextPageToken != null) {
-    result.nextPageToken = response.nextPageToken;
+    result.nextPageToken = wrapPageToken(response.nextPageToken, carried);
   }
   if (typeof summary === "string") result.summaryError = summary;
   else if (summary) result.summary = summary;

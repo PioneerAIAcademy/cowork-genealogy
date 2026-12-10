@@ -136,9 +136,11 @@ steps (both **anonymous** — no auth token is sent on these calls):
    `GET https://api.familysearch.org/platform/places/{placeId}` and
    extracts all `placeRepId`s (one placeId can map to multiple
    placeRepIds).
-3. `sameSitePlaces(placeId)` finds the other places that stand for the same
-   town (see [The same town's other places](#the-same-towns-other-places)), and
-   their representation ids are added after the place's own, de-duplicated.
+3. On the first page, `sameSitePlaces(placeId)` finds the other places that
+   stand for the same town (see [The same town's other places](#the-same-towns-other-places)),
+   and their representation ids are added after the place's own, de-duplicated.
+   A later page takes them from its `pageToken` instead (see
+   [Pagination](#pagination)).
 4. The tool passes them in a single search call via
    `coverage.placeRepIds` — the API accepts the array natively (no
    fan-out needed).
@@ -959,7 +961,8 @@ The full-text sub-fetch failure is **non-fatal** — a partial result with
    number from 1 to 50, when present).
 2. Resolve `standardPlace` → `placeId` via `standardPlaceToPlaceId`,
    then `placeId` → `placeRepIds` via `placeIdToRepIds` (both anonymous),
-   then add the representation ids of `sameSitePlaces(placeId)` (anonymous too).
+   then add the representation ids of `sameSitePlaces(placeId)` (anonymous too)
+   on the first page, or the ones the `pageToken` carries on a later page.
 3. If `recordTypeGroups` is present and non-empty, map each name through the
    group table to its **anchor, plus the strays of that group and of every
    group nested beneath it**, union the ids, and set
@@ -1122,29 +1125,32 @@ to the other.
 
 `sameSitePlaces(placeId)` in `src/utils/place-resolver.ts` finds them:
 
-1. Read the place's listing (`getPlaceListing`, cached) and take its names:
-   every representation's names, then the place's own names in every language,
-   once each by folded form. The first 6 are searched (`searchPlace` through
-   the resolver's cached search).
+1. Read the place's representations (`placeReps`, cached, the same read
+   `placeIdToRepIds` makes) and take their names, once each by folded form.
+   The first 6 are searched (`searchPlace` through the resolver's cached
+   search), at once.
 2. The place's position and type come from its own hit in those searches, or
    from its first representation's description when no search returned it. A
    place that is not town-level, or has no position, gets nothing added.
 3. A hit is a candidate when it is another placeId, has a position, is
    town-level, is not inside or above the place by full name (one full name
-   ending in `, ` plus the other), and lies within 2 km, as
-   `haversineDistance` rounds it to whole kilometres. Town-level is
-   `SETTLEMENT_TYPES` (City, Town, Village, Hamlet, Populated Place, …) plus
-   Municipality.
-4. A candidate is kept only when its own listing shares one of the place's
-   names (folded). At most 3 are kept, ordered by placeId so the request body
-   is the same on every page.
+   ending in `, ` plus the other), and lies within 2 km, unrounded
+   (`haversineKm`, `src/utils/geo.ts`). Town-level is `SETTLEMENT_TYPES` (City,
+   Town, Village, Hamlet, Populated Place, …) plus Municipality.
+4. A candidate is kept only when every one of its representations has an end
+   date, so it is not valid today, and one of its representations' names is
+   one of the place's (folded). A neighbouring town that still exists, across a
+   border or not, is left out. The kept places are ordered by placeId and the
+   first 3 taken, so the answer does not depend on the order the searches
+   returned them in.
 
 The answer's `alsoSearched` lists the kept places' full names. A failed
 lookup adds nothing and never fails the search; only a spent FamilySearch
 budget is rethrown, as by every resolver function.
 
-What it does not do: a town renamed with no name in common, or whose earlier
-place lies more than 2 km off, is not found. Bojnice's earlier place shares
+What it does not do: a town renamed with no name in common, whose earlier
+place lies more than 2 km off, or whose earlier place has a representation
+still valid today, is not found. Bojnice's earlier place shares
 "Bojnice" as a listed name; the farm and hamlets under Bojnice, and a Bojnice in
 Prussia, are dropped by type, by full name and by distance.
 
@@ -1166,7 +1172,8 @@ through the film. So for every volume on the page whose name is a split item
 (`<film>_<nnn>_<groupId>`), `otherItemsOnFilms` in `src/utils/film-items.ts`:
 
 1. Lists each film once, in page order: `GET /group/<film>/apid`, then
-   `GET /group/<apid>/children`, six films at a time.
+   `GET /group/<apid>/children`, six films at a time (`fetchFilmGroupIds` in
+   `src/utils/image-group.ts`, the same listing `image_search` makes).
 2. Takes the film's groups the page did not return, in film order, films in
    page order. A group on the page is never listed, whichever of its film's
    volumes brought the film in, and `omitSearchable` does not change which
@@ -1176,23 +1183,35 @@ through the film. So for every volume on the page whose name is a split item
    coverages as a volume's are and cutting them to 3 rows with
    `coverageCount`. A 403 is skipped: a restricted group, or one that is not
    an image item (film 005219332's four `MMFY-…` groups), cannot be described.
-4. Stops at 10 items, or at 20 descriptions read, whichever comes first.
-   `otherItemsOnFilmLeftOut` counts the groups not reached.
+4. Stops at 10 items, at 20 descriptions read, or at 15 s from the first
+   listing call, whichever comes first. Each request gets 10 s or what is left
+   of the 15 s, and none is started with less than 1 s left. Every result of a
+   batch is used, so a failure read beside the item that reached 10 is still
+   reported. `otherItemsOnFilmLeftOut` counts the groups not reached, items read
+   past the 10th, and reads cut off by the deadline or the budget.
 5. Never fails the page. A film whose groups cannot be listed, or a group whose
    description fails other than with a 403, is named in
    `otherItemsOnFilmUnchecked`. A spent FamilySearch budget is treated the same
-   way: the page has already been fetched and is worth more than the extra.
+   way: the page has already been fetched and is worth more than the extra. Once
+   the budget refuses a call, no description is read; a refusal while reading
+   adds one line, `FamilySearch's request budget ran out before every film group
+   was read.`, rather than one per group.
+
+`locality_survey` calls `volumeSearch` with `{ otherItems: false }`, so its
+volume levels make none of these calls: it reports counts, and would show none
+of the items.
 
 The items are listed as FamilySearch describes them, so they carry the same
 wrong labels; the description's warning that a volume's places, dates and record
 types can be wrong applies to them too. An item listed here may also be on a
 later page of the same search.
 
-Cost: two calls per split film on the page and at most 20 descriptions. A page
-with no split items costs nothing extra. Measured 2026-12-10, a cold search of
-Bojnice went from 4 FamilySearch requests and 3.0 s to 31 requests and 13–19 s:
-about 4.4 s finding the other place and 9.4 s reading 18 descriptions for the
-film items.
+Cost: two calls per split film on the page and at most 20 descriptions, within
+15 s. A page with no split items costs nothing extra. Measured 2026-12-10, a
+cold search of Bojnice went from 4 FamilySearch requests and 3.0 s to 18–31
+requests and 13–33 s, the spread FamilySearch's own response times that day:
+3.6–4.4 s finding the other place and 9.4–11.7 s for the film items, which the
+deadline holds to 15 s. A later page does not look the other place up again.
 
 ---
 
@@ -1228,10 +1247,15 @@ docs):
 > stale cursor is ever rejected, the caller simply re-issues page 1.
 >
 > The [same town's other places](#the-same-towns-other-places) are part of the
-> body too. Their lookups are cached the same way and ordered by placeId, so the
-> body is stable within a process. If those lookups fail on one page and not on
-> another, the bodies differ and the API answers 409; the 409 text already names
-> the recovery.
+> body too, and are looked up on the first page only. When the first page added
+> any, the tool's `nextPageToken` is `vs1.` followed by base64url JSON holding
+> upstream's token and those places' representation ids and full names; a later
+> page unwraps it, sends the same ids and names the same `alsoSearched`, and
+> wraps upstream's next token again. With none added, the tool passes upstream's
+> token through unchanged. So a lookup that fails on one page and not on another
+> cannot change the body. A `pageToken` beginning `vs1.` that does not decode is
+> refused before any request: `"pageToken is not one this tool returned;
+> re-issue this search from the first page, omitting pageToken."`
 
 The tool returns **one page per call** — `pageSize` groups, 50 by default (10 with
 `summary`) and at most 50 — plus `nextPageToken` when more remain (see
@@ -1389,15 +1413,19 @@ images are digitized, indexed, or full-text processed.
 
 | File | Edit |
 |---|---|
-| `src/utils/place-resolver.ts` | `sameSitePlaces`, `SAME_SITE_MAX_KM`, `SAME_SITE_MAX_PLACES`, a cached listing read and its test reset |
-| `src/utils/geo.ts` | **New.** `haversineDistance`, moved from `src/tools/distance.ts` so the resolver can use it (a util cannot import a tool) |
+| `src/utils/place-resolver.ts` | `sameSitePlaces`, `SAME_SITE_MAX_KM`, `SAME_SITE_MAX_PLACES`, reading through the cached `placeReps` |
+| `src/utils/geo.ts` | **New.** `haversineDistance`, moved from `src/tools/distance.ts` so the resolver can use it (a util cannot import a tool), and the unrounded `haversineKm` it rounds |
 | `src/tools/distance.ts` | Imports and re-exports `haversineDistance` from `src/utils/geo.ts` |
-| `src/utils/film-items.ts` | **New.** `otherItemsOnFilms` |
-| `src/utils/image-group.ts` | `GroupMetadata` names the coverage fields the description already carries |
+| `src/utils/film-items.ts` | **New.** `otherItemsOnFilms`, `OTHER_ITEMS_CAP`, `OTHER_ITEMS_MAX_READS`, `OTHER_ITEMS_DEADLINE_MS` |
+| `src/utils/image-group.ts` | `GroupMetadata` names the coverage fields the description already carries; `fetchFilmGroupIds`, the film listing `image_search` made inline |
+| `src/tools/image-search.ts` | Lists a film's groups with `fetchFilmGroupIds` |
 | `src/types/volume-search.ts` | `alsoSearched?`, `otherItemsOnFilm?`, `otherItemsOnFilmLeftOut?`, `otherItemsOnFilmUnchecked?` on `VolumeSearchResult`; `OtherFilmItem` |
-| `src/tools/volume-search.ts` | Add the other places' representation ids and `alsoSearched`; list the film items after the full-text check; three sentences in the description |
-| `tests/tools/volume-search.test.ts` | Cases 45–58 |
-| `tests/utils/same-site-places.test.ts` | **New.** Cases 59–69 |
+| `src/tools/volume-search.ts` | `volumeSearch(input, options, principal)` with `otherItems`, behind `volumeSearchTool`; add the other places' representation ids and `alsoSearched`, carried in a `vs1.` page token; list the film items after the full-text check; three sentences in the description |
+| `src/tools/locality-survey.ts` | The live volume search turns `otherItems` off; a volume level carries `alsoSearched` |
+| `docs/specs/locality-survey-tool-spec.md` | The same two points |
+| `tests/tools/volume-search.test.ts` | Cases 45–58, 70–76 |
+| `tests/utils/same-site-places.test.ts` | **New.** Cases 59–69, 77–79 |
+| `tests/tools/locality-survey.test.ts`, `tests/tools/locality-survey-volumes.test.ts` (**new**) | Cases 80–81 |
 | `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
 
 ---
@@ -1474,16 +1502,28 @@ images are digitized, indexed, or full-text processed.
 | 57 | A volume that is a whole film makes no film call; `omitSearchable` still lists an omitted volume's film | Scope |
 | 58 | The description names the four new fields and warns that a volume's labels can be wrong | Description |
 | 59 | `sameSitePlaces` finds Bojnice's earlier place, Bajmócz, by the shared name, searching the place's names in order, and drops a far namesake, a hamlet with no position and a farm under the place | Kept and dropped |
-| 60 | A town-level hit more than 2 km away is dropped | Distance |
+| 60 | A town-level hit more than 2 km away, unrounded (about 2.3 km), is dropped | Distance |
 | 61 | A nearby hit that is not town-level is dropped | Type |
 | 62 | A place that is not itself town-level gets nothing | Type |
 | 63 | Nearby hits above or inside the place by full name are dropped | Hierarchy |
-| 64 | A nearby town sharing none of the place's names is dropped | Shared name |
+| 64 | A nearby town whose representations share none of the place's names is dropped | Shared name |
 | 65 | The place's position comes from its description when no search returns it | Position fallback |
-| 66 | At most 3 places, ordered by placeId | Cap and order |
-| 67 | A failed listing answers empty, without throwing | Failure |
+| 66 | The 3 lowest placeIds are kept, whatever order the search returned them in | Cap and order |
+| 67 | A failed Places API read answers empty, without throwing | Failure |
 | 68 | A failed name search does not stop the others | Failure |
 | 69 | A spent FamilySearch budget is rethrown | Budget |
+| 70 | When page 1 added other places, `nextPageToken` is a `vs1.` token; page 2 sends upstream's token with the same representation ids, names the same `alsoSearched`, wraps again, and does not look the places up | Page token |
+| 71 | With no other place, upstream's token passes through unchanged, and a later page adds none even if the lookup would now find one | Page token |
+| 72 | A `vs1.` token that does not decode is refused before any request | Page token |
+| 73 | At 6 s a request, the film lookup starts no request after its 15 s deadline and counts the groups it did not reach | Deadline |
+| 74 | A budget spent while reading descriptions stops the reading, counts the cut-off reads as left out, and adds one budget line | Budget |
+| 75 | A budget refusal on a film's listing reads no description | Budget |
+| 76 | A failure read in the batch where the 10th item was reached is still reported, and the item past it counted as left out | Cap |
+| 77 | `sameSitePlaces` reads the place's representations once, shared with `placeIdToRepIds` | Cache |
+| 78 | A nearby place with a representation valid today is dropped | Historical only |
+| 79 | A nearby place with an undated representation is dropped | Historical only |
+| 80 | `locality_survey`'s live volume search calls `volumeSearch` with `{ otherItems: false }` | Survey |
+| 81 | A survey volume level carries the search's `alsoSearched` | Survey |
 
 ### Smoke test
 
