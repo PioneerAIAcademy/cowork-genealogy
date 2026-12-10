@@ -2,9 +2,7 @@
 
 The SDK transcript is keyed by ``sessions.sdk_session_id`` (004), not the web session id,
 and a subagent's entries share it under a ``subagents/...`` subpath. The delete used to
-match the web id only, so every transcript row -- what the spend meter sums -- survived it.
-The transcript here is written through the worker's own ``PgSessionStore``, so this cannot
-drift from what the worker stores. The delete runs as a role holding only the services'
+match the web id only, so every transcript row survived it. The delete runs as a role holding only the services'
 grants, so a table it touches that no tier grants fails here rather than on a deploy.
 
 A delete is refused while a turn is running (``SessionBusy``): the attempt's unfenced
@@ -23,8 +21,6 @@ import psycopg
 import pytest
 
 from proto import grants
-from proto.worker import worker
-from proto.worker.session_store import PgSessionStore
 from tests._proto_pg import (
     PROTO, SUBPATHS, AsyncPausingConn, database, dml_role, populated, project_rows, session, session_rows, sql,
     transcript, ungranted_advisory,
@@ -32,7 +28,6 @@ from tests._proto_pg import (
 
 sys.path.insert(0, str(PROTO))
 
-import web.app as web_app  # noqa: E402
 from web.app import PgStore, SessionBusy  # noqa: E402
 
 WAIT_S = 10.0
@@ -50,21 +45,15 @@ def role_dsn(pg_dsn):
         yield dsn
 
 
-def spend(dsn: str, sdk: str) -> float:
-    with psycopg.connect(dsn) as conn:
-        return worker.session_spend_usd(conn, sdk)
-
-
 async def test_delete_removes_the_sdk_transcript_at_every_subpath_and_keeps_the_sibling(pg_dsn, role_dsn):
     pid = "proj_" + uuid.uuid4().hex[:10]
     a, sdk_a = await populated(pg_dsn, project_id=pid)
     b, sdk_b = await populated(pg_dsn, project_id=pid)
     c, sdk_c = await populated(pg_dsn)
-    assert transcript(pg_dsn, sdk_a) == sorted(SUBPATHS) and spend(pg_dsn, sdk_a) > 0
+    assert transcript(pg_dsn, sdk_a) == sorted(SUBPATHS)
 
     assert await PgStore(role_dsn).delete_session(a.session_id) is True
     assert transcript(pg_dsn, sdk_a) == [], "the SDK transcript survived the delete"
-    assert spend(pg_dsn, sdk_a) == 0
     assert set(session_rows(pg_dsn, a.session_id).values()) == {0}, session_rows(pg_dsn, a.session_id)
     assert transcript(pg_dsn, sdk_b) == sorted(SUBPATHS), "a sibling session's transcript went too"
     assert set(project_rows(pg_dsn, pid).values()) == {1}, "the project went with a session that was not its last"

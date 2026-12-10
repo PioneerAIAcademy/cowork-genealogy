@@ -473,9 +473,8 @@ export async function fetchFsImageBytes(
     // was read as one: lucia-skora-parents' agent called login on Center-only
     // films and wrote the wrong reason into its proof, and
     // maria-stockburger-son's told the researcher to log in. Neither text may
-    // match REAUTH_HITS or REAUTH_ENTRY (apps/server/proto/turn.py), which the
-    // prototype counts as auth failures; turn.py's broader REAUTH reads only
-    // place_search results in its kill check, so it is not a constraint here.
+    // read as a sign-in failure (the REAUTH_HITS anchors pinned in
+    // tests/utils/fs-image-fetch.test.ts).
     if (attempt.status === 403) {
       throw new Error(
         `${failed}. ${isMemory ? RESTRICTED_MEMORY_GUIDANCE : RESTRICTED_IMAGE_GUIDANCE}`

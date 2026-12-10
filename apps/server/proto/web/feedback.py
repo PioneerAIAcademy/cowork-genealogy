@@ -34,8 +34,8 @@ from typing import Any
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-# The worker's cwd (proto/worker/Dockerfile, WORKER_CWD): every parent transcript entry
-# is stamped with it, as the alpha's sandbox stamped /project.
+# The project cwd every parent transcript entry is stamped with, as the alpha's
+# sandbox stamped /project.
 PROJECT_DIR = "/project"
 
 # ══ vendored from apps/server/app/feedback.py (parity: tests/test_proto_feedback.py) ══
@@ -86,8 +86,8 @@ def _redact_api_keys_str(text: str) -> str:
     return text
 
 
-# Mirrors apps/electron/src/main/feedback.ts so a web case and a desktop case
-# unzip to the same shape and the triage workflow consumes them identically.
+# The bundle shape is docs/specs/feedback-json-spec.md, so every case unzips to the
+# same shape and the triage workflow consumes them identically.
 _MEDIA_EXTS = frozenset(
     {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp",
      ".mp3", ".wav", ".m4a", ".ogg", ".mp4", ".mov", ".avi"}
@@ -115,7 +115,6 @@ def _is_stale_copy(name: str) -> bool:
 
     Dropped rather than merely redacted, because nothing reads them and a
     bundle full of duplicate trees is noise a triager has to wade through.
-    Mirror of apps/electron/src/main/feedback.ts::isStaleCopy.
     """
     # Lowercased because the genealogist team is on Windows, where a shell or
     # an editor readily produces `.BAK`; the neighbouring _ext() does the same.
@@ -215,8 +214,6 @@ def _last_seen_year(facts: list[dict]) -> int | None:
 
 def _is_living(person: dict, now_year: int) -> bool:
     """Whether a tree person must be treated as living.
-
-    Mirrors apps/electron/src/main/feedback.ts::isLiving.
 
     When `living` is **present** this is the pre-#2988 rule verbatim — living
     unless exactly `False` — so no present value changes behaviour, including
@@ -529,7 +526,6 @@ def _norm(v: str) -> str:
 # (issue #1919), so any of the three can arrive empty. Say so rather than printing
 # a heading or a bullet with nothing after it — a triager cannot otherwise tell
 # "the reporter left it blank" from "the bundler lost it".
-# Mirrored verbatim in apps/electron/src/main/feedback.ts.
 NOT_PROVIDED = "_(not provided)_"
 
 
@@ -1016,8 +1012,8 @@ async def transcript_set(
 
 
 def build_info(tier_root: Path) -> tuple[str, str]:
-    """``(built_at, git_sha)`` from the tier root's ``BUILD-INFO.json`` (the Beanstalk
-    bundle ships it; scripts/eb_bundles/layout.py), else ``("dev", "dev")``."""
+    """``(built_at, git_sha)`` from the tier root's ``BUILD-INFO.json`` when one is
+    there, else ``("dev", "dev")``."""
     try:
         info = json.loads((tier_root / "BUILD-INFO.json").read_text(encoding="utf-8"))
         return str(info.get("built_at") or "dev"), str(info.get("git_sha") or "dev")

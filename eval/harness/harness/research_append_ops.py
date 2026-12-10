@@ -5,8 +5,7 @@ new plan as `plan` + `planItems` (the plan form), and converts both into its
 canonical batch before reading the call (`src/tools/research-append-forms.ts`).
 Every harness reader of a call's input reads it through this function, so a
 validator, a guardrail report and the replay all see what the tool wrote. The
-plugin hook (`guard_project_files.py`, `_ops`) and the beta worker
-(`apps/server/proto/worker/writer_record.py`) carry their own copies; change
+plugin hook (`guard_project_files.py`, `_ops`) carries its own copy; change
 them together.
 """
 

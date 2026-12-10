@@ -1,10 +1,6 @@
 # Hosted Genealogy Workbench — memorable build / run / deploy commands.
 # Run `make help` for the menu. The genealogy engine (mcp-server/ + plugin/)
-# stays npm-managed; everything else is the pnpm workspace + the FastAPI server.
-#
-# Running the workbench locally? See DEVELOPMENT.md § "Running the hosted web
-# workbench locally" for the server/web target matrix (provider, agent, login,
-# port) and the rule that the web target must match the server's port.
+# stays npm-managed; the rest is the FastAPI server and its prototype tiers.
 #
 # On Windows without Git Bash or WSL: scripts/windows/README.md maps the
 # developer targets to .bat wrappers. Change a recipe there too — the wrappers
@@ -29,27 +25,6 @@ EVAL_ENV := $(CURDIR)/eval/.env
 ENGINE_DIR    := packages/engine/mcp-server
 ENGINE_BUILD  := $(ENGINE_DIR)/build/index.js
 ENGINE_DEPS   := $(ENGINE_DIR)/node_modules/.make-installed
-JS_DEPS       := node_modules/.make-installed
-
-# Root pnpm workspace (web, electron, mcp-viewer, viewer-ui, schema, eval/app). Reinstall when the
-# root manifest, the lockfile, the member list, or ANY member's manifest
-# changes. A member's package.json is listed because it carries that member's
-# lifecycle scripts, which the root two do not see: #1271 added a `postinstall`
-# to packages/schema and touched neither, so every existing checkout kept a
-# stamp newer than both prerequisites, never reinstalled, and never ran the
-# generator that postinstall exists to run.
-# eval/app/package.json is named explicitly rather than matched by a glob: it is
-# a member (#1488) but sits under eval/, which `packages/*`/`apps/*` do not
-# reach. Omitting it reproduces #1271 — every existing checkout keeps a stamp
-# newer than its prerequisites, never reinstalls, and never runs the gen-zod
-# postinstall the tests import.
-$(JS_DEPS): package.json pnpm-lock.yaml pnpm-workspace.yaml eval/app/package.json \
-            $(wildcard packages/*/package.json apps/*/package.json)
-	@# Before pnpm, not as its preinstall hook: pnpm plans its linking first, so
-	@# a tree removed during preinstall leaves eval/app unlinked on that run.
-	node scripts/drop-npm-managed-trees.mjs
-	pnpm install
-	@touch $@
 
 # Genealogy engine deps. Reinstall when the engine manifest/lockfile changes.
 # Use `npm ci`: it installs exactly from the lockfile and never rewrites it, so
@@ -92,7 +67,7 @@ help: ## Show this menu
 
 # ── Setup ────────────────────────────────────────────────────────
 .PHONY: install
-install: $(JS_DEPS) server-install $(ENGINE_BUILD) ## Install EVERYTHING: pnpm workspace (incl. eval-ui), server venv, engine build, git hooks
+install: server-install $(ENGINE_BUILD) ## Install EVERYTHING: server venv, engine build, git hooks
 	@# Leading `-`: a clone whose hooks belong to other tooling makes install-hooks
 	@# exit 1 by design (it refuses to clobber). That must not fail the whole
 	@# install — it just means this clone opts out and uses `make worktree-link`
@@ -101,30 +76,28 @@ install: $(JS_DEPS) server-install $(ENGINE_BUILD) ## Install EVERYTHING: pnpm w
 	@# positive test in a harness run fails on a judge error after the suite has
 	@# already been paid for.
 	-@$(MAKE) --no-print-directory install-hooks
-	@echo "✓ install complete (pnpm workspace incl. eval-ui + server venv + engine build + git hooks)"
+	@echo "✓ install complete (server venv + engine build + git hooks)"
 
 .PHONY: server-install
 server-install: ## Create the server venv and install FastAPI deps (uv)
 	cd apps/server && uv sync
 
 # Wipe every node_modules (and the .make-installed stamps inside them) so the
-# next install is from scratch. Needed after a Node version change: pnpm/npm
+# next install is from scratch. Needed after a Node version change: npm
 # won't rebuild native modules (vitest/rolldown/esbuild bindings) compiled for
 # the old ABI against an unchanged lockfile, so they fail at *test* time. The
 # Python venvs are left alone — `uv run` re-syncs them automatically.
 .PHONY: clean-deps
 clean-deps: ## Remove all node_modules (force a from-scratch install; use after a Node upgrade)
-	rm -rf node_modules \
-	       packages/*/node_modules \
-	       apps/*/node_modules \
-	       $(ENGINE_DIR)/node_modules \
-	       eval/app/node_modules
+	rm -rf $(ENGINE_DIR)/node_modules
+	# Leftovers of the trees #4984 Part 1 deleted: untracked installs and build output.
+	rm -rf node_modules apps/web apps/electron apps/mcp-viewer packages/schema packages/viewer-ui eval/app .turbo
 	@echo "✓ node_modules removed — run 'make install' (or 'make reinstall')"
 
 # `install` must run as a sub-make AFTER clean-deps, not as a sibling
 # prerequisite: make reads the .make-installed stamp timestamps once at startup,
 # so a single `reinstall: clean-deps install` would still see the (now-deleted)
-# stamps as up-to-date and skip the JS installs. The recursive call re-evaluates
+# stamps as up-to-date and skip the engine install. The recursive call re-evaluates
 # them post-clean. The Node and npm check runs first, as its own recipe line, so
 # a version the installs would refuse stops this before anything is deleted (a
 # prerequisite would be unordered under -j).
@@ -137,13 +110,12 @@ reinstall: ## Clean every node_modules, then install EVERYTHING from scratch (th
 # ── Worktrees ────────────────────────────────────────────────────
 # Git worktrees don't share gitignored files, so a freshly-added worktree lacks
 # the shared secrets (eval/.env) and installed deps (node_modules). This links
-# the secrets and the npm-managed engine to the primary worktree's copies, and
-# INSTALLS the pnpm workspace locally — linking that one would resolve every
-# `@genealogy/*` import to the primary's source. `install-hooks` makes new
+# the secrets and the npm-managed engine to the primary worktree's copies.
+# `install-hooks` makes new
 # worktrees do this on `git worktree add`; `worktree-link` does it for an
 # existing one. Neither builds the engine — `make harness-test` does.
 .PHONY: worktree-link
-worktree-link: ## Link shared gitignored files (secrets, engine node_modules) from the primary worktree and install the pnpm workspace here
+worktree-link: ## Link shared gitignored files (secrets, engine node_modules) from the primary worktree
 	@bash scripts/link-worktree.sh
 
 # Install our shared git hooks into the shared .git/hooks (covers every worktree
@@ -180,23 +152,14 @@ install-hooks: ## Install shared git hooks (post-checkout) — opt-in, per-clone
 	   echo "✓ installed $$hook hook -> $$dst"; \
 	 done
 
-# ── Dev (the POC: run a server + a web client in two terminals) ──
-# See DEVELOPMENT.md for the full matrix. The web target must match the server's
-# port — `web` ↔ :1837 (server / server-e2b, real FamilySearch login), `web-dev`
-# ↔ :8000 (server-dev / server-mock, dev-login).
+# ── Dev (the hosted alpha's control plane; its web client was removed) ──
 .PHONY: dev
 dev: ## Print how to run the full local POC
-	@echo "Run these in two terminals (real agent + FamilySearch login; needs keys):"
-	@echo "  make server     # FastAPI control plane on :1837"
-	@echo "  make web        # Vite web client on :5173"
-	@echo "Zero-setup mock path (no keys): make server-mock + make web-dev"
-
-.PHONY: web-dev
-web-dev: $(JS_DEPS) ## Web client (dev-login path); proxies /api+WS to :8000 (use with server-dev / server-mock)
-	pnpm --filter web dev
+	@echo "Real agent + FamilySearch login (needs keys): make server   # FastAPI control plane on :1837"
+	@echo "Zero-setup mock path (no keys):             make server-mock"
 
 .PHONY: server-mock
-server-mock: ## MOCK agent, dev-login, local sandboxes, :8000 — zero setup, no keys (web client: make web-dev)
+server-mock: ## MOCK agent, dev-login, local sandboxes, :8000 — zero setup, no keys
 	# Pin the dev-friendly values so a .env kept for server/server-e2b (real FS,
 	# SANDBOX_PROVIDER=e2b) doesn't leak into this zero-setup target:
 	#  - FAMILYSEARCH_WEB_ENABLED=false → the FS front door is off, so /auth/config
@@ -207,7 +170,7 @@ server-mock: ## MOCK agent, dev-login, local sandboxes, :8000 — zero setup, no
 	  uv run uvicorn app.main:app --reload --port 8000
 
 .PHONY: server-dev
-server-dev: $(ENGINE_BUILD) ## REAL agent, dev-login (no FamilySearch), :8000 — needs ANTHROPIC_API_KEY (web client: make web-dev)
+server-dev: $(ENGINE_BUILD) ## REAL agent, dev-login (no FamilySearch), :8000 — needs ANTHROPIC_API_KEY
 	# engine-build prereq: the real agent forks `node <packages/engine/mcp-server/build/index.js>`.
 	# Key is sourced from $$ANTHROPIC_API_KEY, else this repo's eval/.env (EVAL_ENV).
 	# Pin the same dev-friendly values as `server-mock` (local provider, dev-login,
@@ -218,7 +181,7 @@ server-dev: $(ENGINE_BUILD) ## REAL agent, dev-login (no FamilySearch), :8000 �
 	  uv run uvicorn app.main:app --reload --port 8000
 
 .PHONY: server
-server: $(ENGINE_BUILD) ## REAL agent + FamilySearch login, local sandboxes, :1837 — the default (web client: make web)
+server: $(ENGINE_BUILD) ## REAL agent + FamilySearch login, local sandboxes, :1837 — the default
 	# Forces the local provider + WS relay (E2B has no local runtime; this isolates
 	# the OAuth layer). FAMILYSEARCH_WEB_ENABLED is forced on so FamilySearch is the
 	# only app login (no dev-login), with the client id from the bundled
@@ -229,10 +192,6 @@ server: $(ENGINE_BUILD) ## REAL agent + FamilySearch login, local sandboxes, :18
 	  PUBLIC_URL=http://127.0.0.1:1837 WEB_ORIGIN=http://127.0.0.1:5173 \
 	  SANDBOX_PROVIDER=local REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
 	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
-
-.PHONY: web
-web: $(JS_DEPS) ## Web client (FamilySearch path); proxies /api+WS to :1837 (use with server / server-e2b)
-	VITE_API_TARGET=http://127.0.0.1:1837 pnpm --filter web dev
 
 .PHONY: db-reset
 db-reset: ## Wipe the local SQLite DB + sandbox dirs (POC drop/recreate; schema rebuilds on next server start)
@@ -253,11 +212,10 @@ e2b-preflight:
 	@grep -qE '^ANTHROPIC_API_KEY=.' apps/server/.env || { echo "ERROR: ANTHROPIC_API_KEY is not set in apps/server/.env." >&2; exit 1; }
 
 .PHONY: server-e2b
-server-e2b: e2b-preflight ## E2B sandboxes + REAL agent + FamilySearch login, :1837 (web client: make web)
+server-e2b: e2b-preflight ## E2B sandboxes + REAL agent + FamilySearch login, :1837
 	# Full live-test path: SANDBOX_PROVIDER=e2b boots the genealogy-agent image's
 	# in-sandbox WS server per session; the browser connects to it directly via
 	# /connect's {wssUrl, token}. AGENT_MODE/ANTHROPIC_API_KEY are injected into the
-	# sandbox. Use `make web` for the client, open http://127.0.0.1:5173.
 	# No local engine build needed — the image bakes the engine. Unlike `make
 	# deploy`, this target does NOT rebuild the image: it runs whatever is baked
 	# into the template it resolves, so after changing in-sandbox code build a dev
@@ -268,43 +226,11 @@ server-e2b: e2b-preflight ## E2B sandboxes + REAL agent + FamilySearch login, :1
 	  SANDBOX_PROVIDER=e2b AGENT_MODE=real REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
 	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
 
-.PHONY: electron
-electron: $(JS_DEPS) ## Run the Electron viewer (consumes the shared viewer-ui)
-	pnpm --filter @genealogy/electron dev
-
-.PHONY: mcp-viewer-build
-mcp-viewer-build: $(JS_DEPS) ## Build the MCP App page and copy it to the viewer server
-	pnpm --filter mcp-viewer build
-	mkdir -p $(ENGINE_DIR)/viewer/page
-	cp apps/mcp-viewer/dist/index.html $(ENGINE_DIR)/viewer/page/viewer.html
-
-# Local, not CI: it reads teammates' committed e2e runs, which must never red someone's PR.
-.PHONY: mcp-viewer-sweep
-MCP_VIEWER_SWEEP_DIR := $(CURDIR)/releases/mcp-viewer-sweep
-# Exported rather than an inline `VAR=… cmd` prefix, which cmd.exe cannot parse.
-mcp-viewer-sweep: export SWEEP_DIR := $(MCP_VIEWER_SWEEP_DIR)
-mcp-viewer-sweep: $(JS_DEPS) $(ENGINE_DEPS) ## Render the MCP App page's cards and text over the McAndrew capture and every committed e2e end state
-	cd $(ENGINE_DIR) && npx tsx dev/sweep-stage.ts --out "$(MCP_VIEWER_SWEEP_DIR)"
-	pnpm --filter mcp-viewer exec vitest run --config vitest.sweep.config.ts
-
 # `cd … && pwd` rather than abspath: Cowork project folders often hold spaces.
 
 # ── Quality / tests ──────────────────────────────────────────────
-.PHONY: typecheck
-typecheck: $(JS_DEPS) ## Typecheck the whole JS workspace (turbo)
-	pnpm typecheck
-
-.PHONY: lint
-lint: $(JS_DEPS) ## ESLint — the two workspaces that have a config (apps/electron, eval/app)
-	# Not `pnpm -r lint`: only these two declare a lint script, and `-r` would
-	# report success for every workspace that simply has none. Named explicitly
-	# so adding a third config is a visible edit here rather than a silent
-	# no-op.
-	pnpm --filter @genealogy/electron lint
-	pnpm --filter cowork-genealogy-eval-app lint
-
 .PHONY: test-all
-test-all: ## Run EVERY check before a PR: typecheck + JS (incl. CRUD UI) + server + engine + eval harness. Alias for scripts/test.sh
+test-all: ## Run EVERY check before a PR: server + engine + eval harness. Alias for scripts/test.sh
 	# One command, one contract. scripts/test.sh owns the implementation
 	# because it reports every failure instead of stopping at the first.
 	# Everything it runs is offline and deterministic — keep it that way; a
@@ -318,13 +244,8 @@ test-all: ## Run EVERY check before a PR: typecheck + JS (incl. CRUD UI) + serve
 	bash scripts/test.sh
 
 .PHONY: test
-test: ## Quick loop: JS workspace + server tests (a subset of test-all)
-	$(MAKE) test-js
+test: ## Quick loop: server tests (a subset of test-all)
 	$(MAKE) server-test
-
-.PHONY: test-js
-test-js: $(JS_DEPS) ## JS workspace tests — web, electron, mcp-viewer, viewer-ui, schema, eval/app (turbo)
-	pnpm test
 
 .PHONY: server-test
 server-test: ## Control-plane tests — apps/server (FastAPI, pytest; uv auto-syncs the venv)
@@ -337,34 +258,22 @@ hooks-test: ## Repo-tooling hooks — scripts/claude-hooks (stdlib python3, no v
 	# nothing looks wrong. This is the only thing that notices.
 	python3 scripts/claude-hooks/test-gate-issue-create.py
 
-# ── Search-agent prototype: D3 compose skeleton (apps/server/proto/) ─────
-# postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001,
-# elasticmq :9324, plus the worker (D9–10; built from the repo root, see the compose
-# file) and the sqsd shim built from ./shim. Plan: the search-agent prototype plan
-# (deleted from main; see docs/old-server.md), "Week 1" D3 and "Week 2" D9–10.
+# ── Prototype web tier and tool server (apps/server/proto/) ─────
+# postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001, elasticmq :9324
+# (the queue the web tier still enqueues on), the schema one-shot, web :8085 and tools :8787.
 # proto-up waits in a second call that names the long-running services only:
-# `up --wait` on the whole stack exits 1 the moment the minio-init one-shot
-# exits 0 (Compose v5.1.4) and abandons the wait before the worker is healthy.
+# `up --wait` on the whole stack exits 1 the moment the minio-init or migrate one-shot
+# exits 0 (Compose v5.1.4).
 PROTO_COMPOSE := docker compose -f apps/server/proto/docker-compose.yml
+PROTO_PG_DSN ?= postgresql://postgres:proto@localhost:5434/proto
 
-# apps/server/proto/env.sh, sourced first, exports the model key only (ANTHROPIC_API_KEY:
-# the caller's, else eval/.env), never echoed; a changed key
-# recreates the worker. The FamilySearch grant is the dev-login patron's: `make
-# proto-grant` once per stack (U3), after which the web tier keeps it fresh.
 .PHONY: proto-up
-proto-up: $(ENGINE_DEPS) ## Prototype stack: build + start postgres/minio/elasticmq/worker/shim/web/tools with the model keys, and wait for health (then `make proto-grant` once per stack)
-	. apps/server/proto/env.sh && $(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq worker shim web tools
-
-# The D3 services only. proto-smoke never touches the web tier, so it must not be gated
-# on the web image building (a network pip install) or its healthcheck.
-.PHONY: proto-up-core
-proto-up-core: ## Prototype stack without the web tier: postgres/minio/elasticmq/worker/shim
-	$(PROTO_COMPOSE) up -d --build postgres minio minio-init elasticmq worker shim
-	$(PROTO_COMPOSE) up -d --wait postgres minio elasticmq worker shim
+proto-up: $(ENGINE_DEPS) ## Prototype stack: build + start postgres/minio/elasticmq/web/tools and wait for health (then `make proto-grant` once per stack)
+	$(PROTO_COMPOSE) up -d --build && \
+	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq web tools
 
 .PHONY: proto-down
-proto-down: ## D3 prototype: stop the stack and drop its volumes (the next up's migrate one-shot re-applies the schema)
+proto-down: ## Prototype stack: stop it and drop its volumes (the next up's migrate one-shot re-applies the schema)
 	$(PROTO_COMPOSE) down -v --remove-orphans
 
 # U9: proto/migrate.py, the schema's one applier, from the host venv against the compose
@@ -376,43 +285,30 @@ proto-migrate: ## U9: apply the pending apps/server/proto/sql/*.sql to the compo
 	cd apps/server && MIGRATE_PG_DSN=$(PROTO_PG_DSN) uv run python proto/migrate.py $(ARGS)
 
 .PHONY: proto-logs
-proto-logs: ## D3 prototype: follow the stack's logs (SERVICE=shim to narrow)
+proto-logs: ## Prototype stack: follow the logs (SERVICE=web to narrow)
 	$(PROTO_COMPOSE) logs -f $(SERVICE)
 
 # U7: proto/enqueue.py signs SigV4. These host-venv recipes sign with a dummy static pair
 # (elasticmq ignores signatures), so they never read ~/.aws or probe IMDS.
 PROTO_SQS_ENV := GENEALOGY_SQS_ACCESS_KEY=x GENEALOGY_SQS_SECRET_KEY=x
 
-.PHONY: proto-send
-proto-send: ## D3 prototype: enqueue one turn on elasticmq: make proto-send ARGS="--behaviour ok"
-	cd apps/server && $(PROTO_SQS_ENV) uv run python proto/enqueue.py $(ARGS)
-
-.PHONY: proto-smoke
-proto-smoke: proto-up-core ## D3 acceptance, no model cost: ok / fail / crash / ceiling turns through the shim
-	cd apps/server && $(PROTO_SQS_ENV) uv run python proto/smoke.py $(ARGS)
-
 .PHONY: proto-test
-proto-test: ## Prototype offline tests: compose/conf/schema shape, the shim's decide(), the web tier, the worker
-	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_decide.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_worker.py tests/test_proto_worker_start.py tests/test_proto_shutdown.py tests/test_proto_d17.py tests/test_proto_demo.py tests/test_proto_kill.py tests/test_proto_d18.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_bundles.py tests/test_eb_bundles.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_turn_users.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_bounds.py tests/test_proto_queue_pg.py tests/test_proto_fencing_pg.py tests/test_proto_session_store_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_alarms.py tests/test_proto_alarms_pg.py tests/test_proto_feedback_pg.py tests/test_proto_retention_pg.py tests/test_proto_rehearsal.py tests/test_proto_target.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_writer_record_pg.py tests/test_proto_blobs_pg.py tests/test_proto_steps_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+proto-test: ## Prototype offline tests: compose/conf/schema shape, the web tier, grants, migrations
+	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # U3: the grant-lock tests against real Postgres -- the lock semantics are the point, and no
 # fake can prove pg_try_advisory_lock. U9's migration runner the same way: its lock, its
-# ledger and its races. U23's held-message claim the same way: the worker's release against
-# admit_message on one session. U6's claim fence the same way: a superseded attempt's
-# worker writes, transcript append and tool-server commit (two `build/http.js` processes,
-# hence the build first) are no-ops, and its transcript append dedupes a retried batch by
-# uuid. U19's delete_session the same way: the SDK-keyed transcript, its busy refusal under
-# the queue lock; its retention, keyed on session inactivity, against admit and delete. A
-# fresh database per test or module, dropped at teardown.
+# ledger and its races. The web tier's queue, delete and retention against real Postgres
+# too. A fresh database per test or module, dropped at teardown.
 # CI runs the same files against a postgres:16 container (server-tests.yml).
 .PHONY: proto-grants-test
-proto-grants-test: ## U3 + U6 + U9 + U23: the grant-lock interleavings, the claim fence, the migration runner and the held-message claim against the compose postgres (real advisory locks)
+proto-grants-test: ## U3 + U9: the grant-lock interleavings, the migration runner and the web tier's Postgres paths against the compose postgres (real advisory locks)
 	npm --prefix packages/engine/mcp-server run build
 	$(PROTO_COMPOSE) up -d --wait postgres
-	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_fencing_pg.py tests/test_proto_session_store_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_alarms_pg.py tests/test_proto_feedback_pg.py tests/test_proto_retention_pg.py tests/test_proto_writer_record_pg.py tests/test_proto_blobs_pg.py tests/test_proto_steps_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # U3: store an encrypted FamilySearch grant for the dev-login patron (EMAIL, default
-# dev@localhost, who owns every seeded project): a PKCE sign-in on the dev key through a
+# dev@localhost): a PKCE sign-in on the dev key through a
 # loopback listener on 127.0.0.1:1837, the dev key's only registered redirect. A second
 # sign-in, so it does not revoke the desktop login. Prints no token. After `make proto-up`
 # (its migrate one-shot applies 009), and again after a `proto-down -v`.
@@ -420,187 +316,8 @@ proto-grants-test: ## U3 + U6 + U9 + U23: the grant-lock interleavings, the clai
 proto-grant: ## U3: sign in on the dev key and store the dev-login patron's grant (EMAIL=…); once per stack, after proto-up
 	cd apps/server && uv run python proto/grant.py $(if $(EMAIL),--email '$(EMAIL)',) --pg-dsn $(PROTO_PG_DSN)
 
-# D9–10 acceptance, billed (two short Sonnet turns). Same `up` as proto-up (env.sh);
-# refuses to run without a model key.
-.PHONY: proto-turn
-proto-turn: $(ENGINE_DEPS) ## D9–10 acceptance: two real turns through web tier → queue → shim → worker, the second resuming the first (needs ANTHROPIC_API_KEY or eval/.env)
-	. apps/server/proto/env.sh && \
-	  if [ -z "$$ANTHROPIC_API_KEY" ]; then echo "proto-turn: no ANTHROPIC_API_KEY in the environment or eval/.env" >&2; exit 2; fi; \
-	  $(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq worker shim web tools && \
-	  cd apps/server && uv run python proto/turn.py $(ARGS)
-
-# U28: the SPA and web tier under a path prefix, behind an nginx edge that strips it the way
-# the FamilySearch edge does (apps/server/proto/prefix/README.md). Billed, one one-line turn;
-# exits 2 before it without a model key or the dev patron's grant (`make proto-grant`). It
-# recreates web with the prefixed PUBLIC_URL, so the unprefixed check needs a fresh proto-up.
-# The edge is recreated after web (nginx resolves web once, at start) and removed at the end.
-.PHONY: proto-prefix-check
-proto-prefix-check: $(ENGINE_DEPS) ## U28: sign-in, a turn and a 60 s idle stream through a path-prefix edge on 127.0.0.1:8090 (needs proto-grant; billed, one short turn)
-	pnpm --filter cowork-genealogy-eval-app exec playwright install chromium
-	. apps/server/proto/env.sh && \
-	  if [ -z "$$ANTHROPIC_API_KEY" ]; then echo "proto-prefix-check: no ANTHROPIC_API_KEY in the environment or eval/.env" >&2; exit 2; fi; \
-	  $(PROTO_COMPOSE) -f apps/server/proto/docker-compose.prefix.yml up -d --build && \
-	  $(PROTO_COMPOSE) -f apps/server/proto/docker-compose.prefix.yml up -d --wait postgres minio elasticmq worker shim web tools && \
-	  $(PROTO_COMPOSE) -f apps/server/proto/docker-compose.prefix.yml up -d --wait --force-recreate edge && \
-	  (cd apps/server && uv run python -c 'import sys; from proto import turn; p = turn.require_grant("$(PROTO_PG_DSN)", turn.DEV_LOGIN_EMAIL); p and print(p, file=sys.stderr); sys.exit(2 if p else 0)') && \
-	  node apps/server/proto/prefix/check.mjs; \
-	  rc=$$?; $(PROTO_COMPOSE) -f apps/server/proto/docker-compose.prefix.yml rm -sf edge; \
-	  echo "proto-prefix-check: web now runs with the prefixed PUBLIC_URL; run \`make proto-up\` before the unprefixed check (BASE=http://127.0.0.1:8085 node apps/server/proto/prefix/check.mjs) or proto-turn"; exit $$rc
-
-# D14 kill-resume on a real turn: the worker container is killed as the turn's first
-# place_search call starts, started again, and the shim's redelivery resumes the SDK
-# session. SESSION=<id> runs it on a seeded session (proto-seed). ARGS reaches turn.py:
-# `--kill-on Agent --kill-after-s 15 --text-file <path>` times the kill inside a
-# delegation (the D18 resume probe); an evidence block follows turn_done either way.
-# Billed, one turn.
-.PHONY: proto-kill
-proto-kill: ## D14: one real turn killed at its first place_search call (docker kill + start), redelivered and resumed; SESSION=<id> to use a seeded session, ARGS="--kill-on <tool> --kill-after-s <n> --text-file <path>" to time it inside a delegation
-	$(MAKE) proto-turn ARGS="--kill $(if $(SESSION),--session $(SESSION),) $(ARGS)"
-
-# PR #2870 item 0a: the resume probe the guard was gated on, now proto-bounds' probe_resume
-# case (U23). The worker foregrounds every delegation, so a selector on the model's
-# `run_in_background` input can no longer pick a background one; the case kills the worker
-# KILL_AFTER_S (5-20, default 10) after the turn's first SUBAGENT tool_calls row
-# (agent_id IS NOT NULL) and records whether session_entries still holds the model's
-# original Agent input. It needs a delegation, so a seeded project (proto-seed first), the
-# message that provokes two (proto/probes/background-delegation.txt, named in bounds.py).
-# Its long turn comes from that open-ended message: probe_resume resumed with the nudge arm
-# off (U13, 2026-10-10), and the Stop veto is gone (step mode phase 2).
-# Billed, roughly an hour a try.
-.PHONY: proto-probe-resume
-proto-probe-resume: ## 0a probe: kill a real turn inside a delegation and watch the resume (proto-bounds CASE=probe_resume) — SESSION=<id> (proto-seed first); billed, ~1 h
-	@test -n "$(SESSION)" || { echo "proto-probe-resume: SESSION=<id> is required (make proto-seed FIXTURE=... first)" >&2; exit 2; }
-	$(MAKE) proto-bounds CASE=probe_resume SESSION="$(SESSION)" \
-	  ARGS="--kill-after-s $${KILL_AFTER_S-10} --deadline-s $${DEADLINE_S-2400} $(ARGS)"
-
-# U23: one live bound on compose per run -- Stop, the held-message release, the spend cap,
-# each mid-delegation and under a store outage, and the resume probe; the case list is
-# proto/bounds.py's docstring. Same `up` as proto-turn; refuses without a model key or a
-# CASE. SESSION_SPEND_CAP_USD reaches the
-# worker through compose (`:-35`, its default; CASE=cap_main_real wants it lowered, e.g.
-# 1). Every case POSTs /interrupt before it gives up on a turn. Billed, except CASE=precli.
-.PHONY: proto-bounds
-proto-bounds: $(ENGINE_DEPS) ## U23: record one live bound on compose — CASE=<case> [SESSION=<id>] [ARGS=…]; billed except CASE=precli (cases: proto/bounds.py)
-	@test -n "$(CASE)" || { echo "proto-bounds: CASE=<case> is required (cases: apps/server/proto/bounds.py)" >&2; exit 2; }
-	export SESSION_SPEND_CAP_USD="$${SESSION_SPEND_CAP_USD:-35}"; \
-	  . apps/server/proto/env.sh && \
-	  if [ -z "$$ANTHROPIC_API_KEY" ]; then echo "proto-bounds: no ANTHROPIC_API_KEY in the environment or eval/.env" >&2; exit 2; fi; \
-	  $(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq worker shim web tools && \
-	  cd apps/server && PROTO_COMPOSE="$(PROTO_COMPOSE)" uv run python proto/bounds.py --case '$(CASE)' $(if $(SESSION),--session '$(SESSION)',) $(ARGS)
-
-# U13: the drivers against the rehearsal (apps/server/proto/eb-rehearsal) instead of
-# compose: no env.sh, no compose up, no tree-read block (the worker refuses BLOCKED_TOOLS
-# without DEV_PATHS, which a template never sets; put the block in --prompt instead).
-# BASE is the web tier (the 1837 forward or the ALB); PG_DSN the psycopg DSN through the
-# bastion's RDS forward, `host=<rds endpoint> hostaddr=127.0.0.1 port=15432 dbname=… user=…`
-# with the password only in PGPASSFILE (the DSN may hold no password and no sslmode); RDS_CA the bundle's certs/rds-global-bundle.pem; BUCKET
-# the data bucket; COOKIE_FILE the operator's signed-in wb_session (0600, never argv).
-# The seed's node-postgres takes NODE_PG_DSN, `postgresql://<user>@<rds endpoint>:15432/<db>`
-# (no password: it reads PGPASSFILE too), and needs a `127.0.0.1 <rds endpoint>` line in /etc/hosts and
-# `npm ci` in the engine (the optional pg and S3 packages). seed.py overwrites
-# PROTO_S3_ENDPOINT from --s3-endpoint, so both are set; the empty key pair sends the
-# store to the operator's default AWS credential chain.
-AWS_S3_ENDPOINT := https://s3.us-east-1.amazonaws.com
-PROTO_AWS_ENV = export PROTO_S3_ENDPOINT='$(AWS_S3_ENDPOINT)' PROTO_S3_BUCKET='$(BUCKET)' PROTO_S3_ACCESS_KEY= \
-	  PROTO_S3_SECRET_KEY= PROTO_SESSION_COOKIE_FILE='$(COOKIE_FILE)' PGSSLMODE=verify-full \
-	  PGSSLROOTCERT='$(RDS_CA)' NODE_EXTRA_CA_CERTS='$(RDS_CA)' PGPASSFILE='$(PGPASSFILE)' \
-	  PROTO_NODE_PG_DSN='$(NODE_PG_DSN)'
-proto_aws_require = $(foreach v,BASE PG_DSN NODE_PG_DSN BUCKET COOKIE_FILE RDS_CA EMAIL PGPASSFILE,$(if $($(v)),,$(error $(1): $(v)=… is required; see the U13 block above it in the Makefile)))$(if $(findstring password,$(PG_DSN))$(findstring sslmode,$(PG_DSN))$(findstring @,$(PG_DSN))$(findstring sslmode,$(NODE_PG_DSN))$(findstring password,$(NODE_PG_DSN))$(shell printf '%s' '$(NODE_PG_DSN)' | grep -E '://[^/@]*:[^/@]*@'),$(error $(1): PG_DSN or NODE_PG_DSN carries a password or sslmode; the password goes in PGPASSFILE and TLS in PGSSLMODE))
-
-.PHONY: proto-demo-aws
-proto-demo-aws: $(ENGINE_DEPS) ## U13: proto-demo against the rehearsal — BASE= PG_DSN= NODE_PG_DSN= BUCKET= COOKIE_FILE= RDS_CA= EMAIL= [FIXTURE=] ARGS=…
-	$(call proto_aws_require,proto-demo-aws)
-	$(PROTO_AWS_ENV); cd apps/server && uv run python proto/demo.py --base '$(BASE)' --pg-dsn '$(PG_DSN)' \
-	  --email '$(EMAIL)' --s3-endpoint '$(AWS_S3_ENDPOINT)' $(if $(FIXTURE),--fixture '$(FIXTURE)',) $(ARGS)
-
-.PHONY: proto-audit-aws
-proto-audit-aws: ## U13: proto-audit over the rehearsal's tool_calls — PG_DSN= RDS_CA= PGPASSFILE= SESSION= and/or TURN=
-	$(foreach v,PG_DSN RDS_CA PGPASSFILE,$(if $($(v)),,$(error proto-audit-aws: $(v)=… is required; see the U13 block above proto-demo-aws)))
-	$(if $(SESSION)$(TURN),,$(error proto-audit-aws: SESSION=<id> or TURN=<id> is required))
-	$(if $(findstring password,$(PG_DSN))$(findstring sslmode,$(PG_DSN))$(findstring @,$(PG_DSN)),$(error proto-audit-aws: PG_DSN carries a password or sslmode; the password goes in PGPASSFILE and TLS in PGSSLMODE))
-	export PGSSLMODE=verify-full PGSSLROOTCERT='$(abspath $(RDS_CA))' PGPASSFILE='$(abspath $(PGPASSFILE))'; \
-	  cd apps/server && uv run python proto/audit.py --pg-dsn '$(PG_DSN)' $(if $(SESSION),--session '$(SESSION)',) \
-	  $(if $(TURN),--turn '$(TURN)',)
-
-.PHONY: proto-bounds-aws
-proto-bounds-aws: $(ENGINE_DEPS) ## U13: proto-bounds against the rehearsal — CASE= BASE= PG_DSN= NODE_PG_DSN= BUCKET= COOKIE_FILE= RDS_CA= EMAIL= [PROFILE=] [SESSION=] ARGS=…
-	@test -n "$(CASE)" || { echo "proto-bounds-aws: CASE=<case> is required (cases: apps/server/proto/bounds.py)" >&2; exit 2; }
-	$(call proto_aws_require,proto-bounds-aws)
-	$(PROTO_AWS_ENV); cd apps/server && uv run python proto/bounds.py --target deployed \
-	  $(if $(PROFILE),--profile '$(PROFILE)',) --case '$(CASE)' --base '$(BASE)' --pg-dsn '$(PG_DSN)' \
-	  --email '$(EMAIL)' --s3-endpoint '$(AWS_S3_ENDPOINT)' $(if $(SESSION),--session '$(SESSION)',) $(ARGS)
-
-# D17 prep: a fixture's research.json / tree / sidecars into the Postgres+S3 store
-# through PgS3ProjectStore, and a web-tier session on that project. Prints the
-# session id and the fixture's research question. Needs the stack up.
-.PHONY: proto-seed
-proto-seed: $(ENGINE_DEPS) ## D17 prep: load a fixture into the store and open a session on it — FIXTURE=<e2e name | scenario name | dir> [PROJECT=<id>] [TITLE=…]
-	@test -n "$(FIXTURE)" || { echo "proto-seed: FIXTURE=<e2e fixture name, scenario name, or a directory> is required" >&2; exit 2; }
-	cd apps/server && uv run python proto/seed.py --fixture '$(FIXTURE)' $(if $(PROJECT),--project-id '$(PROJECT)',) $(if $(TITLE),--title '$(TITLE)',)
-
-# Acceptance criteria 3 and 4 off tool_calls: Bash rows that executed, project-file
-# reads the hook allowed, denied attempts, and every completed call's duration against
-# the step ceiling. Exit 1 when criterion 3 fails.
-.PHONY: proto-audit
-proto-audit: ## Acceptance criteria 3 and 4 over a session's tool_calls rows — SESSION=<id> (default: every session) [TURN=<id>]
-	cd apps/server && uv run python proto/audit.py $(if $(SESSION),--session '$(SESSION)',) $(if $(TURN),--turn '$(TURN)',)
-
-# D19: the D17 commands as one -- seed a fixture, post the harness's message for its
-# research question (`/research --autonomous …`), run to turn_done, print the acceptance
-# queries (SQL + rows) and the criterion 3/4 audit. No browser, no kill. Billed, one real
-# research turn. Same `up` as proto-turn; refuses without a model key. The worker gets
-# the harness's tree-read block (BLOCKED_TOOLS; `BLOCKED_TOOLS= make proto-demo` lifts it),
-# since every e2e fixture's answer still sits in the live tree. On a docker-compose-only
-# machine: make proto-demo PROTO_COMPOSE="docker-compose -f apps/server/proto/docker-compose.yml"
-.PHONY: proto-demo
-proto-demo: $(ENGINE_DEPS) ## D19 demo: seed FIXTURE (default bagley-father-1884), run one real research turn to turn_done with the tree-read block, print the acceptance queries; ARGS="--prompt '…' | --session <id>"
-	export BLOCKED_TOOLS="$${BLOCKED_TOOLS-person_read,person_search,person_ancestors,person_record_matches,person_person_matches,person_quality,project_create}"; \
-	  . apps/server/proto/env.sh && \
-	  if [ -z "$$ANTHROPIC_API_KEY" ]; then echo "proto-demo: no ANTHROPIC_API_KEY in the environment or eval/.env" >&2; exit 2; fi; \
-	  $(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq worker shim web tools && \
-	  cd apps/server && uv run python proto/demo.py $(if $(FIXTURE),--fixture '$(FIXTURE)',) $(ARGS)
-
-# D18: a session's project out of the store into files -- research.json, tree.gedcomx.json,
-# results/ and images/ under OUT/<project_id>/ (OUT default apps/server/proto/exports,
-# gitignored) -- for the quality eyeball and the e2e judge. Needs the stack up.
-.PHONY: proto-export
-proto-export: $(ENGINE_DEPS) ## D18: export SESSION=<id>'s project (research.json, tree, results/, images/) to OUT/<project_id>/ (default apps/server/proto/exports)
-	@test -n "$(SESSION)" || { echo "proto-export: SESSION=<id> is required" >&2; exit 2; }
-	cd apps/server && uv run python proto/export.py --session '$(SESSION)' $(if $(OUT),--out '$(abspath $(OUT))',)
-
-# D18: grade a prototype session's exported project with the e2e harness's own judge --
-# export.py's export, then eval/harness/e2e/grade_files.py (run_judge + apply_avoid_guard,
-# the orchestrator's own order) in the HARNESS's venv, since apps/server and eval/harness
-# are separate environments. FIXTURE is derived from the project id (proto-seed names
-# projects proj_<fixture>_<6 hex>) unless given. Billed: one judge call. Needs the stack up.
-.PHONY: proto-grade
-proto-grade: $(ENGINE_DEPS) ## D18: grade SESSION=<id>'s exported project against its e2e fixture with the harness judge — [FIXTURE=<slug>] [OUT=<dir>]
-	@test -n "$(SESSION)" || { echo "proto-grade: SESSION=<id> is required" >&2; exit 2; }
-	cd apps/server && uv run python proto/grade.py --session '$(SESSION)' $(if $(FIXTURE),--fixture '$(FIXTURE)',) $(if $(OUT),--out '$(abspath $(OUT))',)
-
-# D18's artifact: the fixture graded on both sides by one instrument, now. The harness
-# side is a COMMITTED run under eval/runlogs/e2e/<fixture>/ -- the latest by name unless
-# RUNLOG names one -- and its tree is re-graded here rather than read out of its log, so
-# both verdicts come from the same judge call conditions. Billed: two judge calls.
-.PHONY: proto-compare
-proto-compare: $(ENGINE_DEPS) ## D18: one table — FIXTURE=<slug> SESSION=<id> graded on both sides (harness committed run vs prototype), [RUNLOG=<path>] [OUT=<dir>]
-	@test -n "$(FIXTURE)" || { echo "proto-compare: FIXTURE=<e2e fixture slug> is required" >&2; exit 2; }
-	@test -n "$(SESSION)" || { echo "proto-compare: SESSION=<id> is required" >&2; exit 2; }
-	cd apps/server && uv run python proto/compare.py --fixture '$(FIXTURE)' --session '$(SESSION)' $(if $(RUNLOG),--runlog '$(abspath $(RUNLOG))',) $(if $(OUT),--out '$(abspath $(OUT))',)
-
-# ── Search-agent prototype: D11–13 web tier (apps/server/proto/web/) ─────
-# The tier runs in compose as `web` (:8085). proto-web runs it from the venv against
-# the compose postgres/elasticmq instead; proto-drive is the D13 acceptance driver,
-# self-contained by default (embedded Postgres via the `proto` dependency group, the
-# tier in-process, no queue, the seeder standing in for the worker). BASE=… points it
-# at a running stack in --worker mode — a stack has a worker (which since D9–10 runs a
-# real, billed turn), and a worker racing the seeder is exactly what --seed refuses. PG_DSN defaults to the
-# compose postgres. web-proto is the SPA on the SSE transport against :8085.
-PROTO_PG_DSN ?= postgresql://postgres:proto@localhost:5434/proto
-
+# The tier runs in compose as `web` (:8085). proto-web runs it from the venv against the
+# compose postgres/elasticmq instead.
 .PHONY: proto-web
 proto-web: ## D11–12 web tier from the venv on :8085, against the compose postgres + elasticmq (a migrated database: make proto-migrate)
 	cd apps/server && PG_DSN=$(PROTO_PG_DSN) QUEUE_URL=http://localhost:9324/000000000000/turns DEV_LOGIN=true \
@@ -608,21 +325,13 @@ proto-web: ## D11–12 web tier from the venv on :8085, against the compose post
 	  GENEALOGY_S3_ACCESS_KEY=proto GENEALOGY_S3_SECRET_KEY=protoproto \
 	  $(PROTO_SQS_ENV) uv run python proto/web/app.py
 
-.PHONY: proto-drive
-proto-drive: ## D13 acceptance: post, stream, drop mid-turn, resume on Last-Event-ID, miss nothing (embedded Postgres + seeder; BASE=http://localhost:8085 runs --worker against a stack)
-	cd apps/server && uv run --group proto python proto/drive.py $(if $(BASE),--base $(BASE) --pg-dsn $(or $(PG_DSN),$(PROTO_PG_DSN)) --worker,--embedded-pg) $(ARGS)
-
-.PHONY: web-proto
-web-proto: $(JS_DEPS) ## Web client on the SSE transport against the prototype web tier (:8085)
-	cd apps/web && VITE_API_TARGET=http://localhost:8085 VITE_SESSION_TRANSPORT=sse pnpm dev
-
 # ── Search-agent prototype: D6–8 PgS3ProjectStore (packages/engine/mcp-server/src/store/) ─────
 # The Postgres+S3 ProjectStore's conformance suite needs only postgres, minio and the
-# bucket one-shot — no worker, shim, queue or web tier. Same two-call shape as
-# proto-up-core: `--wait` on the one-shot exits 1 the moment it finishes, so the wait
+# bucket one-shot — no queue or web tier. Same two-call shape as
+# proto-up: `--wait` on the one-shot exits 1 the moment it finishes, so the wait
 # names the two long-running services; the suite creates the bucket itself if the
 # one-shot has not finished by the time it starts. The schema (U9: no initdb) comes from
-# migrate.py run from the host venv, so the worker image is never built for it.
+# migrate.py run from the host venv, so no image is built for it.
 .PHONY: proto-up-store
 proto-up-store: ## D6–8 store: start postgres + minio (+ the bucket one-shot), wait for health, and migrate the schema
 	$(PROTO_COMPOSE) up -d postgres minio minio-init
@@ -926,23 +635,6 @@ comparison-import: ## Copy closed comparison-test issues into eval/runlogs/compa
 e2e-calibrate: ## Run judge calibration against committed run annotations (maintainer step; needs an API key)
 	cd eval/harness && uv run python -m e2e.calibrate_judge
 
-.PHONY: eval-ui
-eval-ui: $(JS_DEPS) ## Launch the Eval CRUD UI dev server — eval/app (Next.js, :3000)
-	pnpm --filter cowork-genealogy-eval-app dev
-
-.PHONY: eval-ui-test
-eval-ui-test: $(JS_DEPS) ## Eval CRUD UI tests — eval/app (vitest + tsc)
-	# The typecheck is not the #1488 drift guard — `make typecheck` (turbo) now
-	# covers eval/app too. It is here so the standalone target compiles the app
-	# rather than only running its vitest, which it never did before.
-	pnpm --filter cowork-genealogy-eval-app typecheck
-	pnpm --filter cowork-genealogy-eval-app test
-
-.PHONY: eval-ui-e2e
-eval-ui-e2e: $(JS_DEPS) ## Eval CRUD UI e2e tests — eval/app (Playwright, boots Next.js)
-	pnpm --filter cowork-genealogy-eval-app exec playwright install --with-deps chromium
-	pnpm --filter cowork-genealogy-eval-app test:e2e
-
 .PHONY: feedback-case
 feedback-case: ## Unpack a submitted alpha-feedback zip into a working project dir: make feedback-case ZIP=~/Downloads/feedback-….zip [DEST=~/feedback/<slug>] [FORCE=1]
 	# Wraps scripts/setup-feedback-case.sh (contract: the feedback-case spec's §3,
@@ -982,39 +674,12 @@ mcpb: ## Build the .mcpb desktop extension
 plugin: ## Build the skills plugin .zip
 	node scripts/package-plugin.mjs
 
-# The prototype's three Elastic Beanstalk source bundles (U12, docs/plan/familysearch-handoff.md),
-# every dependency vendored: releases/eb-{web,tools}.zip + releases/eb-bundles.json (eb-worker.zip
-# only with --tiers worker: it ships no plugin agents since #5041). The
-# builder stages outside the repo and needs node >= 22 with the engine's npm, the pnpm workspace
-# installed (which takes Node 22.22.2+ on 22, 24.15+ on 24, or 26+), and the network (PyPI, npm,
-# the RDS truststore). pip is the version the AL2023 Python 3.12 platform ships; pyyaml is
-# apps/server/uv.lock's (test_eb_bundles checks it).
-# ARGS passes through to the builder only (make eb-bundles ARGS="--arch x86_64 --rds-ca FILE"); the
-# verifier always dry-runs both arches, so a single-arch build fails it.
-EB_PIP    := 26.2.1
-EB_PYYAML := 6.0.3
-EB_PLATFORM ?= linux/amd64
-EB_ZIPS   := releases/eb-web.zip releases/eb-tools.zip
-
-.PHONY: eb-bundles
-eb-bundles: ## Build the web and tools Beanstalk bundles into releases/ (the worker only with ARGS="--tiers worker"): make eb-bundles [ARGS="--arch x86_64"]
-	EB_CALLER_PATH="$$PATH" uv run --no-project --python 3.12 --with pip==$(EB_PIP) python scripts/eb_bundles/build.py $(ARGS)
-
-.PHONY: eb-bundles-verify
-eb-bundles-verify: ## Check releases/eb-*.zip: layout, Procfile/PORT, CA path, hook modes, offline pip dry-run per arch
-	uv run --no-project --python 3.12 --with pip==$(EB_PIP) --with pyyaml==$(EB_PYYAML) python scripts/eb_bundles/verify.py $(EB_ZIPS)
-
-.PHONY: eb-bundles-smoke
-eb-bundles-smoke: ## Boot each bundle offline in Docker (AL2023 / node:24-slim): make eb-bundles-smoke [EB_PLATFORM=linux/arm64]
-	uv run --no-project --python 3.12 --with pyyaml==$(EB_PYYAML) python scripts/eb_bundles/smoke.py --platform $(EB_PLATFORM)
-
 # Run from apps/server so the header uv writes matches the committed files. `--locked`, not
 # `--frozen`: a group edited in pyproject.toml without `uv lock` fails here instead of
 # exporting the stale lock.
 .PHONY: proto-requirements
-proto-requirements: ## Export uv.lock's proto-web/proto-worker/sandbox groups to apps/server/{proto/web,proto/worker,sandbox}/requirements.txt (hashes; commit all three after any uv.lock change)
+proto-requirements: ## Export uv.lock's proto-web/sandbox groups to apps/server/{proto/web,sandbox}/requirements.txt (hashes; commit both after any uv.lock change)
 	cd apps/server && uv export --quiet --locked --only-group proto-web --no-emit-project --format requirements-txt -o proto/web/requirements.txt
-	cd apps/server && uv export --quiet --locked --only-group proto-worker --no-emit-project --format requirements-txt -o proto/worker/requirements.txt
 	cd apps/server && uv export --quiet --locked --only-group sandbox --no-emit-project --format requirements-txt -o sandbox/requirements.txt
 
 # Builds and pushes the E2B agent image. `make deploy` runs this too, so the
@@ -1065,16 +730,8 @@ deploy-preflight:
 # Hard dependencies this target carries (accepted by the lead, 2026-09-10):
 # E2B_API_KEY, a globally-installed `e2b` CLI, and phase 1's npm build.
 .PHONY: deploy
-deploy: sandbox-image deploy-preflight ## Deploy to Fly AND rebuild the E2B agent image (needs E2B_API_KEY + the e2b CLI; single always-on machine)
-	# Build context is the repo ROOT (the Dockerfile copies the pnpm workspace).
-	# --ha=false: fly deploy provisions TWO machines by default; stay at count=1
-	# until init_db moves to a release_command. Secrets +
-	# `fly apps create` are one-time (DEVELOPMENT.md § Deploy to Fly.io).
-	# NOTE: apps/web/dist is baked at build time — redeploy to ship UI changes.
-	# GIT_SHA/BUILD_DATE are stamped into feedback bundles (apps/server/app/config.py).
-	fly deploy --config deploy/fly.toml --dockerfile deploy/Dockerfile . --ha=false \
-	  --build-arg GIT_SHA=$$(git rev-parse --short HEAD) \
-	  --build-arg BUILD_DATE=$$(date -u +%Y-%m-%d)
+deploy: ## Cannot build until issue #4984 Part 2 lands: deploy/Dockerfile still copies the deleted pnpm workspace
+	@echo "make deploy cannot build until issue #4984 Part 2 lands (deploy/Dockerfile copies the deleted pnpm workspace)" >&2; exit 1
 
 # Public host of the deployed control plane — keep in sync with PUBLIC_URL /
 # WEB_ORIGIN in deploy/fly.toml. Override for a differently-named app:

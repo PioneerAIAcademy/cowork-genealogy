@@ -33,12 +33,11 @@ dev = [
     # tests/test_proto_config.py parses apps/server/proto/docker-compose.yml.
     # Already present transitively (uvicorn[standard]); declared because we import it.
     "pyyaml>=6.0",
-    # proto/enqueue.py's SigV4 signer (U7). The proto web and worker images install it
-    # from the proto-web/proto-worker exports of this lock (below). It sits here, not in
+    # proto/enqueue.py's SigV4 signer (U7). The proto web image installs it from the
+    # proto-web export of this lock (below). It sits here, not in
     # [project], so deploy/Dockerfile's `uv sync --no-dev` image does not grow.
     "botocore>=1.40",
-    # tests/test_proto_fencing_pg.py (U6) calls the real tool server through the Python MCP
-    # client. Already present transitively (claude-agent-sdk); declared because we import it.
+    # tests/_proto_tools.py calls the real tool server through the Python MCP client. Already present transitively (claude-agent-sdk); declared because we import it.
     # <2: mcp 2.0 breaks claude-agent-sdk, the same break eval/harness/pyproject.toml caps against.
     "mcp>=1.28.1,<2",
     # proto/web's optional connection pool (#3980, PG_POOL_MAX_SIZE). The web image installs it
@@ -46,16 +45,9 @@ dev = [
     # groups, can import it.
     "psycopg-pool>=3.2",
 ]
-# proto/drive.py --embedded-pg: a pip-installed PostgreSQL 16 so the D11-13 acceptance
-# runs on a machine with neither Docker nor Postgres. Its own group, never installed by
-# `uv sync` or CI; `make proto-drive` runs `uv run --group proto`.
-proto = [
-    "pgserver>=0.1.4",
-]
-# The proto web and worker tiers' runtime closures (U12). `make proto-requirements` exports
-# each to apps/server/proto/{web,worker}/requirements.txt, which the images and the Beanstalk
-# bundles install with --require-hashes; test_proto_config checks the export is current.
-# Never installed by `uv sync` or CI.
+# The proto web tier's runtime closure (U12). `make proto-requirements` exports it to
+# apps/server/proto/web/requirements.txt, which the image installs with --require-hashes;
+# test_proto_config checks the export is current. Never installed by `uv sync` or CI.
 proto-web = [
     "fastapi>=0.140.13",
     "uvicorn[standard]>=0.51.0",
@@ -80,16 +72,6 @@ proto-web = [
     # handlers (proto/web/connector_auth.py). Imported lazily, only with OAUTH_ISSUER set.
     # The same range as the dev group's, which the suite installs.
     "mcp>=1.28.1,<2",
-]
-# The SDK pin is the flush-mode pin (session_store_flush="eager" is SDK-side) and the CLI
-# pin (the wheel bundles Claude Code). Same version as `sandbox`: every tier runs one CLI.
-proto-worker = [
-    "claude-agent-sdk==0.2.172",
-    "psycopg[binary]>=3.3.4",
-    "botocore>=1.40",
-    # grants.py decrypts the patron's grant (U3); declared, not left to the SDK's closure.
-    "cryptography>=48.0.1",
-    "anyio>=4.14.2",
 ]
 # The E2B sandbox image's runtime closure (issue #3263). `make proto-requirements` exports it
 # to apps/server/sandbox/requirements.txt, which e2b.Dockerfile installs with --require-hashes,
