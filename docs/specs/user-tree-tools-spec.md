@@ -67,8 +67,10 @@ of a new person follows the session's current tree, unless its body names a tree
    relationship's endpoints, every removal, and `user_tree_merge`'s `keep` and
    `duplicate`. A fact, name or source reference is reached only through a person
    that passed, and its id must be on that same read; an id that is not is
-   refused with nothing sent. A note's id is not checked, since a person read
-   carries no notes ("Notes"). A relationship named by its own id (a
+   refused with nothing sent, except in `remove`, where it is sent as a note
+   delete ("People"). A note's id is not checked: a person read carries no
+   notes, and FamilySearch refuses a note id under another person's path
+   ("Notes"). A relationship named by its own id (a
    change, or `removeRelationshipIds`) is read first, and both its people must
    pass. Each person is read once in a call, and every later step uses that read.
 2. **Every create of a person names the `AI Research` tree in its body**
@@ -398,11 +400,12 @@ id (measured).
   FamilySearch writes a name sent with `preferred: true` into the preferred
   name, which keeps its id, whatever id the name was sent with, and an update
   that sends both names with the flag moved is refused (both measured). So the
-  tool moves text, not the flag: one update sends the chosen name's text and
-  reason under the preferred name's id and the former preferred text and reason
-  under the chosen name's id, each name keeping its id and its flag (measured).
-  A new name sent with `preferred: true` goes into the preferred name's id, and
-  the former text goes in the same update as a new alternate (measured). The
+  tool moves text, not the flag: one update sends the chosen name's text, type
+  and reason under the preferred name's id and the former preferred text, type
+  and reason under the chosen name's id, each name keeping its id and its flag
+  (measured). A new name sent with `preferred: true` goes into the preferred
+  name's id, and the former text, type and reason go in the same update as a new
+  alternate (measured). The
   answer gives the preferred name's id as the chosen name's, and the id that
   now holds the former one. A call that moves the preferred name and also
   changes it, or sends two names with `preferred: true` for one person, is
@@ -628,7 +631,8 @@ The latest possible birth year is the earliest of these that the tree gives:
   person asked for, and a save reads none. A note change sends its title and
   text under its id, so a note with an `id` and no `title` or no `text` is
   refused with nothing sent. A note id that is not the person's is answered 404
-  by FamilySearch, which the answer reports.
+  by FamilySearch and the note is left as it was (measured, for a change and a
+  delete), which the answer reports.
 - A save's answer gives each note it wrote by `id` and `title`, without its
   `text`, and reads no notes to build it.
 

@@ -116,8 +116,7 @@ async function listTreePersonIds(principal: Principal, treeId: string, deadline:
 /**
  * The tree's people, as `user_tree_find` and `user_tree_read` get them: the person
  * list, and a bulk read of some or all of them. The one way the tools reach the
- * tree's people, so the tree cache (spec, "The tree cache"; not built yet) can sit
- * behind it. Today every call reads the tree.
+ * tree's people. Every call reads the tree.
  */
 export interface TreePeople {
   /** Every person id in the tree's own person list. */
@@ -212,6 +211,10 @@ async function bulkReadTreePersons(
   });
 }
 
+/** A person's id from a reference: `resourceId`, or the last part of `resource` (`#id`, a URL, or `prefix:id`). */
+export const refId = (r: { resourceId?: string; resource?: string } | undefined): string | undefined =>
+  r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split(/[/:]/).pop() : undefined);
+
 /**
  * The person ids a change entry names. A change to a person names them in
  * `persons` (`<pid>.resulting`, `.previous` or `.removed`); a change to a couple
@@ -220,8 +223,6 @@ async function bulkReadTreePersons(
  */
 export function changedPersonIds(entry: FSTreeChange): string[] {
   const g = entry.content?.gedcomx;
-  const refId = (r: { resourceId?: string; resource?: string } | undefined) =>
-    r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.split(":").pop() : undefined);
   const ids = [
     ...(g?.persons ?? []).map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : undefined)),
     ...(g?.relationships ?? []).flatMap((r) => [refId(r.person1), refId(r.person2)]),

@@ -25,6 +25,8 @@
 //   npx tsx dev/probe-user-tree-save.ts changeKinds # a removed couple, a changed note and a merge in the change list
 //   npx tsx dev/probe-user-tree-save.ts nameSwap    # the preferred name's text swapped with an alternate's in one update; a new preferred name
 //   npx tsx dev/probe-user-tree-save.ts deleteTwice # each kind of DELETE sent a second time
+//   npx tsx dev/probe-user-tree-save.ts nameTypeSwap # the preferred name swap with the two names' types swapped too
+//   npx tsx dev/probe-user-tree-save.ts noteCrossPerson # one person's note changed, then deleted, under another person's path
 //
 // Each phase sends its writes once: run again in the same tree, it stops before
 // writing. Every create names the probe tree in its body, so the session stays
@@ -904,6 +906,53 @@ async function deleteTwice(state: State): Promise<void> {
   await twice("a person", `/platform/tree/persons/${gone}`);
 }
 
+/** The preferred-name swap of `nameSwap`, with each name's type moved with its text. */
+async function nameTypeSwap(state: State): Promise<void> {
+  once(state, "nameTypeSwap");
+  const why2 = (r: string) => ({ attribution: { changeMessage: r } });
+  const pid = await make(state, "nameTypeSwap", "Zzprobe Brown", [fact("Birth", "1820")], {
+    names: [
+      { type: GXT + "BirthName", preferred: true, nameForms: nameForm("Zzprobe Brown"), ...why2("reason birth") },
+      { type: GXT + "MarriedName", preferred: false, nameForms: nameForm("Zzprobe Smith"), ...why2("reason married") },
+    ],
+  });
+  const shown = (p: any) =>
+    JSON.stringify((p?.names ?? []).map((n: any) => [short(n.id), label(n.type), n.preferred === true, n.nameForms?.[0]?.fullText, n.attribution?.changeMessage ?? null]));
+  let p = await read("type-swap-start", pid);
+  say(`start [id, type, preferred, text, reason]: ${shown(p)}`);
+  const a = (p?.names ?? []).find((n: any) => n.preferred === true);
+  const b = (p?.names ?? []).find((n: any) => n.preferred !== true);
+  if (!a || !b) throw new Error("The two names were not made; stopping.");
+  const swap = await update("type-swap", pid, {
+    id: pid,
+    names: [
+      { id: a.id, type: b.type, preferred: true, nameForms: nameForm("Zzprobe Smith"), ...why2("reason married") },
+      { id: b.id, type: a.type, preferred: false, nameForms: nameForm("Zzprobe Brown"), ...why2("reason birth") },
+    ],
+  });
+  p = await read("type-swap-after", pid);
+  say(`text, type and reason swapped in one update, each name under its own id with its flag as it was: ${swap.status}${why(swap)}; ${shown(p)}`);
+}
+
+/** Whether a note is reached only through its own person: person A's note changed, then deleted, under person B's path. */
+async function noteCrossPerson(state: State): Promise<void> {
+  once(state, "noteCrossPerson");
+  const a = await make(state, "noteOwner", "Zzprobe Noteowner", [fact("Birth", "1820")]);
+  const b = await make(state, "noteOther", "Zzprobe Noteother", [fact("Birth", "1821")]);
+  const made = await call("cross-note", "POST", `/platform/tree/persons/${a}/notes`, { media: GX, body: { persons: [{ notes: [{ subject: "A's note", text: "first text" }] }] } });
+  const nid = made.entityId;
+  if (!nid) throw new Error("A's note was not made; stopping.");
+  const notesOf = async (step: string, pid: string) => {
+    const r = await call(step, "GET", `/platform/tree/persons/${pid}/notes`, { media: GX });
+    return r.status === 204 ? [] : ((r.json?.persons?.[0]?.notes ?? []) as any[]).map((n: any) => [short(n.id), n.subject, n.text]);
+  };
+  say(`A's note made (${made.status}), id ${short(nid)}: A's notes ${JSON.stringify(await notesOf("cross-a-start", a))}, B's ${JSON.stringify(await notesOf("cross-b-start", b))}`);
+  const change = await call("cross-change", "POST", `/platform/tree/persons/${b}/notes/${nid}`, { media: GX, body: { persons: [{ notes: [{ id: nid, subject: "A's note", text: "changed under B" }] }] } });
+  say(`A's note changed under B's path: ${change.status}${why(change)}; A's notes ${JSON.stringify(await notesOf("cross-a-after-change", a))}, B's ${JSON.stringify(await notesOf("cross-b-after-change", b))}`);
+  const del = await call("cross-delete", "DELETE", `/platform/tree/persons/${b}/notes/${nid}`, { media: GX, reason: "probe: another person's note" });
+  say(`A's note deleted under B's path: ${del.status}${why(del)}; A's notes ${JSON.stringify(await notesOf("cross-a-after-delete", a))}, B's ${JSON.stringify(await notesOf("cross-b-after-delete", b))}`);
+}
+
 async function main(): Promise<void> {
   const state = loadState();
   if (!state.treeId) throw new Error("No probe tree recorded: run `probe-user-tree.ts setup` first.");
@@ -931,7 +980,9 @@ async function main(): Promise<void> {
   else if (phase === "changeKinds") await changeKinds(state);
   else if (phase === "nameSwap") await nameSwap(state);
   else if (phase === "deleteTwice") await deleteTwice(state);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice");
+  else if (phase === "nameTypeSwap") await nameTypeSwap(state);
+  else if (phase === "noteCrossPerson") await noteCrossPerson(state);
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice|nameTypeSwap|noteCrossPerson");
 }
 
 main().catch((e) => {

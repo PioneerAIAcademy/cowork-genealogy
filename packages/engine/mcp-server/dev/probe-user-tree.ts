@@ -419,6 +419,14 @@
 // - `deleteTwice` (same run): each DELETE sent a second time after a 204. A
 //   person's fact, a note and a source reference answered 404 the second time;
 //   a couple and a person answered 410.
+// - `nameTypeSwap` (fourth run, its own hidden tree, deleted): a preferred
+//   BirthName "Brown" and a MarriedName "Smith". ONE update sending "Smith",
+//   MarriedName and its reason under the preferred name's id, and "Brown",
+//   BirthName and its reason under the other's, each with its flag as it was,
+//   answered 200: each id kept its flag and took the type, text and reason sent.
+// - `noteCrossPerson` (same run): person A's note, sent as a change under person
+//   B's path (POST .../persons/{B}/notes/{A's note id}), answered 404 and left
+//   the note as it was; a DELETE under B's path answered 404 and left it too.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree

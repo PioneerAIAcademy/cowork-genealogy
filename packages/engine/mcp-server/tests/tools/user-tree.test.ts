@@ -423,11 +423,12 @@ describe("user_tree_find", () => {
       changedPersonIds({
         content: {
           gedcomx: {
+            relationships: [{ person1: { resourceId: "H" }, person2: { resourceId: "W" } }],
             "child-and-parents-relationships": [{ child: { resourceId: "C" }, parent1: { resourceId: "F" }, parent2: { resourceId: "M" } }],
           },
         },
       }),
-    ).toEqual(["C", "F", "M"]);
+    ).toEqual(["H", "W", "C", "F", "M"]);
   });
 
   it("batches the bulk read at 200 ids and says when more than 25 match", async () => {

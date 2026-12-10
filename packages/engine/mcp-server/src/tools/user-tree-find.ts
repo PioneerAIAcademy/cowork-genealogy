@@ -16,6 +16,7 @@ import {
   familyTreeIdOf,
   findResearchTree,
   normalizePersonId,
+  refId,
   recentlyChangedPersonIds,
   treePeople,
   type BulkRead,
@@ -200,8 +201,6 @@ function vital(p: FSUserTreePerson, type: "Birth" | "Death"): string | undefined
   return text === "" ? undefined : text;
 }
 
-const refId = (r: { resourceId?: string; resource?: string } | undefined): string | undefined =>
-  r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split("/").pop() : undefined);
 
 function relative(id: string, names: Map<string, string>): UserTreeRelative {
   const name = names.get(id);
