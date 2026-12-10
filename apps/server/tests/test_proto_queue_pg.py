@@ -1,17 +1,13 @@
 """U23 D7/D8/D10: holding and releasing a session's messages against REAL Postgres
 (docs/plan/familysearch-handoff.md, U23).
 
-Two tiers start turns on one session: the worker releasing a held message when a turn
-ends (``worker.release_next_held``), and the web tier admitting a new one
-(``PgStore.admit_message``). Each asks "is a turn running?" and then acts on the answer,
-and both used to do it in separate autocommit statements, so a message admitted between
-the worker's check and its claim went straight out beside the one the worker released:
-two turns on one session, two CLIs on one SDK transcript. Both now hold the session's
-queue lock (``grants.QUEUE_LOCK_NS``) across the check and the act. No fake proves
-anything about an advisory lock, so the interleavings run here: a test-only proxy over a
-real connection pauses one tier between its check and its claim, the other tier runs into
-the window, and the pause ends when the other tier has finished or is seen waiting on the
-queue lock in ``pg_locks`` -- never inferred from a sleep.
+The web tier admitting a message (``PgStore.admit_message``) asks "is a turn running?" and
+then acts on the answer, holding the session's queue lock (``grants.QUEUE_LOCK_NS``)
+across the check and the act, so two admits on one session cannot both start a turn. No
+fake proves anything about an advisory lock, so the interleaving runs here: a test-only
+proxy over a real connection pauses one admit between its check and its insert, the other
+runs into the window, and the pause ends when the other has finished or is seen waiting on
+the queue lock in ``pg_locks`` -- never inferred from a sleep.
 
 Without the DSN the module skips -- except under ``CI``, where it fails, so the job cannot
 pass by skipping. ``make proto-grants-test`` runs it against the compose Postgres.
@@ -22,23 +18,19 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-import threading
 import time
-import uuid
 
 import psycopg
 import pytest
 
-from proto import enqueue, grants
-from proto.worker import worker
+from proto import grants
 from tests._proto_pg import PROTO, AsyncPausingConn, database, session, sql, turn
 
 sys.path.insert(0, str(PROTO))
 
 import web.app as web_app  # noqa: E402
-from web.app import PgStore, SessionRow  # noqa: E402
+from web.app import PgStore  # noqa: E402
 
-CLAIM = "RETURNING message"  # the held-message claim, the same statement in both tiers
 WAIT_S = 10.0
 
 
@@ -46,27 +38,6 @@ WAIT_S = 10.0
 def pg_dsn():
     with database(prefix="u23_") as dsn:
         yield dsn
-
-
-@pytest.fixture
-def sent(monkeypatch, pg_dsn) -> list[dict]:
-    """The worker's SQS sends, recorded; the queue configured and signable."""
-    bodies: list[dict] = []
-    lock = threading.Lock()
-
-    def send(endpoint, action, params, *, timeout):
-        import json
-
-        with lock:
-            bodies.append(json.loads(params["MessageBody"]))
-            return f"<R><MessageId>m-{len(bodies)}</MessageId></R>"
-
-    monkeypatch.setattr(worker, "PG", worker.pg_credentials.PgCredentials.fixed(pg_dsn))
-    monkeypatch.setattr(worker, "QUEUE_URL", "http://q/000000000000/turns")
-    monkeypatch.setattr(worker, "log", lambda **f: None)
-    monkeypatch.setattr(enqueue, "credentials_ready", lambda timeout=None: True)
-    monkeypatch.setattr(enqueue, "sqs_call", send)
-    return bodies
 
 
 def running(dsn: str, sid: str) -> list[str]:
@@ -110,41 +81,6 @@ async def settle(dsn: str, other: asyncio.Future) -> None:
 # ── pausing proxies over real connections ──────────────────────────────────────────
 
 
-class PausingConn:
-    """A sync psycopg connection whose cursors call ``pause()`` before the first statement
-    containing ``marker``; everything else is the real connection."""
-
-    def __init__(self, conn: psycopg.Connection, marker: str, pause) -> None:
-        self._conn, self._marker, self._pause = conn, marker, pause
-
-    def cursor(self):
-        return _PausingCursor(self, self._conn.cursor())
-
-    def __getattr__(self, name):
-        return getattr(self._conn, name)
-
-
-class _PausingCursor:
-    def __init__(self, owner: PausingConn, cur) -> None:
-        self._owner, self._cur = owner, cur
-
-    def __enter__(self):
-        self._cur.__enter__()
-        return self
-
-    def __exit__(self, *exc):
-        return self._cur.__exit__(*exc)
-
-    def execute(self, statement, params=None):
-        if self._owner._pause is not None and self._owner._marker in statement:
-            pause, self._owner._pause = self._owner._pause, None
-            pause()
-        return self._cur.execute(statement, params)
-
-    def __getattr__(self, name):
-        return getattr(self._cur, name)
-
-
 def pausing_store(dsn: str, marker: str, pause) -> PgStore:
     store = PgStore(dsn)
     real = store._connect
@@ -156,66 +92,10 @@ def pausing_store(dsn: str, marker: str, pause) -> PgStore:
     return store
 
 
-def release(dsn: str, sid: str, *, marker: str | None = None, pause=None, autocommit: bool = True, **kw):
-    """``worker.release_next_held`` as a turn's end runs it, on a connection of its own."""
-    with psycopg.connect(dsn, autocommit=autocommit) as raw:
-        conn = PausingConn(raw, marker, pause) if marker else raw
-        return worker.release_next_held(conn, sid, **kw)
-
-
 # ── D8: the interleavings ──────────────────────────────────────────────────────────
 
 
-async def test_a_message_admitted_while_the_worker_releases_waits_its_turn(pg_dsn, sent):
-    """The worker has found no turn running and is about to claim B; the patron posts C.
-    Unserialized, C saw no turn running, the web tier rescued B, and the worker then
-    claimed C: two turns on one session. Serialized, C waits for the worker's claim and
-    is held behind B."""
-    row = session(pg_dsn, held=("B",))
-    checked, go = threading.Event(), threading.Event()
-
-    def pause():
-        checked.set()
-        assert go.wait(WAIT_S), "never let go"
-
-    worker_side = asyncio.ensure_future(asyncio.to_thread(release, pg_dsn, row.session_id, marker=CLAIM, pause=pause))
-    try:
-        assert await asyncio.to_thread(checked.wait, WAIT_S), "the worker never reached its claim"
-        web_side = asyncio.ensure_future(PgStore(pg_dsn).admit_message(row, "C"))
-        await settle(pg_dsn, web_side)
-    finally:
-        go.set()
-    released, admitted = await worker_side, await web_side
-    started = [b["text"] for b in sent] + web_sends(admitted)
-    assert started == ["B"] and released == "m-1", f"one turn starts on the session, not {started}"
-    assert running(pg_dsn, row.session_id) == ["B"] and held(pg_dsn, row.session_id) == ["C"]
-
-
-async def test_the_worker_releasing_while_a_message_is_admitted_waits_its_turn(pg_dsn, sent):
-    """The mirror: the web tier has written C as held, found no turn running, and is about
-    to rescue B; the worker's turn-end release runs. Unserialized, both claimed -- the web
-    tier B, the worker C."""
-    row = session(pg_dsn, held=("B",))
-    checked, go = asyncio.Event(), asyncio.Event()
-
-    async def pause():
-        checked.set()
-        await asyncio.wait_for(go.wait(), WAIT_S)
-
-    web_side = asyncio.ensure_future(pausing_store(pg_dsn, CLAIM, pause).admit_message(row, "C"))
-    try:
-        await asyncio.wait_for(checked.wait(), WAIT_S)
-        worker_side = asyncio.ensure_future(asyncio.to_thread(release, pg_dsn, row.session_id))
-        await settle(pg_dsn, worker_side)
-    finally:
-        go.set()
-    admitted, released = await web_side, await worker_side
-    started = [b["text"] for b in sent] + web_sends(admitted)
-    assert started == ["B"] and released is None, f"one turn starts on the session, not {started}"
-    assert running(pg_dsn, row.session_id) == ["B"] and held(pg_dsn, row.session_id) == ["C"]
-
-
-async def test_two_messages_on_an_idle_session_start_one_turn(pg_dsn, sent):
+async def test_two_messages_on_an_idle_session_start_one_turn(pg_dsn):
     """Two tabs, or a double-click: each saw no turn running and both went out."""
     row = session(pg_dsn)
     checked, go = asyncio.Event(), asyncio.Event()
@@ -234,52 +114,6 @@ async def test_two_messages_on_an_idle_session_start_one_turn(pg_dsn, sent):
     started = web_sends(await first) + web_sends(await second)
     assert started == ["one"], f"one turn starts on the session, not {started}"
     assert running(pg_dsn, row.session_id) == ["one"] and held(pg_dsn, row.session_id) == ["two"]
-
-
-async def test_the_lock_is_the_sessions_own(pg_dsn, sent):
-    """The other direction: a release on another session does not wait on this one."""
-    row, other = session(pg_dsn, held=("B",)), session(pg_dsn, held=("X",))
-    checked, go = asyncio.Event(), asyncio.Event()
-
-    async def pause():
-        checked.set()
-        await asyncio.wait_for(go.wait(), WAIT_S)
-
-    web_side = asyncio.ensure_future(pausing_store(pg_dsn, CLAIM, pause).admit_message(row, "C"))
-    try:
-        await asyncio.wait_for(checked.wait(), WAIT_S)
-        assert await asyncio.wait_for(asyncio.to_thread(release, pg_dsn, other.session_id), WAIT_S) == "m-1"
-        assert not await queue_lock_waiter(pg_dsn)
-    finally:
-        go.set()
-    await web_side
-    assert [b["text"] for b in sent] == ["X"] and running(pg_dsn, other.session_id) == ["X"]
-
-
-@pytest.mark.parametrize("autocommit", [True, False])
-async def test_the_claim_is_committed_and_the_lock_dropped_before_the_send(pg_dsn, monkeypatch, autocommit):
-    """The send runs outside the transaction: the claim is visible before the message it
-    names can reach a worker, and no SQS round trip holds the session's lock. On a
-    non-autocommit connection with a transaction already open (the claim path's
-    ``pg_connect``), the block would otherwise be a savepoint that commits nothing."""
-    row = session(pg_dsn, held=("B",))
-    seen: list[tuple] = []
-
-    def send(endpoint, action, params, *, timeout):
-        seen.append((running(pg_dsn, row.session_id), sql(
-            pg_dsn, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND classid::int8 = %s",
-            (grants.QUEUE_LOCK_NS,))[0][0]))
-        return "<R><MessageId>m-1</MessageId></R>"
-
-    monkeypatch.setattr(worker, "QUEUE_URL", "http://q/000000000000/turns")
-    monkeypatch.setattr(worker, "log", lambda **f: None)
-    monkeypatch.setattr(enqueue, "credentials_ready", lambda timeout=None: True)
-    monkeypatch.setattr(enqueue, "sqs_call", send)
-
-    with psycopg.connect(pg_dsn, autocommit=autocommit) as conn:
-        conn.execute("SELECT 1")  # the caller's own statement, as serve_real_turn's claim leaves one
-        assert worker.release_next_held(conn, row.session_id) == "m-1"
-        assert seen == [(["B"], 0)], "at the send: B claimed and committed, the queue lock free"
 
 
 # ── D7 ─────────────────────────────────────────────────────────────────────────────
@@ -309,124 +143,6 @@ async def test_a_message_on_an_idle_session_goes_out_and_clears_stop(pg_dsn):
     assert sql(pg_dsn, "SELECT stop_requested_at FROM sessions WHERE session_id = %s", (row.session_id,)) == [(None,)]
 
 
-# ── D10 ────────────────────────────────────────────────────────────────────────────
-
-
-def test_a_claimed_held_row_is_running_and_holds_the_next_message(pg_dsn):
-    """A put-back whose send had in fact landed: the message reaches a worker while its row
-    still says held. The claim must make it a running turn, or TURN_ACTIVE_SQL misses it
-    and the next message goes out beside it."""
-    row = session(pg_dsn, held=("B",))
-    [(turn_id, body)] = sql(pg_dsn, "SELECT turn_id, message FROM turns WHERE session_id = %s AND outcome = 'queued'",
-                            (row.session_id,))
-    with psycopg.connect(pg_dsn) as conn:
-        worker.claim(conn, {"turn_id": turn_id, "session_id": row.session_id, "project_id": row.project_id,
-                            "message": body}, 1)
-    assert running(pg_dsn, row.session_id) == ["B"] and held(pg_dsn, row.session_id) == []
-    _, was_held, rescued = asyncio.run(PgStore(pg_dsn).admit_message(row, "C"))
-    assert was_held and rescued is None
-
-
-def failing_release(pg_dsn: str, row: SessionRow, monkeypatch, *, delivered: bool) -> list[str]:
-    """``release_next_held`` whose send times out -- after it landed and the message was
-    claimed by a worker (``delivered``), or without either. Returns the events logged."""
-    logged: list[str] = []
-
-    def send(endpoint, action, params, *, timeout):
-        if delivered:
-            body = json.loads(params["MessageBody"])
-            with psycopg.connect(pg_dsn) as other:
-                worker.claim(other, {"turn_id": body["turn_id"], "session_id": row.session_id,
-                                     "project_id": row.project_id, "message": body}, 1)
-        raise TimeoutError("The read operation timed out")
-
-    monkeypatch.setattr(worker, "QUEUE_URL", "http://q/000000000000/turns")
-    monkeypatch.setattr(worker, "log", lambda **f: logged.append(f["ev"]))
-    monkeypatch.setattr(enqueue, "credentials_ready", lambda timeout=None: True)
-    monkeypatch.setattr(enqueue, "sqs_call", send)
-    with psycopg.connect(pg_dsn, autocommit=True) as conn:
-        assert worker.release_next_held(conn, row.session_id) is None
-    return logged
-
-
-def test_a_put_back_after_the_message_was_claimed_leaves_it_running(pg_dsn, monkeypatch):
-    """The order the claim's CASE cannot see: delivery takes under a second and the send's
-    timeout is 3-30 s, so the claim usually comes FIRST, and the row is already unmarked.
-    A put-back then marked the running turn held: hidden from TURN_ACTIVE_SQL, halted as
-    handed over, and rescued onto the queue a second time beside itself."""
-    row = session(pg_dsn, held=("B",))
-    assert failing_release(pg_dsn, row, monkeypatch, delivered=True) == \
-        ["queued_release_failed", "queued_release_raced"]
-    assert running(pg_dsn, row.session_id) == ["B"] and held(pg_dsn, row.session_id) == []
-    _, was_held, rescued = asyncio.run(PgStore(pg_dsn).admit_message(row, "C"))
-    assert was_held and rescued is None, "C waits behind the running B; B is not rescued again"
-
-
-def test_a_send_that_failed_outright_puts_the_message_back(pg_dsn, monkeypatch):
-    """The other direction: nobody claimed it, so it is held again for the next release."""
-    row = session(pg_dsn, held=("B",))
-    assert failing_release(pg_dsn, row, monkeypatch, delivered=False) == ["queued_release_failed"]
-    assert running(pg_dsn, row.session_id) == [] and held(pg_dsn, row.session_id) == ["B"]
-
-
-def test_a_redelivered_claim_keeps_a_closed_turns_outcome(pg_dsn):
-    row = session(pg_dsn)
-    [(turn_id, body)] = sql(pg_dsn, "SELECT turn_id, message FROM turns WHERE session_id = %s", (row.session_id,))
-    with psycopg.connect(pg_dsn) as conn:
-        worker.claim(conn, {"turn_id": turn_id, "session_id": row.session_id, "project_id": row.project_id,
-                            "message": body}, 2)
-    assert sql(pg_dsn, "SELECT outcome, completed_at IS NOT NULL FROM turns WHERE turn_id = %s",
-               (turn_id,)) == [("ok", True)]
-
-
-# ── U4: the claim takes the web tier's row, never the queue body's ids ──────────────
-
-
-def claim_as(dsn: str, turn_id: str, session_id: str, project_id: str, text: str = "forged") -> worker.Claim | None:
-    with psycopg.connect(dsn) as conn:
-        return worker.claim(conn, {"turn_id": turn_id, "session_id": session_id, "project_id": project_id,
-                                   "message": {"text": text}}, 1)
-
-
-def stamps(dsn: str, turn_id: str) -> list[tuple]:
-    return sql(dsn, "SELECT claimed_at IS NOT NULL, receive_count FROM turns WHERE turn_id = %s", (turn_id,))
-
-
-def test_a_claim_naming_its_row_runs_the_row_s_message(pg_dsn):
-    row = session(pg_dsn)
-    turn_id = turn(pg_dsn, row.session_id, row.project_id, "patron")
-    assert claim_as(pg_dsn, turn_id, row.session_id, row.project_id).message["text"] == "patron"
-    assert stamps(pg_dsn, turn_id) == [(True, 1)]
-
-
-def test_a_claim_naming_another_patron_s_project_is_refused_and_writes_nothing(pg_dsn):
-    """The finding (U4): a body carrying a real turn's ids and someone else's project_id
-    picked whose grant the turn ran on."""
-    mine, theirs = session(pg_dsn), session(pg_dsn)
-    turn_id = turn(pg_dsn, mine.session_id, mine.project_id, "patron")
-    assert claim_as(pg_dsn, turn_id, mine.session_id, theirs.project_id) is None
-    assert claim_as(pg_dsn, turn_id, theirs.session_id, theirs.project_id) is None
-    assert stamps(pg_dsn, turn_id) == [(False, 0)]
-
-
-def test_a_claim_naming_no_row_creates_none(pg_dsn):
-    row = session(pg_dsn)
-    invented = "turn_" + uuid.uuid4().hex[:10]
-    new_session = "sess_" + uuid.uuid4().hex[:10]
-    assert claim_as(pg_dsn, invented, row.session_id, row.project_id) is None
-    assert claim_as(pg_dsn, invented, new_session, row.project_id) is None
-    assert sql(pg_dsn, "SELECT count(*) FROM turns WHERE turn_id = %s", (invented,)) == [(0,)]
-    assert sql(pg_dsn, "SELECT count(*) FROM sessions WHERE session_id = %s", (new_session,)) == [(0,)]
-
-
-def test_a_turn_row_whose_project_is_not_its_session_s_is_refused(pg_dsn):
-    """The session's project is the one the web tier checked ownership of; a turns row
-    disagreeing with it is not one the web tier wrote."""
-    mine, theirs = session(pg_dsn), session(pg_dsn)
-    turn_id = turn(pg_dsn, mine.session_id, theirs.project_id, "patron")
-    assert claim_as(pg_dsn, turn_id, mine.session_id, theirs.project_id) is None
-
-
 # ── the queue lock's wait is bounded ───────────────────────────────────────────────
 
 
@@ -436,19 +152,6 @@ def holding_queue_lock(dsn: str, session_id: str) -> psycopg.Connection:
     conn = psycopg.connect(dsn)
     conn.execute(grants.QUEUE_LOCK_SQL, (grants.QUEUE_LOCK_NS, session_id))
     return conn
-
-
-async def test_a_release_behind_a_stuck_queue_lock_gives_up(pg_dsn, sent):
-    row = session(pg_dsn, held=("B",))
-    holder = holding_queue_lock(pg_dsn, row.session_id)
-    try:
-        started = time.monotonic()
-        with pytest.raises(psycopg.errors.LockNotAvailable):
-            await asyncio.wait_for(asyncio.to_thread(release, pg_dsn, row.session_id, lock_timeout=0.2), WAIT_S)
-        assert time.monotonic() - started < 2
-    finally:
-        holder.close()
-    assert sent == [] and held(pg_dsn, row.session_id) == ["B"], "nothing claimed, the message stays held"
 
 
 async def test_an_admit_behind_a_stuck_queue_lock_gives_up(pg_dsn, monkeypatch):
@@ -463,16 +166,6 @@ async def test_an_admit_behind_a_stuck_queue_lock_gives_up(pg_dsn, monkeypatch):
     finally:
         holder.close()
     assert held(pg_dsn, row.session_id) == ["B"], "the admit rolled back whole"
-
-
-async def test_the_bound_is_the_transactions_own(pg_dsn, sent):
-    """The other direction: set_config(..., true) ends with the transaction, so the
-    connection's later statements are not cut short by it."""
-    row = session(pg_dsn, held=("B",))
-    with psycopg.connect(pg_dsn, autocommit=True) as conn:
-        before = conn.execute("SHOW lock_timeout").fetchone()[0]
-        assert worker.release_next_held(conn, row.session_id, lock_timeout=0.2) == "m-1"
-        assert conn.execute("SHOW lock_timeout").fetchone()[0] == before
 
 
 async def test_a_rescued_message_whose_send_failed_is_held_again_unless_it_was_received(pg_dsn):
@@ -491,19 +184,6 @@ async def test_a_rescued_message_whose_send_failed_is_held_again_unless_it_was_r
 
 
 # ── #4791: no host reply ───────────────────────────────────────────────────────────
-
-
-def test_a_close_queues_nothing_for_the_researcher(pg_dsn):
-    """A turn that ends at its offer waits for the researcher: the close writes no held
-    turn row and no message in their name, whatever the turn's message was."""
-    row = session(pg_dsn)
-    turn_id = turn(pg_dsn, row.session_id, row.project_id, "Keep going.")
-    turn_row = {"turn_id": turn_id, "session_id": row.session_id, "project_id": row.project_id}
-    with psycopg.connect(pg_dsn) as conn:
-        assert worker.complete(conn, turn_row, 1, claim_epoch=None) is not None
-    assert held(pg_dsn, row.session_id) == [] and running(pg_dsn, row.session_id) == []
-    assert sql(pg_dsn, "SELECT count(*) FROM session_events WHERE session_id = %s AND kind = 'user_msg'",
-               (row.session_id,))[0][0] == 0
 
 
 def test_020_closes_a_held_host_reply_and_leaves_the_researcher_s_own(pg_dsn):

@@ -921,7 +921,7 @@ async def submit_feedback(
         # nothing" is the invisible zero this whole change exists to remove: the
         # guardrail report must hold its owner arms at "unknown" when this is
         # non-empty. An ADDED optional field bumps no schema_version (see
-        # apps/electron/docs/feedback-json-spec.md §5 — removals, renames and
+        # docs/specs/feedback-json-spec.md §5 — removals, renames and
         # re-meanings only).
         "dropped_transcripts": dropped_transcripts,
     }
