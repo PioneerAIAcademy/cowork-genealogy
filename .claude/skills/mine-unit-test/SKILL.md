@@ -42,7 +42,7 @@ skill (it emits the format `docs/specs/unit-test-spec.md` defines), and it is
 meant to run while the failure is **live in front of you** — you are
 reproducing it, not memorialising a fix.
 
-That ordering is not a style preference. `make gate-skill` scores a candidate
+That ordering is not a style preference. `gate-skill` (at the `old-server` tag) scores a candidate
 SKILL.md edit against the *pre-edit* annotated baseline for this test. Mine the
 test after the fix has landed and the bug no longer reproduces on the incumbent
 skill, so the gate returns `INCONCLUSIVE` and proves nothing either way.
@@ -59,7 +59,7 @@ and mine it. Pass it as `--project <case-dir>`.
   working in when they noticed the problem — `research.json` +
   `tree.gedcomx.json` + a `results/` folder of saved tool responses. For a
   fixture-debugging session this is `eval/e2e-project/<slug>/` (seeded by
-  `make e2e-project`, which writes only `research.json` + `tree.gedcomx.json`);
+  `e2e-project`, at the `old-server` tag, which writes only `research.json` + `tree.gedcomx.json`);
   for real research it's the genealogist's own Cowork project folder. The
   `results/` sidecars appear only once searches have actually run
   (`research_append` persists one per search) — which, by the time a failure is
@@ -162,8 +162,8 @@ You need the ONE plugin sub-skill that owns the mistake — the test's
     sub-skill was *handed* vs what it passed on, to find the turn it went wrong.
     That last step is judgment.
   - **`/research` routing** — split by half. **"Picked the wrong sub-skill"**
-    is a *triggering* miss → route to `make optimize-skill` (the description
-    optimizer), not a body test. **"Skipped a GPS step"** is an
+    is a *triggering* miss → route to `optimize-skill` (the description
+    optimizer, at the `old-server` tag), not a body test. **"Skipped a GPS step"** is an
     orchestrator-body / core-doctrine issue — the description optimizer
     *cannot* fix it (it tunes the description only, never runs the skill) →
     route to a `research`-body (orchestrator) `SKILL.md` edit; don't send it to
@@ -313,7 +313,7 @@ reference test you read in Step 3:
   unmocked tool call returns `fixture_not_found` and the test aborts/degrades. The
   six live tools (Step 6) need no fixture and no entry.
 - **Keep it schema-clean** — no top-level `_draft` block (nothing reads it, and
-  any unknown top-level key makes `make eval-skill` skip the test as
+  any unknown top-level key makes `eval-skill` (at the `old-server` tag) skip the test as
   schema-invalid). It's a *draft* because you say so in the Step 8 printout, not
   because of a marker in the file.
 - Use `"from-e2e"` instead of `"from-cowork"` on the recorded path.
@@ -366,7 +366,7 @@ As the **last thing**, print to the session:
 |---|---|
 | The cause is a tool bug or a stale rubric/fixture (Step 1) | Stop. Say so and route it (MCP PR, or `rubric-critic`) — do not mine a unit test. |
 | Can't confidently name one sub-skill | Ask the user; on the recorded path, run `/interpret-e2e-result` first. |
-| Cause is `/research` routing, FS drift, or jitter | Not a body test. Split `/research`: "picked the wrong sub-skill" → `make optimize-skill` (description optimizer); "skipped a GPS step" → a `research`-body (orchestrator) `SKILL.md` edit (the optimizer can't fix it). Discard *jitter*. **FS drift needs a second look:** finding simply *unreachable* because FS data changed → discard; but skill **mishandled** a real FS data quirk (mislinked image, mis-transcription, wrong-collection filing) → **mine it** — the gap is the skill's *response*, not the data. |
+| Cause is `/research` routing, FS drift, or jitter | Not a body test. Split `/research`: "picked the wrong sub-skill" → `optimize-skill` (description optimizer, at the `old-server` tag); "skipped a GPS step" → a `research`-body (orchestrator) `SKILL.md` edit (the optimizer can't fix it). Discard *jitter*. **FS drift needs a second look:** finding simply *unreachable* because FS data changed → discard; but skill **mishandled** a real FS data quirk (mislinked image, mis-transcription, wrong-collection filing) → **mine it** — the gap is the skill's *response*, not the data. |
 | Run inside a feedback-case dir (a `.feedback-repo-root` is present) | Fine — mine it as `--project <case-dir>`. Resolve the repo from that marker rather than assuming cwd, and read `_feedback/feedback.json` for the submitter's Did/Should (and `correct_answer`, when they supplied ground truth) instead of interviewing the user for it. **Either may legitimately be empty** — `agent_should_have` when the reporter hit a bug but did not know the ideal behavior, `agent_did` because the submission dialog requires only the Yes/No answer — so fall back to asking the user for the Should, or the Did, rather than mining a rubric from a blank. When the Did is blank and the bundle has a `_feedback/session-log.jsonl`, that carries the transcript — plus `_feedback/subagents/*.jsonl` for anything the agent delegated, which the main log does not contain, so read both before concluding the agent made no tool calls; it is optional, a Cowork submission has none, and a log trimmed for size drops the oldest entries first. Mine it *before* the fix lands, so the gate has a pre-edit baseline. |
 | The `results/` folder / recorded payloads are absent | Emit fixture placeholders and flag them in the Step 8 printout for the user to fill in. |
 | A test or scenario for `<slug>` already exists | Don't overwrite — append `-2`/`-3` and let the user consolidate. |

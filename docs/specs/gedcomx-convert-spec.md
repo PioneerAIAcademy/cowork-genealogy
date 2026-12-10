@@ -15,7 +15,7 @@ SimplifiedGedcomX (from LLM) → toGedcomX     → GedcomX (to FamilySearch)
 The output schema is normatively defined in
 [`simplified-gedcomx-spec.md`](./simplified-gedcomx-spec.md). The functions
 must produce output that conforms to that schema. `research.json`
-(`research-schema-spec.md`) references the simplified format by ID as a
+(`docs/specs/schemas/research.schema.json`) references the simplified format by ID as a
 foreign-key target, so the produced shape is part of an existing contract.
 
 ---
@@ -663,8 +663,8 @@ reference is 8. The converter copies no name from a record read's `places[]`
 (its entries are `place_<id>`, never the bare id a coverage carries), so a
 coverage `record_read` does not name has none. A lookup by id names
 the place FamilySearch chose and resolves no place name, so it is not the
-resolver fallback `record_read` stays without. See
-`docs/record-read-sidecar-scope.md` for the measurement and rationale.
+resolver fallback `record_read` stays without. The measurement and rationale
+are in the record-read sidecar scope doc (deleted from main; `docs/old-server.md` says where it is).
 
 ### 7.5 `value` on facts
 
@@ -1316,7 +1316,7 @@ all surviving fields.
 
 - [Simplified GedcomX schema spec](./simplified-gedcomx-spec.md) — the
   authoritative definition of the output format
-- [Research schema spec](./research-schema-spec.md) — downstream consumer
+- `docs/specs/schemas/research.schema.json` — downstream consumer
   that depends on this format's IDs as foreign keys
 - [GedcomX JSON Serialization Spec](https://github.com/FamilySearch/gedcomx/blob/master/specifications/json-format-specification.md)
   — canonical JSON format for persons, names, facts, relationships,

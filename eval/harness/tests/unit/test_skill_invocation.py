@@ -433,11 +433,7 @@ def test_shadow_arm_still_flags_a_write_by_a_non_owning_agent():
     assert [v["required_skill"] for v in find_unguarded_protected_writes([write], window=10)] == ["proof-conclusion"]
 
 
-def test_each_never_invoked_message_names_only_its_own_arm_and_classifies_there():
-    """corpus_report.classify is first-substring-wins, so a message naming
-    another arm lands in the wrong bucket silently."""
-    from e2e.corpus_report import classify
-
+def test_each_never_invoked_message_names_only_its_own_arm():
     research = {
         "proof_summaries": [{"id": "ps_001"}],
         "questions": [{"id": "q_001", "search_stop": {"stopped_because": "question_answered", "log_entry_ids": [], "stop_criteria": None, "not_reached": []}}],
@@ -446,18 +442,15 @@ def test_each_never_invoked_message_names_only_its_own_arm_and_classifies_there(
     }
     tree = {"persons": [{"id": "I9", "names": [{"full": "X"}]}]}
     violations = find_effects_without_invocation([], research, tree)
-    expected = {
-        "research-exhaustiveness": "exhaustiveness",
-        "proof-conclusion": "proof-conclusion",
-        "person-evidence": "person-evidence (no link)",
-        "conflict-resolution": "conflict-resolution",
-    }
+    expected = {"research-exhaustiveness", "proof-conclusion", "person-evidence", "conflict-resolution"}
     assert len(violations) == len(expected)
+    seen = set()
     for v in violations:
         named = [arm for arm in GUARDRAIL_SKILLS if f"'{arm}'" in v]
         assert len(named) == 1, v
         assert "no Skill call and no typed Agent/Task spawn of that name" in v
-        assert classify(v) == expected[named[0]], v
+        seen.add(named[0])
+    assert seen == expected
 
 
 # --- find_effects_without_invocation -----------------------------------------

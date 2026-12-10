@@ -19,7 +19,8 @@ WHAT IT ANSWERS
     Per section (vocabulary / Latin abbreviations / German abbreviations):
       - How many rows does the model expand correctly on all 3 trials?
       - How many trials produce a plausible-wrong expansion vs a refusal?
-    The write-up at docs/translation-vocabulary-recall-probe.md applies the
+    The write-up (the translation vocabulary recall probe doc, deleted from
+    main; docs/old-server.md says where it is) applies the
     pre-registered decision rule and records who graded each row.
 
     The denominator is 48 rows / 144 trials. `d. / des` (German genitive,

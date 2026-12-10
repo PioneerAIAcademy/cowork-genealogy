@@ -1,5 +1,5 @@
 /**
- * Spike 0 — evidence trail behind docs/plan/familysearch-login-plan.md.
+ * Spike 0 — evidence trail behind the FamilySearch login plan (deleted from main; see docs/old-server.md).
  *
  * QUESTION: does GET /platform/users/current return a usable **email** for our
  * client id + token? The unified-FS-login design keys the app allowlist on

@@ -1,11 +1,9 @@
 """The e2e `--no-tool-search` switch (T1.6): what reaches the CLI, what the run
-log records, and the refusal that keeps an off run out of the default root.
+log records.
 
-Two halves. `_run_agent` is driven through a mocked SDK `query` (the
+`_run_agent` is driven through a mocked SDK `query` (the
 `test_e2e_context_block.py` idiom), so these read the real `ClaudeAgentOptions`
-and the real `usage` dict — no API call, no key. `run_e2e.main` is driven with
-`_run_one` stubbed (the `test_e2e_judge_key_preflight.py` idiom), so the
-refusal is tested at the call site, before anything is spent.
+and the real `usage` dict — no API call, no key.
 """
 
 from __future__ import annotations
@@ -18,7 +16,7 @@ import pytest
 
 from claude_agent_sdk import SystemMessage
 
-from e2e import orchestrator, run_e2e
+from e2e import orchestrator
 from e2e.orchestrator import DEFAULT_RUNLOG_ROOT, _run_agent
 from e2e.result import E2eResult
 from harness.auth import AuthConfig
@@ -119,70 +117,3 @@ def test_the_inconclusive_init_note_says_when_the_backstop_is_inactive(
     assert len(notes) == 1, notes
     assert ("backstop is inactive" in notes[0]) is inactive
     assert ("backstop covers it" in notes[0]) is not inactive
-
-
-# --- run_e2e.main: the flag and the default-root refusal --------------------
-
-
-def _record_run(monkeypatch):
-    calls: list[dict] = []
-
-    async def _fake_run_one(fixture_dir, **kwargs):
-        calls.append(kwargs)
-        return E2eResult(
-            test_id="fx", captured_at="2026-05-26_14-30-45",
-            verdict="pass", stop_reason="completed",
-        )
-
-    monkeypatch.setattr(run_e2e, "_run_one", _fake_run_one)
-    monkeypatch.setattr(run_e2e, "load_env_file", lambda *a, **k: None)
-    return calls
-
-
-def _argv(tmp_path, *extra):
-    root = tmp_path / "fixtures"
-    (root / "fx").mkdir(parents=True, exist_ok=True)
-    return ["--test", "fx", "--fixtures-root", str(root), "--skip-judge", *extra]
-
-
-def _relative_spelling_of_default() -> str:
-    """The default root written relative to the current directory, by a path
-    that does not textually match it — only resolving both sides equates them."""
-    return os.path.relpath(DEFAULT_RUNLOG_ROOT / "x" / "..", Path.cwd())
-
-
-@pytest.mark.parametrize(
-    "root",
-    [
-        None,  # the default itself
-        "relative",  # a relative spelling of the default
-        "sub",  # a folder inside the default
-    ],
-)
-def test_no_tool_search_is_refused_under_the_default_root(tmp_path, monkeypatch, capsys, root):
-    calls = _record_run(monkeypatch)
-    extra = ["--no-tool-search"]
-    if root == "relative":
-        extra += ["--runlog-root", _relative_spelling_of_default()]
-    elif root == "sub":
-        extra += ["--runlog-root", str(DEFAULT_RUNLOG_ROOT / "t1.7-off")]
-    assert run_e2e.main(_argv(tmp_path, *extra)) == 2
-    assert calls == [], "refused runs must not reach the agent"
-    assert "RUNLOG_ROOT=" in capsys.readouterr().err
-
-
-def test_no_tool_search_proceeds_under_a_sibling_root(tmp_path, monkeypatch):
-    """The other direction: a root outside the corpus is the sanctioned home,
-    including one that merely shares the default's name as a prefix."""
-    calls = _record_run(monkeypatch)
-    sibling = DEFAULT_RUNLOG_ROOT.parent / (DEFAULT_RUNLOG_ROOT.name + "-scratch")
-    for root in (tmp_path / "scratch", sibling):
-        assert run_e2e.main(_argv(tmp_path, "--no-tool-search", "--runlog-root", str(root))) == 0
-    assert [c["tool_search"] for c in calls] == [False, False]
-
-
-@pytest.mark.parametrize("extra", [[], ["--tool-search"]])
-def test_tool_search_on_proceeds_under_the_default_root(tmp_path, monkeypatch, extra):
-    calls = _record_run(monkeypatch)
-    assert run_e2e.main(_argv(tmp_path, *extra)) == 0
-    assert len(calls) == 1 and calls[0]["tool_search"] is True

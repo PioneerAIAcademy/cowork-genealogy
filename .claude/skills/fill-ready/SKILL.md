@@ -150,8 +150,8 @@ that pool and promotes one by removing the label, at which point it ranks here
 normally.
 
 **Exclude `label:contributor` from the Backlog and Ready when ranking and when
-counting the pools.** Those cards are reserved for the Contributors
-(`docs/contributor-program.md`); their mentors hand them out.
+counting the pools.** Those cards are reserved for the Contributors; their
+mentors hand them out.
 
 **Exclude `label:needs-decision` from the Backlog when ranking**, senior or not.
 The lead answers them in `/make-decisions`; the label coming off is what makes
@@ -412,7 +412,8 @@ that assumes the wave subsides on its own is wrong.
 
 The board is not ranked in the abstract. Two committed dates decide what
 "important" means, and both are external — neither moves because the backlog is
-full (`docs/sponsor-status-update.html`, slide 11):
+full (the sponsor status update's slide 11, deleted from main; `docs/old-server.md`
+says where it is):
 
 | Milestone | When | What changes |
 |---|---|---|
@@ -444,7 +445,7 @@ milestone's own question:
   multi-hour run, so work that makes a run faster or cheaper is Beta-gating. Today
   that is the skill-to-agent conversions (`cluster:agent-conversion`) and every
   open card those are blocked on. The model/effort floor search is
-  one system-wide sweep, Wave 4 of `docs/plan/cost-latency-10x.md`. Promise owns
+  one system-wide sweep, Wave 4 of the cost-latency plan (deleted from main; see `docs/old-server.md`). Promise owns
   it, and it has no card to rank. Derive the set from that label and each
   card's `Blocked on` lines, not from a list.
 - **Public-launch gate** — *does a stranger's use, at volume and unsupervised,
@@ -456,9 +457,10 @@ milestone's own question:
 
 **There is no standing "what to do next" document, and do not create one.** Rank
 from repo state: the board itself, which is also where the what-nothing-checks
-and open-questions registers live, plus
-`docs/adrs/ADR-0009-refuted-agent-design-claims.md`, which tells you which
-proposals have already been argued and disproved.
+and open-questions registers live, plus ADR-0009, the refutation ledger, which
+tells you which proposals have already been argued and disproved. It was deleted
+from main; `docs/old-server.md`, "Claims already argued and disproved", says
+where it is.
 
 **Instrument before fix.** An item that restores a broken measurement outranks
 the fixes that measurement is supposed to evaluate — heuristic 2 below, and
@@ -687,7 +689,7 @@ Then say it in your report as well, so the lead can hand both to one person.
 
 Two items that change one skill's eval snapshot are sequenced, not blocked.
 Whichever lands first makes the other's run log inactive, so the second pays its
-own `make eval-skill` (roughly $8–12 and 45–65 minutes) plus a fresh `.ann.json`
+own `eval-skill` (at the `old-server` tag) (roughly $8–12 and 45–65 minutes) plus a fresh `.ann.json`
 over its `review_sample`. Re-annotation is cheap (lead, 2026-09-20), so that
 re-run is the whole cost, and it is far smaller than an empty menu. Promote both.
 
@@ -695,7 +697,7 @@ re-run is the whole cost, and it is far smaller than an empty menu. Promote both
 as Gate 3's:
 
 ```
-**IMPORTANT**: Shares the `<skill>` eval snapshot with #N — whichever lands second rebases and re-runs `make eval-skill SKILL=<skill>`.
+**IMPORTANT**: Shares the `<skill>` eval snapshot with #N — whichever lands second rebases and re-runs the `<skill>` eval.
 ```
 
 When the other side is an open PR rather than an issue, the note goes on the
@@ -829,7 +831,7 @@ Do **not** split for size alone. Three edits to one file by one person is one
 task; splitting it triples the review and merge cost for nothing.
 
 **Do not split one skill-snapshot item into two.** Both halves would pay their
-own `make eval-skill` run for work that would have shared one. Split only when
+own `eval-skill` (at the `old-server` tag) run for work that would have shared one. Split only when
 **at most one half touches the snapshot** — which is usually what the criteria
 above already select for. The model is an item whose doctrine question ("is a
 census residence fact primary or indeterminate?") touches no snapshot and is
@@ -941,7 +943,7 @@ body's central claim turns out to have no instances behind it.
 
 **Gating the genealogist half is not optional, and do not re-argue its scope**
 (`docs/specs/task-review-spec.md`). A bad developer premise reds a test; a bad
-genealogist premise surfaces inside a paid `make eval-skill` run, or not at
+genealogist premise surfaces inside a paid `eval-skill` (at the `old-server` tag) run, or not at
 all.
 
 **Budget for it.** The gate costs ~110k tokens per issue, so a full fill of both
@@ -1193,7 +1195,7 @@ misled you.
 
 Every number you write **into an issue** — a body you edit, an issue you file, a
 ruling you comment — carries the command that reproduces it. Prefer naming the
-command to pasting its output: `make e2e-nudges SINCE=all` stays true, a pasted
+command to pasting its output: `e2e-nudges` (at the `old-server` tag) stays true, a pasted
 count does not. When a number must be inline, stamp it
 `measured <date>, <command>` and say what would move it. An unstamped
 measurement is quoted forward as settled fact and cannot be re-checked; that is

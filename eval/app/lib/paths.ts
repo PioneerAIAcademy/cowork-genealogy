@@ -2,8 +2,7 @@
  * Resolves `eval/` paths from inside the Next.js app.
  *
  * The app lives at `<repo>/eval/app/`. Whether started via
- * `eval/Start.bat`, `pnpm run dev` from `eval/app/`, or via test
- * runner, `process.cwd()` differs — so we anchor on a stable
+ * `pnpm run dev` from `eval/app/` or via the test runner, `process.cwd()` differs — so we anchor on a stable
  * relative location.
  */
 import path from 'node:path';

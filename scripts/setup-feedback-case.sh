@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up a feedback case directory from a submitted zip.
-# Contract: docs/specs/feedback-case-spec.md §3.
+# Contract: the feedback-case spec's §3 (deleted from main; see docs/old-server.md).
 set -euo pipefail
 
 usage() {
@@ -17,7 +17,7 @@ Arguments:
                           <slug> is the zip basename without `.zip`.
   --force                 Overwrite an existing non-empty dest-dir.
 
-See docs/specs/feedback-case-spec.md §3 for the full contract.
+The full contract was the feedback-case spec's §3, deleted from main; see docs/old-server.md.
 EOF
 }
 
@@ -306,4 +306,4 @@ fi
 echo
 echo "Then: /compare-state --against=what-went-wrong"
 echo
-echo "Full workflow: docs/alpha-feedback-guide.md"
+echo "The full workflow (the alpha feedback guide) was deleted from main; docs/old-server.md says where it is."
