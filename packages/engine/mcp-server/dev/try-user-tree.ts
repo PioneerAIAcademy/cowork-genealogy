@@ -52,6 +52,11 @@
  *   preferred name first: every check passed. FamilySearch keeps an alternate
  *   whose text equals the preferred name as a name of its own, with its own id,
  *   so the move's read-back finds it before the preferred name is overwritten.
+ * - Runs five and six, after the look-alike check and the adoption of a lost
+ *   create were removed: every check passed. Save 1 (5 people) took 8.3-8.6 s in
+ *   35 requests, save 2 took 6.2-6.3 s in 22. Neither save read or set the
+ *   session's current tree, read the tree's person list or made a bulk read
+ *   (checked by `timed` on every request of each save, from run six).
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -117,6 +122,16 @@ async function timed<T>(label: string, f: () => Promise<T>): Promise<T> {
   const mine = log.slice(from);
   const writes = mine.filter((r) => r.method !== "GET");
   console.log(`\n== ${label}: ${ms} ms, ${mine.length} requests (${writes.length} writes), budget ${USER_TREE_BUDGET_MS} ms`);
+  // A save reads only the people it names: never the session's current tree
+  // (either service), the tree's person list, or a bulk read.
+  const touched = mine.filter(
+    (r) =>
+      r.path.startsWith("/platform/trees/current") ||
+      r.path.startsWith("/service/tree/tree-data/user/CURRENT/tree/session") ||
+      /^\/platform\/trees\/[^/]+\/persons/.test(r.path) ||
+      r.path.includes("pids="),
+  );
+  check(touched.length === 0, `${label}: no read or change of the current tree, the person list or a bulk read${touched.length ? ` (${touched.map((r) => `${r.method} ${r.path}`).join(", ")})` : ""}`);
   return out;
 }
 
