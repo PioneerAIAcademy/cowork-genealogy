@@ -91,7 +91,7 @@ entry says so.
     `eval/harness/e2e/orchestrator.py`), and that flag gives search-external-sites
     `userPresent: no` in e2e. The orchestrator writes no delegation, so it
     cannot pass `userPresent: no` itself, and production routing is measured by the
-    single-ask panel (`make e2e-single-ask`), not e2e. The ruling also rests on the routing
+    single-ask panel (`e2e-single-ask` (at the `old-server` tag)), not e2e. The ruling also rests on the routing
     failures recorded from alpha feedback: all but one began from a single ask, not an
     e2e-shaped question. The two other options lost: renaming the flag keeps it under
     another name, and opening e2e on production routing would mix routing misses into
@@ -524,7 +524,7 @@ choice. The alpha sends no `options`.
 - **The early stop comes back through the plan.** A plan for an easy question leads with
   one or two decisive primaries and puts broader sweeps behind them as fallbacks.
 - **Why not an executor agent that spawns the searches.** Agents can spawn agents one
-  level down (`make probe-agent-nesting`), but the SDK streams nothing from the second
+  level down (`probe-agent-nesting` (at the `old-server` tag)), but the SDK streams nothing from the second
   level, so neither the feed nor e2e could see the searches, and `SPAWN_ALLOWED` is empty
   by ruling (`docs/architecture.md`, the agent-nesting section).
 - **External-site items join the same fan-out,** one `search-external-sites` spawn per
@@ -669,7 +669,7 @@ choice. The alpha sends no `options`.
   understood the answer, which is a finding.
 - **The run ends** when the function stops: no offer line, a finished wrap-up, or the
   reply cap. A no-progress stop remains. Both caps are runaway guards.
-- **`--step-mode`** (`eval/harness/e2e/run_e2e.py`): `unattended`, the default, answers
+- **`--step-mode`** (`run_e2e.py` (at the `old-server` tag)): `unattended`, the default, answers
   each boundary with `next_reply`; `step` runs one turn and stops. Recorded as
   `usage.step_mode`. Run logs made before 2026-11-24 record `job`, the unattended run
   under its old name, and still load.
@@ -785,7 +785,7 @@ A turn's duration is its step's duration, so production records the measure.
   filed under the step after it, so that step's figures include project creation.
 - **Where:** `apps/server/proto/steps.py` prints the three tables over `turns` (read-only,
   run with `uv run python proto/steps.py`). e2e reports per-step wait and spend with
-  `make e2e-latency BY_STEP=1`, from `usage.per_turn`. The halt rate is the
+  `e2e-latency` (at the `old-server` tag), from `usage.per_turn`. The halt rate is the
   `ev=step_boundary` log line, and the foreground miss rate `ev=foregrounded`.
 - **Baseline** (alpha feedback, October 2026): person-evidence took 5–56 minutes, locality-guide
   6–9, and a plan item's searches about 9.

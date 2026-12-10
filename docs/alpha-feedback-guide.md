@@ -50,7 +50,7 @@ Two directories are in play, and mixing them up is the commonest early mistake:
 
 | | Directory | Why |
 |---|---|---|
-| **Terminal** (`make …`) | the **repo root**, on your branch (Step 1) | `make eval-skill` / `make gate-skill` test the working tree, and that's where your skill edit is |
+| **Terminal** (`make …`) | the **repo root**, on your branch (Step 1) | `eval-skill` (at the `old-server` tag) / `gate-skill` (at the `old-server` tag) test the working tree, and that's where your skill edit is |
 | **Claude Code**, Steps 3–5 and 7 | the **case folder** (`~/feedback/<slug>/`) | it *is* the research project; the setup script symlinks the skills in and writes `.feedback-repo-root` pointing back at your checkout, so `mine-unit-test` lands its output in the repo automatically |
 | **Claude Code**, Step 6 | the **repo root** | `/improve-skill` reads run logs under `eval/runlogs/`, which exist only in the repo |
 
@@ -267,7 +267,7 @@ The script:
 > on the issue.
 
 > **Why the snapshot matters — it's the retry mechanism.** The case folder is a
-> *capture*: unlike an e2e fixture, there is no `make e2e-project` to re-seed it
+> *capture*: unlike an e2e fixture, there is no `e2e-project` (at the `old-server` tag) to re-seed it
 > from. Running the agent mutates it, so every attempt after the first starts
 > from a reset. That's one command (`make feedback-reset`, below) — you'll run
 > it several times, so it's worth knowing now.
@@ -419,11 +419,11 @@ from, so it lives in one place:
 **→ [`skill-lifecycle.md`](skill-lifecycle.md), steps 4–6**
 
 It covers: setting hold-out tests (do this *before* the baseline run), running
-`make eval-skill SKILL=<skill>`, commenting in the grading UI on **every
+`eval-skill` (at the `old-server` tag), commenting in the grading UI on **every
 non-passing dimension** — Marta's Did/Should goes on the one that caught this
 bug, and you correct a *score* only where you disagree but comment wherever a
 dimension isn't passing — then `/audit-rubric`, `/improve-skill`, applying the
-edits yourself, and `make gate-skill SKILL=<skill> TEST=<the mined test id>`.
+edits yourself, and `gate-skill` (at the `old-server` tag).
 
 Two things there are easy to skip and will fail CI if you do — grading **every**
 dimension, and doing a **full run after** your skill edit so the committed run
@@ -514,11 +514,11 @@ baseline run can no longer satisfy, because `SKILL.md` changed underneath it:
 the run log your PR adds for each touched skill (or, if it adds none, the
 latest one) must be **active** (its snapshot matching the branch's current
 skill files), and its `.ann.json` must carry a correction for **every**
-dimension of each sampled test. `make gate-skill` writes no run logs by
+dimension of each sampled test. `gate-skill` (at the `old-server` tag) writes no run logs by
 design, so do one full run against the edited skill:
 
 ```bash
-make eval-skill SKILL=<skill>            # Windows: eval\RunTests.bat
+# (old) make eval-skill SKILL=<skill>            # Windows: eval\RunTests.bat   (deleted; at the old-server tag)
 make eval-ui                             # Windows: eval\Start.bat
 ```
 
@@ -554,7 +554,7 @@ candidates means a hypothesis, not a conclusion" may have to land in
 `person-evidence`, `conflict-resolution` **and** `proof-conclusion` at once,
 because shipping it in one and not the others leaves the skills contradicting
 each other mid-research. When a fix genuinely spans skills, edit them together
-in the same PR — and run `make eval-skill` for **each** touched skill, since the
+in the same PR — and run `eval-skill` (at the `old-server` tag) for **each** touched skill, since the
 runlog gate checks every skill the PR touches. What to avoid is bundling two
 *unrelated* fixes that happened to share a branch.
 
@@ -606,7 +606,7 @@ Drive folder as the immutable record, so re-importing later is always possible.
 | 6 Improve + gate | → [`skill-lifecycle.md`](skill-lifecycle.md) steps 4–6 | ⌨️ Terminal + 🤖 Claude Code (repo) |
 | 7 Verify the case | reset + `/clear` + re-paste; `/compare-state --against=desired` | 🤖 Claude Code (case dir) + Viewer |
 | 8 Confirm in Cowork | build + install; fresh unzip; re-issue the prompt | 🖥️ Cowork |
-| 9 Final run + PR | `make eval-skill`, grade **every** dimension, commit, PR, reply | ⌨️ Terminal → 🌐 browser → GitHub |
+| 9 Final run + PR | `eval-skill` (at the `old-server` tag), grade **every** dimension, commit, PR, reply | ⌨️ Terminal → 🌐 browser → GitHub |
 | 10 Clean up | delete both case directories and the downloaded zip | ⌨️ Terminal / file manager |
 
 **Between any two attempts** (Step 3 retries, Step 7):
@@ -624,9 +624,9 @@ file, or run it from `eval\`; each prompts for what it needs instead of taking
 |---|---|
 | `make feedback-case ZIP=<zip>` | `scripts\setup-feedback-case.bat <zip>` (pass the zip path) |
 | `make feedback-profile ZIP=<zip>` | in `eval\harness`: `uv run python -m e2e.feedback_profile <zip>` |
-| `make eval-skill SKILL=<skill>` | `eval\RunTests.bat` |
+| `eval-skill` (at the `old-server` tag) | `eval\RunTests.bat` |
 | `make eval-ui` | `eval\Start.bat` |
-| `make gate-skill SKILL=… TEST=…` | `eval\GateSkill.bat` |
+| `gate-skill` (at the `old-server` tag) | `eval\GateSkill.bat` |
 | `make electron` | `eval\Viewer.bat` |
 | `make e2e-login` | `eval\Login.bat` |
 | `make plugin` / `make mcpb` | `eval\BuildPlugin.bat` / `eval\BuildMcpb.bat` |

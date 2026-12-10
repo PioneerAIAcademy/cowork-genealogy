@@ -34,20 +34,13 @@ const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
  * wrapper.
  */
 const EVAL_OWNED: Record<string, string> = {
-  "cowork-install": "CoworkInstall.bat",
   "e2e-calibrate": "RunCalibration.bat",
+  "e2e-lite-run": "RunE2E.bat",
   "e2e-login": "Login.bat",
   "e2e-preflight": "CheckSetup.bat",
-  "e2e-project": "SeedProject.bat",
-  "e2e-run": "RunE2E.bat",
-  "e2e-scratch": "ScratchResearch.bat",
   "e2e-validate": "ValidateFixture.bat",
-  "e2e-view": "ViewE2E.bat",
-  electron: "Viewer.bat",
-  "eval-ui": "Start.bat",
   "install-hooks": "InstallHooks.bat",
   mcpb: "BuildMcpb.bat",
-  "optimize-skill": "OptimizeSkill.bat",
   plugin: "BuildPlugin.bat",
 };
 

@@ -116,7 +116,7 @@ carry an explicit callout:
 
 A `Direction` note carries the instruction, not the reasoning. Where the
 reasoning is a decision, it is an [ADR](adrs/); where it is a measurement, it is
-the run-log corpus (`make e2e-corpus`); where it is a claim that was argued and
+the run-log corpus (`e2e-corpus` (at the `old-server` tag)); where it is a claim that was argued and
 **disproved**, it is
 [ADR-0009](adrs/ADR-0009-refuted-agent-design-claims.md), the refutation ledger.
 There is no longer a standing critique document — it was retired 2026-08-09
@@ -263,7 +263,7 @@ Two qualifications, both from the source:
   It also exempts plugin agents, which get fresh context per invocation and
   cannot decay this way.
 
-`make e2e-compaction` is the corpus-scale follow-up to this single-session
+`e2e-compaction` (at the `old-server` tag) is the corpus-scale follow-up to this single-session
 measurement — it splits every committed e2e run at its compaction boundaries
 and checks a narrower, already-partly-anchored case: whether `record_search`'s
 `subjectId` argument (`search-records.md` agent prose, feeding a fold in
@@ -789,7 +789,7 @@ at 1024 chars (§3.2); a skill meant to run inside `/research` also needs a
 
 **Change a skill body.** **Classify the finding first (§3.6)** — most are tool or
 eval bugs wearing prose costumes. If it really is prose: keep cross-turn rules
-out of it (§3.1), then run `make eval-skill SKILL=<name>` — **and grade it.**
+out of it (§3.1), then run `eval-skill` (at the `old-server` tag) — **and grade it.**
 
 > Touching *anything* under `packages/engine/plugin/skills/**` — including a
 > `references/` file or a comment — arms `.github/workflows/check-runlogs.yml`,
@@ -822,12 +822,12 @@ tool it holds — "Give an agent a new tool", §5). Register it in the worker's
 `EXPECTED_AGENTS`, in `DELEGATION_EDGES`, and in `agent-return-contract.test.ts`
 (heading or `PENDING`) — the full list, with
 what each wants, is in `docs/skill-to-agent-pair-conversion.md` → "What adding an
-agent trips". Then run `make agent-smoke` (§8) — its registration arm now runs
+agent trips". Then run `agent-smoke` (at the `old-server` tag) (§8) — its registration arm now runs
 in CI (`server-tests.yml`, keyless), but its dead-stub arm does not.
 A new agent is a new hand-off option for `research`, but nothing stales
 `research`'s run log over it: the snapshot fingerprints the frontmatter of the
 agents it **lists**, and a new file is not listed until the next run. Run
-`make eval-skill SKILL=research` yourself when the new agent's `description`
+`eval-skill` (at the `old-server` tag) yourself when the new agent's `description`
 could pull a routing test toward it.
 
 ---
@@ -1016,19 +1016,19 @@ they have different fixes, and only one of them is a description problem.
    state condition matches, whether an earlier row shadows it, and whether
    `## Direct user requests name a destination, not a shortcut` re-routed a
    direct request. The trigger corpus covers routing *into*
-   `research`, but not the internal routing table; a live `make e2e-run`
+   `research`, but not the internal routing table; a live `e2e-run` (at the `old-server` tag)
    is the only instrument for table changes. The sub-skill's `description` is
    still in play as the *tiebreaker*: the table explicitly says to "defer to each
    sub-skill's own 'Use when' guidance when state is ambiguous," and that text
    lives in the description frontmatter.
 2. **Did the user address the skill directly?** Then it *is* the `description`
    (§3.2). Add the missed utterance to `eval/tests/unit/<skill>/` as a trigger
-   query **first** — `make optimize-skill SKILL=<name>` builds its query set from
+   query **first** — `optimize-skill` (at the `old-server` tag) builds its query set from
    that corpus, and **refuses to run** when that set has no positives (it used to
    report a pass without scoring anything). It makes real paid model calls, is not
    in CI, and only *proposes* text you then apply by hand.
 
-   **`make optimize-skill` reaches exactly one of the 32 routing targets.**
+   **`optimize-skill` (at the `old-server` tag) reaches exactly one of the 32 routing targets.**
    `build_eval_set.py --skill <name>` exits `ERROR: no skill` unless
    `plugin/skills/<name>/` exists, so it cannot be pointed at `agents/<name>.md`;
    of the two skill directories left, only `research` has trigger queries. Its
@@ -1075,7 +1075,7 @@ the most expensive mistake in this layer, because two of the three fail
 |---|---|---|
 | Skill `allowed-tools:` | **bare** (`research_query`) | **No** — neither production path nor the unit harness narrows per skill. The field is a grant, not a restriction. Advisory only: the `test_tool_allowlist` validator warns on undeclared calls. |
 | Agent `tools:` | **spelled under all three registrars**, matched exactly | **Yes** — a tool omitted from it is absent from the agent even under `bypassPermissions` (measured, §5.2). This is the whole of an agent's capability boundary: `disallowedTools:` was deleted from all five agents on 2026-08-30, because every deny restated the omission above it. |
-| `PreToolUse` hook | n/a — matches on tool name + input | **Yes** — and it carries more than the raw-write lockdown: it also routes `research_append` by **caller identity** (§5.4), which is the only surface that can restrain the main thread. Neither harness loads the plugin's `hooks.json`, but both harness hooks **import its predicates**, so the rules bind in all four environments (§5.4). **Measured in one of the four**: `make hook-smoke` (§9.1) drives the hosted SDK loader end to end and requires the guard script's own deny text back. Cowork, where this hook is the *only* guardrail, was probed live on 2026-07-30 (§5.4, ADR-0005) — with a broader matcher and only for `Write`/`Bash`, before the `research_append` arm existed (2026-08-21). That arm is still unmeasured there and it stays on the `nothing-checks` register. |
+| `PreToolUse` hook | n/a — matches on tool name + input | **Yes** — and it carries more than the raw-write lockdown: it also routes `research_append` by **caller identity** (§5.4), which is the only surface that can restrain the main thread. Neither harness loads the plugin's `hooks.json`, but both harness hooks **import its predicates**, so the rules bind in all four environments (§5.4). **Measured in one of the four**: `hook-smoke` (at the `old-server` tag) (§9.1) drives the hosted SDK loader end to end and requires the guard script's own deny text back. Cowork, where this hook is the *only* guardrail, was probed live on 2026-07-30 (§5.4, ADR-0005) — with a broader matcher and only for `Write`/`Bash`, before the `research_append` arm existed (2026-08-21). That arm is still unmeasured there and it stays on the `nothing-checks` register. |
 
 ### 5.1 Skill `allowed-tools` — declarative everywhere
 
@@ -1199,7 +1199,7 @@ it, so every spawn stays one level deep (lead ruling 2026-09-23). The same packa
 fails any agent whose `tools:` grants `Task` or `Agent` unless it is on its
 `SPAWN_ALLOWED` list, which is empty and takes a lead ruling to extend.
 
-The capability exists if that list ever needs it. `make probe-agent-nesting`
+The capability exists if that list ever needs it. `probe-agent-nesting` (at the `old-server` tag)
 (2026-09-23, Claude Code 2.1.220, SDK 0.2.128, hosted loader):
 
 | grant in the driver's `tools:` | depth-2 spawn | tool actually called |
@@ -1235,8 +1235,8 @@ driver must wait.
 > described the opposite and have been corrected** — the
 > three harness/hosted comments plus `CLAUDE.md` and this repo's own packaging
 > test. The flag **values** are unchanged: on everywhere by default. Both eval
-> harnesses take an experiment-only off switch, `--no-tool-search` (`make e2e-run`
-> / `make eval-skill` with `TOOL_SEARCH=0`); an e2e run made with it must go to a
+> harnesses take an experiment-only off switch, `--no-tool-search` (`e2e-run` (at the `old-server` tag)
+> / `eval-skill` (at the `old-server` tag) with `TOOL_SEARCH=0`); an e2e run made with it must go to a
 > `RUNLOG_ROOT` outside `eval/runlogs/e2e/` (the harness refuses, CI rejects a
 > commit), and a unit run made with it is a `scratch_` log.
 > `eval/harness/e2e/mcp_health.py`'s mid-run backstop *depends* on deferral being
@@ -1257,7 +1257,7 @@ driver must wait.
 > `record_search` stays deferred, because its 18.5 KB schema costs more than the
 > calls it would save. **The unit harness still defers the set**, because
 > `mock_mcp.py` copies only `name`/`description`/`inputSchema` into its catalog
-> and the SDK's `@tool` cannot emit that `_meta` key. So `make eval-skill`
+> and the SDK's `@tool` cannot emit that `_meta` key. So `eval-skill` (at the `old-server` tag)
 > diverges from production here. Nothing on the unit plane grades ToolSearch
 > counts.
 >
@@ -1490,11 +1490,11 @@ enforcing-vs-shadow status.
   done.
 - `tests/packaging/agent-tool-names.test.ts` checks the spelling and cannot see
   the body. **No CI job checks that the tool actually binds at runtime** (§9.4);
-  `make agent-smoke` verifies name resolution only, and `make
+  `agent-smoke` (at the `old-server` tag) verifies name resolution only, and `make
   probe-agent-binding` verifies binding but is a live billed probe, not a check.
 - **Never grant `Task` or `Agent`.** An agent hands work back by naming
   the owning agent in its return, and the main thread spawns it; the packaging test
-  fails the grant (§5.2). `make probe-agent-nesting` is what shows a spawn grant
+  fails the grant (§5.2). `probe-agent-nesting` (at the `old-server` tag) is what shows a spawn grant
   binds in the hosted loader, if a lead ruling ever allows one.
 - **Do not add a `disallowedTools:` block alongside it.** No agent ships one; a
   tool in both lists is denied, and the deny is applied before the zero-tools
@@ -1528,7 +1528,7 @@ carries `"hooks"`, so the directory ships; a script not named in `hooks.json`
 does not run.) The script is stdlib-only Python, no network, and **must never
 raise** — every failure path falls through to allowing the call. Model it on
 `guard_project_files.py` and extend `tests/packaging/plugin-hooks.test.ts`, which
-runs the real script. Then run **`make hook-smoke`** (§9.1): `plugin-hooks.test.ts`
+runs the real script. Then run **`hook-smoke` (at the `old-server` tag)** (§9.1): `plugin-hooks.test.ts`
 proves the script *decides* correctly, and nothing else proves a runtime *binds*
 it — which, because the script must never raise, fails silently. `hook-smoke`
 probes `PreToolUse` binding only. **Both hooks are now measured in Cowork on Windows
@@ -1763,7 +1763,7 @@ product one.)*
 | 12 | *(new section)* its row in `docs/specs/schemas/ownership.json` | `make engine-test` (`ownership-manifest.test.ts`: one row per schema property and `research_append` section, and `merge_tree_persons` among the writer tools of every section the site-14 walker reaches) |
 | 13 | *(new array section)* `src/tools/research-query.ts`: `RESEARCH_QUERY_SECTIONS` with a `SECTION_FILTERS` entry, or `RESEARCH_QUERY_EXCLUDED` with its reason; `RESEARCH_QUERY_OPTIONAL_SECTIONS` when the schema does not require it; the section list in the tool's description | `make engine-test` (`research-query.test.ts`: every array section queryable or excluded, the optional set exact; `tsc`: the filter entry); the description, nothing |
 | 14 | *(holds tree person ids)* `ResearchRefsUpdated` and its zero object in `src/tools/merge-shared.ts`; the re-pointed list in `merge_tree_persons`' description | **nothing** |
-| 15 | *(new section whose site-12 row claims `hook`)* `packages/engine/plugin/hooks/guard_project_files.py` — the route (`OWNED_SECTIONS`, or the field, claim or append map that fits) and the owner's `AGENT_WRITABLE_SECTIONS` lane; a behavioural block in `tests/packaging/plugin-hooks.test.ts`; its row in the register of `docs/specs/guardrail-enforcement-spec.md` §4. Then `make hook-smoke` | `make engine-test` (`plugin-hooks.test.ts`: the routed sections equal the manifest rows claiming `hook`, every routed agent has a lane, every lane section names the agent on its row); the deny itself, only the behavioural block; the binding, `make hook-smoke`, which no CI job runs; the register row, nothing |
+| 15 | *(new section whose site-12 row claims `hook`)* `packages/engine/plugin/hooks/guard_project_files.py` — the route (`OWNED_SECTIONS`, or the field, claim or append map that fits) and the owner's `AGENT_WRITABLE_SECTIONS` lane; a behavioural block in `tests/packaging/plugin-hooks.test.ts`; its row in the register of `docs/specs/guardrail-enforcement-spec.md` §4. Then `hook-smoke` (at the `old-server` tag) | `make engine-test` (`plugin-hooks.test.ts`: the routed sections equal the manifest rows claiming `hook`, every routed agent has a lane, every lane section names the agent on its row); the deny itself, only the behavioural block; the binding, `hook-smoke` (at the `old-server` tag), which no CI job runs; the register row, nothing |
 | 16 | *(new array section)* the harness tables: `eval/harness/validators/test_research.py` `_PROJECT_ID_PREFIXES`, `eval/harness/validators/test_universal.py` `DIFFED_SECTIONS`, `eval/harness/harness/replay.py` `SECTION_ID_PREFIX`, and, for a site-12 row claiming `unit`, an `ADDED` entry with its reason in `eval/harness/tests/unit/test_ownership_manifest.py` | `make harness-test` for all four: the three prefix and section tables against `research.schema.json`'s id patterns (`test_status_question_validator.py` for `_PROJECT_ID_PREFIXES`, `test_section_tables.py` for `DIFFED_SECTIONS` and `SECTION_ID_PREFIX`), and `ADDED` against the manifest's unit-plane writer sets |
 | 17 | *(new section)* the tool specs: `docs/specs/research-append-tool-spec.md` (the section union, and a §5 row per precondition), `docs/specs/research-query-tool-spec.md` (the union, the filter row, the optional list); *(holds tree person ids)* `docs/specs/tree-forget-tool-spec.md` §4's walked list and `docs/specs/merge-gedcomx-spec.md`'s `researchRefsUpdated`, re-point and remap lists | **nothing** |
 
@@ -2029,7 +2029,7 @@ bridge-free path has never been observed.
 | Environment | Skills | Agents | Hooks | Permission mode | MCP server |
 |---|---|---|---|---|---|
 | **Cowork** | loaded as a plugin | plugin — bare `@plugin:` names resolve | **plugin's** — and the only guardrail here, so a binding failure is unguarded rather than merely un-redundant. **Partly measured**: probed live 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher; the `research_append` arm (added 2026-08-21) is unmeasured here, and `hook-smoke` drives the hosted loader, not this one | `default` | host `.mcpb` — the exposed spelling has **moved over time**, not by run mode (§5.2) |
-| **Hosted control plane** (`app/agent/real_agent.py`) | `plugins=[{"type": "local", …}]` | **staged** into `<project>/.claude/agents/` | plugin's **+ its own `hooks=`** — the plugin half is the one arm of this column that is **measured**, by `make hook-smoke` (§9.1) | `bypassPermissions`, no allowlist | own stdio registration under `genealogy` |
+| **Hosted control plane** (`app/agent/real_agent.py`) | `plugins=[{"type": "local", …}]` | **staged** into `<project>/.claude/agents/` | plugin's **+ its own `hooks=`** — the plugin half is the one arm of this column that is **measured**, by `hook-smoke` (at the `old-server` tag) (§9.1) | `bypassPermissions`, no allowlist | own stdio registration under `genealogy` |
 | **Unit harness** (`eval/harness/harness/workspace.py`) | staged into `.claude/skills/` | staged into `.claude/agents/` | **its own `hooks=`** — not the plugin's `hooks.json`, but it **imports the shipped predicates**, so the write lockdown and the ownership rules bind (§5.4) | `bypassPermissions` — chosen over `dontAsk` so declared `Write`/`Edit` still work. No MCP tool is blocked: every registered tool is granted, and `test_tool_allowlist` only warns (§5.1) | mock server under `genealogy` |
 | **E2e harness** (`eval/harness/e2e/orchestrator.py`) | staged | staged | **its own `hooks=`** | **`dontAsk`**, which on CLI ≥2.1 denies `Write`/`Edit` outright | live server under `genealogy` |
 | **Search-agent prototype** (`apps/server/proto/worker/`, `apps/server/proto/tools/`) | `plugins=[{"type": "local", …}]` from `ENGINE_PLUGIN_DIR` | passed as `agents=`, parsed from the plugin's `agents/` | plugin's **+ its own `hooks=`** (`PreToolUse`, `PostToolUse`, `Stop`) | `bypassPermissions`, `setting_sources=[]` | `build/http.js`, Streamable HTTP at `/mcp` — the one non-stdio row; the worker registers it under `genealogy` with a per-request `Authorization: Bearer`, never `LOCAL`, and a per-request `X-Genealogy-Project-Id` header that binds a `PgS3ProjectStore` on the stack's Postgres/S3 store, plus the `X-Genealogy-Turn-Id` / `X-Genealogy-Claim-Epoch` claim fence (U6) that makes a superseded attempt's writes roll back; a project request is refused 403 unless its bearer's sha256 is the one the attempt stamped on that open turn (U4) |
@@ -2077,7 +2077,7 @@ Other environment differences that bite:
 
 ### If you're asked to…
 
-**Change how the hosted agent session is configured.** Run **`make agent-smoke`**.
+**Change how the hosted agent session is configured.** Run **`agent-smoke` (at the `old-server` tag)**.
 Its first arm reads what the hosted runtime actually *resolved* — the SDK init
 handshake's agent list (no model call); its second arm runs `run_e2e` against a
 dead MCP stub and asserts the abort text (~8s, one billed session start). **No
@@ -2085,8 +2085,8 @@ CI job runs it.** It needs `ANTHROPIC_API_KEY` or an `eval/.env` entry. The targ
 sets `AGENT_SMOKE=1`, which turns the underlying test's skips into hard errors, so
 a missing key fails loudly here while the same test still skips under a plain
 `make server-test`. Resolution is not binding: for whether a granted tool actually
-*binds*, run `make probe-agent-binding`; for whether the plugin's `PreToolUse`
-hook binds, `make hook-smoke`. `agent-smoke` reads the init handshake, which
+*binds*, run `probe-agent-binding` (at the `old-server` tag); for whether the plugin's `PreToolUse`
+hook binds, `hook-smoke` (at the `old-server` tag). `agent-smoke` reads the init handshake, which
 carries no hook state at all, so it cannot see a hook either way.
 
 **Deploy or rehearse the prototype on Beanstalk.** Use
@@ -2140,7 +2140,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 
 | Command | Covers | **Does not cover** |
 |---|---|---|
-| **`make test-all`** (= `scripts/test.sh`) | **everything offline**: typecheck, JS workspace, `apps/server`, engine + packaging lints, CRUD UI, eval harness. The target delegates to the script, so the two are one command; the PR template names it. Runs every suite before reporting, so one failure doesn't hide the next. Deterministic and free — **no suite in it calls a model**, which is what keeps it ~30s and therefore actually run. | anything needing a model or a live API: a single tool (`dev/try-<tool>.ts`), agent tool binding (`make agent-smoke`), skill behaviour (`make eval-skill`) |
+| **`make test-all`** (= `scripts/test.sh`) | **everything offline**: typecheck, JS workspace, `apps/server`, engine + packaging lints, CRUD UI, eval harness. The target delegates to the script, so the two are one command; the PR template names it. Runs every suite before reporting, so one failure doesn't hide the next. Deterministic and free — **no suite in it calls a model**, which is what keeps it ~30s and therefore actually run. | anything needing a model or a live API: a single tool (`dev/try-<tool>.ts`), agent tool binding (`agent-smoke` (at the `old-server` tag)), skill behaviour (`eval-skill` (at the `old-server` tag)) |
 | `make test` | `test-js` + `server-test` | **engine, packaging lints, harness** — an engine-only change gets *zero* coverage, and this is **not** the eval-harness gate despite what `CLAUDE.md` and `DEVELOPMENT.md` imply |
 | `make test-js` | the JS workspace (turbo): web, electron, mcp-viewer, viewer-ui, schema, eval/app — including the **`packages/schema` TypeScript mirror** (`schema-interface-drift.test.ts`) | Python; the engine (npm-managed, outside the pnpm workspace); eval/app's Playwright suite (needs a browser — its own CI job) |
 | `make engine-test` | `packages/engine/mcp-server` (vitest) + all packaging lints | the `packages/schema` mirror; anything needing a live API |
@@ -2148,16 +2148,17 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `make harness-test` | `eval/harness` (pytest) — including the **`packages/schema/schemas/` JSON mirror** (`test_schema_mirrors.py`) and the three write-lockdown copies' parity | engine unit tests, though it *does* execute the compiled `build/` — a broken engine fails here wearing the costume of a harness bug. **Not** the TS half of the `packages/schema` mirror — that is `make test-js` |
 | `make typecheck` | the whole JS workspace (turbo) | Python; and it is not the only viewer gate — `make test-js` runs viewer-ui's vitest suite (including `schema-interface-drift.test.ts`), and `make engine-test` runs `field-render-drift.test.ts` against the viewer's section components |
 | `make server-test` | `apps/server` (FastAPI, pytest) | the in-sandbox path on real E2B |
-| **`make agent-smoke`** | that the hosted path resolves plugin agents under bare names (arm 1 — keyless, and now run in CI by `server-tests.yml` under `AGENT_SMOKE=1`, which fails a missing prerequisite loudly rather than skipping), and that a dead MCP server triggers the init-message abort with captured stderr and no files written (arm 2 — bills a session start, stays hand-run) | whether a granted tool actually **binds** — that is `make probe-agent-binding`; **anything hook-shaped** — it reads the init handshake, which carries no hook state at all, so a `hooks.json` that stopped loading passes it silently (that is `make hook-smoke`); the ToolSearch backstop and `run_e2e_test` fallback abort paths |
-| **`make hook-smoke`** | that the **hosted SDK loader actually binds** the plugin's `PreToolUse` hook: reads `hooks/hooks.json`, matches a real `research_append`, shells `guard_project_files.py` and blocks — attributed by requiring the guard's own reason text, with the SDK-side hook cleared and a hooks-removed control arm. Hard-errors without a key | **Cowork's loader**, which is a different one and reachable only by a human in a live session; the guard script's *decisions* (that is `plugin-hooks.test.ts` and the parity test). The Cowork half stays on the `nothing-checks` register either way; a person saw the raw-read deny bind there on 2026-11-05 (one session, Windows), which nothing re-runs |
-| **`make probe-agent-nesting`** | that the **hosted SDK loader** lets a plugin agent spawn another at depth 2, and which `tools:` spelling binds the spawn tool (`Task` and `Agent` both do; the call is named `Agent`) — read off the driver's own `tool_use`, with a no-grant control arm, plus a driver spawning three real `record-extractor`s in parallel, verified by what lands in `research.json`. Hard-errors without a key; ~$5 | **Cowork**, depth 3, and anything the nested agent did — the SDK streams no depth-2 messages |
-| `make replay-sizes` | the **size** of the local-state read tools' answers (`research_query`, `project_context`, `person_warnings`, `merge_warnings`, `validate_research_schema`) — a base build vs the working build, re-asked every call the committed e2e runs recorded, over `research.json` rebuilt as of each call. Free, no model, no network, ~25 s; exact (an unchanged build reads Δ = 0) | the network tools — FamilySearch and wiki, ~57% of answer chars (T1.4c); writers; the tree's state mid-run (the final tree stands in); how many later turns re-read an answer, so no dollars; turn count; prose; anything about research quality |
-| `make replay-collapse` | rule `plan-log`: that one `research_query {log, questionId}` call returns **exactly** the entries a recorded `log × planItemId` walk read; rule `plural-id` (`RULE=plural-id`): that one call carrying a **list** of `personId`/`assertionId`/`sourceId`/`recordId` returns exactly the union of the recorded one-id walk's answers (the base build's own singular pages), with `count` and `countById` right on every page and no page past the 50,000-char spill. Both report how many calls that removes (N → M) — free, no model, ~15 s; refuses to pass on an empty or wrong notebook (each replayed walk count must match the recorded one; plural-id classifies a miss as `source-id-unstamped`, allowed, or `ledger-missing-writes`, allowed only for its pinned groups, and anything else is exit 3) | **whether agents adopt the filter** — that is model behaviour, measured on a unit or e2e run; runs whose capture was stripped (their walks report `unverifiable`); **turns**, except on runs whose timeline carries message ids; the `contains`-mode sections (`conflicts`, `hypotheses`, `timelines`, `proof_summaries`) — no recorded walk uses them, so only vitest covers their list path |
-| `make eval-skill SKILL=<name>` | one skill's unit suite against mocked MCP fixtures | multi-turn decay — it grades a single invocation in fresh context |
-| `make judge-report` | the **unit judge itself**: which rubric dimensions never vary across a suite (a flat dimension grades nothing, whatever it nominally measures), plus the judge-vs-human agreement recorded in the `.ann.json` corrections. Reads committed run logs only — **no model call, no cost**. Pairs with `/audit-rubric`, which asks the same questions one skill at a time by LLM judgment | whether a flat dimension is *wrong* — it reports the flatness, not the fix. Reads one run log per skill (the newest), so it cannot see variance across versions. It reports no flakiness either: per-test pass rates are `make eval-health`'s job. Read a silent flakiness column as this instrument being blind to it — never as evidence that the suite is stable, and never as licence to leave a flapping test alone |
-| `make e2e-run TEST=<fixture>` | one fixture against **live FamilySearch**. Order of magnitude: single-digit dollars and about an hour, with a long tail either way | everything outside that fixture. A capped or timed-out run is the expensive tail, not an exception — and runs that abort before a `ResultMessage` record **no cost at all**, so any total is a floor. **Re-derive rather than quote:** `make e2e-latency` reads per-fixture cost and wall-clock off the committed logs. Nothing recomputes a corpus-wide median — `make e2e-corpus`'s spend line reports recorded / estimated / unrecoverable **totals**, not a per-run central tendency — so a figure written into prose here is a hand-maintained copy, which is why this cell no longer carries one. |
+| **`agent-smoke` (at the `old-server` tag)** | that the hosted path resolves plugin agents under bare names (arm 1 — keyless, and now run in CI by `server-tests.yml` under `AGENT_SMOKE=1`, which fails a missing prerequisite loudly rather than skipping), and that a dead MCP server triggers the init-message abort with captured stderr and no files written (arm 2 — bills a session start, stays hand-run) | whether a granted tool actually **binds** — that is `probe-agent-binding` (at the `old-server` tag); **anything hook-shaped** — it reads the init handshake, which carries no hook state at all, so a `hooks.json` that stopped loading passes it silently (that is `hook-smoke` (at the `old-server` tag)); the ToolSearch backstop and `run_e2e_test` fallback abort paths |
+| **`hook-smoke` (at the `old-server` tag)** | that the **hosted SDK loader actually binds** the plugin's `PreToolUse` hook: reads `hooks/hooks.json`, matches a real `research_append`, shells `guard_project_files.py` and blocks — attributed by requiring the guard's own reason text, with the SDK-side hook cleared and a hooks-removed control arm. Hard-errors without a key | **Cowork's loader**, which is a different one and reachable only by a human in a live session; the guard script's *decisions* (that is `plugin-hooks.test.ts` and the parity test). The Cowork half stays on the `nothing-checks` register either way; a person saw the raw-read deny bind there on 2026-11-05 (one session, Windows), which nothing re-runs |
+| **`probe-agent-nesting` (at the `old-server` tag)** | that the **hosted SDK loader** lets a plugin agent spawn another at depth 2, and which `tools:` spelling binds the spawn tool (`Task` and `Agent` both do; the call is named `Agent`) — read off the driver's own `tool_use`, with a no-grant control arm, plus a driver spawning three real `record-extractor`s in parallel, verified by what lands in `research.json`. Hard-errors without a key; ~$5 | **Cowork**, depth 3, and anything the nested agent did — the SDK streams no depth-2 messages |
+| `replay-sizes` (at the `old-server` tag) | the **size** of the local-state read tools' answers (`research_query`, `project_context`, `person_warnings`, `merge_warnings`, `validate_research_schema`) — a base build vs the working build, re-asked every call the committed e2e runs recorded, over `research.json` rebuilt as of each call. Free, no model, no network, ~25 s; exact (an unchanged build reads Δ = 0) | the network tools — FamilySearch and wiki, ~57% of answer chars (T1.4c); writers; the tree's state mid-run (the final tree stands in); how many later turns re-read an answer, so no dollars; turn count; prose; anything about research quality |
+| `replay-collapse` (at the `old-server` tag) | rule `plan-log`: that one `research_query {log, questionId}` call returns **exactly** the entries a recorded `log × planItemId` walk read; rule `plural-id` (`RULE=plural-id`): that one call carrying a **list** of `personId`/`assertionId`/`sourceId`/`recordId` returns exactly the union of the recorded one-id walk's answers (the base build's own singular pages), with `count` and `countById` right on every page and no page past the 50,000-char spill. Both report how many calls that removes (N → M) — free, no model, ~15 s; refuses to pass on an empty or wrong notebook (each replayed walk count must match the recorded one; plural-id classifies a miss as `source-id-unstamped`, allowed, or `ledger-missing-writes`, allowed only for its pinned groups, and anything else is exit 3) | **whether agents adopt the filter** — that is model behaviour, measured on a unit or e2e run; runs whose capture was stripped (their walks report `unverifiable`); **turns**, except on runs whose timeline carries message ids; the `contains`-mode sections (`conflicts`, `hypotheses`, `timelines`, `proof_summaries`) — no recorded walk uses them, so only vitest covers their list path |
+| `eval-skill` (at the `old-server` tag) | one skill's unit suite against mocked MCP fixtures | multi-turn decay — it grades a single invocation in fresh context |
+| `eval-skill` (at the `old-server` tag) + `unit-pg-parity` (at the `old-server` tag) | the same suite with every live tool call on `PgS3ProjectStore` (U15; non-releasable, logged to `eval/runlogs/unit-pg/`), and its parity with the newest file-store log: outcome flips and any live response that reads as a store fault | a fixture-backed tool's I/O (only live tools touch the store); the hosted worker's per-request binding and claim fence; anything after 2026-10-12 — no job re-runs it, so it is a dated measurement, not a check |
+| `judge-report` (at the `old-server` tag) | the **unit judge itself**: which rubric dimensions never vary across a suite (a flat dimension grades nothing, whatever it nominally measures), plus the judge-vs-human agreement recorded in the `.ann.json` corrections. Reads committed run logs only — **no model call, no cost**. Pairs with `/audit-rubric`, which asks the same questions one skill at a time by LLM judgment | whether a flat dimension is *wrong* — it reports the flatness, not the fix. Reads one run log per skill (the newest), so it cannot see variance across versions. It reports no flakiness either: per-test pass rates are the job of `eval-health` (at the `old-server` tag). Read a silent flakiness column as this instrument being blind to it — never as evidence that the suite is stable, and never as licence to leave a flapping test alone |
+| `e2e-run` (at the `old-server` tag) | one fixture against **live FamilySearch**. Order of magnitude: single-digit dollars and about an hour, with a long tail either way | everything outside that fixture. A capped or timed-out run is the expensive tail, not an exception — and runs that abort before a `ResultMessage` record **no cost at all**, so any total is a floor. **Re-derive rather than quote:** `e2e-latency` (at the `old-server` tag) reads per-fixture cost and wall-clock off the committed logs. Nothing recomputes a corpus-wide median — the spend line of `e2e-corpus` (at the `old-server` tag) reports recorded / estimated / unrecoverable **totals**, not a per-run central tendency — so a figure written into prose here is a hand-maintained copy, which is why this cell no longer carries one. |
 | `make matcher-accuracy` | the **matcher's ranking** over the record-hint fixtures whose `fixture.json` `hint.identity` is `same` or `different`, each pair scored through `matchPairs` (`packages/engine/mcp-server/src/utils/matcher.ts`, the call `same_person` and ranking make, so it measures whichever matcher config.json names): the AUC, the confusion table at the person-evidence bands (score > 0.7 and > 0.4), and the pairs those bands misrank. Needs a FamilySearch login (`make e2e-login`), so no CI job runs it. Exits non-zero when the AUC falls below `MIN_AUC` (default 0.65), and when nothing was scored, a class is empty or a labelled fixture could not be scored (e2e spec §3.6.2) | `unresolved`, `null` and draft hints — listed as skipped, never scored; the inputs `rank_search_matches` hands the matcher (a staged search hit, not a `record_read` of the hinted persona); FamilySearch's own hint ranking; whether an agent acts on the score. A floor, not a pinned value: a matcher change that lowers the AUC but stays above `MIN_AUC` passes |
-| `make e2e-single-ask [TEST=<slug>]` | one **ordinary turn** per fixture (`eval/tests/e2e-single-ask/`) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
+| `e2e-single-ask` (at the `old-server` tag) | one **ordinary turn** per fixture (`eval/tests/e2e-single-ask/`) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
 | `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding the genealogy server and the skills-only plugin's skills (`SKILLS=0` runs without them), no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused, the person tools answering from the fixture's starting tree through a settings folder of the run's own, and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
 | `make e2e-lite-grade RUN=<run-<ts>.json>` | an **old-stack run graded from its final reply** by the same reply judge, written to the lite run-log folder so it compares with a lite run on the same footing. One judge call | the old run's tree grade and files, which it never touches; a log before harness schema 8, or one whose calls carry no thread tag, whose reply cannot be told from a subagent's; a run ending on the CLI's API-error text, which is not a reply. Spec §17 |
 
@@ -2234,14 +2235,14 @@ lead you to them:**
 - **Unit** (`eval/tests/unit/<skill>/`) — mocked MCP fixtures, a per-skill
   `rubric.md`, a deterministic validator per skill, an LLM judge, snapshot-hashed
   run logs, and negative routing tests across 25 skill suites. **446** committed
-  test definitions (`make eval-inventory`) — one JSON file per test under
+  test definitions (`eval-inventory` (at the `old-server` tag)) — one JSON file per test under
   `eval/tests/unit/` — and across the 25 live suites the latest run log per suite
   totals **446 rows, 389 passing (87%)**. Those two numbers count different things
   and can diverge in either direction: a test defined after its suite's last run
   has no row, and a row survives for a test since deleted. Both numbers are facts
   about the snapshots — not an identity, so re-derive rather than quoting them.
 - **E2e** (`eval/tests/e2e/<fixture>/`) — live FamilySearch, 106 fixtures
-  (`make eval-inventory`; directories carrying a `fixture.json`; `eval/tests/e2e/` holds one more
+  (`eval-inventory` (at the `old-server` tag); directories carrying a `fixture.json`; `eval/tests/e2e/` holds one more
   directory that is not one), blind
   human `.ann.json` annotations, and `calibrate_judge` measuring judge-vs-human
   agreement **offline** rather than inferring it from expensive live runs. Three
@@ -2252,7 +2253,7 @@ lead you to them:**
   §8 detectors were demoted for not discriminating; the accepted costs are in
   `docs/specs/guardrail-enforcement-spec.md` §8. The tier is sampled on a **fixed four-fixture panel**,
   filed one issue per run by `/file-e2e-panel` (on demand, not on a cadence) and
-  read by `make e2e-panel`: the fixtures are held constant because fixture difficulty
+  read by `e2e-panel` (at the `old-server` tag): the fixtures are held constant because fixture difficulty
   varies enough that a changing mix, not a changing system, would explain most of
   any month-to-month move.
 
@@ -2287,15 +2288,15 @@ changes how a correct change is made:
 
 1. **Spelling is not binding.** No *CI job* proves a declared agent tool actually
    *binds* at runtime — every lint stops at the name, and the SDK handshake
-   exposes only name/description/model. `make agent-smoke` reads what the runtime
+   exposes only name/description/model. `agent-smoke` (at the `old-server` tag) reads what the runtime
    *resolved*, not what bound. So a green CI run says nothing about whether an
    agent can call what you granted it (§5.2, §8). What closed part of this:
-   `make probe-agent-binding` spawns a probe agent and reads whether a real tool
+   `probe-agent-binding` (at the `old-server` tag) spawns a probe agent and reads whether a real tool
    call landed, off the `tool_result` rather than the agent's prose. It is a
    live, billed probe rather than a check — run it when the CLI or the SDK moves.
    And it answers the question only for the **hosted** options it builds; Cowork
    still has no instrument but a live session, and only for the spelling that
-   session exposes. `make probe-agent-nesting` does the same for the spawn tool
+   session exposes. `probe-agent-nesting` (at the `old-server` tag) does the same for the spawn tool
    (`Task` vs `Agent`), with the same hosted-only limit.
 
    **The same shape holds for the `PreToolUse` hook, and it is worse there.** No
@@ -2303,7 +2304,7 @@ changes how a correct change is made:
    which the runtime refuses out loud, a hook that stops binding is *silent by
    construction*: `guard_project_files.py`'s contract is "never raise, fall
    through to allowing the call", so a hook with no binding is indistinguishable
-   from a hook with no opinion. `make hook-smoke` is the analogue of
+   from a hook with no opinion. `hook-smoke` (at the `old-server` tag) is the analogue of
    `probe-agent-binding` here — it drives the real `build_options`, provokes a
    `research_append` on `proof_summaries` (the arm with no redundant copy in the
    hosted path) and requires the guard's own deny text, with a hooks-removed
@@ -2326,8 +2327,8 @@ changes how a correct change is made:
    measured as **unclosable rather than merely unclosed**: nothing available to the
    harness observes skill *completion*, so the caller-attributed recency check is
    shadow-only permanently, not pending calibration — do not plan a calibration
-   pass for it (`make e2e-skill-episodes`; `guardrail-enforcement-spec.md`, "What
-   the success gate can and cannot see"). `make e2e-corpus` deliberately reports
+   pass for it (`e2e-skill-episodes` (at the `old-server` tag); `guardrail-enforcement-spec.md`, "What
+   the success gate can and cannot see"). `e2e-corpus` (at the `old-server` tag) deliberately reports
    counts, refusing a percentage whose denominator would be doing the work. Read
    its `concentration:` block before quoting even a count.
   4. **The connector and Cowork step hook's binding: live sessions only.** Under
@@ -2338,7 +2339,7 @@ changes how a correct change is made:
      denies and never halts. The in-process gates are tested (`make server-test`) and
      the e2e and unit harnesses apply the same library. The plugin hook is not: its
      packaging tests (`step-gate-hook.test.ts`) prove what it *decides*, and nothing
-     in CI proves a runtime *binds* it. `make hook-smoke` drives the hosted loader,
+     in CI proves a runtime *binds* it. `hook-smoke` (at the `old-server` tag) drives the hosted loader,
      where the hook is silent under `GENEALOGY_HOSTED_PLANE`, so it cannot show the
      hook binding either. Since the hook must never raise, one that stopped binding
      looks exactly like one that allowed every spawn. **Do not read a passing step-mode
@@ -2431,9 +2432,9 @@ absence belongs on the board under `nothing-checks` rather than in a table here.
 
 **Verify a change.** Match the instrument to the layer: a tool → `make engine-test`
 plus `dev/try-<tool>.ts` against the live API; a schema field → `make engine-test`,
-`make harness-test`, **and** `make typecheck`; a skill body → `make eval-skill`
+`make harness-test`, **and** `make typecheck`; a skill body → `eval-skill` (at the `old-server` tag)
 plus the annotation gate (§3); routing or anything cross-skill → a live
-`make e2e-run`, named in the PR; hosted agent config → `make agent-smoke`. Then
+`e2e-run` (at the `old-server` tag), named in the PR; hosted agent config → `agent-smoke` (at the `old-server` tag). Then
 run `make test-all`, which the PR template requires. **If you cannot name the
 check that would have caught your change, say so in the PR** rather than implying
 CI covered you (§9.4).
@@ -2454,14 +2455,14 @@ means a judgement was made.
 
 **Debug a failing e2e run.** Check the two setup gates first — `make e2e-preflight`
 and `make e2e-login` (the FS token lasts ~24h, and its absence looks exactly like
-an agent failure). Then `make e2e-view TEST=<slug>` loads the run into the viewer,
-`make e2e-corpus` gives the three axes plus violation counts, the per-arm split
+an agent failure). Then `e2e-view` (at the `old-server` tag) loads the run into the viewer,
+`e2e-corpus` (at the `old-server` tag) gives the three axes plus violation counts, the per-arm split
 and per-fixture concentration, across the last 14 days of committed runs —
 most run-log readers window that way, `SINCE=all` to opt out — `make
 e2e-agent-tools` reports, per plugin agent, which declared tools it never
-actually called across those runs, `make e2e-rule-adherence` reports, per
+actually called across those runs, `e2e-rule-adherence` (at the `old-server` tag) reports, per
 registered rule, how many episodes obeyed the instruction over those runs
-(counts, not rates), `make e2e-writer-attribution` reports which
+(counts, not rates), `e2e-writer-attribution` (at the `old-server` tag) reports which
 subagent wrote a project document and whether an ownership row says it may
 (the one reader that defaults to the whole corpus, because a manifest gap is not
 a freshness question), and the
