@@ -105,7 +105,7 @@ _DROP_KEY = object()
 
 def _build_minimal_zip(zip_path: Path, slug: str, user_prompt=_OMIT) -> None:
     """Build a feedback zip matching the shape in
-    apps/electron/docs/feedback-json-spec.md §3."""
+    docs/specs/feedback-json-spec.md §3."""
     feedback = {
         "schema_version": 1,
         "submitted_at": "2026-05-25T18:22:31Z",
@@ -457,7 +457,7 @@ def test_windows_backslash_zip_completes_setup(tmp_path, monkeypatch, create_sys
 def _build_incomplete_zip(zip_path: Path) -> None:
     """A well-formed zip that is missing a file the bundle spec guarantees.
 
-    `apps/electron/docs/feedback-json-spec.md` guarantees `research.json`,
+    `docs/specs/feedback-json-spec.md` guarantees `research.json`,
     `tree.gedcomx.json` and `_feedback/feedback.json` in every submission. This
     one omits `research.json`, so extraction succeeds and exits 0 while the case
     directory is unusable — the exit code cannot tell you anything is wrong.

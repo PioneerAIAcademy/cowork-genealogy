@@ -87,14 +87,14 @@ landing page's steps add the connector by its address, the way steps 2 and 3 abo
 | You changed | Test it here |
 |---|---|
 | A skill, an agent or a hook | Your own plugin on the connector. `make plugin` builds `releases/genealogy-plugin.zip` from your branch. Upload it at Settings → Plugins → Browse plugins → Add → Upload plugin, removing the copy that is there first, and use an ordinary chat in Desktop or at claude.ai. A chat runs your account's plugin, its agents and its hook in a cloud session, and the connector reads and writes only your own projects. Upload the release zip again when you are done. |
-| An MCP tool | The branch's `.mcpb` and plugin, from `make cowork-install`, in a Cowork task: a new conversation with a folder on your computer attached. The `.mcpb` keeps projects as folders on disk, which a chat does not have. Switch the `Genealogy Research` connector off while you test, because both offer the same tool names, and back on afterwards: the switch stays off in every new conversation until you do. |
+| An MCP tool | The branch's `.mcpb` and plugin, from `make cowork-install`, in a Cowork task: a new conversation with a folder on your computer attached. Switch the `Genealogy Research` connector off while you test, because both offer the same tool names, and back on afterwards: the switch stays off in every new conversation until you do. |
 | A card or the case file | `make viewer PROJECT=<folder>` draws them in a browser tab from a project folder. |
-| Something only the connector has: cards inside Claude, connector sign-in and its "sign in again" link, the upload page, owner checks | It cannot be tried from your computer, because Claude reaches a connector from Anthropic's servers. It is first tried on the live server, under the deploy rules below. |
+| Something only the connector has: cards inside Claude, connector sign-in and its "sign in again" link, the upload page | It cannot be tried from your computer, because Claude reaches a connector from Anthropic's servers. It is first tried on the live server, under the deploy rules below. |
 
 A tool change is written once in `src/`: `src/server.ts` holds the one dispatch, and
-the `.mcpb` and the server only connect a transport to it. No tester needs Docker. The
-folder store and the server's Postgres store share one interface (`src/store/`), and
-CI's `vitest-pg` job runs the engine suite on Postgres for every PR.
+the `.mcpb` and the server only connect a transport to it. No tester needs Docker.
+Neither keeps a project; the server's Postgres holds only who may call it, and CI's
+`vitest-pg` job runs its connector door against Postgres for every PR.
 
 **Deploying the beta.** Only the lead deploys, with `make malachi-deploy REF=<sha>`.
 
@@ -372,25 +372,20 @@ since mid-2026 was verified without one. Verification is automated:
    harness nor the engine.
 4. **The transport smokes** — `make engine-smoke-stdio` drives the built
    server over stdio and calls every offline tool once;
-   `make engine-smoke-http` starts `build/http.js` on the compose Postgres + minio
-   store (`make proto-up-store`, so Docker), calls every advertised tool but the
-   four auth exclusions over Streamable HTTP under a fresh `smoke-<uuid>` project id
-   (`SMOKE_PROJECT_ID=` pins it), and fails if a tool is neither called nor excluded.
-   The project rows run as a synthetic bearer stamped on a `turns` row the smoke seeds
-   and deletes through `--pg-dsn`, which both arms pass: the tool server 403s any other
-   bearer (U4). `BASE=http://127.0.0.1:8787` runs it against the compose `tools`
-   service instead. All read `dev/smoke-calls.ts`.
+   `make engine-smoke-http` starts `build/http.js` on the compose Postgres
+   (`make proto-up-store`, so Docker), seeds a connector caller there through
+   `--pg-dsn` (a user, their encrypted FamilySearch token and a `connector_tokens`
+   row, deleted afterwards), calls every advertised tool but the named exclusions
+   over Streamable HTTP through the connector door, and fails if a tool is neither
+   called nor excluded. `BASE=http://127.0.0.1:8787` runs it against the compose
+   `tools` service instead. All read `dev/smoke-calls.ts`.
 
    The `offline` subset of `engine-smoke-http` runs in CI as the
-   `engine-smoke-http` job (`.github/workflows/engine-tests.yml`), on the stack
-   `vitest-pg` starts. A caller bringing its own Postgres + minio sets
-   `SMOKE_STACK_DEP=` (empty) to drop the `proto-up-store` prerequisite,
-   `SMOKE_PG_CONTAINER=<name>` to name its postgres container, and
+   `engine-smoke-http` job (`.github/workflows/engine-tests.yml`), on a Postgres
+   started the way `vitest-pg` starts it. A caller bringing its own Postgres sets
+   `SMOKE_STACK_DEP=` (empty) to drop the `proto-up-store` prerequisite, and
    `SMOKE_OFFLINE_ONLY=1` to run only the rows that need no network and no
-   credentials. `SMOKE_PG_CONTAINER` takes a NAME, not an empty value — unlike
-   its two neighbours there is no empty form, and the target says so rather
-   than letting `docker exec` read the next word as the container. The network
-   and credentialed rows run only locally.
+   credentials. The network and credentialed rows run only locally.
 
    `engine-smoke-stdio`'s offline rows run in CI too, inside the `vitest` job:
    it needs no Docker, no network and no credentials.

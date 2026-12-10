@@ -172,7 +172,6 @@ on:
     # Fast and probabilistic, not deterministic; the cron stays as the floor.
     workflows:
       - "Engine tests"
-      - "JS workspace tests"
       - "Eval harness tests"
       - "Server tests"
       - "Check runlog discipline"

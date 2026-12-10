@@ -51,8 +51,8 @@ export const HOSTED_REAUTH_INSTRUCTION =
 
 /** What hosted `login` answers. It must not claim the session was rejected:
  *  login is called after an image 403 with a working token, and that claim
- *  confirmed the wrong diagnosis. It matches neither REAUTH_HITS nor
- *  REAUTH_ENTRY (apps/server/proto/turn.py), which count as auth failures. */
+ *  confirmed the wrong diagnosis. It must not read as a sign-in failure (the
+ *  REAUTH_HITS anchors pinned in tests/utils/fs-image-fetch.test.ts). */
 export const HOSTED_LOGIN_UNAVAILABLE =
   "The login tool is not available in the web app, and this answer says " +
   "nothing about whether the current FamilySearch session works. Only if a " +
@@ -186,13 +186,11 @@ export async function getClientId(): Promise<string> {
   return clientId.trim();
 }
 
-// True inside a hosted sandbox (the control plane writes `hosted: true` into
-// config.json when it provisions one). Defaults to false, so the desktop .mcpb
-// — where interactive loopback login IS the right answer — is unaffected.
+// True for every per-request (bearer) caller, where the loopback OAuth `login`
+// flow cannot complete. False for LOCAL, so the desktop .mcpb — where
+// interactive loopback login IS the right answer — is unaffected.
 export async function isHostedMode(principal: Principal): Promise<boolean> {
-  if (principal.kind === "bearer") return true;
-  const config = await loadConfig(principal);
-  return config.hosted === true;
+  return principal.kind === "bearer";
 }
 
 /** The desktop text for a token FamilySearch rejected (401). */

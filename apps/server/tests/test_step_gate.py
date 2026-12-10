@@ -1,8 +1,8 @@
-"""The worker's step boundary: deny first, halt only on a second attempt.
+"""The step boundary's `StepGate`: deny first, halt only on a second attempt.
 
-The worker's half of decision 25's enforcement; the web app's is in
-`test_alpha_turn_hooks.py`. The halt rate the gate logs is the measure of how often
-a run tries to cross a boundary it was told to stop at.
+Decision 25's enforcement; the web app's wiring is in `test_alpha_turn_hooks.py`. The
+halt rate the gate logs is the measure of how often a run tries to cross a boundary it
+was told to stop at.
 
 `StepGate` is the stateful half: the pure predicate lives in the plugin's
 `step_boundary.py` and is tested in `eval/harness/tests/unit/test_step_boundary.py`.
@@ -10,25 +10,19 @@ a run tries to cross a boundary it was told to stop at.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "apps" / "server"))
-
-from proto.worker import options as o  # noqa: E402
+from app.agent.plugin_lib import load_step_boundary
 
 
 @pytest.fixture()
 def boundary():
-    return o.load_step_boundary()
+    return load_step_boundary()
 
 
 def gate(boundary, **kw):
-    """The gate lives IN step_boundary.py, so all three planes share one copy --
-    the worker, the unit harness and the e2e orchestrator each load the same file."""
+    """The gate lives IN step_boundary.py, so every plane shares one copy -- the web
+    app, the unit harness and the e2e orchestrator each load the same file."""
     return boundary.StepGate(boundary=boundary, **kw)
 
 
@@ -216,125 +210,13 @@ def test_the_gated_follower_is_denied_when_the_host_could_not_read_ctx(boundary)
     assert g2.check(*spawn("research-plan"), subagent=False) is None
 
 
-# ── the loader ──────────────────────────────────────────────────────────────────
-
-
-def test_the_loader_reads_engine_plugin_dir(monkeypatch, tmp_path):
-    """worker.py reads ENGINE_PLUGIN_DIR the same way, so the two cannot point at
-    different copies of the rule."""
-    monkeypatch.setenv("ENGINE_PLUGIN_DIR", str(tmp_path / "nope"))
-    with pytest.raises((ImportError, FileNotFoundError)):
-        o.load_step_boundary()
-
-
-def test_a_missing_boundary_is_loud_not_silent(tmp_path):
-    """A worker that enforced nothing would look exactly like the feature working."""
-    with pytest.raises((ImportError, FileNotFoundError)):
-        o.load_step_boundary(tmp_path / "absent.py")
-
-
-# ── the wiring: the hook actually consults the gate ─────────────────────────────
-
-
-def _call(hook, data):
-    import asyncio
-
-    return asyncio.run(hook(data, data.get("tool_use_id"), {"signal": None}))
-
-
-def _decision(out):
-    """A spawn is never answered with a bare {}: the hook returns an explicit allow
-    carrying `updatedInput` (it stamps run_in_background). So read the decision."""
-    return (out.get("hookSpecificOutput") or {}).get("permissionDecision")
-
-
-def _halted(out):
-    """The SDK field is `continue_`; `_halt` sets it false AND denies the call."""
-    return out.get("continue_") is False
-
-
-def _hook(rows, *, step_gate=None, halt=None, logs=None, tmp="/tmp/x"):
-    return o.make_pretool_hook(
-        turn_id="t", session_id="s", cwd=tmp, config_root=lambda: tmp + "/cfg",
-        record=rows.append, step_gate=step_gate, halt=halt,
-        log=(lambda **kw: logs.append(kw)) if logs is not None else None,
-    )
-
-
-def test_the_hook_denies_the_first_crossing_with_the_step_reason(boundary):
-    rows: list[dict] = []
-    g = gate(boundary)
-    hook = _hook(rows, step_gate=g)
-    assert _decision(_call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "search-records"}})) == "allow"
-    out = _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})
-    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "Continue with" in out["hookSpecificOutput"]["permissionDecisionReason"]
-    assert rows[-1]["decision"] == "deny"
-
-
-def test_the_hook_halts_the_second_crossing_and_records_it(boundary):
-    rows: list[dict] = []
-    logs: list[dict] = []
-    g = gate(boundary)
-    hook = _hook(rows, step_gate=g, logs=logs)
-    _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "search-records"}})
-    _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})
-    out = _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})
-    # `_halt` denies the call it stops, so the step does not run on its way out.
-    assert _halted(out)
-    assert _decision(out) == "deny"
-    assert rows[-1]["decision"] == "halt"
-    assert any(e.get("ev") == "halt" for e in logs)
-
-
-def test_an_allowed_step_is_untouched_by_the_boundary(boundary):
-    rows: list[dict] = []
-    hook = _hook(rows, step_gate=gate(boundary))
-    assert _decision(_call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "research-plan"}})) == "allow"
-    assert _decision(_call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "locality-guide"}})) == "allow"
-
-
-def test_no_gate_means_no_boundary(boundary):
-    """PR 1 ships the gate; a host that passes none enforces nothing, by design."""
-    rows: list[dict] = []
-    hook = _hook(rows, step_gate=None)
-    _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "search-records"}})
-    assert _decision(_call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})) == "allow"
-
-
-def test_a_gate_that_raises_is_treated_as_no_opinion(boundary):
-    """A hook that raises fails a call the user was entitled to make."""
-    class Exploding:
-        def check(self, *a, **k):
-            raise RuntimeError("boom")
-
-    rows: list[dict] = []
-    logs: list[dict] = []
-    hook = _hook(rows, step_gate=Exploding(), logs=logs)
-    assert _decision(_call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})) == "allow"
-    assert any(e.get("ev") == "step_boundary_failed" for e in logs)
-
-
-def test_the_researchers_stop_outranks_the_boundary(boundary):
-    """A turn being stopped on purpose must not be re-decided as a crossing."""
-    rows: list[dict] = []
-    g = gate(boundary)
-    hook = _hook(rows, step_gate=g, halt=lambda **k: "the researcher pressed Stop")
-    out = _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})
-    assert _halted(out)
-    assert "researcher pressed Stop" in out["hookSpecificOutput"]["permissionDecisionReason"]
-    assert g.denials == 0, "the boundary never saw the call"
-
-
 # ── ctx is lazy ─────────────────────────────────────────────────────────────────
 
 
 def test_ctx_is_not_read_for_a_candidate_that_does_not_need_it(boundary):
     """The plan computes ctx "when a research-plan call is checked".
 
-    Reading it on every call would query `research.json` on turns that never need it --
-    and `run_turn` forbids asking Postgres again once the store is down, which is how
-    an eager read was caught (test_once_the_store_is_down_nothing_asks_postgres_again).
+    Reading it on every call would query `research.json` on turns that never need it.
     """
     reads = []
 
@@ -445,54 +327,3 @@ def test_a_failing_seed_write_does_not_fail_the_call(boundary):
     g = gate(boundary, on_first_step=boom, log=lambda **kw: logs.append(kw))
     assert g.check(*spawn("search-records"), subagent=False) is None
     assert any(e.get("ev") == "step_seed_failed" for e in logs)
-
-
-# ── decision 26: the step check goes AHEAD of foreground_rewrite ─────────────────
-
-
-def _updated(out) -> dict:
-    return (out.get("hookSpecificOutput") or {}).get("updatedInput") or {}
-
-
-def test_an_allowed_step_is_still_forced_into_the_foreground(boundary):
-    """Decision 26 (2026-10-25): `foreground_rewrite` STAYS, and from PR 1 it is the
-    only thing keeping a step's agents inside its turn -- no hosted turn binds the
-    Stop veto any more, and the worker kills the CLI at turn end, so a backgrounded
-    agent dies mid-search.
-
-    So the step check must not swallow the rewrite on the calls it allows. Both the
-    first step of a turn and an allowed same-group follower come back carrying
-    `run_in_background: false`.
-    """
-    hook = _hook([], step_gate=gate(boundary))
-    first = _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "search-records"}})
-    assert _decision(first) == "allow"
-    assert _updated(first).get("run_in_background") is False, first
-
-    same_group = _call(hook, {"tool_name": "Task",
-                              "tool_input": {"subagent_type": "record-structurer"}})
-    assert _decision(same_group) == "allow", same_group
-    assert _updated(same_group).get("run_in_background") is False, same_group
-
-
-def test_an_out_of_group_step_gets_the_deny_not_the_rewrite(boundary):
-    """The other half of acceptance item 2: the step check returns BEFORE the rewrite,
-    so a crossing is refused rather than quietly foregrounded and run."""
-    hook = _hook([], step_gate=gate(boundary))
-    assert _decision(_call(hook, {"tool_name": "Task",
-                                  "tool_input": {"subagent_type": "search-records"}})) == "allow"
-    out = _call(hook, {"tool_name": "Task", "tool_input": {"subagent_type": "proof-conclusion"}})
-    assert _decision(out) == "deny"
-    assert "run_in_background" not in _updated(out), (
-        "a denied crossing must carry no rewrite: the call does not run, so stamping "
-        "its input says the hook had two minds about it"
-    )
-
-
-def test_the_rewrite_still_applies_when_no_step_gate_is_built(boundary):
-    """A turn whose boundary could not be built runs unbounded (logged loudly), but it
-    must still keep its agents in the foreground -- that is the arm decision 26 keeps."""
-    out = _call(_hook([], step_gate=None),
-                {"tool_name": "Task", "tool_input": {"subagent_type": "search-records"}})
-    assert _decision(out) == "allow"
-    assert _updated(out).get("run_in_background") is False

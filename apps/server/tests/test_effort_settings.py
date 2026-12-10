@@ -48,14 +48,12 @@ def test_the_levels_are_the_sdks():
     assert EFFORT_LEVELS == tuple(get_args(EffortLevel))
 
 
-def test_the_shipped_file_names_a_priced_gateway_mapped_model_and_an_sdk_level():
+def test_the_shipped_file_names_a_priced_model_and_an_sdk_level():
     from app.agent.spend import MODEL_RATES
-    from proto.worker.options import GATEWAY_AGENT_MODELS
 
     main = load_main_thread(PLUGIN)
     assert main.effort in EFFORT_LEVELS
     assert main.model in MODEL_RATES, "the spend cap would price the main thread at the default rate"
-    assert main.model in GATEWAY_AGENT_MODELS, "the beta's gateway would get an id it cannot map"
 
 
 @pytest.mark.parametrize("doc", [

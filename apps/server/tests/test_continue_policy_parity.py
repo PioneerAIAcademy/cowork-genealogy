@@ -4,7 +4,7 @@ Step mode's phase 2 deleted the Stop veto from the hosted planes and then from t
 harness, so ``should_continue_run``, ``terminal_reason`` and the continue text are gone
 from all three. What the two packages still share is ``project_completed``:
 
-    apps/server/app/agent/continue_policy.py      hosted alpha AND the prototype worker
+    apps/server/app/agent/continue_policy.py      hosted alpha
     eval/harness/e2e/stop_checker.py              the e2e harness
 
 **Extracted with `ast`, not imported**, the pattern
@@ -100,11 +100,9 @@ def test_project_completed_agrees_including_the_shapes_that_are_not_dicts(copies
 
 
 
-def test_the_worker_imports_the_shared_copy_rather_than_redefining_it():
-    options = (REPO / "apps/server/proto/worker/options.py").read_text(encoding="utf-8")
-    assert "from app.agent.continue_policy import" in options
+def test_the_alpha_imports_the_shared_copy_rather_than_redefining_it():
     real_agent = (REPO / "apps/server/app/agent/real_agent.py").read_text(encoding="utf-8")
-    assert "from .continue_policy import" in real_agent, "and so must the alpha"
+    assert "from .continue_policy import" in real_agent
 
 
 
@@ -131,11 +129,6 @@ def test_the_env_guard_is_shared_where_it_can_be_and_only_where_it_can_be():
         f"the web image now copies {copied}; if `app` is in it, proto/web/app.py should "
         f"import the shared env guard instead of keeping its own copy"
     )
-
-    # Everything that CAN share, does.
-    for rel in ("apps/server/proto/worker/worker.py",):
-        body = (REPO / rel).read_text(encoding="utf-8")
-        assert "env_int(" in body or "env_float(" in body, f"{rel} must use the shared guard"
 
     # The precise rule, and the only one worth asserting: an environment value may not be
     # converted without a guard. Deliberately NOT "no bare int(raw) anywhere" -- an

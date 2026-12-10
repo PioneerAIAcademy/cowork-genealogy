@@ -662,18 +662,10 @@ Architecturally:
   call with CI green; that is now a CI failure. The chain lives in
   `createServer(principal)` there; `src/index.ts` (the shipped `.mcpb`, binding
   `LOCAL`) and `src/http.ts` (the search-agent prototype's Streamable HTTP
-  tool server — ONE front door with two paths since self-hosted beta E1. A
-  request carrying `X-Genealogy-Project-Id` is the worker path: a
-  `PgS3ProjectStore` bound from that header, fenced on the attempt's claim
-  (`X-Genealogy-Turn-Id` / `X-Genealogy-Claim-Epoch`), and 403 unless the bearer
-  is the one stamped on that open turn of that project (U4). Every other `/mcp` request
-  is the connector path: the bearer is looked up by sha256 in
-  `connector_tokens`, the project comes from the call's own `/proj_<16 hex>`
-  `projectPath` rather than a header, a refusal is 401 with
-  `WWW-Authenticate`, and a call naming no project binds a store that refuses
-  every project tool and answers `project_list` with the caller's projects plus
-  one fresh path, which `make engine-smoke-http` checks against a seeded second
-  user) are entrypoints that only connect
+  tool server — one door, the connector of self-hosted beta E1:
+  the bearer is looked up by sha256 in `connector_tokens`, a refusal is 401
+  with `WWW-Authenticate`, and no project is bound) are entrypoints that only
+  connect
   a transport, so a new arm goes in `server.ts` and both get it. A
   commented-out `case` does not
   count as live, and if dispatch is ever refactored to a lookup map the
@@ -2156,7 +2148,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `make test` | `test-js` + `server-test` | **engine, packaging lints, harness** — an engine-only change gets *zero* coverage, and this is **not** the eval-harness gate despite what `CLAUDE.md` and `DEVELOPMENT.md` imply |
 | `make test-js` | the JS workspace (turbo): web, electron, mcp-viewer, viewer-ui, schema, eval/app — including the **`packages/schema` TypeScript mirror** (`schema-interface-drift.test.ts`) | Python; the engine (npm-managed, outside the pnpm workspace); eval/app's Playwright suite (needs a browser — its own CI job) |
 | `make engine-test` | `packages/engine/mcp-server` (vitest) + all packaging lints | the `packages/schema` mirror; anything needing a live API |
-| `make engine-test-pg` | the same suite with every tool's project I/O on `PgS3ProjectStore` (`PROTO_STORE=pg`, the compose Postgres + MinIO; CI's `vitest-pg` job), failing on any skipped test, then the harness's live `--store pg` cases (`test_pg_store_switch.py`), then `proto-store-test`'s keyless arm. The tests still seed and assert on disk: `tests/helpers/pg-routing-store.ts` mirrors each project directory into its own Postgres project around every call | the cases marked `fileStoreOnly(...)` (symlinks, nesting, permissions, the rename seam, a document that is not JSON), which run on the file store in this leg too; per-request binding and the claim fence (`http-server-pg.test.ts` and the store suite own those); any skill or agent on Postgres (the paid half of U15) |
+| `make proto-store-test` | the connector door against a real Postgres (`tests/http/http-server-pg.test.ts`: admitted, ended, blocked and undecryptable tokens, a missing table) and the SAS credential pool, on the compose Postgres; CI's `vitest-pg` job | everything else in the engine suite, which `make engine-test` runs |
 | `make harness-test` | `eval/harness` (pytest) — including the **`packages/schema/schemas/` JSON mirror** (`test_schema_mirrors.py`) and the three write-lockdown copies' parity | engine unit tests, though it *does* execute the compiled `build/` — a broken engine fails here wearing the costume of a harness bug. **Not** the TS half of the `packages/schema` mirror — that is `make test-js` |
 | `make typecheck` | the whole JS workspace (turbo) | Python; and it is not the only viewer gate — `make test-js` runs viewer-ui's vitest suite (including `schema-interface-drift.test.ts`), and `make engine-test` runs `field-render-drift.test.ts` against the viewer's section components |
 | `make server-test` | `apps/server` (FastAPI, pytest) | the in-sandbox path on real E2B |

@@ -1,15 +1,12 @@
 # Dependency security advisories
 
-Tracking note for `pnpm audit` / `npm audit` findings across the repo's two JS
-dependency trees (root pnpm workspace — which since #1488 includes `eval/app` —
-and `packages/engine/mcp-server` npm). Re-run the audits after any dependency
-bump and update this file.
+Tracking note for `npm audit` findings in the repo's JS dependency tree
+(`packages/engine/mcp-server`, npm) and for the Dependabot alerts on the Python trees.
+Re-run the audits after any dependency bump and update this file. The root pnpm
+workspace (the Research Viewer, the web workbench and the Eval CRUD UI) was deleted by
+issue #4984, and its entries went with it; they stay in git history.
 
-Last reviewed: **2026-11-12**, after issue #4188's Electron 39 → 44 move (Fixed,
-below). `pnpm audit` reports **4 findings (4 moderate)**, the `glob` and `minimatch`
-dev-tooling rows under Deferred, and `pnpm audit --prod` reports **none** (down from
-17 and 14, which #4189's toolchain major left unchanged on 2026-11-09). The engine's
-npm tree is untouched by it (`npm audit --omit=dev` still 0).
+Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree reported 0.
 
 > **This file is the mechanism, by decision.** @DallanQ ruled on 2026-09-09 (#2352)
 > that no CI job will audit any dependency tree: failing the build, warning without
@@ -18,67 +15,23 @@ npm tree is untouched by it (`npm audit --omit=dev` still 0).
 > re-running the audits after any dependency bump and updating this file the only thing
 > standing between a new advisory and a shipped artifact.
 
-**Reachability, once, up front — across the two JS trees.** The engine's production tree
+**Reachability, once, up front.** The engine's production tree
 (`packages/engine/mcp-server`) audits clean — `found 0 vulnerabilities` on
 `npm audit --omit=dev`, restored 2026-11-03 after it had regressed to 8 (see the
-engine-tree re-fix under Fixed); `eval/app` is covered by the root `pnpm audit --prod`.
-The root workspace has no
-production-reachable finding open: `pnpm audit --prod` is clean since issue #4188
-moved `electron` to 44.11.1, which also took `extract-zip` out of the tree. `electron`
-is still the one package whose advisories ship (see the two paragraphs below), so a
-new one is never dev-only. Everything open lives in **devDependencies** — dev tooling
-(eslint, electron-builder, `@electron/asar`, `@anthropic-ai/mcpb`) or the internal-only
-Eval CRUD UI. Check reachability with `pnpm why --prod -r <pkg>` — **without `-r`
-the command inspects only the root package, which declares no dependencies, so it
-returns nothing for everything** (`pnpm why --prod react` is silent even though
-`apps/web` depends on it). The `.mcpb` is built with `npm ci --omit=dev`
+engine-tree re-fix under Fixed). Everything open lives in **devDependencies**, in
+`@anthropic-ai/mcpb`'s chain. The `.mcpb` is built with `npm ci --omit=dev`
 (`scripts/build-mcpb.mjs`), so dev-tree findings never reach **that** artifact.
 Weigh fix churn against that before treating a dev-only HIGH as urgent.
 
 **Scope widened 2026-09-21.** The Dependabot backlog at the end counts the two Python
 `uv.lock` trees (`apps/server`, `eval/harness`) as well, and their runtime findings are
-recorded under Deferred or Fixed. Since 2026-11-04 it also counts the three
-`requirements.txt` files exported from `apps/server/uv.lock` (`sandbox/`,
-`proto/worker/`, `proto/web/`). The audits above reach none of the five Python
-manifests: Dependabot alerts are their signal, and without alert access the public
+recorded under Deferred or Fixed. Since 2026-11-04 it also counts the
+`requirements.txt` files exported from `apps/server/uv.lock`, now two (`sandbox/`,
+`proto/web/`; the worker's export went with the worker). The audits above reach none
+of the four Python manifests: Dependabot alerts are their signal, and without alert access the public
 advisory database answers the same question (the backlog section has the command).
 
-**`electron` ships, and it is the exception to the paragraph above.** It reaches
-production two ways, and either alone is enough. It is in the production graph:
-`apps/electron` declares `@electron-toolkit/utils` as a production dependency, which
-takes `electron` as a peer — `pnpm why --prod -r electron` shows the edge. And
-`apps/electron/electron-builder.yml` sets no `electronVersion`, so electron-builder
-packages the runtime at whatever the installed `electron` resolves to. So an advisory
-against `electron` reaches every installed Research Viewer, and the `npm ci --omit=dev`
-reasoning above does not cover it. Treat `electron` findings as shipping.
-
-**`pnpm audit --prod` reaches through peer edges, and was right to.** It flagged
-`extract-zip` as production because `@electron-toolkit/utils` — a real production
-dependency of `apps/electron` — peer-depends on `electron`, which declared
-`extract-zip` until 40.10.3, 41.7.2 and 42.4.0 moved it to `@electron-internal/extract-zip`.
-Any dependency `electron` declares is reached the same way.
-
 ## Fixed
-
-- **extract-zip** (HIGH ×2: GHSA-7pqw-9j4j-h8q3, GHSA-jmr9-qjv8-65gv) — root pnpm
-  workspace, `2.0.1`, pulled only by `electron`. **Fixed 2026-11-12** (issue #4188)
-  by removing the package, not by a patch: no patched `extract-zip` exists, but
-  every electron 43.x and 44.x (and 40.10.3+, 41.7.2+, 42.4.0+) depends on
-  `@electron-internal/extract-zip` instead, so the
-  move to 44.11.1 (see the electron entry below) dropped it. `pnpm why -r extract-zip` prints
-  nothing. Under Deferred from 2026-09-08 until then.
-
-- **zod 3.25.76** (HIGH GHSA-mrhx-c7xc-m3w5, fix `>=4.6.6`) — `eval/app`, a
-  production dependency of the internal-only, loopback-bound Eval CRUD UI.
-  **Fixed 2026-11-09** (issue #4190) by the zod 3 → 4 major: `zod` `^4.6.6`
-  (→ 4.6.7) and `json-schema-to-zod` unpinned from 2.6.1 to `^2.8.1`, which
-  emits the zod-4 API (its pin is gone from `.github/dependabot.yml`).
-  `mantine-form-zod-resolver` was removed — nothing imported it. The workspace
-  now resolves a single zod, 4.6.7 (`pnpm why --prod -r zod`). Post-fix audits:
-  `pnpm audit --prod` — **14 (3 low / 4 moderate / 7 high)**, electron and
-  extract-zip only (both since cleared by issue #4188); `pnpm audit` — **17 (3 low /
-  7 moderate / 7 high)**. Under
-  Deferred from 2026-11-04 until then.
 
 - **certifi** (CRITICAL, GHSA-6q48-6c7w-9gw2) and **PyJWT** (every advisory the database
   lists for 2.13.0, up to CRITICAL: GHSA-ffc3-869f-jxw9) — both Python trees and the three
@@ -106,50 +59,6 @@ Any dependency `electron` declares is reached the same way.
   `uv lock --upgrade`: hpack 4.1.0 → 4.2.0 (patched at 4.2.0) and opentelemetry-api
   1.44.0 → 1.45.2 (patched at 1.45.1).
 
-- **Root pnpm workspace minor/patch sweep** — **Fixed 2026-11-04** (issue #4185,
-  the minor-and-patch half of the 54-alert `pnpm-lock.yaml` backlog; the majors
-  each have their own issue, listed under Deferred). Two moves, **no
-  `pnpm.overrides` needed** — every floor was reachable inside a declared range:
-
-  - **`pnpm update -r`** from the repo root. In-range only; no package crossed a
-    major. Cleared: `undici` 6.28.0 → 6.29.1 (8 alerts, 2 high),
-    `brace-expansion` 1.1.18/2.1.4/5.0.9 → 1.1.21/2.1.7/5.0.12 (9 alerts),
-    `vite` 7.3.6 → 7.3.7 (5 alerts, 1 high), `fast-uri` 3.1.7 → 3.1.9 (5
-    alerts), `ip-address` 10.7.0 → 10.7.6 (3 alerts), `@vitest/mocker` 4.1.11 →
-    4.1.12 (2 alerts), `source-map-js` 1.2.1 → 1.2.2 (1 high), and the tree's
-    zod-4 copy 4.4.3 → 4.6.7 (under `eslint-plugin-react-hooks`, whose
-    `^3.25.0 || ^4.0.0` admits it — the zod *alert* stays open while eval/app's
-    3.x copy remains; that is issue #4190).
-  - **`next` 15.5.25 → 15.5.29** in `eval/app/package.json` (exact pin kept).
-    15.5.28 fixes the critical `GHSA-2464-fhr4-w9xw` (unauthenticated RCE in
-    the Image Optimization API via SVG — same no-`images`-block reachability
-    argument as the 2026-09-09 Next.js entry below) and the high
-    `GHSA-p3m5-59mp-jv5r` (Server Actions DoS); 15.5.27 fixed the two cache
-    poisoning mediums. Clears all 4 `next` alerts, including the backlog's
-    only pnpm-tree critical. Nothing in CI runs `next build` for eval/app
-    (Playwright boots `next dev`), so the production build was run locally —
-    see the PR.
-
-  Post-upgrade audits (re-measured 2026-11-05): `pnpm audit` — **18 findings
-  (3 low / 7 moderate / 8 high)**; `pnpm audit --prod` — **15 (3 low /
-  4 moderate / 8 high)**. Every remaining row was one of the packages this
-  sweep could not clear (glob, minimatch, zod 3.x, plus electron and extract-zip,
-  which issue #4188 has since fixed), each recorded under Deferred or Fixed. (An
-  earlier run on 2026-11-04 reported 20 / 9-moderate; two moderate advisories
-  left the GitHub advisory DB between the runs — same package set, so nothing in
-  this PR changed.)
-
-- **vitest / @vitest/mocker** (MODERATE ×2) — root pnpm workspace, dev-only.
-  **Fixed 2026-11-04** by the sweep above: all four workspace members then
-  declared `^4.1.12` and the lockfile resolved vitest and `@vitest/mocker` at
-  4.1.12, outside the advisory range (`< 4.1.12`). Since issue #4189 all five
-  members declare `^5.1.0` and the lockfile resolves both at 5.1.0, also outside
-  it. The 2026-09-09 deferral below is withdrawn — its "3 → 4 major across
-  three packages" premise went stale when the members moved to `^4.1.10`. The
-  engine's own copy (`packages/engine/mcp-server/package-lock.json`, a separate
-  npm tree) carried its own vitest/mocker alerts until issue #4186 cleared them
-  on 2026-11-03 (the entry below).
-
 - **The engine's production tree, a second time** — `packages/engine/mcp-server`.
   **Fixed 2026-11-03.** It had regressed to **8 advisories on `npm audit --omit=dev`
   (3 HIGH, 5 MODERATE)**, all transitive under `@modelcontextprotocol/sdk`: `zod`
@@ -175,7 +84,7 @@ Any dependency `electron` declares is reached the same way.
   Verified: `npm audit --omit=dev` → `found 0 vulnerabilities`; `npm ls --omit=dev`
   shows zod 4.6.7 / sdk 1.32.2 / body-parser 2.4.0; the lockfile is idempotent
   under the pinned `npm@11.12.1` (`check-engine-lockfile`); `make engine-test`
-  (11123 tests) and `make typecheck` green. Two small majors rode along:
+  (11123 tests) and the workspace typecheck green. Two small majors rode along:
   `@types/node` 20 → 22 (to match the Node 22 runtime) and `open` 10 → 11 — its
   one caller, the `open(authUrl)` call in `performLogin` (`src/auth/login.ts`),
   keeps the unchanged default import, open 11's `engines` is `node>=20`, and a
@@ -234,102 +143,7 @@ Any dependency `electron` declares is reached the same way.
   `@hono/node-server` advisory lands: today's exposure is one loopback-bound compose
   service (`apps/server/proto/tools/`), not a public listener.
 
-- **electron** — `apps/electron`, 39.8.5. **Fixed 2026-09-08: 39.8.5 → 39.8.10.**
-  **15 advisories, 3 HIGH / 10 MODERATE / 2 LOW**, all published 2026-08-05 and all
-  patched inside the 39.8.x line — so this is a patch bump, not the five-major jump to
-  44 that `npm view electron version` suggests. Check the patch line before assuming a
-  major is required. The three HIGH are `GHSA-h7rp-cf8h-j98x` (context-isolation bypass
-  via `Function.prototype.bind` hijack), `GHSA-9f4c-93c8-jc8g` (sandboxed iframe bypasses
-  the `allow-popups` restriction) and `GHSA-v3j7-r9gq-3gjw` (custom protocol with
-  `supportFetchAPI` but not `corsEnabled`). Worth naming one of the MODERATEs because it
-  is this app's own pattern: `GHSA-ff2p-hmqr-hxm4`, contextBridge object copy honors
-  prototype setters — `apps/electron/src/preload/index.ts` exposes its bridge with
-  `contextBridge.exposeInMainWorld('api', …)`, which is exactly the shape it names.
-  These ship (see the electron exception above), which is why they led this pass. The
-  diff is one `package.json` line plus the lockfile.
-
-  **Fixed again 2026-11-12: 39.8.10 → 44.11.1** (issue #4188, still pinned exactly).
-  **12 advisories, 5 HIGH / 4 MODERATE / 3 LOW**, with no 39.x patch this time. HIGH:
-  `GHSA-jr5w-w6x2-84p9` (compromised eMudhra intermediate certificates; the highest
-  floor, 42.11.16 / 43.8.1 / 44.9.1, with no 41.x fix), `GHSA-hq2x-r82h-9wj4`,
-  `GHSA-gr2m-v5gq-v685`, `GHSA-j84w-jfhq-vhvj` and `GHSA-9qh4-3jw8-366w`. MODERATE:
-  `GHSA-2p8c-gr87-2676`, `GHSA-x562-297c-g43g`, `GHSA-997q-gvvc-jwmx` and
-  `GHSA-fw47-9c62-h3vw`. LOW: `GHSA-98mx-cjp9-gchm`, `GHSA-3qxv-5xgr-q7w9` and
-  `GHSA-h3v5-h239-pg29`. 44.x rather than 42.x because 42 lost upstream support when
-  45.0.0 shipped. The same PR took `@electron/asar` 3 → 4 and
-  `@electron-toolkit/eslint-config-ts` 3 → 4. From 42 on, `electron` no longer
-  downloads its binary in its own `postinstall`, and electron-vite 6 reads
-  `node_modules/electron/path.txt` without triggering the download, so a fresh
-  install failed `electron-vite dev` with "Electron uninstall". `apps/electron` now
-  runs Electron's `install-electron` as its `postinstall` to restore the install-time
-  download.
-
-- **@xmldom/xmldom** (MODERATE), **browserslist** (HIGH), **fast-uri** (HIGH ×4),
-  **js-yaml** (HIGH), **nanoid** (HIGH GHSA-2v37-7h3g-55p8) — root pnpm workspace,
-  dev-only. **Fixed 2026-09-08** with a targeted refresh, no overrides and no
-  `package.json` change:
-
-      pnpm update --recursive --lockfile-only @xmldom/xmldom browserslist esbuild fast-uri js-yaml nanoid
-
-  Took the full workspace audit from 11 to 2. `esbuild` did not move on that command
-  and was cleared separately, below.
-
-- **esbuild** (LOW, GHSA-g7r4-m6w7-qqqr) — root pnpm workspace. **Fixed 2026-09-09**,
-  and its deferral below is withdrawn. That deferral said clearing it needed a vite 7→8
-  migration across three packages. It did not: `vite@7.3.6` already satisfies the
-  declared `^7.2.6` and declares `esbuild: ^0.27.0 || ^0.28.0`, which admits the 0.28.1
-  patch. `pnpm update --recursive --lockfile-only --no-save vite esbuild` moves it to
-  0.28.2 with **no `package.json` change in any workspace package** — `--no-save` is
-  load-bearing, since without it the command rewrites `vite` in two manifests. Found by
-  @clack391 on #2343; the stated reason had gone stale rather than being wrong when
-  written.
-
-- **`eval/app`** — **Fixed 2026-09-08**, then **again 2026-09-09**. The first pass was
-  `npm audit fix --package-lock-only` and cleared **four** flagged packages, not the one
-  originally recorded here: `nanoid` (HIGH GHSA-2v37-7h3g-55p8), `brace-expansion`,
-  `browserslist` (two advisories) and `postcss-selector-parser`.
-  `baseline-browser-mapping` moved in the same pass but was not among them — its
-  advisory only entered the reviewed feed at 20:41 that evening, after the audit that
-  flagged the four.
-
-  That claim went stale within hours. Five advisories published 2026-09-08 between 20:46
-  and 21:25 UTC — the Next.js pair `GHSA-p293-qw3h-jr36` / `GHSA-2xp9-vwfh-vxw4` plus
-  `sharp` — landed after the commit. Cleared 2026-09-09 by `next` → 15.5.25 and the
-  `sharp` override → `^0.35.4`, plus `npm update --package-lock-only js-yaml vitest`
-  (without which the full audit still reports three). Both audits now report
-  `found 0 vulnerabilities`; `tsc` clean, 20 files / 226 tests, `next build` green.
-
-  Neither was exposed, but the two need separate reasons and an earlier revision of
-  this entry gave only one. **`GHSA-2xp9-vwfh-vxw4`** is the Image Optimization / AVIF
-  path, and the image argument disposes of it: there is no `images` block in
-  `next.config.mjs`, so remote URLs are refused at the allowlist gate and `formats`
-  defaults to webp; there is no `public/`; and `next/image` is used nowhere.
-  **`GHSA-p293-qw3h-jr36` is not an image bug** — it is unauthenticated RCE on
-  *windows-hosted* servers, App Router included, with no documented workaround, and
-  `eval/app` is App Router and was launched on Windows by `Start.bat` (in `eval/` at the `old-server` tag). What limits
-  it is the host and the reach, neither of which the image argument touches: it needs a
-  Windows filesystem, both npm scripts bind `--hostname 127.0.0.1`, and `middleware.ts`
-  403s any non-loopback `Host` on `/api/:path*`. Fixed because it is two lines and this
-  file exists to record a clean audit — but "not reachable" has to be argued per
-  advisory, not once per bump. **This entry is the argument for #2352:** the tree was clean and
-  documented as clean, and was neither eight hours later.
-
-- **tar** (CRITICAL GHSA-23hp-3jrh-7fpw + HIGH GHSA-8x88-c5mf-7j5w + 3 MODERATE),
-  **postcss** (HIGH GHSA-r28c-9q8g-f849, source-map path traversal),
-  **js-yaml** (HIGH GHSA-52cp-r559-cp3m), **fast-uri** (HIGH GHSA-4c8g-83qw-93j6 +
-  GHSA-v2hh-gcrm-f6hx, host confusion), **brace-expansion** (HIGH
-  GHSA-3jxr-9vmj-r5cp) — root pnpm workspace, all dev-only (electron-builder,
-  eslint, vite/vitest). Fixed 2026-07-31 by a **targeted lockfile refresh**, no
-  manifest change: every parent range already permitted the patched version.
-
-      pnpm update -r --depth Infinity tar postcss js-yaml brace-expansion fast-uri
-
-  tar 7.5.16 → 7.5.22, postcss 8.5.15 → 8.5.25, js-yaml 4.2.0 → 4.3.0,
-  fast-uri 3.1.2 → 3.1.5, brace-expansion 1.1.15 → 1.1.18 / 2.1.1 → 2.1.4 /
-  5.0.6 → 5.0.9. Churn: 8 target packages plus `nanoid` (a postcss dep) and a
-  seventh `fs-extra` copy.
-
-- **fast-uri** (HIGH ×2, as above) and **postcss** (HIGH) —
+- **fast-uri** (HIGH ×2) and **postcss** (HIGH) —
   `packages/engine/mcp-server`. Fixed 2026-07-31 by
   `npm update --package-lock-only fast-uri postcss` (npm 11.12.1, the
   `packageManager` pin). Four lockfile entries, no `package.json` change;
@@ -346,82 +160,11 @@ Any dependency `electron` declares is reached the same way.
   covers all four rather than only the SSRF pair: `ajv` uses it only to resolve
   `$id`/`$ref` in our own static tool schemas, never an attacker-supplied URL.
 
-- **postcss** (HIGH GHSA-r28c-9q8g-f849 + HIGH GHSA-6g55-p6wh-862q + MODERATE
-  GHSA-qx2v-qp2m-jg93) and **sharp** (HIGH GHSA-f88m-g3jw-g9cj, inherited libvips
-  CVEs) — `eval/app`. Fixed 2026-07-31 by npm `overrides`; those pins moved to
-  root `pnpm.overrides` in #1488, because pnpm ignores a workspace member's own
-  `overrides` block **silently** — check with `pnpm why sharp`. **This supersedes the
-  earlier deferral of the postcss finding**, whose stated cost no longer holds (see
-  below). `next` pins `postcss` at exactly `8.4.31` and `sharp` at `^0.34.3`, and
-  **upgrading `next` does not help** — `next@16.2.12` still pins postcss `8.4.31`
-  and sharp `^0.34.5`. An override is the only route:
-
-      "postcss": "$postcss",   // + the direct devDep raised to ^8.5.25
-      "sharp": "^0.35.3"
-
-  The `$postcss` form is required: npm rejects a literal override that conflicts
-  with a direct dependency (`EOVERRIDE`). Result: next's nested `postcss@8.4.31`
-  disappears entirely (dedupes to one 8.5.25) and sharp → 0.35.3. Churn was **31
-  lockfile entries, 28 of them sharp's platform binaries** — *not* the ~113
-  dev-toolchain packages the 2026-07-07 note predicted. That estimate was correct
-  when written and went stale: the lockfile has since been refreshed
-  independently, so the re-resolve no longer moves vitest/playwright/rollup/tsx.
-  Verified with `npm ci` + 134 tests + `tsc --noEmit` + a full `next build`.
-
-- **form-data** (HIGH, GHSA-hmw2-7cc7-3qxx, CRLF injection) — root pnpm
-  workspace, pulled transitively by `electron-builder` → `electron-publish`
-  (build/publish tooling in `apps/electron`; not in the running app or the MCP
-  server). Fixed by a `pnpm.overrides` entry in the root `package.json`
-  (`"form-data@<4.0.6": "^4.0.6"`), bumping 4.0.5 → 4.0.6. The lockfile change is
-  scoped to form-data only.
-
-- **brace-expansion** (HIGH, GHSA-mh99-v99m-4gvg, unbounded-expansion OOM DoS) —
-  root pnpm workspace, dev-only. **Fixed by upstream.** The advisory originally
-  published a single range `<= 5.0.7` patched only at `5.0.8`, which swallowed
-  the entire 1.x and 2.x lines — the 2026-07-31 deferral was correct when written.
-  The advisory's ranges changed at 19:37 UTC on 2026-07-31 (two and a half hours
-  after that entry was committed), adding per-line patches: 1.1.17 / 2.1.3 / 3.0.3 /
-  5.0.8. The existing lockfile pins (1.1.18 / 2.1.4 / 5.0.9, from the
-  GHSA-3jxr-9vmj-r5cp refresh on 2026-07-31) are all above the new patch lines.
-  `pnpm audit` reports zero `brace-expansion` rows. Its sibling advisory
-  GHSA-3jxr-9vmj-r5cp was already fixed 2026-07-31 (see above). Confirmed
-  2026-09-21.
-
 ## Deferred / no clean fix
 
-- **vitest / @vitest/mocker** — **withdrawn 2026-11-04, see the Fixed entry above.**
-  The 2026-09-09 deferral said the fix was a 3 → 4 major across
-  `packages/viewer-ui`, `apps/web` and `apps/electron`, which all declared
-  `^3.2.4` then. All four workspace members have since moved to `^4.1.10`, so
-  by 2026-11-04 the fix was an in-range refresh — the same staleness shape as
-  the withdrawn `esbuild` entry, caught by the same publish-date-vs-entry-date
-  check. The engine's separate npm tree still carries its own vitest/mocker
-  alerts (issue #4186).
-
-- **minimatch** (MODERATE GHSA-g3hv-75wg-m249, DoS via globparts
-  amplification; fix `>=11.0.1`) — root pnpm workspace,
-  dev-only. **Deferred 2026-11-04 — no in-major fix exists.** The tree resolves
-  3.1.5, 5.1.9, 9.0.9 and 10.2.6; the advisory range is `< 11.0.1`, and
-  `npm view minimatch versions` (checked 2026-11-04) shows each of those is
-  already the **newest release of its major line** — the only patched line is
-  11.x. eslint and its plugin ecosystem call the minimatch 3 API, so an
-  override across the major is not safe and is out of scope for a minor/patch
-  pass. No sibling issue owns this; it clears when its parents move: the eslint
-  toolchain, electron-builder and, since issue #4188, `@electron/asar` 4.3.1
-  (minimatch ^10.0.1).
-  **Revisit when** a patched 3.x/5.x/9.x/10.x publishes (as happened for
-  brace-expansion), or the parents move to minimatch 11.
-
-- **glob** (MODERATE GHSA-3g3m-2fjr-6pw4, AbortSignal cancellation bypass;
-  vulnerable `>= 9.0.0, <= 14.0.1`, fix `>=14.0.2`) — root
-  pnpm workspace, dev-only. **Deferred 2026-11-04 — no in-major fix exists.**
-  The tree resolves 7.2.3, 10.5.0 and 13.0.7; the 10.x and 13.x copies are in
-  the vulnerable range (7.2.3 predates it). 10.5.0 comes through electron-builder;
-  13.0.7 arrived 2026-11-12 with `@electron/asar` 4.3.1 (issue #4188), the newest
-  asar, which declares `glob ^13.0.2`. `npm view glob versions` (checked
-  2026-11-12): 10.5.0 and 13.0.7 are the newest of their lines, so the only
-  patched line is 14.x, a cross-major move. **Revisit when** a patched 10.x or
-  13.x publishes, or electron-builder and `@electron/asar` move to glob 14.
+**Check a deferral against publish dates.** A deferral can be wrong the day it is
+written: compare the dependency's patched release date with the entry's own commit
+date before trusting one (applied to every Deferred entry 2026-09-21, #2352).
 
 - **zod** (HIGH GHSA-mrhx-c7xc-m3w5, memory exhaustion validating oversized
   constrained collections) — `packages/engine/mcp-server` only, the dev-only
@@ -429,7 +172,7 @@ Any dependency `electron` declares is reached the same way.
   advisory range is `<4.6.6` with no 3.x patch, and `@anthropic-ai/mcpb@2.1.2`
   depends on `zod@^3.25.67` directly, hard-pinning the 3.x line in its subtree.
   **The production copy is clear** — a nested `overrides` pins the SDK's zod to
-  4.6.7 (see the first Fixed entry); this remaining copy is reached only through
+  4.6.7 (see the engine-tree re-fix under Fixed); this remaining copy is reached only through
   `@anthropic-ai/mcpb`, a devDependency used solely to build the `.mcpb`, so
   `npm ci --omit=dev` never ships it. **Revisit when** `@anthropic-ai/mcpb` drops
   its direct `zod@^3.25.67` or bumps it past 4.6.6.
@@ -451,30 +194,14 @@ Any dependency `electron` declares is reached the same way.
   **Revisit when** `@anthropic-ai/mcpb` publishes a release that bumps the
   `@inquirer`/`tmp` chain.
 
-- **esbuild** — **withdrawn 2026-09-09, see the Fixed entry above.** This entry said
-  clearing it needed a vite 7→8 migration across three packages. `vite@7.3.6` already
-  admits the 0.28.1 patch inside the declared `^7.2.6`, so it was a lockfile refresh.
-  Kept as a record, but **not** as an example of a reason going stale — it was wrong
-  when written. On 2026-07-31, `esbuild@0.28.1` (published 2026-06-11) and `vite@7.3.6`
-  (2026-06-25) both already existed, `apps/web` and `apps/electron` already declared
-  `^7.2.6`, and nothing pinned vite to 7.3.5, so the same one-line refresh would have
-  cleared it that day. **The check that catches this is the dependency's publish date
-  against the entry's own commit date**, which is cheap and was never run. Applied
-  2026-09-21 (#2352) to all five Deferred entries. `extract-zip` and `tmp` checked
-  out — no patched version existed when either was written. **`vitest` did not**:
-  4.1.11 was published 2026-08-18, three weeks before the 2026-09-09 deferral, and
-  the entry itself records the engine's half as a lockfile refresh. `cryptography`
-  says outright that a patch exists — it is deferred on coordination cost, not
-  availability. `h2` checked out.
-
 ## Automated dependency updates
 
 `.github/dependabot.yml` was added 2026-07-31, in the same PR as the fixes above.
 Until then GitHub raised security *alerts* from the dependency graph but nothing
 opened routine version-update PRs — which is how 24 open alerts accumulated, most
 of them a plain lockfile refresh that no upstream constraint was blocking. The
-config covers **four ecosystems in five update blocks** — `npm` (the three
-package.json trees), `github-actions` (`.github/workflows`), `docker` (both
+config covers **four ecosystems in five update blocks** — `npm` (the engine's
+`package.json`), `github-actions` (`.github/workflows`), `docker` (both
 Dockerfiles), and `uv` twice (`apps/server` and `eval/harness`, split so the
 harness can carry its own `ignore` rules). Monthly, with minor/patch grouped into
 one PR per ecosystem so majors are the ones that arrive individually.
@@ -522,32 +249,19 @@ different things. The command to reconcile:
     gh api "/repos/PioneerAIAcademy/cowork-genealogy/dependabot/alerts?state=open&per_page=100" \
       --paginate -q '.[] | [.security_advisory.severity, .dependency.scope, .dependency.manifest_path, .dependency.package.name] | @tsv'
 
-**Measured 2026-11-12 — 55 open alerts** (57 on 2026-11-09, before #4190's two
-`zod` alerts closed; 126 on 2026-11-05; 164 on 2026-11-03). Measured **before**
-issue #4188's PR: alerts close only when Dependabot rescans the default branch, so
-the electron and extract-zip rows below still count the alerts that PR fixes.
-Expected to survive its rescan: **29** — all 24 electron alerts (12 on each
-manifest) and both extract-zip alerts close.
+**Measured 2026-11-12 — 55 open alerts** (57 on 2026-11-09; 126 on 2026-11-05; 164
+on 2026-11-03). 48 of them were on manifests since deleted: `pnpm-lock.yaml` (16),
+the Research Viewer's `package.json` (12) and the worker's `requirements.txt` (20).
+The manifests that remain carried:
 
 | Manifest | Scope | Count | Packages |
 |---|---|---|---|
-| `pnpm-lock.yaml` | runtime† | 16 | electron ×12, extract-zip ×2, glob, minimatch |
-| `apps/electron/package.json` | development | 12 | electron ×12 |
 | `packages/engine/mcp-server/package-lock.json` | development | 2 | tmp ×2 |
-| `apps/server/proto/worker/requirements.txt` | runtime | 20 | PyJWT ×15, mcp ×4, certifi |
 | `apps/server/proto/web/requirements.txt` | runtime | 1 | certifi (CRITICAL) |
 | `apps/server/sandbox/requirements.txt` | runtime | 4 | mcp ×4 |
 
-†The pnpm workspace's dev-tooling rows (glob and minimatch, pulled by eslint,
-electron-builder and `@electron/asar`) are
-reported `runtime` by Dependabot, which cannot resolve dev scope through a pnpm
-workspace lockfile — the same misclassification the 2026-09-21 measurement
-recorded. `pnpm why --prod -r` is the arbiter. After #4188's rescan
-`pnpm-lock.yaml` keeps only `glob` and `minimatch`, both dev-only.
-
-Ownership of what remains after that rescan: the engine npm tree is `tmp ×2`
-(dev-only, Deferred); the prototype `requirements.txt` bundles (25) are covered by
-the #4187 note below; `glob` and `minimatch` are Deferred. Recount with the `gh`
+Ownership: the engine npm tree is `tmp ×2` (dev-only, Deferred); the two
+`requirements.txt` exports are covered by the #4187 note below. Recount with the `gh`
 command above rather than hand-merging.
 
 **#4187 (the Python trees), 2026-11-05.** `uv lock --upgrade` in both trees, and the
@@ -562,10 +276,9 @@ Do not add `@<version>` to `affects`: that form matches the advisory's recorded 
 name case-sensitively. On 2026-11-05, `pyjwt@2.13.0` returned 4 of the 15 advisories
 whose ranges cover 2.13.0, and missed every one recorded as `PyJWT` or `pyJWT`.
 
-Against the table above, this clears the `apps/server/uv.lock`, `eval/harness/uv.lock`
-and `sandbox/` rows, and `proto/worker/`'s mcp. The `proto/worker/` PyJWT and certifi
-alerts and `proto/web/`'s certifi alert are on versions those exports already left in
-#4207 (PyJWT 2.15.1, certifi 2026.10.23), so they close on the same rescan either way.
+Against the table above, this clears the `sandbox/` row. `proto/web/`'s certifi
+alert is on a version that export already left in #4207 (certifi 2026.10.23), so it
+closes on the same rescan either way.
 Alerts close when Dependabot rescans `main`. This is a per-version check, not the
 recount the paragraph above asks for: the alert list needs repository security access,
 which the triage role lacks (HTTP 403), so the next recount needs someone who has it.

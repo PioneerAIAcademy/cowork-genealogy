@@ -38,7 +38,7 @@ from web.app import PgStore, create_app  # noqa: E402
 WAIT_S = 10.0
 EMAIL = "patron@example.org"
 ENC_KEY = "k" * 32
-DOOR_SOURCE = ENGINE / "src" / "store" / "pg-s3-project-store.ts"
+DOOR_SOURCE = ENGINE / "src" / "store" / "pg-connector.ts"
 PRM_URL = f"{ISSUER}/.well-known/oauth-protected-resource/mcp"
 
 

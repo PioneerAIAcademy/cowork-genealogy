@@ -1,4 +1,4 @@
-"""U3: proto/grants.py, the grant custody the web tier and the worker share (offline).
+"""U3: proto/grants.py, the grant custody the web tier uses (offline).
 
 The pure decisions -- whether an attempt may start on a grant, whether a grant is due a
 refresh, how a token-endpoint answer is classified -- on their own tables; the encryption
@@ -16,7 +16,6 @@ from pathlib import Path
 import pytest
 
 from proto import grants
-from proto.worker import worker
 
 PROTO = Path(__file__).resolve().parents[1] / "proto"
 sys.path.insert(0, str(PROTO))
@@ -53,8 +52,7 @@ def _decrypt(value):
         "undecryptable", "no-refresh-token", "too-old", "ambiguous-refresh", "ambiguous-and-old",
         "young-no-refresh-token"])
 def test_attempt_verdict_table(row, expected):
-    """D7's causes, the two waits and Ready. `no_owner` is the worker's own (no row to read):
-    test_proto_worker's acquire tests cover it."""
+    """D7's causes, the two waits and Ready."""
     assert grants.attempt_verdict(row, max_start_age_s=26400, decrypt=_decrypt) == expected
 
 
@@ -113,10 +111,9 @@ def test_lock_timeouts_cover_the_refresh_budget():
     """A refresher holds both locks for at most the POST's one total deadline plus two
     single-row transactions; the worker's shared-lock wait and the sign-in callback's
     write-lock wait must both outlast that, or a healthy refresh fails an attempt or a
-    sign-in. The worker's connection and the callback's SQL carry these exact numbers."""
+    sign-in. The callback's SQL carries these exact numbers."""
     hold = grants.REFRESH_HTTP_TIMEOUT_S + 1
     assert hold < grants.WRITE_LOCK_TIMEOUT_S < grants.ATTEMPT_LOCK_TIMEOUT_S
-    assert f"lock_timeout={grants.ATTEMPT_LOCK_TIMEOUT_S}s" in worker.GRANT_CONN_KWARGS["options"]
     assert grants.WRITE_LOCK_TIMEOUT_SQL == f"SET LOCAL lock_timeout = '{grants.WRITE_LOCK_TIMEOUT_S}s'"
     assert grants.DEFAULT_WAIT_S < 1800, "the start-gate wait ends inside the shim's 1,800 s kill"
     assert grants.DEFAULT_MAX_START_AGE_S == grants.SESSION_IDLE_S - 1800 - 600 == 26400

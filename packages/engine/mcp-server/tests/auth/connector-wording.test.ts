@@ -23,8 +23,7 @@ const LINK = "https://beta.example/auth/familysearch/login";
 const connector = (config: Record<string, unknown> = { webPublicUrl: "https://beta.example" }, accessToken = "fs-token") =>
   connectorPrincipal({ accessToken, userId: "u_1", config });
 const worker = bearerPrincipal("worker-token", { webPublicUrl: "https://beta.example" });
-// The overlay wins over the developer's own config.json, so this is the desktop.
-const desktop = localPrincipal({ hosted: false });
+const desktop = localPrincipal({});
 
 describe("the connector's sign-in link", () => {
   it("is the web tier's FamilySearch sign-in page, for a connector caller only", () => {
@@ -66,7 +65,7 @@ describe("a FamilySearch session that is not accepted", () => {
     );
   });
 
-  it("leaves the worker's message exactly as it was: turn.py matches its text", async () => {
+  it("leaves the worker's message exactly as it was", async () => {
     expect(await rejectedTokenMessage(worker)).toBe(HOSTED_REAUTH_INSTRUCTION);
     expect(await rejectedTokenMessage(worker, "call the login tool")).toBe(HOSTED_REAUTH_INSTRUCTION);
     expect(HOSTED_REAUTH_INSTRUCTION).toContain('Click "Reconnect FamilySearch"');

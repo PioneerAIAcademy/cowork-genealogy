@@ -48,7 +48,7 @@ import user_admin  # noqa: E402
 from web import auth, blobstore  # noqa: E402
 from web.app import PgStore, create_app  # noqa: E402
 
-DOOR_SOURCE = PROTO.parents[2] / "packages/engine/mcp-server/src/store/pg-s3-project-store.ts"
+DOOR_SOURCE = PROTO.parents[2] / "packages/engine/mcp-server/src/store/pg-connector.ts"
 ID_COLUMNS = ("user_id", "owner_id", "project_id", "session_id", "project_key")
 AUTH_ENV = ("PUBLIC_URL", "WEB_ORIGIN", "FS_TOKEN_ENC_KEY", "ALLOWED_EMAILS", "FAMILYSEARCH_WEB_ENABLED",
             "FAMILYSEARCH_CONFIG", "GENEALOGY_MAX_USERS", "UPLOADS_ENABLED", "OPENROUTER_LINKING_ENABLED",
