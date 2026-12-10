@@ -1,4 +1,4 @@
-# Maria Vázsan — husband named on a 1900 Bojnice baptism
+# Maria Vázsan — husband in the unindexed 1874 Bojnice marriage register
 
 **Source PID:** `LJTH-GRX`
 **Maria Vázsan is deceased.** (FamilySearch ToS requires
@@ -51,6 +51,15 @@ now `true`. Retrieval in the comparison runs was through the Genealogy Research
 tools in one arm and the FamilySearch website in the other. The one stamped
 annotation (`run-2026-10-30_13-39-29`) was re-graded against the new key.
 
+**Under Step 1a of `docs/e2e-testing-guide.md` this reading is unlicensed.**
+FamilySearch has not indexed the Bojnice marriages for 1866–1876, so the 1874
+page has no indexed entries to check a reading against (rule 3). The match to
+the subject rests on the house number, a residence field the check never
+licenses, and no indexed source confirms No. 23 (rule 4). The 1853 baptism page
+was not calibrated against two other indexed entries either. `f2` is kept on
+the tester's hand check and the two arms' independent readings, for a senior
+genealogist to accept or reject on review.
+
 **2026-11-04 — re-scoped for step mode (issue #4144).** The old question asked
 two independent facts (her husband, and the marriage's children): "Whom did
 Maria Vázsan, baptised 10 January 1853 at Bojnice (Bajmóc), Slovakia, daughter
@@ -64,6 +73,8 @@ changed. Its one stamped annotation (`run-2026-10-30_13-39-29`) carries both
 `expected-findings.json` is untouched, but `blind_bundle_digest` fingerprints
 `fixture.json` too, so this annotation is re-graded below, per the spec's rule
 that any change to a graded file is always a re-grade, never a re-stamp.
+
+*Superseded in part on 2026-12-10 (see the note above): the hint is still a false match, but the substitute answer, the image basis and "Why no substitute answer" below no longer hold.*
 
 **Resolved: FALSE MATCH** (adjudicated 2026-10-27; reassessed 2026-10-28 after review. Index/tree-based; `image_basis` left unset — no register page image was read or calibrated in this resolution.)
 
