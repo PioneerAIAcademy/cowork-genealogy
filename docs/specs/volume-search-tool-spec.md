@@ -400,6 +400,7 @@ rather than discovered.
 |---|---|---|---|
 | `record_search` | `recordType` | string | **closed, 8**, lowercase: `birth`, `marriage`, `death`, `census`, `immigration`, `military`, `probate`, `other` — mapped to the upstream integer encoding (`RECORD_TYPE_TO_INT`, `src/tools/record-search.ts`) |
 | `fulltext_search` | `recordType` | string | **open**, free text, forwarded as `f.recordType0` |
+| `external_links_search` | `recordType` | string | **open**, free text, trimmed and lowercased; only orders `results[]` (`military` is the one ranked value), filters nothing |
 | **`volume_search`** | **`recordTypeGroups`** | **string[]** | **closed, 47**, Title Case — this document |
 
 **They filter different objects, which is why one vocabulary cannot serve all

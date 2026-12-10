@@ -85,8 +85,7 @@ id whose read fails answers its own `error` (§ List form).
 ### List form
 
 `personId` may be a list of up to 50 ids — a real array, or a string that
-parses as a JSON array of strings, the same two spellings `research_query`
-accepts. Duplicate ids are dropped; an empty list, a non-string member, a
+parses as a JSON array of strings. Duplicate ids are dropped; an empty list, a non-string member, a
 malformed array string, or more than 50 ids throws before any work. A single
 id — including a plain string — gets exactly the single-id output above; the
 list form never changes it.
@@ -111,7 +110,7 @@ before it was read (`LIST_READ_TIMED_OUT`) — or:
 **The reads.** Each id is its own FamilySearch read. They run
 `LIST_READ_CONCURRENCY` (5) at a time inside one `LIST_READ_BUDGET_MS` (25 s)
 budget, so the reads and the place-lookup budget after them stay inside the 60 s
-per-call cap; an id the budget runs out before answers its own `error`. A single-id
+per-call cap Cowork's bridge imposed, kept as the budget; an id the budget runs out before answers its own `error`. A single-id
 call caps its one read at the same 25 s, so a read that hangs throws that error's
 message rather than outlasting the call; its checks are unchanged.
 
@@ -121,12 +120,11 @@ proven by breaking it:
 
 - **One id cannot sink the batch.** The single call throws on an unknown id; in
   a list that id answers its own `error` and every other id still answers. The
-  caller that passes every person it linked would
-  otherwise lose every check to one stale id.
+  caller passing a list would otherwise lose every check to one stale id.
 - **One place-lookup budget for the call.** Every anchor's birthplace and
   residence names are pooled, each name looked up once, under the single
   `PLACE_LOOKUP_BUDGET_MS` (30 s). A budget per anchor would let a long list
-  run past the 60 s per-call cap. Because the budget is shared, an anchor
+  run past that cap. Because the budget is shared, an anchor
   can lose its lookups to its neighbours, so `birthplaceCheck` says
   `not_checked` rather than leaving the check silently absent.
 - **A problem is reported once.** Overlapping circles see the same problem
@@ -170,7 +168,7 @@ The shipped shape is `PersonWarning` in
 | `mobRole` | string? | Merge-mode only: which mob surfaced the warning — `"target"`, `"candidate"`, `"merged"`, or `"relative"`. Single-anchor `person_warnings` never sets it. |
 
 **Warning id format.** The warnings gate uses a stable id
-to key justifications: `${issueType}|${personId}|${relatedPersonId ?? ""}|${sorted facts[].id joined by ","}`.
+to tell one warning from another: `${issueType}|${personId}|${relatedPersonId ?? ""}|${sorted facts[].id joined by ","}`.
 This id is deterministic for a given tree because fact ids come from `nextId()`.
 It is computed by `warningId()` in `src/validation/introduced-warnings.ts`.
 
@@ -457,7 +455,6 @@ for each fact in anchor.facts:
 This is the shipped behaviour, and it lives nowhere else in prose — only
 in the docstring on `hasEventAfterDeath` in `src/tools/person-warnings.ts`.
 
-
 **There is no exclusion list.** The tag fires on
 
 ```
@@ -561,7 +558,7 @@ merged. Or the check sits in `calculateNonFinalWarnings`, which
 | `hasChildBornBeforeParent` | contradiction | A biological child's latest possible Birth is before this person's earliest possible Birth; one warning per child | A wrong date on either, or a wrong parent-child link |
 | `hasMarriageBeforeBirth` | contradiction | A marriage-like fact on one of this person's Couple relationships is dated before their earliest possible Birth | A wrong date, or a marriage of a same-name person |
 | `hasMarriageAfterDeath` | contradiction | A Marriage, Engagement, MarriageBanns, MarriageContract, MarriageLicense or MarriageIntent on one of this person's Couple relationships begins after the latest they can have died (a registration, notice or settlement can be dated after the event, so those are not read) | A wrong death date, or a marriage of a same-name person |
-| `hasSpouseNotAliveTogether` | contradiction | One of this person and a spouse died before the other was born; one warning per spouse, emitted from both spouses citing the same facts, so the write gate keys two warnings and a writer justifies both | A wrong date, or a spouse who is a same-name person of another generation |
+| `hasSpouseNotAliveTogether` | contradiction | One of this person and a spouse died before the other was born; one warning per spouse, emitted from both spouses citing the same facts, so the warnings gate keys two warnings | A wrong date, or a spouse who is a same-name person of another generation |
 | `hasCoupleWithSelf` | contradiction | A Couple relationship has this person at both ends. This fires only on a tree that already holds one | A bad import |
 | `hasSpouseWhoIsAncestor` | contradiction | A spouse is also this person's biological ancestor or descendant, walking up to 10 generations of biological parent links from each; emitted from both spouses | A wrong parent-child link, or two same-name people of different generations merged. Set as a contradiction by the lead (2026-11-05) |
 | `hasSpouseWhoIsSibling` | contradiction | This person and a spouse share a biological parent; emitted from both spouses | A step or adoptive link recorded as biological, or a wrong link. Set as a contradiction by the lead (2026-11-05), though a half-sibling marriage is possible: revisit the severity first if a true one turns up |
@@ -834,7 +831,7 @@ contradiction tag.
 #### Data quality (`implausible`, reported last)
 
 Listed, never blocking (lead, 2026-11-05): `implausible`, so never
-blocking, and gate-exempt, so no save is refused. They can fire
+blocking, and gate-exempt. `source_screen` does not list them: they are in `LINK_REVIEW_NOISE_TYPES` (`persona-copy.ts`). They can fire
 many times on one imported person, so `person_warnings` returns them after
 every other warning, in both the single and the list form.
 
@@ -1020,12 +1017,13 @@ day and the earliest possible Death day is still >= 365 days (fudge 0, not
 
 **None of the four is gate-exempt.** All four run inside `calculateWarnings`, so
 they also reach the warnings gate in `src/validation/introduced-warnings.ts`.
-None is in `GATE_EXEMPT_TYPES`, so `source_screen` reports one that a link
-introduces as refused at save. For the three contradictions that is the point: a
-save that gives a child to a couple marked as never having children should have
-to say why. `hasDelayedBurial365` stays out
-for the reason the `implausible` parent-age tags do. A reburial or a later burial
-of ashes is legitimate but rare, and a one-line justification records it.
+None is in `GATE_EXEMPT_TYPES`, so when a link would introduce one,
+`source_screen`'s sentence for it says "refused at save" (`refusedAtSave` in
+`persona-copy.ts`); an exempt tag's sentence says "allowed at save". For the three
+contradictions that is the point: a link that gives a child to a couple marked as
+never having children is a strong sign of a wrong link. `hasDelayedBurial365` stays
+out for the reason the `implausible` parent-age tags do. A reburial or a later burial
+of ashes is legitimate but rare.
 
 ### Interleaved children by two spouses
 
@@ -1039,7 +1037,7 @@ earlier partner linked as the anchor's own when the link should be `Step`; real
 plural marriages exist, so it is `implausible`.
 
 **Which spouse a child belongs to.** The anchor's Mob is built over the whole
-project tree, so a child's second ParentChild edge is there to read. A child
+tree read from Family Tree, so a child's second ParentChild edge is there to read. A child
 counts for spouse S only when its qualifying parents (`isQualifyingParentChildEdge`:
 `Biological` or no subtype) are the anchor and exactly S, and S shares a Couple
 relationship with the anchor. A `Step`, `Adoptive`, `Foster` or `Guardian` edge
@@ -1092,8 +1090,7 @@ because then a child of A added or removed away from x keeps the key: a new elde
 or youngest child keeps it unless it brings an earlier child of B inside a span,
 and removing a child of A keeps it unless that child is one of the three cited. A
 second Birth fact on a witness that leaves it the witness, or a later child of B
-inside the span, keeps it too. These change it, and the gate asks for a
-justification again: a child of A born between x and a nearest sibling, or a child
+inside the span, keeps it too. These change the key: a child of A born between x and a nearest sibling, or a child
 of B born inside a span before x (each closer evidence, however it arrives);
 removing a cited child while another child of A stands beyond it, since its fact
 leaves the key; dating an undated child into one of those places; a merge that
@@ -1104,8 +1101,8 @@ moves `relatedPersonId`.
 **It gates.** It is not in `GATE_EXEMPT_TYPES`, with `similarSpouses` and
 `hasDissimilarSpousesWithSameMarriageYear`: each reports a spouse-structure claim
 the writer is making, not an import artefact, and the exempt class of
-implausibilities is the age priors, which this is not. A real plural marriage still
-writes, with a justification. Measured with `dev/measure-parentage-gate-rate.ts`
+implausibilities is the age priors, which this is not. A real plural marriage is still
+reported. Measured with `dev/measure-parentage-gate-rate.ts`
 on 2026-11-09 over 236 trees and 2619 ParentChild edges: refusals move from 106
 (measured at ca2a92571, before this tag) to 118 (measured at 7c17dbb9c, with it), the 12 added edges being the six witness edges (anchor and
 spouse to each of the three children) of the two trees named above.
@@ -1182,7 +1179,7 @@ Smoke-test script:
 
 ```bash
 cd packages/engine/mcp-server
-npx tsx dev/try-person-warnings.ts /path/to/project I1        # anchor person (required)
+npx tsx dev/try-person-warnings.ts KWCJ-RN4        # FamilySearch personId (required)
 ```
 
 ### `packages/engine/mcp-server/tests/tools/person-warnings.test.ts`
@@ -1237,7 +1234,7 @@ newly-derived entry must read the predicate, not lean on a test.
 ### This spec is the full catalogue
 
 § Tag Catalogue documents **every** tag the tool emits, and the drift
-lint enforces that. 
+lint enforces that.
 
 ### How to add a new warning
 
@@ -1273,13 +1270,19 @@ family has a twin, so the usual way to get this wrong is to wire one and not
 the other. Only a unit test that drives `calculateWarnings` proves step 3; write
 one per check, not one per pair.
 
-**A new tag reaches one more site than this tool.** It imports
+**A new tag reaches two more sites than this tool.** Both import
 `calculateWarnings`, not a tag, so a grep for an existing tag name does not find it.
 Grep for `calculateWarnings` when sizing the blast radius.
-- `src/validation/introduced-warnings.ts` is the warnings gate `source_screen` runs
-  (through `src/utils/persona-copy.ts`). It refuses a save that introduces a warning at any severity until the caller justifies it, unless
-  the tag is in `GATE_EXEMPT_TYPES`. A new `implausible` tag therefore can refuse a
-  save. Decide whether it belongs in that exempt set.
+- `src/validation/introduced-warnings.ts` computes the warnings a change introduces
+  to an in-memory tree. `source_screen` runs it through `introducedByLink` in
+  `src/utils/persona-copy.ts` with the exemptions bypassed, so exempt tags are listed too, except the
+  `LINK_REVIEW_NOISE_TYPES` set and an event-before-birth that is the record's own birth, and
+  `introducedByLink` turns each into a sentence for source_screen's signal-b reasons.
+  `persona-copy.ts` words the sentence "allowed at save" for a tag in
+  `GATE_EXEMPT_TYPES` and "refused at save" for any other, at any severity. Decide
+  whether a new tag belongs in that exempt set.
+- `src/utils/persona-copy.ts` also imports `calculateWarnings` for `stillWarns`, which
+  re-checks a warning with one fact removed to find the facts it rests on.
 
   **`GATE_EXEMPT_TYPES` membership, and why each entry is there.** The set is
   matched against `issueType` by string equality, so an entry that is not a real

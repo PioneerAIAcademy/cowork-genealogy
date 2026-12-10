@@ -167,7 +167,7 @@ Plus whatever you actually touched:
 | An MCP tool | `npx tsx dev/try-<tool>.ts` from `packages/engine/mcp-server/` against the live API — write one if it doesn't exist, and run `dev/try-login.ts` first for an authenticated tool. Then read your implementation against `docs/specs/<tool>-tool-spec.md`, quoting both sides. |
 | An e2e fixture | `make e2e-validate TEST=<slug>` |
 | Anything user-facing | Run it. `make server`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
-| An HTTP route or `apps/server/` auth/allowlist code, anything that reads a token or writes to `~/.familysearch-mcp/`, or anything that renders user-supplied data in the viewer | `/security-review` |
+| An HTTP route or `apps/server/` auth/allowlist code, or anything that reads a token or writes to `~/.familysearch-mcp/` | `/security-review` |
 
 Then exercise the thing you built, once, by hand.
 

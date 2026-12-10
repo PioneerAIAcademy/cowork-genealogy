@@ -334,10 +334,10 @@ Every answer goes through `compactStagedFulltextSearch`
    `"https://www.familysearch.org/" + id`**, and kept otherwise.
 6. **`collectionTitle` stays on each row.** A response-level map of collection
    ids was tried and dropped: it saved under 2.5% of an answer, and with it the
-   model scoped a repeat search to a collection id the rules forbid it to borrow
-   (2 of 2 runs).
+   agent scoped a repeat search to a collection id the rules forbid it to borrow
+   (`ut_search_full_text_009`, 2 of 2 runs).
 
-Measured 2026-11-09 on seven answers: the largest, 20 rows
+Measured 2026-11-09 on seven hosted answers, all staged: the largest, 20 rows
 at 47.8k characters, comes to 21.5k; three count-5 newspaper and directory
 pages of 37.7k–46.9k come to 8.3k–8.7k; a typical 5-row deed page goes from
 5.6k to 5.0k. A synthetic 50-row page built from the sampled newspaper rows goes

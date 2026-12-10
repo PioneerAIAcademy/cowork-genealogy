@@ -186,7 +186,7 @@ In order, first match wins:
 `contradicts[]` is reported whatever the verdict.
 
 `linkCap` is the highest confidence a link to the record may carry:
-`speculative` on `misattributed`, absent otherwise. a caller never links above it. It is a field, not a rule for
+`speculative` on `misattributed`, absent otherwise. A caller never links above it. It is a field, not a rule for
 the caller to derive.
 
 ### Thresholds
@@ -259,7 +259,7 @@ must-not-flag type. The 100-person truth set was not available for this run.
 
 ## Time budget
 
-A 60 s per-call cap applies to every MCP call. One clock starts at the call's entry, and
+The 60 s per-call cap Cowork's bridge imposed is kept as the budget. One clock starts at the call's entry, and
 the reads now share it with the scoring:
 
 | Phase | Deadline from entry | Past it |

@@ -9,7 +9,7 @@ left almost no other record. Working out how many are missing, and when each was
 born, is arithmetic with one awkward rule: a child's window is bounded by the
 **census days**, not by the births of the siblings around it.
 
-When this arithmetic was done in prose, measured over 9 runs, the counts came
+When init-project did this arithmetic in prose, measured over 9 runs, the counts came
 out right 9 of 9 times, but the birth window it stated was wrong 3 of 9 times,
 and rewording the instruction changed nothing. This tool does the arithmetic so the
 caller only reports it.

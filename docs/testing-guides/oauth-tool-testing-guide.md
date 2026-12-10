@@ -141,10 +141,12 @@ correctly at each stage: not logged in, dummy client ID, real client ID?
 
 ### Part A: Not logged in yet
 
-First, make sure you have no leftover tokens from a previous run:
+First, make sure you have no leftover tokens from a previous run. Remove
+only the tokens file: the same folder's `config.json` may hold settings
+you want to keep, such as a matcher key.
 
 ```bash
-rm -rf ~/.familysearch-mcp
+rm -f ~/.familysearch-mcp/tokens.json
 ```
 
 Now in the Inspector:
@@ -224,7 +226,7 @@ Make sure the bundled `config/familysearch.json` is the real one again
 first-time flow:
 
 ```bash
-rm -rf ~/.familysearch-mcp
+rm -f ~/.familysearch-mcp/tokens.json
 ```
 
 Restart the Inspector (stop with Ctrl+C, then re-run the command from
@@ -375,7 +377,7 @@ that it needs no client ID from you?
 5. Wipe any stored tokens first so you test the first-time sign-in path:
 
    ```bash
-   rm -rf ~/.familysearch-mcp
+   rm -f ~/.familysearch-mcp/tokens.json
    ```
 
 6. Ask Claude to log you in:
@@ -536,7 +538,7 @@ see the troubleshooting note below.
 6. Wipe any stored tokens so you test the first-time sign-in path:
 
    ```bash
-   rm -rf ~/.familysearch-mcp
+   rm -f ~/.familysearch-mcp/tokens.json
    ```
 
 7. Test in chat:
@@ -681,10 +683,10 @@ Install Node.js on Windows (not WSL2):
 5. FULLY restart Claude Desktop.
 
 6. On Windows, the tokens file lives at
-   `C:\Users\<you>\.familysearch-mcp\`. Wipe any existing:
+   `C:\Users\<you>\.familysearch-mcp\tokens.json`. Wipe any existing:
 
    ```powershell
-   Remove-Item -Recurse -Force $HOME\.familysearch-mcp -ErrorAction SilentlyContinue
+   Remove-Item -Force $HOME\.familysearch-mcp\tokens.json -ErrorAction SilentlyContinue
    ```
 
 7. Open a new chat in Claude Desktop and test:
@@ -779,7 +781,7 @@ If the refresh call fails with a "re-authenticate" message or
 | Run tests | `cd packages/engine/mcp-server && npm test` |
 | Run Inspector | `npx @modelcontextprotocol/inspector node build/index.js` |
 | Check port 1837 | `lsof -i :1837` |
-| Wipe stored config + tokens | `rm -rf ~/.familysearch-mcp` |
+| Wipe stored tokens | `rm -f ~/.familysearch-mcp/tokens.json` |
 | Inspect config | `cat ~/.familysearch-mcp/config.json` |
 | Check file perms | `stat -c '%a %n' ~/.familysearch-mcp/*` |
 | Reconnect in Claude Code | `/mcp` |

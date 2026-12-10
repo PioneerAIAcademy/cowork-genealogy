@@ -82,7 +82,8 @@ itself.
 
 It does **not** abort them, and that limit is worth stating rather than
 implying. `standardPlaceToRepId` exposes no budget parameter, so a pathological
-place resolution still exceeds the Cowork cap with nothing this tool can do.
+place resolution still exceeds the 60 s cap (Cowork's bridge imposed it; it is kept as the
+budget) with nothing this tool can do.
 What it must not do is carry on: the deadline is re-checked **after**
 resolution, because `Math.max(0, deadline - Date.now())` is then `0` and
 `AbortSignal.timeout(0)` turns the search into `Request to <whole query URL>
@@ -356,8 +357,8 @@ covering `filmYear`. `line` is the finished sentence a caller relays word for wo
 "It is viewable only at a FamilySearch Center or an affiliate library." when
 `availableOnline` is false, or "It can be read online at FamilySearch." when it is
 true. The tool writes it so the film number reaches the researcher as the Catalog
-gives it: a model told to compose that sentence itself dropped the
-number in 2 of 2 runs. A hit with no covering note
+gives it: search-external-sites, told to compose that sentence itself, dropped the
+number in 2 of 2 runs of `ut_search_external_sites_mcc`. A hit with no covering note
 gets no field. Computed in the pure, exported `attachFilmForYear`.
 
 ### `filmNotesTotal`

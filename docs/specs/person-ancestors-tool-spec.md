@@ -164,10 +164,11 @@ edge that names anyone else is discarded and reported in `notes[]`.
 
 FamilySearch's relationship array reaches one hop further than its `persons[]`,
 so a `Couple` can name a spouse the response never returned.
-Tree validation makes an unresolvable endpoint a hard error on all
-four spellings and refuses the **entire** tree on any error. So the
-alternative to dropping the edge is losing the whole tree,
-not keeping the edge.
+A relationship endpoint must name a person in the document (the e2e fixture
+gate `tree_integrity_errors` in `eval/harness/e2e/validate_fixture.py`
+enforces it, on all four spellings), so an edge to a person not in
+`persons[]` cannot be resolved by any reader. Dropping the edge is the
+only way to keep every endpoint resolvable.
 
 **Measured, 2026-09-23**, live FamilySearch at 4 generations with
 `marriageDetails`, comparing every relationship endpoint against both the raw

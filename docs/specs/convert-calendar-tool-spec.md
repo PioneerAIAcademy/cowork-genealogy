@@ -272,6 +272,11 @@ and a day shift, the over-conversion this section forbids) and it forces a
 conversion on a question that needs none. The reversal the ruling makes
 is to the **regime**, not to the **question**.
 
+The date matters here: this example previously read "25 March 1750/1", which §4.1's
+window precondition now makes an input error under `doubleDatedYear` while §4.2
+leaves it unchanged — the two corrections disagreed by a year on the one date used
+to illustrate that they agree.
+
 ---
 
 ## 6. Non-goals / persistence

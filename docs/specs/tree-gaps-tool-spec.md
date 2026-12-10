@@ -70,7 +70,7 @@ The tool does not use `person_read` (too heavy to walk a tree) and does not use
 
 ### Reads, time and early exit
 
-A 60 s per-call cap applies to every MCP call. The tool stays inside it by design, not by
+The 60 s per-call cap Cowork's bridge imposed is kept as the budget. The tool stays inside it by design, not by
 raising the timeout:
 
 - At most **60** descendancy reads, run with `mapWithConcurrency` (6 at a time).
@@ -184,8 +184,7 @@ X carries the hole's `lifespan` in brackets only when it gives both years
 is left out, with the word that introduced it, so a hole with no place and no
 years asks "Who were the parents of X?". Which parent, and which part of the
 birth, are read from `detail`, whose strings `tree-gap-detect.ts` exports for
-that reason. The eval mock adds `question` to every canned hole with the
-same compiled `withQuestions`, so no fixture carries one.
+that reason.
 
 ## Coverage
 
@@ -217,7 +216,7 @@ Two more fields say how likely a search is to land:
 `coverage` is `null` when the hole has no place or no year range, or when the
 catalog was unavailable. **It is a floor, not a verdict:** the catalog counts
 collections that exist for the jurisdiction, not records indexed for this
-person. The agent confirms with per-person checks (hints, `record_search`).
+person. The caller confirms with per-person checks (hints, `record_search`).
 
 ## Pending hints
 
@@ -258,7 +257,7 @@ as soon as the holes are selected and do not wait for the catalog. Unread people
 are counted in `notes`. Each read asks for the API maximum of 50 matches, so
 `total` stops at 50 per person.
 
-The agent ranks on `fitting`; it does not call `person_record_matches` itself.
+The caller ranks on `fitting`; it does not call `person_record_matches` itself.
 
 **Not done:** the lead's example URL filters by `placeId`. The catalog carries
 `searchMetadata.placeIds`, but matching them needs the place's ancestry chain

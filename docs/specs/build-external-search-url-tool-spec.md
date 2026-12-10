@@ -358,8 +358,7 @@ search term and does not count toward `no_attributes`. These checks reject
 `NaN`, `Infinity`, scientific-notation nonsense (`1e21`) and fractional years
 (`1845.7`) in one place rather than letting any of them reach the URL as a
 literal string. A numeric attribute sent as a numeric string (`"1845"`) is
-coerced to the number first — the same stringified-argument slip
-`research_log_append` coerces — while a number in a string attribute is
+coerced to the number first, while a number in a string attribute is
 rejected with a note. `attributes` itself is JSON-coerced when a model sends
 the whole object as a string; a value that is still not an object yields
 `no_attributes` with an error naming the shape. A string attribute is used
@@ -468,7 +467,7 @@ sites**:
   makes no Catalog call.
 - A standing note carries the browse path, so the caller relays exactly what
   to open rather than bare directions — the shape two alpha-feedback reports
-  of 2026-09-22 and 2026-09-23 showed (the model named "Archion → Baiersbronn → Familienbücher →
+  of 2026-09-22 and 2026-09-23 showed (the agent named "Archion → Baiersbronn → Familienbücher →
   Band II" with no link).
 - `access`: `archion` is `subscription` (viewing the scans needs a paid
   pass); `matricula` is `free` — measured 2026-10-01: a parish page and the
@@ -727,7 +726,7 @@ switch fell through with no matching case — reproduced by appending a site to
 the enum with no matching implementation. `SITE_BASE_URL` is a `Record` typed
 with exactly the switch's implemented keys, so `Object.keys` of it can never
 diverge from what `siteWideParams` actually handles; a test asserts
-`SUPPORTED_SITES` stays a subset of `VALIDATOR_ENUMS.external_site` (catching
+`SUPPORTED_SITES` stays a subset of the `external_site` enum in `enums.schema.json` (catching
 a spelling drift) without reintroducing the crash risk. `Object.keys(...)` is
 an identifier expression, not a hand-typed string-literal array, so
 `tests/packaging/tool-schema-enums.test.ts`'s literal-array scan (which

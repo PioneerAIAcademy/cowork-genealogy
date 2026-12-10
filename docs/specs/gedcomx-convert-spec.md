@@ -384,8 +384,9 @@ typed, so it arrives however they wrote it. One live tree (KNDX-MKG and its
 parents' reads, 2026-10-09) held the same label as both `Previous+Residence`
 and `Previous%20Residence`, and held `will`, `scholastic-achievement`,
 `"Presented to Society"` and `100% english`. The tree requires a fact type to
-start with an uppercase letter (`checkTreeFact`, simplified-gedcomx-spec.md),
-and one such fact on any relative made the tree fail that check. The `Custom ` prefix keeps a label that cannot be tidied
+start with an uppercase letter (the `^[A-Z]` pattern on `gedcomx_fact_type_recommended`
+in `enums.schema.json`; simplified-gedcomx-spec.md), and one such fact on any relative
+made the whole tree fail it. The `Custom ` prefix keeps a label that cannot be tidied
 whole rather than drop the fact.
 
 `toGedcomX` re-prepends `http://gedcomx.org/` on the reverse path. Custom
@@ -510,7 +511,7 @@ A one-segment place ("Kent") is the exception: it is standardized only from
 the bundled one-word list, with no search, and is otherwise left unset — the
 converter passes no record context and no record country, so the resolver's
 sibling route never applies and only the list's entries that hold on every
-record do (`research-append-tool-spec.md`, lever B).
+record do.
 A resolved value is also omitted when `countryConsistency(place, resolved)`
 returns `contradiction`: this is a read path with no warning channel to the
 model, so an unset field is the only honest outcome.
@@ -527,8 +528,7 @@ callers that want no I/O. Exception — `record_read`'s live path never calls
 `recordReadDocument` (`tools/record-read.ts`): `toSimplifiedRecordRead`, then
 each `placeIds` fact named by its id, then each coverage place named by its id.
 The step-2 text is in the record's language, and the engine compares standard
-places as English text (`factsEquivalent` in `merge-gedcomx.ts`,
-`standardPlaceCountry` in `research-append.ts`), so each fact's
+places as English text (`factsEquivalent` in `merge-gedcomx.ts`), so each fact's
 `standard_place` is replaced by `repIdToStandardPlaceAt(placeId, years, place)`
 (`place-resolver.ts`): the English name of that FamilySearch place at the
 fact's date. A place has one representation per era, and the chosen id's own
@@ -840,9 +840,8 @@ format as `resource_type` and `coverage`:
   n=12 records across 4 families (2 returned 404). The probe changes no
   behaviour and writes nothing.
 
-These fields are record-only: `sanitizeCandidate` strips both before a merge
-write (§5b.2 of `merge-gedcomx-spec.md`), and the tree validator rejects them
-on tree sources (`TREE_SOURCE_FIELDS` does not include them).
+These fields are record-only: `TREE_SOURCE_FIELDS` does not include them, so
+`pickSourceFields` (`src/utils/person-read-tree.ts`) drops them from a tree source.
 
 #### Persona role fields carried through simplification
 
@@ -851,8 +850,7 @@ The raw GedcomX persons from FamilySearch carry role information:
 - **`principal`** — boolean marking the record's principal subject, now carried
   through `toSimplified` onto `SimplifiedPerson.principal`. Present on
   **100% of both endpoints** (50/50 recapi, 2,655/2,655 search).
-  `sanitizeCandidate` strips it before a merge write; the tree validator
-  rejects it on tree persons (`TREE_PERSON_FIELDS` does not include it).
+  It is not tree-shaped (`TREE_PERSON_FIELDS` does not include it).
 
 - **`display.role`** — the persona's role on the record (`"Principal"`,
   `"Father"`, `"Mother"`, `"Spouse"`, `"Other"`). Present on **100% of search

@@ -1,12 +1,12 @@
 # Self-hosted remote MCP server: a limited beta
 
-**Status:** Draft (2026-11-05). Shipped: `project_list`'s desktop and worker halves (PR #3852), E1's one front door (PR #4225), S1, W1, W2 (users by FamilySearch id, 24-hour sessions with the chat off, single-use state, the redirect setting and the sign-in budget, PR #4292; Claude's authorization server and the door's 401, issue #3997, signed in live on `malachi` since 13 November), W3's viewer data, uploads, download, OpenRouter linking, the policy routes (their text is L1) and account data, E2's settings and the connector's `project_list`, E3's sign-in link and wording (issue #3995; it passed on `malachi` on 26 November with a session that had ended on its own), E4's process-wide and per-user limits, E5's direct reads (issue #4311; its live connector check is owed), the connector plugin build, the probe's reconnect flags, G5's capture wording (PR #4387), D1's stack, S2's block and delete targets, W4's plain pages (issue #4001), E5's fit for a connector (issue #3996), the MCP App's fold, first cards and case file, PR #4863's four (ranking for a connector caller, tool calls signed in at the end of `make malachi-check`, a build id that names the commit, and image reading seeded at first connect), G6's card lines (issue #4297; a card drew at a stop reached through the research skill on `malachi` on 26 November), and a refusal as an ordinary result for a connector caller (PR #4869; seen with no red box in claude.ai on 26 November). `malachi` runs main as of 26 November with the edge on, until the lite deploy below. The rest is listed under "Who builds what". The live sittings measured the reconnect design under "When a FamilySearch session ends" (P0.2 items 10 and 11). FamilySearch's approval, as any app on its API needs, comes before launch. **The lite connector (lead, 2026-12-01):** the beta serves the MCP-lite server (issues #4960 to #4963), added by its address with no plugin. It is deployed no earlier than 2026-12-07, once the `old-server` tag exists; the tag holds the code `malachi` ran until then. See "The lite connector" below.
+**Status:** Draft (2026-11-05). Now the lite connector's plan: what is open is the lite deploy and its acceptance run (issue #4963), the security reviews of E3 and W4 (issue #4879), L1 (issue #4880) and FamilySearch's approval (P0.1). Shipped for the earlier beta: `project_list`'s desktop and worker halves (PR #3852), E1's one front door (PR #4225), S1, W1, W2 (users by FamilySearch id, 24-hour sessions with the chat off, single-use state, the redirect setting and the sign-in budget, PR #4292; Claude's authorization server and the door's 401, issue #3997, signed in live on `malachi` since 13 November), W3's viewer data, uploads, download, OpenRouter linking, the policy routes (their text is L1) and account data, E2's settings and the connector's `project_list`, E3's sign-in link and wording (issue #3995; it passed on `malachi` on 26 November with a session that had ended on its own), E4's process-wide and per-user limits, E5's direct reads (issue #4311; its live connector check is owed), the connector plugin build, the probe's reconnect flags, G5's capture wording (PR #4387), D1's stack, S2's block and delete targets, W4's plain pages (issue #4001), E5's fit for a connector (issue #3996), the MCP App's fold, first cards and case file, PR #4863's four (ranking for a connector caller, tool calls signed in at the end of `make malachi-check`, a build id that names the commit, and image reading seeded at first connect), G6's card lines (issue #4297; a card drew at a stop reached through the research skill on `malachi` on 26 November), and a refusal as an ordinary result for a connector caller (PR #4869; seen with no red box in claude.ai on 26 November). `malachi` runs main as of 26 November with the edge on, until the lite deploy below. The rest is listed under "Who builds what". The live sittings measured the reconnect design under "When a FamilySearch session ends" (P0.2 items 10 and 11). FamilySearch's approval, as any app on its API needs, comes before launch. **The lite connector (lead, 2026-12-01):** the beta serves the MCP-lite server (issues #4960 to #4963), added by its address with no plugin. It is deployed no earlier than 2026-12-07, once the `old-server` tag exists; the tag holds the code `malachi` ran until then. See "The lite connector" below.
 
 ## The lite connector (lead, 2026-12-01)
 
 The beta serves the MCP-lite server: one list of read-only FamilySearch and reference tools, with no plugin, no skills, agents or hooks, and no stored project state (issue #4960). A tester adds the connector by its address, `<PUBLIC_URL>/mcp`, in Claude, signs in with FamilySearch and sets Always allow. Nothing is installed. A tester who has the earlier plugin removes it, because it calls tools the server no longer has. The lite connector replaces the current one at the same address. The lead deploys it with `make malachi-deploy`, after `make malachi-backup`, no earlier than 2026-12-07 and only once the `old-server` tag exists on origin. That tag holds the code `malachi` ran until then.
 
-This file is the lite connector's plan. The parts that described the plugin stack it replaced are gone: the plugin, its research router and agents, the project tools, the MCP App cards and case file, and uploads. That code is at the `old-server` tag (`docs/old-server.md`). Phase 0's probe results, the Decisions table and the timeline's past rows still name the plugin, its agents and hook, cards or projects: those are dated measurements and decisions of the earlier beta. Where anything here disagrees with this section, this section wins.
+This file is the lite connector's plan. The parts that described the plugin stack it replaced are gone: the plugin, its research router and agents, the project tools, the MCP App cards and case file, and uploads. That code is at the `old-server` tag (`docs/old-server.md`). The Status line's list of what shipped, Phase 0's probe results, the Decisions table, gate 3's 2026-11-26 measurement and the timeline's past rows still name the plugin, its agents and hook, cards, projects, uploads or transcription: those are dated measurements and decisions of the earlier beta. Where anything here disagrees with this section, this section wins.
 
 ## What this is
 
@@ -17,10 +17,12 @@ This file is the lite connector's plan. The parts that described the plugin stac
 - It runs on the lead's server, `malachi`, in Docker, with Postgres and MinIO, reached through Tailscale Funnel.
 - A demo comes first, when it is ready. The beta starts when this launches and ends when FamilySearch hosts the open beta on its platform. There are no fixed dates. When it ends, everything is deleted and nothing migrates.
 - The beta's code is the handoff's code. Every remaining difference is listed under "Differences from the handoff", with its reason.
-- The team builds what is left from issues. Richard reviews every change to the handoff's code. Each change is additive and keeps the handoff's behavior as the default, except where the handoff's alignment section says.
+- The lead's remote-server agent builds the remote server. The team builds the rest from issues. Richard reviews every change to the handoff's code. Each change is additive and keeps the handoff's behavior as the default, except where the handoff's alignment section says.
 - The lead does what needs his accounts, his server or GeneFun: FamilySearch's approval (P0.1), the sign-in redirect (P0.4), the live sittings, the policies (L1), every decision and the final deletion.
 
 ## Decisions (lead, 2026-10-25 to 2026-11-26)
+
+These are the earlier beta's decisions, kept as dated records. Where one disagrees with the rest of this plan, the rest of the plan wins.
 
 | Topic | Decision |
 |---|---|
@@ -33,21 +35,25 @@ This file is the lite connector's plan. The parts that described the plugin stac
 | Re-sign-in | Users sign in again when their FamilySearch session ends. Nothing refreshes a FamilySearch token on the server. |
 | Tokens | One long connector token lifetime with no refresh token (lead, 2026-11-12). Sitting 2 held one for about 4 days. It lasts 30 days (lead, 2026-11-26). |
 | Front door | One door on the tool server. Every caller presents our own token, and the door loads that user's stored FamilySearch token and OpenRouter key. |
-| Testing and deploys | One server and no test server. Everyone tests their own branch in their own Claude account first: an MCP tool through the branch's `.mcpb` in Claude Desktop, with the connector switched off meanwhile. What exists only on the connector is first tried on this server, so only the lead deploys, backs up first, undoes a bad deploy by redeploying the previous commit, and deploys nothing during the demo or its rehearsals. A test server comes when an hour's breakage would hurt users the lead cannot message. Recipes: `DEVELOPMENT.md`, "Testing a change before it reaches anyone". |
-| Surface | claude.ai and Desktop Chat are the primary surfaces, and nothing sits on the user's disk. Cowork is no longer tested. |
+| Projects | `projectPath` carries an id the server mints. The user who first writes to it owns it. |
+| Testing and deploys | One server and no test server. Everyone tests their own branch in their own Claude account first: skills, agents and hooks through their own plugin on the connector, tools through the branch's `.mcpb` in a Cowork task with a folder, cards in `make viewer`'s tab. What exists only on the connector is first tried on this server, so only the lead deploys, backs up first, undoes a bad deploy by redeploying the previous commit, and deploys nothing during the demo or its rehearsals. A test server comes when an hour's breakage would hurt users the lead cannot message. Recipes: `DEVELOPMENT.md`, "Testing a change before it reaches anyone". |
+| UI | MCP App cards and a case file, in one connector named exactly "Genealogy Research". |
+| Surface | claude.ai and Desktop Chat are the primary surfaces, because project data lives on the server and nothing sits on the user's disk. Cowork is no longer tested. An ordinary chat runs the plugin's agents and hook, measured in P0.2 item 12; an Incognito chat runs neither, and what research it should offer is undecided. |
 | Sign-up | An allowlist the lead keeps. Each user needs a FamilySearch account whose email no other user has. Removing an email does not end a connector token; one SQL update does, if it is ever needed. |
 | Web pages | Plain pages from the web tier. No SPA in the beta. |
+| Uploads | Plain files, on a plain upload page: the original, plus a PDF's own text when the browser finds a text layer. Claude reads or transcribes them with existing tools. |
 | Transcription | On a key the lead seeds per user with `make malachi-openrouter`. `OPENROUTER_LINKING_ENABLED` stays off, so only seeded users can transcribe. Until FamilySearch's approval is in, only the lead's own row is seeded. Users linking their own keys is kept for the open beta. There is no switch: all approvals come before launch. |
 | Feedback | Users email the lead with the conversation pasted in, because the server stores only what the tools saved. `make malachi-export` pulls out their project. |
+| Download | A zip of the project's files, linked from the signed-in page. |
 | Retention | Everything is deleted when the beta ends, sign-ins and OpenRouter keys included. Nothing is migrated. |
 | Settings | One env file on `malachi`, mode 600, outside the repo. |
 | Limits | Per user, 4 calls at a time and a pause when FamilySearch answers 429. One shared FamilySearch budget and a transcription cap. A blocked user is refused at the door. |
 | Plugin | None (lead, 2026-12-01). The connector is added by its address and nothing is installed. A tester who installed the earlier plugin removes it. This replaces the one-install decision of 2026-11-12. |
 | Policies | A short privacy policy and terms from GeneFun, Inc., in place before the first invited user. |
 | Other deployments | The desktop extension, the Fly-hosted alpha, the handoff's chat screens and Electron keep running through the demo, with fixes only and no new features. The lead decides again after it. |
-| Older extensions | Not supported. |
+| Older extensions | Not supported. The research router needs `project_list`; without it, the router says the genealogy tools are not connected and stops. |
 | Client | The server stays client-neutral, so a second client can use it. |
-| One server | The connector's tool server and the desktop extension stay as close to identical as possible: one `createServer`, with any difference at the door or named in this plan. |
+| One server | The public connector server and the worker's tool server stay as close to identical as possible: one `createServer`, with any difference at the door or named in this plan. |
 
 ## What does not change
 
@@ -65,7 +71,7 @@ Funnel sends `https://malachi.taild68f1b.ts.net/` to 127.0.0.1:8006, where an ng
 
 **A connector tool call:**
 1. **The token.** Claude sends our token to `/mcp`. The door looks up the token's sha256 in the connector token table. An unknown, expired or ended token, or a blocked user, gets 401 with `WWW-Authenticate`.
-2. **The principal.** The door builds the `bearer` principal from the user's id, stored FamilySearch token and OpenRouter key. Both are decrypted from the web tier's Fernet ciphertext.
+2. **The principal.** The door builds the `bearer` principal from the user's id and stored FamilySearch token, decrypted from the web tier's Fernet ciphertext.
 3. **No project.** The door parses the body before the transport and refuses a batch. No tool takes a project, and the door binds no store.
 4. **Dispatch.** The per-user cap applies, `createServer(principal)` dispatches, and one log line records the user, the tool and any FamilySearch status.
 
@@ -224,7 +230,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 - **Roles:** `dml_role.py`, in the `migrate` one-shot, creates the DML-only role.
 - **DNS:** `tools` names public resolvers. The host's resolver gives the tailnet address, whose listener refuses a container, and public DNS gives the Funnel relay.
 - **Off by default:** `OPENROUTER_LINKING_ENABLED` always, `UPLOADS_ENABLED`, and `OPENROUTER_SEED_AT_CONNECT`. On `malachi` seeding is on (lead, 2026-11-26) and uploads are off, because no tool reads an upload on the lite server. With seeding on, a user the connector's consent creates gets the env file's `OPENROUTER_SEED_KEY` on their row, with no `make malachi-openrouter` run.
-- **Settings:** compose sets `WEB_PUBLIC_URL` from `PUBLIC_URL`. W2's redirect and budget settings, `FS_REDIRECT_URI` and `GENEALOGY_SIGNIN_CALLS_PER_MINUTE`, are in compose and the env template, unset by default. On `malachi` the transcription cap is 20 and neither budget is set; the alpha sets no budget either (lead, 2026-11-26).
+- **Settings:** compose sets `WEB_PUBLIC_URL` from `PUBLIC_URL`. W2's redirect and budget settings, `FS_REDIRECT_URI` and `GENEALOGY_SIGNIN_CALLS_PER_MINUTE`, are in compose and the env template, unset by default. On `malachi` neither budget is set; the alpha sets no budget either (lead, 2026-11-26).
 - **Make targets:** `malachi-up`, `-check`, `-logs`, `-deploy REF=<sha>`, `-backup`, `-restore-check`, `-restore`, `-export`, `-openrouter EMAIL=`, `-prune`, `-down`, `-wipe` and `-rehearsal`; `beta-block-user ACCOUNT=` and `beta-delete-user ACCOUNT= CODE= [CONFIRM=yes]`.
 - **Never** run `tailscale serve reset`, `tailscale funnel --https=443 off` or `make proto-up` with defaults on `malachi`, and do not reboot it for a test: `/wiki` and `/pop-stats` are production ingress for every installed `.mcpb`.
 
@@ -283,27 +289,25 @@ The first invited user waits for all of these. The target is that every gate pas
    The run also confirms what the onboarding page says and nothing measured has settled: the Settings, then Plugins, labels; whether a connector the earlier plugin alone brought survives removing that plugin; how many tool groups the lite list shows; the OAuth client labels; the Team and Enterprise path; and whether an open chat takes the new tool list.
 3. **Approvals (settled by the acceptance run in gate 2).** After "Always allow" once per tool group, a call to that tool does not prompt, in the same chat or a new one. If it prompts, launch waits for a fix. Measured (P0.2 item 2): set on the connector's page it holds; chosen at a prompt in Desktop Chat it does not save. D4 tells users to set it on the page (lead, 2026-11-26). The page has no single control: it has three group controls, Interactive, Read-only and Other. With all three set on a new account (2026-11-26), three first turns in new chats ran 47 tool calls, 42 of them in agents, with no prompt.
 4. **FamilySearch's approval** is in, and the cross-account sign-in test (P0.2 item 6) has passed, as it did on 26 November.
-5. **What users rely on is done:** E3, E4's per-user limits, S2, D2 and L1. D2 is issue #4867, and L1, with the feedback address on the pages, is issue #4880. The rest are done. One more was due before invited users and is not a gate: routine answers shown as red errors (issue #4865, closed).
+5. **What users rely on is done:** E3, E4's per-user limits, S2, D2 and L1. L1, with the feedback address on the pages, is issue #4880, still open. D2's issue #4867 is closed, and the rest are done. One more was due before invited users and is not a gate: routine answers shown as red errors (issue #4865, closed).
 
 ## Ending the beta
 
 When FamilySearch hosts the open beta:
-1. Tell the users.
-2. Tell users to remove the connector.
+1. Tell the users, and give those with projects from the earlier beta time to download them.
+2. Tell users to remove the connector, and the earlier plugin if they still have it.
 3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups, the env file, D2's logs and any exports the lead kept.
 4. Delete the emailed reports, and any public text that names a user.
 
 ## Changes to the handoff's code
 
 Each of these is additive and keeps the handoff's behavior as the default, except where the handoff's alignment section says. Before each one, check for open PRs on the same files, keep the PR small, and ask Richard to review it. Each change also lists its new settings in the handoff plan's step 9 or 15, unset there.
-- **Done:** W1; W3's routes; E1; E4's process-wide and per-user limits; S1's schema files.
-- **Web tier,** `apps/server/proto/web/`: W2 and W4. With chat off, sign-in asks for no `offline_access` and the callback stores no refresh token. Chat on stays the default.
+- **Done:** W1; W2 and W4 in the web tier, `apps/server/proto/web/` (with chat off, sign-in asks for no `offline_access` and the callback stores no refresh token; chat on stays the default); W3's routes; E1, E3, E4's process-wide and per-user limits, and E5 in the tool server, `packages/engine/mcp-server/`; S1's schema files.
 - **Dependencies,** `apps/server/pyproject.toml`, `apps/server/uv.lock` and `apps/server/proto/web/requirements.txt`: `mcp` joins `proto-web`. It brings ten packages `proto-web` lacks: `httpx-sse`, `jsonschema` with `attrs`, `jsonschema-specifications`, `referencing` and `rpds-py`, `pydantic-settings`, `pyjwt`, `sse-starlette`, and `pywin32`, pinned under a win32 marker only. Before W2 merges, Richard reviews the dependency change.
-- **The tool server,** `packages/engine/mcp-server/`: E3 and E5.
 
 ## Who builds what
 
-The team builds what is left; an issue labelled `senior` needs a senior developer. Everything likely to go wrong only live is due by the pin, so the rehearsals test it.
+The lead's remote-server agent holds the rows that name it. The team builds the rest; an issue labelled `senior` needs a senior developer. Everything likely to go wrong only live is due by the pin, so the rehearsals test it.
 
 | Item | Issue | Who | Due |
 |---|---|---|---|

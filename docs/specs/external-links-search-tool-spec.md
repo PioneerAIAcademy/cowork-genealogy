@@ -360,9 +360,9 @@ early but is never dropped. With no
 `recordType`, or one with no pattern, the order is exactly the unranked order.
 
 Why: told to rank "rows naming the searched record type" first, the
-model put a federal tax list above "Pennsylvania Grand Army of
+where-else-to-search agent put a federal tax list above "Pennsylvania Grand Army of
 the Republic Membership Records" on 2 of 10 runs of a Civil War search
-(2026-11-27). That title does not say "military", so the model left it to the tool's
+(2026-11-27). That title does not say "military", so the agent left it to the tool's
 own order, where the tax list came first. The match is decidable from the call's arguments and the rows, so the
 tool makes it (ADR-0011, deleted from main; see `docs/old-server.md`). Another type gets a pattern when a measured miss calls for
 one.

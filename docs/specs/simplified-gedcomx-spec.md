@@ -112,7 +112,7 @@ Array of person objects.
 |-------|------|----------|-------------|
 | `id` | string | yes | Person ID. In snapshot-derived documents, the FamilySearch PID when the person is in the FS tree (`KNS4-P6W`), otherwise a synthesized id (`I1`); a tree that mints its own ids synthesizes `I` ids for all persons. See Section 3 |
 | `gender` | string | yes | `Male`, `Female`, or `Unknown` |
-| `principal` | boolean | no — record-only, rejected on tree persons | True when the person is the principal (focus) persona on a historical record. Set by `record_read` and `record_search` (via `toSimplifiedRecordRead` and `toSimplified`); absent on tree persons. Stripped by `sanitizeCandidate` before merge — a tree person has no record role |
+| `principal` | boolean | no; record-only, rejected on tree persons | True when the person is the principal (focus) persona on a historical record. Set by `record_read` and `record_search` (via `toSimplifiedRecordRead` and `toSimplified`); absent on tree persons. A tree person has no record role |
 | `living` | boolean | no | True when FamilySearch reports the person as living. `person_read` sets it on every person it returns; hand-built trees may omit it. Living people must never appear in a committed e2e fixture (FamilySearch ToS) — the living-person gate in `eval/harness/e2e/author.py` treats both `true` **and** a missing field as a refusal |
 | `names` | object[] | yes | At least one name. See below |
 | `facts` | object[] | no | Person facts (birth, death, etc.). May be empty or omitted for stub persons |
@@ -146,7 +146,7 @@ Array of person objects.
 | `place` | string | no | Place description as a human-readable string (the verbatim as-written text; for a record read that keeps it only in the `Place` field's `Original` value, that text when the fact keeps a `standard_place` — `gedcomx-convert-spec.md`, "Places on facts") |
 | `standard_place` | string | no | Standardized place name (the snake_case data-format spelling of `standardPlace` from `place_search`). Populated by the converter from FamilySearch's own standardized value — raw `place.normalized`, or on a record read the place FamilySearch chose in the `Place` field's `Interpreted` value, which `record_read` names in English by its place id, as the place was named at the fact's date (absent, with `place` as `place.original`, unless `place` names the place, exactly one name is valid at a date the fact gives, the place has not been renamed since the name `place` gives it, and the name does not contradict `place`; `gedcomx-convert-spec.md`, "Places on facts") — or resolved from `place` via `place_search` by `toSimplifiedStandardized`. Dropped on reverse conversion, like `standard_date` |
 | `value` | string | no | A qualifier carrying the meaning of the fact when `type + date + place` isn't enough — e.g. `"Newpaper Editor"` for an Occupation fact, `"United States"` for a Citizenship fact, `"Continental Congress"` for a `data:,Elected` fact. Preserved verbatim from raw GedcomX |
-| `assertion_id` | string | no | The assertion this fact was minted from, a backlink from a fact to the research-document assertion behind it. Set only by `src/utils/persona-copy.ts`, on the facts of the in-memory tree `source_screen` builds; no tool returns it. A merge drops it when the facts it folds do not all carry the same backlink. Dropped on reverse conversion, like `standard_date` |
+| `assertion_id` | string | no | The assertion this fact was minted from, a backlink from a fact to the assertion behind it in the in-memory research document `source_screen` builds. Set only by `src/utils/persona-copy.ts`, on the facts of the in-memory tree `source_screen` builds; no tool returns it. Dropped on reverse conversion, like `standard_date` |
 | `sources` | object[] | no | Source references for this fact |
 
 ### 4.2 `relationships`
@@ -186,12 +186,15 @@ a christening, say — is a fact on the *person*.
 **No ancestry cycles.** The `ParentChild` edges must form a directed acyclic
 graph: no person may appear in their own ancestor chain, directly (recorded as
 their own parent) or through any chain of `parent`/`child` links. This is a
-source-agnostic data-integrity impossibility, so `validateGedcomx` **rejects**
-it (it is not a legacy shape to heal), reporting the offending id chain. Because
+source-agnostic data-integrity impossibility. The e2e fixture gate rejects a
+document that contains one (`tree_integrity_errors` and `_ancestry_cycle_errors` in
+`eval/harness/e2e/validate_fixture.py`), reporting the offending id chain;
+`source_screen`'s tree build breaks a loop found in a FamilySearch read instead,
+dropping one edge per loop (`breakAncestryLoops` in `src/utils/person-read-tree.ts`). Because
 a person stores no parent/child pointer of their own (Section 4.1) and the
 `relationships[]` entry is the single source of truth for both directions, the
 GEDCOM `FAMC`/`FAMS` bidirectional-desync bug class does not arise in this shape —
-only cycles need checking. The validator rejects any document that contains one.
+only cycles need checking.
 
 ### 4.3 `sources`
 
@@ -200,12 +203,12 @@ Array of source description objects. These are the simplified equivalents of Ged
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | yes | Source ID. The FamilySearch PID when FS supplied one (`MS88-FLK`), otherwise synthesized (`S1`). See Section 3 |
-| `resource_type` | string | no — record-only, rejected on tree sources | The kind of digital artifact (e.g. `DigitalArtifact`). Stripped URI prefix from raw GedcomX's `resourceType`. Present only on record-derived sources; stripped by `sanitizeCandidate` before merge |
+| `resource_type` | string | no; record-only, rejected on tree sources | The kind of digital artifact (e.g. `DigitalArtifact`). Stripped URI prefix from raw GedcomX's `resourceType`. Present only on record-derived sources |
 | `title` | string | yes | Human-readable title of the source |
 | `citation` | string | no | Formatted citation string. Omit when there is none |
 | `author` | string | no | Creator, agency, or author |
 | `url` | string | no | URL to the digital source |
-| `coverage` | object | no — record-only, rejected on tree sources | Volume-level metadata from the digital artifact's first coverage entry (FamilySearch coverage is an array; only `coverage[0]` is taken — no probed record has returned more than one entry). Describes the scanned volume the image sits in, not the individual record's event. Present only on record-derived sources; stripped by `sanitizeCandidate` before merge. Fields: `standard_place` (the coverage place's name: the one the response's own `places[]` gives that id when it gives one — a search response does, so a `record_search` result and its sidecar carry it — else named by a live `record_read` by its id's own name, whatever the coverage's dates, when the coverage's reference resolves to a place description; a sidecar read returns what was staged and resolves nothing), `place_rep_id` (FamilySearch place description/rep id; absent when the coverage references a place the record identifies only by an authority place id, which is not a rep id), `date_range` (temporal coverage: `temporal.original` when present, else the GEDCOM formal `temporal.formal`), `record_type` (stripped URI prefix, e.g. `Census`) |
+| `coverage` | object | no; record-only, rejected on tree sources | Volume-level metadata from the digital artifact's first coverage entry (FamilySearch coverage is an array; only `coverage[0]` is taken; no probed record has returned more than one entry). Describes the scanned volume the image sits in, not the individual record's event. Present only on record-derived sources. Fields: `standard_place` (the coverage place's name: the one the response's own `places[]` gives that id when it gives one; a search response does, so a `record_search` result carries it; else named by a live `record_read` by its id's own name, whatever the coverage's dates, when the coverage's reference resolves to a place description), `place_rep_id` (FamilySearch place description/rep id; absent when the coverage references a place the record identifies only by an authority place id, which is not a rep id), `date_range` (temporal coverage: `temporal.original` when present, else the GEDCOM formal `temporal.formal`), `record_type` (stripped URI prefix, e.g. `Census`) |
 
 **`person_read` returns are not directly persistable.** The tool's sources
 may additionally carry a `notes` string array (user-attached FamilySearch
@@ -215,14 +218,16 @@ it lands in a tree document, drop `notes` and synthesize the missing
 ids — `normalize_tree` in `eval/harness/e2e/author.py` does exactly this
 for fixture authoring, and both validation gates reject a verbatim copy.
 
-**Legacy documents are healed at read, not rejected.** Trees written before
+**Legacy documents are repaired, not rejected.** Trees written before
 these shapes were closed (`preferred: false` written by the old
 merge core, top-level `places[]`, unknown keys, missing ids, string quality
 values, a person-level ref that names no source) are repaired in memory, with one warning per healed class, by
-`packages/engine/mcp-server/dev/tree-sanitize.ts`. Only
-unambiguous repairs are made — dangling references on
+`sanitizeTree` (`packages/engine/mcp-server/dev/tree-sanitize.ts`), which the dev script
+`dev/source-screen.ts` calls; no tool reads a tree through it. Only
+unambiguous repairs are made: dangling references on
 names, facts and relationships, swapped relationship endpoint keys, and
-duplicate ids still fail validation. A dangling person-level ref is dropped:
+duplicate ids are not repaired, and the e2e fixture gate (`tree_integrity_errors`)
+rejects them. A dangling person-level ref is dropped:
 it attests no particular value, and the healer used to drop every person-level
 ref, so dropping only the ones that resolve to nothing loses less.
 
@@ -239,9 +244,7 @@ and a relationship's on its edges (`person-read-tool-spec.md`, "5.
 Relationships"), rather than discard either. FamilySearch's `tags` on these refs are not carried: a
 `Name` tag says the record carries *a* name for the person, not *this* name,
 so it cannot attest a value, and 86% of refs carry none. Which source supports
-which name or fact is not decided here; that is source evaluation's job. The
-merge tools carry person-level refs and fold them on a collapse
-(`merge-gedcomx-spec.md` §6.3).
+which name or fact is not decided here; that is source evaluation's job.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -300,8 +303,7 @@ round-trip. See §7 below.
 
 ## 5. Enums
 
-These are the tree's own controlled vocabularies. They are not the lowercase_with_underscores types (`birth`) the research-document
-assertions use: the tree's fact types are PascalCase (`Birth`). See "Casing convention" below.
+These are the tree's own controlled vocabularies. The tree's fact types are PascalCase (`Birth`), never lowercase_with_underscores (`birth`). See "Casing convention" below.
 
 ### Closed enums
 
@@ -367,7 +369,7 @@ The `Parent` suffix is dropped in the simplified format because the parent-child
 | `Probate` | **no** | Extension. No standard GedcomX type. Conversion function uses a custom type URI, as for Property |
 | `Parents` | **no** | Extension. A FamilySearch **person-level** documentary fact that transcribes the parents named in an indexed record; its `value` holds the parents' names (e.g. `"Geo[illegible] Wilcox - Caroline E Woodruff"`). Redundant with the `ParentChild` structure, so it is not emitted onto the tree. No standard GedcomX person fact type |
 
-**Casing convention:** Fact and name types use PascalCase (matching GedcomX conventions with URI prefixes dropped). This contrasts with the research-document assertion types, which use lowercase_with_underscores.
+**Casing convention:** Fact and name types use PascalCase (matching GedcomX conventions with URI prefixes dropped).
 
 **The initial capital on a fact type is enforced, and it is the one part of an
 open enum that is.** A fact `type` must begin with an uppercase letter; the

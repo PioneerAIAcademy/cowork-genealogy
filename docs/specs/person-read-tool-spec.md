@@ -29,7 +29,7 @@ non-living subject the read also pages that person's source-style memories, whic
 - Kept: person ids, source ids, source `url`s and titles, and the refs of the subject's relationships.
 - An answer still over `MODEL_ANSWER_BUDGET` (40,000 characters) after the above loses the facts of the subject's children and siblings, and then the siblings and their relationships. About 6 of 119 hosted calls were over 40k before this bound.
 
-`source_screen` is unaffected: it calls `readPerson` without `relativeSources: false` (default `true`), so its read still imports the relatives' sources with citations and ids. Tallman's trimmed answer is pinned under 25,000 characters by a test over the captured fixture; a synthetic family that trips the size bound is pinned under 40,000.
+`source_screen` is unaffected: it calls `readPerson` with `relativeSources: true`, so its read still imports the relatives' sources with citations and ids. Tallman's trimmed answer is pinned under 25,000 characters by a test over the captured fixture; a synthetic family that trips the size bound is pinned under 40,000.
 
 **Both reads are always on (lead ruling, 2026-09-27).** The
 `relatives` and `sourceDescriptions` inputs are still accepted, so a prompt that
@@ -83,8 +83,8 @@ plus one conditional key:
 ```
 
 `notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) replaced a loud
-refusal of the whole tree with a quiet partial loss: a dropped edge to a distant
+entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) drops edges
+quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
 relationship types only — ids would name persons that by definition are not in
@@ -114,7 +114,7 @@ Each person object:
 | `living` | boolean | yes | Whether the person is marked as living. `person_read`'s answer omits it when `false`, so absent means not living; the default read always carries it |
 | `names` | object[] | yes | Every name FamilySearch holds for the person, preferred-first (see "Names" below). At least one — a person FS returns with no name at all gets a single `{ given: "", surname: "" }` placeholder |
 | `facts` | object[] | no | Life facts (birth, death, etc.). Omitted for living persons with no data. A relative's facts in `person_read`'s answer are only Birth, Death, Christening, Burial and Baptism. |
-| `sources` | object[] | no | **On `persons[0]` only in `person_read`'s answer** (relatives carry none; the default read keeps every person's). The sources FamilySearch attached to this person, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. FamilySearch attributes sources at the person level, on relationships (below), and essentially nowhere else (lead probe, 2026-09-20: 25 of 25 persons, 0 of 157 facts, 0 of 31 names). Its `tags` and attribution metadata are not carried. **Only refs that resolve in `sources[]` are kept**, and the key is omitted when none do: the subject's refs are `#<id>` fragments that all resolve, while a relative's refs are mostly full URLs to descriptions FamilySearch does not send in this body (probe, 2026-09-30: 0 of 102 and 2 of 79 resolved), and a `SD_*` target is filtered out of `sources[]`. A dangling ref would fail tree validation. **Relatives' own sources are carried by `readPerson`'s default read, not by `person_read`'s answer**: the ref is rewritten to `descriptionId`, the bare id FamilySearch sends beside the URL (present on 102/102 and 77/77 URL refs, and equal to the URL's last segment in every one — `dev/probe-relative-sources.json`), and a second per-person read supplies the description so the ref resolves. |
+| `sources` | object[] | no | **On `persons[0]` only in `person_read`'s answer** (relatives carry none; the default read keeps every person's). The sources FamilySearch attached to this person, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. FamilySearch attributes sources at the person level, on relationships (below), and essentially nowhere else (lead probe, 2026-09-20: 25 of 25 persons, 0 of 157 facts, 0 of 31 names). Its `tags` and attribution metadata are not carried. **Only refs that resolve in `sources[]` are kept**, and the key is omitted when none do: the subject's refs are `#<id>` fragments that all resolve, while a relative's refs are mostly full URLs to descriptions FamilySearch does not send in this body (probe, 2026-09-30: 0 of 102 and 2 of 79 resolved), and a `SD_*` target is filtered out of `sources[]`. A dangling ref names no source in the document. **Relatives' own sources are carried by `readPerson`'s default read, not by `person_read`'s answer**: the ref is rewritten to `descriptionId`, the bare id FamilySearch sends beside the URL (present on 102/102 and 77/77 URL refs, and equal to the URL's last segment in every one; `dev/probe-relative-sources.json`), and a second per-person read supplies the description so the ref resolves. |
 
 **Names:**
 
@@ -212,7 +212,8 @@ never run for relatives.
 A memory is read with `image_read`'s `memoryArtifactUrl` input, given the
 source's `artifact_url`. Like `text` and `notes`, `artifact_url` is response-only: it is absent from `TREE_SOURCE_FIELDS`,
 so a caller copying a memory source into a tree document must drop it, and
-the validation fails loudly rather than silently persisting it.
+the tree schema (`tree-gedcomx.schema.json`, whose source object is closed) rejects
+it rather than silently keeping it.
 
 A **merged** person (301) is resolved before any of this runs: memories are
 fetched for the id the redirect landed on, not the id the caller passed.
@@ -640,7 +641,7 @@ For each entry, create:
 not filter to the focal person: that purpose is unchanged, and a `Couple`
 between two people who are not the subject is kept. What is dropped is a
 `Couple` naming a partner the response never returned, under the
-endpoint-closure rule below, because that edge fails tree validation.
+endpoint-closure rule below, because that edge names a person who is not in the document.
 
 **Sources on relationships.** FamilySearch holds sources for both kinds of
 relationship, and a person read carries them as `sources` on the relationship object: refs
@@ -745,11 +746,11 @@ spouse, or a non-spouse co-parent without returning a person record for them,
 and its refs carry an absolute-URL form used precisely "when the person isn't in
 this response". Any such edge is dropped.
 
-The reason is that emitting one is not free. Tree validation treats an
-unresolvable endpoint as a hard error on all four spellings (`parent` and
-`child`, `person1` and `person2`) and refuses the **entire tree** on any
-error. A single edge pointing one hop past the data therefore costs the user
-their whole tree, and the failure names a person they never asked about.
+The reason is that a relationship endpoint must name a person in the document
+(reference integrity, on all four spellings: `parent` and `child`, `person1` and
+`person2`; the e2e fixture gate `tree_integrity_errors` in
+`eval/harness/e2e/validate_fixture.py` enforces it). An edge pointing one hop past
+the data names a person who is not in `persons[]`, so no reader can resolve it.
 
 Dropping the edge loses nothing a caller could have used: the far endpoint is not
 in `persons[]`, so there is no person to link to. What is lost is the hint that
@@ -759,8 +760,7 @@ some further relative exists.
 the omitted endpoint is a parent of the SUBJECT, the edge dropped is the
 subject's own parentage — not a distant relative's. The caller asked about this
 person, and "has a parent we cannot name" is information about them. It is still
-dropped, because an unresolvable endpoint costs the whole
-tree, but the loss is now SILENT where before it surfaced as a loud refusal.
+dropped, because its endpoint cannot be resolved, and the drop is silent in the tree itself.
 This is what the conditional `notes[]` key above exists for: the drop is
 reported, with a line naming the subject's own parentage specifically, so a
 caller learns that a parent exists whose record was not returned. What `notes[]`
@@ -799,9 +799,7 @@ the subject's CAPRs, and FamilySearch names a parent there without always
 returning that parent's person record (see the endpoint-closure rule below).
 Reading such a parent cannot produce a usable sibling: every edge from them is
 dropped for want of the parent endpoint, while the children they contributed
-would remain in `persons[]` — unconnected persons in the user's tree, which
-`validate_research_schema` does not catch because it has no persons-to-edges
-rule. They are skipped, which also saves a request whose result cannot be used.
+would remain in `persons[]` with no edge to anyone in the answer. They are skipped, which also saves a request whose result cannot be used.
 
 #### 6. Sources
 
@@ -1054,7 +1052,7 @@ are not dropped.
 - `fetchRelativeSources(personIds, principal, deadline)` — one `/persons/{pid}/sources`
   read per relative, concurrency-bounded, each bounded by `min(cap, budget left)`.
   Returns RAW descriptions plus `skipped[]` and `idsBy` (each person read → the ids of
-  its descriptions, for `fillRelativeSources`); the caller shapes them
+  its descriptions; `readPerson`'s `applyRelativeSources` does not read it); the caller shapes them
   through `shapeDescriptions` (`shapeSources`), because the simplified form carries fields
   the tree schema forbids. `readPerson` returns the skipped PIDs as `relativeSourcesSkipped`.
 - `fetchSourceDescriptions(descriptionIds, principal, deadline)` — one

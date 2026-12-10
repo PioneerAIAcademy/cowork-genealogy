@@ -8,9 +8,9 @@
 > it is); this spec revisits that decision (see §1).
 
 This adds an **optional second mode** to the existing `same_person` MCP tool.
-Today `same_person` scores exactly one pair — the focus person in `gedcomx1`
-against the focus person in `gedcomx2`. This spec adds a `matchRelatives` flag
-(default `false`, so existing behavior is unchanged) that, when `true`, instead
+By default `same_person` scores exactly one pair: the focus person in `gedcomx1`
+against the focus person in `gedcomx2`. The `matchRelatives` flag
+(default `false`, so that behavior is unchanged), when `true`, instead
 matches the **relatives** of the two focus persons (parents, spouses, children)
 and returns a list of `(targetId, candidateId, score)` triples — using cheap
 local heuristics to avoid an N×M explosion of FamilySearch API calls.
@@ -83,19 +83,7 @@ Add one optional field to `SamePersonInput`
 
 `primaryId1` / `primaryId2` are **still required** in relatives mode — they
 identify whose relatives to gather on each side. Validation (`validateInput`) is
-unchanged. The project-relative arm is gone (no project state), so the passage
-below describes behaviour kept at the `old-server` tag.
-
-On the **project-relative arm** they are absent by construction: the tool
-assembles both documents, so `assertionId` and `treePersonId` identify the two
-focus persons instead, and relatives are gathered around them exactly as below.
-One case has no counterpart on that arm — when the record side had to be
-**projected** from the record's own assertions it carries no `relationships[]`,
-because `record_role` is an open enum and inferring edges from role names is
-guesswork. Relatives mode then returns an explicit `note` and an empty
-`matches`, rather than the silently empty `matches` the gathering code would
-otherwise produce; the two are different answers and the caller must be able to
-tell them apart. See `same-person-tool-spec.md`, "The record side".
+unchanged.
 
 ---
 
@@ -221,8 +209,8 @@ return pairs
 After collecting pairs across all roles, cap the total at
 `MAX_PAIR_CALLS = 30` (defensive — a pathological input shouldn't fire 120 FS
 calls). If the floor + caps drop pairs, that's fine; if the cap is hit, keep the
-highest-`preScore` pairs and **log/return** how many were dropped (don't
-silently truncate — see `CLAUDE.md` "No silent caps").
+highest-`preScore` pairs and **return** how many were dropped as `droppedForCap`
+(never silently truncate).
 
 ---
 
@@ -324,13 +312,14 @@ by hand.)
 
 ---
 
-## 12. Decisions for the senior to confirm
+## 12. Decisions
 
 - **Heuristic weights/constants** (`0.6/0.4`, `YEAR_TOLERANCE=10`,
-  `PRE_SCORE_FLOOR=0.2`, `MAX_PAIR_CALLS=30`): sensible defaults; tune against a
-  real census household once it's running.
-- **Per-pair failure policy:** omit-and-continue (recommended) vs. `score: 0`.
-- **Return-shape discriminant:** `matchRelatives: true` on the result (chosen
-  here) vs. a separate field — confirm it reads cleanly for the LLM.
-- **Greedy vs. optimal assignment:** greedy is specced; confirm that's
-  acceptable (it is for ≤40 relatives).
+  `PRE_SCORE_FLOOR=0.2`, `MAX_PAIR_CALLS=30`): set as defaults, to be tuned
+  against a real census household.
+- **Per-pair failure policy:** a pair the matcher cannot score is omitted and the
+  rest continue, rather than returning `score: 0`.
+- **Return-shape discriminant:** `matchRelatives: true` on the result, rather than
+  a separate field.
+- **Greedy vs. optimal assignment:** greedy, which is acceptable for up to 40
+  relatives.

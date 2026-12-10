@@ -42,9 +42,10 @@ parents?" With these tools it can:
   to correct, and which belong to someone else.
 - **Check for impossible dates**: a death before a birth, a parent too young,
   an event after death.
-- **Compare two people**: FamilySearch's own score of whether two records
-  describe the same person, its record hints for a person, and its possible
-  duplicates.
+- **Check a person's data quality**: FamilySearch's quality score for a tree
+  person, with each issue it finds in plain words.
+- **Compare two people**: a score of whether two records describe the same
+  person, and FamilySearch's record hints and possible duplicates for a person.
 - **Find gaps in a tree** that records could fill, and missing children from a
   mother's 1900 or 1910 census counts.
 
@@ -59,7 +60,8 @@ parents?" With these tools it can:
   numbers against the image before you rely on them. Old German script
   (Kurrent or Sütterlin) reads poorly.
 - **Don't enter information about living people.** This is an alpha, and what
-  you ask is sent to FamilySearch and the other services the tools search.
+  you ask is sent to Anthropic, FamilySearch and the other services the tools
+  search.
 
 ## What you need
 
@@ -103,6 +105,12 @@ server no longer has.
 3. **Restart Claude Desktop.** Quit it completely and reopen it. Closing the
    window isn't enough. On Windows, right-click its icon in the system tray and
    choose **Exit**; on a Mac, press ⌘Q.
+4. **Allow the tools.** Open **Settings** → **Plugins** → **Genealogy
+   Research**. Under Desktop extensions, click **Settings** next to Genealogy
+   Research, and under Tool permissions set both **Read-only tools** and
+   **Other tools** to **Always allow**. Do this after every install: installing
+   a new build can set some tools back, and Claude cannot call a tool that is
+   blocked.
 
 If you also added the connector, switch it off while you use the extension.
 The switch stays off in every new conversation until you turn it back on.
@@ -111,9 +119,19 @@ The switch stays off in every new conversation until you turn it back on.
 
 The connector is updated on the server; start a new chat to get the new tools.
 
-For the desktop extension, build it again and install it as in step 2. While
-the old copy is installed, Claude Desktop offers only **Uninstall**: click it,
-confirm, then click **Install**. Then restart Claude Desktop.
+For the desktop extension, build it again and install it as in step 2 of "The
+desktop extension". While the old copy is installed, Claude Desktop offers only
+**Uninstall**: click it, confirm, then click **Install**. Then restart Claude
+Desktop and allow the tools again (step 4).
+
+### Skills (optional)
+
+The repository also builds a small skills plugin, separate from the tools:
+`make plugin` (Windows: `eval\BuildPlugin.bat`) writes
+`releases/genealogy-plugin.zip`. When the build lists skills (`Skills (N): …`),
+remove any older copy of the plugin, upload the zip in Claude Desktop at
+Settings → Plugins → Browse plugins → Add → Upload plugin, then quit Claude
+Desktop completely and reopen it.
 
 ### Building from source
 

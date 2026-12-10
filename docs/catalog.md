@@ -3,12 +3,16 @@
 Every MCP tool the project ships, with what each does. For what the product
 does and how to install it, start at the [README](../README.md).
 
-The project ships one artifact: the **MCP server**
+The tools ship in one server: the **MCP server**
 (`packages/engine/mcp-server/`), a TypeScript MCP server packaged as a Claude
 Desktop Extension (`.mcpb`) and served as the `Genealogy Research` connector.
 It wraps the genealogy and reference APIs as stateless MCP tools: each call
 reads from FamilySearch or another service and returns the answer, and Claude
-does the reasoning.
+does the reasoning. An optional skills plugin is built separately (see
+"Skills" below).
+
+The old research stack (the project and writer tools, and the plugin's agents
+and hooks) lives only at the `old-server` tag ([old-server.md](old-server.md)).
 
 ## MCP tools
 
@@ -28,7 +32,7 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `person_search` | FamilySearch Family Tree search for a person — ranked candidate tree persons to pick and research (chains into `person_read`) | OAuth |
 | `fulltext_search` | Full-text search of FS AI-transcribed document images — finds non-principal mentions (witnesses, neighbors, heirs) | OAuth |
 | `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
-| `same_person` | Asks FamilySearch whether two records describe the same person: a 0–1 `score`. Takes two simplified-GedcomX documents (`gedcomx1`, `gedcomx2`, each a `record_read` answer passed through) and the person to compare in each (`primaryId1`, `primaryId2`). With `matchRelatives: true` it matches the two people's parents, spouses and children instead, returning a `matches` list | OAuth |
+| `same_person` | Asks FamilySearch (or the matcher service, when `config.json`'s `matcher` is `service`) whether two records describe the same person: a 0–1 `score`. Takes two simplified-GedcomX documents (`gedcomx1`, `gedcomx2`, each a `record_read` answer passed through) and the person to compare in each (`primaryId1`, `primaryId2`). With `matchRelatives: true` it matches the two people's parents, spouses and children instead, returning a `matches` list | OAuth |
 | `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected; a pending match only at confidence 4 or 5) | OAuth |
 | `record_person_matches` | Tree-person matches for a historical record persona | OAuth |
 | `person_person_matches` | Possible-duplicate tree-person matches for a tree person | OAuth |

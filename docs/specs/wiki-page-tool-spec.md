@@ -118,7 +118,7 @@ whose own text carries the notice:
 - a page that is missing, fails or carries no notice adds nothing, and the read still
   returns; with none found the key is absent;
 - the lookups share `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-  Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+  60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
   deadline the notices found so far are returned and a lookup still running adds nothing.
 
 Nothing in the code names a country or a collection: the link pattern and the notice
@@ -217,13 +217,13 @@ so `Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not
 country's own page is listed without this check. The list is in suffix order and may be
 empty. A lookup that fails omits that topic and never fails the place page. The lookups
 share a deadline, `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
 deadline the topics found so far are returned, a topic still being looked up is omitted,
 and no lookup for a later candidate starts. A list built with no failure and before the
 deadline is memoised per wiki URL and place; one cut short by a failure or the deadline is
 not. Why: the corpus copy of a country's home page links
-none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and a
-model asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
+none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and an
+agent asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
 for a place.
 
 #### Search help (`searchHelp`, `research_tips` only)
@@ -314,18 +314,14 @@ not adjust the start of a part: an `offset` a caller invents that lands on the l
 surrogate pair returns that stray unit as the first character, and a caller that only passes back
 `nextOffset` never does.
 
-**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured as
-`sidecar_read` measures its pages: on the JSON-escaped body of `content`,
+**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured on the JSON-escaped body of `content`,
 `JSON.stringify(content).length - 2`, because the server serializes a result and escapes every
-quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, shared with
-`sidecar_read`) takes the first characters that fit, shrinks them until the escaped body is
-within the cap, and never splits a surrogate pair; the reasoning for the escape bound is
-`sidecar-read-tool-spec.md` §4 and holds here unchanged. The URL, the place and the paging
+quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, which `wiki_read` and `wiki_place_page` reach through `pageText`) takes the first characters that fit, shrinks them until the escaped body is
+within the cap, and never splits a surrogate pair. The URL, the place and the paging
 members add a few hundred characters around `content`, so a whole result stays near 41,000, under
 the 50,000 line. A page whose escaped body lies between the cap and that line comes back in two
 parts though it would fit under the line whole, such as `Ireland_Online_Genealogy_Records` without
-its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it is the bound `sidecar_read`
-already holds, and it leaves the margin under the line that the members around `content` need.
+its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it leaves the margin under the line that the members around `content` need.
 
 **Where the cut falls.** `fitPage`'s cut is then moved back to a boundary a reader can use
 (`cutAtBoundary`):
@@ -385,8 +381,8 @@ the line; they cannot prove a model reads them all.
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
 | 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".` |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
-| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.` — `requireWholeNumber`, the same check and message as `sidecar_read` |
-| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.` — the values come from `VALIDATOR_ENUMS.locality_page_section`, the same set the input schema advertises and `validate_research_schema` enforces on `pages_read[].section` |
+| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
+| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.`; the same set the input schema advertises |
 
 ---
 
