@@ -797,7 +797,9 @@ export interface RelativePersonaContext {
  *
  * The principal is the record's only principal other than the persona, or,
  * when it has several (a marriage's bride and groom), the only one tied to the
- * persona by a relationship; otherwise no principal is reported. The spouse is
+ * persona by a relationship; otherwise no principal is reported. Some marriage
+ * indexes flag only the groom, so for the bride's parent, who is not tied to
+ * him, the bride is reported in his place. The spouse is
  * the other endpoint of the persona's first Couple row. Each field is read off
  * the record as written and omitted when the record does not give it. Nothing
  * is reported for a principal persona or on a `principal` anchor.
@@ -823,13 +825,28 @@ export function resolveRelativePersonaContext(
       return ends.includes(persona.id) && ends.includes(other.id);
     });
 
+  // The persona's own child whom the record couples with `other`.
+  const childMarriedTo = (other: FSPerson): FSPerson | undefined => {
+    if (!persona.id || !other.id) return undefined;
+    const pairs = (type: string) =>
+      relationships
+        .filter((rel) => rel.type?.endsWith(type))
+        .map((rel) => [endpointId(rel.person1), endpointId(rel.person2)]);
+    const childIds = pairs("/ParentChild")
+      .filter(([parent]) => parent === persona.id)
+      .map(([, child]) => child);
+    const childId = pairs("/Couple")
+      .filter((ends) => ends.includes(other.id))
+      .flat()
+      .find((id) => id !== other.id && childIds.includes(id));
+    return childId ? byId.get(childId) : undefined;
+  };
+
   const principals = persons.filter((p) => p.principal === true && p !== persona);
+  const linked = principals.filter(linkedToPersona);
   let principal: FSPerson | undefined;
-  if (principals.length === 1) principal = principals[0];
-  else {
-    const linked = principals.filter(linkedToPersona);
-    if (linked.length === 1) principal = linked[0];
-  }
+  if (linked.length === 1) principal = linked[0];
+  else if (principals.length === 1) principal = childMarriedTo(principals[0]!) ?? principals[0];
 
   let spouse: FSPerson | undefined;
   if (persona.id) {

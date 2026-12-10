@@ -2733,6 +2733,68 @@ describe("record_search — who a relative persona's record is about", () => {
     expect(r).not.toHaveProperty("spouseName");
   });
 
+  /** A synthetic marriage from an index that flags only the groom as principal.
+   *  `persona` is the bride's `parent` or her `child` by someone else; neither
+   *  is tied to the groom. */
+  function groomOnlyEntry(persona: "parent" | "child"): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ends = persona === "parent" ? ["p_persona", "p_bride"] : ["p_bride", "p_persona"];
+    return {
+      id: "RELA-0011",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0012"),
+              display: { name: "Tobias Quillfeather", role: "Groom", birthDate: "1849" },
+            },
+            {
+              id: "p_bride",
+              principal: false,
+              identifiers: ids("RELA-0013"),
+              display: { name: "Marisol Brackwater", role: "Bride", birthDate: "1852" },
+            },
+            {
+              id: "p_persona",
+              principal: false,
+              identifiers: ids("RELA-0011"),
+              display: {
+                name: "Osric Brackwater",
+                role: persona === "parent" ? "Father Of Bride" : "Other",
+              },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: `#${ends[0]}` },
+              person2: { resource: `#${ends[1]}` },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the bride, not the groom, for the bride's parent when only the groom is flagged principal", () => {
+    const r = mapEntry(groomOnlyEntry("parent"))!;
+    expect(r.principalName).toBe("Marisol Brackwater");
+    expect(r.principalBirthDate).toBe("1852");
+  });
+
+  it("gives the record's only principal to a persona tied to neither him nor a child married to him", () => {
+    const r = mapEntry(groomOnlyEntry("child"))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+  });
+
   it("omits the birth date alone when only the principal's birth is missing", () => {
     const r = mapEntry(relativeEntry({ groomBirth: "none" }))!;
     expect(r.principalName).toBe("Tobias Quillfeather");
