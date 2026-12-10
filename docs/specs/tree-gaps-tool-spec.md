@@ -4,11 +4,9 @@
 
 An MCP tool that surveys a person's FamilySearch tree for **holes** — places
 where the tree is thin and FamilySearch probably holds records that would fill
-it. It runs **before** any research project exists, so it takes no
-`projectPath` and writes nothing. The `tree-survey` agent (a separate agent)
-calls it, checks what FamilySearch holds for the strongest holes, and suggests
-3–5 people and research questions; the user picks one and `init-project` takes
-that person and question as its objective.
+it. It holds no project, so it writes nothing. A caller
+can check what FamilySearch holds for the strongest holes and suggest
+3–5 people and research questions for the user to pick from.
 
 Requires authentication (OAuth tokens from the `login` tool). Reads
 `GET /platform/tree/ancestry` and `GET /platform/tree/descendancy`, plus the
@@ -72,7 +70,7 @@ The tool does not use `person_read` (too heavy to walk a tree) and does not use
 
 ### Reads, time and early exit
 
-Cowork cuts every MCP call at 60 s. The tool stays inside it by design, not by
+A 60 s per-call cap applies to every MCP call. The tool stays inside it by design, not by
 raising the timeout:
 
 - At most **60** descendancy reads, run with `mapWithConcurrency` (6 at a time).
@@ -278,8 +276,8 @@ holes); a failed read of the root's own descendancy fails the call.
 
 ## Not in scope
 
-- Reading a project, writing `research.json` or the tree.
-- Ranking by record availability across the person (the `tree-survey` agent's
+- Reading a project or writing the tree.
+- Ranking by record availability across the person (the caller's
   job).
 - Holes on living people.
 - Merged-person redirects (a 301 on ancestry is surfaced as an error).

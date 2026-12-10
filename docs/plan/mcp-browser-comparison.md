@@ -1,6 +1,7 @@
 # MCP vs Browser Comparison Testing Plan
 
-**Status:** not started. The genealogists' setup and per-test steps are in
+**Status:** running since 2026-12-07, when the first `Comparison test:` issues
+were filed. The genealogists' setup and per-test steps are in
 [`../comparison-testing-guide.md`](../comparison-testing-guide.md).
 
 ## Goal

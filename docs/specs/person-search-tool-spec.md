@@ -2,9 +2,8 @@
 
 > **`pick` was removed 2026-10-15.** The response used to carry
 > `{ decisive, tiedAtTop, reason }` saying whether the results chose one person or
-> needed a human to. `init-project` was its only reader, and it no longer searches by
-> name — a project now always starts from a FamilySearch PID — so nothing branched on
-> it. The helper, its suite and its probe went with it. The probe scripts and their
+> needed a human to. Its only reader no longer searches by
+> name, so nothing branched on it. The helper, its suite and its probe went with it. The probe scripts and their
 > recorded responses stay reachable at tag `phase2-final` (`1ced02ac4`,
 > `3551593027`) as the evidence behind the sizing the research-as-a-job phase 4
 > cold-start plan cited (deleted from main; see `docs/old-server.md`); they are deliberately
@@ -282,8 +281,7 @@ person's ID (`gedcomx-convert.ts` `simplifyPerson`), so
 `gedcomx.persons[0].id` is the FamilySearch tree ID (e.g. `"LZJW-C31"`),
 identical to `personId`. It is **not** renumbered to the abstract
 `I1`/`N1`/`F1` IDs that `simplified-gedcomx-spec.md` §3 prescribes —
-those are assigned only when curating the `tree.gedcomx.json`
-deliverable. Emitting FS IDs here is correct and matches how
+those are assigned only when curating a tree document. Emitting FS IDs here is correct and matches how
 `person_read` and `record_search` return GedcomX from live API data.
 
 Example:
@@ -623,7 +621,7 @@ npx @modelcontextprotocol/inspector node build/index.js
 - *"Find Abraham Lincoln born 1809 in Kentucky in the family tree."* — Claude calls `person_search`, surfaces the ranked matches.
 - *"Now show me his parents and children."* — Claude chains to `person_read({ personId: "LZJW-C31" })`.
 
-### Manual Layers 0–3 (smoke → Inspector → Claude Code → Cowork)
+### Manual Layers 0–3 (smoke → Inspector → Claude Code → Claude Desktop)
 Run `dev/try-person-search.ts` for the smoke layer; OAuth setup per
 `docs/testing-guides/oauth-tool-testing-guide.md`.
 

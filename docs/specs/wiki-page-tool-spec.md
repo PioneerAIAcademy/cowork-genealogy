@@ -13,11 +13,11 @@ and MCP server (this repo), see `docs/specs/wiki-search-tool-spec.md`.
 
 ## Motivation
 
-`wiki_read` and `wiki_place_page` currently read pre-crawled markdown
+`wiki_read` and `wiki_place_page` used to read pre-crawled markdown
 files off the developer's local filesystem via `getWikiMarkdownDir()` +
-`readFile()`. That makes every developer carry a multi-gigabyte
-markdown corpus, keeps them in sync by hand, and rules out running the
-tools inside the Cowork VM (no path to local laptop disk). The fix is
+`readFile()`. That made every developer carry a multi-gigabyte
+markdown corpus, kept them in sync by hand, and ruled out running the
+tools anywhere without that disk. The fix is
 to ask the same `wiki-query-api` server that already powers
 `wiki_search` for the page content. One server, one canonical corpus.
 
@@ -100,7 +100,7 @@ FamilySearch's wiki has one page per historical-record collection, titled
 to Use this Collection"). When a collection is a partial index that is no longer added to
 or corrected, its page opens with the wiki's standard notice, which begins
 `**This is a Legacy Collection**`. A record-type page (`England_Church_Records`) can link
-that page while saying nothing of the notice, so an agent reading the record-type page
+that page while saying nothing of the notice, so a caller reading the record-type page
 never sees it.
 
 The first part of a `wiki_read` answer (no `offset`, or `0`) carries
@@ -222,8 +222,8 @@ deadline the topics found so far are returned, a topic still being looked up is 
 and no lookup for a later candidate starts. A list built with no failure and before the
 deadline is memoised per wiki URL and place; one cut short by a failure or the deadline is
 not. Why: the corpus copy of a country's home page links
-none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and an
-agent asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
+none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and a
+model asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
 for a place.
 
 #### Search help (`searchHelp`, `research_tips` only)
@@ -275,11 +275,7 @@ text.
    heading, so cutting everything above that heading would take it too. A page with no
    sidebar comes back unchanged.
 
-Agents lose the topic links with the box. That is accepted, and no link list is put back.
-
-The skill unit evals do not see this rule: the harness serves the answers recorded under
-`eval/fixtures/mcp/` without calling the tool, and a fixture recorded with a sidebar keeps it,
-since editing one marks a skill's run logs stale and needs a paid run.
+Callers lose the topic links with the box. That is accepted, and no link list is put back.
 
 **Only the live check sees a renamed box.** If the wiki renamed the box, or changed its
 template, so that its row no longer says `Wiki Topics`, the rule would match nothing and both
@@ -291,9 +287,8 @@ fails in that case for its sample pages, one per shape (see **Live check**).
 ## Pagination
 
 A few pages are longer than one tool answer can be. Claude Code saves any tool result over
-50,000 characters to a file and hands the agent a preview. `locality-guide` has `Read` but no
-`Bash`, and `Read` refuses a file over 25,000 tokens, so what lies past the preview is lost to
-the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
+50,000 characters to a file and hands the model a preview. `Read` refuses a file over 25,000
+tokens, so without a shell what lies past the preview is lost to the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
 removed (see **The sidebar**; lengths in UTF-16 code units, the unit `content.length` and
 `offset` use; `#` lines are lines that start with `#`):
 
@@ -310,13 +305,11 @@ A page edited on the wiki moves these. Re-fetch a page rather than trusting a fi
 looks stale.
 
 **The input is `offset`**, optional on both tools: a whole number ≥ 0, a UTF-16 code-unit
-offset, with the same name, unit and validation as `sidecar_read`'s. (`research_query`'s
-`offset` shares the name and the refusal of a non-number, but counts matches, not characters.) A
-string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
+offset. A string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
 before any request. It is not called `section`: `wiki_place_page` already takes a required
-`section`, which says which page, not which part of it. Both tools take it because an agent
-may hold `wiki_place_page` without `wiki_read` (`gps-mentor` does), and "continue with
-`wiki_read`" would strand it. As in `sidecar_read` (`sidecar-read-tool-spec.md` §4), the tool does
+`section`, which says which page, not which part of it. Both tools take it, so a caller reads
+a long place page to its end with the tool that returned it, not by switching to `wiki_read`.
+The tool does
 not adjust the start of a part: an `offset` a caller invents that lands on the low half of a
 surrogate pair returns that stray unit as the first character, and a caller that only passes back
 `nextOffset` never does.
@@ -354,12 +347,11 @@ never ends inside a surrogate pair (it falls beside a `\n` or a `#`).
 `content` is the whole page less its sidebar (**The sidebar**). Only a truncated answer, or any call
 that passes `offset`, adds `totalChars` (the length of the whole page less its sidebar), `offset`
 (where this part starts) and `truncated`, and, when `truncated`, `nextOffset` (`offset`
-plus `content.length`). They are optional members of `WikiPageResult`, so the fixtures under
-`eval/fixtures/mcp/` stay valid. An `offset` at or past the end returns an empty part with
+plus `content.length`). They are optional members of `WikiPageResult`. An `offset` at or past the end returns an empty part with
 `truncated: false`.
 
 **How a caller continues.** It passes `nextOffset` back as `offset` until `truncated` is false. That
-instruction is in both tool descriptions (`WIKI_PAGING_NOTE`): an agent body is not edited for it. Each
+instruction is in both tool descriptions (`WIKI_PAGING_NOTE`). Each
 call fetches the page from the wiki server again. A `wiki_place_page` call from the start resolves the place
 again too; a continuation does not (next paragraph).
 
@@ -377,9 +369,9 @@ failure or a 5xx on that `GET` is thrown as it always is, and the entry stays. A
 resolves in full. Wiki pages are public and the key carries the per-user server URL, so the map holds
 nothing user-scoped; it has no TTL, like the caches in `place-resolver.ts`.
 
-**What nothing checks.** Whether an agent follows `nextOffset` to the end. That depends on the model
+**What nothing checks.** Whether a model follows `nextOffset` to the end. That depends on the model
 reading the tool description. The tests prove the parts join back to the page and that each stays under
-the line; they cannot prove an agent reads them all.
+the line; they cannot prove a model reads them all.
 
 ---
 
@@ -448,18 +440,6 @@ the line; they cannot prove an agent reads them all.
   unchanged. Both tool suites serve the England page and check that the answer carries no
   sidebar, that a long page's parts join to the page without it, and that `totalChars` and a
   continuation's `offset` count that page.
-
-### Skill unit tests (`old-server:eval/tests/unit/<skill>/`)
-
-Three skills call these tools: `locality-guide`, `research-plan`,
-`historical-context`. The harness mocks the MCP-tool call itself (not
-the HTTP layer underneath), so existing `eval/fixtures/mcp/wiki-read-*.json`
-and `eval/fixtures/mcp/wiki-place-page-*.json` fixtures continue to
-match unchanged.
-
-Add new tests covering the explicit "skill calls `wiki_read` / `wiki_place_page`
-and uses the returned page content" path. Detailed coverage in each
-skill's test directory; see the test cases shipped with this change.
 
 ---
 

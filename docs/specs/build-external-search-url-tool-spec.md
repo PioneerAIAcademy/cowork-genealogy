@@ -1,15 +1,10 @@
 # `build_external_search_url` — external-site search URL tool — Spec
 
-> **Status:** New (2026-09-09), corrected 2026-09-10 after review. Migrates
-> the deterministic URL-templating the `search-external-sites` skill (now an agent)
-> previously performed **by hand in prose** into a tested MCP tool. The
-> skill's own SKILL.md carried seven site-wide templates (Ancestry,
-> MyHeritage, FindMyPast, FindAGrave, Newspapers.com, Chronicling America, and
-> one state/regional digital-newspaper archive) as `{...}`-slot text for the
-> model to fill in by hand. The LLM keeps every judgment this task requires
-> (which record type/event the search targets, which curated link fits, what
-> `conflicts[]` says about a disputed field); the tool does only the
-> string-templating.
+> **Status:** Live (2026-09-09), corrected 2026-09-10 after review. The
+> deterministic URL-templating is a tested MCP tool rather than `{...}`-slot
+> text for the model to fill in by hand. Claude keeps every judgment this task
+> requires (which record type/event the search targets, which curated link fits,
+> which attribute values are settled); the tool does only the string-templating.
 
 An offline tool that builds a pre-filled search URL for one of nineteen
 supported external genealogy sites from structured search attributes, either
@@ -24,7 +19,7 @@ build_external_search_url({ site, baseUrl?, locale?, attributes }) -> { ok: true
 
 ## 1. Why this exists
 
-Three corrections plus one architectural risk motivated the migration, not
+Two corrections plus one architectural risk motivated the tool, not
 just a style preference:
 
 - **Chronicling America's shipped parameters were dead — both of them, not
@@ -38,30 +33,22 @@ just a style preference:
   copy-pasted URL, not a search parameter. A tool that never has `sid` in its
   per-site parameter table cannot forget it, and strips it from any curated
   `baseUrl` too (§3.2).
-- **Two worked examples in SKILL.md encoded a project's own rejected value.**
-  Both filled `birthplace=Pennsylvania` into an illustration for the
-  `mid-research-flynn` fixture, whose own `conflicts[]` entry `c_001` resolved
-  that dispute *against* Pennsylvania (`preferred_assertion_id: a_002`,
-  Ireland). A worked example that contradicts the fixture it illustrates
-  teaches exactly the failure this skill's "check `conflicts[]` before
-  encoding a place or date" rule (SKILL.md `:314-333`) exists to prevent. Both
-  now encode Ireland (SKILL.md `:264`, `:278`).
 - **The general risk this class of bug represents.** A hand-composed URL with
   a wrong or dead parameter name doesn't error — the site accepts it,
   ignores what it doesn't recognize, and returns an unscoped or empty result
   that reads exactly like a legitimate negative finding. That failure mode is
-  invisible to every downstream consumer (`research-exhaustiveness`, the
-  user) once the log entry says `outcome: "negative"`. The `qs` finding above
+  invisible to every downstream reader (the user included) once the
+  search is recorded as a negative. The `qs` finding above
   is a second, independent instance of exactly this failure inside the same
   card that set out to fix the first one — evidence that this class of bug is
   real, not hypothetical, and that a tool's parameter table is worth a live
   check even when it looks like a faithful port.
 
-A fourth, later finding motivated §3.1's `access` field: a real alpha tester
-was told FindAGrave needs a subscription when it is free, even though
-`SKILL.md` on `main` said "free" three separate times. The fact was correct
-in prose the model had to recall unprompted; it now comes back on every call
-that succeeds, so the model reads it instead of remembering it.
+A later finding motivated §3.1's `access` field: a real alpha tester
+was told FindAGrave needs a subscription when it is free, though the written
+guidance said "free" three separate times. The fact was correct in prose the
+model had to recall unprompted; it now comes back on every call that succeeds,
+so the model reads it instead of remembering it.
 
 ---
 
@@ -71,21 +58,9 @@ Facts still verifiable in the current tree, cited at their current location:
 
 | Fact | Source |
 |------|--------|
-| `conflicts[]` c_001 rejects Pennsylvania in favor of Ireland | `eval/fixtures/scenarios/mid-research-flynn/research.json` |
-| The "check `conflicts[]` before encoding" rule | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" |
-| The two worked examples now encoding Ireland | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" (Case A and Case B) |
-| `digital_newspaper_archive` is an open bucket identified by `url_generated`, not a fixed per-state URL | `docs/specs/schemas/enums.schema.json` (`$defs.external_site`), the research schema spec's §5.4 `log` (deleted from main; `docs/old-server.md` says where it is) |
+| `digital_newspaper_archive` is an open bucket for whichever archive `baseUrl` names, not a fixed per-state URL | §3.3 |
 | `convert_calendar` — the architectural precedent for a pure, no-network, no-project-files tool | `packages/engine/mcp-server/src/tools/convert-calendar.ts` |
-| `research-log-append.ts` derives its MCP schema enum from `VALIDATOR_ENUMS`; this tool deliberately does **not** (§8) — `SUPPORTED_SITES` is the keys of its own `SITE_BASE_URL`, since the shared enum also names `familysearch_web`, which the tool has no template for | `old-server:packages/engine/mcp-server/src/tools/research-log-append.ts`, `EXTERNAL_SITE_VALUES` |
-
-Facts about SKILL.md prose that **this same PR deletes** — cited without a
-line number, since one would be wrong the moment the PR merges and the file
-renumbers: the seven site-wide templates, the `start_date`/`end_date` pair as
-shipped, the `sid`-prohibition sentence, and the Case A "append with `&`
-instead of `?`" instruction all existed in SKILL.md before this PR and are
-gone after it, superseded by this tool. Anyone wanting the exact prior
-wording can read the PR's diff; a citation into a file this PR itself
-rewrites is not durable evidence.
+| `SUPPORTED_SITES` is the keys of the tool's own `SITE_BASE_URL`, not the shared `external_site` enum, since that enum also names `familysearch_web`, which the tool has no template for (§8) | `src/tools/build-external-search-url.ts`, `docs/specs/schemas/enums.schema.json` (`$defs.external_site`) |
 
 ---
 
@@ -99,7 +74,7 @@ build_external_search_url({
       | "library_archives_canada" | "american_ancestors" | "italian_genealogy"
       | "archion" | "matricula" | "openarch" | "blm_glo",
 
-  // A FamilySearch-curated collection link (SKILL.md Case A, :258-277). When
+  // A FamilySearch-curated collection link (Case A, §3.2). When
   // present, attributes are appended onto it rather than a fresh site-wide
   // search (Case B). REQUIRED for `digital_newspaper_archive` (§3.3).
   baseUrl?: string,
@@ -162,18 +137,16 @@ build_external_search_url({
 ```
 
 `handoffLine` is the hand-off as the researcher reads it — `Open this search:`, a
-newline, then `url` — built in the tool from the same string it logs as
-`url_generated`. The agent pastes it whole. A model that retyped a long URL into
-its reply drifted from the logged one (a doubled segment, a dropped segment),
-so the line is built here rather than in the agent. On the root of a browse
+newline, then `url`. The caller pastes it whole. A model that retyped a long URL into
+its reply drifted from the built one (a doubled segment, a dropped segment),
+so the line is built here rather than by the model. On the root of a browse
 site (`archion`, `matricula`) a third line, `From there, <route>.`, carries the
 route to the parish.
 
 `summaryStart` is a line `---` with `handoffLine` under it: the first lines of
-the part of search-external-sites' reply the researcher reads. That agent pastes
-it whole and draws no dividing line itself, so the link cannot sit above the
-line. `where-else-to-search`, the tool's other caller, writes `url` into its own
-entries and ignores this field.
+the part of a reply the researcher reads. A caller that pastes it whole draws no
+dividing line itself, so the link cannot sit above the line. A caller that only
+wants the link uses `url` and ignores this field.
 
 `notes` carries non-fatal observations the caller should narrate:
 
@@ -222,14 +195,12 @@ entries and ignores this field.
 `access` classifies the target site's own barrier to entry — `"free"` (no
 barrier), `"free_bot_protected"` (free, but bot protection blocks an
 automated fetch — narrate a blocked capture as expected, not as a negative
-result), or `"subscription"` (the user needs their own access; see SKILL.md's
-subscription table for which `researcher_profile.subscriptions` value covers
-which site). This is a fixed per-site classification, not derived from
+result), or `"subscription"` (the user needs their own access). This is a fixed per-site classification, not derived from
 `attributes` — it exists so the caller reads it from the tool's own output
 rather than from memory of a written list, which is exactly how a real alpha
-tester was told FindAGrave needs a subscription (it's free) — SKILL.md `main`
-already said "free" three times over, and the model contradicted its own
-skill anyway when the fact lived only in prose it had to recall correctly.
+tester was told FindAGrave needs a subscription (it's free): the written
+guidance already said "free" three times over, and the model contradicted it
+anyway when the fact lived only in prose it had to recall correctly.
 
 ### 3.2 Case A vs Case B (`baseUrl`)
 
@@ -276,8 +247,7 @@ colliding member, so `?birth=1800;name=X` shipped `birth` twice while the
 `&`-joined spelling of the same URL replaced it. **Each site's fixed parameters (§3.4) are applied whether or
 not `baseUrl` is given** — a first draft applied them only on the site-wide
 branch, which silently dropped Chronicling America's required `dl=page` and
-MyHeritage's `action=query` on exactly the curated-link path SKILL.md's Case
-A uses first.
+MyHeritage's `action=query` on exactly the curated-link path (Case A) used first.
 
 `baseUrl` must also belong to the requested site, compared on the site host's
 registrable domain (`app.americanancestors.org` and `www.americanancestors.org`
@@ -287,7 +257,7 @@ agree; the UK variants agree with their sites; a bare registry suffix such as
 ignores them, and is `invalid_base_url`. A retired host is refused the same
 way — `chroniclingamerica.loc.gov`'s legacy search form still loads but ignores
 every parameter this tool appends, so the search would run unscoped and its
-nil be logged as evidence of absence. `digital_newspaper_archive` has no fixed
+nil be read as evidence of absence. `digital_newspaper_archive` has no fixed
 host of its own, so any archive passes — except a host that is another
 supported site's own domain, which is refused naming that site (its parameter
 table and `access` value apply there, §4.1). Existing curated keys are
@@ -303,7 +273,7 @@ arguments; the tool still fetches nothing (§9).
 unchanged.** Decided by the lead 2026-09-29: Archion and
 Matricula take the parish URL from the caller's `baseUrl`, not from a
 place-to-parish table in the tool. It beat that table because the
-FamilySearch Wiki pages the agent already reads carry Archion and Matricula
+FamilySearch Wiki pages the caller already reads carry Archion and Matricula
 parish links, while nothing in the repo sources such a table. That ruling still
 holds. The tool maps no place to a parish.
 The full behaviour is in §3.11.
@@ -314,8 +284,7 @@ Unlike the other eighteen sites, `digital_newspaper_archive` has no fixed
 site-wide URL — it is an open bucket for whichever state/regional free
 archive applies to the place being researched (Utah Digital Newspapers,
 California Digital Newspaper Collection, …), and "which one is identified by
-`url_generated`, not by a per-state enum value"
-(the research schema spec's §5.4 `log`, deleted from main; `docs/old-server.md` says where it is). A single hard-coded URL would be wrong for
+the `baseUrl` the caller passes, not by a per-state enum value. A single hard-coded URL would be wrong for
 every place but the one it names. So for this site, `baseUrl` — the specific
 archive's own search endpoint, from `locality-guide` output or a curated
 link — is **required** (`{ ok: false, reason: "base_url_required" }` without
@@ -488,23 +457,18 @@ sites**:
   note, because the standing note rides every call. Put there, it would send a
   researcher who already holds the parish page to search for it. The cause was an
   alpha-feedback report of 2026-11-07. With only the old "open the parish page" note,
-  the agent filled the gap from memory with a diocese-first route through the
+  the model filled the gap from memory with a diocese-first route through the
   parish list ("choose the Diocese of Münster … Find Ochtrup in the parish
   list"). The tester could not follow it, and found the Ochtrup register at
   once with Matricula's place search.
-- The search-external-sites agent calls `catalog_search` itself for archion and
-  matricula (its step 2b, beside `collections_search`), and names a filmed copy
-  of the register by film number: center-only when `availableOnline: false`,
-  offered for reading only when `true`, and with no claim about where it can be
-  viewed when the field is absent. Decided by Richard on 2026-11-12, reversing
-  the 2026-10-09 call to hand the Catalog search back to search-records. A
-  hand-back cannot tell the researcher that a film is center-only. The agent's
-  only Catalog line fired after online searches had failed, so it never fired on
-  a named-site ask. The same alpha-feedback report showed the cost: the tester
-  was never told FamilySearch had filmed the Ochtrup register.
+- For archion and matricula the caller can also call `catalog_search`, and name
+  a filmed copy of the register by film number: center-only when
+  `availableOnline: false`, offered for reading only when `true`, and with no
+  claim about where it can be viewed when the field is absent. The tool itself
+  makes no Catalog call.
 - A standing note carries the browse path, so the caller relays exactly what
   to open rather than bare directions — the shape two alpha-feedback reports
-  of 2026-09-22 and 2026-09-23 showed (the agent named "Archion → Baiersbronn → Familienbücher →
+  of 2026-09-22 and 2026-09-23 showed (the model named "Archion → Baiersbronn → Familienbücher →
   Band II" with no link).
 - `access`: `archion` is `subscription` (viewing the scans needs a paid
   pass); `matricula` is `free` — measured 2026-10-01: a parish page and the
@@ -550,9 +514,8 @@ here — this section documents the same mapping the implementation embeds.
 
 **Why `keywordsplace` defaults to `birthPlace` and `eventyear` is generic.**
 FindMyPast's template pairs `yearofbirth`/`yearofbirth_offset` with
-`keywordsplace`/`keywordsplace_proximity` immediately after it — the eval
-corpus's one FindMyPast test (`ut_search_external_sites_004`) confirms this
-reading, filling `keywordsplace` from the birth place. `eventyear` has no
+`keywordsplace`/`keywordsplace_proximity` immediately after it, which supports
+filling `keywordsplace` from the birth place. `eventyear` has no
 such pairing and no natural default, so it stays a generic field the caller
 sets explicitly for a FindMyPast search targeting a different event (a
 marriage or death search) — preserving the "the LLM decides which event the
@@ -560,20 +523,17 @@ search targets" judgment rather than the tool guessing.
 
 **Why Newspapers.com's `dr_year`/`dr_place` are generic, not birth-specific.**
 A newspaper search can target any event (birth announcement, marriage
-notice, obituary) — SKILL.md's own obituary test
-(`ut_search_external_sites_006`) fills this pair from the *death* window, not
+notice, obituary): an obituary search fills this pair from the *death* window, not
 birth. The tool does not guess which event a newspaper search targets; the
-caller passes whatever year/place fits, and — per the same test's review
-finding — the caller may pass a range string rather than a single year when
+caller passes whatever year/place fits, and may pass a range string rather than a single year when
 the exact year isn't known. That input contract is unchanged; what §11.2 changed
 is how it is emitted — a range now splits across `date-start`/`date-end` rather
 than riding in one dead `dr_year`.
 
 **Death/marriage fields on Ancestry.** The tool's `ancestry` case includes
-`death`/`deathplace`/`marriage` as documented parameters, ported from the
-original SKILL.md template's bullet notes rather than only its single
-illustrative example URL (which showed `birth`/`birthplace`/`residence`/
-`father`/`mother`/`spouse` alone). No `marriageplace` parameter was ever
+`death`/`deathplace`/`marriage` as documented parameters, documented
+as parameters of the site's own template, not only the `birth`/`birthplace`/`residence`/
+`father`/`mother`/`spouse` of a single example URL. No `marriageplace` parameter was ever
 documented for Ancestry, so none is ported — inventing one would not be a
 faithful port.
 
@@ -587,8 +547,8 @@ naming that site, §3.2). That refusal covers the other eighteen sites and
 nothing else: a **subscription archive outside** the nineteen still receives the
 class default, measured 2026-09-15 returning `free_bot_protected` for
 genealogybank.com, newspaperarchive.com, newsbank.com and
-britishnewspaperarchive.co.uk. This matters because `SKILL.md` instructs the
-model never to raise access for a site the tool reports as free, so the value
+britishnewspaperarchive.co.uk. This matters because a caller must not raise
+access for a site the tool reports as free, so the value
 cannot be silently wrong — the site's permanent note therefore states that the
 classification is the class default and not a fact about this archive. An
 earlier draft of this section claimed the constant "can never be handed out for
@@ -658,17 +618,16 @@ nil.
 
 - **Writes nothing and reads no project.** The MCP tool
   (`buildExternalSearchUrlTool`) is the pure build (`buildExternalSearchUrl`): no
-  in-flight log entry, no stored-place or stored-collection check, no plan-item
-  check, no `captureSteps`. `projectPath`, `planItemId`, `standardPlace`,
-  `awaitingCapture` and `notAwaitedBecause` are gone from the schema. The
-  behaviour it had before lives at the `old-server` tag.
-- **Does not decide which event a search targets, or resolve `conflicts[]`.**
-  Those are the skill's judgments (SKILL.md `:314-333`) — the tool receives
+  log entry, no stored-place or stored-collection check, no plan-item
+  check, no `captureSteps`. The schema declares no project or plan-item argument,
+  no `standardPlace`, `awaitingCapture` or `notAwaitedBecause`.
+- **Does not decide which event a search targets, or which of two disputed
+  values is right.** Those are the caller's judgments: the tool receives
   already-decided attribute values and templates them.
 - **Does not fetch or validate that the URL resolves.** Pure string
   construction; no network (§9). It does check that `site` and `baseUrl`
   agree by host family, and refuses a retired host (§3.2) — both decidable
-  from the call's own arguments, so neither is left to the skill's judgment.
+  from the call's own arguments, so neither is left to the caller's judgment.
 - **A future addition to the launch-scope list follows the same path.** The
   per-site table in §4 is additive, so a new site (or a re-check of one of
   the six in §3.10) extends it without touching this spec's existing rows.
@@ -715,7 +674,7 @@ nil.
   never carries; supplied attributes are noted unused; a `baseUrl` on the
   other site's host (or ancestry.com) is `invalid_base_url`; a search site
   with `attributes: {}` is still `no_attributes`.
-- **No project state** — given stale `projectPath`, `planItemId` and
+- **No project state**: given a stale project argument, `planItemId` and
   `standardPlace`, the tool writes nothing, refuses nothing, returns no `logId`
   or `captureSteps`, and makes no project-store call; the schema declares none
   of the project inputs.
@@ -752,19 +711,14 @@ Standard MCP tool: implementation in
 `buildExternalSearchUrlTool`), name in `manifest.json`'s `tools` array,
 `docs/catalog.md` tool table row (and its tool-count line). Signals its failure modes
 by returning `ok: false`, so it is listed in `tool-result.ts`'s
-`OK_FALSE_IS_FAILURE` — and, since it writes the hand-off log entry (§6), not
-in `NOT_A_DOCUMENT_WRITER`. It is a `writerTools` entry on the `log` row of
-`docs/specs/schemas/ownership.json`; its one plugin holder,
-`skill:search-external-sites`, is that row's caller. camelCase at the
-boundary; the log entry it writes goes through `researchLogAppend`, which owns
-the snake_case rename.
+`OK_FALSE_IS_FAILURE` and, since it writes no document (§6), in
+`NOT_A_DOCUMENT_WRITER`. camelCase at the boundary.
 
 `SUPPORTED_SITES` (and the `site` enum in the MCP schema) is **derived from
 `Object.keys(SITE_BASE_URL)`** (plus `digital_newspaper_archive`, handled
 separately since it has no fixed base URL) — deliberately **not** from the
 `external_site` enum in `docs/specs/schemas/enums.schema.json`,
-even though that enum is the closed list `research_log_append` validated
-persisted `site` values against. An early draft derived `SUPPORTED_SITES`
+even though that enum is the closed list of persisted `site` values. An early draft derived `SUPPORTED_SITES`
 from the enum directly; the enum reserves room for launch-scope sites this
 tool has no `siteWideParams` case for yet (§3.10), so a site valid under the
 enum but unimplemented here passed the `isSupportedSite` guard and then
@@ -780,13 +734,6 @@ an identifier expression, not a hand-typed string-literal array, so
 flags a near-miss hand-typed copy of a closed enum) does not flag this
 derivation.
 
-Eval harness: registered as a `LIVE_TOOL` in `mock_mcp.py` (calling the
-compiled `build/**` output directly, same as `convert_calendar`) rather than
-fixture-mocked — a canned fixture would supply the exact URL string the eval
-exists to measure. **Updated 2026-10-12:** `check_tool_coverage.py` no longer
-carries either entry by hand — both were deleted when the exemption became derived
-from `mock_mcp.LIVE_TOOLS`, which covers every live tool and cannot drift from it.
-
 ---
 
 ## 9. What nothing checks
@@ -796,7 +743,7 @@ the live site.** A vitest case asserts the tool's own constant against
 itself — it would pass identically whether `q` or `qs` were the real
 Chronicling America parameter. That is exactly how the dead `qs` shipped
 through the initial version of this same PR: `qs` was carried over from the
-pre-existing SKILL.md template, the earlier live measurement behind
+pre-existing template, the earlier live measurement behind
 correction #1 (§1) held the search term fixed while varying only the date
 parameters, and so never exercised `qs` itself. No unit test or CI job binds
 any of this tool's other fourteen parameter tables against a live site
@@ -827,8 +774,8 @@ qs=zzzqqqxyzzz     -> of = 6,950,625   (a nonsense term returns everything — q
 
 `qs` returns the same corpus total regardless of what it's set to; `q` does
 not. This is why §4's table now emits `q`. This check was not independently
-re-run while implementing the fix — loc.gov's bot protection (SKILL.md's own
-"Bot-protected — capture required" note) returns a Cloudflare challenge page
+re-run while implementing the fix: loc.gov's bot protection
+returns a Cloudflare challenge page
 to a non-browser client, which is what a direct request from this
 environment received when re-verification was attempted. The measurement
 above is taken on trust from the reviewer's own reported numbers, not
@@ -843,8 +790,7 @@ same bot protection this correction exists to work around. That is not
 weaker evidence than it was — the original measurement is unchanged — but it
 means "confirmed" would overstate it: nobody but the original reviewer has
 ever seen `q` bind and `qs` fail to, and if that one measurement is wrong,
-this tool, its spec, the skill, a test fixture, and committed run logs all
-now encode the same error. Treat any future re-measurement (by someone with
+this tool, its spec and its tests all now encode the same error. Treat any future re-measurement (by someone with
 a working browser session against loc.gov) as the first independent check
 this claim has ever had.
 
@@ -910,73 +856,19 @@ now does.
 
 Any future correction to a parameter name discovered the same way — by
 someone with a real browser and reproducible counts, not by re-reading
-SKILL.md more carefully — should be recorded here the same way: the
+the source more carefully, should be recorded here the same way: the
 measurement, the date, and which of the two nonsense-value checks a false
 positive would need to fail.
 
 
-### 9.1 Collection IDs on Case A URLs are checked against the stored list
+### 9.1 Collection IDs on Case A URLs are not checked
 
 A correctly-built URL can still search the wrong collection. The tool appends
 correctly-named parameters to a caller-supplied `baseUrl` and cannot know that
 collection 9093 is Michigan marriages rather than New York deaths, so nothing
-in the tool relates a collection id to what it indexes.
-
-What the project once recorded is where a collection came from:
-`external_links_search` stored the list FamilySearch curates for a place in
-`external-collections.json` (`external-links-search-tool-spec.md`, "Stored
-list"), and a plan item's `collection_url` had to be one of its rows
-(`research_append`). An Ancestry id on a generated URL was **backed** when its
-`ancestry:<id>` key — the same key for `/search/collections/<id>` and
-`?dbid=<id>` — was a stored row for any place in that project. No stored list
-meant nothing was backed.
-
-**Not checked any more.** From the lead ruling of 2026-10-23 the tool refused,
-inside a project, a `baseUrl` naming a collection no place had stored. With no
-project state there is no stored list to check against, so a `baseUrl` naming the
-wrong collection is built as given. The check lives at the `old-server` tag.
-
-The eval check `report_collection_scoped_url_with_no_backed_collection_id`
-(`old-server:eval/harness/validators/test_search_external_sites.py`) stays **tier 2,
-reporting-only**. It reads
-the run's `external-collections.json` from the after-state, judges only the
-entries the run appended, and gates nothing. Its both-direction cases live in
-`old-server:eval/harness/tests/unit/test_search_external_sites_validator.py`.
-
-An e2e run records its stored keys on the result (`external_collection_keys`,
-place to sorted `ancestry:<id>` keys), because the file itself is not
-committed. Measured at 94e6332a7 on 2026-10-12 over the committed e2e corpus:
-**33 collection-scoped Ancestry entries** across 23 run logs, 9 of them in the
-`?dbid=` form; every one predates the stored list, so **none is measurable**
-yet. An earlier prose-scan definition of "backed" counted 4 of 25 at 34b9843a4
-and could not see the `?dbid=` form at all; it is retired.
-
-Reproduce from the repository root over runs that carry the field:
-
-```
-uv run --project eval/harness python - <<'EOF'
-import os, sys, json, glob
-sys.path.insert(0, "eval/harness")
-sys.path.insert(0, "eval/harness/validators")
-from test_search_external_sites import ancestry_collection_key
-for p in sorted(glob.glob("eval/runlogs/e2e/*/*.final-research.json")):
-    rp = p.replace(".final-research.json", ".json")
-    result = json.load(open(rp, encoding="utf-8")) if os.path.exists(rp) else {}
-    if "external_collection_keys" not in result:
-        continue
-    stored = {k for keys in result["external_collection_keys"].values() for k in keys}
-    for e in json.load(open(p, encoding="utf-8")).get("log") or []:
-        key = ancestry_collection_key(((e or {}).get("external_site") or {}).get("url_generated"))
-        if key and key not in stored:
-            print(p.split("/")[-2], e.get("id"), key)
-EOF
-```
-
-That guard now exists (above), so the script is a regression check: an unbacked
-id in a run recorded after 2026-10-28 is either a write path the guards miss or a
-url the log already held, which the guard lets through so its hand-off can still
-be closed and its capture logged. On
-2026-10-28 one run carried the field, with one collection-scoped entry, backed.
+in the tool relates a collection id to what it indexes. The caller sources
+`baseUrl` from `external_links_search` or a locality guide, and the tool builds
+a `baseUrl` naming the wrong collection as given.
 
 ## 10. Live checks for the eight launch-scope sites and the FindAGrave fix (2026-09-11)
 
@@ -1006,7 +898,7 @@ results confirmed):**
   is confirmed as the real parameter name via its being the actual redirect
   target of the legacy `search.php?query=` URL, though its own rendering
   could not be directly confirmed (client-rendered SPA) — the tool builds the
-  UI path (§4), not the verified JSON API path, since the skill hands a
+  UI path (§4), not the verified JSON API path, since the caller hands a
   human a browsable link.
 - **`ancestry` (`locale: "uk"`)** — `ancestry.co.uk/search/?name=John_Smith`
   returned a real results page (title `John Smith - Ancestry.com`, hundreds
@@ -1143,7 +1035,7 @@ two, `ancestry` and `findmypast`, were checked only as `.co.uk` locale variants
 these four were. `archives_gov`'s dead `geographicReference` (§9, correction #4)
 is **not** a ported table — it is one of the eight checked before shipping — so
 the failure is not confined to the port. The six sites
-carried over from the original SKILL.md prose were never mechanically verified,
+carried over from the original prose were never mechanically verified,
 and the defect they share is the dangerous one: a wrong parameter is *ignored*,
 not rejected, so the researcher is handed a broad or empty search wearing the
 appearance of a targeted one. Treat the remaining unchecked tables as suspect
@@ -1296,9 +1188,8 @@ row in the table.
 **`baseUrl` is not reliably guessable.** Endpoints were constructed for NYS and
 GenealogyBank from knowledge of their platforms; both 404'd, and NYS turned out
 to run Veridian rather than the assumed Open ONI. Only the two endpoints taken
-from a real browsing session were right. This is evidence for SKILL.md's existing
-instruction to source `baseUrl` from a locality guide or curated link rather than
-construct one — recorded as an observation (one operator), not a measurement.
+from a real browsing session were right. This is evidence for sourcing `baseUrl` from a locality guide or curated link
+rather than constructing one, recorded as an observation (one operator), not a measurement.
 
 **Not measured, and not to be upgraded without a probe:** NYS's `q` (expected
 dead, not shown dead), and GenealogyBank entirely — no working search endpoint

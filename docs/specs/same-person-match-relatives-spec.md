@@ -1,7 +1,6 @@
 # `same_person` — match-relatives mode — Spec
 
-> **Status:** Draft for implementation (junior dev). Adds match-relatives mode
-> to `same_person`.
+> **Status:** Live. Match-relatives mode of `same_person`.
 >
 > **Read with:** `docs/specs/same-person-tool-spec.md` (the existing single-pair
 > contract this extends). Matching-mob assembly was decided in §9 of the
@@ -23,7 +22,7 @@ local heuristics to avoid an N×M explosion of FamilySearch API calls.
 When matching a **household** record to the tree (a census listing head +
 spouse + children), you don't just want "is the head the same person?" — you
 want to know **which** record-child corresponds to **which** tree-child. Today
-that pairing is done by the `person-evidence` skill reasoning over names and
+that pairing is done by the caller reasoning over names and
 dates by hand (the match-merge workflow spec's §9 deliberately kept this on the
 caller side: *"`same_person` is a pass-through … assembly is the caller's
 responsibility, not a tool change."*).
@@ -32,7 +31,7 @@ This spec **revisits that decision** for the relative-pairing piece only. The
 pairing requires one FamilySearch `matchTwoExamples` call per candidate pair —
 network work that **must** run on the host (per the architecture rule in
 `CLAUDE.md`: network → MCP tool, not skill). So we add a host-side mode that
-does the heuristic pairing + scoring, and the skill consumes the result instead
+does the heuristic pairing + scoring, and the caller consumes the result instead
 of hand-reasoning it. The single-pair pass-through (`matchRelatives: false`)
 **still works exactly as before** — this is purely additive.
 
@@ -55,7 +54,7 @@ of hand-reasoning it. The single-pair pass-through (`matchRelatives: false`)
   and children of the two focus persons only.
 - Optimal (Hungarian) assignment — greedy one-to-one is sufficient (§5.3).
 - Deciding the merge / writing anything — this tool is read-only and returns
-  scores; `person-evidence` / `proof-conclusion` decide.
+  scores; the caller decides.
 
 > **Before you build — confirm the one load-bearing assumption.** This whole
 > design assumes `matchTwoExamples` scores correctly when the
@@ -284,7 +283,7 @@ pair, continue the batch" unless there's a reason not to, and comment it.
 
 ---
 
-## 9. Code reuse (point the junior at these)
+## 9. Code reuse
 
 - **`src/tools/same-person.ts`** — extract `scorePair(...)` from `samePerson`;
   reuse `buildRawWithAnchor`, `throwForBadStatus`, `parseArkFromTitle`.
@@ -301,60 +300,6 @@ dispatch change — `same_person` is already registered; only its input schema +
 return type grow. (Keep the schema in sync with the new field; the packaging
 drift test only checks tool *names*, so it won't catch a stale schema — review
 by hand.)
-
----
-
-## 10. Skills to update
-
-### `person-evidence` — **required** (primary consumer)
-
-`old-server:packages/engine/plugin/agents/person-evidence.md`. Today it builds the
-matching mob (Step 2) and calls `same_person` per persona for the **focus**
-match, then the **Cross-person consistency check** (added under Step 7) asks
-Claude to verify by hand that the household pairs cohere. Wire the new mode in:
-
-- **Step 2 / Step 7:** when matching a **household** record (multiple
-  co-enumerated personas), after the focus `same_person` call, call
-  `same_person({ gedcomx1, primaryId1, gedcomx2, primaryId2, matchRelatives: true })`
-  **once** to get the relative pairings + scores in one shot, instead of
-  hand-reasoning each child/spouse/parent pair.
-- Use the returned `matches` to:
-  1. **drive the Cross-person consistency check** — the `(role, targetId,
-     candidateId, score)` triples *are* the household pairing evidence; an
-     incoherent assignment (a child that pairs to no candidate, or pairs with a
-     low score) is the flag the consistency check looks for; and
-  2. **seed the always-pair merge set** — each high-scoring relative match is a
-     `[treePersonId, recordPersonaId]` pair with a ready confidence, so
-     `person-evidence` doesn't re-derive it.
-- Keep the existing per-link match-threshold policy: the relative `score`
-  feeds confidence the same way the focus score does (a low
-  relative score caps the link, a qualitative conflict still overrides).
-- Note it's **optional** for non-household single-person matches (default
-  `false`) — only reach for `matchRelatives: true` when there's a household to
-  pair.
-
-### `search-records` — **optional / future** (note only)
-
-`search-records` already uses `same_person` for triage. `matchRelatives` could
-help disambiguate which of several candidate households a record belongs to,
-but that's a follow-up — call it out in the skill's "future" notes, don't wire
-it now.
-
-### `proof-conclusion`, `check-warnings`, `tree-edit` — **no change**
-
-They consume the merge set / run the coherence gate; they don't call
-`same_person` directly.
-
-### Ownership (so nothing breaks on hand-off)
-
-- **Tool (§3–§9): the junior's lane.** Pure TS + tests, no eval coupling.
-- **`person-evidence` SKILL.md edit: coordinate with the senior.** Editing any
-  file under a skill flips that skill's eval run logs inactive, and the
-  `check-runlogs` CI **blocks the PR** until the skill's eval is re-run and a
-  fresh run log is committed (`eval/CLAUDE.md` "GitHub Action rules", at the `old-server` tag). That
-  re-run needs an `ANTHROPIC_API_KEY` + the eval harness — confirm who runs it
-  before bundling the skill change into the PR.
-- **§9 spec edit:** trivial prose, lands in the same PR (above).
 
 ---
 
@@ -375,7 +320,7 @@ They consume the merge set / run the coherence gate; they don't call
   to run relatives mode against two live `record_search` results for manual
   verification.
 - Run via `make engine-test`; `same_person` is auth'd, so live verification uses
-  the `dev/try-` script per `eval/CLAUDE.md`.
+  the `dev/try-` script in `dev/`.
 
 ---
 

@@ -139,11 +139,11 @@ exactly the person whose job is catching it.
 **Stop and go to the lead** — don't re-plan around it — if the change turns out
 to do any of these:
 
-- Changes `research.json` or simplified-GedcomX **schema** — a required field, a
-  new section, a new value on a closed enum, or a renamed or removed field. A new
-  optional field on an existing section doesn't stop: a senior reviewer approves
-  it after checking every site on the list. Site lists:
-  [`CLAUDE.md`](../CLAUDE.md) § "Researcher profile in `research.json`".
+- Changes the simplified-GedcomX **schema** (the format `record_read` and
+  `person_read` return): a required field, a new value on a closed enum, or a
+  renamed or removed field. A new optional field doesn't stop: a senior reviewer
+  approves it after checking every site on the list. Site list:
+  [`CLAUDE.md`](../CLAUDE.md), "Tree-schema (simplified-GedcomX) change".
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
 - Reverses something in [`docs/adrs/`](./adrs/) or contradicts a `CLAUDE.md` rule.
 - Is hard to undo: a data migration, a write to user state, anything
@@ -157,7 +157,7 @@ Keep the diff scoped to the plan. Anything else you spot is handled in step 7.
 ### 5. Verify it yourself
 
 ```sh
-make test-all      # == scripts/test.sh. Typecheck + JS + server + engine + CRUD UI + harness.
+make test-all      # == scripts/test.sh. Server + engine (with its typecheck) + harness.
 ```
 
 Plus whatever you actually touched:
@@ -165,7 +165,6 @@ Plus whatever you actually touched:
 | If you changed | Also run |
 |---|---|
 | An MCP tool | `npx tsx dev/try-<tool>.ts` from `packages/engine/mcp-server/` against the live API — write one if it doesn't exist, and run `dev/try-login.ts` first for an authenticated tool. Then read your implementation against `docs/specs/<tool>-tool-spec.md`, quoting both sides. |
-| Plugin agent frontmatter, tool binding, or the MCP-unavailable abort path | `agent-smoke` (at the `old-server` tag). A missing prerequisite fails it rather than skipping it. Its registration arm also runs in CI (`server-tests.yml`); its dead-stub arm runs only here. |
 | An e2e fixture | `make e2e-validate TEST=<slug>` |
 | Anything user-facing | Run it. `make server`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
 | An HTTP route or `apps/server/` auth/allowlist code, anything that reads a token or writes to `~/.familysearch-mcp/`, or anything that renders user-supplied data in the viewer | `/security-review` |
@@ -258,7 +257,7 @@ developer merges it — and nobody else is coming to catch what you skip.
 Senior review is a member of either senior team, or the lead, and branch
 protection requires one on code and infrastructure file types —
 `.ts`/`.tsx`/`.js`/`.mjs`/`.cjs`/`.py`/`.json`/`.yml`/`.yaml`, repo-wide —
-plus the genealogist-authored trees (plugin skills, plugin agents, eval
+plus the genealogist-authored trees (plugin skills, eval
 fixtures and tests, run logs), which are claimed by name so they stay
 senior-reviewed where they happen to be `.py`, `.json`, or otherwise one of
 those extensions.
@@ -418,9 +417,6 @@ git fetch origin && git checkout -b <branch> origin/main
 
 # 5. verify
 make test-all                        # everything; == scripts/test.sh
-# (old) make eval-skill SKILL=<name>         # anything in a skill's run-log snapshot   (deleted; at the old-server tag)
-# (old) make agent-smoke                     # plugin agent frontmatter / tool binding / MCP abort   (deleted; at the old-server tag)
-# (old) make hook-smoke                      # plugin PreToolUse hook actually binds (hosted loader)   (deleted; at the old-server tag)
 make e2e-validate TEST=<slug>        # an e2e fixture changed
 /security-review                     # route, auth, token, or user state touched
 

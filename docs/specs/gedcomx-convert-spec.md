@@ -14,9 +14,7 @@ SimplifiedGedcomX (from LLM) → toGedcomX     → GedcomX (to FamilySearch)
 
 The output schema is normatively defined in
 [`simplified-gedcomx-spec.md`](./simplified-gedcomx-spec.md). The functions
-must produce output that conforms to that schema. `research.json`
-(`docs/specs/schemas/research.schema.json`) references the simplified format by ID as a
-foreign-key target, so the produced shape is part of an existing contract.
+must produce output that conforms to that schema.
 
 ---
 
@@ -197,11 +195,11 @@ export type SimplifiedFact = {
   standard_date?: string;    // GEDCOM-canonical form of `date` (set by toSimplified when parseable)
   place?: string;            // Verbatim from GedcomX place.original
   standard_place?: string;   // Standardized place name (snake_case form of standardPlace). See Rule 7.
-  assertion_id?: string;     // Backlink to the research.json assertion this fact was minted from.
+  assertion_id?: string;     // Backlink to the assertion this fact was minted from.
                              // A third simplified-format-only sidecar, like standard_date and
                              // standard_place: `expandFact`'s allow-list drops it on the reverse
                              // path by construction. Never produced by toSimplified (raw GedcomX
-                             // has no such concept) — only materialize_facts stamps it.
+                             // has no such concept); only `persona-copy.ts` sets it.
   sources?: SimplifiedSourceReference[];
 };
 
@@ -387,8 +385,7 @@ parents' reads, 2026-10-09) held the same label as both `Previous+Residence`
 and `Previous%20Residence`, and held `will`, `scholastic-achievement`,
 `"Presented to Society"` and `100% english`. The tree requires a fact type to
 start with an uppercase letter (`checkTreeFact`, simplified-gedcomx-spec.md),
-and one such fact on any relative made `project_create` refuse the whole
-starting tree. The `Custom ` prefix keeps a label that cannot be tidied
+and one such fact on any relative made the tree fail that check. The `Custom ` prefix keeps a label that cannot be tidied
 whole rather than drop the fact.
 
 `toGedcomX` re-prepends `http://gedcomx.org/` on the reverse path. Custom
@@ -555,13 +552,7 @@ place.** Any doubt names nothing:
   or suburb, Locality or Dispersed Settlement. KF9R-VTB's 1847 death, written
   "Троицкая церковь, Крымки, Чигирин, Киев, Украина", was given the city of
   Kyiv. Over the matcher corpus this names 872 facts fewer and 3 more (the
-  rename rule below reads the same parts). `research_append` geocodes each fact
-  it leaves unnamed, so end to end what `extraction_append` saves changes only
-  where its geocode differs: on the 40 records whose village text was named
-  the city of Kyiv, 44 assertions go from the city (1 right) to 37 right or
-  coarser and 7 wrong; for 60 of the 872 facts drawn at random, every one keeps
-  a standard, 49 the same one, 9 another right one, 1 goes from wrong to right
-  and 1 from one wrong place to another. Otherwise FamilySearch's
+  rename rule below reads the same parts). Otherwise FamilySearch's
   choice of place is in doubt: Q2W9-1GVF's 1881 census, written
   "Llanbadarn-Tref-Eglwys, Cardiganshire, Wales", was given the town of
   Aberayron, its registration district, and SGZQ-Y3L's "Saint Peter,
@@ -631,8 +622,7 @@ place.** Any doubt names nothing:
 When nothing is named, or the name contradicts the fact's `place`, the fact
 gets what `toSimplified` gives it: `place.original` and no `standard_place`.
 FamilySearch's own text is never kept. A name contradicts the `place` when it
-names another country (`countryConsistency`, the check `research_append`
-refuses a record on), or another US state, Puerto Rico or Canadian province
+names another country (`countryConsistency`), or another US state, Puerto Rico or Canadian province
 (`divisionContradiction`): the `place`'s last part, after a trailing "United
 States", "Canada" or "British North America", names one by name or postal code
 ("Quebec", "Utah Territory", "Canada East", "QC") or by an abbreviation the

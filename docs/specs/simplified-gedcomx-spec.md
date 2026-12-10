@@ -1,8 +1,8 @@
 # Simplified GedcomX Specification
 
-This document defines the complete schema for `tree.gedcomx.json`, the deliverable file in a genealogy research project. It formalizes the simplification rules sketched in the earlier pre-implementation draft.
+This document defines the complete schema for the simplified GedcomX format: the shape of the trees `record_read`, `person_read` and `user_tree_read` return, and of the e2e starting trees (`eval/tests/e2e/*/starting-tree.gedcomx.json`). It formalizes the simplification rules sketched in the earlier pre-implementation draft.
 
-**Machine-readable schema:** [`docs/specs/schemas/tree-gedcomx.schema.json`](schemas/tree-gedcomx.schema.json). Enum definitions are shared with `research.json` in [`docs/specs/schemas/enums.schema.json`](schemas/enums.schema.json). This prose document is normative for humans; the JSON Schema files are normative for machine validation.
+**Machine-readable schema:** [`docs/specs/schemas/tree-gedcomx.schema.json`](schemas/tree-gedcomx.schema.json). Enum definitions are in [`docs/specs/schemas/enums.schema.json`](schemas/enums.schema.json). This prose document is normative for humans; the JSON Schema files are normative for machine validation.
 
 **The JSON Schema is deliberately weaker than the fixture gate on
 cross-references.** JSON Schema 2020-12 cannot express intra-document
@@ -15,22 +15,13 @@ each of the two gates accepts. **Never use the JSON Schema alone as a validity g
 
 ## 1. Overview
 
-`tree.gedcomx.json` contains persons, relationships, facts, and source descriptions in a simplified GedcomX format. It is the project's **working tree**: the place persons and relationships are held as research concludes them, including tentative conclusions and hypotheses that are not yet proven. MCP tools handle conversion between full GedcomX (from FamilySearch APIs) and this simplified format.
+A simplified GedcomX document contains persons, relationships, facts, and source descriptions. MCP tools handle conversion between full GedcomX (from FamilySearch APIs) and this simplified format.
 
 ### Design goals
 
 - **Token-efficient.** URI prefixes dropped, nested structures flattened. The LLM reads and writes this format directly.
 - **Round-trippable.** Every simplification is mechanically reversible. The MCP conversion functions can reconstruct full GedcomX from this format without loss.
-- **ID-rich.** IDs on names and facts, not just persons. Lets the LLM and `research.json` reference "fact F1" or "name N2" unambiguously.
-
-### Relationship to `research.json`
-
-`research.json` references this file at two points:
-
-1. **Person IDs** — `project.subject_person_ids`, `person_evidence.person_id`, and `timelines.person_ids` reference `persons[].id`.
-2. **Source description IDs** — `sources[].gedcomx_source_description_id` in `research.json` references `sources[].id` here.
-
-`tree.gedcomx.json` is maintained under a two-layer rule: evidence facts and names materialize onto tree persons at identity-link time, each carrying provenance (a non-null source reference), while the `primary`/`preferred` flags express which materialized value is *concluded* (the research schema spec's Section 8, "tree.gedcomx.json update timing", deleted from main; `docs/old-server.md` says where it is). During early research, it contains stub persons with whatever is known at project initialization.
+- **ID-rich.** IDs on names and facts, not just persons. Lets the LLM reference "fact F1" or "name N2" unambiguously.
 
 ### Top-level structure
 
@@ -106,10 +97,8 @@ whatever their id looks like.
 
 Which kind a given document uses is the writer's call, made once per
 document: `person_read` snapshots (e.g. e2e fixture trees) preserve FS PIDs;
-project trees deliberately synthesize `I` ids for **all** persons, FS-seeded
-ones included; `project_create` assigns them when it builds the starting tree
-from a staged `person_read` (`project-create-tool-spec.md` §4). Both
-are valid documents under this spec.
+a tree that mints its own ids synthesizes `I` ids for **all** persons, FS-seeded
+ones included. Both are valid documents under this spec.
 
 ---
 
@@ -121,7 +110,7 @@ Array of person objects.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | yes | Person ID. In snapshot-derived documents, the FamilySearch PID when the person is in the FS tree (`KNS4-P6W`), otherwise a synthesized id (`I1`); project trees synthesize `I` ids for all persons. See Section 3 |
+| `id` | string | yes | Person ID. In snapshot-derived documents, the FamilySearch PID when the person is in the FS tree (`KNS4-P6W`), otherwise a synthesized id (`I1`); a tree that mints its own ids synthesizes `I` ids for all persons. See Section 3 |
 | `gender` | string | yes | `Male`, `Female`, or `Unknown` |
 | `principal` | boolean | no — record-only, rejected on tree persons | True when the person is the principal (focus) persona on a historical record. Set by `record_read` and `record_search` (via `toSimplifiedRecordRead` and `toSimplified`); absent on tree persons. Stripped by `sanitizeCandidate` before merge — a tree person has no record role |
 | `living` | boolean | no | True when FamilySearch reports the person as living. `person_read` sets it on every person it returns; hand-built trees may omit it. Living people must never appear in a committed e2e fixture (FamilySearch ToS) — the living-person gate in `eval/harness/e2e/author.py` treats both `true` **and** a missing field as a refusal |
@@ -157,7 +146,7 @@ Array of person objects.
 | `place` | string | no | Place description as a human-readable string (the verbatim as-written text; for a record read that keeps it only in the `Place` field's `Original` value, that text when the fact keeps a `standard_place` — `gedcomx-convert-spec.md`, "Places on facts") |
 | `standard_place` | string | no | Standardized place name (the snake_case data-format spelling of `standardPlace` from `place_search`). Populated by the converter from FamilySearch's own standardized value — raw `place.normalized`, or on a record read the place FamilySearch chose in the `Place` field's `Interpreted` value, which `record_read` names in English by its place id, as the place was named at the fact's date (absent, with `place` as `place.original`, unless `place` names the place, exactly one name is valid at a date the fact gives, the place has not been renamed since the name `place` gives it, and the name does not contradict `place`; `gedcomx-convert-spec.md`, "Places on facts") — or resolved from `place` via `place_search` by `toSimplifiedStandardized`. Dropped on reverse conversion, like `standard_date` |
 | `value` | string | no | A qualifier carrying the meaning of the fact when `type + date + place` isn't enough — e.g. `"Newpaper Editor"` for an Occupation fact, `"United States"` for a Citizenship fact, `"Continental Congress"` for a `data:,Elected` fact. Preserved verbatim from raw GedcomX |
-| `assertion_id` | string | no | The `research.json` assertion this fact was minted from. Stamped by `materialize_facts` on the **mint** branch only — never on corroboration, never inferred from a match, never accepted from a caller (`tree_edit` rejects it). It is what lets a later correction to that assertion find the fact it produced (`tree-materialization-spec.md` §4.4). Dropped when a human corrects the fact directly and when a merge folds facts that do not all carry the same backlink. Dropped on reverse conversion, like `standard_date` |
+| `assertion_id` | string | no | The assertion this fact was minted from, a backlink from a fact to the research-document assertion behind it. Set only by `src/utils/persona-copy.ts`, on the facts of the in-memory tree `source_screen` builds; no tool returns it. A merge drops it when the facts it folds do not all carry the same backlink. Dropped on reverse conversion, like `standard_date` |
 | `sources` | object[] | no | Source references for this fact |
 
 ### 4.2 `relationships`
@@ -202,20 +191,18 @@ it (it is not a legacy shape to heal), reporting the offending id chain. Because
 a person stores no parent/child pointer of their own (Section 4.1) and the
 `relationships[]` entry is the single source of truth for both directions, the
 GEDCOM `FAMC`/`FAMS` bidirectional-desync bug class does not arise in this shape —
-only cycles need checking. `project_create` breaks a loop found in a FamilySearch
-read at import, by the rule in project-create-tool-spec §4 ("Loops"), and the
-validator still rejects any write that contains one.
+only cycles need checking. The validator rejects any document that contains one.
 
 ### 4.3 `sources`
 
-Array of source description objects. These are the simplified equivalents of GedcomX SourceDescriptions. `research.json` sources reference these by ID via `gedcomx_source_description_id`.
+Array of source description objects. These are the simplified equivalents of GedcomX SourceDescriptions.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | yes | Source ID. The FamilySearch PID when FS supplied one (`MS88-FLK`), otherwise synthesized (`S1`). See Section 3 |
 | `resource_type` | string | no — record-only, rejected on tree sources | The kind of digital artifact (e.g. `DigitalArtifact`). Stripped URI prefix from raw GedcomX's `resourceType`. Present only on record-derived sources; stripped by `sanitizeCandidate` before merge |
 | `title` | string | yes | Human-readable title of the source |
-| `citation` | string | no | Formatted citation string. Populated by the proof-conclusion workflow when it writes the source entry (copied from `research.json` `sources[].citation`). Omit until then |
+| `citation` | string | no | Formatted citation string. Omit when there is none |
 | `author` | string | no | Creator, agency, or author |
 | `url` | string | no | URL to the digital source |
 | `coverage` | object | no — record-only, rejected on tree sources | Volume-level metadata from the digital artifact's first coverage entry (FamilySearch coverage is an array; only `coverage[0]` is taken — no probed record has returned more than one entry). Describes the scanned volume the image sits in, not the individual record's event. Present only on record-derived sources; stripped by `sanitizeCandidate` before merge. Fields: `standard_place` (the coverage place's name: the one the response's own `places[]` gives that id when it gives one — a search response does, so a `record_search` result and its sidecar carry it — else named by a live `record_read` by its id's own name, whatever the coverage's dates, when the coverage's reference resolves to a place description; a sidecar read returns what was staged and resolves nothing), `place_rep_id` (FamilySearch place description/rep id; absent when the coverage references a place the record identifies only by an authority place id, which is not a rep id), `date_range` (temporal coverage: `temporal.original` when present, else the GEDCOM formal `temporal.formal`), `record_type` (stripped URI prefix, e.g. `Census`) |
@@ -224,16 +211,15 @@ Array of source description objects. These are the simplified equivalents of Ged
 may additionally carry a `notes` string array (user-attached FamilySearch
 notes — per `person-read-tool-spec.md`, useful context for the reader), and
 its names and relationships arrive without `id`s (Section 3). Before any of
-it lands in `tree.gedcomx.json`, drop `notes` and synthesize the missing
+it lands in a tree document, drop `notes` and synthesize the missing
 ids — `normalize_tree` in `eval/harness/e2e/author.py` does exactly this
 for fixture authoring, and both validation gates reject a verbatim copy.
 
-**Legacy documents are healed at read, not rejected.** Trees persisted before
+**Legacy documents are healed at read, not rejected.** Trees written before
 these shapes were closed (`preferred: false` written by the old
 merge core, top-level `places[]`, unknown keys, missing ids, string quality
-values, a person-level ref that names no source) were repaired in memory by every
-old-stack tool that read `tree.gedcomx.json`, with one warning per healed class.
-The healer is now `packages/engine/mcp-server/dev/tree-sanitize.ts`. Only
+values, a person-level ref that names no source) are repaired in memory, with one warning per healed class, by
+`packages/engine/mcp-server/dev/tree-sanitize.ts`. Only
 unambiguous repairs are made — dangling references on
 names, facts and relationships, swapped relationship endpoint keys, and
 duplicate ids still fail validation. A dangling person-level ref is dropped:
@@ -303,7 +289,7 @@ Rule 15.)
 
 The ARK is required by record-search APIs (`matchTwoExamples`, future
 `person_read`/`cets`) that anchor on the persistent identifier to know which FS
-record a persona represents. Stub persons populated during research will
+record a persona represents. Stub persons will
 typically lack `ark` entirely.
 
 Other identifier types on the full GedcomX side (`Primary`, `Authority`,
@@ -314,10 +300,8 @@ round-trip. See §7 below.
 
 ## 5. Enums
 
-These are the tree's own controlled vocabularies. They are **not** the ones in
-`docs/specs/schemas/enums.schema.json` that `research.json` uses, even where a name looks the same: the
-tree's fact types are PascalCase (`Birth`), `research.json`'s are
-lowercase_with_underscores (`birth`). See "Casing convention" below.
+These are the tree's own controlled vocabularies. They are not the lowercase_with_underscores types (`birth`) the research-document
+assertions use: the tree's fact types are PascalCase (`Birth`). See "Casing convention" below.
 
 ### Closed enums
 
@@ -362,36 +346,35 @@ The `Parent` suffix is dropped in the simplified format because the parent-child
 | `Birth` | yes | |
 | `Death` | yes | |
 | `Burial` | yes | |
-| `Christening` | yes | GedcomX-only — no lowercase equivalent in research.json (use `birth` assertions for baptism-related claims) |
+| `Christening` | yes | GedcomX-only |
 | `Marriage` | yes | Used on Couple relationship facts |
-| `Divorce` | yes | Used on Couple relationship facts. GedcomX-only — no research.json equivalent in v1 |
-| `Annulment` | yes | Used on Couple relationship facts. Person-level echo unverified (0 corpus occurrences as of 2026-08-20), but swept by `tree_forget` `spouses-of` per the 2026-08-24 ruling (all couple-event types are swept). |
-| `Engagement` | yes | Couple relationship event. 0 person-level corpus occurrences as of 2026-08-20; swept by `tree_forget` `spouses-of` per the 2026-08-24 ruling. |
-| `MarriageBanns` | yes | Couple relationship event. 0 person-level corpus occurrences as of 2026-08-20; swept by `tree_forget` `spouses-of` per the 2026-08-24 ruling. |
-| `Separation` | yes | Couple relationship event (GedcomX type). 0 person-level corpus occurrences as of 2026-08-20; swept by `tree_forget` `spouses-of` per the 2026-08-24 ruling. |
+| `Divorce` | yes | Used on Couple relationship facts. GedcomX-only |
+| `Annulment` | yes | Used on Couple relationship facts. Person-level echo unverified (0 corpus occurrences as of 2026-08-20). |
+| `Engagement` | yes | Couple relationship event. 0 person-level corpus occurrences as of 2026-08-20. |
+| `MarriageBanns` | yes | Couple relationship event. 0 person-level corpus occurrences as of 2026-08-20. |
+| `Separation` | yes | Couple relationship event (GedcomX type). 0 person-level corpus occurrences as of 2026-08-20. |
 | `Residence` | yes | |
 | `Census` | **no** | Extension. Standard GedcomX records census appearances as `Residence`. The conversion function maps `Census` → `Residence` with a qualifier. Use `Census` in the simplified format for clarity |
 | `Immigration` | yes | |
 | `Emigration` | yes | |
-| `Naturalization` | yes | GedcomX-only — no research.json equivalent (use `immigration` assertions) |
-| `Military` | yes | Maps to research.json `military_service` |
+| `Naturalization` | yes | GedcomX-only |
+| `Military` | yes | |
 | `Occupation` | yes | |
 | `Education` | yes | |
 | `Religion` | yes | |
 | `Property` | **no** | Extension. No standard GedcomX type. Conversion function uses a custom type URI |
 | `Will` | **no** | Extension. No standard GedcomX type. Conversion function uses a custom type URI, as for Property |
 | `Probate` | **no** | Extension. No standard GedcomX type. Conversion function uses a custom type URI, as for Property |
-| `Parents` | **no** | Extension. A FamilySearch **person-level** documentary fact that transcribes the parents named in an indexed record; its `value` holds the parents' names (e.g. `"Geo[illegible] Wilcox - Caroline E Woodruff"`). Redundant with the `ParentChild` structure, so `tree_forget` `parents-of` sweeps it (§2.1.1); not emitted onto the tree by our own writers. No standard GedcomX person fact type |
+| `Parents` | **no** | Extension. A FamilySearch **person-level** documentary fact that transcribes the parents named in an indexed record; its `value` holds the parents' names (e.g. `"Geo[illegible] Wilcox - Caroline E Woodruff"`). Redundant with the `ParentChild` structure, so it is not emitted onto the tree. No standard GedcomX person fact type |
 
-**Casing convention:** Fact and name types use PascalCase (matching GedcomX conventions with URI prefixes dropped). This contrasts with `research.json` which uses lowercase_with_underscores. When mapping between the two files, convert case: `birth` ↔ `Birth`, `military_service` ↔ `Military`, `residence` ↔ `Residence`. The research.json types `name`, `relationship`, and `other` are research-only and do not appear as GedcomX fact types.
+**Casing convention:** Fact and name types use PascalCase (matching GedcomX conventions with URI prefixes dropped). This contrasts with the research-document assertion types, which use lowercase_with_underscores.
 
 **The initial capital on a fact type is enforced, and it is the one part of an
 open enum that is.** A fact `type` must begin with an uppercase letter; the
 rest of the value is unconstrained, so a type outside the table above is
 accepted so long as it is capitalized. This exists because the failure it
-catches is otherwise invisible: a lowercase `birth` copied across from
-`research.json` looks like a plausible value, passes every enum check that
-treats the list as open, and then hard-fails `tree_edit` mid-run. Name types
+catches is otherwise invisible: a lowercase `birth` looks like a plausible value and passes every enum check that
+treats the list as open, and then fails the schema's `^[A-Z]` pattern. Name types
 carry no such constraint, but should follow the same PascalCase convention.
 A FamilySearch custom fact type is a label a user typed, so it can start with a
 lowercase letter, a quote or a digit; the converter tidies it to meet this rule
@@ -403,30 +386,10 @@ before any tree is built from it (gedcomx-convert-spec.md §5.5).
 
 **Why `preferred` and `primary` are omit-when-false, not always-present.** The simplified format optimizes for token count. A person with three names only needs `preferred: true` on one; the other two need no `preferred` field at all. This saves tokens across the file. The convention: presence of the boolean means true; absence means false. Do not write `"preferred": false`.
 
-**`primary: false` at the tool boundary is an instruction, not a stored value.**
-The convention above governs what is *persisted*; `tree_edit add_fact` and
-`tree_correct update_fact` accept `primary: false` and delete the key before the
-write, so the document still never carries a false and `checkTrueFlag` is
-unchanged. Without it there is no way to retire a primary at all —
-`clearPrimaryOfType` fires only as a side effect of designating a replacement, so
-the flag could move but never be cleared. The state that needs it is ordinary:
-`materialize_facts` never sets `primary` and surfaces a conflict when a second
-fact of a vital type lands, so a pre-existing flag keeps asserting a concluded
-value while the conflict is open (10 such persons across the committed e2e final
-trees, measured 2026-09-10). On `add_fact` it means "add this without a primary"
-and leaves any existing primary of that type alone; it never clears the type.
-**A merge never sets it.** `primary` follows a claim (Decision 34 of the
-conclusion-tree plan, deleted from main; see `docs/old-server.md`): any writer sets it only on a fact a live
-affirmed claim at `probable` or better covers, and `research_append` clears it
-when that claim goes. `mergeFacts` (`src/utils/merge-gedcomx.ts`) keeps each
-input's flag and marks nothing; when two facts of one vital type would both
-carry it, the survivor's own keeps it. A cleared primary stays cleared through a
-merge.
-
 `preferred` on names has the same shape and no equivalent, because nothing has
 needed one.
 
-**Why `quality` on source references, and its limitations.** The `quality` field is a quick relevance signal for the LLM, not a GPS analytical input. It maps to GEDCOM's QUAY scale and is populated when the research pipeline has classified the evidence. However, QUAY collapses three independent GPS axes (source classification, information quality, evidence type) into a single integer. Two source references with `quality: 2` may have fundamentally different GPS profiles — e.g., an original source with indirect evidence vs. an original source with a secondary informant providing direct evidence. For actual GPS reasoning — conflict resolution, independence analysis, informant evaluation — the LLM must consult `research.json` assertions, which carry the full three-layer classification. `quality` is useful for quick scanning ("which sources are strongest?") but insufficient for analytical decisions. Populate it when available; omit it when the classification hasn't been done yet (e.g., on facts populated before the analysis step).
+**Why `quality` on source references, and its limitations.** The `quality` field is a quick relevance signal for the LLM, not a GPS analytical input. It maps to GEDCOM's QUAY scale and is populated when the evidence has been classified. However, QUAY collapses three independent GPS axes (source classification, information quality, evidence type) into a single integer. Two source references with `quality: 2` may have fundamentally different GPS profiles — e.g., an original source with indirect evidence vs. an original source with a secondary informant providing direct evidence. For actual GPS reasoning — conflict resolution, independence analysis, informant evaluation — the LLM must classify the evidence itself. `quality` is useful for quick scanning ("which sources are strongest?") but insufficient for analytical decisions. Populate it when available; omit it when the classification hasn't been done yet (e.g., on facts populated before the evidence is classified).
 
 **Why `page` instead of preserving GedcomX qualifiers.** GedcomX uses a `qualifiers` array with `CitationDetail` entries. This is verbose for what is almost always a single string. The `page` field captures the same information — the specific locator within the source — in a flat string.
 
@@ -453,7 +416,7 @@ The following full GedcomX fields are not represented in the simplified format a
 - `date.formal` — only `date.original` is preserved as the flat `date` string (a canonical-form sidecar appears in `standard_date` when the converter can parse the original)
 - Source reference `qualifiers` beyond `CitationDetail` — only the citation detail qualifier maps to `page`
 - `contributors`, `attribution`, `analysis` on source descriptions
-- `confidence` on conclusions (use the `research.json` proof summary's `tier`, and its claims' `proof_tier`, instead)
+- `confidence` on conclusions
 - `subject`, `lang`, and `attribution` on `Note` objects — only the `text` field is preserved as a flat string in the simplified `notes` array
 - `persons[].identifiers` entries other than `http://gedcomx.org/Persistent` (e.g. `Primary`, `Authority`) — only the first Persistent value is preserved (as `ark`). Additional Persistent values beyond the first are also dropped.
 
@@ -463,7 +426,7 @@ These losses are acceptable for the target use case (English-language Western ge
 
 ## 8. Worked Example
 
-The Patrick Flynn example from the research schema spec (deleted from main; see `docs/old-server.md`):
+The Patrick Flynn example:
 
 ```json
 {
@@ -545,8 +508,8 @@ The Patrick Flynn example from the research schema spec (deleted from main; see 
 
 ### Notes on the example
 
-- **F3 has no sources array.** Thomas Flynn's birth fact is from the research pipeline's estimation (census ages), not from a single citable source. The `sources` array is optional on facts; omitting it indicates the fact is derived from analysis rather than a specific source. The detailed provenance lives in `research.json` assertions.
+- **F3 has no sources array.** Thomas Flynn's birth fact is estimated from census ages, not from a single citable source. The `sources` array is optional on facts; omitting it indicates the fact is derived from analysis rather than a specific source.
 - **R1 has three source references.** The parentage conclusion is supported by three sources (1850 census, 1860 census, death certificate), each with a `page` locator. The `quality` values reflect the three-layer classification: `2` for all three — the 1850 and 1860 censuses provide indirect evidence (relationship inferred from household position; the explicit relationship column was not introduced until 1880), and the death certificate has a secondary informant for parentage.
-- **S4 has no referencing facts or relationships.** It exists because the probate search is in progress (`research.json` plan pl_002, item pli_006). Source descriptions may exist in anticipation of results.
-- **Names have no sources array in this example.** Source references on names are optional. In a more complete project, name sources would be populated — e.g., the birth name sourced to the census, an alias sourced to a marriage record.
-- **F1 and F2 lack `quality` on their source references, but R1's do.** `quality` is populated when the research pipeline has classified the evidence through the three-layer model. The relationship (R1) has been fully analyzed in `research.json` (proof summary ps_001 at `probable`), so quality scores are available. The birth and death facts were populated earlier in the research process before full classification; their quality could be backfilled but hasn't been in this example. This is the expected pattern — quality is populated incrementally as analysis progresses.
+- **S4 has no referencing facts or relationships.** It exists because the probate search is in progress. Source descriptions may exist in anticipation of results.
+- **Names have no sources array in this example.** Source references on names are optional. In a more complete tree, name sources would be populated: e.g., the birth name sourced to the census, an alias sourced to a marriage record.
+- **F1 and F2 lack `quality` on their source references, but R1's do.** `quality` is populated when the evidence has been classified through the three-layer model. The relationship (R1) has been fully analyzed, so quality scores are available. The birth and death facts were populated before full classification; their quality could be backfilled but hasn't been in this example. This is the expected pattern: quality is populated as analysis progresses.

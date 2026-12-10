@@ -6,146 +6,118 @@
 Family history research with Claude, using records that are online.
 
 It is for anyone from a first-time family historian to a certified
-genealogist. Ask it a question about your family and it plans the research,
-searches online records and reads what it finds. It records every search and
-every piece of evidence, and tells you how sure it is and why. It runs in
-Cowork, in Claude Desktop, using your FamilySearch account.
+genealogist. It gives Claude a set of genealogy tools that search FamilySearch
+and other reference sites, read what they find, and hand it back. Claude does
+the reasoning, in an ordinary chat, using your FamilySearch account. It doesn't
+change FamilySearch's Family Tree.
 
 ## What you can do
 
-**Research a question start to finish.** Give it a goal in your own words, such
-as "Who were John Smith's parents?" It plans, searches, reads the records,
-weighs conflicting evidence, and writes a conclusion that says how sure it is
-and why.
+Ask Claude about your family in your own words, such as "Who were John Smith's
+parents?" With these tools it can:
 
 **Find records**
 
-- **Plan your research** — the record sets to search, in order, and where to
-  find them, without running any searches.
-- **Search for records** — FamilySearch's indexed collections, full-text
-  documents (deeds, wills, probate) and unindexed images. For Ancestry,
-  MyHeritage, Find a Grave, Newspapers.com and other sites it builds the search
-  for you to open; save the page as a PDF and upload it, and it reads that.
-- **Find missing family members** — children and siblings your tree doesn't
-  have, reported as candidates with the evidence for each.
+- **Search FamilySearch's records**: indexed collections, full-text documents
+  (deeds, wills, probate) and digitized volumes that are not indexed.
+- **Search other sites**: for Ancestry, MyHeritage, Find a Grave,
+  Newspapers.com and others, it builds the search for you to open.
+- **Find out where the records are** for a place and period: FamilySearch's
+  collections and Catalog, digitized volumes, outside sites and the Research
+  Wiki.
 
 **Read records**
 
-- **Read old handwriting** — transcribes FamilySearch page scans, and reads the
-  PDFs you upload.
-- **Translate a record** in German, French, Spanish, Italian, Dutch, Latin or
-  Portuguese, with old terms and abbreviations explained.
-- **Build a timeline** — a life year by year from the records, showing the
-  gaps and anything that doesn't fit one life.
+- **Read an indexed record**, with everyone named on it.
+- **Read a page image or a Memory**, zooming in on part of the page to read
+  small or faint handwriting.
+- **Look things up**: the FamilySearch Research Wiki, Wikipedia, places and
+  their history, historical populations, name variants and old calendars.
 
 **Check the FamilySearch tree**
 
-- **Check a person's sources** — which attached sources hold an indexing error
+- **Read a person** with their family, sources and memories, or their
+  ancestors.
+- **Check a person's sources**: which attached sources hold an indexing error
   to correct, and which belong to someone else.
-- **Check for impossible dates** — a death before a birth, a parent too young,
+- **Check for impossible dates**: a death before a birth, a parent too young,
   an event after death.
-- **Decide whether two people are the same**, with the evidence for and
-  against.
-- **Review FamilySearch hints** — a recommendation to accept or reject each
-  hint on a person.
-
-**Learn and get help**
-
-- **Find out where the records are** for a place and period — what survives,
-  where it's held, and what can substitute.
-- **Get how-to answers** from the FamilySearch Research Wiki, with links to
-  the pages used.
-- **Understand the history** — boundary changes, migration, naming customs and
-  old calendars.
-- **Get your work reviewed** — a mentor reads your conclusion and tells you
-  what would make it stronger.
-- **Polish your citations** in Evidence Explained style.
+- **Compare two people**: FamilySearch's own score of whether two records
+  describe the same person, its record hints for a person, and its possible
+  duplicates.
+- **Find gaps in a tree** that records could fill, and missing children from a
+  mother's 1900 or 1910 census counts.
 
 ## Known limits
 
-- **Requires Claude Desktop.**
 - **It searches only online records.** Records held only in courthouses,
-  archives or libraries are out of its reach, so a conclusion can miss
-  evidence they hold.
-- **It's slow and uses a lot of your Claude plan.** A full research question
-  usually takes over an hour. We're working on making it faster and on
-  cutting the tokens it uses.
-- **It doesn't change FamilySearch.** It works on a copy of the tree in your
-  project folder; anything you want on FamilySearch, you change there
-  yourself.
-- **Transcriptions of handwriting contain errors.** Check names, dates and
+  archives or libraries are out of its reach, so an answer can miss evidence
+  they hold.
+- **It doesn't change FamilySearch's Family Tree.** Anything you want on
+  FamilySearch, you change there yourself.
+- **Claude's reading of handwriting contains errors.** Check names, dates and
   numbers against the image before you rely on them. Old German script
   (Kurrent or Sütterlin) reads poorly.
-- **Don't enter information about living people.** Nothing is encrypted yet.
+- **Don't enter information about living people.** This is an alpha, and what
+  you ask is sent to FamilySearch and the other services the tools search.
 
 ## What you need
 
-- **Claude Desktop**, with Cowork.
-- **A FamilySearch account** (free). It asks you to sign in the first time it
-  needs one.
+- **Claude**: Claude Desktop for the desktop extension, or Claude Desktop or
+  claude.ai for the connector.
+- **A FamilySearch account** (free). Most tools need you signed in.
 
 ## Install
 
-Main ships one file for Claude Desktop, and one app beside it:
+There are two ways to give Claude the tools. Use one, not both: they offer the
+same tools under the same names.
 
-- **The MCP server** (`genealogy-mcp.mcpb`), a desktop extension with 41
-  stateless tools. It does the searching and reading, so it runs on your
-  computer, where it can reach the internet. No release publishes it: build it
-  from source (below). The research plugin was removed from main; the old stack
-  is described in [docs/old-server.md](docs/old-server.md).
-- **The Research Viewer**, a separate app. It shows the research filling in as
-  it happens, and it's where you send us feedback; Cowork has no way to.
+- **The connector**, for invited testers. The tools run on our server, and
+  nothing is installed on your computer.
+- **The desktop extension** (`genealogy-mcp.mcpb`), which you build from source.
+  The tools run on your computer, where they can reach the internet.
 
-### 1. Download the Research Viewer
+Both carry the same stateless tools, listed in [docs/catalog.md](docs/catalog.md).
+If you installed the earlier Genealogy Research plugin, remove it first
+(Settings → Plugins, then open the plugin and remove it): it calls tools the
+server no longer has.
 
-- The Research Viewer for
-  [Mac](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/research-viewer-mac.dmg)
-  or
-  [Windows](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/research-viewer-windows-setup.exe)
+### The connector
 
-It is rebuilt every time the code changes. Build `genealogy-mcp.mcpb` as in
-"Building from source" below.
+1. Ask the project lead to put your FamilySearch account's email on the
+   server's allowlist.
+2. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
+   keep the name exactly `Genealogy Research`, then connect and sign in with
+   FamilySearch.
+3. In Settings → Plugins → Genealogy Research, set each of its tool groups to
+   "Always allow".
 
-### 2. Install the MCP server
+### The desktop extension
 
-Claude Desktop → **Settings** (Ctrl+, or ⌘,) → **Desktop app** → **Manage**
-next to Extensions → **Advanced settings** → **Install extension** → select
-`genealogy-mcp.mcpb` → **Install**. Claude Desktop warns that Anthropic hasn't
-verified the extension; click **Install** again to allow it.
+1. **Build it**, as in "Building from source" below.
+2. **Install it.** Claude Desktop → **Settings** (Ctrl+, or ⌘,) → **Desktop
+   app** → **Manage** next to Extensions → **Advanced settings** → **Install
+   extension** → select `genealogy-mcp.mcpb` → **Install**. Claude Desktop warns
+   that Anthropic hasn't verified the extension; click **Install** again to
+   allow it.
+3. **Restart Claude Desktop.** Quit it completely and reopen it. Closing the
+   window isn't enough. On Windows, right-click its icon in the system tray and
+   choose **Exit**; on a Mac, press ⌘Q.
 
-### 3. Restart Claude Desktop
-
-Quit Claude Desktop completely and reopen it. Closing the window isn't enough. On
-Windows, right-click its icon in the system tray and choose **Exit**; on a Mac,
-press ⌘Q.
-
-### 4. Install the Research Viewer
-
-The Viewer isn't signed yet, so your computer warns you about it the first time.
-
-- **Mac:** open `research-viewer-mac.dmg` and drag **Research Viewer** into
-  **Applications**. When you open it, your Mac refuses, saying it's damaged or
-  can't be checked for malware. It's neither. Open **Terminal** (Applications →
-  Utilities) and run this once:
-
-  ```bash
-  xattr -dr com.apple.quarantine "/Applications/Research Viewer.app"
-  ```
-- **Windows:** run `research-viewer-windows-setup.exe`. When Windows says it
-  protected your PC, click **More info** → **Run anyway**.
+If you also added the connector, switch it off while you use the extension.
+The switch stays off in every new conversation until you turn it back on.
 
 ### Updating
 
-Build the MCP server again and install it as in step 2.
-While the old copy is installed, Claude Desktop offers only **Uninstall**:
-click it, confirm, then click **Install**. A plugin installed from an older
-release is no longer published; remove it (Settings → Plugins, then open the
-plugin and remove it). Then restart Claude Desktop. Install the new Research Viewer over the
-old one; on a Mac, run the Terminal command again.
+The connector is updated on the server; start a new chat to get the new tools.
+
+For the desktop extension, build it again and install it as in step 2. While
+the old copy is installed, Claude Desktop offers only **Uninstall**: click it,
+confirm, then click **Install**. Then restart Claude Desktop.
 
 ### Building from source
 
-To install the MCP server, or a branch, build it yourself. You need
+To install the desktop extension, or a branch, build it yourself. You need
 Git (on Windows, [GitHub Desktop](https://desktop.github.com/)) and Node.js 22.9
 or later from <https://nodejs.org>.
 
@@ -177,35 +149,22 @@ or later from <https://nodejs.org>.
    Windows: double-click `eval\BuildMcpb.bat` in the repo folder. It runs the
    same command.
 
-Then install `releases/genealogy-mcp.mcpb` as in steps 2–3.
-
-The downloaded Research Viewer works with files built from any branch. To run
-the Viewer from your checkout instead you need a newer Node.js: 22.22.2 or
-later on 22, 24.15 or later on 24, or 26 or later (23 and 25 are refused). Then
-on macOS/Linux, run `corepack enable` once, then `make electron`; on Windows,
-double-click `eval\Setup.bat` once, then `eval\Viewer.bat`.
+Then install `releases/genealogy-mcp.mcpb` as in "The desktop extension".
 
 ## Using it
 
-Start a Cowork task: click **New**, choose **Cowork** under the message box,
-then **Project or folder** → **Add folder** and pick a folder for the project.
-Give it the person's FamilySearch ID and what you want to find out:
+Start an ordinary chat in Claude, with the connector or the extension on, and
+ask in your own words. A FamilySearch person ID, a record or a place and period
+gives it somewhere to start:
 
-> Start a project for KWCJ-RN4, Patrick Flynn, born about 1845 in Ireland. I
-> want to find his parents.
+> Who were the parents of KWCJ-RN4, Patrick Flynn, born about 1845 in Ireland?
 
-A project always starts from a FamilySearch person ID; without one, it asks for
-the ID and creates nothing. Then:
+> What records survive for Schuylkill County, Pennsylvania, in the 1850s?
 
-- **`/research`** works the whole question: "/research find Patrick's parents".
-- **Ask for one thing** and it does just that: "Make a research plan, but leave
-  it at that", "Translate this German baptism", "Are these hints right?",
-  "Where are the records for Schuylkill County, Pennsylvania?"
-- **"Where are we?"** picks a project back up.
-
-Open the same folder in the Research Viewer (**Open Project Folder**) to watch
-the research log, sources and evidence fill in. When something goes wrong, or
-right, click **Send Feedback** there.
+With the desktop extension, sign in to FamilySearch the first time a tool needs
+it: ask Claude to log you in, and sign in when the browser opens. The connector
+signs you in when you add it, and gives you a sign-in link when FamilySearch
+ends your session.
 
 ## A note on responsibility
 
@@ -216,12 +175,11 @@ draft, not a citable conclusion.
 
 ## Contributing
 
-- [docs/architecture.md](docs/architecture.md) — how the system fits together
+- [docs/architecture.md](docs/architecture.md): how the system fits together
   and where a change lands. Read it before your first PR.
-- [DEVELOPMENT.md](DEVELOPMENT.md) — building, testing, adding tools and
-  agents, the eval harness, and running the hosted web version.
-- [CONTRIBUTING.md](CONTRIBUTING.md) — what contributions are welcome.
-- [docs/catalog.md](docs/catalog.md) — every tool, skill and agent.
+- [DEVELOPMENT.md](DEVELOPMENT.md): building, testing and adding tools.
+- [CONTRIBUTING.md](CONTRIBUTING.md): what contributions are welcome.
+- [docs/catalog.md](docs/catalog.md): every tool.
 
 Run `make install-hooks` once per clone (Windows: double-click
 `eval\InstallHooks.bat`).

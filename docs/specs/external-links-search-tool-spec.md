@@ -94,7 +94,7 @@ Examples:
 | `returned` | number | How many links `results` holds, after the year and host filters and the 200 cap. |
 | `inlineCapped` | `true` \| undefined | Present when the 200 cap cut `results`. Narrow with `host`. |
 
-**No project state.** The tool takes no `projectPath`, reads and writes no
+**No project state.** The tool takes no project argument, reads and writes no
 project file, stages no result and returns no `staged`, `stagingError`,
 `unloggedSearches`, `nilSearchNeedsLog`, `stored` or `collectionsError`.
 
@@ -305,27 +305,6 @@ The implementation reads `url`, `linkText`, `place`, `startYear`, `endYear`,
 
 ---
 
-## Stored list (`external-collections.json`)
-
-**This tool no longer writes it.** `external_links_search` keeps no
-project state: it takes no `projectPath`, writes no file, and returns neither
-`stored` nor `collectionsError`. A call returns the inline list and nothing else.
-
-`external-collections.json` is the host-written file earlier versions of the tool
-kept at the project root, beside `research.json`; the tools that read it
-describe it in their own specs. Its shape was:
-
-```json
-{ "places": { "<place>": { "rows": [ { "key", "url", "link_text", "record_types",
-  "place", "cost", "content_type", "start_year", "end_year" } ] } } }
-```
-
-Rows were keyed by each link's own `place`, so a county lookup split its state's
-list from the county's own links, and a place over the 1,000-row cap was recorded
-as `{ "rows": [], "too_large": true }`.
-
----
-
 ## Overlap Logic
 
 A collection is included in `results[]` if its date range overlaps the
@@ -369,7 +348,7 @@ the rule that the cap falls on the state's long list. It is a stable sort into f
 3. an undated row matching the type;
 4. any other undated row;
 5. a dated row outside the years. The live tool has already filtered these out when
-   years are given; the eval mock's fixtures keep them.
+   years are given.
 
 A row matches when its `linkText`, or one of its upstream `record_types` (from the
 stored row), matches the pattern as whole words. Military:
@@ -381,12 +360,12 @@ early but is never dropped. With no
 `recordType`, or one with no pattern, the order is exactly the unranked order.
 
 Why: told to rank "rows naming the searched record type" first, the
-where-else-to-search agent put a federal tax list above "Pennsylvania Grand Army of
+model put a federal tax list above "Pennsylvania Grand Army of
 the Republic Membership Records" on 2 of 10 runs of a Civil War search
-(2026-11-27). That title does not say "military", so the agent left it to the tool's
+(2026-11-27). That title does not say "military", so the model left it to the tool's
 own order, where the tax list came first. The match is decidable from the call's arguments and the rows, so the
 tool makes it (ADR-0011, deleted from main; see `docs/old-server.md`). Another type gets a pattern when a measured miss calls for
-one. The eval mock runs the same compiled function (`mock_mcp._rank_external_links`).
+one.
 
 ---
 
@@ -435,8 +414,7 @@ input type `ExternalLinksSearchInput`.
 ### `packages/engine/mcp-server/src/utils/external-collections-store.ts`
 
 `collectionKey`, `dedupeCollections` and `yearNum`, the year parser both files
-use, are what the tool calls. `readExternalCollections` and
-`recordExternalCollections` (the stored list, see "Stored list") are not called by it.
+use, are what the tool calls. The module reads and writes no file.
 
 ### `packages/engine/mcp-server/src/index.ts`
 
@@ -448,7 +426,7 @@ CallTool).
 Vitest cases covering the happy path, the one-request fetch, the partial-list
 and oversize errors, the inline cap, error modes and handler-level guards. All use
 a stubbed global `fetch` — no real network. `tests/tools/external-links-search-list.test.ts`
-covers the dedupe, the inline order and cap, and that a stray `projectPath` is
+covers the dedupe, the inline order and cap, and that a stray project argument is
 ignored.
 
 ### `packages/engine/mcp-server/dev/try-external-links-search.ts`
@@ -480,7 +458,7 @@ API. Bypasses the MCP harness for fast debugging. Modeled on
 | 13 | Host filter narrows the inline results to the target site | `host` filters `results[]` only |
 
 `tests/tools/external-links-search-list.test.ts` ("no project state") checks
-that a call, with a stray `projectPath`, returns the list and no `stored`,
+that a call, with a stray project argument, returns the list and no `stored`,
 `collectionsError`, `staged`, `stagingError`, `unloggedSearches` or
 `nilSearchNeedsLog`, and calls no project store method, including for a place
 with no links and for the refusals.

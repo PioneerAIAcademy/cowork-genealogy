@@ -1,6 +1,6 @@
 # The old server
 
-Main is the lite MCP server: 41 stateless tools and no plugin. The old research stack (the
+Main is the lite MCP server: stateless tools and a skills-only plugin. The old research stack (the
 project tools, the writer tools, the plugin's agents, skills and hooks) lives only at the git tag
 `old-server`. An experiment that brings old logic back copies it from there.
 

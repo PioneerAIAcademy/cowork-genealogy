@@ -13,7 +13,7 @@ nothing.
 
 **No project state.** The tool takes `recordId` alone. It reads and writes no
 project file: every call is a live read, nothing is staged, and no `inProject`
-mark is added. The behaviour it had before lives at the `old-server` tag.
+mark is added.
 
 ## 1. Input
 
@@ -28,7 +28,7 @@ Fetches the persona from FamilySearch's record API, converts it with
 and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
 `birthRanges` (§4).
 
-`recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
+`recordReadTool`, the handler, takes `recordId` alone too and stages nothing.
 
 ## 3. Errors
 
@@ -84,12 +84,6 @@ The handler throws; the server returns `{ error }` with `isError: true`.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
-## 5. Staging (removed)
-
-Nothing stages a record. The in-process staging leg `recordReadTool` kept for
-`extraction_append` went with that tool; it is at the `old-server`
-tag.
-
 ## 6. The answer
 
 What the caller receives is the handler's document after
@@ -112,8 +106,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.
 - **Ids.** Name, fact and relationship ids go. `persons[].id` and
-  `persons[].ark` stay: relationships and `birthRanges` name personas by id, and
-  `merge_warnings`' `merges` pairs do too.
+  `persons[].ark` stay: relationships and `birthRanges` name personas by id.
 - **`places`** (the top-level place descriptions) goes.
 - A relationship `type`'s `http://familysearch.org/types/relationships/` prefix
   goes (`Sibling`, `Grandparent`, `ParentChildInLaw`, `Relative`).
@@ -158,53 +151,7 @@ Only the MCP answer is compacted. `recordReadTool`'s own result and
 callers) keep the full document.
 
 `tests/tools/record-read.test.ts` pins that only `record-read.ts` imports
-`compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller;
-`sidecar_read` refuses `record_read` refs.
-
-## 7. `merge_warnings`
-
-The answer is passed to `merge_warnings` as `candidateGedcomx` as it is.
-`sanitizeCandidate` (`merge-shared.ts`; `merge-gedcomx-spec.md` §5b.2) makes it
-a valid tree candidate, full or compacted: it mints the missing name, fact and
-relationship ids, sets a missing `gender` to `Unknown` and a missing
-`given`/`surname` to `""`, drops titleless sources and relationships that are
-not ParentChild or Couple, and, when the candidate has no `sources`, builds
-one source `S1` from `citation`, `collectionTitle` and `recordUrl`. Its title
-is `collectionTitle`, else the first double-quoted run of `citation` with
-trailing punctuation removed (FamilySearch often quotes the title with its
-comma, `"United States Census, 1860,"`), else the citation.
-
-The rebuilt source gives `hasSameCensus` a candidate title and url: a persona
-with no source refs reads every candidate source. The check compares census
-collection names, not whole titles: the first double-quoted run of a title, else
-the whole title, lowercased with trailing `,`/`.` dropped and `, Census` folded to
-` Census`. So `extraction_append`'s Record-source title (`Entry for John Becker and
-Louisa Becker, "United States, Census, 1900"`), `person_read`'s per-person title
-(`Henry Gaetjen, "United States Census, 1940"`) and the rebuilt bare collection
-title of one census all match. The tree side reads only the sources its person,
-facts and names reference; an unsourced tree person never fires.
-
-Before comparing, it drops each tree census source whose url, as a canonical ark
-(`toArk`, so `www.` or not), is the paired candidate persona's `ark` or the
-candidate's record (`1:2:`) ark — `S1.url` on a compacted answer. That source is
-this record, not a second enumeration. A tree source with no url is never
-dropped, and its ark is read from `url`, never `citation` (the two can name
-different personas of one record). Accepted gaps:
-
-- (a) A wrong pairing inside one household fires, and a tree source carrying
-  another household member's persona ark falsely fires.
-- (b) A persona beyond the persona cap (`personsOmitted`) carries no ark, so its
-  tree source is not skipped.
-- (c) A tree source with a non-FamilySearch url is compared by title only. A
-  title with no quoted collection (`Household of David Bagley, United States
-  Census, 1820`) or a variant spelling (`Minnesota, State Census` against
-  `Minnesota State Census`) does not match.
-- (d) A tree source on the record's `1:2:` ark is skipped whoever it is paired
-  with, so a wrong pairing there stays silent.
-
-`old-server:packages/engine/mcp-server/dev/replay-same-census.ts` replays every committed
-e2e `merge_warnings` call under the old and the current rule and prints each pair
-whose result changed.
+`compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller.
 
 ## 8. The eval harness
 
