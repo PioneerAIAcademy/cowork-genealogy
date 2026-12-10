@@ -156,7 +156,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 - **The message.** A connector branch in `rejectedTokenMessage` gives a link to `<webPublicUrl>/auth/familysearch/login`, addressed to the user, with no stop order.
 - **`login` and `logout`** are worded by `principal.surface`, and `login` returns the same link.
 - **`auth_status`,** for connector callers, reports the account id, checks the session with a `GET /platform/users/current`, and carries `signInUrl` when the session has ended.
-- **Sites that miss the message today:** `collections_search`'s bare 401, `match-by-id`'s 403 wording, and `rank_search_matches`, which rethrows a connector caller's rejected token from its attachments step.
+- **Sites that missed the message when E3 began:** `collections_search`'s bare 401, `match-by-id`'s 403 wording, and `rank_search_matches`, which rethrew a connector caller's rejected token from its attachments step.
 - **Done when:** tests pin each wording, and a dead token gives the link at every site above.
 
 **E4 Limits.**

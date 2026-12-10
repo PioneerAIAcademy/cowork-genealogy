@@ -136,8 +136,8 @@ Desktop completely and reopen it.
 ### Building from source
 
 To install the desktop extension, or a branch, build it yourself. You need
-Git (on Windows, [GitHub Desktop](https://desktop.github.com/)) and Node.js 22.9
-or later from <https://nodejs.org>.
+Git (on Windows, [GitHub Desktop](https://desktop.github.com/)) and Node.js from
+<https://nodejs.org>: 22.12 or later on 22, or 24 or later (23 is refused).
 
 1. **Get the code.** macOS/Linux:
 

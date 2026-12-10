@@ -40,7 +40,7 @@ deterministic. It belongs in tested code.
 | Fact | Where it is stated or implemented |
 |------|--------|
 | Julian→Gregorian offset by jurisdiction; it grows one day each skipped Julian leap year (1700→11, 1800→12, 1900→13), with the Feb-29-Julian threshold | §4.4 |
-| OS/NS: legal year began March 25; dates Jan 1–Mar 24 are the "previous" year by modern reckoning; double-dated "1750/1" → use the **later** year | §4.2 |
+| OS/NS: legal year began March 25; dates Jan 1–Mar 24 are the "previous" year by modern reckoning; double-dated "1750/1" → use the **later** year | §4.1, §4.2 |
 | Quaker numbered months; the 1752 shift (before: 1st month = March; after: 1st month = January); 11th/12th month roll into the next year before 1752 | §4.3 |
 | Each correction is a **separate** operation; the caller requests only the one that was asked | §5b |
 | Standardized-date parsing/representation already exists | `src/utils/date-standardize.ts` (`stdDate`), `src/utils/date-helpers.ts` (`getDayRange`, `earliestYear`, `latestYear`) |

@@ -376,7 +376,7 @@ open enum that is.** A fact `type` must begin with an uppercase letter; the
 rest of the value is unconstrained, so a type outside the table above is
 accepted so long as it is capitalized. This exists because the failure it
 catches is otherwise invisible: a lowercase `birth` looks like a plausible value and passes every enum check that
-treats the list as open, and then fails the schema's `^[A-Z]` pattern. Name types
+treats the list as open; this pattern is the only check that catches it. Name types
 carry no such constraint, but should follow the same PascalCase convention.
 A FamilySearch custom fact type is a label a user typed, so it can start with a
 lowercase letter, a quote or a digit; the converter tidies it to meet this rule

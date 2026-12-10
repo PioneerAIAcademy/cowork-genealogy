@@ -62,7 +62,8 @@ An unknown top-level key is refused by `server.ts`'s unknown-argument guard
 
 ## 4. The rules
 
-Source: the "Census fertility gap" paragraph, as it was first written in prose:
+Source: the "Census fertility gap" paragraph, as it was first written in prose
+(`git show 63ed17b57:packages/engine/plugin/skills/init-project/SKILL.md`, line 228):
 
 > when a 1900 or 1910 US census gives the mother's children-born and
 > children-living counts, born minus living is the number of her children dead
