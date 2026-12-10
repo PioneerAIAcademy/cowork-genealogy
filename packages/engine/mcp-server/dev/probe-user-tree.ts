@@ -183,6 +183,16 @@
 //   no `treeId`, at once and again later; DELETE of that person answered 204
 //   and they then read 410 (`probe-user-tree-changes.ts familyTree`, the one
 //   step that writes to Family Tree: one invented deceased person, deleted).
+// - A create whose body carries `personInfo: [{treeId: <probe tree>}]`, sent
+//   with Family Tree selected, answered 201 and the person's read named the
+//   probe tree; a second did the same, both were in the tree's person list, and
+//   the selected tree was still GLOBAL afterwards. With the probe tree
+//   selected, a body naming a deleted tree's id answered 403 ("Entity is
+//   restricted by tree access"), and one naming an id no tree has, or text
+//   that is no id, answered 400 ("Attempt to create a person in the wrong
+//   public/private space"); none created a person, and the selection did not
+//   move (`probe-user-tree-changes.ts inBody`). The field is not in
+//   FamilySearch's public documentation.
 // - The note limit (10,240) and the reason limit (2,000) are FamilySearch's own
 //   numbers, from its error text ("code point size must be between 0 and …"),
 //   not the sizes these scripts sent.
