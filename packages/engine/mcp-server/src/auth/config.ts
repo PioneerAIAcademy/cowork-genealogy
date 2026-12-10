@@ -186,13 +186,11 @@ export async function getClientId(): Promise<string> {
   return clientId.trim();
 }
 
-// True inside a hosted sandbox (the control plane writes `hosted: true` into
-// config.json when it provisions one). Defaults to false, so the desktop .mcpb
-// — where interactive loopback login IS the right answer — is unaffected.
+// True for every per-request (bearer) caller, where the loopback OAuth `login`
+// flow cannot complete. False for LOCAL, so the desktop .mcpb — where
+// interactive loopback login IS the right answer — is unaffected.
 export async function isHostedMode(principal: Principal): Promise<boolean> {
-  if (principal.kind === "bearer") return true;
-  const config = await loadConfig(principal);
-  return config.hosted === true;
+  return principal.kind === "bearer";
 }
 
 /** The desktop text for a token FamilySearch rejected (401). */

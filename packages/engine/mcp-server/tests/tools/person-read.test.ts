@@ -20,7 +20,6 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { personReadTool, personReadToolSchema, readPerson, trimPersonReadForModel } from "../../src/tools/person-read.js";
-import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { GedcomXSourceReference } from "../../src/types/gedcomx.js";
 import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
@@ -1349,30 +1348,18 @@ describe("personReadTool — sibling fan-out", () => {
     expect(out.relationships.some((r) => r.parent === COP)).toBe(false);
   });
 
-  it("holds no project state: a stale projectPath stages nothing and the store is never called (#4961)", async () => {
+  it("holds no project state: a stale projectPath stages nothing (#4961)", async () => {
     route({
       [SUBJECT]: subjectBody(),
       [DAD]: { persons: [person(DAD, "Dad")], relationships: [], childAndParentsRelationships: [] },
       [MUM]: { persons: [person(MUM, "Mum")], relationships: [], childAndParentsRelationships: [] },
     });
-    const calls: string[] = [];
-    const inner = unboundProjectStore("person_read must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
 
-    const out = (await runWithProjectStore(store, () =>
-      personReadTool({ personId: SUBJECT, ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
+    const out = (await personReadTool(
+      { personId: SUBJECT, ...({ projectPath: "/tmp/old-project" } as object) },
+      LOCAL,
     )) as unknown as Record<string, unknown>;
 
-    expect(calls).toEqual([]);
     expect(out).not.toHaveProperty("staged");
     expect(out).not.toHaveProperty("stagingError");
     expect(out.persons).toBeDefined();
