@@ -99,7 +99,14 @@ export async function resolveGroupId(
 
 export interface GroupMetadata {
   groupName?: unknown;
-  coverages?: { place?: unknown }[];
+  coverages?: {
+    place?: unknown;
+    datesOrig?: unknown;
+    recordTypeOrig?: unknown;
+    recordTypeConceptId?: unknown;
+    fromdateString?: unknown;
+    todateString?: unknown;
+  }[];
 }
 
 /** A group's metadata, or null with the status when the service refuses it:

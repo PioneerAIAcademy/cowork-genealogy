@@ -24,8 +24,10 @@ import {
   getPlaceById,
   getPlaceReps,
   getPlaceListing,
+  type PlaceListing,
   type PlaceRep,
 } from "./place-api.js";
+import { haversineDistance } from "./geo.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
 import { stdDate } from "./date-standardize.js";
 import { earliestIsUnbounded, earliestYear, latestIsUnbounded, latestYear } from "./date-helpers.js";
@@ -104,6 +106,8 @@ const nameToRepIdCache = new Map<string, string | null>();
 const repInfoCache = new Map<string, RepInfo | null>();
 /** placeId -> every representation of that spot over time. */
 const placeRepsCache = new Map<string, PlaceRep[]>();
+/** placeId -> its listing: representations and names. */
+const placeListingCache = new Map<string, PlaceListing>();
 /** Internal memo of raw search results, so the resolver fns above don't
  *  re-issue the same search. Key: `${name}|${contextName}|${year ?? ""}`
  *  (normalized) — a dated and an undated search of one place are different
@@ -132,6 +136,7 @@ export function __clearPlaceResolverCachesForTests(): void {
   nameToRepIdCache.clear();
   repInfoCache.clear();
   placeRepsCache.clear();
+  placeListingCache.clear();
   searchEntriesCache.clear();
   familySearchPlacesCache.clear();
   countryNameCache.clear();
@@ -1422,6 +1427,126 @@ export async function placeReps(placeId: string): Promise<PlaceRep[]> {
   }
   placeRepsCache.set(placeId, reps);
   return reps;
+}
+
+/** A placeId's listing, or null on failure (not cached). Throws only the FS
+ *  budget refusal. */
+async function placeListing(placeId: string): Promise<PlaceListing | null> {
+  const cached = placeListingCache.get(placeId);
+  if (cached) return cached;
+  let listing: PlaceListing;
+  try {
+    listing = await getPlaceListing(placeId);
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return null;
+  }
+  placeListingCache.set(placeId, listing);
+  return listing;
+}
+
+/** Every name a listing gives, representation names first, once each by folded form. */
+function listingNames(listing: PlaceListing): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of [...listing.reps.flatMap((rep) => rep.names), ...listing.names.map((n) => n.name)]) {
+    const key = foldPlaceName(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+/** Place types that are one town: a settlement, or a municipality. */
+const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
+/** Farthest apart, in whole kilometres, two places can be and still be one town. */
+export const SAME_SITE_MAX_KM = 2;
+/** Most of a place's names searched for its other places. */
+const SAME_SITE_MAX_NAMES = 6;
+/** Most other places returned. */
+export const SAME_SITE_MAX_PLACES = 3;
+
+/** Another FamilySearch place for the same town: its full names and representation ids. */
+export interface SameSitePlace {
+  placeId: string;
+  fullNames: string[];
+  repIds: string[];
+}
+
+/**
+ * The other FamilySearch places that stand for the same town as `placeId`: a
+ * town filed once under its present jurisdiction and again under an earlier
+ * one is two placeIds, and records are filed under either. Found by searching
+ * the place's own names (at most SAME_SITE_MAX_NAMES). A hit is kept when it is
+ * another placeId, both it and the place are town-level (TOWN_TYPES), it lies
+ * within SAME_SITE_MAX_KM of the place, it is neither inside nor above the
+ * place by full name, and its own listing shares one of the place's names. At
+ * most SAME_SITE_MAX_PLACES, ordered by placeId so the answer is stable.
+ *
+ * Empty when there is nothing to add or a lookup failed. Throws only the FS
+ * budget refusal. Every lookup is cached.
+ */
+export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> {
+  const own = await placeListing(placeId);
+  if (!own || own.reps.length === 0) return [];
+  const names = listingNames(own);
+  if (names.length === 0) return [];
+  const ownKeys = new Set(names.map(foldPlaceName));
+
+  const searched = await Promise.all(
+    names.slice(0, SAME_SITE_MAX_NAMES).map((name) =>
+      getSearchEntries(name).catch((err: unknown): SearchEntry[] => {
+        if (isFsBudgetExhausted(err)) throw err;
+        return [];
+      }),
+    ),
+  );
+  const hits = searched.flat();
+
+  let latitude: number | undefined;
+  let longitude: number | undefined;
+  let type: string | undefined;
+  const self = hits.find((h) => h.placeId === placeId && h.latitude != null && h.longitude != null);
+  if (self) {
+    ({ latitude, longitude, type } = self);
+  } else {
+    const info = await getRepInfo(own.reps[0].placeRepId);
+    if (info) ({ latitude, longitude, type } = info);
+  }
+  if (latitude == null || longitude == null || !TOWN_TYPES.has(placeTypeKey(type))) return [];
+
+  const ownFullNames = own.reps.flatMap((rep) => (rep.fullName ? [foldPlaceName(rep.fullName)] : []));
+  const related = (fullName: string): boolean => {
+    const name = foldPlaceName(fullName);
+    return ownFullNames.some((o) => name.endsWith(`, ${o}`) || o.endsWith(`, ${name}`));
+  };
+
+  const candidates: string[] = [];
+  for (const hit of hits) {
+    const id = hit.placeId;
+    if (!id || id === placeId || candidates.includes(id)) continue;
+    if (hit.latitude == null || hit.longitude == null) continue;
+    if (!TOWN_TYPES.has(placeTypeKey(hit.type))) continue;
+    if (related(hit.fullName)) continue;
+    const { kilometers } = haversineDistance(latitude, longitude, hit.latitude, hit.longitude);
+    if (kilometers > SAME_SITE_MAX_KM) continue;
+    candidates.push(id);
+  }
+
+  const out: SameSitePlace[] = [];
+  for (const id of candidates) {
+    const listing = await placeListing(id);
+    if (!listing || listing.reps.length === 0) continue;
+    if (!listingNames(listing).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
+    out.push({
+      placeId: id,
+      fullNames: listing.reps.flatMap((rep) => (rep.fullName ? [rep.fullName] : [])),
+      repIds: listing.reps.map((rep) => rep.placeRepId),
+    });
+    if (out.length === SAME_SITE_MAX_PLACES) break;
+  }
+  return out.sort((a, b) => Number(a.placeId) - Number(b.placeId) || a.placeId.localeCompare(b.placeId));
 }
 
 /** A place's coordinates, with the Places type of the entry they came from

@@ -136,9 +136,12 @@ steps (both **anonymous** — no auth token is sent on these calls):
    `GET https://api.familysearch.org/platform/places/{placeId}` and
    extracts all `placeRepId`s (one placeId can map to multiple
    placeRepIds).
-3. The tool passes them in a single search call via
+3. `sameSitePlaces(placeId)` finds the other places that stand for the same
+   town (see [The same town's other places](#the-same-towns-other-places)), and
+   their representation ids are added after the place's own, de-duplicated.
+4. The tool passes them in a single search call via
    `coverage.placeRepIds` — the API accepts the array natively (no
-   fan-out or dedup needed).
+   fan-out needed).
 
 This is invisible to the LLM, which only ever provides a
 `standardPlace`. Both helpers live in the shared resolver
@@ -652,9 +655,13 @@ on the full `groupName` is exact — no prefix fallback is needed.
 |-------|------|-------------|
 | `query` | object | Echo of input (`standardPlace`, `startYear?`, `endYear?`, `recordTypeGroups?`) plus the effective `pageSize`, always present, so a follow-up page can repeat it |
 | `totalResults` | number | `totalCount` from the API (across all pages) — unaffected by `omitSearchable` |
+| `alsoSearched` | string[]? | Present only when the place's town is also filed under other FamilySearch places: their full names, every representation, searched in the same request. See [The same town's other places](#the-same-towns-other-places) |
 | `nextPageToken` | string? | Present only when more pages remain; pass back as `pageToken` |
 | `results` | VolumeGroup[] | The matched image groups (this page), minus any `omitSearchable` moved to `searchableOmitted` |
 | `searchableOmitted` | string[]? | Present only when `omitSearchable` was set. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes) |
+| `otherItemsOnFilm` | OtherFilmItem[]? | Present only when some: items of this page's films that the page did not return, in film order, at most 10 a page. See [Other items on the film](#other-items-on-the-film) |
+| `otherItemsOnFilmLeftOut` | number? | Present only when above 0: groups on this page's films past that limit, not read |
+| `otherItemsOnFilmUnchecked` | string[]? | Present only when some: one line per film whose groups could not be listed (`<film>: its groups could not be listed (<why>)`) or whose group descriptions failed other than with a 403 (`<film>: these groups could not be read: <groupId> (<why>), …`) |
 
 **Each `VolumeGroup`:**
 
@@ -669,6 +676,14 @@ on the full `groupName` is exact — no prefix fallback is needed.
 | `languages` | string[] | Language codes (e.g., `["en", "la"]`); `[]` when absent. |
 | `coverages` | SimplifiedCoverage[] | What this volume covers, one row per distinct date range and record type (see [Merging coverage rows](#merging-coverage-rows)). |
 | `coverageCount` | number? | Present only when the [answer-size budget](#answer-size) shortened `coverages`: the number of rows before shortening. Absent on every volume of an answer that fit. |
+
+**Each `OtherFilmItem`:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `imageGroupNumber` | string | The item's `groupName` (`<film>_<nnn>_<groupId>`), usable as a volume's is |
+| `coverages` | SimplifiedCoverage[] | The item's coverage, mapped and merged as a volume's, at most 3 rows |
+| `coverageCount` | number? | Present only when `coverages` was cut to 3: the number of merged rows |
 
 **Each `SimplifiedCoverage`:**
 
@@ -809,6 +824,17 @@ each — and that repetition was most of an oversized page.
     "Optionally narrow to record-type groups with recordTypeGroups. " +
     "Set omitSearchable to drop already-searchable volumes from results into " +
     "one-line entries in searchableOmitted. " +
+    "When the town is also filed under another FamilySearch place, such as an " +
+    "earlier jurisdiction (another town-level place within about 2 km that shares a " +
+    "name), that place is searched too and named in alsoSearched. " +
+    "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
+    "other items that this page did not return, in film order, with the coverage " +
+    "FamilySearch gives them; some may be on a later page. otherItemsOnFilmLeftOut " +
+    "counts the film groups past that limit, and otherItemsOnFilmUnchecked names films " +
+    "whose groups could not all be listed or read. " +
+    "A volume's places, dates and record types come from FamilySearch's catalog " +
+    "records and can be wrong, so check the volume's first images before relying on " +
+    "them. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -932,7 +958,8 @@ The full-text sub-fetch failure is **non-fatal** — a partial result with
    (`startYear`/`endYear`, with `endYear` ≥ `startYear`) and `pageSize` (a whole
    number from 1 to 50, when present).
 2. Resolve `standardPlace` → `placeId` via `standardPlaceToPlaceId`,
-   then `placeId` → `placeRepIds` via `placeIdToRepIds` (both anonymous).
+   then `placeId` → `placeRepIds` via `placeIdToRepIds` (both anonymous),
+   then add the representation ids of `sameSitePlaces(placeId)` (anonymous too).
 3. If `recordTypeGroups` is present and non-empty, map each name through the
    group table to its **anchor, plus the strays of that group and of every
    group nested beneath it**, union the ids, and set
@@ -970,6 +997,8 @@ The full-text sub-fetch failure is **non-fatal** — a partial result with
    **inline** on each group — no per-group fetch.
 2. In one or more batches of ≤ 100 `groupName`s (3 retries): fetch the
    full-text-searchable set.
+3. Then list the [other items on the page's films](#other-items-on-the-film),
+   from every volume on the page, before `omitSearchable` runs.
 
 ### Per-group mapping
 
@@ -1079,6 +1108,92 @@ unaffected; the filter runs on this page's already-fetched volumes only.
 regardless, since a place survey needs the true count of what exists, not what
 this page chose to summarize.
 
+### The same town's other places
+
+FamilySearch can file one town under two placeIds: once under its present
+jurisdiction and once under an earlier one. A search of one placeId's
+representations never reaches the volumes filed under the other.
+Measured 2026-12-10: "Bojnice, Prievidza, Slovakia" is placeId 4280589,
+with representations for Czechoslovakia and Slovakia only. Its pre-1918 volumes,
+including item 3 of film 005219332 (baptisms 1877–1900) and two items of film
+005219330, are filed under "Bajmócz, Nyitra, Hungary", placeId 6444417, about
+0.4 km away. Neither `placeIdToRepIds` nor `placeSearchNames` crosses from one
+to the other.
+
+`sameSitePlaces(placeId)` in `src/utils/place-resolver.ts` finds them:
+
+1. Read the place's listing (`getPlaceListing`, cached) and take its names:
+   every representation's names, then the place's own names in every language,
+   once each by folded form. The first 6 are searched (`searchPlace` through
+   the resolver's cached search).
+2. The place's position and type come from its own hit in those searches, or
+   from its first representation's description when no search returned it. A
+   place that is not town-level, or has no position, gets nothing added.
+3. A hit is a candidate when it is another placeId, has a position, is
+   town-level, is not inside or above the place by full name (one full name
+   ending in `, ` plus the other), and lies within 2 km, as
+   `haversineDistance` rounds it to whole kilometres. Town-level is
+   `SETTLEMENT_TYPES` (City, Town, Village, Hamlet, Populated Place, …) plus
+   Municipality.
+4. A candidate is kept only when its own listing shares one of the place's
+   names (folded). At most 3 are kept, ordered by placeId so the request body
+   is the same on every page.
+
+The answer's `alsoSearched` lists the kept places' full names. A failed
+lookup adds nothing and never fails the search; only a spent FamilySearch
+budget is rethrown, as by every resolver function.
+
+What it does not do: a town renamed with no name in common, or whose earlier
+place lies more than 2 km off, is not found. Bojnice's earlier place shares
+"Bojnice" as a listed name; the farm and hamlets under Bojnice, and a Bojnice in
+Prussia, are dropped by type, by full name and by distance.
+
+### Other items on the film
+
+A film split into items lists them as its group's children, and FamilySearch
+describes each item on its own. When an item's place, dates or record type are
+wrong, no place search returns it. Measured 2026-12-10, film 005219332:
+
+| Item | Place on FamilySearch's record | Dates | Record type | What the images hold |
+|---|---|---|---|---|
+| 001 | Komárom, Komárom, Hungary | 1866-1868 | concept 127577 | marriages 1866–1876 and an index |
+| 002 | Komárno, Slovakia (the district) | 1834-1876 | Death Registers | deaths 1834–1876 |
+| 003 | Bajmócz, Nyitra, Hungary | 1877–1900 | concept 114490 | baptisms 1877–1900 |
+| 004 | Bojnice, Prievidza, Slovakia | 1834-1876 | Zoznam úmrtí | marriages 1877–1912 |
+
+A search of Bojnice returned item 4 alone; items 1 and 2 are reachable only
+through the film. So for every volume on the page whose name is a split item
+(`<film>_<nnn>_<groupId>`), `otherItemsOnFilms` in `src/utils/film-items.ts`:
+
+1. Lists each film once, in page order: `GET /group/<film>/apid`, then
+   `GET /group/<apid>/children`, six films at a time.
+2. Takes the film's groups the page did not return, in film order, films in
+   page order. A group on the page is never listed, whichever of its film's
+   volumes brought the film in, and `omitSearchable` does not change which
+   volumes count as on the page.
+3. Reads each one's description (`GET /group/<groupId>`, six at a time, 10 s
+   each) and keeps those whose `groupName` begins `<film>_`, mapping their
+   coverages as a volume's are and cutting them to 3 rows with
+   `coverageCount`. A 403 is skipped: a restricted group, or one that is not
+   an image item (film 005219332's four `MMFY-…` groups), cannot be described.
+4. Stops at 10 items, or at 20 descriptions read, whichever comes first.
+   `otherItemsOnFilmLeftOut` counts the groups not reached.
+5. Never fails the page. A film whose groups cannot be listed, or a group whose
+   description fails other than with a 403, is named in
+   `otherItemsOnFilmUnchecked`. A spent FamilySearch budget is treated the same
+   way: the page has already been fetched and is worth more than the extra.
+
+The items are listed as FamilySearch describes them, so they carry the same
+wrong labels; the description's warning that a volume's places, dates and record
+types can be wrong applies to them too. An item listed here may also be on a
+later page of the same search.
+
+Cost: two calls per split film on the page and at most 20 descriptions. A page
+with no split items costs nothing extra. Measured 2026-12-10, a cold search of
+Bojnice went from 4 FamilySearch requests and 3.0 s to 31 requests and 13–19 s:
+about 4.4 s finding the other place and 9.4 s reading 18 descriptions for the
+film items.
+
 ---
 
 ## Pagination
@@ -1111,6 +1226,12 @@ docs):
 > 9-day window — a rare edge. Because `standardPlace` is a canonical
 > fully-qualified name, resolution is exact-match and stable in practice; if a
 > stale cursor is ever rejected, the caller simply re-issues page 1.
+>
+> The [same town's other places](#the-same-towns-other-places) are part of the
+> body too. Their lookups are cached the same way and ordered by placeId, so the
+> body is stable within a process. If those lookups fail on one page and not on
+> another, the bodies differ and the API answers 409; the 409 text already names
+> the recovery.
 
 The tool returns **one page per call** — `pageSize` groups, 50 by default (10 with
 `summary`) and at most 50 — plus `nextPageToken` when more remain (see
@@ -1264,6 +1385,21 @@ images are digitized, indexed, or full-text processed.
 | `old-server:packages/engine/plugin/agents/search-images.md` | Pass `omitSearchable: true` in step 2 and in "No project"; a target in `searchableOmitted` is declined like one found in `results`; the nil check requires both lists empty and no `nextPageToken`; page again on an empty `results` with `nextPageToken` set |
 | `old-server:eval/tests/unit/search-images/direct-boundary-indexed-volume.json` | Reword `judge_context` to grade the decline on the `searchableOmitted` line rather than citing `recordSearchablePercent` directly |
 
+### Edits for the same town's other places and a film's other items
+
+| File | Edit |
+|---|---|
+| `src/utils/place-resolver.ts` | `sameSitePlaces`, `SAME_SITE_MAX_KM`, `SAME_SITE_MAX_PLACES`, a cached listing read and its test reset |
+| `src/utils/geo.ts` | **New.** `haversineDistance`, moved from `src/tools/distance.ts` so the resolver can use it (a util cannot import a tool) |
+| `src/tools/distance.ts` | Imports and re-exports `haversineDistance` from `src/utils/geo.ts` |
+| `src/utils/film-items.ts` | **New.** `otherItemsOnFilms` |
+| `src/utils/image-group.ts` | `GroupMetadata` names the coverage fields the description already carries |
+| `src/types/volume-search.ts` | `alsoSearched?`, `otherItemsOnFilm?`, `otherItemsOnFilmLeftOut?`, `otherItemsOnFilmUnchecked?` on `VolumeSearchResult`; `OtherFilmItem` |
+| `src/tools/volume-search.ts` | Add the other places' representation ids and `alsoSearched`; list the film items after the full-text check; three sentences in the description |
+| `tests/tools/volume-search.test.ts` | Cases 45–58 |
+| `tests/utils/same-site-places.test.ts` | **New.** Cases 59–69 |
+| `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
+
 ---
 
 ## Testing
@@ -1323,6 +1459,31 @@ images are digitized, indexed, or full-text processed.
 | 42 | A volume whose signals are both `null` stays in `results`; a volume at or above the bar with `fulltextSearchable: null` (a failed full-text sub-fetch) is still omitted | `omitSearchable` null handling |
 | 43 | With the flag false or absent, the answer carries no `searchableOmitted` and is byte-identical to today's | `omitSearchable` off |
 | 44 | `filterSearchableVolumes`: labels a ≥50%-indexed-and-fulltext volume `indexed`; a sub-50% fulltext-only volume `full-text`; falls back to `concept-id:<id>` when `recordType` is absent; joins `places` with `; `; dedupes identical lines across volumes; still emits one line for a volume with no coverage rows | Pure-function rules |
+| 45 | The same town's other places' representation ids are sent after the place's own, de-duplicated, and their full names are in `alsoSearched` | Other places |
+| 46 | With no other place, `alsoSearched` is absent and the body is unchanged | Other places off |
+| 47 | A failed lookup of the other places still searches the place itself | Other places failure |
+| 48 | A spent FamilySearch budget in that lookup is thrown, with no search sent | Budget |
+| 49 | A film's items the page did not return are listed in film order with their mapped coverage; 403 groups are skipped and reported nowhere | Film items |
+| 50 | A group on the page is never listed, and a film with two volumes on the page is listed once | Film items |
+| 51 | At 10 items the listing stops, reading descriptions in batches of six, and `otherItemsOnFilmLeftOut` counts the groups not reached | Cap |
+| 52 | At 20 descriptions read the listing stops even with no item found, and counts the rest as left out | Read limit |
+| 53 | An item's coverage is cut to 3 rows with `coverageCount`; an item under 3 carries none | Item coverage |
+| 54 | A film whose groups cannot be listed is named in `otherItemsOnFilmUnchecked` and the page is returned | Listing failure |
+| 55 | A group whose description fails other than with a 403 is named, and the film's other items are still listed | Description failure |
+| 56 | A spent FamilySearch budget on the film lookup is named in `otherItemsOnFilmUnchecked` and the page is returned | Budget |
+| 57 | A volume that is a whole film makes no film call; `omitSearchable` still lists an omitted volume's film | Scope |
+| 58 | The description names the four new fields and warns that a volume's labels can be wrong | Description |
+| 59 | `sameSitePlaces` finds Bojnice's earlier place, Bajmócz, by the shared name, searching the place's names in order, and drops a far namesake, a hamlet with no position and a farm under the place | Kept and dropped |
+| 60 | A town-level hit more than 2 km away is dropped | Distance |
+| 61 | A nearby hit that is not town-level is dropped | Type |
+| 62 | A place that is not itself town-level gets nothing | Type |
+| 63 | Nearby hits above or inside the place by full name are dropped | Hierarchy |
+| 64 | A nearby town sharing none of the place's names is dropped | Shared name |
+| 65 | The place's position comes from its description when no search returns it | Position fallback |
+| 66 | At most 3 places, ordered by placeId | Cap and order |
+| 67 | A failed listing answers empty, without throwing | Failure |
+| 68 | A failed name search does not stop the others | Failure |
+| 69 | A spent FamilySearch budget is rethrown | Budget |
 
 ### Smoke test
 

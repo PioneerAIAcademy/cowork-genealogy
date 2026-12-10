@@ -8,7 +8,14 @@ import {
   conceptIdsForGroups,
 } from "../utils/record-type-groups.js";
 import { RoutineAnswer } from "../tool-result.js";
-import { resolveStandardPlaceToPlaceId, placeIdToRepIds, ambiguousPlaceError } from "../utils/place-resolver.js";
+import {
+  resolveStandardPlaceToPlaceId,
+  placeIdToRepIds,
+  ambiguousPlaceError,
+  sameSitePlaces,
+  type SameSitePlace,
+} from "../utils/place-resolver.js";
+import { otherItemsOnFilms } from "../utils/film-items.js";
 import { fetchFulltextSearchable } from "../utils/fulltext-searchable.js";
 import { formatYearRange } from "../utils/search-helpers.js";
 import { volumeRollup } from "../utils/volume-rollup.js";
@@ -16,6 +23,7 @@ import type {
   VolumeSearchInput,
   VolumeSearchResult,
   VolumeGroup,
+  OtherFilmItem,
   SimplifiedCoverage,
   MetadataRmsSearchRequest,
   MetadataRmsSearchResponse,
@@ -67,6 +75,8 @@ export const RESULT_CHAR_BUDGET = TOOL_RESULT_CHAR_BUDGET;
 // budget after merging. Volumes are never dropped: the upstream cursor has
 // already moved past them, so a dropped volume is unreachable.
 const COVERAGE_CAPS = [20, 10, 5, 3, 1];
+// Coverage rows kept on each of a film's other items.
+const OTHER_ITEM_COVERAGE_CAP = 3;
 
 function validate(input: VolumeSearchInput): void {
   if (!input.standardPlace) {
@@ -333,6 +343,22 @@ function mapGroup(
   return result;
 }
 
+/** A film's other item, its coverage merged as a volume's is and cut to
+ *  OTHER_ITEM_COVERAGE_CAP rows. */
+function mapOtherItem(
+  imageGroupNumber: string,
+  entries: MetadataRmsCoverageEntry[],
+): OtherFilmItem {
+  const coverages = mergeCoverages(entries.map(mapCoverage));
+  return coverages.length > OTHER_ITEM_COVERAGE_CAP
+    ? {
+        imageGroupNumber,
+        coverages: coverages.slice(0, OTHER_ITEM_COVERAGE_CAP),
+        coverageCount: coverages.length,
+      }
+    : { imageGroupNumber, coverages };
+}
+
 /**
  * Keep the serialized answer under `budget` characters by shortening coverage
  * lists, longest first, to each cap in COVERAGE_CAPS in turn, marking every
@@ -461,12 +487,21 @@ export async function volumeSearchTool(
   }
   const placeId = resolution.placeId;
 
-  const placeRepIds = await placeIdToRepIds(placeId);
-  if (placeRepIds.length === 0) {
+  const ownRepIds = await placeIdToRepIds(placeId);
+  if (ownRepIds.length === 0) {
     throw new Error(
       `No place representations found for "${input.standardPlace}".`
     );
   }
+  // The same town filed under another place (an earlier jurisdiction) holds
+  // volumes no search of this place reaches. Extra, so a failed lookup only
+  // leaves them out.
+  const sameSite = await sameSitePlaces(placeId).catch((error: unknown): SameSitePlace[] => {
+    if (isFsBudgetExhausted(error)) throw error;
+    return [];
+  });
+  const placeRepIds = [...new Set([...ownRepIds, ...sameSite.flatMap((p) => p.repIds)])];
+  const alsoSearched = [...new Set(sameSite.flatMap((p) => p.fullNames))];
 
   // The RMS API filters by ISO date strings; volume coverage is a year-range
   // concern, so derive whole-year bounds from the integer year inputs.
@@ -518,6 +553,7 @@ export async function volumeSearchTool(
     : new Set<string>();
 
   const results = groups.map((g) => mapGroup(g, fulltextSet));
+  const otherItems = await otherItemsOnFilms(groupNames, principal);
 
   const query: VolumeSearchResult["query"] = { standardPlace: input.standardPlace, pageSize };
   if (input.startYear != null) query.startYear = input.startYear;
@@ -532,6 +568,7 @@ export async function volumeSearchTool(
   const result: VolumeSearchResult = {
     query,
     totalResults: response.totalCount ?? 0,
+    ...(alsoSearched.length > 0 ? { alsoSearched } : {}),
     results,
   };
 
@@ -540,6 +577,13 @@ export async function volumeSearchTool(
   }
   if (typeof summary === "string") result.summaryError = summary;
   else if (summary) result.summary = summary;
+  if (otherItems.items.length > 0) {
+    result.otherItemsOnFilm = otherItems.items.map((item) =>
+      mapOtherItem(item.imageGroupNumber, item.coverages),
+    );
+  }
+  if (otherItems.leftOut > 0) result.otherItemsOnFilmLeftOut = otherItems.leftOut;
+  if (otherItems.unchecked.length > 0) result.otherItemsOnFilmUnchecked = otherItems.unchecked;
 
   return fitToBudget(input.omitSearchable ? filterSearchableVolumes(result) : result);
 }
@@ -565,6 +609,17 @@ export const volumeSearchSchema = {
     "Optionally narrow to record-type groups with recordTypeGroups. " +
     "Set omitSearchable to drop already-searchable volumes from results into " +
     "one-line entries in searchableOmitted. " +
+    "When the town is also filed under another FamilySearch place, such as an " +
+    "earlier jurisdiction (another town-level place within about 2 km that shares a " +
+    "name), that place is searched too and named in alsoSearched. " +
+    "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
+    "other items that this page did not return, in film order, with the coverage " +
+    "FamilySearch gives them; some may be on a later page. otherItemsOnFilmLeftOut " +
+    "counts the film groups past that limit, and otherItemsOnFilmUnchecked names films " +
+    "whose groups could not all be listed or read. " +
+    "A volume's places, dates and record types come from FamilySearch's catalog " +
+    "records and can be wrong, so check the volume's first images before relying on " +
+    "them. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
