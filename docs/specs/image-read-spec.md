@@ -131,6 +131,29 @@ returns an HTML shell, not the image — so `ark` only accepts `3:1:`/
 `3:2:` document-image ARKs; other ARK types are rejected with
 `"Unrecognized ark"` rather than silently attempted.
 
+**Downloading the bytes (2026-12-10).** The resolver now redirects to a
+signed link on FamilySearch's image storage, which was measured sending a
+full-size page scan at about 40 KB/s per connection: a 2.1 MB page took 55 s
+and a 4.45 MB page 118 s in one stream. So the read is split into byte ranges:
+
+1. The first request carries `Range: bytes=0-65535`
+   (`IMAGE_FIRST_PART_BYTES`). It follows the redirect, and fetch drops the
+   bearer on that cross-origin hop.
+2. A `206` answer gives the file's total size in `Content-Range`. The rest is
+   fetched from the redirected URL in at most `IMAGE_PARALLEL_PARTS` (6)
+   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB), each tried
+   twice. A part on a FamilySearch host gets the caller's credential; a part on
+   any other host gets none, since its URL is already signed.
+3. The parts are joined and the total length checked, so the bytes are the
+   same as a single download's. A `200` answer (the server ignored the range)
+   is the whole file, read as before; a `416` is asked once more without a
+   range.
+
+The whole read, every attempt, part and the fallback URL included, has one
+deadline, `IMAGE_FETCH_BUDGET_MS` (80 s), under the 90 s the call had before.
+Measured on the two slow pages above with 6 parts: `image_read` returned them
+in 24 s and 44 s, starting the process and shrinking the page included.
+
 **Not every `3:1:`/`3:2:` ARK is self-sufficient.** Some are waypoints
 into a multi-image film/register rather than a single page, and the
 bare resolver redirect can land on an arbitrary image within that
@@ -290,6 +313,8 @@ Two content blocks:
 | FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
 | FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may read as a sign-in failure: no "Call the login tool", "Reconnect FamilySearch", "unauthorized" or "401". |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
+| The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
+| A part of a ranged download fails twice, or comes back the wrong length | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |

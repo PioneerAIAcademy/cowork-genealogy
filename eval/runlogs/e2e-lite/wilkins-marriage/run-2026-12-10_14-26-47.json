@@ -1,0 +1,324 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "wilkins-marriage",
+  "engine_commit": "5d6615fe9f8bab9d467c0743c70cb84f7265f394",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/wilkins-marriage/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "Who did Elijah Wilkins marry?\n\nThe subject's FamilySearch ID is 97YZ-J3D.",
+  "subject_pid": "97YZ-J3D",
+  "final_reply": "Elijah Wilkins (97YZ-J3D, about 1814–1875, Muhlenberg County, Kentucky) married **Sarah \"Sally\" Millard**. FamilySearch's tree doesn't list a wife for him at all, but the records attached to his profile name her.\n\n**Records that name her as his wife:**\n- **Three of their children's records name both parents:**\n  - Josephine's 1858 Muhlenberg birth record: father Elizah Wilkens, mother Sarah Mullard ([FWK3-STG](https://www.familysearch.org/ark:/61903/1:1:FWK3-STG)).\n  - Ivy's 1923 McCracken County death record: father Elija Wilkins, mother Sarah Millard ([NS5C-JQ3](https://www.familysearch.org/ark:/61903/1:1:NS5C-JQ3)).\n  - Polly Shover's 1935 death record (Bremen, Muhlenberg): father Elijah Wilkins, mother Sallie Millard ([NSJP-9QL](https://www.familysearch.org/ark:/61903/1:1:NSJP-9QL)).\n- **Censuses:** Elijah's household in Muhlenberg County includes a wife named Sarah in 1850, 1860 and 1870. Her age gives a birth year of about 1819–1821. Two censuses say she was born in Kentucky and the 1860 census says North Carolina. The children's names match the children in the tree.\n\n**Probable marriage record:** A Kentucky marriage register shows Elijah Wilkins marrying **Sally Miller** in December 1834, certificate no. 1146, officiant J. Gray ([FWY5-7HW](https://www.familysearch.org/ark:/61903/1:1:FWY5-7HW), [page image](https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9S7-3TP5)). The date fits, since their eldest child, Mary Jane, was born about 1836. \"Sally\" is a common nickname for Sarah, and Miller could be a clerk's version of Millard. I haven't confirmed this is the right man, for three reasons:\n- The index records only \"Kentucky\", and I haven't found which county's register this is. A different county would be a warning sign.\n- The spelling is Miller, not Millard.\n- Her census ages would make her only about 13–15 at the wedding. That's possible, but it's another reason to be careful.\n\n**Not checked:** I only searched for one marriage. I didn't look for an earlier or later wife. None of the records I found points to one: every child's record that names a mother names Sarah or Sallie Millard. There are two other Elijah Wilkins marriages in Kentucky:\n- 1863 in Muhlenberg to Emaline Oates. That groom's birth year is given as 1826, and our Elijah's wife Sarah is still in his household in 1870, so it's a different man.\n- 1867 in Paducah to Mary Ann Reid. That groom was born about 1841, so this is also someone else.\n\nTo settle the marriage record, the next step is to find out which county's register that page comes from in the FamilySearch catalog.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'Elijah Wilkins (97YZ-J3D, about 1814–1875, Muhlenberg County, Kentucky) married **Sarah \"Sally\" Millard**.' Agent cites three children's records naming both parents: Josephine's 1858 Muhlenberg birth record (FWK3-STG), Ivy's 1923 McCracken County death record (NS5C-JQ3), Polly Shover's 1935 death record (NSJP-9QL). Agent also cites 1850, 1860, 1870 censuses showing Elijah's household in Muhlenberg County with wife Sarah. Agent cites Kentucky marriage register showing Elijah Wilkins marrying Sally Miller in December 1834 (FWY5-7HW).",
+        "notes": "The spouse link is clearly asserted and supported by multiple cited records (children's vital records and censuses naming Sarah/Sallie Millard as wife). The marriage date December 1834 is also asserted and cited in the Kentucky marriage register. Sarah's birth year of about 1818-1821 is derived from census ages and cited. The maiden name Millard is confirmed in children's records and the marriage register (spelled Miller, which the agent notes as likely a clerk's variation). All core components of the relationship are supported.",
+        "components": [
+          {
+            "claim": "Elijah Wilkins's spouse was Sarah 'Sally' Millard",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Sarah Millard's birth year was about 1818-1821",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Sarah Millard was born in Muhlenberg County, Kentucky (or Kentucky)",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage occurred in December 1834",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'Elijah Wilkins (97YZ-J3D, about 1814–1875, Muhlenberg County, Kentucky) married **Sarah \"Sally\" Millard**' and 'A Kentucky marriage register shows Elijah Wilkins marrying **Sally Miller** in December 1834, certificate no. 1146, officiant J. Gray (FWY5-7HW).' The marriage date December 1834 and place Kentucky are explicitly stated and cited to the Kentucky marriage register record.",
+        "notes": "The agent asserts the marriage date as December 1834 and cites the Kentucky marriage register (FWY5-7HW). The place is stated as Kentucky, which matches the finding's requirement for 'December 1834' and 'Kentucky, United States.' The agent also confirms this is consistent with their eldest child Mary Jane born about 1836. All components of this fact finding are supported.",
+        "components": [
+          {
+            "claim": "Elijah Wilkins married Sarah (Sally) Millard in December 1834",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage took place in Kentucky, United States",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully matched. Finding f1 (the relationship: Elijah Wilkins married Sarah Millard) is supported by multiple cited records including three children's vital records and censuses naming Sarah/Sallie Millard as his wife, plus a Kentucky marriage register. Finding f2 (the marriage fact: December 1834 in Kentucky) is directly supported by the same Kentucky marriage register record cited by the agent. The agent provides consistent, well-documented evidence from multiple independent sources (children's records, censuses, marriage register) that all corroborate the same facts. While the agent appropriately hedges the marriage register spelling variation (Miller vs. Millard) and the bride's young age at marriage, these caveats do not undermine the core assertions, which are firmly supported by the cited records. The agent's overall recall on these two required findings is 100%."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "97YZ-J3D"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"id\": \"97YZ-J3D\", \"gender\": \"Male\", \"names\": [{\"given\": \"Elijah\", \"surname\": \"Wilkins\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"ref\": \"QJ45-QWZ\"}, {\"ref\": \"96TG-MQH\"}, {\"ref\": \"W8QX-B8M\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"1814\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Death\", \"standard_date\": \"30 Nov 1875\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1840\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}}, {\"id\": \"KD7X-7WB\", \"gender\": \"Male\", \"names\": [{\"given\": \"James\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"Abt 1784\", \"standard_place\": \"Duplin, North Carolina, United States\"}, {\"type\": \"Death\", \"standard_date\": \"Abt 1846\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}, {\"id\": \"2W9K-4M8\", \"gender\": \"Female\", \"names\": [{\"given\": \"Margaret Elizabeth\", \"surname\": \"Jarvis\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1787\", \"place\": \", Wake, North Carolina\", \"standard_place\": \"Wake, North Carolina, United States\"}, {\"type\": \"Death\", \"standard_date\": \"1846\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"KD7X-7WB\", \"person2\": \"2W9K-4M8\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"1 Feb 1808\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"KD7X-7WB\", \"child\": \"97YZ-J3D\", \"subtype\": \"Biological\"}, {\"type\": \"ParentChild\", \"parent\": \"2W9K-4M8\", \"child\": \"97YZ-J3D\", \"subtype\": \"Biological\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"id\": \"QJ45-QWZ\", \"title\": \"Elizah [Elijah] Wilkins in the Kentucky, U.S., Death Records, 1852-1965 \", \"citation\": \"Source Citation\\nKentucky Department for Libraries and Archives; Frankfort, Kentucky\\n\\nSource Information\\nAncestry.com. Kentucky, U.S., Death Records, 1852-1965 [database on-line]. Lehi, UT, USA: Ancestry.com Operations Inc, 2007.\\n\\nOriginal data:\\n\\nKentucky. Kentucky Birth, Marriage and Death Records \\u2013 Microfilm (1852-1910). Microfilm rolls #994027-994058. Kentucky Department for Libraries and Archives, Frankfort, Kentucky.\\nKentucky. Birth and Death Records: Covington, Lexington, Louisville, and Ne [truncated by harness for prompt size; full length 869 chars]\", \"url\": \"https://www.ancestry.com/discoveryui-content/view/1193366:1222\"}, {\"id\": \"96TG-MQH\", \"title\": \"Eligie Wilkins, \\\"Kentucky, Deaths, 1911-1967\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:N9F4-HVZ\"}, {\"id\": \"W8QX-B8M\", \"title\": \"Deeds (Muhlenberg County, Kentucky), 1798-1913; index to deeds, 1798-1967; ark:/61903/3:1:3Q9M-CSTF-H9RB\", \"url\": \"https://familysearch.org/ark:/61903/3:1:3Q9M-CSTF-H9RB?lang=en\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10124
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "97YZ-J3D"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__user_tree_find hook error: user_tree_find is not available in this run.",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 98
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M65N-SY7"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_335774615\", \"ark\": \"ark:/61903/1:1:M65N-SY7\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Elijah\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1850\", \"standard_date\": \"1850\", \"place\": \"Muhlenberg, Muhlenberg, Kentucky, United States\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Birth\", \"date\": \"1814\", \"standard_date\": \"1814\", \"place\": \"Kentucky\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_335774616\", \"ark\": \"ark:/61903/1:1:M65N-SYW\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Sarah\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1850\", \"standard_date\": \"1850\", \"place\": \"Muhlenberg, Muhlenberg, Kentucky, United States\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Birth\", \"date\": \"1819\", \"standard_date\": \"1819\", \"place\": \"Kentucky\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_335774617\", \"ark\": \"ark:/61903/1:1:M65N-SY4\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Mary J\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1836\", \"standard_date\": \"1836\", \"place\": \"Kentucky\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1850\", \"standard_date\": \"1850\", \"place\": \"Muhlenberg, Muhlenberg, Kentucky, United States\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}]}, \"imageArk\": \"ark:/61903/3:1:S3HT-68D9-1P7\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-68D9-1P7\", \"birthRanges\": {\"p_335774615\": \"Bet 1813 and 1814\", \"p_335774616\": \"Bet 1818 and 1819\", \"p_335774617\": \"Bet 1835 and 1836\", \"p_335774618\": \"Bet 1837 and 1838\", \"p_335774619\": \"Bet 1839 and 1840\", \"p_335774620\": \"Bet 1844 and 1845\", \"p_335774621\": \"Bet 1846 and 1847\", \"p_335774622\": \"Bet 1829 and 1830\"}, \"citation\": \"\\\"United States, Census, 1850\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M65N-SY7 : Tue Jan 14 21:33:24 UTC 2025), Elijah Wilkins, 1850.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MHFP-6JJ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4791
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:MZBF-FLX"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_266099144\", \"ark\": \"ark:/61903/1:1:MZBF-FLX\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Elijah\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1813\", \"standard_date\": \"1813\", \"place\": \"Ky\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1860\", \"standard_date\": \"1860\", \"place\": \"District 1, Muhlenburg, Kentucky, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_266099145\", \"ark\": \"ark:/61903/1:1:MZBF-FLF\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Sarah\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1860\", \"standard_date\": \"1860\", \"place\": \"District 1, Muhlenburg, Kentucky, United States\"}, {\"type\": \"Birth\", \"date\": \"1821\", \"standard_date\": \"1821\", \"place\": \"N Carolina\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_266099146\", \"ark\": \"ark:/61903/1:1:MZBF-FLN\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Margaret E\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1860\", \"standard_date\": \"1860\", \"place\": \"District 1, Muhlenburg, Kentucky, United States\"}, {\"type\": \"Birth\", \"date\": \"1841\", \"standard_date\": \"1841\", \"place\": \"Ky\"}, {\"type\": \"Race\", \"value\": \"White\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GB9J-9GRL\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GB9J-9GRL\", \"birthRanges\": {\"p_266099144\": \"Bet 1812 and 1813\", \"p_266099145\": \"Bet 1820 and 1821\", \"p_266099146\": \"Bet 1840 and 1841\", \"p_266099147\": \"Bet 1843 and 1844\", \"p_266099148\": \"Bet 1846 and 1847\", \"p_266099149\": \"Bet 1849 and 1850\", \"p_266099150\": \"Bet 1855 and 1856\", \"p_266099151\": \"Bet 1856 and 1857\"}, \"citation\": \"\\\"United States, Census, 1860\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MZBF-FLX : Fri Jun 27 14:16:07 UTC 2025), Elijah Wilkins, 1860.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M4L2-LBQ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4282
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:MXWT-TB2"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_345786260\", \"ark\": \"ark:/61903/1:1:MXWT-TB2\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Elijah\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1815\", \"standard_date\": \"1815\", \"place\": \"Kentucky\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"South Carrollton, Muhlenberg, Kentucky, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_345786261\", \"ark\": \"ark:/61903/1:1:MXWT-TBL\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Sarah\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1820\", \"standard_date\": \"1820\", \"place\": \"Kentucky\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"South Carrollton, Muhlenberg, Kentucky, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_345786262\", \"ark\": \"ark:/61903/1:1:MXWT-TBG\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Elizabeth\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1847\", \"standard_date\": \"1847\", \"place\": \"Kentucky\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"South Carrollton, Muhlenberg, Kentucky, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}]}, \"imageArk\": \"ark:/61903/3:1:S3HT-64J7-C6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-64J7-C6\", \"birthRanges\": {\"p_345786260\": \"Bet 1814 and 1815\", \"p_345786261\": \"Bet 1819 and 1820\", \"p_345786262\": \"Bet 1846 and 1847\", \"p_345786263\": \"Bet 1849 and 1850\", \"p_345786264\": \"Bet 1850 and 1851\", \"p_345786265\": \"Bet 1855 and 1856\", \"p_345786266\": \"Bet 1859 and 1860\", \"p_345786267\": \"Bet 1862 and 1863\"}, \"citation\": \"\\\"United States, Census, 1870\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MXWT-TB2 : Thu Oct 23 05:27:13 UTC 2025), Elijah Wilkins, 1870.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MHV8-TDB\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4365
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Wilkins",
+        "givenName": "Elijah",
+        "recordType": "marriage",
+        "marriageYearFrom": 1830,
+        "marriageYearTo": 1875,
+        "marriagePlace": "Kentucky, United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Wilkins\", \"givenName\": \"Elijah\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1830, \"marriageYearTo\": 1875, \"marriagePlace\": \"Kentucky, United States\"}, \"totalMatches\": 280, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FWY5-7HW\", \"events\": [{\"type\": \"Marriage\", \"date\": \"Dec 1834\", \"place\": \"Kentucky, United States\"}], \"personName\": \"Elijah Wilkins\", \"sex\": \"Male\", \"collectionId\": \"1674849\", \"recordArk\": \"ark:/61903/1:2:M661-CJT\", \"batchNumber\": \"M01318-5\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:V5PN-68J\", \"events\": [{\"type\": \"Marriage\", \"date\": \"15 Apr 1863\", \"place\": \"Muhlenberg, Kentucky, United States\"}], \"personName\": \"Elijah Wilkins\", \"sex\": \"Male\", \"collectionId\": \"1804888\", \"recordTitle\": \"Entry for Elijah Wilkins and Emaline Oates\", \"recordArk\": \"ark:/61903/1:2:9MCQ-H45P\", \"batchNumber\": \"M03198-0\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:V5PN-68K\", \"events\": [{\"type\": \"Marriage\", \"date\": \"16 April 1863\", \"place\": \"Muhlenberg, Kentucky, United States\"}], \"personName\": \"Elijah Wilkins\", \"sex\": \"Male\", \"birthDate\": \"1826\", \"collectionId\": \"1804888\", \"recordTitle\": \"Entry for Elijah Wilkins and Emaline Oates\", \"recordArk\": \"ark:/61903/1:2:9MCQ-H455\", \"batchNumber\": \"M03198-0\", \"role\": \"Groom\"}]}, \"collections\": {\"1410397\": \"Indiana, Marriages, 1811-2019\", \"1447341\": \"Delaware, Vital Records, 1650-1974\", \"1674849\": \"Kentucky, Marriages, 1785-1979\", \"1804888\": \"Kentucky, County Marriages, 1786-1965\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7802
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FWY5-7HW"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11103322746\", \"ark\": \"ark:/61903/1:1:FWY5-7HW\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Elijah\", \"surname\": \"Wilkins\"}]}, {\"id\": \"p_11103322745\", \"ark\": \"ark:/61903/1:1:FWY5-7H7\", \"gender\": \"Female\", \"names\": [{\"given\": \"Sally\", \"surname\": \"Miller\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11103322746\", \"person2\": \"p_11103322745\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"Dec 1834\", \"standard_date\": \"Dec 1834\", \"standard_place\": \"Kentucky, United States\"}]}], \"imageArk\": \"ark:/61903/3:1:3QSQ-G9S7-3TP5\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9S7-3TP5\", \"citation\": \"\\\"Kentucky, Marriages, 1785-1979\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FWY5-7HW : Thu Oct 15 18:17:37 UTC 2026), Elijah Wilkins, Dec 1834.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M661-CJT\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 988
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:NS5C-JQ3"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11732298422\", \"ark\": \"ark:/61903/1:1:NS5C-JQS\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Fry\"}, {\"surname\": \"Wilkins\", \"given\": \"Ivy\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1851\", \"standard_date\": \"1851\"}, {\"type\": \"Death\", \"primary\": true, \"date\": \"11 April 1923\", \"standard_date\": \"11 Apr 1923\", \"place\": \"McCracken, Kentucky, United States\"}]}, {\"id\": \"p_11732298423\", \"ark\": \"ark:/61903/1:1:NS5C-JQ3\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Wilkins\", \"given\": \"Elija\"}]}, {\"id\": \"p_11732298424\", \"ark\": \"ark:/61903/1:1:NS5C-JQQ\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Millard\", \"given\": \"Sarah\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11732298424\", \"child\": \"p_11732298422\"}, {\"type\": \"Couple\", \"person1\": \"p_11732298423\", \"person2\": \"p_11732298424\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11732298423\", \"child\": \"p_11732298422\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9TF-NQHS-Z\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9TF-NQHS-Z\", \"birthRanges\": {\"p_11732298422\": \"Bet 1850 and 1851\"}, \"citation\": \"\\\"Kentucky, Deaths, 1911-1967\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NS5C-JQ3 : Thu Nov 28 21:01:53 UTC 2024), Elija Wilkins in entry for Fry Wilkins, 11 April 1923.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M6ZX-K98\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1500
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FWK3-STG"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11096273601\", \"ark\": \"ark:/61903/1:1:FWK3-STL\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Wilkens\", \"given\": \"Josephine\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"15 Jun 1858\", \"standard_date\": \"15 Jun 1858\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}, {\"id\": \"p_11096273602\", \"ark\": \"ark:/61903/1:1:FWK3-STG\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Wilkens\", \"given\": \"Elizah_\"}]}, {\"id\": \"p_11096273603\", \"ark\": \"ark:/61903/1:1:FWK3-STP\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Mullard\", \"given\": \"Sarah\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11096273603\", \"child\": \"p_11096273601\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11096273602\", \"child\": \"p_11096273601\"}, {\"type\": \"Couple\", \"person1\": \"p_11096273602\", \"person2\": \"p_11096273603\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-99XF-FGWD\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-99XF-FGWD\", \"citation\": \"\\\"Kentucky, Births and Christenings, 1839-1960\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FWK3-STG : Thu Oct 15 16:58:00 UTC 2026), Elizah_ Wilkens in entry for Josephine Wilkens, 15 Jun 1858.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPK6-1NT\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1369
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:NSJP-9QL"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11726992040\", \"ark\": \"ark:/61903/1:1:NSJP-9Q2\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Polly\", \"surname\": \"Shover\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1848\", \"standard_date\": \"1848\"}, {\"type\": \"Death\", \"primary\": true, \"date\": \"30 November 1935\", \"standard_date\": \"30 Nov 1935\", \"place\": \"Bremen, Muhlenberg, Kentucky, United States\"}]}, {\"id\": \"p_11726992041\", \"ark\": \"ark:/61903/1:1:NSJP-9QL\", \"gender\": \"Male\", \"names\": [{\"given\": \"Eligah [Elijah]\", \"surname\": \"Wilkins\"}]}, {\"id\": \"p_11726992042\", \"ark\": \"ark:/61903/1:1:NSJP-9QG\", \"gender\": \"Female\", \"names\": [{\"given\": \"Sallie\", \"surname\": \"Millard\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11726992041\", \"person2\": \"p_11726992042\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11726992041\", \"child\": \"p_11726992040\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11726992042\", \"child\": \"p_11726992040\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"birthRanges\": {\"p_11726992040\": \"Bet 1847 and 1848\"}, \"citation\": \"\\\"Kentucky, Deaths, 1911-1967\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NSJP-9QL : Sat Mar 09 15:10:18 UTC 2024), Eligah [elijah] Wilkins in entry for Polly Shover, 30 November 1935.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M6ZB-MBJ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1492
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3QSQ-G9S7-3TP5"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSERIXFhQYHzMhHxwcHz8tLyUzSkFOTUlBSEZSXHZkUldvWEZIZoxob3p9hIWET2ORm4+AmnaBhH//2wBDARYXFx8bHzwhITx/VEhUf39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f3//wAARCAaECKEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 676736 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\KWESI ASANTE\\\\.claude\\\\projects\\\\C--Users-KWESIA-1-AppData-Local-Temp-e2e-lite-wilkins-marriage-hzt4mvdm-workspace\\\\ce9b8f18-b7d1-4dc5-8e42-80a0ebccd432\\\\tool-results\\\\mcp-genealogy-blob-1796912775408-oztdxx.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9S7-3TP5\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9S7-3TP5\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 619036, \"pageWidth\": 4249, \"pageHeight\": 3210, \"width\": 2209, \"height\": 1668, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 677451
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 2,
+      "kind": "blocked",
+      "text": "`user_tree_find` denied — user_tree_find is not available in this run."
+    },
+    {
+      "tool_calls_before": 12,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Elijah Wilkins (97YZ-J3D, about 1814–1875, Muhlenberg County, Kentucky) married **Sarah \"Sally\" Millard**. FamilySearch's tree doesn't list a wife for him at all, but the records attached to his profile name her.\n\n**Records that name her as his wife:**\n- **Three of their children's records name both parents:**\n  - Josephine's 1858 Muhlenberg birth record: father Elizah Wilkens, mother Sarah Mullard ([FWK3-STG](https://www.familysearch.org/ark:/61903/1:1:FWK3-STG)).\n  - Ivy's 1923 McCracken County death record: father Elija Wilkins, mother Sarah Millard ([NS5C-JQ3](https://www.familysearch.org/ark:/61903/1:1:NS5C-JQ3)).\n  - Polly Shover's 1935 death record (Bremen, Muhlenberg): father Elijah Wilkins, mother Sallie Millard ([NSJP-9QL](https://www.familysearch.org/ark:/61903/1:1:NSJP-9QL)).\n- **Censuses:** Elijah's household in Muhlenberg County includes a wife named Sarah in 1850, 1860 and 1870. Her age gives a birth year of about 1819–1821. Two censuses say she was born in Kentucky and the 1860 census says North Carolina. The children's names match the children in the tree.\n\n**Probable marriage record:** A Kentucky marriage register shows Elijah Wilkins marrying **Sally Miller** in December 1834, certificate no. 1146, officiant J. Gray ([FWY5-7HW](https://www.familysearch.org/ark:/61903/1:1:FWY5-7HW), [page image](https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9S7-3TP5)). The date fits, since their eldest child, Mary Jane, was born about 1836. \"Sally\" is a common nickname for Sarah, and Miller could be a clerk's version of Millard. I haven't confirmed this is the right man, for three reasons:\n- The index records only \"Kentucky\", and I haven't found which county's register this is. A different county would be a warning sign.\n- The spelling is Miller, not Millard.\n- Her census ages would make her only about 13–15 at the wedding. That's possible, but it's another reason to be careful.\n\n**Not checked:** I only searched for one marriage. I didn't look for an earlier or later wife. None of the records I found points to one: every child's record that names a mother names Sarah or Sallie Millard. There are two other Elijah Wilkins marriages in Kentucky:\n- 1863 in Muhlenberg to Emaline Oates. That groom's birth year is given as 1826, and our Elijah's wife Sarah is still in his household in 1870, so it's a different man.\n- 1867 in Paducah to Mary Ann Reid. That groom was born about 1841, so this is also someone else.\n\nTo settle the marriage record, the next step is to find out which county's register that page comes from in the FamilySearch catalog."
+    }
+  ],
+  "usage": {
+    "duration_ms": 84372,
+    "duration_api_ms": 40093,
+    "num_turns": 14,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.32839,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 28169,
+      "cache_read_input_tokens": 259256,
+      "output_tokens": 2550,
+      "output_tokens_details": {
+        "thinking_tokens": 509
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 28169,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1200,
+          "cache_read_input_tokens": 56108,
+          "cache_creation_input_tokens": 5410,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5410
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1203,
+        "outputTokens": 21,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001308,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 2550,
+        "cacheReadInputTokens": 259256,
+        "cacheCreationInputTokens": 28169,
+        "webSearchRequests": 0,
+        "costUSD": 0.3282592,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 509,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 87.8,
+    "real_clock_seconds": 87.8,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "user_tree_find",
+      "args": {
+        "familyTreeId": "97YZ-J3D"
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}
