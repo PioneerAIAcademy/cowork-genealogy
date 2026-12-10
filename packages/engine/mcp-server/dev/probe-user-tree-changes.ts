@@ -15,6 +15,13 @@
 // tools can remove a person a create misplaced. Run it only with the lead's say.
 //
 //   npx tsx dev/probe-user-tree-changes.ts familyTree
+//
+// `inBody` asks whether a create whose body carries `personInfo: [{treeId}]`
+// lands in that tree whatever tree is selected. Its first create runs with
+// Family Tree selected, so it too needs the lead's say: a person that landed
+// outside the probe tree is deleted at once.
+//
+//   npx tsx dev/probe-user-tree-changes.ts inBody
 
 import { LOCAL } from "../src/auth/principal.js";
 import { BROWSER_USER_AGENT } from "../src/constants.js";
@@ -202,7 +209,70 @@ async function familyTree(): Promise<void> {
   }
 }
 
-const phases: Record<string, () => Promise<void>> = { inspect, familyTree, run };
+/** A create whose body names the tree, the read straight after it, and FamilySearch's own words when it refuses. */
+async function createNaming(treeId: string, given: string): Promise<{ status: number; id: string | null; landed: string | null; warning: string }> {
+  const body = { ...(person(given, "Aitestperson", "Male", [fact("Birth", "1800"), fact("Death", "1870")]) as object), personInfo: [{ treeId }] };
+  const headers = { Accept: FS, "Content-Type": FS, "User-Agent": BROWSER_USER_AGENT };
+  const made = await fsFetchWithTimeout(LOCAL, `${API}/platform/tree/persons`, { method: "POST", headers, body: JSON.stringify({ persons: [body] }) }, 60_000);
+  const text = await made.text();
+  const warning = (made.headers.get("warning") ?? text).replace(/\s+/g, " ").slice(0, 200);
+  const id = made.headers.get("x-entity-id");
+  if (!id) return { status: made.status, id: null, landed: null, warning };
+  const read = await fsFetch(LOCAL, `${API}/platform/tree/persons/${id}`, { headers: { Accept: FS, "User-Agent": BROWSER_USER_AGENT } });
+  const readText = await read.text();
+  return { status: made.status, id, landed: treeIdOf(readText ? JSON.parse(readText) : null), warning };
+}
+
+/**
+ * Does `personInfo: [{treeId}]` in a create's body put the person in that tree,
+ * whatever tree the session has selected? Its first step runs with FAMILY TREE
+ * selected, so a create that ignored the field would land there: any person
+ * whose read does not name the probe tree is deleted at once.
+ */
+async function inBody(): Promise<void> {
+  const state = loadState();
+  const ours = state.treeId!;
+  const strays: string[] = [];
+  const keep = (key: string, r: { id: string | null; landed: string | null }): void => {
+    if (!r.id) return;
+    if (r.landed === ours) {
+      state.persons[key] = r.id;
+      saveState(state);
+    } else strays.push(r.id);
+  };
+  try {
+    await backToFamilyTree();
+    if ((await currentTree()) !== "GLOBAL") throw new Error("Current tree is not GLOBAL: nothing created.");
+    const a = await createNaming(ours, "Zzprobe Omega");
+    keep("body-a", a);
+    say(`Family Tree selected, body names the probe tree: create ${a.status}; the person's read names tree ${a.landed} (the probe tree is ${ours})`);
+    say(`the selected tree afterwards: ${await currentTree()}`);
+    if (a.landed !== ours) return;
+    const b = await createNaming(ours, "Zzprobe Alpha");
+    keep("body-b", b);
+    say(`a second create the same way: ${b.status}; names tree ${b.landed}`);
+    const listed: any[] = (await call("tree-persons", "GET", `/platform/trees/${ours}/persons`, { media: "application/json" })).json?.entries ?? [];
+    say(`the probe tree's person list holds both: ${[a.id, b.id].every((id) => listed.some((e) => e.id === id))}`);
+
+    // A tree id that is wrong. The probe tree is selected first, so a create that
+    // fell back to the selection would land in the probe tree, not in Family Tree.
+    await ensureOurs(state);
+    for (const [label, bad] of [["a deleted tree's id", "9NMM-986D"], ["an id no tree has", "9ZZZ-ZZZZ"], ["text that is no id", "not-a-tree"]] as const) {
+      const r = await createNaming(bad, "Zzprobe Beta");
+      keep(`body-bad-${bad}`, r);
+      say(`probe tree selected, body names ${label} (${bad}): create ${r.status}${r.id ? `; the person's read names tree ${r.landed}` : ` (${r.warning})`}`);
+    }
+    say(`the selected tree afterwards: ${await currentTree()}`);
+  } finally {
+    for (const id of strays) {
+      const gone = await call("stray-delete", "DELETE", `/platform/tree/persons/${id}`, { reason: "probe: created outside the probe tree" });
+      say(`a person outside the probe tree (${id}) was deleted: ${gone.status}; reads ${(await call("stray-after", "GET", `/platform/tree/persons/${id}`)).status}`);
+    }
+    await backToFamilyTree();
+  }
+}
+
+const phases: Record<string, () => Promise<void>> = { inspect, familyTree, inBody, run };
 (phases[process.argv[2] ?? "run"] ?? run)().catch(async (e) => {
   console.error(`STOPPED: ${e instanceof Error ? e.stack : String(e)}`);
   await backToFamilyTree();
