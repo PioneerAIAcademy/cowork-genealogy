@@ -245,8 +245,8 @@
 //   body naming each of the three with its id, all on the person when read. A
 //   note create and a source description create answered 201 with no body, the
 //   id in X-Entity-Id. A source attach answered 200 with the source reference's
-//   id in its body. A plain read by id returns that one person, no relative's
-//   record, and their source references with each description's id;
+//   id in its body. A plain read by id of a person with no relatives returns
+//   that one person, and their source references with each description's id;
 //   `?sourceDescriptions=true` adds each attached description with its `about`.
 // - `swap`: a fact's TYPE changes in place by id. One update carrying both
 //   changes, the main Death to `data:,Death%20(alternate)` first and the

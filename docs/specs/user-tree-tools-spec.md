@@ -135,7 +135,9 @@ parameters are camelCase.
   one main `Birth`, `Christening`, `Death` and `Burial`: the one FamilySearch
   holds as that event. Where a person has more than one name, or more than one
   fact of one of those four types, a read marks the main one `preferred: true`
-  and lists it first. Where there is only one, a read carries no flag.
+  and lists it first. Where there is only one, a read carries no flag. When a
+  save sends several for a person who has none, and marks none, the first sent
+  is the main one.
 - **`place` is written as the record gives it.** The tool keeps that text and
   adds `standard_place`; a read returns `place` only when it differs.
 - **`date` is written as the record gives it** (`Mar qtr 1851`, `abt 12 Mar
@@ -222,7 +224,7 @@ side for one user.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `preferred`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `preferred`?, `sources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name. `preferred: true` is read on a name and on a `Birth`, `Christening`, `Death` or `Burial`, and makes it the main one of its kind. A `date` and a `place` are written as the record gives them. A `value` on a birth, christening, death or burial is at most 2,000 characters. A note's `text` is at most 10,000 characters. |
+| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `preferred`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `preferred`?, `sources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name. `preferred: true` is read on a name and on a `Birth`, `Christening`, `Death` or `Burial`, and makes it the main one of its kind; with none marked and none there yet, the first sent is. A `date` and a `place` are written as the record gives them. A `value` on a birth, christening, death or burial is at most 2,000 characters. A note's `text` is at most 10,000 characters. |
 | `persons[].remove` | string[] | Ids of this person's facts, alternate names and notes to remove, and of sources to take off this person. |
 | `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ...}` to change one. An endpoint is a person id or a `key` from this call. |
 | `sources` | object[] | `{key, title, citation?, url?}`: a source that is not a FamilySearch record. A FamilySearch record or image is cited by its ARK in a `ref`, with no entry here. |
@@ -675,7 +677,7 @@ replace it. A restart empties it.
 | Limit | Value | Rests on |
 |---|---|---|
 | a note's text | 10,240 characters; a title is required | measured |
-| a fact's reason (`attribution.changeMessage`), which holds the `value` of a main vital | 2,000 characters. An update holding one of 2,001 is refused and writes nothing | measured |
+| a fact's reason (`attribution.changeMessage`), which holds the `value` of a main vital | 2,000 characters. An update whose first fact held one of 2,001 was refused and wrote nothing | measured |
 | one fact twice on a person | stored once | measured |
 | a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind. The tool does not send one ("People") | measured |
 | a `value` on a main `Birth`, `Christening`, `Death` or `Burial` | not kept: dropped with no error, on a create and on an update. An alternate of each keeps its `value` (3,000 characters were kept). The tool keeps a main one's in its reason ("People") | measured |
