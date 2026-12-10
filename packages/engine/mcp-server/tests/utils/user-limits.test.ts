@@ -511,10 +511,17 @@ describe("the record-search budget (#4707)", () => {
 
   it("the non-reserving peek counts requests already waiting", async () => {
     const t = fakeTime();
-    await fill("local", 24, t);
-    expect(recordSearchSlotsFreeAt("local", 1, t.clock)).toBe(t.clock());
-    expect(recordSearchSlotsFreeAt("local", 2, t.clock)).toBe(t.clock() + 60_000);
-    expect(__recordSearchBudgetForTests("local").sent).toBe(24);
+    const start = t.clock();
+    for (let i = 0; i < 25; i++) {
+      await awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep);
+      t.advance(1_000);
+    }
+    // One request waits for room; its sleep never ends, so it stays queued.
+    void awaitRecordSearchSlot("local", 1, 70_000, t.clock, () => new Promise<void>(() => {}));
+    expect(__recordSearchBudgetForTests("local").queued).toBe(1);
+    // Behind it, one more fits only once the two oldest have expired.
+    expect(recordSearchSlotsFreeAt("local", 1, t.clock)).toBe(start + 1_000 + 60_000);
+    expect(__recordSearchBudgetForTests("local").sent).toBe(25);
   });
 
   it("sweeps another key's expired requests on the next call", async () => {
