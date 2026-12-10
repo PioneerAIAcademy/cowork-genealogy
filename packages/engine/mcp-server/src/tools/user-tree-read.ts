@@ -34,7 +34,7 @@ import type {
   UserTreeSourceRef,
 } from "../types/user-tree.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
-import { isListedAlternate, mainFirst } from "../utils/user-tree-write.js";
+import { isListedAlternate, mainFirst, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
@@ -261,8 +261,8 @@ function convert(
   const rawSubject = rawPersons.get(subjectRead.id);
 
   const subject: UserTreePerson = baseOf(subjectRead, rawSubject);
-  subject.names = subjectRead.names.map(nameOf);
-  const facts = mainFirst((subjectRead.facts ?? []).map(factOf));
+  subject.names = namesOf(subjectRead.names);
+  const facts = mainFirst(withReasons((subjectRead.facts ?? []).map(factOf), rawSubject));
   const own = invertTags(rawSubject?.sources ?? [], facts, subject.names, known, true);
   if (facts.length > 0) subject.facts = facts;
   if (own.length > 0) subject.sources = own;
@@ -272,8 +272,8 @@ function convert(
     .filter((p) => p.id !== subjectRead.id)
     .map((p) => {
       const r = baseOf(p, rawPersons.get(p.id));
-      r.names = p.names.map(nameOf);
-      const vitals = mainFirst((p.facts ?? []).map(factOf)).filter((f) => RELATIVE_FACT_TYPES.has(f.type));
+      r.names = namesOf(p.names);
+      const vitals = mainFirst(withReasons((p.facts ?? []).map(factOf), rawPersons.get(p.id))).filter((f) => RELATIVE_FACT_TYPES.has(f.type));
       if (vitals.length > 0) r.facts = vitals;
       return r;
     });
@@ -291,6 +291,28 @@ function baseOf(p: TreePerson, raw: FSUserTreePerson | undefined): UserTreePerso
     names: [],
     ...(ft ? { family_tree_id: ft } : {}),
   };
+}
+
+/** The preferred name first (the read's order), marked `preferred: true` where there is more than one. */
+function namesOf(names: TreeName[]): UserTreeName[] {
+  const several = names.length > 1;
+  return names.map((n) => ({ ...nameOf(n), ...(several && n.preferred === true ? { preferred: true } : {}) }));
+}
+
+/**
+ * A main birth, christening, death or burial keeps its `value` in its reason
+ * (spec, "A `value` on a main vital"): its `value` is the raw fact's reason.
+ */
+function withReasons(facts: UserTreeFact[], raw: FSUserTreePerson | undefined): UserTreeFact[] {
+  const byId = new Map((raw?.facts ?? []).filter((f) => f.id).map((f) => [f.id!, f]));
+  return facts.map((f) => {
+    if (vitalKind(f.type) === undefined || !f.id) return f;
+    const rawFact = byId.get(f.id);
+    if (!rawFact) return f;
+    const { value: _dropped, ...rest } = f;
+    const reason = storedValue(rawFact);
+    return reason ? { ...rest, value: reason } : rest;
+  });
 }
 
 function nameOf(n: TreeName): UserTreeName {

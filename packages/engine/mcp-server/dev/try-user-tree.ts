@@ -15,7 +15,8 @@
  *    places and notes with what was sent.
  * 3. Saves changes, timed: the Birth replaced (remove + add, which must send no
  *    DELETE), an alternate made the main one, a note changed and one added, a
- *    fact removed, the preferred name moved, a gender changed, and with --link a
+ *    fact removed, the preferred name moved, a gender changed, a death given a
+ *    value, changed and swapped with an alternate in one update, and with --link a
  *    `family_tree_id`. Reads them back and compares again.
  * 4. Removes every person it created with user_tree_save's `removePersonIds`, and
  *    deletes the group and tree only when this run created them.
@@ -193,12 +194,12 @@ const first = {
         { type: "Residence", date: "1850", place: "Ohio, United States" },
         { type: "Occupation", value: "Cooper" },
         { type: "Will", date: "12 March 1869", value: "Left the farm to his son" },
-        { type: "Death", date: "about 1870" },
+        { type: "Death", date: "about 1870", value: "Drowned in the harbour" },
       ],
       notes: [{ title: "Parents", text: "Two candidate fathers; neither confirmed." }],
     },
     { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States" }] },
-    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "between 1830 and 1832" }] },
+    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831" }] },
     { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
     { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }], notes: [{ title: "Search", text: "1850 census: not found under this spelling." }] },
   ],
@@ -232,9 +233,15 @@ try {
     check(JSON.stringify([...gotTypes].sort()) === JSON.stringify([...want].sort()), `${sent.key}: fact types ${JSON.stringify(gotTypes)}`);
     for (const f of got.facts ?? []) console.log(`     ${f.type}: date ${JSON.stringify(f.date)} standard ${JSON.stringify(f.standard_date)}; place ${JSON.stringify(f.place)} standard ${JSON.stringify(f.standard_place)}; value ${JSON.stringify(f.value)}`);
     check(got.living !== true, `${sent.key}: deceased`);
+    for (const f of sent.facts as Array<{ type: string; date?: string; value?: string }>) {
+      if (!f.date) continue;
+      check((got.facts ?? []).some((g) => g.type === f.type && g.date === f.date), `${sent.key}: ${f.type} date read back as written, ${JSON.stringify(f.date)}`);
+    }
     const sentNotes = (sent as { notes?: Array<{ title: string; text: string }> }).notes ?? [];
     check(JSON.stringify((got.notes ?? []).map((n) => [n.title, n.text])) === JSON.stringify(sentNotes.map((n) => [n.title, n.text])), `${sent.key}: notes`);
   }
+  const aDeath = readOf("a").facts?.find((f) => f.type === "Death");
+  check(aDeath?.value === "Drowned in the harbour", `a: the Death's value is read back (${JSON.stringify(aDeath)})`);
   const current1 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current1) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
@@ -295,6 +302,36 @@ try {
   const bBirths = (b2.facts ?? []).filter((f) => f.type === "Birth").map((f) => f.date);
   check(JSON.stringify(bBirths) === JSON.stringify(["1806", "1805"]), `b: the new Birth is the main one (${JSON.stringify(bBirths)})`);
   if (LINK) check(b2.family_tree_id === LINK, `b: family_tree_id ${b2.family_tree_id}`);
+  const a2Death = (a2.facts ?? []).find((f) => f.type === "Death");
+  check(a2Death?.value === "Drowned in the harbour", `a: the Death's value is still on it after save 2 (${JSON.stringify(a2Death)})`);
+
+  // ─── 3b. A swap of two deaths, and a change to a death ───────────────────
+  const aDeath1 = a2Death!;
+  const save3 = await timed("save 3: an alternate Death for a", () =>
+    userTreeSaveTool({ persons: [{ id: a.id, facts: [{ type: "Death", date: "1871", value: "Of a fever" }, { id: aDeath1.id, date: "12 Jan 1870" }] }] } as never, LOCAL),
+  );
+  show("save 3 answer", save3);
+  const altDeath = save3.persons[0].ids?.find((x) => x.kind === "fact");
+  check(!!altDeath, `a: the alternate Death has an id (${JSON.stringify(save3.persons[0].ids)})`);
+  const from4 = log.length;
+  const save4 = await timed("save 4: the alternate Death made the main one", () =>
+    userTreeSaveTool({ persons: [{ id: a.id, facts: [{ id: altDeath!.id, preferred: true }] }] } as never, LOCAL),
+  );
+  show("save 4 answer", save4);
+  const posts4 = log.slice(from4).filter((r) => r.method === "POST");
+  check(posts4.length === 1, `save 4 sent one update (${JSON.stringify(posts4.map((r) => r.path))})`);
+  check(!save4.refused && !save4.unconfirmed && !save4.notSent, "save 4: nothing refused, unconfirmed or not sent");
+  const a4 = (await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0];
+  const deaths4 = (a4.facts ?? []).filter((f) => f.type === "Death");
+  check(
+    deaths4[0]?.id === altDeath!.id && deaths4[0]?.preferred === true && deaths4[0]?.date === "1871" && deaths4[0]?.value === "Of a fever",
+    `a: the former alternate is the main Death, with its id, date and value (${JSON.stringify(deaths4[0])})`,
+  );
+  check(
+    deaths4[1]?.id === aDeath1.id && deaths4[1]?.date === "12 Jan 1870" && deaths4[1]?.value === "Drowned in the harbour",
+    `a: the former main Death is an alternate, with its id, new date and value (${JSON.stringify(deaths4[1])})`,
+  );
+  check(a4.living !== true, "a: still deceased after the swap");
   const current2 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 

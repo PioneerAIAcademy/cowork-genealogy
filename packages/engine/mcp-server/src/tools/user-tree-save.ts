@@ -8,18 +8,19 @@
 // 1. Every person the call names is read before anything is sent, and a person
 //    whose read does not name the `AI Research` tree refuses the whole call. A
 //    fact, name or note id must be on that person's read.
-// 2. Every create of a person names the tree in its body, and the new person is
-//    read straight after: one whose read names another tree, or none, is deleted
-//    by id and the save stops there.
+// 2. Every create of a person names the tree in its body, which puts the person
+//    in that tree or is refused (measured: 403 and 400). No read checks which tree
+//    a new person landed in, and nothing deletes a person the save has just made.
 //
 // One lock for the researcher (`withSessionLock`) is held for the whole save, so
 // two saves in one server never change one person at the same moment. A save reads
-// only the people it names and never reads, sets or restores the session's current
-// tree.
+// each person once: one it names before any write (rule 1), one it creates after
+// their last write. Nothing else is read unless a write's answer is lost. It never
+// reads, sets or restores the session's current tree.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
-import type { GedcomXFact, GedcomXName, SimplifiedFact } from "../types/gedcomx.js";
+import type { GedcomXName, SimplifiedFact } from "../types/gedcomx.js";
 import type { FSFact } from "../types/person-read.js";
 import type {
   FSUserTreePerson,
@@ -55,12 +56,13 @@ import {
   alternateLabel,
   canonicalFactType,
   createResearchTree,
-  describe,
   factLabel,
+  isMainVitalType,
   mainFirst,
   readPersonNotes,
   readTreePerson,
   treeIdOf,
+  storedValue,
   unhideTree,
   type UnhideProblem,
   TreeCreateLost,
@@ -77,6 +79,8 @@ import {
 export const USER_TREE_SAVE_MAX_PERSONS = 5;
 /** A note's text, under FamilySearch's own 10,240 (measured). */
 export const USER_TREE_NOTE_MAX_CHARS = 10_000;
+/** A fact's reason holds 2,000 characters, and a main vital keeps its `value` there (measured). */
+export const USER_TREE_VITAL_VALUE_MAX_CHARS = 2_000;
 /** Time kept back from the writes for the reads that make the answer. */
 const ANSWER_RESERVE_MS = 5_000;
 /** "more than 110 years before this year" (spec, "Living"). */
@@ -98,9 +102,9 @@ export const userTreeSaveSchema = {
     "FamilySearch, with living people hidden from everyone but the researcher, so a " +
     "note on a deceased person must not carry details of a living one. An entry with " +
     "an `id` changes that entry, and only the fields sent; one without is new. A " +
-    "person's first name is the preferred name, and the first birth, christening, " +
-    "death or burial is the main one: send `preferred: true` on another to make it " +
-    "first. Give a new person a `key` so the answer can name it. Returns the ids " +
+    "person has one preferred name and one main birth, christening, death and " +
+    "burial, marked `preferred: true` when there are several: send `preferred: true` " +
+    "on another to make it the main one. Give a new person a `key` so the answer can name it. Returns the ids " +
     "assigned, what was saved, anything FamilySearch refused and why, and `treeCreated` " +
     "with what to tell the researcher " +
     "when this call made the tree. A save is not all-or-nothing: what was saved stays saved.",
@@ -115,8 +119,10 @@ export const userTreeSaveSchema = {
           "`preferred`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `preferred`?}]; " +
           "`notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `remove`?. A new person needs " +
           "`gender` and one name. `preferred: true` is read on a name and on a `Birth`, " +
-          "`Christening`, `Death` or `Burial`, and makes it the first of its kind. A note's " +
-          "`text` is at most 10,000 characters.",
+          "`Christening`, `Death` or `Burial`, and makes it the main one of its kind. A `date` " +
+          "and a `place` are written as the record gives them. A `value` on a birth, " +
+          "christening, death or burial is at most 2,000 characters. A note's `text` is at " +
+          "most 10,000 characters.",
         items: {
           type: "object",
           properties: {
@@ -294,6 +300,7 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
     } else if (!out.id) {
       refuse(`${w} needs a \`type\`.`);
     }
+    if (out.type !== undefined && vitalKind(out.type) !== undefined) checkVitalValue(w, out.value);
     return out;
   });
   const notes = list(`${where}.notes`, raw.notes).map((n, i): UserTreeSaveNote => {
@@ -341,12 +348,15 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
   return out;
 }
 
-// ─── Dates, places and the living rule ────────────────────────────────────
-
-/** A date in its standard written form when the standardizer reads it, else as written. */
-function dateText(date: string): string {
-  return stdDate(date) || date.trim();
+/** A `value` on a birth, christening, death or burial fits in a fact's reason. */
+function checkVitalValue(where: string, value: string | undefined): void {
+  const n = value === undefined ? 0 : [...value].length;
+  if (n > USER_TREE_VITAL_VALUE_MAX_CHARS) {
+    refuse(`${where}.value is ${n} characters; a birth, christening, death or burial holds at most ${USER_TREE_VITAL_VALUE_MAX_CHARS.toLocaleString("en-US")}. Put the rest in a note.`);
+  }
 }
+
+// ─── Dates, places and the living rule ────────────────────────────────────
 
 /**
  * The year a date counts at for the living rule: a range at its last year, `about`
@@ -443,6 +453,16 @@ interface Expected {
   knownId?: string;
 }
 
+/** A named person, built from rule 1's read and each write's answer. */
+interface Model {
+  person: FSUserTreePerson;
+  /** Whether the read before the writes held a main Death. */
+  hadDeath: boolean;
+  living: boolean;
+  /** A write whose answer does not say what it wrote: the person is read for the answer. */
+  dirty: boolean;
+}
+
 /** A removal, sent after everything else, and only when what it waits on was saved. */
 interface Removal {
   pid: string;
@@ -468,6 +488,10 @@ class Save {
   private readonly expected = new Map<string, Expected[]>();
   private readonly removals: Removal[] = [];
   private readonly removedPersons: string[] = [];
+  /** Each named person as the read before the writes gave them, with each write's answer applied. */
+  private readonly models = new Map<string, Model>();
+  /** The notes this save wrote, by person. */
+  private readonly writtenNotes = new Map<string, Array<{ id: string; title: string }>>();
   private readonly places = new Map<string, Promise<{ original: string; description?: string }>>();
   private treeCreated?: string;
   /** Why the save stopped; every write after it is not sent. */
@@ -528,6 +552,9 @@ class Save {
         continue;
       }
       this.existing.set(pid, { read, notes: [] });
+      const person = structuredClone(read.person);
+      const hadDeath = (person.facts ?? []).some((f) => factLabel(f.type) === "Death");
+      this.models.set(pid, { person, hadDeath, living: person.living === true, dirty: false });
     }
     if (outside.length > 0) {
       refuse(
@@ -569,6 +596,22 @@ class Save {
         if (f.type !== undefined && kindOf(f.type) !== kindOfRow(row)) {
           bad.push(
             `fact ${f.id} is a ${displayType(row.label)} and cannot become a ${f.type}: remove it and add a new fact`,
+          );
+        }
+        if (kindOfRow(row) !== undefined && f.value !== undefined && [...f.value].length > USER_TREE_VITAL_VALUE_MAX_CHARS) {
+          bad.push(`fact ${f.id}'s value is ${[...f.value].length} characters; a birth, christening, death or burial holds at most ${USER_TREE_VITAL_VALUE_MAX_CHARS.toLocaleString("en-US")}`);
+        }
+      }
+      // A main vital keeps its value in its reason: an alternate made the main one
+      // must fit there.
+      for (const kind of ["Birth", "Christening", "Death", "Burial"] as const) {
+        const plan = planVital(kind, facts, p.facts ?? [], removing);
+        if (plan.first?.source !== "alt" || plan.first.entry?.value !== undefined) continue;
+        const v = storedValue(plan.first.alt.raw) ?? "";
+        if ([...v].length > USER_TREE_VITAL_VALUE_MAX_CHARS) {
+          bad.push(
+            `${kind} ${plan.first.alt.id} has a value of ${[...v].length} characters and would become the main ${kind}, ` +
+              `which holds at most ${USER_TREE_VITAL_VALUE_MAX_CHARS.toLocaleString("en-US")}: send a shorter value with it`,
           );
         }
       }
@@ -617,7 +660,61 @@ class Save {
     if (out.kind === "refused") this.refused.push({ person, what, reason: out.reason });
     else if (out.kind === "lost") this.unconfirmed.push({ person, what, reason: out.reason });
     else if (out.kind === "notSent") this.notSent.push({ person, what, reason: out.reason });
+    this.applyToModel(person, req, out);
     return out;
+  }
+
+  /**
+   * What a write did to a named person: an update answers with each name and fact
+   * it wrote and that one's id (measured), a delete with nothing. A write whose
+   * answer does not say what it wrote marks the person to be read for the answer.
+   */
+  private applyToModel(pid: string, req: WriteRequest, out: WriteOutcome): void {
+    const m = this.models.get(pid);
+    if (!m || req.media === GX_MEDIA) return;
+    if (out.kind === "lost" || (out.kind === "refused" && ((req.body as PersonBody | undefined)?.persons?.[0]?.facts?.length ?? 0) > 1)) {
+      m.dirty = true;
+      return;
+    }
+    if (out.kind !== "ok") return;
+    const p = m.person;
+    if (req.method === "DELETE") {
+      const id = decodeURIComponent(req.path.split("/").pop() ?? "");
+      if (req.path.includes("/conclusions/")) {
+        p.facts = (p.facts ?? []).filter((f) => f.id !== id);
+        p.names = (p.names ?? []).filter((n) => n.id !== id);
+      } else if (req.path.includes("/tree-person-reference/")) {
+        p["tree-person-references"] = (p["tree-person-references"] ?? []).filter((r) => r.id !== id);
+      }
+      return;
+    }
+    const sent = (req.body as PersonBody | undefined)?.persons?.[0];
+    if (!sent) return;
+    const answered = out.body?.persons?.[0];
+    if ((sent.facts?.length || sent.names?.length) && !answered) {
+      m.dirty = true;
+      return;
+    }
+    if (sent.gender) p.gender = sent.gender;
+    if (sent["tree-person-references"]) p["tree-person-references"] = sent["tree-person-references"];
+    const upsert = <T extends { id?: string }>(into: T[], item: T, id: string | undefined): void => {
+      if (!id) {
+        m.dirty = true;
+        return;
+      }
+      const i = into.findIndex((x) => x.id === id);
+      if (i >= 0) into[i] = { ...item, id };
+      else into.push({ ...item, id });
+    };
+    (sent.facts ?? []).forEach((f, i) => {
+      const a = answered?.facts?.[i];
+      upsert((p.facts ??= []), { ...f, ...(a ?? {}) }, a?.id ?? f.id);
+    });
+    (sent.names ?? []).forEach((n, i) => {
+      const a = answered?.names?.[i];
+      if (n.preferred === true) for (const x of p.names ?? []) if (x.id !== (a?.id ?? n.id)) delete x.preferred;
+      upsert((p.names ??= []), { ...n, ...(a ?? {}) }, a?.id ?? n.id);
+    });
   }
 
   private skip(person: string, what: string, reason: string): void {
@@ -703,7 +800,7 @@ class Save {
     }
   }
 
-  /** Rule 2: the create names the tree in its body, and the new person is read straight after. */
+  /** Rule 2: the create names the tree in its body. A create that answers with an id keeps the person. */
   private async createPerson(p: UserTreeSavePerson, treeId: string): Promise<string | undefined> {
     const who = label(p);
     if (this.stopped) {
@@ -785,51 +882,8 @@ class Save {
       this.skipDependents(p, "the person's create was not confirmed");
       return undefined;
     }
-
-    let read: TreePersonRead | null;
-    try {
-      read = await this.reread(id);
-    } catch (e) {
-      // Rule 2 keeps only a person whose read names the tree: one that cannot be
-      // read is deleted by id, as one that landed elsewhere is.
-      await this.misplaced(p, id, { unread: message(e) });
-      return undefined;
-    }
-    const landedIn = treeIdOf(read?.person);
-    if (landedIn !== treeId) {
-      await this.misplaced(p, id, { landedIn });
-      return undefined;
-    }
     if (p.family_tree_id) await this.link(who, id, p.family_tree_id, undefined);
     return id;
-  }
-
-  /**
-   * A new person whose read names another tree, or none, or who could not be read
-   * to check, is deleted by id and the save stops.
-   */
-  private async misplaced(
-    p: UserTreeSavePerson,
-    id: string,
-    why: { landedIn: string | undefined } | { unread: string },
-  ): Promise<void> {
-    const what =
-      "unread" in why
-        ? `could not be read back to check their tree (${why.unread})`
-        : `landed in ${why.landedIn ? `tree ${why.landedIn}` : "FamilySearch's Family Tree, or no tree"}, not in ${AI_RESEARCH_TREE_LABEL}`;
-    let gone: WriteOutcome;
-    try {
-      gone = await this.w.send({ method: "DELETE", path: `/platform/tree/persons/${encodeURIComponent(id)}`, reason: DELETE_REASON });
-    } catch (e) {
-      gone = { kind: "refused", status: 0, reason: message(e) };
-    }
-    const reason =
-      gone.kind === "ok"
-        ? `the new person ${id} made for ${label(p)} ${what}, and was deleted`
-        : `the new person ${id} made for ${label(p)} ${what}, and deleting them failed (${describe(gone)}): ask the researcher to delete ${id} on FamilySearch`;
-    this.refused.push({ person: label(p), what: "the new person", reason });
-    this.stop(reason);
-    this.skipDependents(p, reason);
   }
 
   private skipDependents(p: UserTreeSavePerson, reason: string): void {
@@ -953,13 +1007,10 @@ class Save {
         if (kept) this.skip(pid, moveWhat, `the former preferred name ${wasText} could not be kept as an alternate`);
         return;
       }
-      let held = false;
-      try {
-        held = ((await this.reread(pid))?.person.names ?? []).some((x) => !preIds.has(x.id) && sameAsWas(x));
-      } catch (e) {
-        this.skip(pid, moveWhat, `the former preferred name ${wasText} could not be read back (${message(e)})`);
-        return;
-      }
+      // The update names the name it wrote: a new id is a name of its own. A write
+      // confirmed by a read was found under a new id.
+      const keptId = kept.body?.persons?.[0]?.names?.[0]?.id;
+      const held = kept.confirmedByRead === true || (keptId !== undefined && !preIds.has(keptId));
       if (!held) {
         this.skip(pid, moveWhat, `FamilySearch did not keep ${wasText} as a separate alternate name, so the preferred name was left as it was`);
         return;
@@ -1053,6 +1104,40 @@ class Save {
     this.queueOtherRemovals(p, e);
   }
 
+  /**
+   * Several facts in ONE update, in order (a swap). The write is checked, when its
+   * answer is lost, by every fact being there; a new one is remembered so the
+   * answer can give its id.
+   */
+  private async sendFacts(
+    pid: string,
+    path: string,
+    items: Array<{ f: { id?: string; type: string } & FactValues; fsLabel: string }>,
+    what: string,
+    context: string[],
+    preIds: Set<string | undefined>,
+  ): Promise<WriteOutcome | undefined> {
+    const bodies = await Promise.all(items.map((x) => this.factBody({ ...x.f }, x.fsLabel, context)));
+    const checks = items.map((x, i) => {
+      const fsType = userTreeFactType(x.fsLabel);
+      const date = bodies[i].date?.original;
+      const place = bodies[i].place?.original;
+      const same = (y: FSFact) => y.type === fsType && y.date?.original === date && y.place?.original === place && storedValue(y) === (x.f.value || undefined);
+      return { id: x.f.id, same };
+    });
+    const out = await this.write(pid, what, { method: "POST", path, body: { persons: [{ id: pid, facts: bodies }] } }, async () => {
+      const r = await this.reread(pid);
+      const facts = r?.person.facts ?? [];
+      return checks.every((c) => facts.some((y) => (c.id ? y.id === c.id : !preIds.has(y.id)) && c.same(y)));
+    });
+    if (out?.kind === "ok") {
+      for (const c of checks) {
+        if (!c.id) this.expect(pid, { kind: "fact", what, match: (y) => !preIds.has(y.id) && c.same(y as FSFact) });
+      }
+    }
+    return out;
+  }
+
   /** Sends one fact; a new one is remembered so the answer can give its id. */
   private async sendFact(
     pid: string,
@@ -1070,7 +1155,7 @@ class Save {
     const date = body.date?.original;
     const place = body.place?.original;
     const same = (x: FSFact) =>
-      x.type === fsType && x.date?.original === date && x.place?.original === place && (x.value ?? undefined) === (f.value || undefined);
+      x.type === fsType && x.date?.original === date && x.place?.original === place && storedValue(x) === (f.value || undefined);
     const out = await this.write(pid, what, { method: "POST", path, body: { persons: [{ id: pid, facts: [body] }] } }, async () => {
       const r = await this.reread(pid);
       return (r?.person.facts ?? []).some((x) => (f.id ? x.id === f.id : true) && same(x));
@@ -1081,6 +1166,13 @@ class Save {
     return out;
   }
 
+  /**
+   * One kind of vital (spec, "The main one of a kind"). A change of which fact is
+   * the main one is ONE update carrying both facts whole, each under its own id:
+   * the main one first, as the alternate type, then the new main one as the real
+   * type. Sent apart, or the alternate first, the real type is written over the
+   * main one (measured).
+   */
   private async applyVital(
     pid: string,
     path: string,
@@ -1090,75 +1182,126 @@ class Save {
     preIds: Set<string | undefined>,
   ): Promise<void> {
     const { main, first, mainRemoved } = plan;
-    const keepMain = main !== undefined && !mainRemoved && !plan.mainEmpty;
     let firstOut: WriteOutcome | undefined;
-    // When the former main one cannot be kept, nothing takes its place, and the
-    // new alternates wait with it; changes to and removals of other alternates go on.
-    let keepFailed = false;
 
-    if (first && first.source !== "main") {
-      // The former main one stays, as an alternate, before anything takes its place.
-      if (keepMain) {
-        const values = merged(main, plan.mainChange);
-        const kept = await this.sendFact(
+    if (first?.source === "alt") {
+      firstOut = await this.swap(pid, path, kind, plan, first, context);
+    } else if (first?.source === "new") {
+      const values = merged(undefined, first.entry);
+      const what = plan.addedByRule ? `${kind} with no date (the person is deceased by the living rule)` : factWhat({ type: kind, ...values });
+      if (main && !mainRemoved && !plan.mainEmpty) {
+        // The main one becomes an alternate and the new one the main one, in one update.
+        const mainValues = merged(main, plan.mainChange);
+        firstOut = await this.sendFacts(
           pid,
           path,
-          { type: kind, ...values },
-          alternateLabel(kind),
+          [
+            { f: { id: main.id, type: kind, ...mainValues }, fsLabel: alternateLabel(kind) },
+            { f: { type: kind, ...values }, fsLabel: kind },
+          ],
+          `${what} (made the main one; ${main.id} is now an alternate)`,
           context,
           preIds,
-          undefined,
-          `${factWhat({ type: kind, ...values })} (the former main one, kept as an alternate)`,
         );
-        if (kept?.kind !== "ok") {
-          this.skip(pid, factWhat({ type: kind, ...(first.entry ?? {}) }), `the former main ${kind} could not be kept as an alternate`);
-          for (const f of plan.others) this.skip(pid, factWhat(f), `the main ${kind} was not changed`);
-          keepFailed = true;
-        }
-      }
-    }
-    if (first && first.source !== "main" && !keepFailed) {
-      // Sent with no id, the real fact takes the main one's place: FamilySearch keeps
-      // that id when there is one (measured).
-      const values = first.source === "alt" ? merged(first.alt, first.entry) : merged(undefined, first.entry);
-      const what =
-        first.source === "alt"
-          ? `${factWhat({ type: kind, ...values })} (made the main one; it was ${first.alt.id})`
-          : plan.addedByRule
-            ? `${kind} with no date (the person is deceased by the living rule)`
-            : factWhat({ type: kind, ...values });
-      firstOut = await this.sendFact(pid, path, { type: kind, ...values }, kind, context, preIds, main?.id, what);
-      if (first.source === "alt") {
-        this.removals.push({
-          pid,
-          id: first.alt.id,
-          what: `the alternate ${kind} ${first.alt.id}, now the main one`,
-          path: `${path}/conclusions/${encodeURIComponent(first.alt.id)}`,
-          after: firstOut,
-        });
+        if (firstOut?.kind === "refused") await this.putBack(pid, path, kind, main, undefined, context);
+      } else {
+        // Sent with no id, the real fact takes the main one's place, keeping its id (measured).
+        firstOut = await this.sendFact(pid, path, { type: kind, ...values }, kind, context, preIds, main?.id, what);
       }
     } else if (first?.source === "main" && plan.mainChange) {
-      const values = merged(main, plan.mainChange);
-      await this.sendFact(pid, path, { id: main!.id, type: kind, ...values }, kind, context, preIds);
+      await this.sendFact(pid, path, { id: main!.id, type: kind, ...merged(main, plan.mainChange) }, kind, context, preIds);
     }
 
-    if (!keepFailed) {
-      for (const f of plan.others) await this.sendFact(pid, path, { type: kind, ...merged(undefined, f) }, alternateLabel(kind), context, preIds);
-    }
+    for (const f of plan.others) await this.sendFact(pid, path, { type: kind, ...merged(undefined, f) }, alternateLabel(kind), context, preIds);
     for (const { alt, change } of plan.altChanges) {
       await this.sendFact(pid, path, { id: alt.id, type: kind, ...merged(alt, change) }, alternateLabel(kind), context, preIds);
     }
 
-    // Removals: the main one is never deleted when something took its place.
-    if (main && mainRemoved) {
+    // Removals: the main one is never deleted when something took its place in it.
+    const dropMain = main !== undefined && (mainRemoved || (first?.source === "alt" && plan.mainEmpty === true));
+    if (main && dropMain) {
       if (first === undefined) {
         this.removals.push({ pid, id: main.id, what: factWhat({ type: kind, ...merged(main, undefined) }), path: `${path}/conclusions/${encodeURIComponent(main.id)}` });
+      } else if (first.source === "alt") {
+        // Swapped first, so the person is never without a main one; then the former main one goes.
+        if (firstOut?.kind === "ok") {
+          this.removals.push({
+            pid,
+            id: main.id,
+            what: `${factWhat({ type: `${kind} (alternate)`, ...merged(main, undefined) })}, the former main one`,
+            path: `${path}/conclusions/${encodeURIComponent(main.id)}`,
+            after: firstOut,
+          });
+        } else {
+          this.skip(pid, `the removal of ${kind} ${main.id}`, `the ${kind} that was to take its place ${notSaved(firstOut)}`);
+        }
       } else if (firstOut?.kind !== "ok") {
         this.skip(pid, `the removal of ${kind} ${main.id}`, `the ${kind} that was to take its place ${notSaved(firstOut)}`);
       }
     }
     for (const alt of plan.removedAlts) {
       this.removals.push({ pid, id: alt.id, what: factWhat({ type: `${kind} (alternate)`, ...merged(alt, undefined) }), path: `${path}/conclusions/${encodeURIComponent(alt.id)}` });
+    }
+  }
+
+  /**
+   * An alternate made the main one: one update, the main one whole as the
+   * alternate type first, the alternate whole as the real type second. Each keeps
+   * its id. An update is not all or nothing (measured), so after one that is
+   * refused the person is read, and a former main one left as an alternate with
+   * nothing holding the real type is put back.
+   */
+  private async swap(
+    pid: string,
+    path: string,
+    kind: VitalKind,
+    plan: VitalPlan,
+    first: Extract<First, { source: "alt" }>,
+    context: string[],
+  ): Promise<WriteOutcome | undefined> {
+    const { main } = plan;
+    const alt = first.alt;
+    const altValues = merged(alt, first.entry);
+    const what = `${factWhat({ type: kind, ...altValues })} (made the main one; it was an alternate, ${alt.id})`;
+    const items: Array<{ f: { id?: string; type: string } & FactValues; fsLabel: string }> = [];
+    if (main) items.push({ f: { id: main.id, type: kind, ...merged(main, plan.mainChange) }, fsLabel: alternateLabel(kind) });
+    items.push({ f: { id: alt.id, type: kind, ...altValues }, fsLabel: kind });
+    const out = await this.sendFacts(pid, path, items, what, context, new Set());
+    if (out?.kind === "refused" && main) await this.putBack(pid, path, kind, main, alt.id, context);
+    return out;
+  }
+
+  /**
+   * After an update that made the main one an alternate is refused: the update may
+   * be half done (measured), so the person is read, and a former main one left as
+   * an alternate with nothing holding the real type is sent back under it, whole.
+   */
+  private async putBack(pid: string, path: string, kind: VitalKind, main: Row, otherId: string | undefined, context: string[]): Promise<void> {
+    let now: FSFact[] = [];
+    try {
+      now = (await this.reread(pid))?.person.facts ?? [];
+    } catch (e) {
+      this.notes.push(`${pid}: the change of the main ${kind} was refused, and the person could not be read to check it was not half done (${message(e)}).`);
+      return;
+    }
+    const mainNow = now.find((x) => x.id === main.id);
+    const realHeld = now.some((x) => factLabel(x.type) === kind);
+    if (!mainNow || alternateKind(factLabel(mainNow.type)) !== kind || realHeld) return;
+    const back = await this.sendFacts(
+      pid,
+      path,
+      [{ f: { id: main.id, type: kind, ...merged(main, undefined) }, fsLabel: kind }],
+      `${kind} ${main.id}, put back as the main one after the refused change`,
+      context,
+      new Set(),
+    );
+    if (back?.kind !== "ok") {
+      const ids = otherId ? `${main.id} and ${otherId} are both alternates` : `${main.id} is an alternate`;
+      this.notes.push(
+        `${pid}: the change of the main ${kind} was refused half done, and ${kind} ${main.id} could not be put back: ` +
+          `${ids} and nothing is the main ${kind}` +
+          (kind === "Death" ? ", so the person now reads as living." : "."),
+      );
     }
   }
 
@@ -1210,14 +1353,13 @@ class Save {
           return now.some((x) => (n.id ? x.id === n.id : !old.some((o) => o.id === x.id)) && x.subject === subject && x.text === text);
         },
       );
-      if (!n.id && out?.kind === "ok") {
-        let id = out.entityId;
-        if (!id) {
-          const now = await readPersonNotes(this.principal, pid, this.deadline).catch(() => [] as FSNote[]);
-          id = now.find((x) => !old.some((o) => o.id === x.id) && x.subject === subject && x.text === text)?.id;
-        }
-        if (id) this.assign(pid, { kind: "note", id, what: subject });
-      }
+      if (out?.kind !== "ok") continue;
+      const id = n.id ?? out.entityId;
+      if (!id) continue;
+      if (!n.id) this.assign(pid, { kind: "note", id, what: subject });
+      const written = this.writtenNotes.get(pid) ?? [];
+      written.push({ id, title: subject });
+      this.writtenNotes.set(pid, written);
     }
   }
 
@@ -1257,40 +1399,54 @@ class Save {
     this.assigned.set(pid, list);
   }
 
-  /** Each person the call named or made, read back after the last write. */
+  /**
+   * Each person the call named or made. A person this save created is read once,
+   * after their last write; a person the call named is built from rule 1's read
+   * and each write's answer, and read only when a write's answer did not say what
+   * it wrote.
+   */
   private async answerPersons(): Promise<UserTreeSavedPerson[]> {
     const out: UserTreeSavedPerson[] = [];
     for (const p of this.input.persons) {
       const pid = p.id ?? this.created.get(p);
       if (!pid) continue;
-      let read: TreePersonRead | null = null;
-      let notes: FSNote[] = [];
-      try {
-        read = await this.reread(pid);
-        notes = await readPersonNotes(this.principal, pid, this.deadline);
-      } catch (e) {
-        this.notes.push(`${pid} was not read back after the save (${message(e)}); user_tree_read gives them as saved.`);
-      }
-      if (!read) {
-        if (!this.notes.some((n) => n.startsWith(`${pid} was not read back`))) {
-          this.notes.push(`${pid} was not read back after the save (FamilySearch returned no person); its entry here gives only the id, so user_tree_read gives them as saved.`);
+      const model = p.id ? this.models.get(p.id) : undefined;
+      let person: FSUserTreePerson | undefined;
+      let living: boolean;
+      if (model && !model.dirty) {
+        person = model.person;
+        const hasDeath = (person.facts ?? []).some((f) => factLabel(f.type) === "Death");
+        living = hasDeath ? false : model.hadDeath ? true : model.living;
+      } else {
+        let read: TreePersonRead | null = null;
+        try {
+          read = await this.reread(pid);
+        } catch (e) {
+          this.notes.push(`${pid} was not read back after the save (${message(e)}); user_tree_read gives them as saved.`);
         }
-        out.push({ id: pid, ...(p.key ? { key: p.key } : {}), created: !p.id, living: false, gender: p.gender ?? "Unknown", names: [] });
-        continue;
+        if (!read) {
+          if (!this.notes.some((n) => n.startsWith(`${pid} was not read back`))) {
+            this.notes.push(`${pid} was not read back after the save (FamilySearch returned no person); its entry here gives only the id, so user_tree_read gives them as saved.`);
+          }
+          out.push({ id: pid, ...(p.key ? { key: p.key } : {}), created: !p.id, living: false, gender: p.gender ?? "Unknown", names: [] });
+          continue;
+        }
+        person = read.person;
+        living = person.living === true;
       }
-      const person = read.person;
       const ids = this.matchExpected(pid, person);
       const saved: UserTreeSavedPerson = {
         id: pid,
         ...(p.key ? { key: p.key } : {}),
         created: !p.id,
-        living: person.living === true,
+        living,
         gender: factLabel(person.gender?.type) || "Unknown",
         names: namesOf(person),
       };
       const facts = mainFirst((person.facts ?? []).map(factOf));
       if (facts.length > 0) saved.facts = facts;
-      if (notes.length > 0) saved.notes = notes.map((n) => ({ id: n.id, title: n.subject, text: n.text }));
+      const notes = this.writtenNotes.get(pid) ?? [];
+      if (notes.length > 0) saved.notes = notes;
       const ft = familyTreeIdOf(person);
       if (ft) saved.family_tree_id = ft;
       if (ids.length > 0) saved.ids = ids;
@@ -1314,11 +1470,17 @@ class Save {
 
   // ─── Bodies ───────────────────────────────────────────────────────────
 
-  /** A fact as the tree takes it: its type, `date` in standard form, `place` with its link when one resolves. */
-  private async factBody(f: { id?: string } & FactValues & { type?: string }, fsLabel: string, context: string[]): Promise<GedcomXFact> {
-    const simplified: SimplifiedFact = { type: fsLabel, ...(f.id ? { id: f.id } : {}), ...(f.value ? { value: f.value } : {}) };
-    const gx = toGedcomX({ persons: [{ facts: [simplified] }] }, { factType: userTreeFactType }).persons![0].facts![0];
-    if (f.date && f.date.trim() !== "") gx.date = { original: dateText(f.date) };
+  /**
+   * A fact as the tree takes it: its type, `date` as written, `place` with its link
+   * when one resolves. A main birth, christening, death or burial keeps its `value`
+   * in its reason, since FamilySearch drops a `value` there (measured).
+   */
+  private async factBody(f: { id?: string } & FactValues & { type?: string }, fsLabel: string, context: string[]): Promise<FSFact> {
+    const inReason = isMainVitalType(userTreeFactType(fsLabel));
+    const simplified: SimplifiedFact = { type: fsLabel, ...(f.id ? { id: f.id } : {}), ...(f.value && !inReason ? { value: f.value } : {}) };
+    const gx: FSFact = toGedcomX({ persons: [{ facts: [simplified] }] }, { factType: userTreeFactType }).persons![0].facts![0];
+    if (f.value && inReason) gx.attribution = { changeMessage: f.value };
+    if (f.date && f.date.trim() !== "") gx.date = { original: f.date.trim() };
     if (f.place && f.place.trim() !== "") gx.place = await this.placeOf(f.place.trim(), context, f.date);
     return gx;
   }
@@ -1390,7 +1552,7 @@ function planVital(kind: VitalKind, facts: Row[], sent: UserTreeSaveFact[], remo
   // An empty main one (a person created deceased gets an undated Death from
   // FamilySearch) is a placeholder: a new one of its kind takes its place.
   const mainEmpty =
-    main !== undefined && !mainChange && !mainRemoved && !main.raw.date?.original && !main.raw.place?.original && !main.raw.value;
+    main !== undefined && !mainChange && !mainRemoved && !main.raw.date?.original && !main.raw.place?.original && !storedValue(main.raw);
 
   let first: First | undefined;
   if (preferred && preferred.id) first = { source: "alt", alt: alts.find((a) => a.id === preferred.id)!, entry: preferred };
@@ -1448,7 +1610,7 @@ function displayType(label: string): string {
 function merged(row: Row | undefined, sent: UserTreeSaveFact | undefined): FactValues {
   const date = sent?.date ?? row?.raw.date?.original;
   const place = sent?.place ?? row?.raw.place?.original;
-  const value = sent?.value ?? row?.raw.value;
+  const value = sent?.value ?? (row ? storedValue(row.raw) : undefined);
   return { ...(date ? { date } : {}), ...(place ? { place } : {}), ...(value ? { value } : {}) };
 }
 
@@ -1495,11 +1657,19 @@ function partsOf(n: GedcomXName): { given: string; surname: string } {
   return { given: part("Given"), surname: part("Surname") };
 }
 
+/** The preferred name first, marked `preferred: true` where there is more than one. */
 function namesOf(p: FSUserTreePerson): UserTreeName[] {
   const names = [...(p.names ?? [])].sort((a, b) => Number(b.preferred === true) - Number(a.preferred === true));
+  const several = names.length > 1;
   return names.map((n) => {
     const q = partsOf(n);
-    return { ...(n.id ? { id: n.id } : {}), given: q.given, surname: q.surname, ...(n.type ? { type: factLabel(n.type) } : {}) };
+    return {
+      ...(n.id ? { id: n.id } : {}),
+      given: q.given,
+      surname: q.surname,
+      ...(n.type ? { type: factLabel(n.type) } : {}),
+      ...(several && n.preferred === true ? { preferred: true } : {}),
+    };
   });
 }
 
@@ -1513,8 +1683,18 @@ function factOf(f: FSFact): UserTreeFact {
     ...(f.place?.original && f.place.original !== standard ? { place: f.place.original } : {}),
     ...(std ? { standard_date: std } : {}),
     ...(standard ? { standard_place: standard } : {}),
-    ...(f.value ? { value: f.value } : {}),
+    ...(storedValue(f) ? { value: storedValue(f) } : {}),
   };
+}
+
+/** An update of a person, as this tool sends it. */
+interface PersonBody {
+  persons?: Array<{
+    facts?: FSFact[];
+    names?: GedcomXName[];
+    gender?: FSUserTreePerson["gender"];
+    "tree-person-references"?: FSUserTreePerson["tree-person-references"];
+  }>;
 }
 
 function message(e: unknown): string {

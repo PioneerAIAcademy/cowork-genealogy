@@ -16,6 +16,7 @@ import { getValidToken } from "../../src/auth/refresh.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { readFileSync } from "node:fs";
 import { userTreeSaveTool, countedYear, isDeceased, GENDERS } from "../../src/tools/user-tree-save.js";
+import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
 import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
@@ -108,7 +109,7 @@ describe("rule 1: every person the call names is read first, and must be in the 
       method: "POST",
       body: JSON.stringify({ persons: [{ id: "KWZZ-999", facts: [{ type: `${GX}Occupation`, value: "Farmer" }] }] }),
     });
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
     expect(person("KWZZ-999").facts!.some((f) => f.type === "Occupation")).toBe(true);
   });
 
@@ -184,115 +185,25 @@ describe("input that is refused before anything is read", () => {
   });
 });
 
-// ─── Named test 2: each create names the tree in its body, and is read after ─
+// ─── Named test 2: each create names the tree in its body ─────────────────────
 
-describe("rule 2: each create names the AI Research tree in its body, and the new person is read straight after", () => {
-  it("names the tree in every create, reads each new person next, and never reads or sets the session's current tree", async () => {
+describe("rule 2: each create names the AI Research tree in its body", () => {
+  it("names the tree in every create and never reads or sets the session's current tree", async () => {
     install(base());
     const out = await save({
       persons: [
         { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1820" }] },
         { key: "b", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] },
+        { id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] },
       ],
     });
     const made = creates();
     expect(made).toHaveLength(2);
     for (const c of made) expect(c.body.persons[0].personInfo).toEqual([{ treeId: TREE }]);
-    const reqs = fake.state.requests;
-    for (const c of made) {
-      const id = out.persons.find((p) => p.key === (c.body.persons[0].names[0].nameForms[0].parts[0].value === "Zeb" ? "a" : "b"))!.id;
-      expect(reqs[reqs.indexOf(c) + 1]).toMatchObject({ method: "GET", url: `${API}/platform/tree/persons/${id}` });
-      expect(person(id).tree).toBe(TREE);
-    }
-    expect(reqs.filter((r) => r.url === SESSION_TREE_URL)).toEqual([]);
-    expect(made.every((c) => c.current === FAMILY_TREE)).toBe(true);
+    for (const key of ["a", "b"]) expect(person(out.persons.find((p) => p.key === key)!.id).tree).toBe(TREE);
+    expect(fake.state.requests.filter((r) => r.url === SESSION_TREE_URL)).toEqual([]);
     expect(fake.state.current).toBe(FAMILY_TREE);
-  });
-
-  it("a person whose read after the create names no tree is deleted by id, reported, and the save stops", async () => {
-    install(base({ createIgnoresTreeId: true }));
-    const out = await save({
-      persons: [
-        { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] },
-        { key: "b", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] },
-      ],
-    });
-    expect(creates()).toHaveLength(1);
-    const strayId = creates()[0] && [...fake.state.deleted][0];
-    expect(strayId).toBeDefined();
-    expect(deletes().map((d) => d.url)).toEqual([`${API}/platform/tree/persons/${strayId}`]);
-    expect(fake.state.persons.has(strayId)).toBe(false);
-    expect(out.refused).toEqual([expect.objectContaining({ person: "a", reason: expect.stringMatching(/landed in .*Family Tree.*was deleted/) })]);
-    expect(out.notSent).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ person: "a", what: 'the note "N"' }),
-        expect.objectContaining({ person: "b", what: "the new person" }),
-      ]),
-    );
-    expect(out.persons).toEqual([]);
-    expect(fake.sent("/notes").filter((r) => r.method === "POST")).toEqual([]);
-  });
-
-  it("a misplaced person who cannot be deleted is reported with the id to delete by hand", async () => {
-    install(
-      base({
-        createIgnoresTreeId: true,
-        intercept: async (r, next) => (r.method === "DELETE" ? new Response(null, { status: 403 }) : next()),
-      }),
-    );
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] }] });
-    const strayId = [...fake.state.persons.values()].find((p) => p.tree === FAMILY_TREE && p.names[0].given === "Zeb")!.id;
-    expect(out.refused?.[0].reason).toMatch(new RegExp(`deleting them failed.*delete ${strayId} on FamilySearch`));
-  });
-
-  it.each([
-    ["deleted", 204],
-    ["reported with the id to delete by hand", 403],
-  ])("a new person who cannot be read back to check their tree is %s, and is never listed as not sent", async (_, deleteStatus) => {
-    const newPerson = /^\/platform\/tree\/persons\/(?!PSAV-|KWZZ-)[^/]+$/;
-    install(
-      base({
-        intercept: async (r, next) => {
-          const path = new URL(r.url).pathname;
-          if (r.method === "GET" && newPerson.test(path)) return new Response(null, { status: 400 });
-          if (r.method === "DELETE" && deleteStatus !== 204) return new Response(null, { status: deleteStatus });
-          return next();
-        },
-      }),
-    );
-    const before = new Set(fake.state.persons.keys());
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
-    const madeId = [...fake.state.persons.keys(), ...fake.state.deleted].find((id) => !before.has(id))!;
-    expect(creates()).toHaveLength(1);
-    expect(deletes().map((d) => d.url)).toEqual([`${API}/platform/tree/persons/${madeId}`]);
-    const reason = deleteStatus === 204
-      ? new RegExp(`${madeId} made for a could not be read back to check their tree .*and was deleted`)
-      : new RegExp(`${madeId} made for a could not be read back to check their tree .*deleting them failed.*delete ${madeId} on FamilySearch`);
-    expect(out.refused).toEqual([{ person: "a", what: "the new person", reason: expect.stringMatching(reason) }]);
-    expect((out.notSent ?? []).some((x) => x.what === "the new person")).toBe(false);
-    expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: 'the note "N"' })]);
-    expect(fake.state.persons.has(madeId)).toBe(deleteStatus !== 204);
-  });
-
-  it("a later new person with the same name as one that stopped the save is still listed as not sent", async () => {
-    let bad = true;
-    const newPerson = /^\/platform\/tree\/persons\/(?!PSAV-|KWZZ-)[^/]+$/;
-    install(
-      base({
-        intercept: async (r, next) => {
-          if (bad && r.method === "GET" && newPerson.test(new URL(r.url).pathname)) {
-            bad = false;
-            return new Response(null, { status: 400 });
-          }
-          return next();
-        },
-      }),
-    );
-    const zeb = { gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] };
-    const out = await save({ persons: [zeb, { ...zeb, facts: [{ type: "Occupation", value: "Cooper" }] }] });
-    expect(creates()).toHaveLength(1);
-    expect(out.refused).toEqual([expect.objectContaining({ person: "Zeb Aitest", what: "the new person" })]);
-    expect(out.notSent).toEqual([expect.objectContaining({ person: "Zeb Aitest", what: "the new person" })]);
+    expect(deletes()).toEqual([]);
   });
 
   it("a create naming a tree FamilySearch no longer has is refused, and nobody is created", async () => {
@@ -301,6 +212,57 @@ describe("rule 2: each create names the AI Research tree in its body, and the ne
     const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] }] });
     expect(out.refused?.[0]).toMatchObject({ person: "a", reason: "Entity is restricted by tree access" });
     expect(fake.state.persons.size).toBe(0);
+  });
+});
+
+// ─── Named test 3: each person is read once ─────────────────────────────────
+
+describe("a save reads each person once", () => {
+  const personReads = (pid: string) =>
+    fake.state.requests.filter((r) => r.method === "GET" && new URL(r.url).pathname === `/platform/tree/persons/${pid}`);
+  const writesOf = (pid: string) =>
+    fake.state.requests.filter((r) => r.method !== "GET" && new URL(r.url).pathname.startsWith(`/platform/tree/persons/${pid}`));
+
+  it("a save that changes a person already in the tree reads that person once, before the write, and a save that creates a person reads them once, after", async () => {
+    install(base());
+    const out = await save({
+      persons: [
+        {
+          id: "PSAV-JOHN",
+          gender: "Male",
+          names: [{ id: "n-alt", preferred: true }],
+          facts: [{ type: "Occupation", value: "Cooper" }, { id: "f-res", date: "1851" }, { type: "Death", date: "1871" }],
+          notes: [{ title: "Census", text: "In Boston in 1850." }],
+          remove: ["f-birth"],
+        },
+        { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }, { given: "Zebulon", surname: "Aitest" }], facts: [{ type: "Birth", date: "1820" }], notes: [{ title: "N", text: "T" }] },
+      ],
+    });
+    const reqs = fake.state.requests;
+    const johnReads = personReads("PSAV-JOHN");
+    expect(johnReads).toHaveLength(1);
+    expect(writesOf("PSAV-JOHN").length).toBeGreaterThan(0);
+    for (const w of writesOf("PSAV-JOHN")) expect(reqs.indexOf(w)).toBeGreaterThan(reqs.indexOf(johnReads[0]));
+    const zebId = out.persons.find((p) => p.key === "a")!.id;
+    const zebReads = personReads(zebId);
+    expect(zebReads).toHaveLength(1);
+    for (const w of [...creates(), ...writesOf(zebId)]) expect(reqs.indexOf(w)).toBeLessThan(reqs.indexOf(zebReads[0]));
+    // Rule 1's read of the notes of a person whose removals may name a note is before any write; none after.
+    const firstWrite = reqs.findIndex((r) => r.method !== "GET");
+    expect(reqs.slice(firstWrite).filter((r) => r.method === "GET" && new URL(r.url).pathname.endsWith("/notes"))).toEqual([]);
+
+    // The answer is what the tree holds, ids included, without the reads.
+    const saved = out.persons.find((p) => p.id === "PSAV-JOHN")!;
+    const stored = person("PSAV-JOHN");
+    expect(saved.facts!.map((f) => f.id).sort()).toEqual(stored.facts!.map((f) => f.id).sort());
+    expect(saved.names.map((n) => n.id).sort()).toEqual(stored.names.map((n) => n.id).sort());
+    expect(saved.names[0]).toMatchObject({ given: "Johnny", preferred: true });
+    expect(saved.living).toBe(false);
+    expect(saved.notes).toEqual([{ id: expect.any(String), title: "Census" }]);
+    const zeb = out.persons.find((p) => p.key === "a")!;
+    expect(zeb.names.every((n) => n.id)).toBe(true);
+    expect(zeb.facts![0].id).toBeDefined();
+    expect(zeb.notes).toEqual([{ id: expect.any(String), title: "N" }]);
   });
 });
 
@@ -378,7 +340,7 @@ describe("one lock for the researcher, held for the whole save", () => {
 // ─── People ───────────────────────────────────────────────────────────────
 
 describe("a new person", () => {
-  it("is sent with names in parts, the preferred one marked, facts typed, dates standard, and a custom type as data:", async () => {
+  it("is sent with names in parts, the preferred one marked, facts typed, and a custom type as data:", async () => {
     install(base());
     await save({
       persons: [
@@ -401,10 +363,42 @@ describe("a new person", () => {
       [true, ["Zebulon", "Aitest"]],
     ]);
     const byType = Object.fromEntries(sent.facts.map((f: any) => [f.type, f]));
-    expect(byType[`${GX}Birth`].date).toEqual({ original: "Abt 1801" });
+    expect(byType[`${GX}Birth`].date).toEqual({ original: "about 1801" });
     expect(byType[`${GX}Birth`].place).toEqual({ original: "Ohio" });
-    expect(byType["data:,Will"]).toMatchObject({ date: { original: "12 Mar 1869" }, value: "Left the farm to his son" });
+    expect(byType["data:,Will"]).toMatchObject({ date: { original: "12 March 1869" }, value: "Left the farm to his son" });
     expect(byType[`${GX}Occupation`]).toMatchObject({ value: "Cooper" });
+  });
+
+  // ─── Named test 4: a date is sent as written ───────────────────────────────
+  it("a date is sent as written, and a read returns it with `standard_date`", async () => {
+    install(base());
+    const dates = { Birth: "abt 12 Mar 1899, probably", Residence: "Mar qtr 1851", Occupation: "the winter after the fire" };
+    const out = await save({
+      persons: [
+        {
+          key: "a",
+          gender: "Male",
+          names: [{ given: "Zeb", surname: "Aitest" }],
+          facts: [
+            { type: "Birth", date: ` ${dates.Birth} ` },
+            { type: "Residence", date: dates.Residence, place: "Boston" },
+            { type: "Occupation", date: dates.Occupation, value: "Cooper" },
+          ],
+        },
+        { id: "PSAV-JOHN", facts: [{ id: "f-res", date: dates.Residence }] },
+      ],
+    });
+    const sent = creates()[0].body.persons[0].facts.map((f: any) => f.date.original);
+    expect(sent).toEqual([dates.Birth, dates.Residence, dates.Occupation]);
+    expect(factPosts("PSAV-JOHN")[0].body.persons[0].facts[0].date).toEqual({ original: dates.Residence });
+    const id = out.persons.find((p) => p.key === "a")!.id;
+    const read = (await userTreeReadTool({ personIds: [id, "PSAV-JOHN"] } as never, LOCAL)).persons;
+    const byType = Object.fromEntries(read[0].facts!.map((f) => [f.type, f]));
+    expect(byType.Birth).toMatchObject({ date: dates.Birth, standard_date: "Abt 12 Mar 1899" });
+    expect(byType.Residence).toMatchObject({ date: dates.Residence, standard_date: "Mar 1851" });
+    expect(byType.Occupation.date).toBe(dates.Occupation);
+    expect(byType.Occupation).not.toHaveProperty("standard_date");
+    expect(read[1].facts!.find((f) => f.id === "f-res")).toMatchObject({ date: dates.Residence, standard_date: "Mar 1851" });
   });
 
   it("links a resolved place by its description, giving a one-name place the person's other places", async () => {
@@ -495,7 +489,7 @@ describe("a new person", () => {
     const post = fake.state.requests.find((r) => r.method === "POST" && r.url.endsWith("/notes"))!;
     expect(post.headers["content-type"]).toBe("application/x-gedcomx-v1+json");
     expect(post.body).toEqual({ persons: [{ notes: [{ subject: "Parents", text: "Two candidates." }] }] });
-    expect(out.persons[0].notes).toEqual([{ id: expect.any(String), title: "Parents", text: "Two candidates." }]);
+    expect(out.persons[0].notes).toEqual([{ id: expect.any(String), title: "Parents" }]);
     expect(out.persons[0].ids).toEqual([{ kind: "note", id: out.persons[0].notes![0].id, what: "Parents" }]);
   });
 });
@@ -700,24 +694,34 @@ describe("a saved person's facts and names", () => {
     expect(person("PSAV-JOHN").facts!.find((f) => f.id === "f-birth")!.date).toBe("3 Feb 1801");
   });
 
-  it("preferred: true on a new Birth makes it the main one and keeps the former main one as an alternate", async () => {
+  it("preferred: true on a new Birth is one update: the main one first as an alternate, keeping its id, then the new one", async () => {
     install(base());
-    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Birth", date: "1802", preferred: true }] }] });
-    expect(factPosts("PSAV-JOHN").map((r) => [r.body.persons[0].facts[0].type, r.body.persons[0].facts[0].date.original])).toEqual([
-      ["data:,Birth%20(alternate)", "3 Feb 1801"],
-      [`${GX}Birth`, "1802"],
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Birth", date: "1802", preferred: true }] }] });
+    expect(factPosts("PSAV-JOHN").map((r) => r.body.persons[0].facts.map((f: any) => [f.id, f.type, f.date.original]))).toEqual([
+      [
+        ["f-birth", "data:,Birth%20(alternate)", "3 Feb 1801"],
+        [undefined, `${GX}Birth`, "1802"],
+      ],
     ]);
     const facts = person("PSAV-JOHN").facts!;
-    expect(facts.find((f) => f.id === "f-birth")!.date).toBe("1802");
-    expect(facts.find((f) => f.type === "data:,Birth%20(alternate)")!.date).toBe("3 Feb 1801");
+    expect(facts.find((f) => f.id === "f-birth")).toMatchObject({ type: "data:,Birth%20(alternate)", date: "3 Feb 1801" });
+    const born = facts.find((f) => f.type === "Birth")!;
+    expect(born.date).toBe("1802");
+    expect(out.persons[0].facts!.filter((f) => f.type === "Birth").map((f) => [f.id, f.preferred])).toEqual([[born.id, true], ["f-birth", undefined]]);
   });
 
-  it("removing the main Birth with an alternate left makes the alternate the main one", async () => {
+  it("removing the main Birth with an alternate left is the same update, then a DELETE of the former main one", async () => {
     install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }] }] }));
     await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-birth"] }] });
-    expect(deletes().map((d) => new URL(d.url).pathname)).toEqual(["/platform/tree/persons/PSAV-JOHN/conclusions/f-alt"]);
+    expect(factPosts("PSAV-JOHN").map((r) => r.body.persons[0].facts.map((f: any) => [f.id, f.type]))).toEqual([
+      [
+        ["f-birth", "data:,Birth%20(alternate)"],
+        ["f-alt", `${GX}Birth`],
+      ],
+    ]);
+    expect(deletes().map((d) => new URL(d.url).pathname)).toEqual(["/platform/tree/persons/PSAV-JOHN/conclusions/f-birth"]);
     const facts = person("PSAV-JOHN").facts!;
-    expect(facts.filter((f) => f.type === "Birth")).toEqual([expect.objectContaining({ id: "f-birth", date: "1802" })]);
+    expect(facts.filter((f) => f.type === "Birth")).toEqual([expect.objectContaining({ id: "f-alt", date: "1802" })]);
     expect(facts.some((f) => f.type.startsWith("data:,Birth"))).toBe(false);
   });
 
@@ -732,7 +736,7 @@ describe("a saved person's facts and names", () => {
   });
 
   it.each([["refused", false], ["lost, with a check read that fails", true]])(
-    "when the former main Birth cannot be kept (%s), its replacement waits, and changes to other alternates still go out",
+    "when the change of the main Birth is %s, changes to other alternates still go out",
     async (_, lost) => {
       let posts = 0;
       let failRead = false;
@@ -757,21 +761,94 @@ describe("a saved person's facts and names", () => {
       );
       const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Birth", date: "1805", preferred: true }, { id: "f-alt", date: "1803" }], remove: ["f-alt2"] }] });
       const facts = person("PSAV-JOHN").facts!;
-      expect(facts.find((f) => f.id === "f-birth")).toMatchObject({ date: "3 Feb 1801" });
+      if (!lost) expect(facts.find((f) => f.id === "f-birth")).toMatchObject({ type: "Birth", date: "3 Feb 1801" });
       expect(facts.find((f) => f.id === "f-alt")).toMatchObject({ date: "1803" });
       expect(facts.find((f) => f.id === "f-alt2")).toBeUndefined();
-      expect(out.notSent).toEqual([expect.objectContaining({ person: "PSAV-JOHN", what: "Birth, 1805" })]);
-      expect(lost ? out.unconfirmed : out.refused).toEqual([expect.objectContaining({ person: "PSAV-JOHN" })]);
+      expect(lost ? out.unconfirmed : out.refused).toEqual([expect.objectContaining({ person: "PSAV-JOHN", what: expect.stringMatching(/^Birth, 1805/) })]);
     },
   );
 
-  it("preferred: true on an alternate swaps it with the main one", async () => {
+  // ─── Named test 5: a swap is one update ────────────────────────────────────
+  it("`preferred: true` on an alternate death sends one update, both facts keep their ids, and the person stays deceased", async () => {
+    install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Death%20(alternate)", date: "1871", place: "Salem" }] }] }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-alt", preferred: true }] }] });
+    const posts = factPosts("PSAV-JOHN");
+    expect(posts).toHaveLength(1);
+    expect(posts[0].body.persons[0].facts).toEqual([
+      { id: "f-death", type: "data:,Death%20(alternate)", date: { original: "1870" } },
+      { id: "f-alt", type: `${GX}Death`, date: { original: "1871" }, place: { original: "Salem" } },
+    ]);
+    expect(deletes()).toEqual([]);
+    const p = person("PSAV-JOHN");
+    expect(p.facts!.find((f) => f.id === "f-alt")).toMatchObject({ type: "Death", date: "1871", place: "Salem" });
+    expect(p.facts!.find((f) => f.id === "f-death")).toMatchObject({ type: "data:,Death%20(alternate)", date: "1870" });
+    expect(p.living).toBe(false);
+    expect(out.persons[0].living).toBe(false);
+    expect(out.persons[0].ids ?? []).toEqual([]);
+    expect(out.persons[0].facts!.filter((f) => f.type === "Death").map((f) => [f.id, f.preferred])).toEqual([["f-alt", true], ["f-death", undefined]]);
+  });
+
+  // ─── Named test 6: a swap refused half done is put back ────────────────────
+  it.each([
+    ["put back", (f: { id: string; type: string }) => (f.id === "f-alt" && f.type === "Death" ? "refused" : undefined)],
+    ["not put back", (f: { id: string; type: string }) => (f.type === "Death" ? "refused" : undefined)],
+  ])("a swap of two deaths refused after its first change leaves the person deceased, with the main death they had (%s)", async (label, refuseFact) => {
+    install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Death%20(alternate)", date: "1871" }] }], refuseFact }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-alt", preferred: true }] }] });
+    expect(out.refused).toEqual(expect.arrayContaining([expect.objectContaining({ person: "PSAV-JOHN", what: expect.stringMatching(/^Death, 1871 \(made the main one/) })]));
+    const p = person("PSAV-JOHN");
+    if (label === "put back") {
+      expect(out.refused).toHaveLength(1);
+      expect(p.facts!.find((f) => f.id === "f-death")).toMatchObject({ type: "Death", date: "1870" });
+      expect(p.facts!.find((f) => f.id === "f-alt")).toMatchObject({ type: "data:,Death%20(alternate)", date: "1871" });
+      expect(p.living).toBe(false);
+      expect(out.persons[0].living).toBe(false);
+      expect(out.persons[0].facts!.find((f) => f.preferred)).toMatchObject({ id: "f-death", type: "Death" });
+    } else {
+      expect(out.notes).toEqual(expect.arrayContaining([expect.stringMatching(/f-death and f-alt are both alternates.*reads as living/)]));
+      expect(out.persons[0].living).toBe(true);
+    }
+  });
+
+  // ─── Named test 7: a main vital's value is kept in its reason ──────────────
+  it("a `value` saved on a death is read back on it, and is still on it after a later change to that death and after a swap with an alternate", async () => {
+    install(base());
+    const made = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Death", date: "1870", value: "Drowned in the harbour" }] }] });
+    const id = made.persons[0].id;
+    const sent = creates()[0].body.persons[0].facts[0];
+    expect(sent).toMatchObject({ attribution: { changeMessage: "Drowned in the harbour" } });
+    expect(sent).not.toHaveProperty("value");
+    const deathId = made.persons[0].facts!.find((f) => f.type === "Death")!.id!;
+    expect(made.persons[0].facts!.find((f) => f.id === deathId)).toMatchObject({ value: "Drowned in the harbour" });
+    const deathOf = async () => (await userTreeReadTool({ personIds: [id] } as never, LOCAL)).persons[0].facts!.find((f) => f.id === deathId);
+    expect(await deathOf()).toMatchObject({ type: "Death", date: "1870", value: "Drowned in the harbour" });
+
+    const changed = await save({ persons: [{ id, facts: [{ id: deathId, date: "12 Jan 1870" }] }] });
+    expect(await deathOf()).toMatchObject({ date: "12 Jan 1870", value: "Drowned in the harbour" });
+    expect(changed.persons[0].facts!.find((f) => f.id === deathId)).toMatchObject({ value: "Drowned in the harbour" });
+
+    const added = await save({ persons: [{ id, facts: [{ type: "Death", date: "1871", value: "Of a fever" }] }] });
+    const altId = added.persons[0].ids!.find((x) => x.kind === "fact")!.id;
+    await save({ persons: [{ id, facts: [{ id: altId, preferred: true }] }] });
+    const facts = (await userTreeReadTool({ personIds: [id] } as never, LOCAL)).persons[0].facts!;
+    expect(facts.find((f) => f.id === deathId)).toMatchObject({ type: "Death", date: "12 Jan 1870", value: "Drowned in the harbour" });
+    expect(facts.find((f) => f.id === deathId)).not.toHaveProperty("preferred");
+    expect(facts.find((f) => f.id === altId)).toMatchObject({ type: "Death", date: "1871", value: "Of a fever", preferred: true });
+  });
+
+  it.each([
+    ["a new death", { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Death", date: "1870", value: "x".repeat(2_001) }] }],
+    ["a change to an alternate birth", { id: "PSAV-JOHN", facts: [{ id: "f-alt", value: "x".repeat(2_001) }] }],
+  ])("a value over 2,000 characters on %s is refused with nothing sent", async (_, p) => {
     install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }] }] }));
-    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-alt", preferred: true }] }] });
-    const facts = person("PSAV-JOHN").facts!;
-    expect(facts.find((f) => f.id === "f-birth")!.date).toBe("1802");
-    expect(facts.filter((f) => f.type === "data:,Birth%20(alternate)").map((f) => f.date)).toEqual(["3 Feb 1801"]);
-    expect(deletes().map((d) => new URL(d.url).pathname)).toEqual(["/platform/tree/persons/PSAV-JOHN/conclusions/f-alt"]);
+    await expect(save({ persons: [p] })).rejects.toThrow(/2,000/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("an alternate with a value over 2,000 characters is not made the main one, and nothing is sent", async () => {
+    install(base({ persons: [{ ...john(), facts: [...john().facts!, { id: "f-alt", type: "data:,Death%20(alternate)", date: "1871", value: "y".repeat(2_001) }] }] }));
+    await expect(save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-alt", preferred: true }] }] })).rejects.toThrow(/would become the main Death/);
+    expect(onlyGets()).toBe(true);
   });
 
   it("removing the only Birth deletes it", async () => {
@@ -830,21 +907,17 @@ describe("a saved person's facts and names", () => {
     expect(names.filter((n) => !n.preferred).map((n) => n.given).sort()).toEqual(["John", "Johnny"]);
   });
 
-  it("a person FamilySearch returns nothing for after the save is listed by id alone, with a note saying why", async () => {
-    let wrote = false;
+  it("a new person FamilySearch returns nothing for after the save is listed by id alone, with a note saying why", async () => {
+    const newPerson = /^\/platform\/tree\/persons\/(?!PSAV-|KWZZ-|POTH-)[^/]+$/;
     install(
       base({
-        intercept: async (r, next) => {
-          const path = new URL(r.url).pathname;
-          if (r.method === "POST" && path === "/platform/tree/persons/PSAV-JOHN") wrote = true;
-          if (wrote && r.method === "GET" && path === "/platform/tree/persons/PSAV-JOHN") return new Response(null, { status: 404 });
-          return next();
-        },
+        intercept: async (r, next) => (r.method === "GET" && newPerson.test(new URL(r.url).pathname) ? new Response(null, { status: 404 }) : next()),
       }),
     );
-    const out = await save({ persons: [{ id: "PSAV-JOHN", gender: "Unknown" }] });
-    expect(out.persons).toEqual([expect.objectContaining({ id: "PSAV-JOHN", names: [] })]);
-    expect(out.notes).toEqual(expect.arrayContaining([expect.stringContaining("PSAV-JOHN was not read back after the save")]));
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] }] });
+    const id = out.persons[0].id;
+    expect(out.persons).toEqual([expect.objectContaining({ id, key: "a", created: true, names: [] })]);
+    expect(out.notes).toEqual(expect.arrayContaining([expect.stringContaining(`${id} was not read back after the save`)]));
   });
 
   it("changes a saved person's gender", async () => {

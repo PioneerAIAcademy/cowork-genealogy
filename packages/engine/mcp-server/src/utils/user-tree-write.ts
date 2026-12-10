@@ -10,7 +10,7 @@
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
-import type { FSChildAndParentsRelationship, FSRelationship } from "../types/person-read.js";
+import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
 import type { FSTree, FSUserTreePerson, UserTreeFact } from "../types/user-tree.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { isFetchTimeout } from "./http.js";
@@ -95,9 +95,9 @@ export const isListedAlternate = (f: UserTreeFact): boolean => ALTERNATES.has(f)
 /**
  * A second `Birth`, `Christening`, `Death` or `Burial` is stored as a custom fact
  * `Birth (alternate)` (spec, "People": "The main one of a kind"). A read gives it
- * the main one's `type` and lists it after the main one, with no flag: the first
- * of a kind is the one FamilySearch holds. An alternate with no main one stays
- * where it is.
+ * the main one's `type` and lists it after the main one, and where there is more
+ * than one of a kind the main one carries `preferred: true`. An alternate with no
+ * main one stays where it is, with no flag.
  */
 export function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
   const mains = new Set(facts.filter((f) => alternateKind(f.type) === undefined).map((f) => f.type));
@@ -113,10 +113,22 @@ export function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
       if (!mains.has(kind)) out.push(listed(f, kind));
       continue;
     }
-    out.push(f);
-    for (const a of facts) if (alternateKind(a.type) === f.type) out.push(listed(a, f.type));
+    const alts = facts.filter((a) => alternateKind(a.type) === f.type);
+    out.push(alts.length > 0 ? { ...f, preferred: true } : f);
+    for (const a of alts) out.push(listed(a, f.type));
   }
   return out;
+}
+
+/** The four kinds whose main one keeps its `value` in its reason (spec, "A `value` on a main vital"). */
+export function isMainVitalType(fsType: string | undefined): boolean {
+  return vitalKind(factLabel(fsType)) !== undefined;
+}
+
+/** A stored fact's `value`: a main vital's is its reason. */
+export function storedValue(f: FSFact): string | undefined {
+  const v = isMainVitalType(f.type) ? f.attribution?.changeMessage : f.value;
+  return v === undefined || v === "" ? undefined : v;
 }
 
 export function vitalKind(label: string): VitalKind | undefined {
@@ -126,7 +138,8 @@ export function vitalKind(label: string): VitalKind | undefined {
 // ─── One write ────────────────────────────────────────────────────────────
 
 export type WriteOutcome =
-  | { kind: "ok"; status: number; entityId?: string; confirmedByRead?: boolean }
+  /** `body`: what an update of a person answers with, each name and fact it wrote and its id. */
+  | { kind: "ok"; status: number; entityId?: string; confirmedByRead?: boolean; body?: PersonReadBody }
   /** FamilySearch answered and did not take it; `reason` is its own words. */
   | { kind: "refused"; status: number; reason: string }
   /** Sent, and no answer came back that says whether it landed. */
@@ -250,7 +263,13 @@ export class TreeWriter {
       const warnings = warningTexts(warning).filter((w) => !PLACE_TEXT_WARNING.test(w));
       if (warnings.length > 0) return { kind: "refused", status: res.status, reason: warnings.join("; ") };
       const entityId = res.headers.get("x-entity-id") ?? res.headers.get("location")?.replace(/\/$/, "").split("/").pop();
-      return { kind: "ok", status: res.status, ...(entityId ? { entityId } : {}) };
+      let body: PersonReadBody | undefined;
+      try {
+        body = text ? (JSON.parse(text) as PersonReadBody) : undefined;
+      } catch {
+        body = undefined;
+      }
+      return { kind: "ok", status: res.status, ...(entityId ? { entityId } : {}), ...(body ? { body } : {}) };
     }
   }
 

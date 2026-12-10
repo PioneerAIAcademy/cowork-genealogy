@@ -30,6 +30,8 @@ export interface FakeFact {
   /** The place's `description` link, when one was sent. */
   placeLink?: string;
   value?: string;
+  /** The fact's own reason (`attribution.changeMessage`). */
+  reason?: string;
 }
 
 export interface FakeName {
@@ -122,15 +124,17 @@ export interface FakeOptions {
    * the write landed; before it, it did not).
    */
   intercept?: (r: FakeRequest, next: () => Promise<Response>) => Promise<Response>;
-  /** A create puts the person in the current tree whatever its body names: the
-   *  undocumented `personInfo` field ignored. */
-  createIgnoresTreeId?: boolean;
   /** Trees that existed and were deleted: a create naming one answers 403 (measured). */
   deletedTrees?: string[];
   /** Trees beyond the groups' (`GET /platform/trees/{id}`). */
   trees?: FakeTree[];
   /** A new tree joins its group's `treeIds` only after this many group reads. */
   groupLinkAfterReads?: number;
+  /**
+   * Refuses one fact of an update (400, with this text): the facts before it are
+   * applied and kept, as production does (probe: `swapWhole`).
+   */
+  refuseFact?: (fact: FakeFact, person: FakePerson) => string | undefined;
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -142,6 +146,7 @@ function empty(status: number, headers: Record<string, string> = {}): Response {
 }
 
 export function createFakeFamilySearch(opts: FakeOptions = {}) {
+  const VITALS = new Set(["Birth", "Christening", "Death", "Burial"]);
   const state = {
     current: FAMILY_TREE,
     requests: [] as FakeRequest[],
@@ -188,6 +193,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     ...(f.date ? { date: { original: f.date } } : {}),
     ...(f.place ? { place: { original: f.place, ...(f.placeLink ? { description: f.placeLink } : {}) } } : {}),
     ...(f.value ? { value: f.value } : {}),
+    ...(f.reason ? { attribution: { changeMessage: f.reason } } : {}),
   });
   const fsRef = (r: FakeSourceRef, withTags: boolean) => ({
     id: r.id,
@@ -287,14 +293,20 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
 
   // ─── Writes ─────────────────────────────────────────────────────────────
 
-  const fakeFact = (f: any, id: string): FakeFact => ({
-    id,
-    type: String(f.type ?? "").startsWith(GX) ? String(f.type).slice(GX.length) : String(f.type ?? ""),
-    ...(f.date?.original ? { date: f.date.original } : {}),
-    ...(f.place?.original ? { place: f.place.original } : {}),
-    ...(f.place?.description ? { placeLink: f.place.description } : {}),
-    ...(f.value ? { value: f.value } : {}),
-  });
+  /** probe (`vitalValue`, `reasons`): a main Birth, Christening, Death or Burial keeps
+   *  no `value`; each fact keeps its own reason, and a fact sent with none has none. */
+  const fakeFact = (f: any, id: string): FakeFact => {
+    const type = String(f.type ?? "").startsWith(GX) ? String(f.type).slice(GX.length) : String(f.type ?? "");
+    return {
+      id,
+      type,
+      ...(f.date?.original ? { date: f.date.original } : {}),
+      ...(f.place?.original ? { place: f.place.original } : {}),
+      ...(f.place?.description ? { placeLink: f.place.description } : {}),
+      ...(f.value && !VITALS.has(type) ? { value: f.value } : {}),
+      ...(f.attribution?.changeMessage ? { reason: f.attribution.changeMessage } : {}),
+    };
+  };
   const fakeName = (n: any, id: string): FakeName => {
     const parts: Array<{ type?: string; value?: string }> = n.nameForms?.[0]?.parts ?? [];
     const part = (t: string) =>
@@ -304,7 +316,6 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         .join(" ");
     return { id, given: part("Given"), surname: part("Surname"), ...(n.preferred ? { preferred: true } : {}) };
   };
-  const VITALS = new Set(["Birth", "Christening", "Death", "Burial"]);
   /** probe: "new fact conclusion must include required fields": a Residence with a
    *  date and neither place nor value, refused whole in a create. */
   const missingFields = (f: FakeFact) => f.type === "Residence" && !!f.date && !f.place && !f.value;
@@ -314,22 +325,33 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
   const refuse = (status: number, text: string) =>
     json({ errors: [{ code: status, message: text }] }, status, { warning: `${status} FamilySearch "${text}"` });
 
-  /** probe: a fact update by id keeps the id; a second Birth with no id REPLACES the
-   *  first under the same id; an identical repeat adds nothing; a Death fact makes
-   *  the person deceased. */
+  /** probe: a fact update by id keeps the id and replaces the fact whole, its type
+   *  included (`swap`, `swapWhole`); a fact sent by id as a main vital's type while
+   *  another fact holds that type is written over that one, under its id, and leaves
+   *  the one sent as it was (`swap`); a second Birth with no id REPLACES the first
+   *  under the same id; an identical repeat adds nothing; a Death fact makes the
+   *  person deceased. Returns the id the fact is under. */
   function putFact(p: FakePerson, f: FakeFact, byId: boolean): string {
     const facts = (p.facts ??= []);
     let id = f.id;
     if (byId) {
-      const i = facts.findIndex((x) => x.id === f.id);
-      if (i >= 0) facts[i] = f;
-      else facts.push(f);
+      const holder = VITALS.has(f.type) ? facts.find((x) => x.type === f.type && x.id !== f.id) : undefined;
+      if (holder) {
+        id = holder.id;
+        facts[facts.indexOf(holder)] = { ...f, id };
+      } else {
+        const i = facts.findIndex((x) => x.id === f.id);
+        if (i >= 0) facts[i] = f;
+        else facts.push(f);
+      }
     } else if (VITALS.has(f.type) && facts.some((x) => x.type === f.type)) {
       const i = facts.findIndex((x) => x.type === f.type);
       id = facts[i].id;
       facts[i] = { ...f, id };
-    } else if (!facts.some((x) => x.type === f.type && x.date === f.date && x.place === f.place && x.value === f.value)) {
-      facts.push(f);
+    } else {
+      const twin = facts.find((x) => x.type === f.type && x.date === f.date && x.place === f.place && x.value === f.value);
+      if (twin) id = twin.id;
+      else facts.push(f);
     }
     if (f.type === "Death") p.living = false;
     return id;
@@ -369,7 +391,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       // probe (inBody): a body naming a tree puts the person there whatever is
       // selected; a deleted tree's id answers 403, an id no tree has 400; a body
       // naming none follows the current tree.
-      const honoured = named !== undefined && !opts.createIgnoresTreeId;
+      const honoured = named !== undefined;
       if (honoured && deletedTrees.has(named)) return refuse(403, "Entity is restricted by tree access");
       if (honoured && !state.trees.has(named)) return refuse(400, "Attempt to create a person in the wrong public/private space");
       const facts: FakeFact[] = (sent.facts ?? []).map((f: any) => fakeFact(f, nextId("fact")));
@@ -408,7 +430,23 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       const sent = body.persons[0];
       const facts: FakeFact[] = (sent.facts ?? []).map((f: any) => fakeFact(f, f.id ?? nextId("fact")));
       if (facts.some(missingFields)) return refuse(400, "new fact conclusion must include required fields");
-      facts.forEach((f, i) => putFact(p, f, typeof sent.facts[i].id === "string"));
+      // probe (`reasons`): a reason over 2,000 characters refuses the update, and none of it is written.
+      if (facts.some((f) => [...(f.reason ?? "")].length > 2_000)) return refuse(400, "code point size must be between 0 and 2000");
+      const hadDeath = (p.facts ?? []).some((f) => f.type === "Death");
+      // probe (`swapWhole`): an update's facts are applied in order, and one refused
+      // keeps the changes before it.
+      const ids: string[] = [];
+      for (const [i, f] of facts.entries()) {
+        const why = opts.refuseFact?.(f, p);
+        if (why) {
+          if (hadDeath && !(p.facts ?? []).some((x) => x.type === "Death")) p.living = true;
+          return refuse(400, why);
+        }
+        ids.push(putFact(p, f, typeof sent.facts[i].id === "string"));
+      }
+      // probe (`swap`, `living`): an update that leaves no Death makes the person living.
+      if (hadDeath && !(p.facts ?? []).some((x) => x.type === "Death")) p.living = true;
+      const nameIds: string[] = [];
       for (const n of sent.names ?? []) {
         // probe (dev/try-user-tree.ts, 2026-12-10): a name sent with `preferred: true`
         // is written into the preferred name, which keeps its id, whatever id it was sent with.
@@ -417,12 +455,29 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         const i = p.names.findIndex((x) => x.id === name.id);
         if (i >= 0) p.names[i] = name;
         else p.names.push(name);
+        nameIds.push(name.id);
       }
       if (sent.gender?.type) p.gender = String(sent.gender.type).slice(GX.length) as FakePerson["gender"];
       const link = sent["tree-person-references"]?.[0]?.treePerson?.resourceId;
       if (link) p.familyTreeId = link;
       // probe: `{living: false}` alone on an update changes nothing.
-      return empty(204, placeWarning(facts));
+      // probe (`answers`): an update of facts or names answers 200 naming each one it
+      // wrote with its id.
+      if (facts.length === 0 && nameIds.length === 0) return empty(204, placeWarning(facts));
+      const stored = (id: string) => (p.facts ?? []).find((x) => x.id === id)!;
+      return json(
+        {
+          persons: [
+            {
+              id: p.id,
+              ...(ids.length > 0 ? { facts: ids.map((id) => fsFact(stored(id))) } : {}),
+              ...(nameIds.length > 0 ? { names: nameIds.map((id) => fsName(p.names.find((x) => x.id === id)!)) } : {}),
+            },
+          ],
+        },
+        200,
+        placeWarning(facts),
+      );
     }
     if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/conclusions\/([^/]+)$/)) && method === "DELETE") {
       const p = state.persons.get(m[1]);

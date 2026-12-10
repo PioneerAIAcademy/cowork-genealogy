@@ -17,6 +17,8 @@ export interface UserTreeName {
   prefix?: string;
   suffix?: string;
   type?: string;
+  /** The preferred name, marked only where a person has more than one name. */
+  preferred?: boolean;
   sources?: UserTreeSourceRef[];
 }
 
@@ -28,6 +30,8 @@ export interface UserTreeFact {
   standard_date?: string;
   standard_place?: string;
   value?: string;
+  /** The main `Birth`, `Christening`, `Death` or `Burial`, marked only where a person has more than one of that kind. */
+  preferred?: boolean;
   sources?: UserTreeSourceRef[];
 }
 
@@ -169,7 +173,8 @@ export interface UserTreeSavedPerson {
   gender: string;
   names: UserTreeName[];
   facts?: UserTreeFact[];
-  notes?: UserTreeNote[];
+  /** The notes this save wrote, by id and title. */
+  notes?: Array<{ id: string; title: string }>;
   family_tree_id?: string;
   /** Ids given to what was sent with none, and ids that now name another fact. */
   ids?: UserTreeAssignedId[];

@@ -259,7 +259,7 @@ describe("user_tree_read", () => {
     expect(p.sources).toEqual([{ ref: "SRC-CENSUS" }]);
   });
 
-  it("lists the preferred name first, with no flag", async () => {
+  it("lists the preferred name and the main vital first, each marked preferred: true only where there are several", async () => {
     const altFirst: FakePerson = {
       id: "PJPP-ALTN",
       tree: TREE,
@@ -268,11 +268,22 @@ describe("user_tree_read", () => {
         { id: "an-alt", given: "Jack", surname: "Doe" },
         { id: "an-pref", given: "John", surname: "Doe", preferred: true },
       ],
+      facts: [
+        { id: "ad-alt", type: "Death (alternate)", date: "1871" },
+        { id: "ad-main", type: "Death", date: "1870" },
+        { id: "ab-main", type: "Birth", date: "1801" },
+      ],
     };
-    install(family({ persons: [altFirst] }));
-    const p = (await userTreeReadTool({ personIds: [altFirst.id] }, LOCAL)).persons[0];
-    expect(p.names.map((n) => n.id)).toEqual(["an-pref", "an-alt"]);
-    expect(p.names[0]).not.toHaveProperty("preferred");
+    const oneName: FakePerson = { id: "PJPP-ONEN", tree: TREE, gender: "Female", names: [{ id: "on-pref", given: "Ann", surname: "Doe", preferred: true }] };
+    install(family({ persons: [altFirst, oneName] }));
+    const [p, q] = (await userTreeReadTool({ personIds: [altFirst.id, oneName.id] }, LOCAL)).persons;
+    expect(p.names.map((n) => [n.id, n.preferred])).toEqual([["an-pref", true], ["an-alt", undefined]]);
+    expect(p.facts!.map((f) => [f.id, f.type, f.preferred])).toEqual([
+      ["ad-main", "Death", true],
+      ["ad-alt", "Death", undefined],
+      ["ab-main", "Birth", undefined],
+    ]);
+    expect(q.names[0]).not.toHaveProperty("preferred");
   });
 
   it("reads each note on a couple as a fact of that couple", async () => {
