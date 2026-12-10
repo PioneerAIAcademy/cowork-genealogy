@@ -34,9 +34,10 @@ maintainer's calibration output, not part of grading.
 
 ## Grading a prototype run
 
-A Search Agent prototype run has no `run-<ts>.json`, only the project export from
-`make proto-export SESSION=<id>`. Its grade goes beside the harness grades and counts
-in calibration the same way.
+A Search Agent prototype run has no `run-<ts>.json`, only a project export (its
+`tree.gedcomx.json` and `research.json`). The prototype worker that produced them is
+gone, so only exports already taken can be graded. Its grade goes beside the harness
+grades and counts in calibration the same way.
 
 - **Someone other than the grader** copies the export's `tree.gedcomx.json` and
   `research.json` into `eval/runlogs/e2e/<slug>/` as `run-<ts>.final-tree.gedcomx.json`
@@ -48,8 +49,8 @@ in calibration the same way.
   filename). With no stem, `blind_bundle` picks the newest harness `run-<ts>.json`:
   you grade the wrong tree, and for `bagley-father-1884` writing that `.ann.json`
   overwrites PR #2906's grade. "The latest run" never means a prototype run.
-- **The grader must not have seen the judge's result**: `make proto-grade` or
-  `make proto-compare` output, `docs/search-agent-prototype-report.md`,
+- **The grader must not have seen the judge's result**: the prototype's grade or
+  compare output (a `compare-*/` folder), `docs/search-agent-prototype-report.md`,
   `docs/plan/familysearch-handoff.md`, the search-agent prototype plan (deleted
   from main; see `docs/old-server.md`), or
   issue #2904. If you have, someone else grades.

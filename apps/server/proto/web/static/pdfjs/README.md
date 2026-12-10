@@ -53,6 +53,4 @@ The hashes are load-bearing. Minified pdf.js has 12-digit runs in its data table
 while their sha256 matches the table above. Edit a file, or skip the hash update, and the
 scan reads it again.
 
-This README is not shipped: the Beanstalk web bundle copies only the three files
-and the `cmaps/` directory above (`scripts/eb_bundles/build.py`), because its
-verifier refuses a `README.md` in tier code.
+The web image copies all of `proto/web/`, this README included.

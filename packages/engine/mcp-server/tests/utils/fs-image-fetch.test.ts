@@ -1,8 +1,5 @@
 import { LOCAL, bearerPrincipal } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   HOSTED_LOGIN_UNAVAILABLE,
   HOSTED_REAUTH_INSTRUCTION,
@@ -770,20 +767,13 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
 
 // ─── No reauth anchor in a not-a-sign-in-problem message ──────────────────
 
-// The prototype counts any tool result matching REAUTH_HITS as an auth failure
-// and voids the run (apps/server/proto/turn.py, demo.py). A restricted image or
-// a hosted login answer that matched would repeat the misdiagnosis these texts
-// exist to stop. The pattern is copied because the engine cannot import Python;
-// the first test fails if the copy drifts from the source.
+// A tool result that reads as a sign-in failure sends the agent to log in again.
+// A restricted image or a hosted login answer that matched would repeat the
+// misdiagnosis these texts exist to stop. REAUTH_HITS names the anchors that
+// read as one: the login instructions, "unauthorized" and a bare 401.
 describe("restricted and login texts carry no reauth anchor", () => {
   const REAUTH_HITS_SOURCE = String.raw`Call the login tool|Reconnect FamilySearch|unauthori[sz]ed|\b401\b`;
   const REAUTH_HITS = new RegExp(REAUTH_HITS_SOURCE, "i");
-
-  it("copies turn.py's REAUTH_HITS verbatim", () => {
-    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-    const turn = readFileSync(join(repoRoot, "apps", "server", "proto", "turn.py"), "utf-8");
-    expect(turn).toContain(`REAUTH_HITS = re.compile(r"${REAUTH_HITS_SOURCE}", re.I)`);
-  });
 
   it.each([
     ["restricted image", RESTRICTED_IMAGE_GUIDANCE],

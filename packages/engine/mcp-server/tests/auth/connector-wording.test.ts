@@ -65,7 +65,7 @@ describe("a FamilySearch session that is not accepted", () => {
     );
   });
 
-  it("leaves the worker's message exactly as it was: turn.py matches its text", async () => {
+  it("leaves the worker's message exactly as it was", async () => {
     expect(await rejectedTokenMessage(worker)).toBe(HOSTED_REAUTH_INSTRUCTION);
     expect(await rejectedTokenMessage(worker, "call the login tool")).toBe(HOSTED_REAUTH_INSTRUCTION);
     expect(HOSTED_REAUTH_INSTRUCTION).toContain('Click "Reconnect FamilySearch"');

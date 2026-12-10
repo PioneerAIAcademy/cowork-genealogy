@@ -51,8 +51,8 @@ export const HOSTED_REAUTH_INSTRUCTION =
 
 /** What hosted `login` answers. It must not claim the session was rejected:
  *  login is called after an image 403 with a working token, and that claim
- *  confirmed the wrong diagnosis. It matches neither REAUTH_HITS nor
- *  REAUTH_ENTRY (apps/server/proto/turn.py), which count as auth failures. */
+ *  confirmed the wrong diagnosis. It must not read as a sign-in failure (the
+ *  REAUTH_HITS anchors pinned in tests/utils/fs-image-fetch.test.ts). */
 export const HOSTED_LOGIN_UNAVAILABLE =
   "The login tool is not available in the web app, and this answer says " +
   "nothing about whether the current FamilySearch session works. Only if a " +

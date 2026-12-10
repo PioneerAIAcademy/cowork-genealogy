@@ -60,9 +60,10 @@
 #   #1043  eslint 10 removed `context.getFilename()`. Broke apps/electron lint.
 #   #1047  same, for eval/app. Both reverted in #1053.
 #
-# That gap is closed: #1049 added server-tests.yml and js-tests.yml, so every
-# tree in this repo now gets tests, typecheck, and the production web build on a
-# dependency PR. The batch arrives with real signal now.
+# Those trees have since been deleted. Every tree left in this repo gets tests
+# and typecheck on a dependency PR (engine-tests.yml, server-tests.yml,
+# small-and-simple.yml, eval-harness-tests.yml), so the batch arrives with real
+# signal.
 #
 # Everything is grouped and monthly. A separate PR per dependency across five
 # manifests is how a config like this gets muted, so minor/patch updates land as
@@ -70,7 +71,7 @@
 # the one that deserves to be read.
 #
 # ── Pins that must NOT be floated ─────────────────────────────────────────────
-# Four pins are load-bearing and have explicit `ignore` rules below. They are
+# Three pins are load-bearing and have explicit `ignore` rules below. They are
 # correctness pins, not staleness:
 #
 #   mcp <2                mcp 2.0.0 removed/renamed Server.list_tools, which
@@ -86,13 +87,6 @@
 #                         only with that pin, so every version update is ignored
 #                         here; a bump of the server pin reds the harness test
 #                         until both move together.
-#   eslint ^9             eslint 10 removed `context.getFilename()`. The Next
-#                         config that apps/electron and eval/app both lint
-#                         through still bundles eslint-plugin-react 7.37.5,
-#                         eslint-plugin-import 2.32.0 and eslint-plugin-jsx-a11y
-#                         6.10.2, all of which call it and all of which cap their
-#                         eslint peer at 9. Raise this only when those plugins
-#                         ship eslint-10-compatible releases.
 #   @types/node <23       The runtime is Node 22 (.nvmrc, package.json engines,
 #                         all four CI workflows). Dependabot proposed 26.x twice
 #                         (PRs #4109 and #4110, both closed); types for a Node
@@ -100,14 +94,14 @@
 #                         this together with the runtime line (see the docker
 #                         entry below for what a runtime move involves).
 #
-# Of these five ignores, four are scoped to `version-update:*` update-types, so
+# Of these four ignores, three are scoped to `version-update:*` update-types, so
 # they suppress only routine version bumps rather than security advisories. The
 # @types/node one is a `versions: [">=23"]` range instead — deliberately: it
 # must also suppress a security-labelled bump onto a types line for a Node we
 # don't run (a @types package carries no runnable code to be vulnerable in).
 # (The docker entry below carries its own wildcard ignore, counted there.)
 #
-# The three update-types pins are live and doing work — each one is a thing that
+# The two update-types pins are live and doing work — each one is a thing that
 # has already broken this repo once. @types/node is noise suppression for the
 # two closed PRs above, not a past breakage. Do not "clean them up" because the
 # packages look stale.
@@ -115,13 +109,13 @@
 # PINNED PACKAGES HAVE BEEN FLOATED BY THE BOT ANYWAY. That is the pattern worth
 # internalizing, because it recurs:
 #
-#   - eslint was documented in a comment at the top of eval/app/eslint.config.mjs
-#     naming the three plugins and `context.getFilename()` by name. #1043/#1047
-#     bumped the version and left the prose behind; both merged green and broke
-#     `npm run lint` in both trees (#1053 reverted them).
-#   - json-schema-to-zod was pinned EXACTLY at `"2.6.1"`, no caret, until issue
-#     #4190 moved eval/app to zod 4 and unpinned it. #1042 proposed 2.8.1
-#     regardless, which emitted the zod-4 API and broke the zod-3 typecheck.
+#   - eslint was documented in a comment in a config file naming the plugins
+#     and `context.getFilename()` by name. #1043/#1047 bumped the version and
+#     left the prose behind; both merged green and broke lint (#1053 reverted
+#     them).
+#   - json-schema-to-zod was pinned EXACTLY at `"2.6.1"`, no caret. #1042
+#     proposed 2.8.1 regardless, which emitted the zod-4 API and broke the
+#     zod-3 typecheck.
 #
 # Dependabot does not read prose and does not treat an exact pin as intent. A pin
 # it can reach needs an `ignore` here, where it will actually be read.
@@ -143,21 +137,16 @@ version: 2
 
 updates:
   # ── JavaScript / TypeScript ─────────────────────────────────────────────────
-  # Two separate trees by design (see CLAUDE.md): the root pnpm workspace for
-  # the web/electron side and the Eval CRUD UI, and one npm-managed tree — the
-  # engine, kept out of the workspace because both its shipped artifacts install
-  # from its own npm lockfile. Dependabot reads pnpm-lock.yaml and
-  # package-lock.json alike. (eval/app was a third tree until #1488 made it a
-  # workspace member and deleted its lockfile; the root entry covers it now.)
+  # One npm-managed tree: the engine, whose shipped artifacts install from its
+  # own npm lockfile.
   - package-ecosystem: npm
     directories:
-      - "/"
       - "/packages/engine/mcp-server"
       - "/small-and-simple"
     schedule:
       interval: monthly
     # 5, not 2: npm groups only minor+patch, so every MAJOR arrives as its own
-    # PR competing for a slot — and npm spans three directories with most of the
+    # PR competing for a slot — and the engine holds most of the repo's
     # dependencies. At 2 (one grouped + one major) a single major left open would
     # block the whole ecosystem until the next monthly check. The other four
     # ecosystems stay at 2 because they need far less: see the header.
@@ -169,10 +158,6 @@ updates:
       prefix: deps
       include: scope
     ignore:
-      # See "Pins that must NOT be floated" above. Security updates still fire.
-      - dependency-name: eslint
-        update-types:
-          - version-update:semver-major
       # A versions range, not update-types — see "Pins that must NOT be
       # floated" above for why it also suppresses security-labelled bumps.
       - dependency-name: "@types/node"
@@ -282,11 +267,6 @@ updates:
       - dependency-name: mcp
         update-types:
           - version-update:semver-major
-      # Private FamilySearch packages (proto/requirements-fs.txt), never on public
-      # PyPI under our control. PyPI holds an unrelated sas-client, and Dependabot
-      # proposed it as an upgrade in PR #4283. No update-types: never bump these.
-      - dependency-name: sas-client
-      - dependency-name: binding-register-client
     groups:
       uv-minor-and-patch:
         patterns:

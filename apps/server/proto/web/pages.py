@@ -1,10 +1,7 @@
 """The chat-off tier's own pages (#4001): ``/`` signed out (onboarding) and signed in
 (account, projects and OpenRouter).
 
-A top-level module on purpose, like ``policies.py``: the Beanstalk web bundle copies only
-the top-level ``*.py`` files of ``proto/web/`` (``scripts/eb_bundles/build.py``), so an
-``.html`` file or a ``pages/`` folder would pass on compose and 404 there. No absolute
-links: the edge strips a path prefix (``auth.base_path()``), and ``/`` is served with its
+A top-level module, like ``policies.py``. No absolute links: the edge strips a path prefix (``auth.base_path()``), and ``/`` is served with its
 trailing slash, so a relative ``api/...`` resolves under the prefix.
 
 Every interpolated value goes through ``html.escape``. A project label comes from the
