@@ -19,7 +19,6 @@ import {
   FS_API,
   FS_MEDIA,
   GX_MEDIA,
-  UserTreeTimeout,
   treeGet,
   type ResearchTree,
 } from "./user-tree.js";
@@ -262,11 +261,15 @@ export class TreeWriter {
   async sendChecked(req: WriteRequest, landed: () => Promise<boolean>): Promise<WriteOutcome> {
     const first = await this.send(req);
     if (first.kind !== "lost") return first;
-    let took = false;
+    let took: boolean;
     try {
       took = await landed();
     } catch (e) {
-      if (!(e instanceof UserTreeTimeout)) throw e;
+      // It may have landed: it is not sent again, and the answer says so.
+      return {
+        kind: "lost",
+        reason: `${first.reason}; the read that checks whether it landed failed (${e instanceof Error ? e.message : String(e)}), so it was not sent again`,
+      };
     }
     if (took) return { kind: "ok", status: 0, confirmedByRead: true };
     const second = await this.send(req);

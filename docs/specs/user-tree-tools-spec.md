@@ -80,10 +80,10 @@ of a new person follows the session's current tree, unless its body names a tree
    - When the read names the `AI Research` tree, the person is kept, and is added
      to the tree cache when one is held. The read made at once after a create
      already names the tree (measured).
-   - When it names another tree, or none, the tool deletes the new person by id
-     (`DELETE /platform/tree/persons/{pid}`, which reaches them in whichever tree
-     holds them; measured for a person just created in Family Tree), stops the
-     save and says what happened. A delete that fails is reported with the
+   - When it names another tree, or none, or the read fails, the tool deletes
+     the new person by id (`DELETE /platform/tree/persons/{pid}`, which reaches
+     them in whichever tree holds them; measured for a person just created in
+     Family Tree), stops the save and says what happened. A delete that fails is reported with the
      person's id, so the researcher can remove them.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
    `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
@@ -579,7 +579,8 @@ replace it. A restart empties it.
 - **A write is sent once.** Writes go through `fsFetchWithTimeout`, never the
   retrying `fsFetch`. On a 5xx or a lost answer the tool reads to see whether the
   write landed (the person's facts, notes, sources or relationships) and sends
-  again only if it did not. A create of a person is the exception: it is never
+  again only if it did not. When that read fails, the write is reported as
+  unconfirmed and not sent again. A create of a person is the exception: it is never
   sent again. It is reported as unconfirmed, and what depends on the person is
   not sent. The reason tells the model to look with `user_tree_find` and, if the
   person is there, save the rest onto that id rather than add them again.

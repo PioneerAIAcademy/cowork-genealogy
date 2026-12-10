@@ -484,7 +484,6 @@ interface Removal {
   media?: string;
   after?: Promise<WriteOutcome | undefined> | WriteOutcome | undefined;
   /** For the answer: the id that now names what this one held. */
-  movedTo?: () => string | undefined;
 }
 
 class Save {
@@ -805,22 +804,33 @@ class Save {
     try {
       read = await this.reread(id);
     } catch (e) {
-      this.stop(`the new person ${id} could not be read back to check their tree (${message(e)})`);
-      this.skipDependents(p, this.stopped!);
+      // Rule 2 keeps only a person whose read names the tree: one that cannot be
+      // read is deleted by id, as one that landed elsewhere is.
+      await this.misplaced(p, id, { unread: message(e) });
       return undefined;
     }
     const landedIn = treeIdOf(read?.person);
     if (landedIn !== treeId) {
-      await this.misplaced(p, id, landedIn);
+      await this.misplaced(p, id, { landedIn });
       return undefined;
     }
     if (p.family_tree_id) await this.link(who, id, p.family_tree_id, undefined);
     return id;
   }
 
-  /** A new person whose read names another tree, or none, is deleted by id and the save stops. */
-  private async misplaced(p: UserTreeSavePerson, id: string, landedIn: string | undefined): Promise<void> {
-    const where = landedIn ? `tree ${landedIn}` : "FamilySearch's Family Tree, or no tree";
+  /**
+   * A new person whose read names another tree, or none, or who could not be read
+   * to check, is deleted by id and the save stops.
+   */
+  private async misplaced(
+    p: UserTreeSavePerson,
+    id: string,
+    why: { landedIn: string | undefined } | { unread: string },
+  ): Promise<void> {
+    const what =
+      "unread" in why
+        ? `could not be read back to check their tree (${why.unread})`
+        : `landed in ${why.landedIn ? `tree ${why.landedIn}` : "FamilySearch's Family Tree, or no tree"}, not in ${AI_RESEARCH_TREE_LABEL}`;
     let gone: WriteOutcome;
     try {
       gone = await this.w.send({ method: "DELETE", path: `/platform/tree/persons/${encodeURIComponent(id)}`, reason: DELETE_REASON });
@@ -829,8 +839,8 @@ class Save {
     }
     const reason =
       gone.kind === "ok"
-        ? `the new person ${id} made for ${label(p)} landed in ${where}, not in ${AI_RESEARCH_TREE_LABEL}, and was deleted`
-        : `the new person ${id} made for ${label(p)} landed in ${where}, not in ${AI_RESEARCH_TREE_LABEL}, and deleting them failed (${describe(gone)}): ask the researcher to delete ${id} on FamilySearch`;
+        ? `the new person ${id} made for ${label(p)} ${what}, and was deleted`
+        : `the new person ${id} made for ${label(p)} ${what}, and deleting them failed (${describe(gone)}): ask the researcher to delete ${id} on FamilySearch`;
     this.refused.push({ person: label(p), what: "the new person", reason });
     this.stop(reason);
     this.skipDependents(p, reason);

@@ -245,6 +245,35 @@ describe("rule 2: each create names the AI Research tree in its body, and the ne
     expect(out.refused?.[0].reason).toMatch(new RegExp(`deleting them failed.*delete ${strayId} on FamilySearch`));
   });
 
+  it.each([
+    ["deleted", 204],
+    ["reported with the id to delete by hand", 403],
+  ])("a new person who cannot be read back to check their tree is %s, and is never listed as not sent", async (_, deleteStatus) => {
+    const newPerson = /^\/platform\/tree\/persons\/(?!PSAV-|KWZZ-)[^/]+$/;
+    install(
+      base({
+        intercept: async (r, next) => {
+          const path = new URL(r.url).pathname;
+          if (r.method === "GET" && newPerson.test(path)) return new Response(null, { status: 400 });
+          if (r.method === "DELETE" && deleteStatus !== 204) return new Response(null, { status: deleteStatus });
+          return next();
+        },
+      }),
+    );
+    const before = new Set(fake.state.persons.keys());
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
+    const madeId = [...fake.state.persons.keys(), ...fake.state.deleted].find((id) => !before.has(id))!;
+    expect(creates()).toHaveLength(1);
+    expect(deletes().map((d) => d.url)).toEqual([`${API}/platform/tree/persons/${madeId}`]);
+    const reason = deleteStatus === 204
+      ? new RegExp(`${madeId} made for a could not be read back to check their tree .*and was deleted`)
+      : new RegExp(`${madeId} made for a could not be read back to check their tree .*deleting them failed.*delete ${madeId} on FamilySearch`);
+    expect(out.refused).toEqual([{ person: "a", what: "the new person", reason: expect.stringMatching(reason) }]);
+    expect((out.notSent ?? []).some((x) => x.what === "the new person")).toBe(false);
+    expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: 'the note "N"' })]);
+    expect(fake.state.persons.has(madeId)).toBe(deleteStatus !== 204);
+  });
+
   it("a create naming a tree FamilySearch no longer has is refused, and nobody is created", async () => {
     install({ groups: [{ id: "G", name: "AI Research", treeIds: ["9DEL-TREE"] }], deletedTrees: ["9DEL-TREE"] });
     fake.state.trees.delete("9DEL-TREE");
@@ -714,6 +743,31 @@ describe("a saved person's facts and names", () => {
     expect(factPosts("PSAV-JOHN")).toHaveLength(1);
     expect(out.unconfirmed).toBeUndefined();
     expect(out.refused).toBeUndefined();
+  });
+
+  it("a write lost after it landed, whose check read then fails, is unconfirmed and not sent again", async () => {
+    let posted = false;
+    install(
+      base({
+        intercept: async (r, next) => {
+          const path = new URL(r.url).pathname;
+          if (r.method === "POST" && path === "/platform/tree/persons/PSAV-JOHN" && !posted) {
+            posted = true;
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          if (posted && r.method === "GET" && path === "/platform/tree/persons/PSAV-JOHN") return new Response(null, { status: 400 });
+          return next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    expect(person("PSAV-JOHN").facts!.filter((f) => f.value === "Cooper")).toHaveLength(1);
+    expect(out.unconfirmed).toEqual([
+      { person: "PSAV-JOHN", what: "Occupation: Cooper", reason: expect.stringMatching(/the read that checks whether it landed failed .*so it was not sent again/) },
+    ]);
+    expect(out.notSent).toBeUndefined();
   });
 });
 
