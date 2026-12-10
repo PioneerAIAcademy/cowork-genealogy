@@ -351,7 +351,7 @@ They consume the merge set / run the coherence gate; they don't call
 - **`person-evidence` SKILL.md edit: coordinate with the senior.** Editing any
   file under a skill flips that skill's eval run logs inactive, and the
   `check-runlogs` CI **blocks the PR** until the skill's eval is re-run and a
-  fresh run log is committed (`eval/CLAUDE.md` "GitHub Action rules"). That
+  fresh run log is committed (`eval/CLAUDE.md` "GitHub Action rules", at the `old-server` tag). That
   re-run needs an `ANTHROPIC_API_KEY` + the eval harness — confirm who runs it
   before bundling the skill change into the PR.
 - **§9 spec edit:** trivial prose, lands in the same PR (above).

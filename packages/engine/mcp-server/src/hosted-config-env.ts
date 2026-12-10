@@ -1,5 +1,5 @@
 // The per-user config the HOSTED entrypoint receives as environment — the sibling of
-// store/pg-s3-env.ts, which does the same for the store. The prototype's tool server runs in
+// store/pg-env.ts, which does the same for the database. The prototype's tool server runs in
 // a container, and a container receives a secret as environment, not as a file baked into
 // an image. The getters still read config only (auth/config.ts): these values are put
 // INTO the config an entrypoint builds, before it constructs the server.
@@ -16,7 +16,6 @@ export const PER_USER_ENV = [
   "WIKI_API_URL",
   "POP_STATS_URL",
   "WEB_PUBLIC_URL",
-  "UPLOADS_ENABLED",
   "MATCHER_URL",
   "MATCHER_API_KEY",
 ] as const;
@@ -28,10 +27,8 @@ export const PER_USER_ENV = [
  * had — the mounted `config.json` for `http.js` — so that each getter's own default still
  * applies, exactly as with a sparse `config.json`.
  *
- * A switch takes `true` or `false` (trimmed, any case) and `WEB_PUBLIC_URL` a plain http(s)
- * URL with no `#`, `?`, credentials, backslash, space or control character; anything else
- * throws, so `http.js` refuses to start. Unset means "as today", so a lenient parse would turn
- * `UPLOADS_ENABLED=off` into uploads left on.
+ * `WEB_PUBLIC_URL` takes a plain http(s) URL with no `#`, `?`, credentials, backslash, space
+ * or control character; anything else throws, so `http.js` refuses to start.
  */
 export function configFromEnv(env: NodeJS.ProcessEnv, base: AppConfig = {}): AppConfig {
   const out: AppConfig = { ...base };
@@ -47,8 +44,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv, base: AppConfig = {}): App
     }
     out.webPublicUrl = webPublicUrl;
   }
-  const uploads = envSwitch(env, "UPLOADS_ENABLED");
-  if (uploads !== undefined) out.uploadsEnabled = uploads;
   // The matcher service needs both; one alone names no service to call.
   if (env.MATCHER_URL && env.MATCHER_API_KEY) {
     out.matcher = "service";
@@ -58,7 +53,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv, base: AppConfig = {}): App
   return out;
 }
 
-/** The links append `/upload/<id>` to the raw value, so a `#`, a `?` or credentials in it break or
+/** The sign-in link appends a path to the raw value, so a `#`, a `?` or credentials in it break or
  *  leak every link; `new URL` alone accepts `https:user:pw@host` and treats `\` as `/`. */
 export function isPlainHttpUrl(raw: string): boolean {
   return (
@@ -67,13 +62,4 @@ export function isPlainHttpUrl(raw: string): boolean {
     !/^https?:\/\/[^/]*@/i.test(raw) &&
     isHttpUrl(raw)
   );
-}
-
-function envSwitch(env: NodeJS.ProcessEnv, name: string): boolean | undefined {
-  const raw = env[name];
-  if (raw === undefined || raw.trim() === "") return undefined;
-  const value = raw.trim().toLowerCase();
-  if (value === "true") return true;
-  if (value === "false") return false;
-  throw new Error(`${name} must be true or false, got ${JSON.stringify(raw)}`);
 }

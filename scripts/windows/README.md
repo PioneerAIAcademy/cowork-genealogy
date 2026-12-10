@@ -16,7 +16,7 @@ there.
 
 | Make target | Windows wrapper | What it does |
 |---|---|---|
-| `make install` | `scripts\windows\install.bat` | Install everything: pnpm workspace (incl. eval-ui), server venv, engine build |
+| `make install` | `scripts\windows\install.bat` | Install everything: server venv, engine build |
 | `make reinstall` | `scripts\windows\reinstall.bat` | Check the Node and npm versions, then `clean-deps` then `install`, from scratch |
 | `make clean-deps` | `scripts\windows\clean-deps.bat` | Remove every `node_modules` |
 | `make server-install` | `scripts\windows\server-install.bat` | Create the FastAPI server venv (uv sync) |
@@ -24,16 +24,10 @@ there.
 | `make server-mock` | `scripts\windows\server-mock.bat` | Mock agent, dev-login, port 8000 — no keys needed |
 | `make server-dev` | `scripts\windows\server-dev.bat` | Real agent, dev-login, port 8000 |
 | `make server` | `scripts\windows\server.bat` | Real agent + FamilySearch, port 1837 |
-| `make web-dev` | `scripts\windows\web-dev.bat` | Web client for `server-mock` / `server-dev` |
-| `make web` | `scripts\windows\web.bat` | Web client for `server` |
 | `make db-reset` | `scripts\windows\db-reset.bat` | Wipe the local SQLite DB and sandbox dirs |
 | `make test-all` | `scripts\windows\test-all.bat` | **The pre-PR gate** — every suite, all failures reported together |
-| `make lint` | `scripts\windows\lint.bat` | ESLint (apps/electron, eval/app) |
-| `make test-js` | `scripts\windows\test-js.bat` | JS workspace tests (turbo) |
-| `make typecheck` | `scripts\windows\typecheck.bat` | TypeScript typecheck (turbo) |
 | `make server-test` | `scripts\windows\server-test.bat` | Control-plane tests (pytest) |
 | `make engine-test` | `scripts\windows\engine-test.bat` | Engine unit tests (vitest) |
-| `make eval-ui-test` | `scripts\windows\eval-ui-test.bat` | Eval CRUD UI typecheck + tests (tsc + vitest) |
 | `make harness-test` | `scripts\windows\harness-test.bat` | Eval harness tests (pytest) |
 | `make harness-lint` | `scripts\windows\harness-lint.bat` | Harness ruff check |
 | `make deploy-status` | `scripts\windows\deploy-status.bat` | Health-check the deployed control plane |
@@ -52,9 +46,6 @@ scripts\windows\deploy-status.bat
   `BuildMcpb.bat`, `BuildPlugin.bat` and the rest. They prompt for the fixture or skill name instead of taking arguments.
   The mapping table is in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md).
 - **Git hooks** — `eval\InstallHooks.bat`, once per clone.
-- **Feedback cases** — `scripts\setup-feedback-case.bat` and
-  `scripts\reset-feedback-case.bat`, which take the zip or case directory as an
-  argument.
 - **Deploy, sandbox images, and worktree linking** — operator targets that need
   bash. Run them from Git Bash.
 
@@ -73,7 +64,7 @@ and otherwise always rebuilds, where make skips work that is already current.
 
 Two rules the guard enforces, because breaking either fails silently:
 
-- Run `npm`, `pnpm` and `npx` through `call` — `call npm ci`, never `npm ci`.
+- Run `npm` and `npx` through `call` — `call npm ci`, never `npm ci`.
   They are `.cmd` batch files, and cmd.exe *replaces* the running script when
   one batch file invokes another without `call`, so every line below a bare
   `npm ci` is skipped with no error.

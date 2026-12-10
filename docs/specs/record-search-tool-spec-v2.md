@@ -369,8 +369,11 @@ cases above, and done in the tool it needs no agent rule.
   as before. FamilySearch search takes place text, not a place ID, so an expanded
   name shared by another town ("Bela Vista") can still bring that town's records
   in. They are candidates like any other hit, judged by ranking and the agent.
-- **Several place fields** search every combination of their names, at most 12
-  searches; past that the longest list loses names from its end.
+- **At most 8 searches.** One place field searches at most 8 of its names, and
+  several place fields search every combination of their names, at most 8
+  searches; past that the longest list loses names from its end. The cap keeps
+  one call from spending most of the user's record-search minute (see
+  "FamilySearch's per-user record-search limit").
 - **Merging.** The searches' rows are interleaved by each search's own rank,
   typed search first in each round, and de-duplicated by record. A further
   name's failed search is reported in `placeExpansion` and the merge goes on; the
@@ -513,16 +516,19 @@ but not on the next, the merged list differs between the two pages, so a record
 can be skipped or repeated; `placeExpansion.searches[].error` shows when that
 happened. Because each page
 re-reads from 0, a deep page costs more requests: when the searches times the
-pages per search would pass 24 requests, the call is refused with an error that
+pages per search would pass 8 requests, the call is refused with an error that
 says to narrow the query. It is refused rather than narrowed to the typed place,
 because switching from the merged list to another ordering mid-paging would skip
-every record between the two. `survey-surname` (`count: 100`) stops when
-`totalMatches` passes 600, but under an expansion that is the largest single
-search's total while it pages the merged list, which can be longer: for a place
-with 4 names the page at offset 600 needs 28 requests and is refused partway
-through the survey, with the error telling it to narrow the query. The US
-places counted had 1 to 3 names (Shelby 1, Denver 2, Boston 3); with 3 the
-refusal comes once the merged list passes 800 rows, with 2 once it passes 1200.
+every record between the two. With pages of 100, a place with 2 names can be
+paged to 400 rows, and one with 3 or 4 names to 200; a place with 5 to 8 names
+reads one page of up to 100 rows per name and cannot page past it.
+Paging a place with `count: 100` until `hasMore` is false is therefore refused
+partway through when the place has several names: under an expansion
+`totalMatches` is the largest single search's total, while the pages walk the
+merged list. The US places counted had 1 to 3 names (Shelby 1, Denver 2,
+Boston 3): Denver is refused past 400 rows and Boston past 200. A caller that
+runs many searches a minute, such as one per census year, can also pass the
+per-user budget and see its refusal ("try again in about N seconds").
 
 | `offset` | number | Pagination offset. Default 0. The combined value `offset + count` must be at most 4999. |
 
@@ -600,7 +606,7 @@ Strict surname + birth-place match:
 | `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
 | `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
-| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 12 searches, and a one-sentence `note`. **Serialized before `results`.** See "Life event fields". |
+| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a one-sentence `note`. **Serialized before `results`.** See "Life event fields". |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
@@ -1203,8 +1209,7 @@ A verbatim copy used to live here and drifted: it was not updated alongside the
 tool, no check compared the two, and prose written against the stale block
 contradicted the shipped descriptions. Do not reintroduce one. If a rendered
 schema is ever wanted in the docs, generate it from `allToolSchemas` at build
-time the way `packages/schema/src/enums.generated.ts` is generated — never by
-hand.
+time — never by hand.
 
 The anchor rule is enforced inside `validateInput`, not via JSON
 Schema's `required` (which can only require single fields, not
@@ -1635,6 +1640,78 @@ For each `entry` in `response.entries`:
 - `hasMore` ← `response.links?.next?.href != null`.
 - `results` ← the mapped `RecordSearchResult[]`.
 
+## FamilySearch's per-user record-search limit
+
+FamilySearch limits record searches per FamilySearch user, not per IP address,
+and enforces it by **delaying** requests rather than refusing them. Observed
+2026-11-26:
+
+- About **30 record searches per user per 60 s**. Past that, every request is
+  held 3 to 11 s before it runs, then answered normally: a 200, no 429, no
+  `Retry-After`.
+- Every request made while over the limit restarts the 60 s, so the delay
+  clears only after a full minute with **no** record search.
+- A deep page (`count` 100 with `offset` over 999) counts as three requests.
+- Full-text search is not under this limit.
+- Separately, record searches with no surname have a site-wide limit of a few
+  per second across all users, answered with a 429.
+
+Live probe: one account, from inside the FamilySearch network, plain requests
+to the record-search endpoint with no retry and a 25 s timeout.
+
+| Requests | Record search | Full-text, same bursts |
+|---|---|---|
+| 1 to 30: 8 one at a time over 15 s, then 22 within 1.5 s | 0.4 to 0.9 s | 0.8 to 1.5 s |
+| 31 to 135: 9, then 25, in flight | 4.5 to 11.3 s, all 200 | 0.8 to 2.4 s |
+| 8 one at a time, straight after | 5.6 to 10.9 s | 0.8 to 1.6 s |
+| 6 one at a time, at 2, 4 and 7 minutes after | 0.35 to 0.85 s | 1.6 to 1.7 s |
+
+Tester data from the same period: 774 `record_search` calls, no 429s, 63
+refusals (403) returned in 0.1 s, and 161 with no answer in 25 s.
+
+**The expansion cap.** One call sends at most **8** record-search requests
+(`MAX_EXPANSION_REQUESTS`) and searches at most 8 names of a place
+(`MAX_PLACE_SEARCHES`), so one call cannot spend most of the minute. Because an
+expansion re-reads every name from offset 0 on each page, the cap sets how deep a
+multi-name place can be paged with `count: 100`: **400 rows for 2 names, 200 rows
+for 3 or 4 names**, and one page of up to 100 rows per name for 5 to 8 names.
+These limits are intended, not a bug. A higher cap was weighed and rejected
+(Richard, 2026-12-01): reaching 600 rows of a 2-name county takes 42 requests,
+and a budget refusal partway fails the whole call, so the retry re-sends every
+request while the user's other agents wait behind it. Past the limit the call is
+refused with an error naming the number of names, the depth and the 8-request
+cap, and saying to narrow the query; when the search is already confined to one
+year (a census year), narrowing cannot help, so the error states the fact alone.
+
+**The budget.** The tool keeps each user at most **25** record-search requests
+in any rolling 60 s (`RECORD_SEARCH_BUDGET` in `src/utils/user-limits.ts`; the
+limit is 30, the rest is margin). Every FamilySearch request whose path starts
+`/service/search/hr/v2/personas` passes through it in `fsFetch`, before every
+attempt, retries included; a deep page costs 3. It is kept per process, so two
+processes on one account each get the full budget.
+
+- **Whose budget.** The connector caller's user id; on the worker path, the
+  bearer token (hashed), which is the project owner's grant re-read at every
+  attempt and replaced only when the web tier refreshes it, so the key changes
+  at refresh; one budget for `LOCAL` (the `.mcpb` and the harnesses). Unlike the
+  429 pause, it applies on every surface.
+- **When it is spent.** A request waits, in arrival order, for a slot that
+  frees within the attempt's allowance (`pauseWaitAllowance`), the same
+  allowance the 429 pause waits in. Otherwise it is refused before any network
+  I/O with `"FamilySearch slows record searches past about 30 a minute per
+  account, and this account has used its share; try again in about N
+  seconds."`, marked so retry loops rethrow it. A search's retry span never
+  outlasts its own timeout (`searchRetryOptions`), so a wait comes out of the
+  request's time and a further name of an expansion keeps its deadline.
+- **A place expansion** is checked before it sends anything: when its searches
+  will not fit the budget within the retry budget (10 s), the call is refused
+  once, up front, rather than spending requests and failing partway. Another
+  call can still take slots between that check and the sends; a refusal then
+  fails the call as any local refusal does.
+- The process-wide budget (`fs-budget.ts`), when on, is checked after a per-user
+  slot was taken, so a request it refuses is still counted against the user:
+  an overcount, the safe direction.
+
 ---
 
 ## Error Handling
@@ -1645,6 +1722,7 @@ For each `entry` in `response.entries`:
 | `batchNumber` combined with `recordCountry` or `recordSubdivision` | Throw: `"do not combine batchNumber with recordCountry or recordSubdivision: a batch anchors on its own, and a record-jurisdiction filter that does not match the batch silently returns 0 (indistinguishable from a wrong batch). Drop them and send the batch alone; narrow with surname if needed."` |
 | `count` outside `[1, 100]` | Throw: `"count must be between 1 and 100."` |
 | `offset` negative | Throw: `"offset must be non-negative."` |
+| A place expansion's page needs more than 8 requests (names times pages per name) | Throw, before any request: `"This page is too deep to search every name of the place: ${names} names, each read from the start to offset + count = ${depth}, would take more than 8 requests. Narrow the query (a surname, a year range, a collectionId) so the records fit in fewer pages, rather than paging deeper."` When a year range is a single year, the sentence from "Narrow the query" on is left out. See "FamilySearch's per-user record-search limit". |
 | `offset + count > 4999` | Throw: `"offset + count must be <= 4999 (FamilySearch search depth limit). Narrow the query instead of paging deeper."` |
 | Year input not a 4-digit year | Throw: `"<field> must be a 4-digit year (e.g., 1809)."` |
 | `<event>YearFrom` without `<event>YearTo` (or vice versa) | Throw: `"<event>YearFrom and <event>YearTo must be provided together."` |
@@ -1664,7 +1742,7 @@ For each `entry` in `response.entries`:
 
 For every row above, the distinguishable message is the point: a refused or timed-out search must never look like an exhaustive one that found little.
 | API returns other non-OK status (non-retryable, e.g. 404 or other 4xx) | Throw: `"FamilySearch search API error: ${status} ${statusText}"`. A 429 that outlives the retry budget gets its own message (see above); other non-retryable statuses reach here directly. |
-| A local refusal before an attempt (the first, or a retry after the 429 that paused this user): the shared FamilySearch budget is spent, or this connector user is paused after a 429 (self-hosted beta E4) | Rethrown unchanged, never rewrapped as a transient failure, so it keeps its marker: `"FamilySearch asked this account to wait; try again in about N seconds."` or `"The server's shared FamilySearch request budget is spent; try again in about N seconds."` |
+| A local refusal before an attempt (the first, or a retry after the 429 that paused this user): the shared FamilySearch budget is spent, or this connector user is paused after a 429 (self-hosted beta E4), or the user's record-search budget is spent | Rethrown unchanged, never rewrapped as a transient failure, so it keeps its marker: `"FamilySearch asked this account to wait; try again in about N seconds."`, `"The server's shared FamilySearch request budget is spent; try again in about N seconds."` or `"FamilySearch slows record searches past about 30 a minute per account, and this account has used its share; try again in about N seconds."` |
 | API returns 200 with empty `entries` | Return `{ ..., totalMatches: <upstream>, returned: 0, results: [], hasMore: false }`. |
 
 ---

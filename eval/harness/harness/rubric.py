@@ -8,9 +8,7 @@ Conventions enforced when a rubric is present and non-empty:
 
 The rubric layer is **opt-in**, and there is exactly one way to opt out:
 delete `rubric.md`. A skill with no file is graded on the base dimensions
-only; a present-but-empty file is malformed, not an opt-out, because the
-CRUD UI's own parser rejects it (`eval/app/lib/skills.ts::parseRubric`)
-and a state the two halves disagree about is worse than either answer.
+only; a present-but-empty file is malformed, not an opt-out.
 Use `parse_rubric_or_empty(skill_name, text)` when the file may be
 absent; `parse_rubric(text)` retains the strict contract for callers
 that want to validate a file's content directly.

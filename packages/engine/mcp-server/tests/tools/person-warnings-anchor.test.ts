@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { LOCAL } from "../../src/auth/principal.js";
-import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 
 // person_warnings reads the person and their family from FamilySearch through
 // person_read's own read (#4961), so the read is mocked here at that seam.
@@ -55,27 +54,16 @@ describe("person_warnings reads from FamilySearch, holding no project state (#49
     expect((err as Error).message).toMatch(/503/);
   });
 
-  it("a stale projectPath is ignored and the store is never called", async () => {
+  it("a stale projectPath is ignored", async () => {
     readPersonMock.mockResolvedValue({
       result: treeOf(person("KD96-TV2", [{ id: "F1", type: "Birth", date: "1875", standard_date: "1875" }])),
       resolvedId: "KD96-TV2",
     } as never);
-    const calls: string[] = [];
-    const inner = unboundProjectStore("person_warnings must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    const r = await runWithProjectStore(store, () =>
-      personWarningsTool({ personId: "KD96-TV2", ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL, noPlaces),
+    const r = await personWarningsTool(
+      { personId: "KD96-TV2", ...({ projectPath: "/tmp/old-project" } as object) },
+      LOCAL,
+      noPlaces,
     );
-    expect(calls).toEqual([]);
     expect(r).toEqual({ warningCount: 0, warnings: [] });
   });
 

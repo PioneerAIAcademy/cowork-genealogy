@@ -86,7 +86,7 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    sites into the body as a checklist**. This is the highest-value thing you do —
    the junior must never need to know the architecture guide exists.
 6. **The instrument.** Name the command that proves the change worked
-   (`make engine-test`, `make harness-test`, `make typecheck`, `dev/try-<tool>.ts`,
+   (`make engine-test`, `make harness-test`, `dev/try-<tool>.ts`,
    a live `make e2e-lite-run TEST=<slug>`).
    Then check §9.4: **if correctness rests on something nothing checks, say so in
    the body.** A task whose only correctness signal is human judgment is `senior`

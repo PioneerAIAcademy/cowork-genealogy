@@ -1,17 +1,19 @@
 /**
- * Citations of paths the lite cut deleted (the plugin, the dropped project tools, the unit
- * eval) and of the old-stack docs deleted after it, in docs that the old-stack cleanup deletes
- * or rewrites, and in `docs/search-agent-prototype-report.md`, which stays until that cleanup
- * deletes the test that reads it. Docs that survive it had their citations fixed instead. Only
- * a deletion adds an entry here; nothing else may, and that cleanup empties the list.
+ * Citations of paths and make targets the lite cut deleted (the plugin, the dropped project
+ * tools, the unit eval, then the web workbench, the MCP App page, the Elastic Beanstalk
+ * bundles and the prototype worker) and of the old-stack docs deleted after it, in docs that
+ * the old-stack cleanup deletes or rewrites, and in `docs/search-agent-prototype-report.md`,
+ * which stays until that cleanup deletes the test that reads it. Docs that survive it had their
+ * citations fixed instead. Only a deletion adds an entry here; nothing else may, and that
+ * cleanup empties the list.
  *
  * A citation is exempt only while its exact (file, kind, cited) triple is listed. An entry
- * whose file no longer cites it, or whose cited path, link or command exists again, fails
- * doc-links.test.ts, so the list cannot become a blanket exemption. Entries carry no line
- * numbers: reflowing a listed line still passes. A second mention of an already-listed path in
- * the same file also passes — the triple is the unit, not the occurrence.
+ * whose file no longer cites it, or whose cited path, link, command or make target exists
+ * again, fails doc-links.test.ts, so the list cannot become a blanket exemption. Entries carry
+ * no line numbers: reflowing a listed line still passes. A second mention of an already-listed
+ * path in the same file also passes — the triple is the unit, not the occurrence.
  */
-export type RetiredKind = "path" | "link" | "slash";
+export type RetiredKind = "path" | "link" | "slash" | "make";
 
 export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: string }[] = [
   { file: ".claude/agents/rubric-critic.md", kind: "path", cited: "eval/harness/validators/test_<X>.py" },
@@ -122,6 +124,63 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "docs/search-agent-prototype-report.md", kind: "link", cited: "./plan/cost-latency-10x.md" },
   { file: "docs/search-agent-prototype-report.md", kind: "link", cited: "./plan/search-agent-prototype.md" },
   { file: "docs/search-agent-prototype-report.md", kind: "link", cited: "./search-agent-capacity.md" },
+  // The web workbench, apps/mcp-viewer, the Elastic Beanstalk bundles and the prototype worker.
+  { file: "docs/specs/feedback-json-spec.md", kind: "path", cited: "docs/specs/feedback-case-spec.md" },
+  { file: "docs/specs/feedback-json-spec.md", kind: "path", cited: "docs/specs/guardrail-enforcement-spec.md" },
+  { file: ".claude/commands/improve-skill.md", kind: "make", cited: "eval-ui" },
+  { file: ".claude/skills/mine-unit-test/SKILL.md", kind: "path", cited: "eval/app/" },
+  { file: "CLAUDE.md", kind: "make", cited: "eb-bundles" },
+  { file: "CLAUDE.md", kind: "path", cited: "apps/electron" },
+  { file: "CLAUDE.md", kind: "path", cited: "apps/mcp-viewer/" },
+  { file: "CLAUDE.md", kind: "path", cited: "apps/server/proto/worker/" },
+  { file: "CLAUDE.md", kind: "path", cited: "apps/web" },
+  { file: "CLAUDE.md", kind: "path", cited: "eval/app" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/schemas/" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/schemas/research.schema.json" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/scripts/gen-enums.mjs" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/src/enums.generated.ts" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/schema/src/index.ts" },
+  { file: "CLAUDE.md", kind: "path", cited: "packages/viewer-ui" },
+  { file: "CLAUDE.md", kind: "path", cited: "scripts/eb_bundles/" },
+  { file: "docs/architecture.md", kind: "make", cited: "eb-bundles" },
+  { file: "docs/architecture.md", kind: "make", cited: "proto-bounds" },
+  { file: "docs/architecture.md", kind: "make", cited: "proto-demo" },
+  { file: "docs/architecture.md", kind: "make", cited: "test-js" },
+  { file: "docs/architecture.md", kind: "make", cited: "typecheck" },
+  { file: "docs/architecture.md", kind: "make", cited: "web" },
+  { file: "docs/architecture.md", kind: "make", cited: "web-proto" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/electron" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/mcp-viewer" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/proto/demo.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/proto/eb-rehearsal/rehearse.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/proto/eb-worker/.ebextensions/01-sqsd.config" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/proto/worker/" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/tests/test_proto_bundles.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/server/tests/test_proto_rehearsal.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "apps/web" },
+  { file: "docs/architecture.md", kind: "path", cited: "eval/app" },
+  { file: "docs/architecture.md", kind: "path", cited: "eval/app/components/scenario/" },
+  { file: "docs/architecture.md", kind: "path", cited: "eval/app/tests/unit/statusBadgeParity.test.ts" },
+  { file: "docs/architecture.md", kind: "path", cited: "eval/harness/tests/unit/test_schema_mirrors.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/schemas/" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/schemas/research.schema.json" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/scripts/gen-enums.mjs" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/src/enums.generated.ts" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/src/index.ts" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/schema/src/type-assertions.ts" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/viewer-ui" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/viewer-ui/src/__tests__/schema-interface-drift.test.ts" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/viewer-ui/src/components/sections/" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/viewer-ui/src/components/sections/<X>Section.tsx" },
+  { file: "docs/architecture.md", kind: "path", cited: "packages/viewer-ui/src/lib/__fixtures__/" },
+  { file: "docs/architecture.md", kind: "path", cited: "scripts/eb_bundles/layout.py" },
+  { file: "docs/architecture.md", kind: "path", cited: "scripts/eb_bundles/verify.py" },
+  { file: "docs/search-agent-prototype-report.md", kind: "make", cited: "proto-drive" },
+  { file: "docs/search-agent-prototype-report.md", kind: "path", cited: "apps/server/proto/eb-worker-probe/" },
+  { file: "docs/search-agent-prototype-report.md", kind: "path", cited: "apps/web" },
 ];
 
 export function isRetiredByLiteCut(file: string, kind: RetiredKind, cited: string): boolean {
