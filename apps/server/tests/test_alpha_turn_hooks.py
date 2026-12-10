@@ -183,10 +183,8 @@ def test_the_alpha_carries_no_spend_limit():
     what must not come back is that meter.
 
     The control plane's credential proxy records what every call cost (`api_calls`) and
-    must never refuse one on it. It takes its prices from `app.agent.spend`, beside the
-    prototype's cap, so the cap is the name it must not read.
-
-    The prototype's $35 cap is untouched and stays as built."""
+    must never refuse one on it. It takes its prices from `app.agent.spend`, so a spend
+    cap is the name it must not read."""
     import inspect
 
     from app import anthropic_proxy
@@ -197,15 +195,12 @@ def test_the_alpha_carries_no_spend_limit():
                  "SPEND_CAP_USD", "usage_tokens"):
         assert gone not in src, (
             f"`{gone}` is back in real_agent.py. The alpha's sandbox carries no spend meter "
-            f"(lead ruling 2026-09-25); the prototype's cap is the one that ships."
+            f"(lead ruling 2026-09-25)."
         )
     assert "SPEND_CAP_USD" not in inspect.getsource(anthropic_proxy), (
         "the credential proxy reads the spend cap. It records what calls cost and refuses "
         "none on it: the alpha has no spend limit (lead ruling 2026-09-25)."
     )
-    proto = (Path(__file__).resolve().parents[1]
-             / "proto" / "worker" / "worker.py").read_text(encoding="utf-8")
-    assert "SPEND_CAP_USD" in proto, "the prototype's $35 session cap must stay"
 
 
 def _counting_hook(hooks: dict):

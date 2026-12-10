@@ -3,12 +3,10 @@ zip and POSTs the {timestamp, email, filename, zipBase64} envelope to the Drive
 endpoint (mocked here — no real upload, no local-disk write)."""
 import asyncio
 import base64
-import re
 import io
 import json
 import zipfile
 from datetime import date
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1449,44 +1447,6 @@ def test_unticked_media_are_named_in_feedback_md_though_never_read(monkeypatch):
         assert not any(p.endswith("uploads/scan.jpg") for p in reads)
 
         client.delete(f"/api/sessions/{sid}")
-
-
-# --------------------------------------------------------------------------
-# Parity guard. The rule is duplicated across two languages by design (neither
-# app may import the other, nor eval code), linked only by "mirrors" comments.
-# That drift is not hypothetical: the string-coercion divergence above shipped
-# in the first draft of this very change.
-# --------------------------------------------------------------------------
-
-_TS_SOURCE = (
-    Path(__file__).resolve().parents[3] / "apps/electron/src/main/feedback.ts"
-)
-
-
-def _ts_set(name: str) -> set[str]:
-    src = _TS_SOURCE.read_text(encoding="utf-8")
-    match = re.search(rf"const {name} = new Set\(\[(.*?)\]\)", src, re.S)
-    assert match, f"{name} not found in feedback.ts — did it get renamed?"
-    return set(re.findall(r"'([^']+)'", match.group(1)))
-
-
-def test_parity_fact_type_sets_match_the_electron_copy():
-    assert _ts_set("DEATH_FACT_TYPES") == set(fb._DEATH_FACT_TYPES)
-    assert _ts_set("BIRTH_FACT_TYPES") == set(fb._BIRTH_FACT_TYPES)
-
-
-def test_parity_presumed_living_years_matches_the_electron_copy():
-    src = _TS_SOURCE.read_text(encoding="utf-8")
-    match = re.search(r"export const PRESUMED_LIVING_YEARS = (\d+)", src)
-    assert match, "PRESUMED_LIVING_YEARS not found in feedback.ts"
-    assert int(match.group(1)) == fb.PRESUMED_LIVING_YEARS
-
-
-def test_parity_year_regex_matches_the_electron_copy():
-    src = _TS_SOURCE.read_text(encoding="utf-8")
-    match = re.search(r"const EMBEDDED_YEAR_RE = /(.+?)/\n", src)
-    assert match, "EMBEDDED_YEAR_RE not found in feedback.ts"
-    assert match.group(1) == fb._EMBEDDED_YEAR_RE.pattern
 
 
 # ---------------------------------------------------------------------------

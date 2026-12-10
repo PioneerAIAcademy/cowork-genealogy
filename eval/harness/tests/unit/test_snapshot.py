@@ -1,8 +1,6 @@
 """Tests for harness.snapshot — normalize() + build_snapshot().
 
-The normalize() contract is shared with eval/app/lib/snapshot.ts; the
-test vectors below mirror eval/app/tests/unit/snapshot.test.ts so the
-two implementations are forced to agree byte-for-byte.
+The test vectors below pin the normalize() contract byte-for-byte.
 """
 
 import json
@@ -464,8 +462,7 @@ def _vectors():
 
 @pytest.mark.parametrize("vector", _vectors(), ids=lambda v: v["name"])
 def test_frontmatter_fingerprint_vectors(vector):
-    """The same vectors drive the TypeScript twin in
-    eval/app/tests/unit/snapshot.test.ts; both must produce `expected_text`."""
+    """Each vector must produce `expected_text`."""
     text = frontmatter_fingerprint_text(normalize("x.md", vector["input"].encode("utf-8")))
     assert text == vector["expected_text"]
     assert hash_content(text) == vector["expected_digest"]
@@ -559,11 +556,9 @@ def test_diff_ignores_legacy_mcp_server_source(tmp_path: Path):
 def test_diff_refuses_a_traversing_key(tmp_path: Path):
     """A snapshot key is an arbitrary string from a committed run log.
 
-    Parity vector with `diffSnapshotVsDisk` in eval/app/lib/snapshot.ts. Before
-    containment the two disagreed on exactly this input: TypeScript refused it
-    and reported "missing-on-disk", Python read the outside file and reported
-    "content-differs". Neither side had a traversing vector, which is why the
-    divergence survived.
+    Before containment, Python read the outside file and reported
+    "content-differs" where the CRUD UI's TypeScript reader refused it and
+    reported "missing-on-disk".
     """
     outside = tmp_path / "outside"
     outside.mkdir()

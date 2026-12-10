@@ -1917,11 +1917,6 @@ def test_no_project_record_read_carries_birth_ranges_and_no_index_fields(tmp_pat
     assert "indexFields" not in body
 
 
-def test_project_gate_words_match_the_typescript_source():
-    source = (REPO_ROOT / "packages/engine/mcp-server/src/utils/project-io.ts").read_text(encoding="utf-8")
-    flat = re.sub(r'"\s*\+\s*"', "", source)
-    assert mock_mcp.START_PROJECT_RULE in flat
-
 
 @pytest.mark.requires_engine_build
 def test_tree_gaps_holes_carry_the_compiled_question(tmp_path):

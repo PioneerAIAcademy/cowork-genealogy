@@ -21,6 +21,7 @@
 // Sibling scripts: `probe-user-tree-checks.ts` (what can be changed),
 // `probe-user-tree-tags.ts` (source tags), `probe-user-tree-open.ts` (the
 // follow-up items), `probe-user-tree-living.ts` (the living flag),
+// `probe-user-tree-save.ts` (what a save and the other person tools rest on),
 // `probe-user-tree-review.ts` (a public tree to look at on the website). Spec: docs/specs/user-tree-tools-spec.md.
 //
 // RESULTS — production, 2026-12-08, the engine's own app key and a user's own
@@ -229,6 +230,121 @@
 //   `text` (line breaks kept). user_tree_read returned both as couple facts.
 // - The source tags of `probe-user-tree-tags.ts byId` read back with a
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
+//
+// For the save, production, 2026-12-10 (`probe-user-tree-save.ts`, one phase per
+// item; six trees made and deleted, and one more inside `otherTree`)
+// - `dates`: FamilySearch keeps `date.original` exactly as sent and adds its own
+//   `formal` and `normalized` when it reads the text: "Mar qtr 1851" +1851-03
+//   "March 1851"; "abt 12 Mar 1899, probably" A+1899-03-12 "about 12 March
+//   1899"; "12 Mar 1851 (Old Style)" +1851-03-12; "say 1870" +1870 "1870";
+//   "the winter after the fire" neither. A `formal` sent beside `original` is
+//   kept whatever the text says: A+1870 "about 1870", +1851/+1853 "from 1851 to
+//   1853", and +1872 beside "the winter after the fire".
+// - `answers`: a person create answered 201 with no body, the id in X-Entity-Id
+//   and Location. An update adding two facts and a name answered 200 with a
+//   body naming each of the three with its id, all on the person when read. A
+//   note create and a source description create answered 201 with no body, the
+//   id in X-Entity-Id. A source attach answered 200 with the source reference's
+//   id in its body. A plain read by id of a person with no relatives returns
+//   that one person, and their source references with each description's id;
+//   `?sourceDescriptions=true` adds each attached description with its `about`.
+// - `swap`: a fact's TYPE changes in place by id. One update carrying both
+//   changes, the main Death to `data:,Death%20(alternate)` first and the
+//   alternate to Death second, answered 200: each id kept its own date and the
+//   person read deceased straight after. The same two changes as two updates,
+//   the main one first, also kept the ids, and the person read `living: true`
+//   between them. The alternate changed to Death while the main Death was still
+//   there overwrote the main Death's date under the main one's id and left the
+//   alternate as it was. A {conclusionId} tag on an alternate Birth was still on
+//   that fact, under the same id, after the two Births swapped in one update.
+// - `swapWhole`: a main Death and its alternate, each with a date and a place,
+//   swapped in one update that sent each whole under the other's type: 200, and
+//   each id kept its date and place. The same update sending each fact's id and
+//   new type alone answered 200 and left both with no date and no place: an
+//   update of a fact replaces it. An update whose first fact was the main Death
+//   as the alternate type and whose second carried a formal date that does not
+//   parse answered 400 ("cannot parse formal date") AND had changed the first:
+//   two alternates, no main Death, and the person read `living: true`.
+// - `vitalValue`: a `value` sent on a main Birth, Christening, Death and Burial
+//   in a create was gone on the read, with no error, and so was one sent on the
+//   main Birth in an update (200). The alternate of each kept its `value`, and
+//   so did an Occupation. In `swapWhole` the alternate Death's `value` was gone
+//   once it was the main Death.
+// - `reasons`: a main Birth, Christening, Death and Burial created with a
+//   reason (`attribution.changeMessage`) each kept its own, and one update
+//   giving two of them a new reason each changed those two and no other. An
+//   update of the Occupation alone, with no reason, erased the Occupation's
+//   reason and left the vitals' alone. One update swapping the Deaths, the main
+//   one sent as the alternate type with its reason as `value` and the alternate
+//   as Death with its `value` as the reason, answered 200: each id kept its
+//   date, the new main Death read the text as its reason and the new alternate
+//   as its `value`. An update whose first fact had a reason of 2,001 characters
+//   and whose second changed the Occupation answered 400 ("code point size must
+//   be between 0 and 2000") and wrote neither. A reason of 2,000 was kept, and
+//   so was a `value` of 3,000 characters on an alternate Burial.
+// - `names`: an alternate name sent by its id with `preferred: true` was
+//   written into the preferred name, whose id stayed and whose own text was
+//   lost; the alternate stayed as it was. Both names in one update, the
+//   preferred one sent `preferred: false`, answered 400 ("person preferred name
+//   must be populated").
+// - `living`: `living` sent on an update changed nothing, either way: `false`
+//   alone, in the GEDCOM X type, with a new fact, and in the update that changed
+//   the main Death to an alternate (the person then read living); `true` alone
+//   and with a new fact on a deceased person. A person created `living: false`
+//   with a Birth only read back with a Death fact that has no date, and
+//   lifespan "1820-Deceased".
+// - `otherTree`: an update whose body named a second tree, one naming a tree id
+//   nobody has, one naming the probe tree and one naming none each answered 200
+//   and wrote its fact to the person in the probe tree. DELETE
+//   .../persons/{pid}?treeId=<the second tree> deleted the probe-tree person
+//   (204, then 410). Not sent to a Family Tree person.
+// - `tools`: for a probe-tree person, the same with Family Tree selected and
+//   with the probe tree selected: `person_read` and `person_warnings` answered
+//   in full (3 warnings on a death before birth); `person_quality` threw "No
+//   quality scores found … FORBIDDEN"; `person_record_matches` and
+//   `person_person_matches` answered 0 matches. Differing by selection:
+//   `person_ancestors` returned 0 facts per person with Family Tree selected
+//   and 2 with the probe tree selected, and `tree_gaps` reported 7 gaps and 5,
+//   the 7 including a missing birth and death for people who have them.
+// - `ancestry`: five passes, the selection alternating. GET
+//   /platform/tree/ancestry and /descendancy with personDetails=true returned
+//   the people and their lifespans every time, and facts only for people of the
+//   selected tree: the probe child's ancestry 0 and 0 facts with Family Tree
+//   selected and 3 and 3 with the probe tree selected; a Family Tree person's
+//   ancestry 7, 11, 7, 10, 6, 4, 3 and 6 facts with Family Tree selected and 0
+//   for all eight with the probe tree selected. `&treeId=` on the URL changed
+//   nothing. A read by id named the probe tree for the probe child and no tree
+//   for the Family Tree person under either selection.
+// - Run once by hand on the lead's say, and kept in no script because it
+//   un-hides a tree and copies a real person: a deceased Family Tree person
+//   with record matches was copied with their parents and spouse, no sources,
+//   into a probe tree that was then un-hidden. 6 and 15 minutes later all four
+//   copies had 0 record matches and 0 person matches under either selection,
+//   GET /platform/tree/persons/{copy}/matches answered 204, and the Family Tree
+//   person did not list the copy as a duplicate. The tree was then deleted.
+// - Run once by hand on the lead's say, and kept in no script because it
+//   un-hides a tree and needs a browser: a probe tree of one invented person
+//   was un-hidden, and a browser was signed in to familysearch.org as the same
+//   user, apart from the tools' sign-in. Choosing the probe tree in the
+//   website's tree picker, which opens its Tree page with `?treeId=`, set the
+//   website's own session service to the probe tree, where it stayed in a new
+//   tab; read with the tools' token meanwhile, GET /platform/trees/current
+//   still answered GLOBAL and the session service PRIVATE, and a Family Tree
+//   person's ancestry came back with facts (54 on 8 people). The other way,
+//   POST /platform/trees/current naming the probe tree with the tools' token
+//   answered 204 and set both of the tools' readings to it (the same ancestry
+//   read then returned 8 people and 0 facts), while the website's own session
+//   service still read PRIVATE and its Tree page showed Family Tree. The
+//   selection is per session, and the two sign-ins are two sessions. Not
+//   measured: the browser in which the tools' sign-in was itself granted. The
+//   tree was then deleted.
+// - Putting the tools' session back on Family Tree, from a hidden probe tree
+//   selected each time (a sixth tree, made and deleted): POST
+//   /platform/trees/current with {trees: [{id: "GLOBAL"}]} answered 204, and
+//   POST to the website's session service with {treeId: "PRIVATE"}
+//   (`setSessionTree`) did the same. After either, the platform read GLOBAL
+//   and the session service PRIVATE. A tree selected by one route read as
+//   selected by the other.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree

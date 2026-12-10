@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url";
  *
  * This bans the token `evidence_type`. It deliberately does NOT ban `direct` /
  * `indirect` / `negative`, which stay live English words AND stay live values of
- * other enums — `log_outcome` has `negative`, and `docs/gps-research-flow.md`
- * uses all three in their Board-for-Certification sense, which the rename does
- * not touch. A value scan over the same tree returns ~2,600 lines and cannot be
+ * other enums — `log_outcome` has `negative`, and genealogy prose uses all
+ * three in their Board-for-Certification sense, which the rename does not
+ * touch. A value scan over the same tree returns ~2,600 lines and cannot be
  * made clean; ADR-0008 says so, and says the mitigation is a reviewed repo-wide
  * grep at rename time rather than a lint. That grep is recorded in the PR, and
  * this file covers the half a lint CAN hold with no false positives.
@@ -37,9 +37,8 @@ import { fileURLToPath } from "node:url";
  * first, and here it failed LOUDLY in the other direction too: the stale-entry
  * arm below read every not-yet-committed allow-list entry as stale. `--untracked`
  * covers working-tree files while still honouring `.gitignore`, which a plain
- * filesystem walk would not: that would read `node_modules/`, `build/`, and
- * `packages/schema/src/enums.generated.ts`, which legitimately regenerates from
- * the schema and would be a permanent false positive.
+ * filesystem walk would not: that would read `node_modules/` and `build/`,
+ * permanent false positives.
  *
  * What remains unseen is a GITIGNORED file, which by construction ships
  * nothing — and that exclusion is load-bearing for a reason beyond build
@@ -84,40 +83,23 @@ const ALLOWED: Record<string, string> = {
   // ── The registry itself ──
   // ADR-0008's revisit row asked for the retired-values list to live with the
   // enums, so a reader learns the old spelling from the schema rather than
-  // from this test. The two copies are byte-identical by enum-drift.test.ts.
-  // Nothing ELSE in either schema tree may name the token — research.schema.json
-  // points here instead of repeating it, which is what keeps this to one entry.
+  // from this test. Nothing ELSE in the schema tree may name the token —
+  // research.schema.json points here instead of repeating it, which is what
+  // keeps this to one entry.
   "docs/specs/schemas/enums.schema.json":
     "the retired-identifier registry — it names the retired token by design",
-  "packages/schema/schemas/enums.schema.json":
-    "the retired-identifier registry — byte-identical copy of the above",
 
   // ── Back-compat readers of the frozen run-log corpus ──
   "packages/engine/mcp-server/dev/probe_craftnotes_uptake.py":
     "reads the frozen run-log corpus, which still carries the retired spelling",
   "packages/engine/mcp-server/src/utils/record-basis.ts":
     "the engine's back-compat reader for research.json documents written before the rename",
-  "apps/mcp-viewer/src/file/record-basis.ts":
-    "the MCP App page's back-compat reader: Compare and the person page must not show an " +
-    "absent assertion from a document written before the rename as something the record said",
-  "apps/mcp-viewer/src/file/compare-fixture.ts":
-    "the page's planted test project, with one assertion in the legacy spelling to test that reader",
   "packages/engine/mcp-server/tests/utils/record-basis.test.ts":
     "tests the back-compat reader, so it must name the retired spelling",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired token in order to ban it",
 
   // ── Dated records: editing them asserts something false about their date ──
-  "docs/adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md":
-    "a dated 2026-08 decision record; its options table cites the token as it stood then",
-  "docs/record-extraction-judge-audit.md":
-    "a dated audit of runs graded while the field carried the retired name",
-  "docs/deep-dives/record-extraction-findings-2026-08-28.md":
-    "dated findings from a run corpus that used the retired name",
-  "docs/deep-dives/hypothesis-tracking-findings-2026-08-31.md":
-    "dated findings from a run corpus that used the retired name",
-  "docs/deep-dives/conflict-resolution-findings-2026-08-27.md":
-    "dated findings from a run corpus that used the retired name",
   "eval/fixtures/scenarios/compound-objective-part-unframed/README.md":
     "the carve record of a 2026-10-09 patron project; it names the field it migrated away from",
 };
@@ -226,7 +208,7 @@ describe("retired schema identifiers", () => {
 // every run before this date — and back-compat readers exist for legacy
 // research.json documents.
 //
-// The FROZEN_PREFIXES2 set adds the dated-doc directories (ADRs, deep-dives)
+// The FROZEN_PREFIXES2 set adds the dated-doc directories (ADRs, captures)
 // because editing them would falsify their dates. That prefix policy is
 // load-bearing for the reach test: if the dated-doc corpus were to stop
 // carrying the token, the reach test would fail before the ban test,
@@ -237,10 +219,9 @@ const RETIRED2 = "exhaustive_declaration";
 const FROZEN_PREFIXES2 = [
   // Run logs: record what an agent did on a date, editing falsifies it.
   "eval/runlogs/",
-  // Dated decision records and deep-dive findings: written at a point in
-  // time; the field name in them records what was true then.
+  // Dated decision records: written at a point in time; the field name in
+  // them records what was true then.
   "docs/adrs/",
-  "docs/deep-dives/",
   // Captured runs: the transcript and the research.json a real run PRODUCED on a
   // date. The field name in them is evidence of what the agent wrote at the time,
   // so renaming it would falsify the capture rather than update it. Added when
@@ -252,22 +233,10 @@ const ALLOWED2: Record<string, string> = {
   // ── The retirement registry ──
   "docs/specs/schemas/enums.schema.json":
     "the retirement registry — its $comment names the retired field by design",
-  "packages/schema/schemas/enums.schema.json":
-    "the retirement registry — byte-identical copy of the above",
 
   // ── Back-compat readers for legacy research.json documents ──
-  "packages/viewer-ui/src/components/sections/QuestionsSection.tsx":
-    "the viewer falls back to the legacy shape for documents written before #2539",
-  "packages/viewer-ui/src/components/sections/__tests__/QuestionsSection.test.tsx":
-    "tests the legacy-document fallback path, so it must construct the retired shape",
   "eval/harness/harness/skill_invocation.py":
     "_has_stop_gate() and _resolution_claimed() fall back to the legacy exhaustive_declaration.declared=true shape for pre-#2539 run logs",
-
-  // ── Captured-run fixtures (same argument as the docs/captures/ prefix) ──
-  "apps/web/src/components/__tests__/fixtures/captured-feed-items.json":
-    "a verbatim slice of a captured run's feed — the retired name is what that run emitted",
-  "apps/web/src/components/__tests__/fixtures/captured-prose.txt":
-    "the prose from the same captured run, quoted verbatim for the renderer tests",
 
   // ── Dated attribution comments — editing them falsifies the attribution ──
   "packages/engine/mcp-server/tests/packaging/catalog.test.ts":
@@ -276,15 +245,8 @@ const ALLOWED2: Record<string, string> = {
     "a dated 2026-10 attribution: the line-number-cite ban grew from a drifted exhaustive_declaration cite",
   "packages/engine/mcp-server/tests/packaging/repo-paths.ts":
     "a dated 2026-10 attribution: explains why the line-number cite style is banned",
-  "packages/viewer-ui/src/components/ErrorBoundary.tsx":
-    "a dated comment recording that a question missing exhaustive_declaration previously caused a render throw",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired field in order to ban it",
-
-  // ── Test fixtures that mirror the legacy shape ──
-  "eval/harness/tests/unit/test_e2e_corpus_report.py":
-    "test fixture _EXHAUSTIVENESS_GAP_RESEARCH mirrors the legacy exhaustive_declaration shape " +
-    "to prove the gap detector fires on pre-#2539 research.json documents",
 
   // ── Test function names — renaming would break CI attribution and coverage ──
   "eval/harness/tests/unit/test_skill_invocation.py":
@@ -294,32 +256,18 @@ const ALLOWED2: Record<string, string> = {
     "two test function names (test_exhaustive_declaration_claim_is_blocked, " +
     "test_exhaustive_declaration_claim_is_allowed) retain the old name for attribution",
 
-  // ── Rename attribution comments — cite the old name to document the rename ──
-  "eval/harness/e2e/guardrail_shadow_report.py":
-    "carries a rename-attribution comment '# renamed from exhaustive_declaration (#2539)'",
-
   // ── Active live specs that name the retired field in rename-note prose ──
   // These specs retain the old name only in '→ renamed …' attribution notes.
-  "docs/specs/research-schema-spec.md":
-    "contains rename-note attribution strings citing the old field name",
-  "docs/specs/guardrail-enforcement-spec.md":
-    "contains rename-note attribution strings citing the old field name",
   "docs/specs/schemas/ownership.json":
     "carries a rename-note comment in the questions row citing the old field name",
   "docs/specs/schemas/research.schema.json":
     "carries a rename-note comment citing the old field name",
-  "packages/schema/schemas/research.schema.json":
-    "byte-identical copy of docs/specs/schemas/research.schema.json — same rename note",
   "packages/engine/old-stack-runtime/hooks/guard_project_files.py":
     "carries a rename-note comment citing the old field name in OWNED_DECLARATIONS",
 
   // ── Dated records and captures ──
   "eval/harness/tests/fixtures/gh_issues_slurp_capture.json":
     "a verbatim capture of a GitHub issue body as returned by the API; editing it falsifies the capture",
-  "docs/lead-themes-2026-09-05.md":
-    "a dated 2026-09-05 leadership themes document recording the field name as it stood then",
-  "docs/skill-to-agent-pair-conversion.md":
-    "a dated conversion log recording the field name as it stood at migration time",
 };
 
 const isFrozen2 = (p: string) => FROZEN_PREFIXES2.some((prefix) => p.startsWith(prefix));
@@ -487,14 +435,8 @@ describe("retired schema identifiers (known_holdings deleted, #2069)", () => {
     allowed: {
       "docs/specs/schemas/enums.schema.json":
         "the retirement registry — its $comment names the deleted identifiers by design",
-      "packages/schema/schemas/enums.schema.json":
-        "the retirement registry — byte-identical copy of the above",
       "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
         "this file — it names the deleted identifiers in order to ban them",
-      "docs/specs/guardrail-enforcement-spec.md":
-        "dated measurement history (owner audit and research_query coverage) of the corpus as it stood then",
-      "docs/specs/hosted-web-workbench-spec.md":
-        "a dated 'As built, verified 2026-08-02' note listing the sections added after the spec was written",
     },
   });
 });

@@ -388,10 +388,9 @@ def echo_query(args: dict[str, Any]) -> dict[str, Any]:
     return dict(args)
 
 
-#: Verbatim copy of START_PROJECT_RULE and NO_PROJECT_REFUSAL in
-#: packages/engine/mcp-server/src/utils/project-io.ts. tests/unit/test_mock_mcp.py pins
-#: the words. The gate below is still the old stack's, which refused a call with no
-#: project at all; the engine's gate now refuses only a projectPath that holds none.
+#: The engine's old START_PROJECT_RULE and NO_PROJECT_REFUSAL wording. The engine has no
+#: project gate any more (its project-io.ts is gone), so nothing pins these words; the gate
+#: below is still the old stack's, which refused a call with no project at all.
 START_PROJECT_RULE = (
     "This server keeps no research project and cannot start one, so nothing from this call "
     "was saved. A tool whose projectPath is optional runs without it."
