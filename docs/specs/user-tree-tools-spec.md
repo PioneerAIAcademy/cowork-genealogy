@@ -218,7 +218,7 @@ side for one user.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `preferred`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `preferred`?, `sources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name. `preferred: true` is read on a name and on a `Birth`, `Christening`, `Death` or `Burial`, and makes it the main one of its kind. A `date` and a `place` are written as the record gives them. A note's `text` is at most 10,000 characters. |
+| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `type`?, `preferred`?, `sources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `value`?, `preferred`?, `sources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name. `preferred: true` is read on a name and on a `Birth`, `Christening`, `Death` or `Burial`, and makes it the main one of its kind. A `date` and a `place` are written as the record gives them. A `value` on a birth, christening, death or burial is at most 2,000 characters. A note's `text` is at most 10,000 characters. |
 | `persons[].remove` | string[] | Ids of this person's facts, alternate names and notes to remove, and of sources to take off this person. |
 | `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ...}` to change one. An endpoint is a person id or a `key` from this call. |
 | `sources` | object[] | `{key, title, citation?, url?}`: a source that is not a FamilySearch record. A FamilySearch record or image is cited by its ARK in a `ref`, with no entry here. |
@@ -285,6 +285,7 @@ call's `sources`, or a FamilySearch record or image ARK.
 | a `Residence` with a date and neither place nor value | not sent: FamilySearch refuses it, and in a create refuses the whole person with it. The rest of the person is saved, and the answer lists the fact as not saved, with the reason | measured |
 | a fact `type` | itself when it is one of `Birth`, `Christening`, `Death`, `Burial`, `Cremation`, `Residence`, `Occupation`, `Immigration`, `Naturalization`, `MilitaryService`, `Religion`, `Nationality`, `Ethnicity`, `Caste`, `Clan`, `PhysicalDescription`, `BarMitzvah`, `Stillbirth`; any other type is a custom fact, `data:,<label>` with the label percent-encoded | measured: those 18 were stored, and `Adoption`, `Baptism`, `Census`, `Citizenship`, `Confirmation`, `Education`, `Emigration`, `LandTransaction`, `NumberOfChildren`, `NumberOfMarriages`, `Ordination`, `Probate`, `Property`, `Retirement` and `Will` were refused |
 | a custom fact read back | `type` is the label, decoded | measured |
+| `value` | the fact's own `value`, except on a main `Birth`, `Christening`, `Death` or `Burial`, where it is the fact's reason, `attribution: {changeMessage: <the value>}` ("A `value` on a main vital") | measured |
 | `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country | measured |
 | `date` | `{original: <the text as written>}`. FamilySearch keeps it as sent and adds its own formal and normalized date when it reads the text: `Mar qtr 1851` as March 1851, `abt 12 Mar 1899, probably` as about 12 March 1899, and nothing for `the winter after the fire` | measured |
 | `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person after the create: sent in the create it is dropped without a word | measured |
@@ -301,6 +302,25 @@ reference's id. A note, a relationship and a source description each answer with
 their own id. So nothing is read after a change to a person already in the tree:
 the answer for that person is built from the read made before the write (rule 1
 of "Only the `AI Research` tree is written") and what each write answered.
+
+**A `value` on a main vital.** FamilySearch drops a `value` sent on a main
+`Birth`, `Christening`, `Death` or `Burial`, with no error, and keeps each
+fact's reason (`attribution.changeMessage`) apart from every other fact's (both
+measured). So the tool keeps the `value` of a main one in its reason, and a
+read returns that reason as the fact's `value`. Every other fact, an alternate
+included, keeps its `value` as FamilySearch's own.
+- An update of a fact that sends no reason erases it (measured), so each update
+  of a main one sends its reason again.
+- In a swap the two change places in the one update: the former main one's
+  reason goes out as its `value`, and the new main one's `value` as its reason
+  (measured).
+- A reason holds 2,000 characters, and a `value` FamilySearch keeps itself may
+  be longer (both measured). So a `value` on any of the four types, main or
+  alternate, is at most 2,000 characters: a longer one is refused with nothing
+  sent, and so is a swap or a promotion that would make the main one of an
+  alternate whose `value` is longer (one written on the website).
+- A reason a researcher wrote on the website for a main one reads as its
+  `value`.
 
 **The main one of a kind.** FamilySearch holds one `Birth`, `Christening`,
 `Death` and `Burial` for a person, and every other one of the kind is a custom
@@ -641,10 +661,10 @@ replace it. A restart empties it.
 | Limit | Value | Rests on |
 |---|---|---|
 | a note's text | 10,240 characters; a title is required | measured |
-| a fact's reason (`attribution.changeMessage`), which these tools do not use | 2,000 characters | measured |
+| a fact's reason (`attribution.changeMessage`), which holds the `value` of a main vital | 2,000 characters. An update holding one of 2,001 is refused and writes nothing | measured |
 | one fact twice on a person | stored once | measured |
 | a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind. The tool does not send one ("People") | measured |
-| a `value` on a main `Birth`, `Christening`, `Death` or `Burial` | not kept: dropped with no error, on a create and on an update. An alternate of each keeps its `value`, and loses it when it becomes the main one | measured |
+| a `value` on a main `Birth`, `Christening`, `Death` or `Burial` | not kept: dropped with no error, on a create and on an update. An alternate of each keeps its `value` (3,000 characters were kept). The tool keeps a main one's in its reason ("People") | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
 | ids in one bulk read (`?pids=`) | 200; 400 ids answered 400, "A maximum of 200 person ids are allowed." | measured (2026-12-09) |
@@ -692,7 +712,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   update that answers with the ids it wrote, a second vital replacing the first,
   a fact whose type changes in place and keeps its id, an update of a fact
   replacing it whole, an update refused for one fact keeping its change to the
-  fact before it, a main vital keeping no `value`, a name sent with
+  fact before it, a main vital keeping no `value`, each fact keeping its own
+  reason until an update of it sends none, a name sent with
   `preferred: true` landing in the preferred name's id, tags replaced as a whole
   list, a tag left behind by a deleted fact, living following the death fact, the
   note limits, and a write whose answer is lost. These tests are named, and each
@@ -708,6 +729,8 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
     their ids, and the person stays deceased;
   - a swap of two deaths refused after its first change leaves the person
     deceased, with the main death they had;
+  - a `value` saved on a death is read back on it, and is still on it after a
+    later change to that death and after a swap with an alternate;
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.

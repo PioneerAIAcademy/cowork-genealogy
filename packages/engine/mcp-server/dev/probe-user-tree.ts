@@ -232,7 +232,7 @@
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
 //
 // For the save, production, 2026-12-10 (`probe-user-tree-save.ts`, one phase per
-// item; three hidden trees made and deleted, and one more inside `otherTree`)
+// item; four hidden trees made and deleted, and one more inside `otherTree`)
 // - `dates`: FamilySearch keeps `date.original` exactly as sent and adds its own
 //   `formal` and `normalized` when it reads the text: "Mar qtr 1851" +1851-03
 //   "March 1851"; "abt 12 Mar 1899, probably" A+1899-03-12 "about 12 March
@@ -270,6 +270,18 @@
 //   main Birth in an update (200). The alternate of each kept its `value`, and
 //   so did an Occupation. In `swapWhole` the alternate Death's `value` was gone
 //   once it was the main Death.
+// - `reasons`: a main Birth, Christening, Death and Burial created with a
+//   reason (`attribution.changeMessage`) each kept its own, and one update
+//   giving two of them a new reason each changed those two and no other. An
+//   update of the Occupation alone, with no reason, erased the Occupation's
+//   reason and left the vitals' alone. One update swapping the Deaths, the main
+//   one sent as the alternate type with its reason as `value` and the alternate
+//   as Death with its `value` as the reason, answered 200: each id kept its
+//   date, the new main Death read the text as its reason and the new alternate
+//   as its `value`. An update whose first fact had a reason of 2,001 characters
+//   and whose second changed the Occupation answered 400 ("code point size must
+//   be between 0 and 2000") and wrote neither. A reason of 2,000 was kept, and
+//   so was a `value` of 3,000 characters on an alternate Burial.
 // - `names`: an alternate name sent by its id with `preferred: true` was
 //   written into the preferred name, whose id stayed and whose own text was
 //   lost; the alternate stayed as it was. Both names in one update, the

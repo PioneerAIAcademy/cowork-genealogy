@@ -8,6 +8,7 @@
 //   npx tsx dev/probe-user-tree-save.ts swap       # a main Death or Birth and its alternate changing type in place
 //   npx tsx dev/probe-user-tree-save.ts swapWhole  # the same with a place and a value, and an update FamilySearch refuses
 //   npx tsx dev/probe-user-tree-save.ts vitalValue # which facts keep a `value`
+//   npx tsx dev/probe-user-tree-save.ts reasons    # a main vital's reason holding its value, through an update and a swap
 //   npx tsx dev/probe-user-tree-save.ts names      # `preferred: true` on an alternate name
 //   npx tsx dev/probe-user-tree-save.ts living     # `living` sent on an update
 //   npx tsx dev/probe-user-tree-save.ts otherTree  # an update and a delete that name another tree
@@ -195,6 +196,70 @@ async function vitalValue(state: State): Promise<void> {
   const u = await update("vital-value-update", pid, { id: pid, facts: [{ id: birth.id, type: GXT + "Birth", date: { original: "1820" }, value: "a value sent again in an update" }] });
   p = await read("vital-value-updated", pid);
   say(`the main Birth sent again by id with a value: ${u.status}${why(u)}; ${JSON.stringify([label(factOf(p, GXT + "Birth")?.type), factOf(p, GXT + "Birth")?.value ?? null])}`);
+}
+
+/** Whether a main vital's reason (`attribution.changeMessage`) can hold what its `value` cannot, through an update and a swap. */
+async function reasons(state: State): Promise<void> {
+  once(state, "reasons");
+  const kinds = ["Birth", "Christening", "Death", "Burial"];
+  const reasoned = (f: unknown, changeMessage: string) => ({ ...(f as object), attribution: { changeMessage } });
+  const cut = (s: unknown) => (typeof s === "string" && s.length > 40 ? `${s.length} characters` : (s ?? null));
+  const shown = (p: any) =>
+    JSON.stringify((p?.facts ?? []).map((f: any) => [short(f.id), label(f.type), f.date?.original ?? null, cut(f.value), cut(f.attribution?.changeMessage)]));
+
+  const pid = await make(state, "saveReasons", "Zzprobe Reasons", [
+    ...kinds.map((k, i) => reasoned(fact(k, String(1820 + i * 20)), `reason on the ${k}`)),
+    fact(alternate("Death"), "1861", undefined, "value on the alternate Death"),
+    reasoned(fact("Occupation", "1850", undefined, "weaver"), "reason on the Occupation"),
+  ]);
+  let p = await read("reasons-created", pid);
+  say(`created, a reason on each main vital and on the Occupation: ${shown(p)}`);
+
+  const birth = factOf(p, GXT + "Birth");
+  const burial = factOf(p, GXT + "Burial");
+  const two = await update("reasons-two", pid, {
+    id: pid,
+    facts: [
+      { id: birth.id, type: birth.type, date: { original: "1820" }, attribution: { changeMessage: "second reason on the Birth" } },
+      { id: burial.id, type: burial.type, date: { original: "1880" }, attribution: { changeMessage: "second reason on the Burial" } },
+    ],
+  });
+  p = await read("reasons-two-after", pid);
+  say(`ONE update giving two main vitals a new reason each: ${two.status}${why(two)}; ${shown(p)}`);
+
+  const job = factOf(p, GXT + "Occupation");
+  const other = await update("reasons-other", pid, { id: pid, facts: [{ id: job.id, type: job.type, date: { original: "1851" }, value: "spinner" }] });
+  p = await read("reasons-other-after", pid);
+  say(`an update of the Occupation alone, with no reason: ${other.status}${why(other)}; ${shown(p)}`);
+
+  const main = factOf(p, GXT + "Death");
+  const alt = factOf(p, alternate("Death"));
+  const swapped = await update("reasons-swap", pid, {
+    id: pid,
+    facts: [
+      { id: main.id, type: alternate("Death"), date: { original: main.date?.original }, value: main.attribution?.changeMessage },
+      { id: alt.id, type: GXT + "Death", date: { original: alt.date?.original }, attribution: { changeMessage: alt.value } },
+    ],
+  });
+  p = await read("reasons-swap-after", pid);
+  say(`ONE update swapping the Deaths, the main one's reason sent as the alternate's value and the alternate's value as the main one's reason: ${swapped.status}${why(swapped)}; living=${p?.living} ${shown(p)}`);
+
+  const christening = factOf(p, GXT + "Christening");
+  const job2 = factOf(p, GXT + "Occupation");
+  const long = await update("reasons-long", pid, {
+    id: pid,
+    facts: [
+      { id: christening.id, type: christening.type, date: { original: "1840" }, attribution: { changeMessage: "r".repeat(2001) } },
+      { id: job2.id, type: job2.type, date: { original: "1852" }, value: "carder" },
+    ],
+  });
+  p = await read("reasons-long-after", pid);
+  say(`ONE update whose FIRST fact has a reason of 2,001 characters and whose second changes the Occupation: ${long.status}${why(long)}; ${shown(p)}`);
+
+  const exact = await update("reasons-exact", pid, { id: pid, facts: [{ id: christening.id, type: christening.type, date: { original: "1840" }, attribution: { changeMessage: "r".repeat(2000) } }] });
+  const big = await update("reasons-big-value", pid, { id: pid, facts: [{ type: alternate("Burial"), date: { original: "1881" }, value: "v".repeat(3000) }] });
+  p = await read("reasons-limits-after", pid);
+  say(`a reason of 2,000 characters on the Christening: ${exact.status}${why(exact)}; a value of 3,000 characters on a new alternate Burial: ${big.status}${why(big)}; ${shown(p)}`);
 }
 
 /** Whether a place and a value stay with a fact whose type changes, and what a refused update of two facts leaves behind. */
@@ -431,11 +496,12 @@ async function main(): Promise<void> {
   else if (phase === "swap") await swap(state);
   else if (phase === "swapWhole") await swapWhole(state);
   else if (phase === "vitalValue") await vitalValue(state);
+  else if (phase === "reasons") await reasons(state);
   else if (phase === "names") await names(state);
   else if (phase === "living") await living(state);
   else if (phase === "otherTree") await otherTree(state);
   else if (phase === "ancestry") await ancestry(state, process.argv[3]);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|names|living|otherTree|tools|ancestry <Family Tree person id>");
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>");
 }
 
 main().catch((e) => {
