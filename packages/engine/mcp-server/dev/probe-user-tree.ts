@@ -232,7 +232,7 @@
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
 //
 // For the save, production, 2026-12-10 (`probe-user-tree-save.ts`, one phase per
-// item; four hidden trees made and deleted, and one more inside `otherTree`)
+// item; six trees made and deleted, and one more inside `otherTree`)
 // - `dates`: FamilySearch keeps `date.original` exactly as sent and adds its own
 //   `formal` and `normalized` when it reads the text: "Mar qtr 1851" +1851-03
 //   "March 1851"; "abt 12 Mar 1899, probably" A+1899-03-12 "about 12 March
@@ -322,6 +322,29 @@
 //   copies had 0 record matches and 0 person matches under either selection,
 //   GET /platform/tree/persons/{copy}/matches answered 204, and the Family Tree
 //   person did not list the copy as a duplicate. The tree was then deleted.
+// - Run once by hand on the lead's say, and kept in no script because it
+//   un-hides a tree and needs a browser: a probe tree of one invented person
+//   was un-hidden, and a browser was signed in to familysearch.org as the same
+//   user, apart from the tools' sign-in. Choosing the probe tree in the
+//   website's tree picker, which opens its Tree page with `?treeId=`, set the
+//   website's own session service to the probe tree, where it stayed in a new
+//   tab; read with the tools' token meanwhile, GET /platform/trees/current
+//   still answered GLOBAL and the session service PRIVATE, and a Family Tree
+//   person's ancestry came back with facts (54 on 8 people). The other way,
+//   POST /platform/trees/current naming the probe tree with the tools' token
+//   answered 204 and set both of the tools' readings to it (the same ancestry
+//   read then returned 8 people and 0 facts), while the website's own session
+//   service still read PRIVATE and its Tree page showed Family Tree. The
+//   selection is per session, and the two sign-ins are two sessions. Not
+//   measured: the browser in which the tools' sign-in was itself granted. The
+//   tree was then deleted.
+// - Putting the tools' session back on Family Tree, from a hidden probe tree
+//   selected each time (a sixth tree, made and deleted): POST
+//   /platform/trees/current with {trees: [{id: "GLOBAL"}]} answered 204, and
+//   POST to the website's session service with {treeId: "PRIVATE"}
+//   (`setSessionTree`) did the same. After either, the platform read GLOBAL
+//   and the session service PRIVATE. A tree selected by one route read as
+//   selected by the other.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree

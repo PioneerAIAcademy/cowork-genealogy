@@ -96,14 +96,16 @@ of a new person follows the session's current tree, unless its body names a tree
   `person_ancestors`, the match tools) keep taking the Family Tree id, which the
   copy carries as `family_tree_id`.
 - **From a person in the researcher's own tree.** The model calls
-  `user_tree_read`. `person_read`, `person_warnings`, `person_ancestors` and
-  `tree_gaps` also answer for a user-tree person id ("Other tools and a saved
-  person").
+  `user_tree_read`. The `user_tree_*` tools are the only tools for a person in
+  that tree. Every other tool that takes a person id reads Family Tree and takes
+  a Family Tree id, which a saved person linked to one carries as
+  `family_tree_id` ("Other tools and a saved person").
 - **How the model learns this.** `person_read`'s and `person_ancestors`'
   descriptions each gain one sentence: to keep what is found about a Family Tree
-  person, copy them into the researcher's own tree with `user_tree_copy`. A
-  person-taking tool that has nothing for a user-tree person says so in its
-  answer and names `family_tree_id` as the id to pass.
+  person, copy them into the researcher's own tree with `user_tree_copy`.
+  `user_tree_find`'s and `user_tree_read`'s descriptions each say that an id
+  from the researcher's own tree works only with the `user_tree` tools, and
+  `person_ancestors` and `tree_gaps` refuse one and name `user_tree_read`.
 
 ## The representation
 
@@ -156,7 +158,8 @@ side for one user.
 > because an earlier conversation may already hold the person, their family and
 > notes on what was tried. With no arguments it returns the people changed most
 > recently. Returns up to 25 rows [{id, name, gender, birth, death,
-> familyTreeId, parents, spouses}] and `truncated`. An empty answer with
+> familyTreeId, parents, spouses}] and `truncated`. An `id` works only with the
+> user_tree tools: give `familyTreeId` to any other tool. An empty answer with
 > `treeExists: false` means nothing has been saved yet. Writes nothing.
 
 | Parameter | Type | Notes |
@@ -175,8 +178,9 @@ side for one user.
 > next. A fact with no source has not been checked against a record. Returns
 > simplified GEDCOMX (persons, relationships, sources) as person_read does, with
 > the id of every fact, name and note; relatives carry names and vital facts
-> only. `notRead` lists people left out because the answer was full: read them
-> in another call. Writes nothing.
+> only. A person's `id` works only with the user_tree tools: give their
+> `family_tree_id` to any other tool. `notRead` lists people left out because
+> the answer was full: read them in another call. Writes nothing.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -261,15 +265,19 @@ call's `sources`, or a FamilySearch record or image ARK.
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
 - **The session's current tree** (measured). The bulk read `?pids=`, and the
   create of a person whose body names no tree, follow the FamilySearch session's
-  current tree. It is one setting
-  per sign-in, shared with the researcher's browser, read and set by `GET` and
-  `POST /platform/trees/current`; the website's own session service
+  current tree. It is one setting per FamilySearch session, read and set by
+  `GET` and `POST /platform/trees/current`; the website's own session service
   (`src/utils/session-tree.ts`) reports the same selection, naming Family Tree
-  `PRIVATE` where the platform says `GLOBAL`. A bulk read selects the
-  `AI Research` tree, reads the selection back and sends nothing unless it
-  matches, runs, and selects the earlier tree again, holding
+  `PRIVATE` where the platform says `GLOBAL`. The tools' sign-in and a browser
+  the researcher signed in to are two sessions: a tree chosen in the website's
+  tree picker did not change the tools' selection, and a tree the tools selected
+  did not change the website's (measured both ways, 2026-12-10). A bulk read
+  selects the `AI Research` tree, reads the selection back and sends nothing
+  unless it matches, runs, and selects the earlier tree again, holding
   `session-tree.ts`'s per-user lock throughout. Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call. A save
+  current tree takes that lock: `source_attachments` does on every call, and
+  `person_ancestors` and `tree_gaps` make their reads with Family Tree selected
+  ("Other tools and a saved person"). A save
   and a merge never touch the selection, and a copy touches it only for that
   read: each create names its tree (rule 2 of "Only the `AI Research` tree is
   written"), and every other write goes by id.
@@ -553,37 +561,44 @@ The latest possible birth year is the earliest of these that the tree gives:
 
 ### Other tools and a saved person
 
-How each person-taking tool answers for a person in a user tree (measured:
-`probe-user-tree-save.ts tools` and `ancestry`):
+The `user_tree_*` tools are the only tools for a person in a user tree. Every
+other tool that takes a person id reads Family Tree and takes a Family Tree id.
+What FamilySearch answers each of them for a saved person's id (measured:
+`probe-user-tree-save.ts tools` and `ancestry`), and what the tool does:
 
-| Tool | For a user-tree person |
-|---|---|
-| `person_read`, `person_warnings` | answers in full, whichever tree the session has selected |
-| `person_ancestors`, `tree_gaps` | returns the people, their names and lifespans under either selection, and a person's facts only when that person's tree is the session's current tree |
-| `person_quality` | FamilySearch refuses it (`FORBIDDEN`) under either selection |
-| `person_record_matches`, `person_person_matches` | no matches under either selection |
+| Tool | FamilySearch's answer for a user-tree person's id | The tool |
+|---|---|---|
+| `person_ancestors`, `tree_gaps` | the people, their names and lifespans, and no facts while Family Tree is the session's current tree. `tree_gaps` would report a birth and a death as missing for each | refuses the id |
+| `person_read`, `person_warnings` | in full, whichever tree the session has selected | unchanged |
+| `person_quality` | refused (`FORBIDDEN`) under either selection | unchanged |
+| `person_record_matches`, `person_person_matches` | no matches under either selection | unchanged |
 
-- **The ancestry and descendancy reads return facts only for people of the
-  session's current tree** (`GET /platform/tree/ancestry` and `/descendancy`
-  with `personDetails=true`; five passes, the selection alternating). It holds
-  both ways: with a user tree selected, a Family Tree person's ancestors come
-  back with no facts. `tree_gaps` reports a birth and a death as missing for
-  each person whose facts did not come back. A `treeId` on the URL changes
-  nothing.
-- **`person_ancestors` and `tree_gaps` select the tree of the person they are
-  asked about** for those reads, with `withSessionTree`
-  (`src/utils/session-tree.ts`) under the current-tree rule ("The tree"): the
-  `AI Research` tree when a read of the person by id names it, and Family Tree
-  otherwise.
+- **`person_ancestors` and `tree_gaps` refuse a user-tree person's id.** Each
+  reads the person by id, as rule 1 of "Only the `AI Research` tree is written"
+  does, and when that read names a tree it sends nothing more and answers that
+  the id is a person in the researcher's own tree, that this tool reads Family
+  Tree, and to read the person with `user_tree_read` and pass their
+  `family_tree_id` here when they have one. A read that names no tree is a
+  Family Tree person. A call answered from `treeFixture` makes no such read.
+- **Both make their ancestry and descendancy reads with Family Tree selected**,
+  inside `withSessionTree(principal, "PRIVATE", …)`
+  (`src/utils/session-tree.ts`), which holds the per-user lock, reads the
+  selection, and only when another tree is selected switches to Family Tree and
+  afterwards puts that tree back. `PRIVATE` is Family Tree to the session
+  service the helper uses (a `POST` of `{treeId: "PRIVATE"}`, measured), as
+  `{trees: [{id: "GLOBAL"}]}` is to `POST /platform/trees/current`. Under the
+  lock, neither a bulk read nor one of these reads runs while the other has its
+  tree selected.
 - **A user-tree person has no record matches and no person matches.** A copy of
   a Family Tree person who has record matches there, saved in an un-hidden tree
   with the same names, facts, parents and spouse and no sources, had neither
   kind 6 and 15 minutes later, and Family Tree's person did not list the copy as
-  a possible duplicate (measured once, 2026-12-10). `person_record_matches`,
-  `person_person_matches` and `person_quality`, given a person whose read names
-  a user tree, answer that FamilySearch keeps none for a person in the
-  researcher's own tree, and name the person's `family_tree_id` as the id to
-  pass when they have one.
+  a possible duplicate (measured once, 2026-12-10).
+- **The ancestry and descendancy reads return facts only for people of the
+  session's current tree** (`GET /platform/tree/ancestry` and `/descendancy`
+  with `personDetails=true`; five passes, the selection alternating). It holds
+  both ways: with a user tree selected, a Family Tree person's ancestors come
+  back with no facts. A `treeId` on the URL changes nothing.
 
 ### The tree cache
 
@@ -691,6 +706,9 @@ scripts as the pattern, and writes the result into the probe's header.
   `tree_gaps`, `source_attachments` and the bulk read answer from the session's
   current tree. A Family Tree
   person's record matches answer the same under either selection (measured).
+- Whether the browser in which the tools' sign-in was granted shares the tools'
+  session, and with it the selection. A browser signed in apart from the tools
+  does not (measured).
 - Rate limiting. A write answered in about 130 ms (median of 6), so a save of 5
   people is some tens of calls.
 
@@ -701,7 +719,9 @@ Beyond each tool's own file in `src/tools/`: `allToolSchemas` in
 `tools`, the tool count pinned in `tests/packaging/manifest.test.ts`, a row in
 `dev/smoke-calls.ts` (each tool an exclusion: the smoke run has no tree to write
 to), `docs/catalog.md`, the tool count in `CLAUDE.md`, the lite runner's deny list
-and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
+and `e2e-test-spec.md` §17.3, `source_attachments`' lock, and `person_ancestors`
+and `tree_gaps` with their own specs and tests ("Other tools and a saved
+person").
 
 ## Verification
 
@@ -734,6 +754,14 @@ and `e2e-test-spec.md` §17.3, and `source_attachments`' lock.
   - a save that adds one fact with a source leaves that source's other tags, and
     a tag the tool did not write, in place;
   - a create whose answer is lost is not sent twice.
+- **`person_ancestors` and `tree_gaps`** run against the same fake, whose
+  ancestry and descendancy reads return facts only for people of the selected
+  tree. Two more named tests, each run for both tools:
+  - given a user-tree person's id, the tool sends no ancestry or descendancy
+    read and its answer names `user_tree_read`;
+  - given a Family Tree person's id while the `AI Research` tree is selected,
+    the tool returns that person's facts and leaves the `AI Research` tree
+    selected.
 - **A round trip on a live tree** (`dev/try-user-tree.ts`, run by hand): through
   the tools' own find-or-create path it saves a family with sources and notes,
   reads it back, and compares names, relationships, fact types, standard dates,
