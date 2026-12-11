@@ -100,7 +100,7 @@ The contract is `docs/specs/e2e-test-spec.md` §18. Read it before changing
 |---|---|
 | 0 | every case passed |
 | 1 | a case failed with the skills, or passed without them too |
-| 2 | the cases never ran, or stopped early |
+| 2 | the cases never ran or stopped early, or runs without the skills ended in an error (`NO BASELINE`): run again |
 
 **Nothing a run writes is committed.** `eval/runlogs/skill-cases/` is gitignored, and
 its traces hold raw FamilySearch responses.

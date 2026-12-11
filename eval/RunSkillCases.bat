@@ -71,5 +71,6 @@ if "%CASES_RC%"=="1" (
 )
 echo ERROR: the cases did not run, or stopped early ^(exit code %CASES_RC%^). Check the
 echo skill name, your Claude and FamilySearch sign-ins, and the messages above.
+echo If a case ends in NO BASELINE, run the cases again.
 pause
 exit /b %CASES_RC%

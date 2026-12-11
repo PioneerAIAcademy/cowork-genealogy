@@ -401,6 +401,7 @@ Research question: ...
 | `PASS` | Two or three of the runs with the skills loaded the skill and passed every check, and the runs without the skills did not. | Go on. |
 | `FAIL` | Fewer than two of the runs with the skills did. | Read what Claude did, in `eval/runlogs/skill-cases/<skill>/<time>/traces/`, then change the skill and run again. |
 | `NO LIFT` | The runs without the skills passed too, so the case does not test the skill. | Change the checks to something only the skill makes Claude do. |
+| `NO BASELINE` | Runs without the skills ended in an error, so nothing was compared. | Run the cases again. |
 
    The contract is [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Skill
    cases".

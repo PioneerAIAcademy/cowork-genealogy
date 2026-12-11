@@ -87,7 +87,7 @@ Run these after any change to a skill under `packages/engine/plugin/skills/`.
 | Run every case of the skill, with the skills and without them (live FamilySearch, billed: six runs a case, about a dollar a run) | `RunSkillCases.bat` | `make skill-cases SKILL=<skill>` |
 | Run one case, with the skills only | | `make skill-cases SKILL=<skill> CASE=<case> BASELINE=0` |
 
-It prints a table of each case's checks and ends each case one of three ways:
+It prints a table of each case's checks and ends each case one of four ways:
 
 - **`PASS`** (exit 0 when every case passes): copy the table into your PR.
 - **`FAIL`** (exit 1): with the skills, fewer than two runs of three loaded the skill
@@ -95,8 +95,10 @@ It prints a table of each case's checks and ends each case one of three ways:
   `eval/runlogs/skill-cases/<skill>/<time>/`.
 - **`NO LIFT`** (exit 1): the runs without the skills passed too, so the case does not
   test the skill.
+- **`NO BASELINE`** (exit 2): runs without the skills ended in an error, so nothing was
+  compared. Run the cases again.
 
-Exit 2 means the cases never ran: usually a sign-in or a wrong skill name. The run's
+Any other exit 2 means the cases never ran: usually a sign-in or a wrong skill name. The run's
 files are never committed. Writing a case: `docs/comparison-testing-guide.md`, "Adding
 or improving a skill".
 

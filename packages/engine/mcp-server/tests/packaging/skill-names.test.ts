@@ -13,8 +13,9 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  * is not there.
  *
  * Three rules, over every `.md` under `packages/engine/plugin/skills/`:
- *   - a backticked word shaped like a tool name (`record_search`) is a tool in
- *     `allToolSchemas`;
+ *   - a backticked snake_case word is a tool in `allToolSchemas` (`record_search`) or a
+ *     property key in the server's source (`standard_place`). A quoted string there does
+ *     not count: the source still quotes names of tools it no longer serves;
  *   - in `key: value` (`recordType: marriage`), when a tool declares `key` with an
  *     `enum`, `value` is one of those values;
  *   - any other backticked word (`fatherSurname`, `relativeTerms`, a bare `church`)
@@ -42,9 +43,13 @@ function filesUnder(dir: string, ext: string): string[] {
 const toolNames = new Set(allToolSchemas.map((t) => t.name));
 
 const sourceWords = new Set<string>();
+const sourceKeys = new Set<string>();
 for (const file of filesUnder(join(mcpRoot, "src"), ".ts")) {
   const text = readFileSync(file, "utf8");
-  for (const m of text.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\??\s*:/g)) sourceWords.add(m[1]);
+  for (const m of text.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\??\s*:/g)) {
+    sourceWords.add(m[1]);
+    sourceKeys.add(m[1]);
+  }
   for (const m of text.matchAll(/["'`]([A-Za-z_]\w*)["'`]/g)) sourceWords.add(m[1]);
 }
 
@@ -82,7 +87,9 @@ function unknownNames(text: string): string[] {
         const glob = new RegExp(`^${word.split("*").join(".+")}$`);
         if (![...sourceWords].some((w) => glob.test(w))) unknown.push(`${word}: matches no name in the server's source`);
       } else if (TOOL_SHAPED.test(word)) {
-        if (!toolNames.has(word)) unknown.push(`${word}: not a tool the server serves`);
+        if (!toolNames.has(word) && !sourceKeys.has(word)) {
+          unknown.push(`${word}: not a tool the server serves, nor a property key in its source`);
+        }
       } else if (!sourceWords.has(word)) {
         unknown.push(`${word}: no parameter, value or response field of that name in the server's source`);
       }
@@ -98,6 +105,7 @@ describe("names in skills", () => {
     expect(skillFiles.some((f) => f.endsWith(join("search-records", "SKILL.md")))).toBe(true);
     expect(toolNames.has("record_search")).toBe(true);
     expect(paramValues.get("recordType")?.has("marriage")).toBe(true);
+    expect(sourceKeys.has("standard_place") && !sourceKeys.has("research_append")).toBe(true);
     for (const word of ["surname", "fatherSurname", "marriage", "relativeTerms", "marriagePlaceExact"]) {
       expect(sourceWords.has(word), word).toBe(true);
     }
@@ -122,6 +130,7 @@ describe("names in skills", () => {
       "`recordType: marriage`, `isPrincipal: true`, `isPrincipal: false`, `count: 100`.",
       "`birthYearFrom`/`birthYearTo`, every `*Exact` toggle, wildcards `*` and `?`.",
       "Read `relativeTerms`: `present`, `absent` or `unknown`.",
+      "A fact's `standard_place`, a gap of `missing_parents`, the site `chronicling_america`.",
     ].join("\n");
     expect(unknownNames(text)).toEqual([]);
   });
@@ -129,6 +138,8 @@ describe("names in skills", () => {
   it.each([
     ["a misspelt tool", "`record_serach`", "record_serach: not a tool the server serves"],
     ["a tool the server no longer serves", "`project_create`", "project_create: not a tool the server serves"],
+    ["an old tool the source still quotes", "`research_append`", "research_append: not a tool the server serves"],
+    ["a misspelt snake_case field", "`standard_plac`", "standard_plac: not a tool the server serves, nor a property key"],
     ["a misspelt parameter", "`fatherSurnam`", "fatherSurnam: no parameter"],
     ["a misspelt key before a value", "`recodType: marriage`", "recodType: no parameter"],
     ["a misspelt value after a key", "`recordType: mariage`", "mariage: not a value of recordType"],

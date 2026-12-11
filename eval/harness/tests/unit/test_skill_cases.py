@@ -130,6 +130,39 @@ def test_a_case_may_not_carry_the_check_the_runner_adds(tmp_path):
     assert any("loads-skill.md" in p for p in skill_cases.case_problems(case))
 
 
+@pytest.mark.parametrize(
+    ("text", "says"),
+    [
+        ("The reply names the father.\n", "needs frontmatter with type"),
+        ("---\ntool: Skill\n---\n", "needs frontmatter with type"),
+        ("---\ntype: tool_use\ntool: Skill\n---\n", "needs frontmatter with type"),
+        ("---\ntype: [tool_used]\ntool: Skill\n---\n", "needs frontmatter with type"),
+        ("---\ntype: tool_used\n---\n", "does not hold: None"),
+        ("---\ntype: tool_used\ntool: record_search\n---\n", "does not hold: 'record_search'"),
+        ("---\ntype: tool_used\ntool: mcp__genealogy__record_search\n---\n", "does not hold: 'mcp__genealogy__"),
+        (f"---\ntype: tool_used\ntool: {PREFIX}record_serach\n---\n", "record_serach'"),
+        (f"---\ntype: tool_used\ntool: {PREFIX}logout\n---\n", "logout'"),
+        (f"---\ntype: tool_used\ntool: [{PREFIX}record_search]\n---\n", "does not hold: ["),
+        ("---\ntype: tool_used\ntool: Read\n---\n", "does not hold: 'Read'"),
+    ],
+)
+def test_a_check_file_no_run_could_pass_is_named(tmp_path, text, says):
+    problems = skill_cases.case_problems(_case(tmp_path, graders={"found.md": text}))
+    assert len(problems) == 1 and "graders/found.md" in problems[0] and says in problems[0], problems
+
+
+def test_the_three_check_types_and_every_held_tool_are_accepted(tmp_path):
+    case = _case(tmp_path, graders={
+        "found.md": f"---\ntype: tool_used\ntool: {PREFIX}record_search\ninput_match: 'Sloa'\n---\n",
+        "loaded-twice.md": "---\ntype: tool_used\ntool: Skill\n---\n",
+        "looked-up-a-tool.md": "---\ntype: tool_used\ntool: ToolSearch\n---\n",
+        "target-reaches.md": "---\ntype: regex\npattern: 'FMV5'\ntarget: trace\n---\n",
+        "target-verdict.md": "---\ntype: llm\n---\nThe reply names the father.\n",
+        "notes.txt": "not a check\n",
+    })
+    assert skill_cases.case_problems(case) == []
+
+
 # ---- staging ----------------------------------------------------------------
 
 
@@ -321,6 +354,28 @@ def test_a_run_that_ended_in_an_error_or_left_a_check_unscored_did_not_pass():
     assert _both([missing] * 3, None)["verdict"] == "fail"
 
 
+def test_a_baseline_that_ended_in_errors_is_no_verdict_on_the_skill():
+    crashed = _run(error="API Error: 529", **BASE)
+    passed = _run(**{**BASE, "found": True})
+    s = _both([_run(**GOOD)] * 3, [crashed] * 3)
+    assert s["verdict"] == "no_baseline" and s["runs_passed"]["without"] == [0, 3]
+    assert skill_cases.exit_code([s]) == 2
+    text = skill_cases.summary_markdown("search-records", [s], costs={"with": 1.0, "without": 0.0}, model="m")
+    assert "- `c1`: NO BASELINE" in text and "a run ended in an error: API Error: 529" in text
+    assert _both([_run(**GOOD)] * 3, [passed, crashed, _run(**BASE)])["verdict"] == "no_baseline"
+    assert _both([_run(**GOOD)] * 3, [crashed, _run(**BASE), _run(**BASE)])["verdict"] == "pass"
+    assert _both([_run(**GOOD)] * 3, [passed, passed, crashed])["verdict"] == "no_lift"
+    failed = _both([_run(**BASE)] * 3, [crashed] * 3)
+    assert failed["verdict"] == "fail" and skill_cases.exit_code([s, failed]) == 1
+
+
+def test_a_crashed_baseline_decides_nothing_where_the_baseline_decides_nothing():
+    graders = (LOADS, TARGET)
+    crashed = _run(error="API Error: 529", loads_skill=False, target_verdict=False)
+    s = _both([_run(loads_skill=True, target_verdict=False)] * 3, [crashed] * 3, graders)
+    assert s["verdict"] == "pass" and s["loading_only"] and skill_cases.exit_code([s]) == 0
+
+
 def test_the_table_names_each_check_and_what_it_decided():
     s = _both([_run(**GOOD)] * 3, [_run(**BASE)] * 3)
     text = skill_cases.summary_markdown("search-records", [s], costs={"with": 2.5, "without": 1.25}, model="m")
@@ -463,6 +518,15 @@ def test_an_arm_that_wrote_no_result_or_stopped_early_is_exit_2(tmp_path, monkey
                          runs_by_arm={"with": [_run(**GOOD)], "without": [_run(**BASE)]})
     assert _main(tmp_path, entry) == 2
     assert "stopped early" in capsys.readouterr().err
+
+
+def test_main_exits_2_when_the_runs_without_the_skills_ended_in_errors(tmp_path, monkeypatch, capsys):
+    _case(tmp_path / "cases")
+    crashed = _run(error="API Error: 529", **BASE)
+    seen, entry = _ready(monkeypatch, tmp_path, runs_by_arm={"with": [_run(**GOOD)] * 3, "without": [crashed] * 3})
+    assert _main(tmp_path, entry) == 2
+    printed = capsys.readouterr().out
+    assert "- `c1`: NO BASELINE" in printed and "- `c1`: PASS" not in printed
 
 
 def test_a_case_the_cli_returned_nothing_for_is_exit_2(tmp_path, monkeypatch, capsys):

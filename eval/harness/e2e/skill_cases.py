@@ -56,6 +56,8 @@ WITHHELD_PREFIX = "user_tree_"
 #: with the server's tools, ``Skill`` and ``ToolSearch`` (tool search is on, the CLI's default).
 DISALLOWED_BUILTINS: tuple[str, ...] = ("Agent", "TaskStop", "Read", "Glob", "Grep")
 BUILTINS: tuple[str, ...] = (SKILL_TOOL, "ToolSearch")
+#: The check types a case may use.
+CHECK_TYPES: tuple[str, ...] = ("tool_used", "regex", "llm")
 
 #: The check the runner adds to every case: the case's own skill was loaded.
 LOADS_SKILL = "loads-skill"
@@ -107,8 +109,8 @@ def find_cases(skill: str, only: str | None = None, root: Path | None = None) ->
 
 
 def split_prompt(text: str) -> tuple[dict[str, Any] | None, str]:
-    """A ``prompt.md``'s frontmatter and its prompt. The frontmatter is None when the
-    file has none or it is not a mapping."""
+    """A case file's frontmatter and the text under it (``prompt.md`` or a check file).
+    The frontmatter is None when the file has none or it is not a mapping."""
     lines = text.splitlines(keepends=True)
     if not lines or lines[0].strip() != "---":
         return None, text
@@ -138,6 +140,17 @@ def case_problems(case_dir: Path) -> list[str]:
         problems.append("prompt.md has no prompt after its frontmatter")
     if (case_dir / "graders" / f"{LOADS_SKILL}.md").exists():
         problems.append(f"graders/{LOADS_SKILL}.md is the check the runner adds; delete or rename it")
+    held = (*BUILTINS, *granted_tools(plugin_name() or ""))
+    for check in sorted((case_dir / "graders").glob("*.md")):
+        head = split_prompt(check.read_text(encoding="utf-8"))[0] or {}
+        tool = head.get("tool")
+        if head.get("type") not in CHECK_TYPES:
+            problems.append(f"graders/{check.name} needs frontmatter with type: tool_used, regex or llm")
+        elif head["type"] == "tool_used" and (not isinstance(tool, str) or tool not in held):
+            problems.append(
+                f"graders/{check.name} names a tool the case does not hold: {tool!r} "
+                f"(a server tool is written like {held[-1]})"
+            )
     return problems
 
 
@@ -318,9 +331,11 @@ def arm_passes(passed: int, total: int) -> bool:
 def summarise_case(with_case: dict[str, Any], without_case: dict[str, Any] | None) -> dict[str, Any]:
     """One case's result over both arms (``without_case`` None when only the skills arm ran).
 
-    ``verdict`` is ``pass``, ``fail`` (the runs with the skills did not pass) or
+    ``verdict`` is ``pass``, ``fail`` (the runs with the skills did not pass),
     ``no_lift`` (they passed, and so did the runs without the skills, on a case with a
-    counted check of its own: the case does not measure the skill)."""
+    counted check of its own: the case does not measure the skill) or ``no_baseline``
+    (enough runs without the skills ended in an error that the case would be ``no_lift``
+    had they passed: nothing was compared)."""
     kinds = check_kinds(with_case)
     runs = {"with": case_runs(with_case), "without": case_runs(without_case) if without_case else None}
 
@@ -349,10 +364,13 @@ def summarise_case(with_case: dict[str, Any], without_case: dict[str, Any] | Non
     }
     with_ok = arm_passes(*summary["runs_passed"]["with"])
     without = summary["runs_passed"]["without"]
+    errored = sum(bool(r.get("error")) for r in runs["without"] or [])
     if not with_ok:
         summary["verdict"] = "fail"
     elif without is not None and arm_passes(*without):
         summary["verdict"] = "no_lift"
+    elif without is not None and arm_passes(without[0] + errored, without[1]):
+        summary["verdict"] = "no_baseline"
     else:
         summary["verdict"] = "pass"
     return summary
@@ -363,6 +381,8 @@ VERDICT_TEXT = {
     "fail": "FAIL: fewer than two runs of three passed with the skills",
     "no_lift": "NO LIFT: passes without the skills too, so it does not measure the skill; "
                "change its checks or delete the case",
+    "no_baseline": "NO BASELINE: runs without the skills ended in an error, so nothing was compared; "
+                   "run the case again",
 }
 
 
@@ -397,7 +417,12 @@ def summary_markdown(skill: str, cases: list[dict[str, Any]], *, costs: dict[str
 
 
 def exit_code(cases: list[dict[str, Any]]) -> int:
-    return 0 if all(c["verdict"] == "pass" for c in cases) else 1
+    """0 when every case passed; 1 when one failed or showed no lift; 2 when all that is
+    wrong is a baseline that ended in errors, which a second run settles."""
+    verdicts = {c["verdict"] for c in cases}
+    if verdicts & {"fail", "no_lift"}:
+        return 1
+    return 2 if "no_baseline" in verdicts else 0
 
 
 def main(argv: list[str] | None = None) -> int:

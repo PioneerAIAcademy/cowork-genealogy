@@ -620,7 +620,7 @@ prose bug. Before editing any `SKILL.md` or agent body, classify it:
 | 1 | a tooling defect | an MCP tool PR |
 | 2 | an eval defect (judge, rubric, or fixture is wrong) | an eval PR |
 | 3 | a **record-type craft gap** — this census/probate/deed handled wrong, other types fine | **Depends on whose gap it is.** An *agent* finding → the table for that type inside the agent body ; agents carry no sibling reference files, by decision (§3.4). Extraction is not an agent finding: roles and classifications are decided in code (`src/utils/record-extract.ts`, `src/utils/structured-document.ts`), so an extraction craft gap is lane 1. A *skill* finding → that skill's own `references/` file — skills do have them (§3.3). Either way a table edit is scoped: it changes one type and nothing else. |
-| 4 | **core doctrine** — a rule that applies across record types or skills | the stewarded prose edit, gated by the unit suite. **Often the same file as lane 3; the difference is blast radius, not location.** If your edit changes behavior on records you didn't look at, it's lane 4. |
+| 4 | **core doctrine** — a rule that applies across record types or skills | the stewarded prose edit, gated by the skill's cases. **Often the same file as lane 3; the difference is blast radius, not location.** If your edit changes behavior on records you didn't look at, it's lane 4. |
 | 5 | a **triggering / routing miss** — the skill never ran | the `description` (§3.2) or the routing table (§4), **never the body**. See "Fix a skill that isn't triggering" at the end of §4. |
 
 **Most findings are lanes 1–2, and prose edits never compensate for a tool or
@@ -2180,7 +2180,7 @@ Drift is CI-enforced, not conventional. In `packages/engine/mcp-server/tests/pac
 | `plugin-hooks.test.ts` | `INCLUDE` carries `"hooks"`; runs the real guard script |
 | `skill-description-length.test.ts` | the 1024-char cap |
 | `skills-plugin.test.ts` | the plugin tracks and packs `plugin.json` and `skills/` only and is named `genealogy-skills`; every skill has a case under `eval/tests/skills/<skill>/`, and every folder there is named for a skill |
-| `skill-names.test.ts` | every backticked word in a skill's `.md` is a name the server has: a tool-shaped word is in `allToolSchemas`, the value in `key: value` is in that parameter's `enum`, and any other word is a property key or a quoted string somewhere in `src/`. The last rule reads words, not meanings |
+| `skill-names.test.ts` | every backticked word in a skill's `.md` is a name the server has: a snake_case word is in `allToolSchemas` or is a property key in `src/`, the value in `key: value` is in that parameter's `enum`, and any other word is a property key or a quoted string somewhere in `src/`. The last rule reads words, not meanings |
 | `skill-guidance.test.ts` | 4 `places-guidance.md` copies byte-identical to the canonical, the 5th (`init-project`) pinned to its own sha256, and every skill in exactly one of the two lists |
 | `skill-reference-reachability.test.ts` | both directions between a skill's `references/` folder and its `SKILL.md`: every file present is named by the body or by a reference the body names (one transitive hop), and every file the body names is present. Carries each pending case as a **shrink-only** exemption list with a measured reason, and fails when an entry becomes stale — deleted, wired up, or created — so neither list can outlive the problem |
 | `enum-drift.test.ts` | prose enum tables ↔ `enums.schema.json` |

@@ -3264,6 +3264,9 @@ The check types in use:
 | `regex` | `pattern` is found in `target` | `pattern`; `flags`; `target`: `last_message` (the final reply) or `trace` (every tool call and tool result) |
 | `llm` | two of three judge votes say the final reply meets the rubric | the rubric |
 
+The runner refuses a case with a check file of any other `type`, or with a `tool_used`
+check whose `tool` is not `Skill`, `ToolSearch` or a server tool the case holds.
+
 Each check is of one kind:
 
 - **Loading.** The runner adds `loads-skill` to every case: the run loaded `<skill>`
@@ -3310,10 +3313,12 @@ Each run is one session:
 | `PASS (skill loading only)` | the arm with the skills passes a case that has no counted check, so the arm without them decides nothing | 0 |
 | `FAIL` | the arm with the skills does not pass | 1 |
 | `NO LIFT` | both arms pass a case that has a counted check: the case does not measure the skill | 1 |
+| `NO BASELINE` | runs of the arm without the skills ended in an error, and that arm would pass had they passed: nothing was compared, so run the case again | 2 |
 
-`BASELINE=0` runs only the arm with the skills; no case is then `NO LIFT`.
+`BASELINE=0` runs only the arm with the skills; no case is then `NO LIFT` or
+`NO BASELINE`. Exit 1 outranks exit 2.
 
-Exit 2 means the cases never ran or stopped early: no such skill or case, a case file
+Exit 2 also means the cases never ran or stopped early: no such skill or case, a case file
 the runner refuses, no server build, no Claude or FamilySearch sign-in, an arm that
 wrote no result, a case the CLI returned nothing for, or `MAX_COST_USD` reached.
 
