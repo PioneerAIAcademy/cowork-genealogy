@@ -96,7 +96,7 @@ const D = 'senior-developers', G = 'senior-genealogists';
 const TABLE = [
   // Code and the infra that breaks silently.
   ['packages/engine/mcp-server/src/index.ts', D],
-  ['apps/server/app/main.py', D],
+  ['apps/server/proto/web/app.py', D],
   ['apps/server/pyproject.toml', D],
   ['.github/workflows/engine-tests.yml', D],
   ['scripts/windows/test-all.bat', D],
@@ -108,9 +108,8 @@ const TABLE = [
   ['packages/engine/plugin/skills/record-extraction/SKILL.md', G],
   ['packages/engine/plugin/skills/timeline/scripts/build.py', G],
   ['packages/engine/plugin/agents/gps-mentor.md', G],
-  ['eval/fixtures/scenarios/x/research.json', G],
   ['eval/tests/e2e/x/fixture.json', G],
-  ['eval/runlogs/unit/citation/run.json', G],
+  ['eval/runlogs/e2e-lite/x/run-x.json', G],
   // Documentation and incidental files need no senior. Losing these to a team
   // is the regression this table is here to catch.
   ['README.md', null],
@@ -128,8 +127,7 @@ const TABLE = [
   ['scripts/test.sh', D],
   ['scripts/verify-mcpb.sh', D],
   ['.github/scripts/consolidate-branch-protection.sh', D],
-  ['deploy/Dockerfile', D],
-  ['apps/server/sandbox/e2b.Dockerfile', D],
+  ['apps/server/proto/web/Dockerfile', D],
   ['apps/server/uv.lock', D],
   // requirements.txt matches no extension rule, so without its own rule this
   // pin file would need no senior.

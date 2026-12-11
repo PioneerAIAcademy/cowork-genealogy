@@ -80,7 +80,7 @@ describe("Windows wrapper drift", () => {
   });
 
   it("found wrappers to check (guards the reader itself)", () => {
-    expect(wrappers.length).toBeGreaterThan(10);
+    expect(wrappers.length).toBeGreaterThan(5);
   });
 
   it("every wrapper declares the make target it mirrors", () => {

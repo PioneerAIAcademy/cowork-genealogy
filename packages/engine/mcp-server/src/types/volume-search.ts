@@ -223,12 +223,12 @@ export interface VolumeRollup {
  *  so that tool never imports auth (#4431). The same shape and the same reason as
  *  `CollectionCatalogLoader` in `types/collection.ts`.
  *
- *  **Declared here, not beside the fetch that implements it.** `research_append`
+ *  **Declared here, not beside the fetch that implements it.** The old research writer
  *  needs this type and must not reach the FamilySearch token: it takes the loader
  *  as an argument, and `server.ts` is what binds a principal into it. Importing
  *  the type from `utils/fulltext-searchable.ts` would make it LOOK as though it
  *  does — `apps/server`'s reauth-hook guard scans imports textually and does not
  *  distinguish an erased `import type` from a value import, so a type-only import
- *  there put `research_append` and every tool importing it into the set of tools
+ *  there put the old research writer and every tool importing it into the set of tools
  *  that reach the token. This module imports nothing, so it cannot. */
 export type FulltextSearchableLoader = (ids: string[]) => Promise<Set<string> | null>;

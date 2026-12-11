@@ -34,7 +34,7 @@ from e2e.lite import (
     stage_plugin,
 )
 from e2e.mcp_health import GENEALOGY_SERVER_NAME, genealogy_mcp_config
-from e2e.orchestrator import DEFAULT_MCP_SERVER_ENTRY
+from e2e.lite_support import DEFAULT_MCP_SERVER_ENTRY
 from e2e.result import timestamp_slug
 from e2e.run_lite import run_settings, sign_in_problem
 from harness.auth import AuthError, env_for_sdk, resolve_auth

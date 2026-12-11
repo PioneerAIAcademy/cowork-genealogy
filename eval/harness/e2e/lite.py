@@ -33,7 +33,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-#: Not imported from ``e2e.orchestrator``: this module stays importable on its own.
+#: Not imported from another module: this module stays importable on its own.
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 LITE_SCHEMA_VERSION = 1

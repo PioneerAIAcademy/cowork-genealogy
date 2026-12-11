@@ -7,85 +7,17 @@ import ts from "typescript";
 import { allToolSchemas } from "../../src/tool-schemas.js";
 
 /**
- * A mock fixture's `response` must be a shape its tool can actually return.
+ * A recorded tool response under `tests/fixtures/mcp/` must be a shape its tool
+ * can actually return.
  *
- * `eval/fixtures/mcp/*.json` fixtures stand in for real MCP tool responses in
- * every unit eval run. Nothing checked them against the tools: the judge grades
- * a skill's answer against the fixture's *content* and never asks whether the
- * fixture's *shape* is one the tool could produce. So a fixture can hand the
- * model a field the tool never emits, or withhold one it always emits, and the
- * whole corpus stays green while measuring behaviour against an API that does
- * not exist. The defect class surfaced three separate times in one PR (#1803)
- * before anything looked for it repo-wide.
- *
- * WHY THIS LIVES IN THE ENGINE SUITE. The fixtures are eval-side, but the
- * contract they drift from is engine-side, so the check needs a job that sees
- * both change:
- *
- *   - Issue #1891 suggested `eval/harness/scripts/`, alongside
- *     `check_tool_coverage.py`. Those run from `check-runlogs.yml`, whose scope
- *     step deliberately excludes `packages/engine/mcp-server/src/**` (its stated
- *     reason is run-log activeness). The change that silently invalidates 40
- *     fixtures at once — editing a response interface — would match no pattern
- *     there, so the check would report success with every step skipped.
- *   - The harness pytest suite would NOT be dark, and it is NOT short of the
- *     machinery either: `eval-harness-tests.yml`'s PATTERNS carry both
- *     `^eval/fixtures/` and `^packages/engine/mcp-server/`, and that job runs
- *     `npm ci` + `npm run build` in this package. So a Python check there could
- *     drive the TypeScript compiler. What decides against it is the SHAPE that
- *     bridge has to take: a Python loader of compiled engine code returns None
- *     so the caller SKIPS when the build or `node` is absent. That is the exact silent-skip this check exists to
- *     avoid, sitting under the one assertion the whole thing rests on. Here the
- *     reader is native — `typescript` is a devDependency and two packaging tests
- *     already read `src/server.ts` through its AST — so there is no bridge to
- *     degrade and no hand-maintained per-tool field list to drift.
- *   - `engine-tests.yml` also runs UNGATED on every PR, by an explicit decision
- *     recorded in its header, so nothing can scope this check dark later.
- *
- * A narrow ancestor of this check still stands: a hand-written
- * `{persons, relationships, sources}` set for `person_read` in
- * `eval/harness/tests/unit/test_fixtures.py`. The derived key set here subsumes
- * it, and the two agree today. They are NOT consolidated, deliberately, to keep
- * this change to its issue — so if an optional field is ever added to
- * `PersonReadResult`, the hand-written copy is the one that will wrongly reject
- * a legitimate fixture, and it is the copy to fix.
- *
- * WHAT "THE SHAPE ITS TOOL RETURNS" MEANS FOR `image_read`, THE ONE ARM WHERE
- * THE TWO READINGS DIFFER. Every other arm serializes the whole awaited result,
- * so the handler's return type and the text block the model receives are the
- * same object. `image_read` destructures and serializes only `metadata`,
- * alongside a separate image content block. The check resolves the HANDLER'S
- * RETURN TYPE, so an `image_read` fixture must be `{imageData, metadata}` —
- * which is what the harness actually serves the model, since the mock has no
- * image content block and hands the whole response over as one text block (the
- * existing fixture's own description says so). The consequence to be aware of:
- * for this one tool the fixture is faithful to the harness rather than to the
- * production wire, and this check cannot see that gap.
- *
- * ONE KNOWN OVER-STRICTNESS, recorded rather than accommodated.
- * `place_population` casts the upstream body with no check
- * (`response.json() as Promise<PopulationResponse>`), and the hosted Pop Stats
- * API answers an unknown place with HTTP 200 and `{error, place_id}` — two keys,
- * so the one-key failure envelope below rejects it. No fixture uses that shape,
- * and a failure on it is pointing at the tool's cast rather than at the fixture.
- * Do not loosen the envelope to admit it: that would re-admit
- * `{error, message, status}`, which no arm can produce.
+ * Engine tests feed these responses to real code as if a tool had returned them
+ * (the record_read ones are cast straight to `RecordReadResult` by
+ * `tests/helpers/record-read-fixtures.ts`). A fixture that carries a field the
+ * tool never emits, or lacks one it always emits, keeps those tests green
+ * against a response the tool cannot produce.
  *
  * DEPTH: TOP-LEVEL KEYS ONLY. This catches a wrong, invented or missing field
- * name. It cannot catch a nested defect — a `place_population` fixture trimmed
- * to `{"place": "Muhlenberg, Kentucky, United States"}` passes here while
- * `place` should be `{place_id, name, level}`. Recursive checking is a much
- * larger job; a green run is not a validated corpus. Recorded in
- * `docs/specs/unit-test-spec.md` § 3.2 as well, so a reader of either finds it.
- *
- * KNOWN DUPLICATION, accepted rather than resolved. `dispatchHandlers` below is
- * the THIRD copy of the `request.params.name` dispatch walk in this directory:
- * `writer-tool-results.test.ts` carries a near-identical arm collector and
- * `manifest.test.ts` a names-only variant. A shared helper was written and then
- * withdrawn to hold the change to its issue, so CLAUDE.md's reuse rule (two
- * near-duplicates is the signal to consolidate) is knowingly unmet here. The
- * type resolver below is not duplicated: no other test in the repo resolves
- * types or reads interface members.
+ * name, not a nested defect.
  *
  * NOTHING HAND-MAINTAINED. Both halves are derived from source, so a new tool
  * or a renamed field is covered without editing this file:
@@ -99,8 +31,7 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const mcpRoot = join(here, "..", "..");
 const engineRoot = join(here, "..", "..", ".."); // packages/engine/
-const projectRoot = join(engineRoot, "..", ".."); // repo root
-const fixturesDir = join(projectRoot, "eval", "fixtures", "mcp");
+const fixturesDir = join(engineRoot, "mcp-server", "tests", "fixtures", "mcp");
 
 // ─── TypeScript source index ───────────────────────────────────────
 
@@ -559,17 +490,13 @@ interface Fixture {
   args: unknown;
   response: unknown;
   hasResponse: boolean;
-  /** The documented marker for an aspirational tool: a fixture for a tool with
-   *  no compiled source declares the input schema the mock should advertise
-   *  (`mock_mcp.py`'s input-schema precedence, and its unit test). */
+  /** The marker for an aspirational tool: a fixture for a tool with no
+   *  compiled source declares its input schema. */
   declaresInputSchema: boolean;
 }
 
-/** Every `*.json` under the fixture dir, RECURSIVELY, relative to it.
- *
- *  `load_fixtures` resolves `fixtures_dir / f"{name}.json"`, so a test naming
- *  `sub/hidden` loads a fixture a flat `readdirSync` never sees — verified
- *  loadable end to end. Recursing here rather than trusting the flat layout. */
+/** Every `*.json` under the fixture dir, RECURSIVELY, relative to it, so a
+ *  fixture in a subfolder is not skipped. */
 function fixturePaths(dir: string, prefix = ""): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
@@ -621,14 +548,11 @@ const advertisedTools = new Set(allToolSchemas.map((s) => s.name));
 const ASPIRATIONAL_TOOLS = new Set<string>();
 
 /**
- * Keys a fixture's `response` may carry that the tool never returns inline,
- * because the mock STAGES them and strips them before answering.
+ * Keys a fixture's `response` may carry that the tool never returns.
  *
- * `record_read` stages `indexFields` beside `gedcomx` in its sidecar
- * (`record-read.ts`) and never returns it. A canned live read that should
- * behave like a real one therefore needs somewhere to hold it, and the mock's
- * `_stage_record_read` (eval/harness/harness/mock_mcp.py) takes it from here
- * and removes it from the inline response. Nothing else is allowed through.
+ * Some record_read fixtures carry `indexFields`, which the old unit harness's
+ * mock staged and stripped before answering. The engine tests ignore it.
+ * Nothing else is allowed through.
  */
 const MOCK_STAGED_ONLY_KEYS: Record<string, readonly string[]> = {
   record_read: ["indexFields"],
@@ -653,8 +577,8 @@ const fixtures: Fixture[] = fixturePaths(fixturesDir).map((rel) => {
  * The failure envelope. All 49 dispatch arms catch identically and return
  * `JSON.stringify({ error: message })`, with no other error shape anywhere in
  * `src/server.ts`, so `{error: <string>}` is a response EVERY tool can return.
- * Modelled here rather than exempted per file: `{error, message, status}` —
- * which `unit-test-spec.md` used to recommend — still fails.
+ * Modelled here rather than exempted per file: `{error, message, status}`
+ * still fails.
  */
 function isErrorEnvelope(response: unknown): boolean {
   if (typeof response !== "object" || response === null || Array.isArray(response)) {
@@ -685,138 +609,11 @@ function mismatch(
   return parts.join("; ");
 }
 
-describe("person_search fixtures carry no retired `pick` field", () => {
-  /**
-   * `pick`/`decisiveness()` were deleted when `init-project` stopped searching by name:
-   * it now always requires a FamilySearch PID, so nothing branches on whether a result
-   * set is decisive and nothing reads the field.
-   *
-   * The guard is inverted rather than deleted. A fixture is served VERBATIM, so one that
-   * still carries `pick` would quietly teach the eval about a field the tool no longer
-   * emits — the same defect class this block was written for, pointing the other way.
-   */
-  const searchFixtures = fixtures.filter((f) => f.tool === "person_search");
-
-  it("has fixtures to check — a zero-length scan proves nothing", () => {
-    expect(searchFixtures.length).toBeGreaterThan(0);
-  });
-
-  it("no fixture still carries it", () => {
-    const stale = searchFixtures
-      .filter((f) => {
-        const response = f.response as Record<string, unknown> | null;
-        return !!response && typeof response === "object"
-          && Object.prototype.hasOwnProperty.call(response, "pick");
-      })
-      .map((f) => f.name)
-      .sort();
-    expect(
-      stale,
-      "`pick` was removed from person_search; these fixtures still carry it and would " +
-        "serve a field the tool does not emit:\n" + stale.map((n) => `  - ${n}`).join("\n"),
-    ).toEqual([]);
-  });
-});
-
-describe("volume_search fixtures carry the tool's nested shape", () => {
-  /**
-   * The top-level check below cannot see inside `results[]`, and issue #3611
-   * changed exactly that: `coverages[].place` became `places`, and
-   * `imageGroupPrefix` and the per-coverage `startYear`/`endYear` went away.
-   * Every unit eval of locality-guide, research-plan, search-images and research
-   * is served these fixtures verbatim, so a stale one grades the agents against
-   * an answer the tool can no longer give, with CI green.
-   *
-   * The admissible keys are read from the interfaces in `src/types/volume-search.ts`,
-   * not listed here, so the next change to those types fails this block until the
-   * fixtures follow.
-   */
-  const volumeFixtures = fixtures.filter(
-    (f) => f.tool === "volume_search" && !isErrorEnvelope(f.response),
-  );
-
-  // Read from the file itself, not the bare-name index: `SimplifiedCoverage` is
-  // also declared in `src/types/gedcomx.ts`, and the index keeps whichever file
-  // it walked last.
-  const typesFile = parse(join(mcpRoot, "src", "types", "volume-search.ts"));
-
-  function declaredInterface(name: string): Named | null {
-    const node = typesFile.statements.find(
-      (s): s is ts.InterfaceDeclaration => ts.isInterfaceDeclaration(s) && s.name.text === name,
-    );
-    return node ? { node, file: typesFile } : null;
-  }
-
-  /** The member keys of a named interface in `src/types/volume-search.ts`, or null if it is absent. */
-  function interfaceShape(name: string): Alternative | null {
-    const iface = declaredInterface(name);
-    if (!iface) return null;
-    const alt = emptyAlternative();
-    membersOf((iface.node as ts.InterfaceDeclaration).members, iface.file, alt);
-    return alt;
-  }
-
-  /** The keys of `VolumeSearchResult.query`, an inline type literal. */
-  function queryShape(): Alternative | null {
-    const iface = declaredInterface("VolumeSearchResult");
-    if (!iface) return null;
-    const member = (iface.node as ts.InterfaceDeclaration).members.find(
-      (m) => m.name?.getText(iface.file) === "query",
-    ) as ts.PropertySignature | undefined;
-    if (!member?.type || !ts.isTypeLiteralNode(member.type)) return null;
-    const alt = emptyAlternative();
-    membersOf(member.type.members, iface.file, alt);
-    return alt;
-  }
-
-  const volume = interfaceShape("VolumeGroup");
-  const coverage = interfaceShape("SimplifiedCoverage");
-  const query = queryShape();
-
-  it("has fixtures and resolved shapes to check — a zero-length scan proves nothing", () => {
-    expect(volumeFixtures.length).toBeGreaterThan(0);
-    expect(volume, "VolumeGroup not found in src/types/volume-search.ts").not.toBeNull();
-    expect(coverage, "SimplifiedCoverage not found in src/types/volume-search.ts").not.toBeNull();
-    expect(query, "VolumeSearchResult.query is not an inline type literal").not.toBeNull();
-    expect(volumeFixtures.some((f) => ((f.response as { results?: unknown[] }).results ?? []).length > 0)).toBe(true);
-  });
-
-  it("every query, volume and coverage row is a shape the tool returns", () => {
-    const failures: string[] = [];
-    for (const f of volumeFixtures) {
-      const response = f.response as {
-        query?: Record<string, unknown>;
-        results?: Array<Record<string, unknown> & { coverages?: Array<Record<string, unknown>> }>;
-      };
-      const q = mismatch(response.query ?? {}, query!);
-      if (q) failures.push(`${f.name} query: ${q}`);
-      (response.results ?? []).forEach((g, i) => {
-        const v = mismatch(g, volume!);
-        if (v) failures.push(`${f.name} results[${i}]: ${v}`);
-        (g.coverages ?? []).forEach((c, j) => {
-          const r = mismatch(c, coverage!);
-          if (r) failures.push(`${f.name} results[${i}].coverages[${j}]: ${r}`);
-        });
-      });
-    }
-    expect(
-      failures,
-      "these volume_search fixtures hold fields the tool no longer returns, or lack ones " +
-        "it always returns; regenerate them in the tool's current shape",
-    ).toEqual([]);
-  });
-});
-
-describe("eval/fixtures/mcp response shapes match the tools' return types", () => {
-  it("every fixture declares the envelope the harness requires", () => {
-    // `harness/fixtures.py` `build_manifest` raises on a missing `tool`, a
-    // missing `response` and an absent/empty `args` — but only for a fixture some
-    // test references, so a dead fixture is never loaded and never validated.
-    // That is how an `image_search` fixture with `input`/`output` instead of
-    // `args`/`response` survived in the corpus. This assertion is slightly wider
-    // than the loader: a `tool` that is present but empty or not a string fails
-    // here and does not there. An empty `args` is allowed only for a tool that
-    // advertises no input properties, whose one call is `{}`.
+describe("tests/fixtures/mcp response shapes match the tools' return types", () => {
+  it("every fixture declares the fixture envelope", () => {
+    // A `tool` string, an `args` predicate and a `response`. An empty `args` is
+    // allowed only for a tool that advertises no input properties, whose one
+    // call is `{}`.
     const takesNoArguments = new Set(
       allToolSchemas
         .filter((s) => Object.keys((s.inputSchema as { properties?: object }).properties ?? {}).length === 0)
@@ -837,7 +634,7 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
     expect(
       bad,
       "each fixture needs a `tool` string, a non-empty `args` predicate and a " +
-        "`response` (docs/specs/unit-test-spec.md § 3.2)",
+        "`response`",
     ).toEqual([]);
   });
 
@@ -849,9 +646,7 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
     //
     // An undispatched tool is allowed when the fixture declares `input_schema`.
     // That is the documented escape hatch for an aspirational tool — one with
-    // fixtures but no compiled source yet — honoured by `mock_mcp.py`'s
-    // input-schema precedence and covered by its own harness unit test. A
-    // fixture-shape check must not quietly close it.
+    // fixtures but no compiled source yet.
     const unknownTools = [
       ...new Set(
         fixtures
@@ -870,8 +665,8 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
       unknownTools,
       "these fixtures mock a tool with no dispatch arm in src/server.ts. If the " +
         "tool is aspirational (fixtures before source), declare the fixture's " +
-        "own `input_schema` AND add the name to ASPIRATIONAL_TOOLS — the harness " +
-        "honours the schema, and the name is what stops a renamed or misspelled " +
+        "own `input_schema` AND add the name to ASPIRATIONAL_TOOLS — the name is " +
+        "what stops a renamed or misspelled " +
         "tool being read as aspirational and skipped",
     ).toEqual([]);
   });
@@ -1017,78 +812,5 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
         "skipped — a silent skip is how a check that cannot fail starts looking " +
         "like coverage",
     ).toEqual([]);
-  });
-});
-
-// ─── no fixture serves a field the matcher shim removed ─────────────────────
-//
-// The shape check above reads top-level keys, so it fails a top-level `matched`
-// on a same_person answer but cannot see one inside a row. The shim removed
-// three that live in rows: `matchConfidence` from ranking stubs and
-// record_search rows, and `confidence` and `matched` from same_person's
-// relatives triples. A fixture is served verbatim, so one that still carries
-// them teaches the eval a field neither matcher returns.
-
-const RETIRED_MATCHER_FIELDS: Record<string, readonly string[]> = {
-  record_search: ["matchConfidence"],
-  same_person: ["matched", "confidence"],
-};
-
-/** Every path below the top level at which a response carries a field its tool
- *  lost to the matcher shim. Top-level keys are the shape check's. */
-function retiredMatcherFields(tool: unknown, response: unknown): string[] {
-  const retired = typeof tool === "string" ? RETIRED_MATCHER_FIELDS[tool] : undefined;
-  if (!retired) return [];
-  const found: string[] = [];
-  const walk = (node: unknown, path: string, nested: boolean): void => {
-    if (Array.isArray(node)) {
-      node.forEach((item, i) => walk(item, `${path}[${i}]`, nested));
-    } else if (typeof node === "object" && node !== null) {
-      for (const [key, value] of Object.entries(node)) {
-        if (nested && retired.includes(key)) found.push(`${path}.${key}`);
-        walk(value, `${path}.${key}`, true);
-      }
-    }
-  };
-  walk(response, "response", false);
-  return found;
-}
-
-describe("no fixture serves a field the matcher shim removed", () => {
-  it("has fixtures of each tool to check: a zero-length scan proves nothing", () => {
-    for (const tool of Object.keys(RETIRED_MATCHER_FIELDS)) {
-      expect(fixtures.some((f) => f.tool === tool), tool).toBe(true);
-    }
-  });
-
-  it("finds none in a record_search row (or its ranked block) or a relatives triple", () => {
-    const bad = fixtures.flatMap((f) =>
-      retiredMatcherFields(f.tool, f.response).map((path) => `${f.name}: ${path}`),
-    );
-    expect(bad, "neither matcher returns these fields; delete them from the fixtures").toEqual([]);
-  });
-
-  it("rejects each one at any depth, and accepts what the tools still return", () => {
-    expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", matchConfidence: 5 }] }))
-      .toEqual(["response.results[0].matchConfidence"]);
-    expect(retiredMatcherFields("record_search", { ranked: { matches: [{ matchConfidence: 5 }] } }))
-      .toEqual(["response.ranked.matches[0].matchConfidence"]);
-    expect(
-      retiredMatcherFields("same_person", {
-        matchRelatives: true,
-        matches: [{ role: "child", score: 0.9, confidence: 4, matched: true }],
-      }),
-    ).toEqual(["response.matches[0].confidence", "response.matches[0].matched"]);
-
-    // FamilySearch's own search confidence on a record_search row is not the matcher's
-    expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", score: 1.2, confidence: 4, matchScore: 0.9 }] }))
-      .toEqual([]);
-    expect(retiredMatcherFields("same_person", { matchRelatives: true, matches: [{ score: 0.9, preScore: 0.5 }] }))
-      .toEqual([]);
-    // a top-level key is the shape check's to fail; another tool's confidence is its own
-    expect(retiredMatcherFields("same_person", { score: 0.9, matched: true })).toEqual([]);
-    expect(retiredMatcherFields("person_record_matches", { matches: [{ confidence: 3 }] })).toEqual([]);
-    expect(retiredMatcherFields("rank_search_matches", null)).toEqual([]);
-    expect(retiredMatcherFields(undefined, { matches: [{ matchConfidence: 5 }] })).toEqual([]);
   });
 });

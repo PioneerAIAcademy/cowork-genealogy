@@ -10,8 +10,8 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  * `docs/catalog.md` is the catalog of tools, skills, and agents. It lived in
  * `README.md` until the README became a short user page. Nothing read it, and
  * it had rotted badly: **13 of 47 tools appeared nowhere in it** —
- * the entire structured-persistence writer surface (`research_append`,
- * `tree_edit`, `research_query`, …) plus both projection tools. A reader could
+ * the entire structured-persistence writer surface (the old research writer,
+ * the old tree editor, `research_query`, …) plus both projection tools. A reader could
  * not learn those existed. Two prose counts disagreed with each other *and*
  * with the code (33 and 31, against 47 live).
  *
@@ -33,7 +33,7 @@ const catalog = readFileSync(join(projectRoot, "docs/catalog.md"), "utf8");
 
 /**
  * Identifiers the catalog *names*, as opposed to words it merely contains:
- * backticked (`research_append`) or bolded (`**init-project**`, the skill
+ * backticked (`record_read`) or bolded (`**init-project**`, the skill
  * tables' form). Substring matching is not good enough — `research`,
  * `citation`, `timeline` and `translation` are all shipped skill names *and*
  * ordinary English words that appear throughout the prose, so a

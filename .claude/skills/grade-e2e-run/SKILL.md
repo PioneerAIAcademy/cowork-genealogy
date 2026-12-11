@@ -50,9 +50,9 @@ grades and counts in calibration the same way.
   you grade the wrong tree, and for `bagley-father-1884` writing that `.ann.json`
   overwrites PR #2906's grade. "The latest run" never means a prototype run.
 - **The grader must not have seen the judge's result**: the prototype's grade or
-  compare output (a `compare-*/` folder), `docs/search-agent-prototype-report.md`,
-  `docs/plan/familysearch-handoff.md`, the search-agent prototype plan (deleted
-  from main; see `docs/old-server.md`), or
+  compare output (a `compare-*/` folder), the search-agent prototype's report,
+  handoff plan or prototype plan (deleted from main; at the `old-server` tag, see
+  `docs/old-server.md`), or
   issue #2904. If you have, someone else grades.
 
 ## Lite runs

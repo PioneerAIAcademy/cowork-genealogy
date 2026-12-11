@@ -89,19 +89,13 @@ const ALLOWED: Record<string, string> = {
   "docs/specs/schemas/enums.schema.json":
     "the retired-identifier registry — it names the retired token by design",
 
-  // ── Back-compat readers of the frozen run-log corpus ──
-  "packages/engine/mcp-server/dev/probe_craftnotes_uptake.py":
-    "reads the frozen run-log corpus, which still carries the retired spelling",
+  // ── Back-compat readers ──
   "packages/engine/mcp-server/src/utils/record-basis.ts":
     "the engine's back-compat reader for research.json documents written before the rename",
   "packages/engine/mcp-server/tests/utils/record-basis.test.ts":
     "tests the back-compat reader, so it must name the retired spelling",
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired token in order to ban it",
-
-  // ── Dated records: editing them asserts something false about their date ──
-  "eval/fixtures/scenarios/compound-objective-part-unframed/README.md":
-    "the carve record of a 2026-10-09 patron project; it names the field it migrated away from",
 };
 
 const git = (...args: string[]) =>
@@ -208,7 +202,7 @@ describe("retired schema identifiers", () => {
 // every run before this date — and back-compat readers exist for legacy
 // research.json documents.
 //
-// The FROZEN_PREFIXES2 set adds the dated-doc directories (ADRs, captures)
+// The FROZEN_PREFIXES2 set adds the dated-doc directory (ADRs)
 // because editing them would falsify their dates. That prefix policy is
 // load-bearing for the reach test: if the dated-doc corpus were to stop
 // carrying the token, the reach test would fail before the ban test,
@@ -222,21 +216,12 @@ const FROZEN_PREFIXES2 = [
   // Dated decision records: written at a point in time; the field name in
   // them records what was true then.
   "docs/adrs/",
-  // Captured runs: the transcript and the research.json a real run PRODUCED on a
-  // date. The field name in them is evidence of what the agent wrote at the time,
-  // so renaming it would falsify the capture rather than update it. Added when
-  // phase 2's captures met this guard; same category as the two above.
-  "docs/captures/",
 ] as const;
 
 const ALLOWED2: Record<string, string> = {
   // ── The retirement registry ──
   "docs/specs/schemas/enums.schema.json":
     "the retirement registry — its $comment names the retired field by design",
-
-  // ── Back-compat readers for legacy research.json documents ──
-  "eval/harness/harness/skill_invocation.py":
-    "_has_stop_gate() and _resolution_claimed() fall back to the legacy exhaustive_declaration.declared=true shape for pre-#2539 run logs",
 
   // ── Dated attribution comments — editing them falsifies the attribution ──
   "packages/engine/mcp-server/tests/packaging/catalog.test.ts":
@@ -248,26 +233,10 @@ const ALLOWED2: Record<string, string> = {
   "packages/engine/mcp-server/tests/packaging/retired-field-names.test.ts":
     "this file — it names the retired field in order to ban it",
 
-  // ── Test function names — renaming would break CI attribution and coverage ──
-  "eval/harness/tests/unit/test_skill_invocation.py":
-    "two test function names (test_exhaustive_declaration_true_owned_by_research_exhaustiveness, " +
-    "test_flags_exhaustive_declaration_with_no_research_exhaustiveness_invocation) retain the old name for attribution",
-  "eval/harness/tests/unit/test_e2e_context_block.py":
-    "two test function names (test_exhaustive_declaration_claim_is_blocked, " +
-    "test_exhaustive_declaration_claim_is_allowed) retain the old name for attribution",
-
   // ── Active live specs that name the retired field in rename-note prose ──
   // These specs retain the old name only in '→ renamed …' attribution notes.
-  "docs/specs/schemas/ownership.json":
-    "carries a rename-note comment in the questions row citing the old field name",
   "docs/specs/schemas/research.schema.json":
     "carries a rename-note comment citing the old field name",
-  "packages/engine/old-stack-runtime/hooks/guard_project_files.py":
-    "carries a rename-note comment citing the old field name in OWNED_DECLARATIONS",
-
-  // ── Dated records and captures ──
-  "eval/harness/tests/fixtures/gh_issues_slurp_capture.json":
-    "a verbatim capture of a GitHub issue body as returned by the API; editing it falsifies the capture",
 };
 
 const isFrozen2 = (p: string) => FROZEN_PREFIXES2.some((prefix) => p.startsWith(prefix));

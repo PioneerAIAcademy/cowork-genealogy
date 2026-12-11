@@ -5,7 +5,7 @@
  *
  * Fetches the record live (`readRecordLive`, the read record_read makes) and
  * runs `extractRecord` over it — the rule
- * `extraction_append({ recordIds })` applies. Prints the detected record type,
+ * the old extraction writer's recordIds mode applies. Prints the detected record type,
  * the roles assigned, every assertion, and anything that fell to a defaulted
  * classification.
  *

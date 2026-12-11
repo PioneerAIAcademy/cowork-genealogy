@@ -4,7 +4,7 @@
  * simplified-gedcomx-spec.md (`standard_date`).
  *
  * Collects every string under a key named `date`, at any depth, in every JSON
- * file under eval/fixtures/scenarios, eval/tests/e2e and eval/runlogs/e2e:
+ * file under eval/tests/e2e and eval/runlogs/e2e:
  * tree facts and assertions, and also expected findings, source citations and
  * anything else that names a date. Scoping to tree facts and assertions alone
  * missed a correct output this rule had broken ("on or about 23 August 1936").
@@ -28,7 +28,7 @@ import { pathToFileURL } from "node:url";
 import { stdDate as current } from "../src/utils/date-standardize.js";
 import { repoRoot } from "./runlog-calls.js";
 
-const ROOTS = ["eval/fixtures/scenarios", "eval/tests/e2e", "eval/runlogs/e2e"];
+const ROOTS = ["eval/tests/e2e", "eval/runlogs/e2e"];
 const SRC = "packages/engine/mcp-server/src/utils";
 
 function arg(name: string): string | undefined {

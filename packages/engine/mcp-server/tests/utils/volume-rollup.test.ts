@@ -3,7 +3,7 @@ import { LOCAL } from "../../src/auth/principal.js";
 
 const mockFulltext = vi.hoisted(() => vi.fn());
 // Mocks what this module CALLS. The batching itself moved to
-// `fulltext-searchable.ts` when `research_append` needed the same thing, and is
+// `fulltext-searchable.ts` when the old research writer needed the same thing, and is
 // tested there against the single-request fetch (`fulltext-searchable.test.ts`,
 // "batches at 100" / "null if any batch failed"). What is under test here is
 // that volume-rollup asks for every name and propagates a null answer.
