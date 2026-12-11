@@ -950,6 +950,14 @@ describe("a saved person's facts", () => {
     expect(person("PSAV-JOHN").facts!.find((f) => f.id === "f-birth")).toMatchObject({ type: "Birth", date: "3 Feb 1801" });
   });
 
+  it("a person whose only Birth is a `Birth (alternate)` gets an Occupation added: one fact POST, and no DELETE", async () => {
+    install(base({ persons: [{ ...john(), facts: [{ id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }, { id: "f-death", type: "Death", date: "1870" }] }] }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] });
+    expect(factPosts("PSAV-JOHN").map((r) => r.body.persons[0].facts.map((f: any) => f.type))).toEqual([[`${GX}Occupation`]]);
+    expect(deletes()).toEqual([]);
+    expect(person("PSAV-JOHN").facts!.find((f) => f.id === "f-alt")).toMatchObject({ type: "data:,Birth%20(alternate)", date: "1802" });
+  });
+
   it("removing the Birth with an alternate left sends one DELETE, and the alternate stays an alternate", async () => {
     install(base({ persons: [johnWith({ id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" })] }));
     await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-birth"] }] });
