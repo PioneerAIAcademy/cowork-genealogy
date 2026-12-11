@@ -52,7 +52,12 @@ import {
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
-import { familySearchCountryName, mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import {
+  familySearchCountryName,
+  familySearchSubdivisionNames,
+  mapWithConcurrency,
+  placeSearchNames,
+} from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
@@ -1316,6 +1321,7 @@ function interleaveEntries(searches: ExpandedSearch[]): FSSearchEntry[] {
  * and any other name matches nothing, so the 0 says nothing about the records.
  * When the country goes by another name there ("Czech Republic" is "Czechia"),
  * the search runs again under that name; `countryName` says so either way.
+ * A 0 under a `recordSubdivision` then goes to `retrySubdivision`.
  */
 export async function recordSearchTool(
   input: RecordSearchInput,
@@ -1326,8 +1332,9 @@ export async function recordSearchTool(
   if (answer.totalMatches !== 0 || !input.recordCountry) return answer;
   const country = await familySearchCountryName(input.recordCountry);
   if (country?.kind === "renamed") {
-    const retried = await searchOnce({ ...input, recordCountry: country.name }, principal, opts);
-    return withKeyBeforeResults(retried, "countryName", {
+    const searched = { ...input, recordCountry: country.name };
+    const retried = await searchOnce(searched, principal, opts);
+    const renamed = withKeyBeforeResults(retried, "countryName", {
       asked: input.recordCountry,
       searchedAs: country.name,
       note:
@@ -1335,6 +1342,7 @@ export async function recordSearchTool(
         `and "${input.recordCountry}" matched none, so this is the search under ` +
         `"${country.name}". Send recordCountry "${country.name}" from now on.`,
     });
+    return retrySubdivision(searched, renamed, principal, opts);
   }
   if (country?.kind === "unknown") {
     return withKeyBeforeResults(answer, "countryName", {
@@ -1346,7 +1354,71 @@ export async function recordSearchTool(
         "send its own name, the first part of its standardPlace.",
     });
   }
-  return answer;
+  return retrySubdivision(input, answer, principal, opts);
+}
+
+/**
+ * A search that found nothing under a `recordSubdivision` FamilySearch's index
+ * has no records at all under. The index files a subdivision's records under its
+ * own subdivision names, which need not be the place list's: any other name
+ * matches nothing, so the 0 says nothing about the records. When the country
+ * and subdivision alone find nothing, the country's first-level places whose
+ * names begin with the subdivision's are tried the same way, and the whole search
+ * runs again under the first that has records; `subdivisionName` says so, or
+ * that none had any. A subdivision with records, or a failed check, adds nothing.
+ */
+async function retrySubdivision(
+  input: RecordSearchInput,
+  answer: RecordSearchToolResponse,
+  principal: Principal,
+  opts: RecordSearchOptions,
+): Promise<RecordSearchToolResponse> {
+  const country = input.recordCountry;
+  const asked = input.recordSubdivision;
+  if (answer.totalMatches !== 0 || !country || !asked) return answer;
+  const askedHas = await subdivisionHasRecords(country, asked, principal);
+  if (askedHas !== false) return answer;
+  for (const name of (await familySearchSubdivisionNames(asked, country)) ?? []) {
+    if ((await subdivisionHasRecords(country, name, principal)) !== true) continue;
+    const retried = await searchOnce({ ...input, recordSubdivision: name }, principal, opts);
+    return withKeyBeforeResults(retried, "subdivisionName", {
+      asked,
+      searchedAs: name,
+      note:
+        `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}, ` +
+        `and it has records under "${name}", a first-level place of ${country} whose name begins ` +
+        `with "${asked}", so this is the search under "${name}". Read each record's own place: ` +
+        "the index's subdivision need not match it.",
+    });
+  }
+  return withKeyBeforeResults(answer, "subdivisionName", {
+    asked,
+    note:
+      `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}, ` +
+      "so this 0 says nothing about the records. Search again without recordSubdivision, " +
+      "and narrow with a place field instead.",
+  });
+}
+
+/** Whether the index has any record under `subdivision` of `country`: one
+ *  search of the pair alone. Null when that search failed; a spent FamilySearch
+ *  budget is rethrown. */
+async function subdivisionHasRecords(
+  country: string,
+  subdivision: string,
+  principal: Principal,
+): Promise<boolean | null> {
+  try {
+    const probe = await searchOnce(
+      { recordCountry: country, recordSubdivision: subdivision, count: 1 },
+      principal,
+      { expandPlaces: false },
+    );
+    return probe.totalMatches > 0;
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return null;
+  }
 }
 
 async function searchOnce(
@@ -1678,7 +1750,7 @@ export const recordSearchToolSchema = {
       batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection). A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },
       imageGroupNumber: { type: "string", description: "Filter to a specific digitized volume by image group number (e.g., `'004010852'`). Also accepts split DGS format (e.g., `'004010852_001_M9QY-X6Y'`)." },
       recordCountry: { type: "string", description: "Country where the record was created, as FamilySearch names it (e.g., `'United States'`, `'England'`, `'Czechia'`): another name of a country matches nothing, and a search that finds nothing under one is run again under FamilySearch's name (`countryName`). Acts as an anchor — at least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Combining it (or `recordSubdivision`) with `batchNumber` is REJECTED (the batch anchors on its own): a country that does not match the batch silently returns 0, which is indistinguishable from a wrong batch." },
-      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
+      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. FamilySearch's index may file a subdivision under another name: a search that finds nothing under one the index has no records for is run again under the country's first-level place whose name begins with it (`subdivisionName`). Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
       recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
       isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },

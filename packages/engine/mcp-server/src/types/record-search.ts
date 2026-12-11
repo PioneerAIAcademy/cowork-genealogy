@@ -427,6 +427,18 @@ export interface RecordSearchToolResponse {
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
   countryName?: CountryNameNote;
+  // On a search that found nothing under a `recordSubdivision` the index has no
+  // records at all under: the name it was searched under instead, or that the 0
+  // says nothing. Same placement. See `recordSearchTool`.
+  subdivisionName?: SubdivisionNameNote;
+}
+
+export interface SubdivisionNameNote {
+  /** The `recordSubdivision` sent. */
+  asked: string;
+  /** The first-level place name the answer was searched under instead. */
+  searchedAs?: string;
+  note: string;
 }
 
 export interface CountryNameNote {
