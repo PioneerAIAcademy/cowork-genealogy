@@ -1718,7 +1718,13 @@ describe("sources", () => {
   it("`sources` on a changed fact adds a tag and keeps the fact's other sources, and `removeSources` takes one tag off and leaves the source on the person", async () => {
     install(
       base({
-        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] }, { id: "sr-2", descriptionId: "SD-2", tags: [{ conclusionId: "f-res" }, { resource: `${GX}Birth` }] }])],
+        persons: [
+          withRefs([
+            { id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] },
+            { id: "sr-2", descriptionId: "SD-2", tags: [{ conclusionId: "f-res" }, { resource: `${GX}Birth` }] },
+            { id: "sr-3", descriptionId: "SD-3", tags: [{ resource: `${GX}Gender` }] },
+          ]),
+        ],
         descriptions: DESCS,
       }),
     );
@@ -1726,6 +1732,8 @@ describe("sources", () => {
     expect(factPosts("PSAV-JOHN")).toEqual([]);
     expect(deletes()).toEqual([]);
     expect(refOf("PSAV-JOHN", "sr-2").tags).toEqual([{ resource: `${GX}Birth` }]);
+    expect(refOf("PSAV-JOHN", "sr-3").tags).toEqual([{ resource: `${GX}Gender` }, { conclusionId: "f-res" }]);
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ conclusionId: "f-res" }]);
     expect(person("PSAV-JOHN").sources!.map((r) => r.descriptionId)).toEqual(["SD-1", "SD-2", "SD-3"]);
     const read = await readOne("PSAV-JOHN");
     expect(factRefs(read, "f-res")).toEqual([{ ref: "SD-1" }, { ref: "SD-3" }]);
