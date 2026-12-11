@@ -54,7 +54,7 @@ row.
 | Connector view tools (the project viewer over HTTP) | `old-server:packages/engine/mcp-server/src/tools/project-view.ts` | No committed e2e run. |
 
 Five runtime files the hosted alpha, the worker and the old e2e path loaded were moved, byte for
-byte, to `old-server:packages/engine/old-stack-runtime/`, which was later deleted with that code.
+byte, to `24159a108:packages/engine/old-stack-runtime/`, which was later deleted with that code.
 
 ## Deleted from `src/` by #5163
 
