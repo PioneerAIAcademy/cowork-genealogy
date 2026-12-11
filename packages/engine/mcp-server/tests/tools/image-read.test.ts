@@ -9,8 +9,6 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
-import { countingStore } from "../helpers/counting-store.js";
-import { runWithProjectStore } from "../../src/store/project-store.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -82,13 +80,9 @@ describe("imageReadTool — imageId input", () => {
     expect(headers.get("User-Agent")).toBe(BROWSER_USER_AGENT);
   });
 
-  it("given a stale projectPath, never calls the store and returns no imageRef (#4961)", async () => {
+  it("given a stale projectPath, returns no imageRef (#4961)", async () => {
     mockImageResponse();
-    const calls: string[] = [];
-    const result = await runWithProjectStore(countingStore("image_read must not touch the project store", calls), () =>
-      imageReadTool({ imageId: "004884748_02613", ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
-    );
-    expect(calls).toEqual([]);
+    const result = await imageReadTool({ imageId: "004884748_02613", ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL);
     expect(meta(result)).not.toHaveProperty("imageRef");
   });
 

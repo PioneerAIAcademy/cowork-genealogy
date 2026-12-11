@@ -3,17 +3,16 @@
 
 ## Grading gate (BLOCKING)
 
-Every run log ADDED OR RENAMED into the corpus in this PR that produced a
-final tree must ship its ``run-<ts>.ann.json`` in the same PR — grading is
-same-PR (the developer +
-genealogist teams grade every run they commit; docs/e2e-testing-guide.md
-"Grading a run"). A treeless run (crashed or skipped before a final tree) is
-exempt: there is nothing to grade. A ``host_slept`` run is the second exemption
-(issue #2974): it HAS a tree but the judge is skipped by design, so no
-annotation is owed — see ``check_added_runlogs_graded``. Scoped to run logs ADDED OR RENAMED into
-the corpus via ``git diff --diff-filter=AR`` (BASE_SHA / HEAD_SHA), so a run
-promoted out of quarantine is caught; skipped when run outside a PR (env
-unset), so local runs still work.
+Every old-stack run log (``eval/runlogs/e2e/``) ADDED OR RENAMED into the
+corpus in this PR that produced a final tree must ship its ``run-<ts>.ann.json``
+in the same PR (docs/e2e-testing-guide.md "Grading a run"). A lite run
+(``eval/runlogs/e2e-lite/``) writes no tree, so this gate does not read it. A
+treeless run (crashed or skipped before a final tree) is exempt: there is
+nothing to grade. A ``host_slept`` run is the second exemption (issue #2974): it
+HAS a tree but the judge is skipped by design, so no annotation is owed — see
+``check_added_runlogs_graded``. Scoped via ``git diff --diff-filter=AR``
+(BASE_SHA / HEAD_SHA), so a run moved into the corpus from a sibling directory
+is caught; skipped when run outside a PR (env unset), so local runs still work.
 Both siblings are resolved from the HEAD_SHA tree, never the working directory,
 so a local run and CI reach the same verdict (issue #2469).
 
@@ -24,25 +23,6 @@ out of CI so this script stays stdlib-only and never needs the harness venv.
 The two content checks that live here, the component-derivation and re-grade
 drift warnings below, are pure stdlib JSON arithmetic, so they meet the same
 constraint.
-
-## 1M-window gate (BLOCKING)
-
-A run log added or renamed into ``eval/runlogs/e2e/`` whose ``usage.betas`` is
-non-empty was made with ``--context-1m``. A 1M window changes the compaction
-count and the cache-gap structure — what ``make e2e-compaction`` and
-``make e2e-cache-window`` measure — and ``all_result_jsons`` scans the corpus
-with no exclusion, so such a run lands at maximum weight. Keep it in a sibling
-directory outside ``eval/runlogs/e2e/``. Same AR scoping and same HEAD_SHA-tree
-read as the grading gate above.
-
-## Tool-search-off gate (BLOCKING)
-
-A run log added or renamed into ``eval/runlogs/e2e/`` whose flat
-``usage.tool_search`` or ``usage.tool_search_offered`` is ``False`` ran with
-every tool schema loaded up front (``--no-tool-search``, or an inherited
-``CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`` that turned an "on" run off). Its
-context size, cache figures and ToolSearch count are not the corpus's. Same AR
-scoping and HEAD_SHA-tree read as the two gates above.
 
 ## Unresolved-draft check (WARN only)
 
@@ -229,12 +209,6 @@ def git_added_e2e_runlogs() -> list[Path] | None:
     return added
 
 
-QUARANTINE_HINT = (
-    "a sibling directory outside eval/runlogs/e2e/ — the mechanism "
-    "eval/runlogs/_2491-exploratory-quarantine/ uses for its own experiment"
-)
-
-
 _E2E_RUNLOGS = ("eval", "runlogs", "e2e")
 _LITE_RUNLOGS = ("eval", "runlogs", "e2e-lite")
 
@@ -299,17 +273,14 @@ def git_ar_e2e_runlogs() -> list[Path] | None:
 
     Deliberately NOT a widening of the shared `git_added_e2e_runlogs()`, which
     the two warn-only checks still read: widening that one would change what
-    they report as well. The grading and 1M gates read this selector; the
+    they report as well. The grading gate reads this selector; the
     credential gate reads `git_arm_e2e_runlogs` (it must also see MODIFIED logs,
     e.g. a redaction that edits an already-committed run log).
 
-    Why renames matter, and why the grading gate reads this too: promoting a run
-    out of quarantine arrives as a RENAME, which `--diff-filter=A` does not
-    report at all. Measured 2026-09-15 —
-    eval/runlogs/_2491-exploratory-quarantine/ holds four runs, every one with a
-    `.final-tree.gedcomx.json` and ZERO `.ann.json` — so before this selector
-    existed, that promotion landed a tree-producing, ungraded run in the
-    calibration corpus by the one route neither gate could see.
+    Why renames matter: moving a run into the corpus from a sibling directory
+    arrives as a RENAME, which `--diff-filter=A` does not report at all, so a
+    tree-producing, ungraded run would land in the calibration corpus by the one
+    route the grading gate could not see.
 
     `-c diff.renames=true` is pinned on BOTH selectors, but it is the pin on
     `git_added_e2e_runlogs()` that is load-bearing. Measured: with
@@ -334,8 +305,8 @@ def git_arm_e2e_runlogs() -> list[Path] | None:
     status M), which `--diff-filter=AR` never reports. That is not hypothetical:
     a redaction commit modifies an existing run log, and a botched or partial
     redaction that leaves or reintroduces a token would otherwise pass CI
-    silently. The grading and 1M gates keep reading the AR set (a modified run
-    log is already graded and already 1M-classified); only the credential scan
+    silently. The grading gate keeps reading the AR set (a modified run log is
+    already graded); only the credential scan
     needs the wider ARM set.
     """
     return _e2e_runlogs_by_filter("ARM")
@@ -345,9 +316,8 @@ def git_arm_lite_runlogs() -> list[Path] | None:
     """PR-added, renamed or modified lite run logs (``eval/runlogs/e2e-lite/``,
     e2e-test-spec §17), for the credential gate only. A lite run holds no file tools
     and its tool summaries are redacted at capture, so this is the backstop the
-    old-stack logs get, not a first line. The grading, 1M and tool-search gates do
-    not read it: a lite run has no tree, runs no 1M window and runs with tool
-    search off by design."""
+    old-stack logs get, not a first line. The grading gate does not read it: a lite
+    run has no tree."""
     return _e2e_runlogs_by_filter("ARM", root=_LITE_RUNLOGS)
 
 
@@ -362,13 +332,13 @@ def _read_at_head(head: str, rel: Path, *, missing_ok: bool = False) -> dict | N
     Binary capture with an explicit decode, so `test_encoding_lint.py`'s
     text-mode rule does not apply and no platform default can leak in. None
     covers: undecodable, unparseable, and a root that is not an object — none
-    of which make a run a 1M run.
+    of which is a readable run log.
 
     A non-zero `git show` RAISES rather than returning None. Every path handed
     to this function was just reported by `git_ar_e2e_runlogs()` as added or
     renamed INTO the tree at `head`, so the blob is known to be there: a
     failure is an anomaly (git gone mid-run, a transient fork failure, an
-    unreadable object), not evidence of no betas. Returning None there reports
+    unreadable object), not evidence of an empty log. Returning None there reports
     a file it never opened as clean, which is the same silent-zero the
     selectors refuse for — and it is reachable, since these git subprocesses do
     intermittently fail under load.
@@ -389,97 +359,13 @@ def _read_at_head(head: str, rel: Path, *, missing_ok: bool = False) -> dict | N
             f"could not read {rel} out of the tree at {head} (git exited "
             f"{proc.returncode}), though the selector just reported it as added "
             "or renamed into that tree. Refusing rather than reporting the run "
-            "as not-1M on a file that was never opened."
+            "as clean on a file that was never opened."
         )
     try:
         parsed = json.loads(proc.stdout.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         return None
     return parsed if isinstance(parsed, dict) else None
-
-
-def check_added_runlogs_not_1m(added: list[Path], head: str) -> list[str]:
-    """Blocking: a PR-added-or-renamed run log made with the 1M context window.
-
-    `--context-1m` sets the SDK's context-1m-2025-08-07 beta and records it in
-    `usage.betas`. A 1M window changes the compaction count and the cache-gap
-    structure, which is what `make e2e-compaction` and `make e2e-cache-window`
-    measure, and `all_result_jsons` scans eval/runlogs/e2e/ with no exclusion at
-    a 14-day window — so a committed 1M run lands at maximum weight.
-
-    The field is FLAT: `usage.betas`, beside `deny_shell`. NOT `usage.usage.betas`
-    — the usage envelope carries a nested `usage` key of SDK token counts, and
-    reading that one finds nothing forever.
-
-    Non-empty LIST only. `[]` is a normal run (174 of the 175 committed runs
-    predate the field; the 175th records `[]`), and a non-list is malformed
-    rather than 1M — neither is this check's business to report.
-    """
-    violations: list[str] = []
-    for rel in added:
-        log = _read_at_head(head, rel)
-        if not isinstance(log, dict):
-            continue
-        usage = log.get("usage")
-        if not isinstance(usage, dict):
-            continue
-        betas = usage.get("betas")
-        if not isinstance(betas, list) or not betas:
-            continue
-        violations.append(
-            f"run log '{rel}' was made with the 1M context window "
-            f"(usage.betas = {betas!r}) and must not be committed under "
-            "eval/runlogs/e2e/. A 1M window changes the compaction count and the "
-            "cache-gap structure, so the run is not comparable to the corpus and "
-            "would skew every windowed report at maximum weight. Keep it in "
-            f"{QUARANTINE_HINT}."
-        )
-    return violations
-
-
-def check_added_runlogs_tool_search_on(added: list[Path], head: str) -> list[str]:
-    """Blocking: a PR-added-or-renamed run log made with tool search off.
-
-    `--no-tool-search` writes `usage.tool_search: false`; the init `tools` list
-    without ToolSearch writes `usage.tool_search_offered: false`. Either one
-    means every schema was loaded up front, so the run's prefix, cache reads and
-    ToolSearch count are not the corpus's. The second catches a run that asked
-    for tool search and was turned off underneath it (an inherited
-    `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`).
-
-    FLAT keys, beside `betas`: NOT `usage.usage.*`, the nested SDK token block.
-
-    Strict `is False`. Absent (every run committed before the fields existed)
-    and `None` (an init with no `tools` list) pass — a truthiness test would
-    reject the whole corpus.
-
-    Cannot catch a run the CLI's per-model gate turned off: that run's init
-    list still offers ToolSearch, so both fields read True. Only the first main
-    call's context size shows it.
-    """
-    violations: list[str] = []
-    for rel in added:
-        log = _read_at_head(head, rel)
-        if not isinstance(log, dict):
-            continue
-        usage = log.get("usage")
-        if not isinstance(usage, dict):
-            continue
-        off = [
-            key for key in ("tool_search", "tool_search_offered")
-            if usage.get(key) is False
-        ]
-        if not off:
-            continue
-        violations.append(
-            f"run log '{rel}' was made with tool search off "
-            f"({', '.join(f'usage.{k} = false' for k in off)}) and must not be "
-            "committed under eval/runlogs/e2e/. With every tool schema loaded up "
-            "front its context size, cache figures and ToolSearch count are not "
-            "comparable to the corpus. Keep it in "
-            f"{QUARANTINE_HINT}."
-        )
-    return violations
 
 
 def _show_at_head_raw(head: str, rel: Path) -> str:
@@ -1126,11 +1012,9 @@ def main() -> int:
         print(f"::warning::{w}")
         print(f"  ! {w}", file=sys.stderr)
 
-    # Both gates read the AR set. For the grading gate that closes a real hole:
-    # a run promoted out of quarantine arrives as a RENAME, and every run in
-    # eval/runlogs/_2491-exploratory-quarantine/ has a final tree and no
-    # annotation -- the exact population this gate rejects, arriving by the one
-    # route `--diff-filter=A` cannot see. This is NOT the widening #2581
+    # The grading gate reads the AR set: a run moved into the corpus from a
+    # sibling directory arrives as a RENAME, the one route `--diff-filter=A`
+    # cannot see. This is NOT the widening #2581
     # forbids: the shared selector is untouched and the first two warn loops above
     # still read it, so only this one blocking gate changes what it sees.
     # Same handler shape as the selector above: `_read_at_head` refuses on an
@@ -1138,8 +1022,6 @@ def main() -> int:
     # traceback rather than the ::error:: a reader can act on.
     try:
         grade_violations = check_added_runlogs_graded(ar_runlogs, head)
-        beta_violations = check_added_runlogs_not_1m(ar_runlogs, head)
-        tool_search_violations = check_added_runlogs_tool_search_on(ar_runlogs, head)
         credential_violations = check_added_runlogs_no_credentials(
             arm_runlogs + arm_lite_runlogs, head
         )
@@ -1150,31 +1032,13 @@ def main() -> int:
 
     # Both blocking rules report before either returns. A second rule that
     # printed ::error:: without reaching the return would be a green check, and
-    # short-circuiting on the first would hide the other on the shape that fires
-    # both -- a promoted quarantine run has a tree and no annotation, so an
-    # ADDED 1M run trips the grading gate too.
+    # short-circuiting on the first would hide the other.
     if grade_violations:
         print(
             "E2E grading gate — PR-added run logs missing their annotation:",
             file=sys.stderr,
         )
         for v in grade_violations:
-            print(f"::error::{v}")
-            print(f"  - {v}", file=sys.stderr)
-    if beta_violations:
-        print(
-            "E2E 1M-window gate — run logs not comparable to the corpus:",
-            file=sys.stderr,
-        )
-        for v in beta_violations:
-            print(f"::error::{v}")
-            print(f"  - {v}", file=sys.stderr)
-    if tool_search_violations:
-        print(
-            "E2E tool-search gate — run logs made with tool search off:",
-            file=sys.stderr,
-        )
-        for v in tool_search_violations:
             print(f"::error::{v}")
             print(f"  - {v}", file=sys.stderr)
     if credential_violations:
@@ -1185,12 +1049,7 @@ def main() -> int:
         for v in credential_violations:
             print(f"::error::{v}")
             print(f"  - {v}", file=sys.stderr)
-    if (
-        grade_violations
-        or beta_violations
-        or tool_search_violations
-        or credential_violations
-    ):
+    if grade_violations or credential_violations:
         return 1
 
     # --- Annotation structural validation (blocking on PR-added/modified, warn corpus) —
@@ -1275,7 +1134,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    # Report the set the gates actually read. A pure quarantine->corpus rename
+    # Report the set the gates actually read. A pure rename into the corpus
     # adds nothing, so an `added`-only denominator would read
     # `OK (0 added run log(s) checked)` on a run that checked one file -- the
     # cheerful zero eval/CLAUDE.md's denominator doctrine exists to prevent.

@@ -21,6 +21,7 @@
 // Sibling scripts: `probe-user-tree-checks.ts` (what can be changed),
 // `probe-user-tree-tags.ts` (source tags), `probe-user-tree-open.ts` (the
 // follow-up items), `probe-user-tree-living.ts` (the living flag),
+// `probe-user-tree-save.ts` (what a save and the other person tools rest on),
 // `probe-user-tree-review.ts` (a public tree to look at on the website). Spec: docs/specs/user-tree-tools-spec.md.
 //
 // RESULTS — production, 2026-12-08, the engine's own app key and a user's own
@@ -229,6 +230,216 @@
 //   `text` (line breaks kept). user_tree_read returned both as couple facts.
 // - The source tags of `probe-user-tree-tags.ts byId` read back with a
 //   {conclusionId} left on the deleted Occupation (as on 2026-12-08).
+//
+// For the save, production, 2026-12-10 (`probe-user-tree-save.ts`, one phase per
+// item; six trees made and deleted, and one more inside `otherTree`)
+// - `dates`: FamilySearch keeps `date.original` exactly as sent and adds its own
+//   `formal` and `normalized` when it reads the text: "Mar qtr 1851" +1851-03
+//   "March 1851"; "abt 12 Mar 1899, probably" A+1899-03-12 "about 12 March
+//   1899"; "12 Mar 1851 (Old Style)" +1851-03-12; "say 1870" +1870 "1870";
+//   "the winter after the fire" neither. A `formal` sent beside `original` is
+//   kept whatever the text says: A+1870 "about 1870", +1851/+1853 "from 1851 to
+//   1853", and +1872 beside "the winter after the fire".
+// - `answers`: a person create answered 201 with no body, the id in X-Entity-Id
+//   and Location. An update adding two facts and a name answered 200 with a
+//   body naming each of the three with its id, all on the person when read. A
+//   note create and a source description create answered 201 with no body, the
+//   id in X-Entity-Id. A source attach answered 200 with the source reference's
+//   id in its body. A plain read by id of a person with no relatives returns
+//   that one person, and their source references with each description's id;
+//   `?sourceDescriptions=true` adds each attached description with its `about`.
+// - `swap`: a fact's TYPE changes in place by id. One update carrying both
+//   changes, the main Death to `data:,Death%20(alternate)` first and the
+//   alternate to Death second, answered 200: each id kept its own date and the
+//   person read deceased straight after. The same two changes as two updates,
+//   the main one first, also kept the ids, and the person read `living: true`
+//   between them. The alternate changed to Death while the main Death was still
+//   there overwrote the main Death's date under the main one's id and left the
+//   alternate as it was. A {conclusionId} tag on an alternate Birth was still on
+//   that fact, under the same id, after the two Births swapped in one update.
+// - `swapWhole`: a main Death and its alternate, each with a date and a place,
+//   swapped in one update that sent each whole under the other's type: 200, and
+//   each id kept its date and place. The same update sending each fact's id and
+//   new type alone answered 200 and left both with no date and no place: an
+//   update of a fact replaces it. An update whose first fact was the main Death
+//   as the alternate type and whose second carried a formal date that does not
+//   parse answered 400 ("cannot parse formal date") AND had changed the first:
+//   two alternates, no main Death, and the person read `living: true`.
+// - `vitalValue`: a `value` sent on a main Birth, Christening, Death and Burial
+//   in a create was gone on the read, with no error, and so was one sent on the
+//   main Birth in an update (200). The alternate of each kept its `value`, and
+//   so did an Occupation. In `swapWhole` the alternate Death's `value` was gone
+//   once it was the main Death.
+// - `reasons`: a main Birth, Christening, Death and Burial created with a
+//   reason (`attribution.changeMessage`) each kept its own, and one update
+//   giving two of them a new reason each changed those two and no other. An
+//   update of the Occupation alone, with no reason, erased the Occupation's
+//   reason and left the vitals' alone. One update swapping the Deaths, the main
+//   one sent as the alternate type with its reason as `value` and the alternate
+//   as Death with its `value` as the reason, answered 200: each id kept its
+//   date, the new main Death read the text as its reason and the new alternate
+//   as its `value`. An update whose first fact had a reason of 2,001 characters
+//   and whose second changed the Occupation answered 400 ("code point size must
+//   be between 0 and 2000") and wrote neither. A reason of 2,000 was kept, and
+//   so was a `value` of 3,000 characters on an alternate Burial.
+// - `names`: an alternate name sent by its id with `preferred: true` was
+//   written into the preferred name, whose id stayed and whose own text was
+//   lost; the alternate stayed as it was. Both names in one update, the
+//   preferred one sent `preferred: false`, answered 400 ("person preferred name
+//   must be populated").
+// - `living`: `living` sent on an update changed nothing, either way: `false`
+//   alone, in the GEDCOM X type, with a new fact, and in the update that changed
+//   the main Death to an alternate (the person then read living); `true` alone
+//   and with a new fact on a deceased person. A person created `living: false`
+//   with a Birth only read back with a Death fact that has no date, and
+//   lifespan "1820-Deceased".
+// - `otherTree`: an update whose body named a second tree, one naming a tree id
+//   nobody has, one naming the probe tree and one naming none each answered 200
+//   and wrote its fact to the person in the probe tree. DELETE
+//   .../persons/{pid}?treeId=<the second tree> deleted the probe-tree person
+//   (204, then 410). Not sent to a Family Tree person.
+// - `tools`: for a probe-tree person, the same with Family Tree selected and
+//   with the probe tree selected: `person_read` and `person_warnings` answered
+//   in full (3 warnings on a death before birth); `person_quality` threw "No
+//   quality scores found … FORBIDDEN"; `person_record_matches` and
+//   `person_person_matches` answered 0 matches. Differing by selection:
+//   `person_ancestors` returned 0 facts per person with Family Tree selected
+//   and 2 with the probe tree selected, and `tree_gaps` reported 7 gaps and 5,
+//   the 7 including a missing birth and death for people who have them.
+// - `ancestry`: five passes, the selection alternating. GET
+//   /platform/tree/ancestry and /descendancy with personDetails=true returned
+//   the people and their lifespans every time, and facts only for people of the
+//   selected tree: the probe child's ancestry 0 and 0 facts with Family Tree
+//   selected and 3 and 3 with the probe tree selected; a Family Tree person's
+//   ancestry 7, 11, 7, 10, 6, 4, 3 and 6 facts with Family Tree selected and 0
+//   for all eight with the probe tree selected. `&treeId=` on the URL changed
+//   nothing. A read by id named the probe tree for the probe child and no tree
+//   for the Family Tree person under either selection.
+// - Run once by hand on the lead's say, and kept in no script because it
+//   un-hides a tree and copies a real person: a deceased Family Tree person
+//   with record matches was copied with their parents and spouse, no sources,
+//   into a probe tree that was then un-hidden. 6 and 15 minutes later all four
+//   copies had 0 record matches and 0 person matches under either selection,
+//   GET /platform/tree/persons/{copy}/matches answered 204, and the Family Tree
+//   person did not list the copy as a duplicate. The tree was then deleted.
+// - Run once by hand on the lead's say, and kept in no script because it
+//   un-hides a tree and needs a browser: a probe tree of one invented person
+//   was un-hidden, and a browser was signed in to familysearch.org as the same
+//   user, apart from the tools' sign-in. Choosing the probe tree in the
+//   website's tree picker, which opens its Tree page with `?treeId=`, set the
+//   website's own session service to the probe tree, where it stayed in a new
+//   tab; read with the tools' token meanwhile, GET /platform/trees/current
+//   still answered GLOBAL and the session service PRIVATE, and a Family Tree
+//   person's ancestry came back with facts (54 on 8 people). The other way,
+//   POST /platform/trees/current naming the probe tree with the tools' token
+//   answered 204 and set both of the tools' readings to it (the same ancestry
+//   read then returned 8 people and 0 facts), while the website's own session
+//   service still read PRIVATE and its Tree page showed Family Tree. The
+//   selection is per session, and the two sign-ins are two sessions. Not
+//   measured: the browser in which the tools' sign-in was itself granted. The
+//   tree was then deleted.
+// - Putting the tools' session back on Family Tree, from a hidden probe tree
+//   selected each time (a sixth tree, made and deleted): POST
+//   /platform/trees/current with {trees: [{id: "GLOBAL"}]} answered 204, and
+//   POST to the website's session service with {treeId: "PRIVATE"}
+//   (`setSessionTree`) did the same. After either, the platform read GLOBAL
+//   and the session service PRIVATE. A tree selected by one route read as
+//   selected by the other.
+//
+// For relationships and sources, production, 2026-12-10 (`probe-user-tree-save.ts`,
+// one phase per item; one hidden tree made and deleted)
+// - `subtype`: a child-and-parents record created with parent1Facts
+//   [AdoptiveParent] and parent2Facts [StepParent] answered 201 and read back
+//   with both markers, each with an id. Each marker sent again by its id as
+//   FosterParent and GuardianParent answered 204 and kept its id; parent1's sent
+//   again by its id as BiologicalParent did the same. A marker sent with no id
+//   on parent2 answered 201 and was ADDED beside the one there: parent2 then had
+//   two markers.
+// - `parentTag`: a source attached to that record with the tag
+//   {conclusionId: <parent1's marker id>} answered 201, and one tagged to
+//   parent2's marker the same; each read back with its own tag, from the record
+//   and from .../sources. A tag naming parent1's person id answered 400
+//   ("invalid affectedConclusionIds"), and one by the type
+//   http://gedcomx.org/BiologicalParent 400 ("Failed to read request").
+// - `parentSlots`: DELETE .../parent1 on a record with a father as parent1 and a
+//   mother as parent2 answered 204; the mother stayed parent2 and parent1 was
+//   empty. A POST to the record naming another person as parent1 filled the
+//   empty slot (204), and a POST naming a third person as parent1, where the
+//   second was, replaced the second in place (204).
+// - `slotMarker`: DELETE .../parent1 took parent1's marker with it, but the
+//   source tagged to that marker stayed on the record with its tag, which now
+//   named nothing; a person then put in parent1 had no marker. A POST naming
+//   another person as parent2, where the mother was, kept parent2's two markers
+//   and the source tagged to one of them: in place, the new parent took the old
+//   one's subtype and tagged sources.
+// - `parentRetag`: on a record made with no markers, a BiologicalParent marker
+//   sent with no id to each parent answered 204 and read back, one per parent,
+//   each with an id. A source attached tagged to both markers answered 201 and
+//   read back with both tags. A reference sent again by its id to
+//   .../source-references with the tag of parent2's marker alone answered 204
+//   and read back with that tag alone, the same reference id; a reference with
+//   no tag, sent again by its id with the tag of parent1's marker, answered 204
+//   and read back with it, the same reference id.
+// - `residence`: a person created with a custom fact data:,Residence carrying a
+//   date and nothing else answered 201 and read back with it; an update adding
+//   another answered 200. (A standard Residence with a date alone is refused:
+//   2026-12-08.)
+// - `genderAndParts`: a name created with Prefix "Rev." and Suffix "Jr." parts
+//   read back with both, in that order. The name sent again by its id with no
+//   Prefix and Suffix "Sr." answered 200 and read back with exactly those parts.
+//   A person's gender sent as Female with no id answered 200 and changed, keeping
+//   the gender's id.
+// - `relationshipRemovals`: DELETE .../couple-relationships/{id}/conclusions/
+//   {the Divorce's id} answered 204 and left the Marriage; DELETE
+//   .../couple-relationships/{id}/notes/{id} answered 204 and the couple had no
+//   notes; DELETE .../couple-relationships/{id}/source-references/{reference id}
+//   and the same on a child-and-parents record each answered 204 and the
+//   reference was gone.
+// - `changeKinds`: after the last change made before them, a couple removed, a
+//   person's note changed and a merge made five entries: "Couple Relationship
+//   Removed", "Person Note Changed" (naming the person in `persons`), "Person
+//   Merged" (naming both people), "Person Removed" (the duplicate) and "Burial
+//   Added" (the fact the merge copied to the survivor). Every change to a couple
+//   or a child-and-parents record seen in the tree, its creation and removal
+//   included, named no one in `persons`: a couple's people were in
+//   `relationships[].person1` and `person2`, a record's in
+//   `child-and-parents-relationships[].child`, `parent1` and `parent2` (the
+//   `.previous` entry of a parent removed still naming them). A couple note
+//   added or removed named only the couple's id.
+// - `nameSwap` (second run, same day, its own hidden tree, deleted): a person
+//   with a preferred BirthName "Namea" (reason A) and an AlsoKnownAs "Nameb"
+//   (reason B). ONE update sending "Nameb" and reason B under the preferred
+//   name's id and "Namea" and reason A under the alternate's, each with its own
+//   type and its preferred flag as it was, answered 200: the preferred name kept
+//   its id and flag and read "Nameb" with reason B, the alternate kept its id and
+//   read "Namea" with reason A. The update answered with both ids. A second
+//   update sending "Namec" (reason C) under the preferred name's id and "Nameb"
+//   as a new AlsoKnownAs with no id answered 200: three names, the preferred one
+//   "Namec" under its own id, the new alternate "Nameb" under a new id.
+// - `deleteTwice` (same run): each DELETE sent a second time after a 204. A
+//   person's fact, a note and a source reference answered 404 the second time;
+//   a couple and a person answered 410.
+// - `nameTypeSwap` (fourth run, its own hidden tree, deleted): a preferred
+//   BirthName "Brown" and a MarriedName "Smith". ONE update sending "Smith",
+//   MarriedName and its reason under the preferred name's id, and "Brown",
+//   BirthName and its reason under the other's, each with its flag as it was,
+//   answered 200: each id kept its flag and took the type, text and reason sent.
+// - `noteCrossPerson` (same run): person A's note, sent as a change under person
+//   B's path (POST .../persons/{B}/notes/{A's note id}), answered 404 and left
+//   the note as it was; a DELETE under B's path answered 404 and left it too.
+// - `retype` (fifth run, its own hidden tree, deleted): a fact's type changed in
+//   place by its id. An Occupation (1850, "cooper") sent by its id as a Religion
+//   answered 200, kept its id, date and value, and its source, tied to it by id,
+//   stayed tied with no rewrite. A `Birth (alternate)` sent by its id as the
+//   Birth, on a person with no Birth, answered 200 and kept its id; its source's
+//   tie by id, rewritten as a tie by type `Birth`, answered 200. A Birth sent by
+//   its id as a Christening answered 200 and kept its id; its source's type tie,
+//   rewritten from `Birth` to `Christening`, answered 200. On a person with a
+//   Birth (1820, source tied by type) and a `Birth (alternate)` (1821, source
+//   tied by id), four separate writes each answered 200 and left the person with
+//   at most one Birth: the Birth sent by its id as an alternate; its source
+//   re-tied to its id; the alternate sent by its id as the Birth; its source
+//   re-tied by type. Each id kept its own date and source.
 //
 // Not measured: a read of a living Family Tree person other than the user's own,
 // what GET /platform/groups lists for a group the user does not own, the tree

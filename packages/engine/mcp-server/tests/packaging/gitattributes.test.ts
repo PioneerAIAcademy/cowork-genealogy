@@ -102,7 +102,6 @@ const TEXT_FILES: Array<{ path: string; text: string; eol: string; why: string }
  * silently mangled by the blanket rule.
  */
 const BINARY_FILES = [
-  "eval/slides/junior-kickoff.pdf",
   "eval/tests/e2e/kenneth-quass-death/provided-documents/ancestry-texas-death-cert-quass.pdf",
   "eval/tests/e2e/frederick-curtiss-munson-parents/provided-documents/ancestry-brooklyn-city-directory-1888-jared-munson.png",
   // #4448: one of the three vendored cmap files with no NUL byte in its first 8000

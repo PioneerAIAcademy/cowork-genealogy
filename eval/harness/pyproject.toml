@@ -1,7 +1,7 @@
 [project]
 name = "cowork-genealogy-eval-harness"
 version = "0.1.0"
-description = "Python harness for Cowork Genealogy skill evaluation. See docs/specs/unit-test-spec.md."
+description = "Python harness for the Cowork Genealogy e2e lite runner, its judge and fixture tooling. See docs/specs/e2e-test-spec.md section 17."
 requires-python = ">=3.12"
 dependencies = [
     # claude-agent-sdk: the same exact version as apps/server's `sandbox`
@@ -45,11 +45,10 @@ select = ["F821"]
 
 [tool.pytest.ini_options]
 # `.claude/skills/lib/tests` is out of tree on purpose: this is the repo's only
-# pytest suite, and eval/harness/scripts/check_slot_queue.py imports
-# .claude/skills/lib/touches.py — so a CI check now depends on a module no job
-# tested. Running `python3 .claude/skills/lib/tests/test_touches.py` directly
-# exits 0 having run NOTHING (that file has no __main__ block), so a bare-python
-# CI job would have read as coverage while being a no-op.
+# pytest suite outside apps/server, and the board skills import
+# .claude/skills/lib/. Running `python3 .claude/skills/lib/tests/test_touches.py`
+# directly exits 0 having run NOTHING (that file has no __main__ block), so a
+# bare-python CI job would read as coverage while being a no-op.
 testpaths = ["tests", "../../.claude/skills/lib/tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*", "report_*"]
