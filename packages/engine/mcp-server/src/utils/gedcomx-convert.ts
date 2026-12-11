@@ -35,6 +35,7 @@ const QUALITY_QUALIFIER = "fsmcp:quality";
 const PERSISTENT_ID = "http://gedcomx.org/Persistent";
 const PARENT_CHILD = "ParentChild";
 const PLACE_FIELD = URI_PREFIX + "Place";
+const DATE_FIELD = URI_PREFIX + "Date";
 const INTERPRETED_VALUE = URI_PREFIX + "Interpreted";
 const ORIGINAL_VALUE = URI_PREFIX + "Original";
 const PREFERRED_QUALIFIER = "http://familysearch.org/types/qualifiers/Preferred";
@@ -431,6 +432,41 @@ function asWrittenPlace(place: RawPlace, original: string): string {
   return written.size === 1 ? [...written][0] : original;
 }
 
+const FULL_DATE = /^\d{1,2} ([A-Z][a-z]{2}) (\d{3,4})$/;
+
+/**
+ * A record read's fuller date: FamilySearch's `Interpreted` value of the fact's
+ * `Date` field when it gives a day, month and year and `date.original` gives
+ * less. Some collections index only the year as written while the record's
+ * interpreted date carries the day and month of the event (`1850` beside
+ * `12 Mar 1850`). Taken only when every such value standardizes to
+ * the same date, its year is the only year `date.original` names, and its month
+ * is the original's month when the original standardizes to a month and year.
+ */
+function interpretedFullDate(date: NonNullable<GedcomXFact["date"]>, original: string): string | undefined {
+  const own = stdDate(original);
+  if (/^\d{1,2} /.test(own)) return undefined;
+  const years = new Set(original.match(/\b\d{3,4}\b/g) ?? []);
+  if (years.size !== 1) return undefined;
+  const [year] = years;
+  const ownMonth = /^([A-Z][a-z]{2}) \d{3,4}$/.exec(own)?.[1];
+  const full = new Set<string>();
+  for (const field of Array.isArray(date.fields) ? date.fields : []) {
+    if (field?.type !== DATE_FIELD || !Array.isArray(field.values)) continue;
+    for (const value of field.values) {
+      if (value?.type !== INTERPRETED_VALUE || typeof value.text !== "string") continue;
+      const standard = stdDate(value.text);
+      if (FULL_DATE.test(standard)) full.add(standard);
+    }
+  }
+  if (full.size !== 1) return undefined;
+  const [chosen] = full;
+  const [, month, chosenYear] = FULL_DATE.exec(chosen)!;
+  if (String(Number(chosenYear)) !== String(Number(year))) return undefined;
+  if (ownMonth !== undefined && ownMonth !== month) return undefined;
+  return chosen;
+}
+
 function simplifyFact(fact: GedcomXFact, recordRead: RecordReadPlaceIds): SimplifiedFact {
   const out: SimplifiedFact = {};
   if (fact.id !== undefined) out.id = fact.id;
@@ -447,6 +483,8 @@ function simplifyFact(fact: GedcomXFact, recordRead: RecordReadPlaceIds): Simpli
     // re-parsing the original. Omitted when stdDate can't parse the input.
     const standardized = stdDate(fact.date.original);
     if (standardized.length > 0) out.standard_date = standardized;
+    const fuller = recordRead ? interpretedFullDate(fact.date, fact.date.original) : undefined;
+    if (fuller !== undefined) out.standard_date = fuller;
   }
 
   if (fact.place) {
