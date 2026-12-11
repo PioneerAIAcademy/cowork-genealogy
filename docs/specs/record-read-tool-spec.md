@@ -25,8 +25,8 @@ mark is added. The behaviour it had before lives at the `old-server` tag.
 
 Fetches the persona from FamilySearch's record API, converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
-and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
-`birthRanges` (§4).
+and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl`,
+`filmCitation` and `birthRanges` (§4).
 
 `recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
 
@@ -79,8 +79,31 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   at. No image tool reads it, so it goes to the researcher to open.
 
   Both come only when the record has no `imageArk`. With a page image, the page
-  itself is readable, and a film number beside it invites a browse of the whole
-  film.
+  itself is readable through `imageArk`, and a bare film number beside it invites
+  a browse of the whole film.
+- **`filmCitation`**: `{ film, item?, image? }`, which film, item and image the
+  page is, for a citation only. It comes only WITH `imageArk`, on a live read.
+  - `film` is the root `FS_DIGITAL_FILM_NBR`, or its first `_` part when the
+    value is `<film>_<item>_<group>` (`004518800_004_M9S4-498` gives
+    `004518800`). It must be digits, or there is no `filmCitation`. Never
+    `FS_FILM_NBR`, the old microfilm number.
+  - `item` is that value's second part as a number (`4`), on a film split into
+    items.
+  - `image` is the root `FS_IMAGE_NBR` as a number (`43`). It counts within the
+    item, or within the film when it is not split: live on 2026-12-11, the Avellaneda
+    marriage `QJRM-GV8V` is image 43 of item 4 of film 004518800, whose images are
+    the film's 578th to 803rd.
+  - An `item` or `image` that is not a positive whole number is left out.
+
+  This changes an earlier decision. Before, no film number came with a page
+  image, so that the film would not be browsed. But a citation to the page names
+  the film, the item and the image ("DGS 004518800, item 4, image 43"), and a
+  researcher's citation needed all three: a comparison test on that marriage had
+  the browser arm cite them from the viewer, while the arm that used the tools
+  could not. The risk of a browse is now met by the description, which says the
+  field is for a citation only, and to read the page with `image_read` on
+  `imageArk`, not browse the film. It is not `imageGroupNumber`, the field
+  `image_search` takes, so it does not invite that call.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
@@ -121,7 +144,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A fact's `place` goes when it equals its `standard_place`.
 
 Kept: `principal`, `gender`, names, facts, relationships, `imageArk`,
-`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `birthRanges`.
+`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`.
 
 ### 6.2 The persona cap
 

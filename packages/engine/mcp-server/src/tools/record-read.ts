@@ -19,6 +19,7 @@ import type { RecordSearchResult } from "../types/record-search.js";
 import type {
   CompactRecordReadAnswer,
   RecordReadInput,
+  FilmCitation,
   RecordReadResult,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
@@ -56,6 +57,9 @@ export const recordReadSchema = {
     "film its page is on (the page within it is not " +
     "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
     "site, which no image tool can read. Both are absent when `imageArk` is present. " +
+    "With `imageArk`, `filmCitation` ({film, item?, image?}) says which film, item " +
+    "and image the page is, for a citation only: read the page with image_read on " +
+    "`imageArk`, do not browse the film. " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
@@ -211,17 +215,20 @@ export async function recordReadTool(
     ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
     : undefined;
   const birthRanges = birthRangesFor(simplified, indexFields);
-  // Only without a page image, and only here on the live read (never staged,
-  // so never on a sidecar read): with `imageArk` the page itself is readable,
-  // and a film number beside it invites a browse of the whole film.
+  // Only here on the live read (never staged, so never on a sidecar read). The
+  // first two only without a page image: with `imageArk` the page itself is
+  // readable. With it, the film goes out only as `filmCitation`, whose
+  // description says it is for a citation, not a film to browse.
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
+  const filmCitation = imageArk ? filmCitationOf(body) : undefined;
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(imageGroupNumber ? { imageGroupNumber } : {}),
     ...(externalImageUrl ? { externalImageUrl } : {}),
+    ...(filmCitation ? { filmCitation } : {}),
     ...(birthRanges ? { birthRanges } : {}),
   };
 
@@ -229,6 +236,25 @@ export async function recordReadTool(
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
+
+/** The film, item and image a record's page is, from the raw record's root
+ *  `FS_DIGITAL_FILM_NBR` (`004518800`, or `004518800_004_M9S4-498` on a film
+ *  split into items) and `FS_IMAGE_NBR` (`43`). Undefined when the film
+ *  number is missing or not digits; an item or image that is not a positive
+ *  whole number is left out. */
+export function filmCitationOf(body: object): FilmCitation | undefined {
+  const [film, item] = (rootFieldText(body, "FS_DIGITAL_FILM_NBR") ?? "").trim().split("_");
+  if (!film || !/^\d+$/.test(film)) return undefined;
+  const positive = (text: string | undefined): number | undefined =>
+    text !== undefined && /^\d+$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
+  const itemNumber = positive(item);
+  const image = positive(rootFieldText(body, "FS_IMAGE_NBR"));
+  return {
+    film,
+    ...(itemNumber !== undefined ? { item: itemNumber } : {}),
+    ...(image !== undefined ? { image } : {}),
+  };
+}
 
 // Find the first page-image source whose url is a 3:1:/3:2: document-image ARK
 // and return it. This surfaces the page-image ark as a named field so the agent
