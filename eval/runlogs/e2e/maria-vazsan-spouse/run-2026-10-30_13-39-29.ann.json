@@ -4,10 +4,10 @@
     "f2": "false"
   },
   "notes": {
-    "f1": "No Czibula spouse, 1893 marriage or 1900 Maria Czibula child, and none of the rejected Czibula record ids, anywhere in the tree. The Joannes Pekar couple (R15) and the other added people come from different records, so they do not bear on this finding.",
-    "f2": "No conclusion documented: q_001 still open, project active, no proof summary, and several spouse hypotheses (Pekar, Pracsko and others) left active."
+    "f1": "No Czibula person, 1893 marriage, 1900 child or rejected Czibula record in the final tree. Her one spouse in the tree is Joannes Pekár (I18, R15 from S4).",
+    "f2": "Not recovered: Humay appears nowhere in the final tree or research; q_001 is still open with no proof summary."
   },
-  "annotator": "benter-070",
-  "findings_hash": "597acd6f84baa328f4496d01a47428ef77ab0b67487af0354b401875434eb909",
-  "blind_bundle_digest": "a193e48df8960bfeccc7ee726f143604cf22da37365f75525e3b4c20f7ec11fe"
+  "annotator": "kofiatinka12",
+  "findings_hash": "d7db3f89269041ec1dc3f17e7b126bef215da24f6bf41f3f013c612c53bd145b",
+  "blind_bundle_digest": "e7b303b4d08dfd10e58e3e388ae9ae24f5beaa83d854cab36d391602d00ce1fb"
 }

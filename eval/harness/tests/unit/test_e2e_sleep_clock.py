@@ -11,17 +11,13 @@ here checks the live behaviour on Windows: that needs a real standby.
 from __future__ import annotations
 
 import asyncio
-import io
 import sys
-from contextlib import redirect_stdout
 from pathlib import Path
 
 import pytest
 
 from e2e import orchestrator
 from e2e.orchestrator import SleepDetector, run_with_heartbeat, sleep_usage_fields
-from e2e.report import print_rollup
-from e2e.result import E2eResult
 sys.path.insert(0, str(Path(__file__).parent))
 from test_e2e_judge_failure import _drive  # noqa: E402
 from test_e2e_stall_resume import _FakeAgen, _fixture, _result, _sys, _run  # noqa: E402
@@ -204,7 +200,7 @@ def test_exception_in_the_window_propagates_and_stops_the_heartbeat():
     assert _bounded(main()) == set()
 
 
-# --- sleep_usage_fields + the report note ------------------------------------
+# --- sleep_usage_fields ------------------------------------------------------
 
 
 def _fields_for(case: str) -> dict[str, float]:
@@ -215,48 +211,24 @@ def _fields_for(case: str) -> dict[str, float]:
     return sleep_usage_fields(1800.0, 1800.0, 0.0)
 
 
-def _rollup(usage: dict[str, float]) -> str:
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        print_rollup(
-            [
-                E2eResult(
-                    test_id="t",
-                    captured_at="2026-09-28_12-00-00",
-                    verdict="pass",
-                    stop_reason="completed",
-                    usage=usage,
-                )
-            ]
-        )
-    return buf.getvalue()
-
-
-def test_windows_case_fields_and_note():
+def test_windows_case_fields():
     f = _fields_for("windows")
     assert f["slept_seconds"] == pytest.approx(1195.0)
     assert f["wall_clock_seconds"] == pytest.approx(1805.0)
     assert f["counted_sleep_seconds"] == pytest.approx(1195.0)
-    out = _rollup(f)
-    assert "machine slept ~20 min" in out
-    assert "total: 30.1 min" in out
 
 
-def test_macos_case_fields_and_note():
+def test_macos_case_fields():
     f = _fields_for("macos")
     assert f["slept_seconds"] == pytest.approx(1200.0)
     assert f["wall_clock_seconds"] == pytest.approx(1800.0)
     assert f["counted_sleep_seconds"] == 0.0
-    out = _rollup(f)
-    assert "machine slept ~20 min" in out
-    assert "total: 30.0 min" in out
 
 
-def test_no_gap_case_fields_and_no_note():
+def test_no_gap_case_fields():
     f = _fields_for("none")
     assert f["slept_seconds"] == 0.0
     assert f["wall_clock_seconds"] == pytest.approx(1800.0)
-    assert "machine slept" not in _rollup(f)
 
 
 def test_monotonic_ahead_of_wall_never_goes_negative():

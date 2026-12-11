@@ -271,14 +271,14 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
   [
     315871,
     {
-      reason: "char count of one rare-surname broad search that overflowed context, from docs/record-search-compaction-scope.md — the compaction investigation, not the qualifier probe",
+      reason: "char count of one rare-surname broad search that overflowed context, from the record-search compaction investigation (deleted from main; see docs/old-server.md), not the qualifier probe",
       scope: ["docs/specs/rank-search-matches-tool-spec.md"],
     },
   ],
   [
     50,
     {
-      reason: "the paging recall cliff (`offset: 50`) recorded in docs/record-search-compaction-scope.md; a page size, not a measured total",
+      reason: "the paging recall cliff (`offset: 50`) recorded in the record-search compaction investigation (deleted from main; see docs/old-server.md); a page size, not a measured total",
       scope: ["docs/specs/rank-search-matches-tool-spec.md"],
     },
   ],

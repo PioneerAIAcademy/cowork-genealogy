@@ -149,6 +149,6 @@ and the alpha's, the beta's and the desktop's feedback redactors drop the value 
 | Ranking's call, floors and unscored-candidate rule | `tests/tools/rank-search-matches.test.ts`, `tests/tools/record-search.test.ts` |
 | `same_person`'s documents, answers and attestation under the service | `tests/tools/same-person.test.ts` |
 | Who fills the keys | `apps/server/tests/test_hosted_config.py`, `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
-| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_feedback.py`, `apps/server/tests/test_proto_feedback.py`, `apps/electron/src/main/__tests__/feedback.test.ts` |
+| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_feedback.py`, `apps/server/tests/test_proto_feedback.py` |
 | No unit-eval fixture serves a removed field, nested or not | `tests/packaging/mcp-fixture-shape.test.ts` |
 | The live service contract | nothing in CI; `dev/try-matcher-service.ts` against a running service |

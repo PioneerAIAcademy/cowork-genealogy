@@ -90,10 +90,8 @@ def test_all_three_planes_load_the_same_boundary_file():
 def test_each_plane_gets_a_module_carrying_the_gate():
     sys.path.insert(0, str(REPO / "apps" / "server"))
     from e2e import orchestrator
-    from proto.worker import options
 
-    for load in (skill_runner.load_step_boundary, orchestrator.load_step_boundary,
-                 options.load_step_boundary):
+    for load in (skill_runner.load_step_boundary, orchestrator.load_step_boundary):
         module = load()
         assert callable(module.step_allowed), load
         assert hasattr(module, "StepGate"), load
@@ -129,32 +127,8 @@ def test_run_e2e_test_hands_its_step_mode_to_the_agent_run():
             "run_e2e_test must pass its own step_mode through"
 
 
-def test_the_cli_flag_reaches_run_e2e_test():
-    from e2e import run_e2e
-
-    source = Path(run_e2e.__file__).read_text(encoding="utf-8")
-    assert '"--step-mode"' in source and '"step_mode": args.step_mode' in source
-
-
-def test_an_e2e_run_is_unattended_unless_told_otherwise(tmp_path, monkeypatch):
-    """`unattended` is the e2e default, so a run with no `--step-mode` cannot fall
-    back to the one long turn, and `job` is no longer a mode."""
-    from tests.unit.test_e2e_tool_search_switch import _argv, _record_run
-
-    calls = _record_run(monkeypatch)
-    from e2e import run_e2e
-
-    assert run_e2e.main(_argv(tmp_path)) == 0
-    assert calls[0]["step_mode"] == "unattended"
-    assert "resume_on_stall" not in calls[0]
-    assert run_e2e.main(_argv(tmp_path, "--step-mode", "step")) == 0
-    assert calls[1]["step_mode"] == "step"
-    with pytest.raises(SystemExit):
-        run_e2e.main(_argv(tmp_path, "--step-mode", "job"))
-
-
 def test_run_e2e_test_defaults_to_an_unattended_run_too():
-    """A caller that skips the CLI gets the same default as `run_e2e`."""
+    """A run is unattended unless told otherwise."""
     import inspect
 
     from e2e.orchestrator import run_e2e_test
@@ -162,19 +136,6 @@ def test_run_e2e_test_defaults_to_an_unattended_run_too():
     params = inspect.signature(run_e2e_test).parameters
     assert params["step_mode"].default == "unattended"
     assert "resume_on_stall" not in params
-
-
-@pytest.mark.parametrize("flag", ["--resume-on-stall", "--no-resume-on-stall"])
-def test_the_resume_flag_is_gone(tmp_path, monkeypatch, flag):
-    """A step run ends on a stall rather than resuming, so the flag could never act."""
-    from tests.unit.test_e2e_tool_search_switch import _argv, _record_run
-
-    calls = _record_run(monkeypatch)
-    from e2e import run_e2e
-
-    with pytest.raises(SystemExit):
-        run_e2e.main(_argv(tmp_path, flag))
-    assert not calls
 
 
 def test_each_turn_runs_under_the_mode_of_the_message_that_started_it():

@@ -57,7 +57,7 @@ caffeinate -i uv run python run_tests.py --test <ut_id> [<ut_id> ...] --runs-per
    - A generic ordered list of things to try, returned by a tool, did not help: the model worked down it and stopped before the item that mattered. Return the one thing that applies.
 6. **Cut the prompt.** Drop each tool the agent never called in real runs, with the prose about it. Then run `tests/packaging`: the pinned tool list in `agent-tool-names.test.ts` and the hook's hand-kept lists in `plugin/hooks/guard_project_files.py` both change, and a tool no agent holds any more comes off the hook's agent-only list.
 7. **Gate.** Full suite, three runs per test. Repeat steps 2 to 4 on what is left. Partials do not stop a rung; record each in the annotation.
-8. **Land.** Engine and packaging tests green, spec sections for each tool change, one committed `make eval-skill SKILL=<agent>` run, annotated. The e2e panel, three runs per fixture, is the lead's.
+8. **Land.** Engine and packaging tests green, spec sections for each tool change, one committed `eval-skill` run (at the `old-server` tag), annotated. The e2e panel, three runs per fixture, is the lead's.
 
 ## Report as you go
 

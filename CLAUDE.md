@@ -101,7 +101,7 @@ plane and `hosted_config()` writes them into the sandbox's config — but
 the compiled-in defaults still apply everywhere else, including every
 installed `.mcpb`. When one of those calls fails the agent gets an
 actionable error and then quietly ships a thinner answer, so the user sees
-nothing; `make e2e-wiki-failures` is what surfaces the current rate and its
+nothing; `e2e-wiki-failures` (at the `old-server` tag) surfaced the rate and its
 causes. Those failures are ordinary intermittent availability, not a
 locked-out audience.
 
@@ -145,7 +145,7 @@ locked-out audience.
   This is the durable tier; a live tool must have a live spec.
 - **Verification is automated, not a manual playbook.** New tools are
   verified by the eval harness (`eval/`, `make harness-test`,
-  `make eval-skill SKILL=<name>`, `eval/tests/e2e/` — **not** `make test`,
+  `eval/tests/e2e/` — **not** `make test`,
   which is `test-js` + `server-test` and reaches neither the harness nor
   the engine) and by `packages/engine/mcp-server/dev/try-*.ts` smoke scripts — **not**
   by writing a per-tool testing guide. The three surviving guides in
@@ -200,7 +200,7 @@ that fits:
 **A failing test is never a new issue.** Don't delete, skip or `xfail` a test to
 land and then file one to restore it. Make it pass in this PR; if its fix belongs
 to another open issue, put the restore in that issue's done-when
-(`eval/CLAUDE.md`, "Grading Scale").
+(`eval/CLAUDE.md`, "Grading Scale", at the `old-server` tag).
 
 **While working a PR, Claude does not propose new issues.** No "follow-ups",
 "out of scope" or "suggested issues" lists, and no "should I file an issue for
@@ -251,21 +251,16 @@ every surface gets and `manifest.json` must equal); `src/server.ts`
 (`createServer(principal)`) imports that list and dispatches calls, and the
 entrypoints only connect a transport: `src/index.ts` (stdio, the `.mcpb`) and
 `src/http.ts` (the prototype's Streamable HTTP server, compose service `tools`).
-It is ONE front door with two paths (self-hosted beta E1). A request carrying
-`X-Genealogy-Project-Id` is the **worker** path: a `PgS3ProjectStore` bound from
-that header, fenced by `X-Genealogy-Turn-Id` and `X-Genealogy-Claim-Epoch` so a
-superseded attempt's writes roll back, owner-checked against the bearer the
-worker stamped on that open turn, and 403 on refusal (U6/U4). Every other
-MCP request is the **connector** path: the bearer is looked up by its sha256 in
-`connector_tokens`, the principal carries the user's id, `surface` and their
-decrypted FamilySearch token, the project comes from the call's own
-`/proj_<16 hex>` `projectPath`, and a refusal is 401 with `WWW-Authenticate`.
+It has ONE door, the **connector** (self-hosted beta E1): the bearer is looked up
+by its sha256 in `connector_tokens` (`src/store/pg-connector.ts`, Postgres only),
+the principal carries the user's id, `surface` and their decrypted FamilySearch
+token, and a refusal is 401 with `WWW-Authenticate`. It binds no project.
 Per-tool
 behavioral contracts are in
 `docs/specs/<tool>-tool-spec.md`, and a spec can land before the tool
 does. Implementation plans for unbuilt work are in `docs/plan/`.
-There is no project gate: no tool requires a project, and none creates one. Some kept
-tools still stage into a `projectPath` when given one, until that staging is removed too.
+There is no project gate: no tool requires a project, none creates one, and none
+reads or writes one.
 
 The host artifact is the `.mcpb` desktop extension, built from
 `packages/engine/mcp-server/` with the `@anthropic-ai/mcpb` CLI. Its `manifest.json` is the
@@ -300,10 +295,10 @@ name (`@plugin:record-structurer`), so without the staging the Task call errors
 and the model silently falls back to a general-purpose stand-in that binds none
 of the `tools:`/`disallowedTools:` below (ADR-0004; skills are unaffected —
 the loader registers *those* under bare names). If you change how the hosted
-agent is configured, run `make agent-smoke`: it is the only check that reads
+agent is configured, run `agent-smoke` (at the `old-server` tag): it is the only check that reads
 what the runtime actually resolved. Its agent-registration arm now also runs in
 CI (`server-tests.yml`, keyless, under `AGENT_SMOKE=1`); its dead-stub arm and
-whether a granted tool actually *binds* (`make probe-agent-binding`) still have
+whether a granted tool actually *binds* (`probe-agent-binding`, at the `old-server` tag) still have
 no CI job.
 
 **Dual-spelled tool names.** (Heading kept as a stable anchor — the
@@ -344,7 +339,7 @@ because unrecognized entries are ignored so long as at least one resolves.
 
 **No agent declares `disallowedTools:` any more — omit the tool instead.**
 Under `bypassPermissions` **both** bind: a tool merely omitted from `tools:` is
-absent from the agent, exactly as a denied one is (`make probe-agent-binding`,
+absent from the agent, exactly as a denied one is (`probe-agent-binding`,
 2026-08-30, Claude Code 2.1.220 / SDK 0.2.128; re-run 2026-10-20 on 2.1.294 / SDK
 0.2.165 and 2026-10-22 on 2.1.308 / SDK 0.2.172, same result). Every deny we shipped named a
 tool already absent from the list above it, so all five were deleted as
@@ -405,7 +400,7 @@ entry. It imports `step_boundary.py`, which stays a library (lead, 2026-11-24), 
 turn in a per-session state file under a lockfile, and denies every out-of-group
 main-thread spawn, never halting. It gates only this plugin's research steps: the plugin's
 hooks load in Claude Code too, so any other agent or skill is left alone. It is silent under `GENEALOGY_HOSTED_PLANE`: the web app
-and the prototype gate in process. `make hook-smoke` drives the hosted loader, where it is
+and the prototype gate in process. `hook-smoke` (at the `old-server` tag) drives the hosted loader, where it is
 silent, so only a live connector or Cowork session proves it binds.
 
 **Fork subagents are off on every path, two ways.** Claude Code offers
@@ -449,7 +444,7 @@ entitled to make. `scripts/package-plugin.mjs`'s `INCLUDE` list must carry
 `"hooks"` or the directory never ships, which looks identical to the runtime
 refusing to load it — asserted by `tests/packaging/plugin-hooks.test.ts`.
 
-**After changing anything under `hooks/`, run `make hook-smoke`.**
+**After changing anything under `hooks/`, run `hook-smoke` (at the `old-server` tag).**
 `plugin-hooks.test.ts` proves the script *decides* correctly; only `hook-smoke`
 proves a runtime *binds* a hook (`PreToolUse`, and the relay note's `PostToolUse`), and since the script must never raise, a hook that
 stopped binding looks exactly like one with no opinion. It is live, billed, and
@@ -673,9 +668,7 @@ Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
 |-------|---------|----------|-------|
 | `wikiApiUrl` | `wiki_search`, `wiki_read`, `wiki_place_page` | When using any wiki tool | Base URL of the upstream `wiki-query-api` FastAPI. Local dev: `"http://localhost:8000"`. Read by `getWikiApiUrl(principal)` in `src/auth/config.ts`. Trailing slash is stripped. Defaults to `DEFAULT_WIKI_API_URL`. |
 | `popStatsUrl` | `place_population` | Optional | Base URL of the Pop Stats API. Read directly in `src/tools/place-population.ts`; defaults to `DEFAULT_POP_STATS_URL` when absent. |
-| `hosted` | `login` and the auth errors | Set by the hosted control plane, not by the user | `true` marks a sandbox where the loopback OAuth flow cannot complete, so auth errors point at the web app's "Reconnect FamilySearch" button instead of the `login` tool. Absent on the desktop `.mcpb`. Written by `hosted_config()` in `apps/server/app/fs_oauth.py`. |
-| `webPublicUrl` | No kept tool (its readers were removed from main) | Optional | The self-hosted beta web tier's public origin. The hosted tool server reads it from `WEB_PUBLIC_URL` (`src/hosted-config-env.ts`), trimmed; one that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
-| `uploadsEnabled` | No kept tool (its reader was removed from main) | Optional | `true` adds `uploadUrl`. From `UPLOADS_ENABLED`: `true`/`false` only, anything else refuses start-up. |
+| `webPublicUrl` | The connector's sign-in link (`connectorSignInUrl` in `src/auth/config.ts`) | Optional | The self-hosted beta web tier's public origin. The hosted tool server reads it from `WEB_PUBLIC_URL` (`src/hosted-config-env.ts`), trimmed; one that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
 | `matcher` | `same_person`, `rank_search_matches`, `record_search` when it ranks | Optional | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)` in `src/auth/config.ts`. Any other value throws. No fallback between them. The alpha's control plane, and the beta's tool server, set it from `MATCHER_URL` and `MATCHER_API_KEY`; a developer sets it by hand. |
 | `matcherUrl` | as `matcher` | When `matcher` is `"service"` | Base URL of the matcher service (`POST /v1/score`). Trailing slash stripped. No default. |
 | `matcherApiKey` | as `matcher` | When `matcher` is `"service"` | This caller's bearer key. Never echoed; the run-log and feedback redactors drop its value. |
@@ -740,10 +733,8 @@ packaging drift test checks), add the call dispatch to `src/server.ts`,
 and add the tool name to `manifest.json`'s `tools` array. Dispatch lives in
 `src/server.ts` (`createServer(principal)`); `src/index.ts` is the shipped stdio
 entrypoint binding `LOCAL`, `src/http.ts` the prototype's Streamable HTTP one binding each
-request's `Authorization: Bearer` (never `LOCAL`) — the worker path from the
-`X-Genealogy-Project-Id` header (claim-fenced and owner-checked, U6/U4), every
-other MCP request from a `connector_tokens` lookup against the caller's own
-`/proj_<16 hex>` path (E1), and a new tool's arm goes in
+request's `Authorization: Bearer` (never `LOCAL`) from a `connector_tokens`
+lookup (E1), and a new tool's arm goes in
 `server.ts`, never in an entrypoint. A new tool takes no `projectPath`. A new tool also needs a row in
 `dev/smoke-calls.ts`: `make engine-smoke-http` fails on an advertised tool it
 neither calls nor lists as an exclusion.
@@ -810,7 +801,7 @@ the second. Show a legitimate variant the check still accepts (a reflowed line, 
 renamed local, a valid alternate spelling), or you have built something that will
 be `skip`ped within a month. Replaying a check over committed runs tests the
 *first* direction only and cannot test the second at all, because in a replay the
-check is its own ground truth — `eval/harness/e2e/guardrail_shadow_report.py`.
+check is its own ground truth — `guardrail_shadow_report.py` (at the `old-server` tag).
 
 When the bug is the **second** instance of a class already fixed, write one
 shared guard, not a second one-off — the `encoding="utf-8"` AST lint replaced
@@ -866,7 +857,7 @@ cp1252 on Windows — and crashes with `UnicodeDecodeError` on the em-dashes
 and smart quotes that SKILL.md, the test JSON, and `research.json`
 routinely contain. It works on macOS/Linux (utf-8 default) but breaks for
 the Windows-based genealogist team, and it has bitten us repeatedly (the
-eval-harness scripts, `eval/triggering/`). This applies to **every** Python
+eval-harness scripts, `triggering` (at the `old-server` tag)). This applies to **every** Python
 call with no exceptions — harness/dev scripts, GH-action checks, stdlib-only
 skill `scripts/`, the `apps/server/` FastAPI control plane, **and test files**
 (`tests/`, `*_test.py`, `test_*.py`) alike. It applies even when the result is
@@ -899,30 +890,16 @@ Where to look first:
   the single source for app config. New provider keys go on
   `AppConfig` in `src/types/auth.ts`, not into env vars or
   ad-hoc files.
-- **`src/store/`** — `ProjectStore` is the only way to read or write project
-  state (`research.json`, `tree.gedcomx.json`, `results/`, `images/`). Tools
-  reach it through `src/utils/project-io.ts` (`readProjectJson`,
-  `atomicWriteJson(projectPath, ref, obj)`, `withProjectLock`),
-  or call `getProjectStore()` for a
-  raw read; refs are project-relative, never absolute paths. The desktop and
-  both harnesses run `FsProjectStore`; a hosted deployment installs another
-  backend with `setProjectStore()` and no tool changes. A shared server binds a
-  store per request instead, with `runWithProjectStore` (`src/http.ts`), and
-  installs `unboundProjectStore` as the process store so nothing falls through
-  to the file backend. **No module outside
-  `src/store/` imports `fs`** except auth (per-user files) and the bundled-data
-  reader (`src/utils/bundled-data.ts`) — enforced by
-  `tests/packaging/no-fs-outside-store.test.ts`, which
-  also fails when an exemption stops being needed. A second backend runs
-  `tests/store/conformance.ts`. That second backend is `PgS3ProjectStore`
-  (`pg-s3-project-store.ts`) — constructor-scoped to one project, documents in
-  Postgres jsonb, blobs and staged results in S3 with a Postgres index; its
-  dependencies (`pg`, `@aws-sdk/client-s3`, `@smithy/node-http-handler`) are
-  `optionalDependencies` omitted from the `.mcpb`, and `make proto-store-test`
-  runs its conformance against the compose stack. `make engine-test-pg` (CI:
-  `vitest-pg`) runs the whole engine suite on it; a new test that asserts
-  file-system behaviour with no Postgres meaning calls `fileStoreOnly(reason)`
-  (`tests/helpers/store-backend.ts`) rather than skipping.
+- **No project state.** The server reads and writes no project: there is no
+  project store. `src/store/` holds only the connector door's Postgres
+  (`pg-connector.ts`, `pg-env.ts`, the SAS credentials in `pg-credentials.ts`)
+  and the process limits. Its one dependency, `pg`, is an `optionalDependency`
+  omitted from the `.mcpb`; `make proto-store-test` (CI: `vitest-pg`) runs the
+  Postgres cases. **No module imports `fs`** except auth (per-user files), the
+  bundled-data reader (`src/utils/bundled-data.ts`) and the build-stamp reader
+  (`src/utils/build-info.ts`) — enforced by
+  `tests/packaging/no-fs-outside-store.test.ts`, which also fails when an
+  exemption stops being needed.
 - **`src/types/`** — shared API response and tool I/O types live
   here. If a second tool touches the same upstream API, put the
   response shape here so both stay in sync.
@@ -940,14 +917,14 @@ Where to look first:
   Response so the caller's existing `!response.ok` error path is preserved.
   Use `fetchWithRetry` for new call sites; `fetchWithTimeout` is still
   exported for the handful of excluded sites that manage their own retry or
-  carry timeouts too long for the budget (`fs-image-fetch` 90s,
+  carry timeouts too long for the budget (`fs-image-fetch` 80s per image read,
   `match-engine`). Node's global `fetch`
   never times out on its own; a stalled upstream connection
   (FamilySearch/Imperva, the wiki-query-api sidecar) hangs the
   call forever otherwise. This file is the only one allowed to call the global
   `fetch` directly (enforced by `tests/packaging/no-bare-fetch.test.ts`).
-  Default timeout 30s; pass a longer one as the third argument (90s for
-  `fs-image-fetch.ts`'s multi-MB scan,
+  Default timeout 30s; pass a longer one as the third argument (up to 80s for
+  `fs-image-fetch.ts`'s multi-MB scan, downloaded in parallel byte ranges,
   60s for `wiki_search` and `collections_search`; `wikipedia_search`'s three
   requests share one 55s deadline, under the Cowork bridge's 60s abort). Size a
   raise from the measured e2e corpus, not by guessing. The

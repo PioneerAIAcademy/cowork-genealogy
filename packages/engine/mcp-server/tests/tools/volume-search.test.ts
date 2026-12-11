@@ -11,13 +11,16 @@ vi.mock("../../src/auth/refresh.js", () => ({
 const mockResolveStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
 const mockStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
 const mockPlaceIdToRepIds = vi.hoisted(() => vi.fn());
+const mockSameSitePlaces = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
   return {
     resolveStandardPlaceToPlaceId: mockResolveStandardPlaceToPlaceId,
     standardPlaceToPlaceId: mockStandardPlaceToPlaceId,
     placeIdToRepIds: mockPlaceIdToRepIds,
+    sameSitePlaces: mockSameSitePlaces,
     ambiguousPlaceError: real.ambiguousPlaceError,
+    mapWithConcurrency: real.mapWithConcurrency,
   };
 });
 
@@ -41,6 +44,8 @@ import type {
 } from "../../src/types/volume-search.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { callTool } from "../helpers/call-tool.js";
+import { markFsRefusal, configureFsBudget, __resetFsBudgetForTests } from "../../src/utils/fs-budget.js";
+import { otherItemsOnFilms } from "../../src/utils/film-items.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -59,6 +64,8 @@ beforeEach(() => {
   });
   mockPlaceIdToRepIds.mockReset();
   mockPlaceIdToRepIds.mockResolvedValue(["2968392"]);
+  mockSameSitePlaces.mockReset();
+  mockSameSitePlaces.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -1514,5 +1521,444 @@ describe("volumeSearchTool — omitSearchable (issue #4414)", () => {
 
   it("advertises omitSearchable on the schema", () => {
     expect(volumeSearchSchema.inputSchema.properties).toHaveProperty("omitSearchable");
+  });
+});
+
+// ─── The same town's other places, and a film's other items (#5118) ─────────
+
+// Real ids: film 005219332 holds four items; the Slovak place "Bojnice,
+// Prievidza, Slovakia" (placeId 4280589) has its pre-1918 volumes filed under
+// "Bajmócz, Nyitra, Hungary" (placeId 6444417, rep 3411409).
+const FILM = "005219332";
+const FILM_APID = "TH-1971-25975-10954-2";
+const FILM_CHILDREN = ["M99X-H7F", "M99X-H7N", "M99X-H7V", "M99X-H72", "MMFY-G9F", "MMFY-L1X"];
+
+function itemMeta(item: string, groupId: string, coverages: Record<string, unknown>[]) {
+  return { groupName: `${FILM}_${item}_${groupId}`, types: ["NATURAL"], coverages };
+}
+
+const ITEM_META: Record<string, unknown> = {
+  "M99X-H7F": itemMeta("001", "M99X-H7F", [
+    { place: "Komárom, Komárom, Hungary", datesOrig: "1866-1868", recordTypeConceptId: 127577 },
+  ]),
+  "M99X-H7N": itemMeta("002", "M99X-H7N", [
+    { place: "Komárno, Slovakia", datesOrig: "1834-1876", recordTypeOrig: "Death Registers" },
+  ]),
+  "M99X-H7V": itemMeta("003", "M99X-H7V", [
+    {
+      place: "Bajmócz, Nyitra, Hungary",
+      fromdateString: "1877-01-01T00:00:00",
+      todateString: "1900-12-31T23:59:59.999",
+      recordTypeConceptId: 114490,
+    },
+  ]),
+  "M99X-H72": itemMeta("004", "M99X-H72", [
+    { place: "Bojnice, Prievidza, Slovakia", datesOrig: "1834-1876", recordTypeOrig: "Zoznam úmrtí" },
+  ]),
+};
+
+function textResponse(status: number, body: string) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: "",
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  };
+}
+
+/** Serve one page of `groups` and the film service by URL. An `overrides` key is
+ *  a URL ending, answered first. */
+function serveFilmPage(
+  groups: MetadataRmsGroup[],
+  {
+    children = FILM_CHILDREN,
+    meta = ITEM_META,
+    overrides = {},
+  }: {
+    children?: string[];
+    meta?: Record<string, unknown>;
+    overrides?: Record<string, () => unknown>;
+  } = {},
+) {
+  mockFetch.mockImplementation(async (url: string) => {
+    for (const [ending, answer] of Object.entries(overrides)) {
+      if (url.endsWith(ending)) return answer();
+    }
+    if (url.endsWith("/group/search")) return makeOkResponse(makeSearchResponse(groups));
+    if (url.includes("/fulltext/")) return makeFulltextResponse([]);
+    if (url.endsWith(`/group/${FILM}/apid`)) return textResponse(200, FILM_APID);
+    if (url.endsWith(`/group/${FILM_APID}/children`)) return textResponse(200, JSON.stringify(children));
+    const id = decodeURIComponent(url.split("/group/")[1] ?? "");
+    if (id in meta) return textResponse(200, JSON.stringify(meta[id]));
+    return textResponse(403, "");
+  });
+}
+
+const BOJNICE = "Bojnice, Prievidza, Slovakia";
+const ITEM_4 = makeGroup({ groupName: `${FILM}_004_M99X-H72`, id: "M99X-H72" });
+
+function filmCalls(): string[] {
+  return mockFetch.mock.calls
+    .map((c) => String(c[0]))
+    .filter((u) => u.includes("/group/") && !u.endsWith("/group/search"));
+}
+
+describe("volumeSearchTool — the same town's other places (#5118)", () => {
+  it("searches the other places' representations after the place's own and names them in alsoSearched", async () => {
+    mockPlaceIdToRepIds.mockResolvedValueOnce(["7107151", "7107154"]);
+    mockSameSitePlaces.mockResolvedValueOnce([
+      { placeId: "6444417", fullNames: ["Bajmócz, Nyitra, Hungary"], repIds: ["3411409", "7107154"] },
+    ]);
+    serveFilmPage([ITEM_4]);
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(body.coverage.placeRepIds).toEqual([7107151, 7107154, 3411409]);
+    expect(result.alsoSearched).toEqual(["Bajmócz, Nyitra, Hungary"]);
+    expect(mockSameSitePlaces).toHaveBeenCalledWith("6137147");
+  });
+
+  it("leaves alsoSearched off and the request unchanged when there is no other place", async () => {
+    setupCalls([2968392], makeSearchResponse([makeGroup()]), []);
+
+    const result = await volumeSearchTool({ standardPlace: "Edensor, Derbyshire, England, United Kingdom" }, LOCAL);
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).coverage.placeRepIds).toEqual([2968392]);
+    expect(result).not.toHaveProperty("alsoSearched");
+  });
+
+  it("still searches the place itself when the lookup of its other places fails", async () => {
+    mockSameSitePlaces.mockRejectedValueOnce(new Error("Places API down"));
+    setupCalls([2968392], makeSearchResponse([makeGroup()]), []);
+
+    const result = await volumeSearchTool({ standardPlace: "Edensor, Derbyshire, England, United Kingdom" }, LOCAL);
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).coverage.placeRepIds).toEqual([2968392]);
+    expect(result.results).toHaveLength(1);
+    expect(result).not.toHaveProperty("alsoSearched");
+  });
+
+  it("lets a spent FamilySearch budget through instead of searching without the other places", async () => {
+    mockSameSitePlaces.mockRejectedValueOnce(markFsRefusal(new Error("budget spent")));
+
+    await expect(volumeSearchTool({ standardPlace: BOJNICE }, LOCAL)).rejects.toThrow("budget spent");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("volumeSearchTool — a film's other items (#5118)", () => {
+  it("lists the film's items the page did not return, in film order, with their coverage, skipping refused groups", async () => {
+    serveFilmPage([ITEM_4]);
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.otherItemsOnFilm).toEqual([
+      {
+        imageGroupNumber: `${FILM}_001_M99X-H7F`,
+        coverages: [{ places: ["Komárom, Komárom, Hungary"], dateRange: "1866-1868", recordTypeConceptId: 127577 }],
+      },
+      {
+        imageGroupNumber: `${FILM}_002_M99X-H7N`,
+        coverages: [{ places: ["Komárno, Slovakia"], dateRange: "1834-1876", recordType: "Death Registers" }],
+      },
+      {
+        imageGroupNumber: `${FILM}_003_M99X-H7V`,
+        coverages: [{ places: ["Bajmócz, Nyitra, Hungary"], dateRange: "1877-1900", recordTypeConceptId: 114490 }],
+      },
+    ]);
+    // The two MMFY groups answer 403: nothing about them can be listed, and a
+    // refusal is not a failure.
+    expect(result).not.toHaveProperty("otherItemsOnFilmUnchecked");
+    expect(result).not.toHaveProperty("otherItemsOnFilmLeftOut");
+    expect(result.results.map((g) => g.imageGroupNumber)).toEqual([`${FILM}_004_M99X-H72`]);
+  });
+
+  it("never lists a group the page already returned, and lists each film once", async () => {
+    const item3 = makeGroup({ groupName: `${FILM}_003_M99X-H7V`, id: "M99X-H7V" });
+    serveFilmPage([ITEM_4, item3]);
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.otherItemsOnFilm?.map((i) => i.imageGroupNumber)).toEqual([
+      `${FILM}_001_M99X-H7F`,
+      `${FILM}_002_M99X-H7N`,
+    ]);
+    expect(filmCalls().filter((u) => u.endsWith("/apid"))).toHaveLength(1);
+  });
+
+  it("stops at 10 items a page and counts the groups it did not reach", async () => {
+    const ids = Array.from({ length: 16 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const meta = Object.fromEntries(
+      ids.map((id, i) => [
+        id,
+        itemMeta(String(i + 1).padStart(3, "0"), id, [{ place: "Somewhere", datesOrig: "1850" }]),
+      ]),
+    );
+    const onPage = makeGroup({ groupName: `${FILM}_001_${ids[0]}`, id: ids[0] });
+    serveFilmPage([onPage], { children: ids, meta });
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.otherItemsOnFilm).toHaveLength(10);
+    expect(result.otherItemsOnFilm![0].imageGroupNumber).toBe(`${FILM}_002_${ids[1]}`);
+    expect(result.otherItemsOnFilm![9].imageGroupNumber).toBe(`${FILM}_011_${ids[10]}`);
+    expect(result.otherItemsOnFilmLeftOut).toBe(5);
+    // Read in batches of six: 12 descriptions, not all 15.
+    expect(filmCalls().filter((u) => /\/group\/M00X-/.test(u))).toHaveLength(12);
+  });
+
+  it("reads at most 20 descriptions a page, counting the rest as left out", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const onPage = makeGroup({ groupName: `${FILM}_001_M00X-999`, id: "M00X-999" });
+    // Every group refuses its description (403), so none is an item.
+    serveFilmPage([onPage], { children: ids, meta: {} });
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result).not.toHaveProperty("otherItemsOnFilm");
+    expect(result.otherItemsOnFilmLeftOut).toBe(10);
+    expect(filmCalls().filter((u) => /\/group\/M00X-/.test(u))).toHaveLength(20);
+  });
+
+  it("cuts an item's coverage to three rows and says how many there were", async () => {
+    const meta = {
+      ...ITEM_META,
+      "M99X-H7F": itemMeta(
+        "001",
+        "M99X-H7F",
+        [1840, 1850, 1860, 1870, 1880].map((y) => ({ place: "P", datesOrig: String(y) })),
+      ),
+    };
+    serveFilmPage([ITEM_4], { meta });
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    const first = result.otherItemsOnFilm![0];
+    expect(first.coverages.map((c) => c.dateRange)).toEqual(["1840", "1850", "1860"]);
+    expect(first.coverageCount).toBe(5);
+    expect(result.otherItemsOnFilm![1]).not.toHaveProperty("coverageCount");
+  });
+
+  it("names a film whose groups cannot be listed, and still returns the page", async () => {
+    serveFilmPage([ITEM_4], { overrides: { [`/group/${FILM}/apid`]: () => textResponse(404, "") } });
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.results).toHaveLength(1);
+    expect(result).not.toHaveProperty("otherItemsOnFilm");
+    expect(result.otherItemsOnFilmUnchecked).toEqual([
+      `${FILM}: its groups could not be listed (Could not resolve image group number ${FILM} to an image group.)`,
+    ]);
+  });
+
+  it("names the groups whose description failed other than with a refusal", async () => {
+    serveFilmPage([ITEM_4], { overrides: { "/group/M99X-H7N": () => textResponse(404, "") } });
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.otherItemsOnFilm?.map((i) => i.imageGroupNumber)).toEqual([
+      `${FILM}_001_M99X-H7F`,
+      `${FILM}_003_M99X-H7V`,
+    ]);
+    expect(result.otherItemsOnFilmUnchecked).toEqual([
+      `${FILM}: these groups could not be read: M99X-H7N (404)`,
+    ]);
+  });
+
+  it("names the film, and still returns the page, when the FamilySearch budget runs out on the film lookup", async () => {
+    // Two calls: the search and the full-text check. The film lookup is refused.
+    configureFsBudget({ perMinute: 2 });
+    try {
+      serveFilmPage([ITEM_4]);
+      const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+      expect(result.results).toHaveLength(1);
+      expect(result.otherItemsOnFilmUnchecked).toHaveLength(1);
+      expect(result.otherItemsOnFilmUnchecked![0]).toMatch(
+        new RegExp(`^${FILM}: its groups could not be listed \\(.*budget`),
+      );
+    } finally {
+      __resetFsBudgetForTests();
+    }
+  });
+
+  it("makes no film call for a volume that is a whole film", async () => {
+    setupCalls([2968392], makeSearchResponse([makeGroup({ groupName: "004452257" })]), []);
+
+    const result = await volumeSearchTool({ standardPlace: "Edensor, Derbyshire, England, United Kingdom" }, LOCAL);
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(result).not.toHaveProperty("otherItemsOnFilm");
+    expect(result).not.toHaveProperty("otherItemsOnFilmUnchecked");
+  });
+
+  it("lists the film's other items for a volume omitSearchable takes out of results", async () => {
+    const indexed = makeGroup({
+      groupName: `${FILM}_004_M99X-H72`,
+      id: "M99X-H72",
+      childCount: 100,
+      indexedChildCount: 90,
+    });
+    serveFilmPage([indexed]);
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE, omitSearchable: true }, LOCAL);
+
+    expect(result.results).toEqual([]);
+    expect(result.otherItemsOnFilm).toHaveLength(3);
+  });
+});
+
+describe("volume_search description (#5118)", () => {
+  it("names the new fields and warns that a volume's labels can be wrong", () => {
+    const d = volumeSearchSchema.description;
+    for (const field of ["alsoSearched", "otherItemsOnFilm", "otherItemsOnFilmLeftOut", "otherItemsOnFilmUnchecked"]) {
+      expect(d).toContain(field);
+    }
+    expect(d).toContain("can be wrong, so check the volume's first images");
+  });
+});
+
+describe("volumeSearchTool — a later page searches what page 1 did (#5118)", () => {
+  const EXTRA = [{ placeId: "6444417", fullNames: ["Bajmócz, Nyitra, Hungary"], repIds: ["3411409"] }];
+
+  function servePage(token?: string) {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith("/group/search")) {
+        return makeOkResponse(makeSearchResponse([makeGroup()], token ? { nextPageToken: token } : {}));
+      }
+      return makeFulltextResponse([]);
+    });
+  }
+
+  it("carries the other places in nextPageToken, and the next page sends them without looking them up", async () => {
+    mockPlaceIdToRepIds.mockResolvedValue(["7107151", "7107154"]);
+    mockSameSitePlaces.mockResolvedValueOnce(EXTRA);
+    servePage("UPSTREAM-1");
+
+    const first = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(first.nextPageToken).toMatch(/^vs1\./);
+    servePage("UPSTREAM-2");
+    const second = await volumeSearchTool({ standardPlace: BOJNICE, pageToken: first.nextPageToken }, LOCAL);
+
+    expect(mockSameSitePlaces).toHaveBeenCalledTimes(1);
+    const searches = mockFetch.mock.calls.filter((c) => String(c[0]).endsWith("/group/search"));
+    const body = JSON.parse(searches[searches.length - 1][1].body);
+    expect(body.nextPageToken).toBe("UPSTREAM-1");
+    expect(body.coverage.placeRepIds).toEqual([7107151, 7107154, 3411409]);
+    expect(second.alsoSearched).toEqual(["Bajmócz, Nyitra, Hungary"]);
+    expect(second.nextPageToken).toMatch(/^vs1\./);
+  });
+
+  it("keeps upstream's token as it is when no other place was searched, and adds none on the next page", async () => {
+    servePage("UPSTREAM-1");
+    const first = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+    expect(first.nextPageToken).toBe("UPSTREAM-1");
+
+    // Even if the lookup would now find one, page 2 searches what page 1 did.
+    mockSameSitePlaces.mockResolvedValue(EXTRA);
+    servePage();
+    const second = await volumeSearchTool({ standardPlace: BOJNICE, pageToken: "UPSTREAM-1" }, LOCAL);
+
+    const searches = mockFetch.mock.calls.filter((c) => String(c[0]).endsWith("/group/search"));
+    expect(searches).toHaveLength(2);
+    const body = JSON.parse(searches[1][1].body);
+    expect(body.nextPageToken).toBe("UPSTREAM-1");
+    expect(body.coverage.placeRepIds).toEqual([2968392]);
+    expect(second).not.toHaveProperty("alsoSearched");
+  });
+
+  it("refuses a damaged token of its own before any request", async () => {
+    await expect(
+      volumeSearchTool({ standardPlace: BOJNICE, pageToken: "vs1.not-json" }, LOCAL),
+    ).rejects.toThrow("pageToken is not one this tool returned");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("otherItemsOnFilms — limits (#5118)", () => {
+  it("lists only the page's first six films and counts the rest in one line", async () => {
+    const films = Array.from({ length: 30 }, (_, i) => `00600${String(i).padStart(4, "0")}`);
+    mockFetch.mockImplementation(async (url: string) => {
+      const id = decodeURIComponent(url.split("/group/")[1] ?? "");
+      const film = films.find((f) => id.startsWith(f) || id.startsWith(`APID-${f}`));
+      if (id === `${film}/apid`) return textResponse(200, `APID-${film}`);
+      if (id === `APID-${film}/children`) return textResponse(200, JSON.stringify([`T${film}-ON`, `T${film}-IT`]));
+      const other = films.find((f) => id === `T${f}-IT`);
+      if (other) return textResponse(200, JSON.stringify({ groupName: `${other}_002_${id}`, coverages: [] }));
+      return textResponse(403, "");
+    });
+
+    const out = await otherItemsOnFilms(films.map((f) => `${f}_001_T${f}-ON`), LOCAL);
+
+    const listing = mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => /\/(apid|children)$/.test(u));
+    expect(listing).toHaveLength(12);
+    expect(out.items.map((i) => i.imageGroupNumber)).toEqual(films.slice(0, 6).map((f) => `${f}_002_T${f}-IT`));
+    expect(out.leftOut).toBe(0);
+    expect(out.unchecked).toEqual(["24 more films on this page were not listed."]);
+  });
+
+  it("stops starting requests at its deadline and counts the groups it did not reach", async () => {
+    let clock = 0;
+    const ids = Array.from({ length: 15 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const meta = Object.fromEntries(ids.map((id, i) => [id, itemMeta(String(i + 2).padStart(3, "0"), id, [])]));
+    serveFilmPage([], { children: ids, meta });
+    const served = mockFetch.getMockImplementation()!;
+    // Every request takes 6 s of the 15 s.
+    mockFetch.mockImplementation(async (url: string) => {
+      clock += 6_000;
+      return served(url);
+    });
+
+    const out = await otherItemsOnFilms([`${FILM}_001_M00X-999`], LOCAL, () => clock);
+
+    // Listing took 12 s; one batch of six started with 3 s left; none after.
+    expect(out.items).toHaveLength(6);
+    expect(out.leftOut).toBe(9);
+    expect(out.unchecked).toEqual([]);
+  });
+
+  it("stops reading at a spent FamilySearch budget and says so once", async () => {
+    // Search, full-text, the film's apid and children, then three descriptions.
+    configureFsBudget({ perMinute: 7 });
+    try {
+      serveFilmPage([ITEM_4]);
+      const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+      expect(result.otherItemsOnFilm).toHaveLength(3);
+      expect(result.otherItemsOnFilmLeftOut).toBe(2);
+      expect(result.otherItemsOnFilmUnchecked).toEqual([
+        "FamilySearch's request budget ran out before every film group was read.",
+      ]);
+    } finally {
+      __resetFsBudgetForTests();
+    }
+  });
+
+  it("reads no description once the budget has refused a film's listing", async () => {
+    const other = "005219330";
+    serveFilmPage([], {
+      overrides: { [`/group/${other}/apid`]: () => Promise.reject(markFsRefusal(new Error("budget spent"))) },
+    });
+
+    const out = await otherItemsOnFilms([`${FILM}_004_M99X-H72`, `${other}_020_M9PR-J54`], LOCAL);
+
+    expect(out.items).toEqual([]);
+    expect(out.leftOut).toBe(5);
+    expect(out.unchecked).toEqual([`${other}: its groups could not be listed (budget spent)`]);
+    expect(filmCalls().filter((u) => /\/group\/(M99X|MMFY)-/.test(u))).toEqual([]);
+  });
+
+  it("still reports a failure read in the batch where the cap was reached", async () => {
+    const ids = Array.from({ length: 15 }, (_, i) => `M00X-${String(i).padStart(3, "0")}`);
+    const meta = Object.fromEntries(ids.map((id, i) => [id, itemMeta(String(i + 2).padStart(3, "0"), id, [])]));
+    serveFilmPage([], { children: ids, meta, overrides: { [`/group/${ids[11]}`]: () => textResponse(404, "") } });
+
+    const out = await otherItemsOnFilms([`${FILM}_001_M00X-999`], LOCAL);
+
+    expect(out.items).toHaveLength(10);
+    // Read 12: 10 listed, one item past the cap, one failure; 3 never read.
+    expect(out.leftOut).toBe(4);
+    expect(out.unchecked).toEqual([`${FILM}: these groups could not be read: ${ids[11]} (404)`]);
   });
 });

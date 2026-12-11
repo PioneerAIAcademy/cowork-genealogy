@@ -1,6 +1,6 @@
 ---
 name: merge-issues
-description: Use when the lead wants the Backlog merged down before anything is promoted — "merge the backlog", "merge issues", "these skills have too many issues", "cut the queue on record-extraction", "what should be merged", or a bare "/merge-issues". Owns merge doctrine for this repo; `/merge-recent-issues` and `/audit-board` both defer to it. Reads by eval-slot queue depth rather than by filing date: issues filed weeks apart on one skill's snapshot are where duplicate and subset scope piles up, each pays its own `make eval-skill` run, and the daily recency pass cannot see them. Runs `slots.py` to compute the queues, then merges N-way — not pairwise — wherever the issues are one piece of work: a duplicate, a subset, or small edits one person finishes in one sitting under one run. Sharing a snapshot alone is never a reason to merge. Run it before `/fill-ready`, twice a week. Proposes first and applies only what the lead approves; never starts the work, and never writes the project board.
+description: Use when the lead wants the Backlog merged down before anything is promoted — "merge the backlog", "merge issues", "these skills have too many issues", "cut the queue on record-extraction", "what should be merged", or a bare "/merge-issues". Owns merge doctrine for this repo; `/merge-recent-issues` and `/audit-board` both defer to it. Reads by eval-slot queue depth rather than by filing date: issues filed weeks apart on one skill's snapshot are where duplicate and subset scope piles up, each pays its own `eval-skill` run, and the daily recency pass cannot see them. Runs `slots.py` to compute the queues, then merges N-way — not pairwise — wherever the issues are one piece of work: a duplicate, a subset, or small edits one person finishes in one sitting under one run. Sharing a snapshot alone is never a reason to merge. Run it before `/fill-ready`, twice a week. Proposes first and applies only what the lead approves; never starts the work, and never writes the project board.
 allowed-tools:
   - Agent
   - Read
@@ -94,7 +94,7 @@ the scope.
 
 **Batch — small edits to one snapshot, one card.** Two or more small edits to
 the same skill's snapshot that one person finishes in one sitting. Merging them
-buys back a `make eval-skill` run (roughly $8–12 and 45–65 minutes) per issue
+buys back an `eval-skill` run (at the `old-server` tag) (roughly $8–12 and 45–65 minutes) per issue
 absorbed. That run is the whole justification, so name it.
 
 **Split the lanes — only when each half finishes without the other.** One test: can each half be finished, reviewed and merged without

@@ -34,7 +34,7 @@ depends only on the input. The survey stops each ladder at its first hit.
 |---|---|---|
 | `population` | `populationTool` | the place, then each parent; first with data |
 | `collections` | `collectionsSearchTool` (with the years) | the place name |
-| `volumes` | `volumeSearchTool({ summary: true })` | the place, and its parent (below) |
+| `volumes` | `volumeSearch({ summary: true }, { otherItems: false })`: no film's other items, which the survey would not show | the place, and its parent (below) |
 | `catalog` | `catalogSearchTool` | the place; on `totalHits: 0`, once, the text after its first comma |
 | `externalLinks` | `externalLinkRows` (factored out of `external_links_search`) | the place, and its parent (below) |
 | `wikiPages.home` | `findPlacePage(home)` | the place, then each parent; first found |
@@ -93,7 +93,8 @@ vital-records page 25,000, outside links 32,000, the rest 20,000).
   (the call already keeps only those overlapping the years); outside links by how many of the
   template's record types they cover, then whether they overlap the years, then the most specific
   place; catalog hits as the tool returns them, each keeping its first two subjects, its first two film notes, and its notes in order (each cut at 300 characters, up to 600 in all, so a later note naming where the originals are survives); volumes as each level's summary and first page,
-  deduplicated across levels by `imageGroupNumber`, the place's own level first.
+  deduplicated across levels by `imageGroupNumber`, the place's own level first. A level whose
+  search also covered the town's other places carries their names in `alsoSearched`.
 - **Wiki text**, the rest: `40,000 − JSON.stringify(answer with every page's content empty)`, less
   the names of every heading a page could leave out. The vital-records page goes first, up to 6,000,
   then the church-records and naming-customs pages, up to 3,000 each.

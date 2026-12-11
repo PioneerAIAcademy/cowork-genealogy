@@ -61,7 +61,7 @@ templating, judgment — it can live in the VM.
 |---|---|---|
 | **Run everything in the VM**, calling APIs from skill scripts | The egress allowlist does not work for arbitrary domains, and blocked calls fail silently rather than erroring — the worst possible failure mode for an agent that will narrate a plausible result anyway | Platform constraint; `CLAUDE.md` has carried the warning since the repo's first architecture notes |
 | **Proxy VM traffic through a host-side relay**, keeping logic in the VM | Moves the network boundary without removing it, and buys a second protocol to version alongside MCP. MCP already *is* the host↔VM channel — a relay would be a parallel one doing the same job worse | Argued, not measured |
-| **Run everything on the host**, including the judgment work | The judgment work needs the session's own context — the conversation, the project state, the user's prior answers. A host-side process has none of that, and shipping it across the boundary on every call is the "hand the LLM a large document" anti-pattern this system spent two tool families removing | See ADR-0002 and `project-context-tool-spec.md` |
+| **Run everything on the host**, including the judgment work | The judgment work needs the session's own context — the conversation, the project state, the user's prior answers. A host-side process has none of that, and shipping it across the boundary on every call is the "hand the LLM a large document" anti-pattern this system spent two tool families removing | See ADR-0002 (deleted from main; `docs/old-server.md`, "Deleted ADRs") and `project-context-tool-spec.md` (deleted from main earlier; at the `old-server` tag) |
 | **Ship a bundled HTTP client into the VM** with a pinned allowlist | The allowlist mechanism is the thing that does not work. A client cannot fix a proxy | Platform constraint |
 
 ## Consequences
@@ -71,7 +71,8 @@ returns structured errors, so the model gets an actionable message instead of
 silence. Credentials — the FamilySearch OAuth tokens, the OpenRouter key — stay
 on the host in `~/.familysearch-mcp/` and never enter the **Cowork** VM. And the
 split forces every host capability through a declared, schema'd tool, which is
-what makes the capability-binding layer (ADR-0004, ADR-0006) possible at all.
+what makes the capability-binding layer (ADR-0004, ADR-0006, both deleted from main;
+`docs/old-server.md`, "Deleted ADRs") possible at all.
 
 > **The hosted web workbench is the exception, and it matters.** There the MCP
 > server runs *inside* the E2B sandbox, and the control plane deliberately

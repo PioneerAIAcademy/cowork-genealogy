@@ -2,9 +2,8 @@
 fixture's own question (review of aa48f22e, ask 10).
 
 `ended_on_a_question` is pure and tested directly. The two reply arms live
-inside `_run_agent`'s closure, so they are driven through `run_e2e.main` with
-`_run_one` stubbed (the `test_e2e_tool_search_switch.py` idiom) for the wiring,
-and the override's own decision is tested on the predicate it keys on.
+inside `_run_agent`'s closure, so the override's own decision is tested on the
+predicate it keys on.
 """
 
 from __future__ import annotations
@@ -14,10 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from e2e import run_e2e
 from e2e.orchestrator import ended_on_a_question, wrap_up_override
 from e2e.turn_loop import next_reply
-from tests.unit.test_e2e_tool_search_switch import _argv, _record_run
 
 REPO = next(
     q for q in Path(__file__).resolve().parents if (q / "packages/engine/old-stack-runtime").is_dir()
@@ -120,39 +117,3 @@ def test_the_run_ends_after_the_override():
     assert sb.step_mode(sb.REPLY_WRAP_UP) == "wrapup"
     assert next_reply(sb, {}, "wrapup", "search-records", "person-evidence",
                       "conclude", "ok")["reply"] is None
-
-
-# --- the CLI wiring ----------------------------------------------------------
-
-
-def test_the_flag_reaches_the_run(monkeypatch, tmp_path):
-    calls = _record_run(monkeypatch)
-    assert run_e2e.main(_argv(tmp_path, "--step-mode", "unattended",
-                              "--wrap-up-after", "search-records")) == 0
-    assert calls and calls[0]["wrap_up_after"] == "search-records"
-
-
-def test_no_flag_means_no_override(monkeypatch, tmp_path):
-    calls = _record_run(monkeypatch)
-    assert run_e2e.main(_argv(tmp_path, "--step-mode", "unattended")) == 0
-    assert calls and calls[0]["wrap_up_after"] is None
-
-
-def test_the_flag_is_refused_under_step_mode_step(monkeypatch, tmp_path, capsys):
-    """Under `--step-mode step` no reply is sent at all, so there is nothing
-    to override — and a run that silently ignored the flag would be bought and
-    would measure the wrong thing."""
-    calls = _record_run(monkeypatch)
-    assert run_e2e.main(_argv(tmp_path, "--step-mode", "step",
-                              "--wrap-up-after", "search-records")) == 2
-    assert not calls
-    assert "needs --step-mode unattended" in capsys.readouterr().err
-
-
-def test_the_flag_needs_no_step_mode_since_unattended_is_the_default(monkeypatch, tmp_path):
-    """`unattended` is the e2e default, so the override works with no
-    `--step-mode` at all."""
-    calls = _record_run(monkeypatch)
-    assert run_e2e.main(_argv(tmp_path, "--wrap-up-after", "search-records")) == 0
-    assert calls[0]["wrap_up_after"] == "search-records"
-    assert calls[0]["step_mode"] == "unattended"

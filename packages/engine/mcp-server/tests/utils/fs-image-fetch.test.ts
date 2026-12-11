@@ -1,8 +1,5 @@
 import { LOCAL, bearerPrincipal } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   HOSTED_LOGIN_UNAVAILABLE,
   HOSTED_REAUTH_INSTRUCTION,
@@ -21,6 +18,10 @@ import {
   receivedKeys,
   RESTRICTED_IMAGE_GUIDANCE,
   RESTRICTED_MEMORY_GUIDANCE,
+  IMAGE_PARALLEL_PARTS,
+  IMAGE_FIRST_PART_BYTES,
+  IMAGE_MIN_PART_BYTES,
+  planImageParts,
 } from "../../src/utils/fs-image-fetch.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { MEMORY_LOOKUP_FAILED_GUIDANCE } from "../../src/utils/memories.js";
@@ -770,20 +771,13 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
 
 // ─── No reauth anchor in a not-a-sign-in-problem message ──────────────────
 
-// The prototype counts any tool result matching REAUTH_HITS as an auth failure
-// and voids the run (apps/server/proto/turn.py, demo.py). A restricted image or
-// a hosted login answer that matched would repeat the misdiagnosis these texts
-// exist to stop. The pattern is copied because the engine cannot import Python;
-// the first test fails if the copy drifts from the source.
+// A tool result that reads as a sign-in failure sends the agent to log in again.
+// A restricted image or a hosted login answer that matched would repeat the
+// misdiagnosis these texts exist to stop. REAUTH_HITS names the anchors that
+// read as one: the login instructions, "unauthorized" and a bare 401.
 describe("restricted and login texts carry no reauth anchor", () => {
   const REAUTH_HITS_SOURCE = String.raw`Call the login tool|Reconnect FamilySearch|unauthori[sz]ed|\b401\b`;
   const REAUTH_HITS = new RegExp(REAUTH_HITS_SOURCE, "i");
-
-  it("copies turn.py's REAUTH_HITS verbatim", () => {
-    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
-    const turn = readFileSync(join(repoRoot, "apps", "server", "proto", "turn.py"), "utf-8");
-    expect(turn).toContain(`REAUTH_HITS = re.compile(r"${REAUTH_HITS_SOURCE}", re.I)`);
-  });
 
   it.each([
     ["restricted image", RESTRICTED_IMAGE_GUIDANCE],
@@ -792,5 +786,182 @@ describe("restricted and login texts carry no reauth anchor", () => {
     ["memory lookup", MEMORY_LOOKUP_FAILED_GUIDANCE],
   ])("the %s text matches no reauth anchor", (_name, text) => {
     expect(text).not.toMatch(REAUTH_HITS);
+  });
+});
+
+describe("fetchFsImageBytes — parallel range download", () => {
+  const RESOLVER = "https://www.familysearch.org/ark:/61903/3:1:AAAA-BBBB-CCC";
+  const STORAGE = "https://storage.example.com/signed/dist.jpg?signature=abc";
+
+  function fileOf(size: number): Uint8Array {
+    const bytes = new Uint8Array(size);
+    for (let i = 0; i < size; i++) bytes[i] = (i * 31 + 7) % 251;
+    return bytes;
+  }
+
+  function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+    return Buffer.from(a).equals(Buffer.from(b));
+  }
+
+  function headersOf(init: RequestInit | undefined): Headers {
+    return new Headers(init?.headers as HeadersInit);
+  }
+
+  /** A server that honours Range: the resolver redirects (response.url) to
+   *  the storage link, which serves the byte ranges asked for. */
+  function rangedServer(
+    file: Uint8Array,
+    opts: { failOnce?: Set<number>; shortAlways?: number } = {}
+  ) {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const failed = new Set<number>();
+    mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      const range = /bytes=(\d+)-(\d+)/.exec(headersOf(init).get("Range") ?? "");
+      if (!range) throw new Error("test server: every request should carry a Range");
+      const start = Number(range[1]);
+      const end = Math.min(Number(range[2]), file.length - 1);
+      if (opts.failOnce?.has(start) && !failed.has(start)) {
+        failed.add(start);
+        return { ok: false, status: 500, statusText: "Server Error", url: STORAGE, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
+      }
+      let body = file.slice(start, end + 1);
+      if (opts.shortAlways === start) body = body.slice(1);
+      return {
+        ok: true,
+        status: 206,
+        statusText: "Partial Content",
+        url: STORAGE,
+        headers: new Headers({ "content-type": "image/jpeg", "content-range": `bytes ${start}-${end}/${file.length}` }),
+        arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength),
+      };
+    });
+    return { maxInFlight: () => maxInFlight };
+  }
+
+  it("asks for the first part, then fetches the rest in parallel parts from the redirected link", async () => {
+    const file = fileOf(3 * 1024 * 1024 + 12345);
+    const server = rangedServer(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(result.sizeBytes).toBe(file.length);
+    expect(result.contentType).toBe("image/jpeg");
+    expect(mockFetch).toHaveBeenCalledTimes(1 + IMAGE_PARALLEL_PARTS);
+    expect(mockFetch.mock.calls[0][0]).toBe(RESOLVER);
+    expect(headersOf(mockFetch.mock.calls[0][1]).get("Range")).toBe(`bytes=0-${IMAGE_FIRST_PART_BYTES - 1}`);
+    expect(headersOf(mockFetch.mock.calls[0][1]).get("Authorization")).toBe("Bearer test-token");
+    for (const call of mockFetch.mock.calls.slice(1)) {
+      expect(call[0]).toBe(STORAGE);
+      // The signed storage link gets no FamilySearch credential.
+      expect(headersOf(call[1]).get("Authorization")).toBeNull();
+    }
+    expect(server.maxInFlight()).toBeLessThanOrEqual(IMAGE_PARALLEL_PARTS);
+  });
+
+  it("reads a file no bigger than the first part in one request", async () => {
+    const file = fileOf(1000);
+    rangedServer(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the whole file when the server ignores Range and answers 200", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    mockImageResponse(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a part that fails once", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const second = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[1][0];
+    rangedServer(file, { failOnce: new Set([second]) });
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    const asked = mockFetch.mock.calls.filter((c) => headersOf(c[1]).get("Range")?.startsWith(`bytes=${second}-`));
+    expect(asked).toHaveLength(2);
+  });
+
+  it("fails, naming the bytes, when a part keeps coming back the wrong length", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const first = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[0];
+    rangedServer(file, { shortAlways: first[0] });
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL)).rejects.toThrow(
+      new RegExp(`bytes ${first[0]} to ${first[1]} of the image could not be read`)
+    );
+  });
+
+  it("names the image and what arrived when the time budget runs out", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    mockFetch.mockImplementation(async (_url: string, init?: RequestInit) => {
+      const range = /bytes=(\d+)-(\d+)/.exec(headersOf(init).get("Range") ?? "")!;
+      if (range[1] !== "0") {
+        // A part that never finishes: it ends only when its timeout aborts it.
+        return new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        });
+      }
+      const end = Number(range[2]);
+      const body = file.slice(0, end + 1);
+      return {
+        ok: true,
+        status: 206,
+        statusText: "Partial Content",
+        url: STORAGE,
+        headers: new Headers({ "content-type": "image/jpeg", "content-range": `bytes 0-${end}/${file.length}` }),
+        arrayBuffer: async () => body.buffer,
+      };
+    });
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { timeoutMs: 200 })).rejects.toThrow(
+      `Reading the FamilySearch image ark:/61903/3:1:AAAA-BBBB-CCC ran out of time after 0 s: ` +
+        `FamilySearch's image storage sent it too slowly. ${IMAGE_FIRST_PART_BYTES} of its ${file.length} bytes had arrived.`
+    );
+  });
+
+  it("says no part arrived when the first request runs out of time", async () => {
+    mockFetch.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        })
+    );
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { timeoutMs: 100 })).rejects.toThrow(
+      /ark:\/61903\/3:1:AAAA-BBBB-CCC ran out of time.*No part of it had arrived/
+    );
+  });
+});
+
+describe("planImageParts", () => {
+  it("splits a large remainder into IMAGE_PARALLEL_PARTS contiguous parts", () => {
+    const parts = planImageParts(IMAGE_FIRST_PART_BYTES, 5_000_000);
+    expect(parts).toHaveLength(IMAGE_PARALLEL_PARTS);
+    expect(parts[0][0]).toBe(IMAGE_FIRST_PART_BYTES);
+    expect(parts.at(-1)![1]).toBe(4_999_999);
+    for (let i = 1; i < parts.length; i++) expect(parts[i][0]).toBe(parts[i - 1][1] + 1);
+  });
+
+  it("uses fewer parts than that for a small remainder, never smaller than IMAGE_MIN_PART_BYTES but the last", () => {
+    const parts = planImageParts(0, IMAGE_MIN_PART_BYTES * 2 + 10);
+    expect(parts).toHaveLength(2);
+    expect(parts[0][1] - parts[0][0] + 1).toBeGreaterThanOrEqual(IMAGE_MIN_PART_BYTES);
+    expect(planImageParts(0, 100)).toEqual([[0, 99]]);
+    expect(planImageParts(100, 100)).toEqual([]);
   });
 });

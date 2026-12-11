@@ -379,7 +379,7 @@ skill weekly.
 Editing a `old-server:packages/engine/plugin/skills/<skill>/SKILL.md`, an agent body, a
 `old-server:eval/tests/unit/<skill>/` file, or a scenario fixture flips that skill's run log
 inactive under `check_runlogs.py` rule 2. Landing it then costs a fresh
-`make eval-skill SKILL=<name>` run plus a (now cheap) genealogist annotation —
+`eval-skill` run (at the `old-server` tag) plus a (now cheap) genealogist annotation —
 call it $8–12 and 45–65 minutes of machine time.
 
 Individually, issues handle this correctly: most say "batch this with the next

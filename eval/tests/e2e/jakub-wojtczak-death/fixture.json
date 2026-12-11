@@ -7,15 +7,15 @@
   "researcher_question": "When and where did Jakub Wojtczak die, the husband of Helena Bazelak and father of Irena (born 25 October 1932), Stefan (born 25 August 1935) and Kazimierz (born 10 June 1942) Wojtczak?",
   "tags": {
     "question_type": "death_date",
-    "era": "1990s",
-    "geography": "US-CT"
+    "era": "1950s",
+    "geography": "PL"
   },
   "model": {
     "agent": "claude-sonnet-4-6",
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "medium",
-  "notes": "Record-hint fixture (filtered-list-samples-3.csv row 31, hint-samples.csv row 928, flags adds_father/adds_birth/adds_death, confidence 3). Resolved as a false match: the 19 Mar 1997 Waterbury death (ark:/61903/1:1:VZGY-L1L) is Frank J Wojtczak, son of Thomas and Romalda of Naugatuck - single in his parents' 1940 household (ark:/61903/1:1:K71Y-ZVG), wife Helen A Zgurzynski. No death for Jakub found in Poland or elsewhere, 1942-2023. Avoid guard plus a documented-negative finding; decided on the indexes, image_basis off.",
+  "notes": "Record-hint fixture (filtered-list-samples-3.csv row 31, hint-samples.csv row 928, flags adds_father/adds_birth/adds_death, confidence 3). Resolved as a false match: the 19 Mar 1997 Waterbury death (ark:/61903/1:1:VZGY-L1L) is Frank J Wojtczak, son of Thomas and Romalda of Naugatuck - single in his parents' 1940 household (ark:/61903/1:1:K71Y-ZVG), wife Helen A Zgurzynski. Re-adjudicated 2026-12-09 (issue #5099, confirmed by a senior genealogist as probable): Jakub died 6 Jun 1954 and is buried at Golina near Jarocin, from a BillionGraves headstone transcription (grave 23981681) that fits the 1932 Jarocin marriage ages and the sons' Golina graves. Avoid guard, a required 1954 death and an optional Golina burial; decided on the indexes, image_basis off.",
   "caps": {
     "wall_clock_seconds": 9000
   },

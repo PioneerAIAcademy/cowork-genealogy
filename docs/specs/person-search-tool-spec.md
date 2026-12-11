@@ -6,8 +6,8 @@
 > name — a project now always starts from a FamilySearch PID — so nothing branched on
 > it. The helper, its suite and its probe went with it. The probe scripts and their
 > recorded responses stay reachable at tag `phase2-final` (`1ced02ac4`,
-> `3551593027`) as the evidence behind the sizing
-> `docs/plan/research-as-a-job-phase4-cold-start.md` cites; they are deliberately
+> `3551593027`) as the evidence behind the sizing the research-as-a-job phase 4
+> cold-start plan cited (deleted from main; see `docs/old-server.md`); they are deliberately
 > not on `main`.
 
 ## Overview
@@ -345,8 +345,7 @@ A verbatim copy used to live here and drifted: it was not updated alongside the
 tool, no check compared the two, and prose written against the stale block
 contradicted the shipped descriptions. Do not reintroduce one. If a rendered
 schema is ever wanted in the docs, generate it from `allToolSchemas` at build
-time the way `packages/schema/src/enums.generated.ts` is generated — never by
-hand.
+time — never by hand.
 
 The surname-plus-one rule is enforced in `validateInput`, not via JSON
 Schema's `required`. Although `surname` is always required (which JSON

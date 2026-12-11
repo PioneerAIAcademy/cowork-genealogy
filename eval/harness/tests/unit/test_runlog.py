@@ -400,18 +400,15 @@ def test_envelope_totals_sum_across_tests():
     validate_run_log(log)
 
 
-def test_trigger_grading_mode_entry_validates_against_both_schema_trees():
+def test_trigger_grading_mode_entry_validates_against_the_schema():
     """A run-log entry with grading_mode='trigger' must pass the real write-path
-    validator (validate_run_log, docs tree) AND the packages/schema mirror.
+    validator (validate_run_log).
 
     The 2026-09-13 paid `research` run aborted exactly here (issue #2156): the
     harness computed grading_mode='trigger' but the schema enum omitted it, so
     validation raised mid-run. This exercises the actual jsonschema validators,
-    not a string check, and fails if either schema tree rejects 'trigger'.
+    not a string check, and fails if the schema rejects 'trigger'.
     """
-    import jsonschema
-    from referencing import Registry, Resource
-
     entry = assemble_test_entry(
         test_id="ut_research_001",
         test_type="positive",
@@ -428,21 +425,6 @@ def test_trigger_grading_mode_entry_validates_against_both_schema_trees():
     # Real write-path validator (docs/specs/schemas tree) — the exact call the
     # harness makes before writing a run log.
     validate_run_log(log)
-
-    # packages/schema mirror — rebuild the same validator against that tree so a
-    # divergence there also fails.
-    schemas_dir = Path(__file__).resolve().parents[4] / "packages/schema/schemas"
-    schema = json.loads((schemas_dir / "run-log.schema.json").read_text(encoding="utf-8"))
-    registry = Registry()
-    enums_path = schemas_dir / "enums.schema.json"
-    if enums_path.exists():
-        registry = registry.with_resource(
-            uri="enums.schema.json",
-            resource=Resource.from_contents(
-                json.loads(enums_path.read_text(encoding="utf-8"))
-            ),
-        )
-    jsonschema.Draft202012Validator(schema, registry=registry).validate(log)
 
 
 # ---- write_run_log -------------------------------------------------------
@@ -1040,27 +1022,7 @@ def test_a_skill_name_written_as_a_name_is_still_routing(text):
 # ---- busiest-moment capture (subagents / main_thread) ---------------------
 
 
-def _validate_both_schema_trees(log):
-    """The write-path validator (docs tree) and the packages/schema mirror."""
-    import jsonschema
-    from referencing import Registry, Resource
-
-    validate_run_log(log)
-    schemas_dir = Path(__file__).resolve().parents[4] / "packages/schema/schemas"
-    schema = json.loads((schemas_dir / "run-log.schema.json").read_text(encoding="utf-8"))
-    registry = Registry()
-    enums_path = schemas_dir / "enums.schema.json"
-    if enums_path.exists():
-        registry = registry.with_resource(
-            uri="enums.schema.json",
-            resource=Resource.from_contents(
-                json.loads(enums_path.read_text(encoding="utf-8"))
-            ),
-        )
-    jsonschema.Draft202012Validator(schema, registry=registry).validate(log)
-
-
-def test_cli_version_is_the_bundled_cli_and_validates_against_both_schema_trees():
+def test_cli_version_is_the_bundled_cli_and_validates_against_the_schema():
     from claude_agent_sdk._cli_version import __cli_version__
 
     assert bundled_cli_version() == __cli_version__
@@ -1071,7 +1033,7 @@ def test_cli_version_is_the_bundled_cli_and_validates_against_both_schema_trees(
         tests=[_make_entry()], cli_version=bundled_cli_version(),
     )
     assert log["cli_version"] == __cli_version__
-    _validate_both_schema_trees(log)
+    validate_run_log(log)
     assert "cli_version" not in _wrap_envelope(_make_entry())
 
 
@@ -1088,9 +1050,9 @@ def _captured_entry(run):
     return entry, _wrap_envelope(entry, skill="check-warnings")
 
 
-def test_a_captured_run_serializes_and_validates_against_both_schema_trees():
-    """Both trees declare `additionalProperties: false` on a run, so a field the
-    serializer writes and a schema omits makes every paid suite end with no log."""
+def test_a_captured_run_serializes_and_validates_against_the_schema():
+    """The schema declares `additionalProperties: false` on a run, so a field the
+    serializer writes and the schema omits makes every paid suite end with no log."""
     run = _stub_run()
     run.subagents = [{
         "agent_type": "check-warnings",
@@ -1113,7 +1075,7 @@ def test_a_captured_run_serializes_and_validates_against_both_schema_trees():
     assert written["subagents"][0]["peak_window_tokens"] == 41_230
     assert written["subagent_capture_status"] == "captured"
     assert written["main_thread"]["peak_window_tokens"] == 9_100
-    _validate_both_schema_trees(log)
+    validate_run_log(log)
 
 
 def test_an_uncaptured_run_writes_no_capture_keys_and_still_validates():
@@ -1123,10 +1085,10 @@ def test_an_uncaptured_run_writes_no_capture_keys_and_still_validates():
     assert "subagents" not in written
     assert "subagent_capture_status" not in written
     assert "main_thread" not in written
-    _validate_both_schema_trees(log)
+    validate_run_log(log)
 
 
-def test_a_malformed_main_thread_is_rejected_by_both_schema_trees():
+def test_a_malformed_main_thread_is_rejected_by_the_schema():
     """The schema must be able to fail: an extra key in main_thread is refused."""
     import jsonschema
 
@@ -1135,7 +1097,7 @@ def test_a_malformed_main_thread_is_rejected_by_both_schema_trees():
     run.main_thread = {"peak_window_tokens": 1, "compactions": [], "models": [], "extra": 1}
     _, log = _captured_entry(run)
     with pytest.raises(jsonschema.ValidationError):
-        _validate_both_schema_trees(log)
+        validate_run_log(log)
 
 
 def _entry(run_outcomes, dims_per_run, *, summary, outcome, flaky=False, skipped=None):

@@ -3,20 +3,11 @@ name: Eval harness tests
 # Runs the eval harness's own pytest suite on PRs that touch anything the
 # suite covers. This is the gate that enforces, among other things:
 #   - the skill re-invocation-section lint
-#     (docs/specs/feedback-case-spec.md §5 + §9 step 7),
+#     (the feedback-case spec's §5 and §9 step 7, deleted from main; see docs/old-server.md),
 #   - research.json schema-stub / scenario-fixture validity against
-#     docs/specs/schemas/research.schema.json,
-#   - the two schema trees being byte-identical (test_schema_mirrors.py).
+#     docs/specs/schemas/research.schema.json.
 #
-# That last one is why BOTH schema paths are in PATTERNS below. The mirror at
-# packages/schema/schemas/ is not inert data any more: gen-enums.mjs generates
-# the TS unions FROM it (ADR-0008 tier 2), and that test is what licenses the
-# generator to read the local copy rather than docs/specs/schemas/. Matching
-# only the canonical tree meant a PR editing just the mirror skipped the one
-# job that runs the byte-identity check. enum-drift.test.ts compares the two
-# enums.schema.json copies under engine-tests.yml, so that half had cover;
-# research.schema.json and tree-gedcomx.schema.json had none.
-# Both previously drifted onto main because no CI job ran these tests —
+# Both checks once drifted onto main because no CI job ran these tests —
 # §9 step 7 assumed a harness-test gate existed, but only the runlog
 # discipline check (check-runlogs.yml) was wired up.
 #
@@ -80,26 +71,22 @@ jobs:
           # guard_project_files.py alone never runs the test that exists to catch
           # it. Keep in sync with IMPLEMENTATIONS in that module.
           #
-          # `^apps/server/` (broadened from `^apps/server/app/agent/`) and
-          # `^eval/triggering/` also gate the repo-wide encoding lint
+          # `^apps/server/` (broadened from `^apps/server/app/agent/`) also gates
+          # the repo-wide encoding lint
           # (tests/unit/test_encoding_lint.py, issue #1285) and the Unix-only
           # import lint (test_unix_only_import_lint.py, issue #3310), which
           # AST-scan every .py in the repo. `\.py$` (issue #3310) is the catch-all
           # for both: a .py in a new location (tools/, docs/) otherwise merges
           # unscanned and the failure lands on the next unrelated PR. All apps/
           # Python lives under apps/server/, so ^apps/server/ (not the broader
-          # ^apps/) is exact coverage -- apps/web and apps/electron hold no .py.
+          # ^apps/) is exact coverage.
           #
           # `^\.claude/skills/lib/tests/` (issue #2621): the suite there covers
           # merge-issues/slots.py, and the ruff step below reaches
           # fill-ready/collisions.py too. The trailing `\.py$` catches every .py
           # under .claude/skills/; this entry is for a non-.py fixture landing in
           # lib/tests/, which must still trigger the job.
-          #
-          # `^scripts/` (issue #1776): test_setup_feedback_case.py shells out to
-          # scripts/setup-feedback-case.sh. Without it a scripts/-only diff
-          # reported success without running it.
-          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/triggering/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/schema/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
+          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \

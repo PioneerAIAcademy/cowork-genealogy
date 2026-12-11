@@ -165,7 +165,7 @@ say "step 4 preflight: do the required contexts report on every open PR?"
 # bypass actor. Four of our PR workflows are path-filtered
 # (check-e2e-fixtures, check-engine-lockfile, check-runlogs, engine-tests,
 # eval-harness-tests), so `pytest`/`check`/`vitest` are absent from any PR that
-# touches none of their paths — a docs-only change, an apps/web change, or a
+# touches none of their paths — a docs-only change, a small-and-simple change, or a
 # .github-only change. Requiring them before those workflows run unconditionally
 # would deadlock exactly those PRs.
 #

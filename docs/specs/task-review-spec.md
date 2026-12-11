@@ -212,7 +212,7 @@ the artifact*.
 
 **And the genealogist half is the more expensive one to get wrong.** A bad
 developer premise surfaces when a test goes red. A bad genealogist premise
-surfaces inside a paid `make eval-skill` run — $8–12, 45–65 minutes, plus a
+surfaces inside a paid `eval-skill` (at the `old-server` tag) run — $8–12, 45–65 minutes, plus a
 genealogist's annotation pass — or not at all.
 
 **The cost is real and is not disputed:** roughly double a fill's review spend,
@@ -228,10 +228,10 @@ listed in §8.
 **`feedback`-labeled items are out of scope in every mode.** They carry
 `genealogist`, so they would otherwise land in the fan-out, but they are user bug
 reports filed automatically by the feedback endpoint — the body is a Drive link
-and a `make feedback-case` command, and every question this agent asks
+and a `feedback-case` (at the `old-server` tag) command, and every question this agent asks
 (staleness, refuted premise, blast radius, what verifies it) is answered by
 working the case, not by reading the issue. Reviewing one costs ~110k tokens to
-learn nothing. The triage they do need is `docs/alpha-feedback-guide.md`.
+learn nothing.
 
 ## 7. Measurements
 
@@ -327,7 +327,7 @@ line in the staleness check:
 - **Nothing checks that a `.claude/agents/` subagent's declared tools bind** —
   the same gap `docs/architecture.md` §9.4 records for plugin agents.
 - **The trigger-disambiguation cases are not run.** The `evals/` sets under
-  `.claude/skills/triage-standup/` are advisory: `eval/triggering/build_eval_set.py`
+  `.claude/skills/triage-standup/` are advisory: `build_eval_set.py` (at the `old-server` tag)
   derives its query set from `old-server:eval/tests/unit/` and resolves skills under
   `old-server:packages/engine/plugin/skills/` only, so it cannot see a hand-written set under
   `.claude/skills/`. They document the intended boundary; nothing enforces it.
