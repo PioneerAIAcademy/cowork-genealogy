@@ -89,20 +89,82 @@ function validateInput(input: FulltextSearchInput): void {
   }
 }
 
+/**
+ * Rewrite a `keywords`, `name` or `place` query before it is sent. The service
+ * reads a `-` or `+` inside a word as an operator, so `Wilkes-Barre` would be
+ * searched as `Wilkes -Barre`: a token with an inner `-`/`+` is quoted, its
+ * leading operator kept outside the quotes. A token with `*` or `?` is left
+ * unquoted, since a wildcard inside a phrase is not a wildcard. A `"…"` phrase
+ * is left as it is, and a stray unbalanced `"` leaves the rest of the string
+ * as it is. With `requireEach` (the `name` field), every term or phrase with no
+ * leading operator gets a `+`, except a bare initial, which stays optional:
+ * under m.queryRequireDefault an unprefixed name is an OR search.
+ */
+export function rewriteQueryTerms(
+  text: string,
+  opts: { requireEach: boolean },
+): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (/\s/.test(text[i])) {
+      i++;
+      continue;
+    }
+    const start = i;
+    const op = text[i] === "+" || text[i] === "-" ? text[i] : "";
+    if (op) i++;
+
+    let unit: string;
+    let quoted = false;
+    if (text[i] === '"') {
+      const close = text.indexOf('"', i + 1);
+      if (close === -1) {
+        out.push(text.slice(start));
+        break;
+      }
+      unit = text.slice(i, close + 1);
+      quoted = true;
+      i = close + 1;
+    } else {
+      let end = i;
+      while (end < text.length && !/\s/.test(text[end])) end++;
+      unit = text.slice(i, end);
+      if (unit.includes('"')) {
+        out.push(text.slice(start));
+        break;
+      }
+      i = end;
+    }
+
+    if (unit === "") {
+      out.push(op);
+      continue;
+    }
+    if (!quoted && !/[*?]/.test(unit) && /[^-+][-+][^-+]/.test(unit)) {
+      unit = `"${unit}"`;
+    }
+    const initial = !quoted && /^\p{L}\.?$/u.test(unit);
+    const prefix = op || (opts.requireEach && !initial ? "+" : "");
+    out.push(prefix + unit);
+  }
+  return out.join(" ");
+}
+
 function buildUrl(input: FulltextSearchInput): string {
   const params: string[] = [];
   const add = (key: string, value: string | number): void => {
     params.push(`${key}=${encodeURIComponent(String(value))}`);
   };
 
-  if (input.keywords) add("q.text", input.keywords);
-  if (input.name) add("q.fullName", input.name);
-  if (input.place) add("q.recordPlace", input.place);
+  if (input.keywords) add("q.text", rewriteQueryTerms(input.keywords, { requireEach: false }));
+  if (input.name) add("q.fullName", rewriteQueryTerms(input.name, { requireEach: true }));
+  if (input.place) add("q.recordPlace", rewriteQueryTerms(input.place, { requireEach: false }));
   if (input.nlQuery) add("nlQuery", input.nlQuery);
   if (input.collectionId) add("f.collectionId", input.collectionId);
   if (input.imageGroupNumber) add("q.groupName", input.imageGroupNumber);
-  if (input.yearFrom !== undefined) add("f.recordYear0", input.yearFrom);
-  if (input.yearTo !== undefined) add("f.recordYear1", input.yearTo);
+  if (input.yearFrom !== undefined) add("q.recordYear.from", input.yearFrom);
+  if (input.yearTo !== undefined) add("q.recordYear.to", input.yearTo);
   if (input.recordType) add("f.recordType0", input.recordType);
   if (input.recordPlace0) add("f.recordPlace0", input.recordPlace0);
   if (input.recordPlace1) add("f.recordPlace1", input.recordPlace1);
@@ -353,12 +415,14 @@ export const fulltextSearchToolSchema = {
         type: "string",
         description:
           'Full-text search query with Lucene operators. Use + to require a term, - to exclude, "..." for phrase, * for wildcard (min 3 chars). ' +
-          'Examples: "+Patrick +Flynn", "+"Last Will and Testament" +Flynn". Default is OR — always use + for required terms.',
+          'Examples: "+Patrick +Flynn", "+"Last Will and Testament" +Flynn". Default is OR — always use + for required terms. ' +
+          "A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude.",
       },
       name: {
         type: "string",
         description:
-          "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match).",
+          "Search within name fields only. Every name term is required: the tool adds + to each term " +
+          "(a bare initial such as A. stays optional). Put a name variant in its own call, not in the same name.",
       },
       place: {
         type: "string",
@@ -381,11 +445,14 @@ export const fulltextSearchToolSchema = {
       },
       yearFrom: {
         type: "number",
-        description: "Start of year range filter. Must be paired with yearTo.",
+        description:
+          "Start of a year range on the record's own date (recordDate). A record whose date span overlaps " +
+          "the range matches; a year that only appears in the transcript text does not count. Must be paired with yearTo.",
       },
       yearTo: {
         type: "number",
-        description: "End of year range filter. Must be paired with yearFrom.",
+        description:
+          "End of the year range on the record's own date (recordDate). Must be paired with yearFrom.",
       },
       recordType: {
         type: "string",

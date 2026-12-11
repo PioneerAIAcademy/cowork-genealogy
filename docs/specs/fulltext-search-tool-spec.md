@@ -69,11 +69,11 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\""
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
-      "description": "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match). Use get_name_variants to get explicit variant forms before querying."
+      "description": "Search within name fields only. Every name term is required: the tool adds + to each term (a bare initial such as A. stays optional). Put a name variant in its own call, not in the same name. Use get_name_variants to get explicit variant forms before querying."
     },
     "place": {
       "type": "string",
@@ -93,11 +93,11 @@ Arabic and Hebrew, and Eastern European records.
     },
     "yearFrom": {
       "type": "number",
-      "description": "Start of year range filter. Must be provided together with yearTo, and must be <= yearTo."
+      "description": "Start of a year range on the record's own date (recordDate). A record whose date span overlaps the range matches; a year that only appears in the transcript text does not count. Must be provided together with yearTo, and must be <= yearTo."
     },
     "yearTo": {
       "type": "number",
-      "description": "End of year range filter. Must be provided together with yearFrom, and must be >= yearFrom."
+      "description": "End of the year range on the record's own date (recordDate). Must be provided together with yearFrom, and must be >= yearFrom."
     },
     "recordType": {
       "type": "string",
@@ -160,8 +160,8 @@ The tool maps its input to the upstream API query parameters:
 | `nlQuery` | `nlQuery` |
 | `collectionId` | `f.collectionId` |
 | `imageGroupNumber` | `q.groupName` |
-| `yearFrom` | `f.recordYear0` |
-| `yearTo` | `f.recordYear1` |
+| `yearFrom` | `q.recordYear.from` |
+| `yearTo` | `q.recordYear.to` |
 | `recordType` | `f.recordType0` |
 | `recordPlace0` | `f.recordPlace0` |
 | `recordPlace1` | `f.recordPlace1` |
@@ -172,6 +172,39 @@ The tool maps its input to the upstream API query parameters:
 | `includeFacets` | `m.defaultFacets` (set to `on` when true) |
 
 Additionally, `m.queryRequireDefault=on` is always sent.
+
+`yearFrom`/`yearTo` filter on the record's own date. A record whose date span
+overlaps the range matches (an 1859–1866 record matches 1850–1860); a year that
+appears only in the transcript text does not. On this service `f.recordYear0`
+and `f.recordYear1` are the century and decade levels of the year facet, not a
+range, so sent as a range they match nothing. The pair stays required together:
+`q.recordYear.from` sent alone behaves as that single year, not as an
+open-ended range.
+
+### Query rewriting
+
+`keywords`, `name` and `place` are rewritten before they are sent, by
+`rewriteQueryTerms` in `fulltext-search.ts`. The service reads a `-` or `+`
+inside a word as an operator, so `Wilkes-Barre` sent as typed is searched as
+`Wilkes -Barre` and excludes the page being sought. `nlQuery`, which accepts a
+tree person ID such as `KD96-TV2`, is never rewritten, and neither are
+`imageGroupNumber`, `collectionId` or any `recordPlaceN`.
+
+- The query is split on whitespace, with a `"…"` phrase kept as one unit and
+  left as it is. A stray unbalanced `"` leaves the rest of the string as it is.
+- A leading `+` or `-` on a token is an operator: it is set aside, the rest is
+  rewritten, and it is put back: `+Wilkes-Barre` → `+"Wilkes-Barre"`,
+  `-Wilkes-Barre` → `-"Wilkes-Barre"`.
+- What remains is quoted if it has a `-` or `+` with a character on both sides:
+  `Mary-Ann` → `"Mary-Ann"`. A token containing `*` or `?` is not quoted,
+  because a wildcard inside a phrase is not a wildcard, and neither is a token
+  whose only `-`/`+` is at an edge.
+- `name` only: every token or phrase with no leading operator then gets a `+`,
+  except a bare initial (one letter, with or without a `.`), which stays
+  optional. Under `m.queryRequireDefault` an unprefixed name is an OR search, so
+  `Patrick Flynn` would match pages with either word. `Mary-Ann Flynn` →
+  `+"Mary-Ann" +Flynn`; `Virginia A. Blackman` → `+Virginia A. +Blackman`.
+  `place` gets the quoting rule only, with no added `+`.
 
 When — and only when — `nlQuery` is supplied, the request also carries the
 header `X-FS-Feature-Tag: search_naturalLanguageSupport`. Every other search
@@ -300,8 +333,8 @@ All are advisory and refuse nothing.
 The `name` field does not auto-expand variants. Call `get_name_variants`
 before querying to build an explicit set of variant forms, then run each
 as its own `keywords` query (or the most likely variants as separate
-`name` calls). `m.queryRequireDefault=on` is always sent, requiring at
-least one term to appear in the document.
+`name` calls). Within one `name` call every term is required (see Query
+rewriting), so variants never go in the same `name`.
 
 ## No project state
 

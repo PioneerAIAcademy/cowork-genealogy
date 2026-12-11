@@ -5,7 +5,7 @@ vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
 }));
 
-import { fulltextSearchTool, fulltextSearchToolSchema } from "../../src/tools/fulltext-search.js";
+import { fulltextSearchTool, fulltextSearchToolSchema, rewriteQueryTerms } from "../../src/tools/fulltext-search.js";
 import { NAME_FIELD_RETRY_NOTE, TOO_MANY_RESULTS_NOTE, WORD_LIST_READ_NOTE } from "../../src/utils/fulltext-advice.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
@@ -250,12 +250,14 @@ describe("fulltextSearchTool param mapping", () => {
       recordPlace3: "1,Ireland,Tipperary,Nenagh",
     });
     expect(url).toContain("q.text=Flynn");
-    expect(url).toContain("q.fullName=Patrick%20Flynn");
+    expect(url).toContain(`q.fullName=${encodeURIComponent("+Patrick +Flynn")}`);
     expect(url).toContain("q.recordPlace=Tipperary");
     expect(url).toContain("f.collectionId=2221234");
     expect(url).toContain("q.groupName=004010852");
-    expect(url).toContain("f.recordYear0=1840");
-    expect(url).toContain("f.recordYear1=1850");
+    expect(url).toContain("q.recordYear.from=1840");
+    expect(url).toContain("q.recordYear.to=1850");
+    expect(url).not.toContain("recordYear0");
+    expect(url).not.toContain("recordYear1");
     expect(url).toContain("f.recordType0=Probate");
     expect(url).toContain("f.recordPlace0=1");
     expect(url).toContain("f.recordPlace1=1%2CIreland");
@@ -849,14 +851,14 @@ describe("fulltextSearchTool request headers", () => {
 });
 
 describe("fulltextSearchTool name field", () => {
-  it("38. passes name through to q.fullName unchanged", async () => {
+  it("38. requires every name term in q.fullName", async () => {
     mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
     await fulltextSearchTool({ name: "Elizabeth Martin" }, LOCAL);
     const url = mockFetch.mock.calls[0][0] as string;
     const fullNameParam = decodeURIComponent(
       url.match(/q\.fullName=([^&]+)/)?.[1] ?? ""
     );
-    expect(fullNameParam).toBe("Elizabeth Martin");
+    expect(fullNameParam).toBe("+Elizabeth +Martin");
     expect(url).not.toContain("q.fullName.boost");
     expect(url).toContain("m.queryRequireDefault=on");
   });
@@ -874,6 +876,61 @@ describe("fulltextSearchTool name field", () => {
     const fullNameParam = decodeURIComponent(
       url.match(/q\.fullName=([^&]+)/)?.[1] ?? ""
     );
-    expect(fullNameParam).toBe("Elizabeth Martin");
+    expect(fullNameParam).toBe("+Elizabeth +Martin");
+  });
+});
+
+describe("fulltextSearchTool query rewriting", () => {
+  async function paramsFor(input: Parameters<typeof fulltextSearchTool>[0]): Promise<URLSearchParams> {
+    mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
+    await fulltextSearchTool(input, LOCAL);
+    return new URL(mockFetch.mock.calls[0][0] as string).searchParams;
+  }
+
+  it("quotes a hyphenated place, keeping its operator outside the quotes", async () => {
+    const p = await paramsFor({ keywords: "+Wilkes-Barre", place: "Wilkes-Barre" });
+    expect(p.get("q.text")).toBe('+"Wilkes-Barre"');
+    expect(p.get("q.recordPlace")).toBe('"Wilkes-Barre"');
+  });
+
+  it("keeps a leading exclude on a hyphenated word", async () => {
+    const p = await paramsFor({ keywords: "+Flynn -Wilkes-Barre" });
+    expect(p.get("q.text")).toBe('+Flynn -"Wilkes-Barre"');
+  });
+
+  it("quotes a hyphenated given name and requires each name term", async () => {
+    const p = await paramsFor({ name: "Mary-Ann Flynn" });
+    expect(p.get("q.fullName")).toBe('+"Mary-Ann" +Flynn');
+  });
+
+  it("requires a two-word name", async () => {
+    const p = await paramsFor({ name: "Patrick Flynn" });
+    expect(p.get("q.fullName")).toBe("+Patrick +Flynn");
+  });
+
+  it("leaves a bare initial optional", async () => {
+    const p = await paramsFor({ name: "Virginia A. Blackman" });
+    expect(p.get("q.fullName")).toBe("+Virginia A. +Blackman");
+  });
+
+  it("leaves an already-quoted phrase as it is, and requires it in name", async () => {
+    const p = await paramsFor({ keywords: '+"Mary-Ann" Flynn', name: '"Mary-Ann" Flynn' });
+    expect(p.get("q.text")).toBe('+"Mary-Ann" Flynn');
+    expect(p.get("q.fullName")).toBe('+"Mary-Ann" +Flynn');
+  });
+
+  it("sends nlQuery unchanged, including a tree person ID", async () => {
+    const p = await paramsFor({ nlQuery: "KD96-TV2" });
+    expect(p.get("nlQuery")).toBe("KD96-TV2");
+  });
+
+  it("does not quote a wildcard, an edge hyphen, or the rest of a string after a stray quote", () => {
+    expect(rewriteQueryTerms("Mary-An* Flynn-", { requireEach: false })).toBe("Mary-An* Flynn-");
+    expect(rewriteQueryTerms('+Flynn "Wilkes-Barre', { requireEach: false })).toBe('+Flynn "Wilkes-Barre');
+    expect(rewriteQueryTerms('Flynn"', { requireEach: false })).toBe('Flynn"');
+  });
+
+  it("does not add + to a name term that already has an operator", () => {
+    expect(rewriteQueryTerms("+Patrick -Flynn Mary", { requireEach: true })).toBe("+Patrick -Flynn +Mary");
   });
 });
