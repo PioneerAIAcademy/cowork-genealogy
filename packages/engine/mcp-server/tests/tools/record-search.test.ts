@@ -1122,7 +1122,7 @@ describe("recordSearchTool — inline compaction", () => {
 // raw entry shape so the page runs the tool end to end.
 describe("recordSearchTool — the Dixon 100-row page", () => {
   const DIXON = new URL(
-    "../../../../../eval/fixtures/mcp/record-search-dixon-virginia-1840-census.json",
+    "../fixtures/mcp/record-search-dixon-virginia-1840-census.json",
     import.meta.url,
   );
 

@@ -23,6 +23,12 @@ The attached-births code was deleted before `be7de3a93`, so it is only at `fbcac
 Old-stack code that the removal moved into new files on `main` is not at the tag. Cite it by
 the commit just before the PR that deletes it.
 
+The unit eval harness's fixtures were deleted by #4984: the project-state scenarios,
+`24159a108:eval/fixtures/scenarios/`, and the recorded tool responses,
+`24159a108:eval/fixtures/mcp/`. `24159a108` is the last commit on `main` before that deletion;
+three scenario files changed after the tag. The unit tests that used them are at
+`old-server:eval/tests/unit/`.
+
 ## Capabilities
 
 The e2e run logs below are committed on `main`; each one called the tool or agent named in its
@@ -47,8 +53,8 @@ row.
 | The research router and the plugin hook guardrails | `old-server:packages/engine/plugin/skills/research/SKILL.md`, `old-server:packages/engine/plugin/hooks/hooks.json`, `old-server:packages/engine/plugin/hooks/guard_project_files.py`, `old-server:packages/engine/plugin/hooks/step_boundary.py`, `old-server:packages/engine/plugin/hooks/no_project_route.py` | `eval/runlogs/e2e/hannah-earnest-children/run-2026-12-02_20-00-46.json`, `eval/runlogs/e2e/william-mcallister-son/run-2026-12-02_08-58-33.json` |
 | Connector view tools (the project viewer over HTTP) | `old-server:packages/engine/mcp-server/src/tools/project-view.ts` | No committed e2e run. |
 
-Five runtime files the hosted alpha, the worker and the old e2e path still load were moved, byte
-for byte, to `packages/engine/old-stack-runtime/`; they go with that code.
+Five runtime files the hosted alpha, the worker and the old e2e path loaded were moved, byte for
+byte, to `old-server:packages/engine/old-stack-runtime/`, which was later deleted with that code.
 
 ## Deleted from `src/` by #5163
 
@@ -159,7 +165,7 @@ The exports cut from files that stay, by file:
 
 #5166 deleted the docs that described the old stack: the plugin, its agents and hooks,
 `research.json`, the hosted alpha and the FamilySearch worker. That covers the `deep-dives` and
-`diagnoses` folders under `docs/`, a captured session under `docs/captures/`, 21 specs, nine ADRs, most plans and
+`diagnoses` folders under `docs/`, a captured session under `old-server:docs/captures/`, 21 specs, nine ADRs, most plans and
 the guides and reports about the old stack. Each is cited at
 `7cb1d04698bedb7e8ce5fabae22bd9be994b8ff7`, the commit before the PR:
 
@@ -237,9 +243,9 @@ ADRs are in the tables above; every file in the `deep-dives` folder is one of th
 - `docs/plan/` (25): `conclusion-tree-later.md`, `conclusion-tree.md`, `content-advisory-doctrine-plan.md`, `cost-latency-10x.md`, `enforcement-layer-phases.md`, `familysearch-handoff-later.md`, `familysearch-login-plan.md`, `fly-deploy-plan.md`, `image-read-context-policy.md`, `main-thread-residency-reduction.md`, `mcp-app-viewer.md`, `neon-postgres-plan.md`, `prompt-injection-defense-plan.md`, `research-as-a-job-later-REVISED.md`, `research-as-a-job-later.md`, `research-as-a-job-phase2-reading.md`, `research-as-a-job-phase2.md`, `research-as-a-job-phase3-loop.md`, `research-as-a-job-phase4-cold-start.md`, `research-as-a-job-phase5-prose.md`, `research-latency-reduction-plan.md`, `research-performance-2026-07-27.md`, `search-agent-prototype.md`, `single-asks-router-batch.md`, `standard-place-standardization.md`.
 - `docs/testing-guides/` (1): `gps-mentor-agent-testing-guide.md`.
 - The `diagnoses` folder under `docs/` (3): `wilkins-death-kentucky-headless-run1.md`, `wilkins-death-kentucky-headless-runs2-3.md`, `wilkins-death-kentucky-headless-runs4-10.md`.
-- The `2026-09-29-bounded-requests` capture under `docs/captures/` (4): `README.md`, `feed-ambiguous-and-where-are-we.json`, `feed-leave-it-at-that.json`, `research-leave-it-at-that.json`.
+- The `2026-09-29-bounded-requests` capture under `old-server:docs/captures/` (4): `README.md`, `feed-ambiguous-and-where-are-we.json`, `feed-leave-it-at-that.json`, `research-leave-it-at-that.json`.
 - The repository root (2): `InstallHooks.bat`, `Screenshot 2026-09-25 at 15.03.08.png`.
 
-Four files the issue listed stay until #4984 deletes the tests that read them: `Reinstall.bat`,
-`docs/captures/2026-09-29-mcandrew-children/`, `docs/plan/familysearch-handoff.md` and
-`docs/search-agent-prototype-report.md`.
+Four files the issue listed were deleted later, with the tests that read them: `Reinstall.bat`,
+`old-server:docs/captures/2026-09-29-mcandrew-children/`, `old-server:docs/plan/familysearch-handoff.md`
+and `old-server:docs/search-agent-prototype-report.md`.

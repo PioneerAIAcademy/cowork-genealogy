@@ -690,9 +690,9 @@ describe("record_read names FamilySearch's standards in English for each fact's 
   });
 
   it("drops a name that contradicts the fact's place as written (an 1820 Olne record written as Belgium)", async () => {
-    // Olne was in the Netherlands 1815-1830. research_append refuses a
+    // Olne was in the Netherlands 1815-1830. The old research writer refuses a
     // standard_place naming another country than its place text, and
-    // extraction_append then refuses the whole record.
+    // the old extraction writer then refuses the whole record.
     mockedRepIdToStandardPlaceAt.mockResolvedValue("Olne, Liège, Netherlands");
     mockOk(onePerson(fact("Death", { original: "1820", formal: "+1820" }, placeField("Olne, Liège, Belgique", "Olne, Liège", "418460"))));
     const out = await recordReadTool({ recordId: "TEST-OLNE" }, LOCAL);
@@ -1156,7 +1156,7 @@ describe("extractImageArk", () => {
   // (gedcomx-convert.ts) sets `resource_type` only when the upstream carries
   // `resourceType`, and a search-response source description does not — every
   // sd_da1 in eval/runlogs/e2e/pedro-chaves-spouse and in
-  // eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
+  // the old-server tag's eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
   // `{ id, url }`. All 8 record_read calls in that run went through the
   // sidecar, so requiring the label dropped the ark on the one path the
   // motivating failure used.
@@ -1502,7 +1502,7 @@ describe("record_read compacts its answer at the MCP boundary only (#4415)", () 
     expect(answer.persons[0].facts[0].id).toBeUndefined();
   });
 
-  it("only the record_read tool call compacts, so extraction_append and same_person keep the full document", () => {
+  it("only the record_read tool call compacts, so same_person keeps the full document", () => {
     const srcDir = join(dirname(fileURLToPath(import.meta.url)), "../../src");
     const importers = (symbol: string) =>
       readdirSync(srcDir, { recursive: true, encoding: "utf-8" })

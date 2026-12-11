@@ -1,6 +1,6 @@
-# Hosted Genealogy Workbench — memorable build / run / deploy commands.
+# Genealogy MCP server — memorable build / test / run commands.
 # Run `make help` for the menu. The genealogy engine (mcp-server/ + plugin/)
-# stays npm-managed; the rest is the FastAPI server and its prototype tiers.
+# stays npm-managed; apps/server holds the self-hosted beta's tiers (malachi).
 #
 # On Windows without Git Bash or WSL: scripts/windows/README.md maps the
 # developer targets to .bat wrappers. Change a recipe there too — the wrappers
@@ -8,12 +8,6 @@
 
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-
-# Source the Anthropic key (operator key) from this repo's eval/.env if present,
-# so `make server-dev` / real-agent runs work without exporting it. Absolute
-# ($(CURDIR)) so the grep still resolves after the `cd apps/server` below.
-# Override by exporting ANTHROPIC_API_KEY yourself.
-EVAL_ENV := $(CURDIR)/eval/.env
 
 # ── Dependency stamps (make implicit prerequisites explicit) ─────
 # Each run/test target depends on a stamp below instead of silently assuming the
@@ -50,10 +44,8 @@ $(ENGINE_DEPS): $(ENGINE_DIR)/package.json $(ENGINE_DIR)/package-lock.json
 	cd $(ENGINE_DIR) && npm ci
 	@touch $@
 
-# Genealogy engine build. Real-agent LOCAL runs fork this compiled entrypoint
-# (`node <ENGINE_BUILD>`); without it the agent loses every genealogy tool.
-# Rebuild when the engine TypeScript source or its deps change. (E2B does NOT
-# need this — the genealogy-agent image bakes its own engine; see server-e2b.)
+# Genealogy engine build. The lite e2e runner forks this compiled entrypoint
+# (`node <ENGINE_BUILD>`). Rebuild when the engine TypeScript source or its deps change.
 $(ENGINE_BUILD): $(ENGINE_DEPS) $(shell find $(ENGINE_DIR)/src -type f 2>/dev/null)
 	cd $(ENGINE_DIR) && npm run build
 
@@ -152,80 +144,6 @@ install-hooks: ## Install shared git hooks (post-checkout) — opt-in, per-clone
 	   echo "✓ installed $$hook hook -> $$dst"; \
 	 done
 
-# ── Dev (the hosted alpha's control plane; its web client was removed) ──
-.PHONY: dev
-dev: ## Print how to run the full local POC
-	@echo "Real agent + FamilySearch login (needs keys): make server   # FastAPI control plane on :1837"
-	@echo "Zero-setup mock path (no keys):             make server-mock"
-
-.PHONY: server-mock
-server-mock: ## MOCK agent, dev-login, local sandboxes, :8000 — zero setup, no keys
-	# Pin the dev-friendly values so a .env kept for server/server-e2b (real FS,
-	# SANDBOX_PROVIDER=e2b) doesn't leak into this zero-setup target:
-	#  - FAMILYSEARCH_WEB_ENABLED=false → the FS front door is off, so /auth/config
-	#    offers dev-login (any email, no allowlist) and the agent runs in mock mode;
-	#  - SANDBOX_PROVIDER=local → sessions run locally, no E2B key needed.
-	cd apps/server && AGENT_MODE=mock SANDBOX_PROVIDER=local \
-	  FAMILYSEARCH_WEB_ENABLED=false \
-	  uv run uvicorn app.main:app --reload --port 8000
-
-.PHONY: server-dev
-server-dev: $(ENGINE_BUILD) ## REAL agent, dev-login (no FamilySearch), :8000 — needs ANTHROPIC_API_KEY
-	# engine-build prereq: the real agent forks `node <packages/engine/mcp-server/build/index.js>`.
-	# Key is sourced from $$ANTHROPIC_API_KEY, else this repo's eval/.env (EVAL_ENV).
-	# Pin the same dev-friendly values as `server-mock` (local provider, dev-login,
-	# FS front door off) so .env kept for the server/e2b targets doesn't leak in here.
-	cd apps/server && AGENT_MODE=real SANDBOX_PROVIDER=local \
-	  FAMILYSEARCH_WEB_ENABLED=false \
-	  ANTHROPIC_API_KEY="$${ANTHROPIC_API_KEY:-$$(grep -E '^ANTHROPIC_API_KEY=' $(EVAL_ENV) | cut -d= -f2-)}" \
-	  uv run uvicorn app.main:app --reload --port 8000
-
-.PHONY: server
-server: $(ENGINE_BUILD) ## REAL agent + FamilySearch login, local sandboxes, :1837 — the default
-	# Forces the local provider + WS relay (E2B has no local runtime; this isolates
-	# the OAuth layer). FAMILYSEARCH_WEB_ENABLED is forced on so FamilySearch is the
-	# only app login (no dev-login), with the client id from the bundled
-	# packages/engine/mcp-server/config/familysearch.json. The token from that one login is injected
-	# into every sandbox this user creates. AGENT_MODE comes from .env; engine-build
-	# prereq: with AGENT_MODE=real the agent forks the local engine.
-	cd apps/server && \
-	  PUBLIC_URL=http://127.0.0.1:1837 WEB_ORIGIN=http://127.0.0.1:5173 \
-	  SANDBOX_PROVIDER=local REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
-	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
-
-.PHONY: db-reset
-db-reset: ## Wipe the local SQLite DB + sandbox dirs (POC drop/recreate; schema rebuilds on next server start)
-	# After a model/schema change the on-disk SQLite DB drifts — create_all() never
-	# ALTERs existing tables, so list/create can 500 with "no such column: …". Wipe
-	# the local data and let init_db() rebuild it fresh on the next server start.
-	# SAFE: touches only .workbench-data/ (local POC); Neon/prod is unaffected.
-	rm -f .workbench-data/workbench.db
-	rm -rf .workbench-data/sandboxes/*
-	@echo "✓ local DB + sandbox dirs reset — (re)start the server to recreate the schema"
-
-# Internal guard (a server-e2b prerequisite, NOT run directly — so no `## ` help
-# line): verifies the required keys are present.
-.PHONY: e2b-preflight
-e2b-preflight:
-	@test -f apps/server/.env || { echo "ERROR: apps/server/.env is missing (needs E2B_API_KEY + ANTHROPIC_API_KEY)." >&2; exit 1; }
-	@grep -qE '^E2B_API_KEY=.'       apps/server/.env || { echo "ERROR: E2B_API_KEY is not set in apps/server/.env."       >&2; exit 1; }
-	@grep -qE '^ANTHROPIC_API_KEY=.' apps/server/.env || { echo "ERROR: ANTHROPIC_API_KEY is not set in apps/server/.env." >&2; exit 1; }
-
-.PHONY: server-e2b
-server-e2b: e2b-preflight ## E2B sandboxes + REAL agent + FamilySearch login, :1837
-	# Full live-test path: SANDBOX_PROVIDER=e2b boots the genealogy-agent image's
-	# in-sandbox WS server per session; the browser connects to it directly via
-	# /connect's {wssUrl, token}. AGENT_MODE/ANTHROPIC_API_KEY are injected into the
-	# No local engine build needed — the image bakes the engine. Unlike `make
-	# deploy`, this target does NOT rebuild the image: it runs whatever is baked
-	# into the template it resolves, so after changing in-sandbox code build a dev
-	# template first (E2B_TEMPLATE_NAME=genealogy-agent-dev make sandbox-image) and
-	# point at it with E2B_TEMPLATE=genealogy-agent-dev.
-	cd apps/server && \
-	  PUBLIC_URL=http://127.0.0.1:1837 WEB_ORIGIN=http://127.0.0.1:5173 \
-	  SANDBOX_PROVIDER=e2b AGENT_MODE=real REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
-	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
-
 # `cd … && pwd` rather than abspath: Cowork project folders often hold spaces.
 
 # ── Quality / tests ──────────────────────────────────────────────
@@ -248,7 +166,7 @@ test: ## Quick loop: server tests (a subset of test-all)
 	$(MAKE) server-test
 
 .PHONY: server-test
-server-test: ## Control-plane tests — apps/server (FastAPI, pytest; uv auto-syncs the venv)
+server-test: ## Server tests — apps/server, the malachi web tier and tool-server support (pytest; uv auto-syncs the venv)
 	cd apps/server && uv run pytest -q
 
 .PHONY: hooks-test
@@ -385,19 +303,10 @@ else
 	  exit $$status
 endif
 
-# $(ENGINE_BUILD) is a real prerequisite here, not a convenience. The mock MCP
-# server (eval/harness/harness/mock_mcp.py) shells out to the COMPILED build/
-# for its live tool handlers and for the production tool catalog, so part of
-# this suite genuinely executes build/**. CI already builds before running the
-# same pytest (.github/workflows/eval-harness-tests.yml); only this target and
-# scripts/test.sh were missing it.
-#
-# build/ is gitignored, so a freshly-added worktree has none — and
-# link-worktree.sh deliberately does NOT link it (each worktree must compile its
-# own src/, or a branch would silently test another branch's build). Without the
-# prereq the run failed inside test_mock_mcp.py on "AssertionError: staging must
-# still happen": a missing build wearing the costume of a code regression.
-# Python deps still need no stamp — `uv run` auto-syncs the venv.
+# $(ENGINE_BUILD) is a prerequisite because test_e2e_lite.py checks the real build
+# for the lite runner's tree-fixture switch, and skips without one. build/ is
+# gitignored and link-worktree.sh does not link it, so a fresh worktree has none.
+# Python deps need no stamp — `uv run` auto-syncs the venv.
 .PHONY: harness-test
 harness-test: $(ENGINE_BUILD) ## Eval harness tests — eval/harness (pytest; uv auto-syncs the venv)
 	cd eval/harness && uv run pytest -q
@@ -574,7 +483,6 @@ comparison-import: ## Copy closed comparison-test issues into eval/runlogs/compa
 e2e-calibrate: ## Run judge calibration against committed run annotations (maintainer step; needs an API key)
 	cd eval/harness && uv run python -m e2e.calibrate_judge
 
-
 # ── Artifacts (desktop/Cowork deliverables and the Beanstalk bundles) ─────────
 # The build scripts are cross-platform Node (no bash / no `zip`, so the Windows
 # BuildMcpb.bat / BuildPlugin.bat call them too) and self-install + self-build
@@ -591,72 +499,6 @@ plugin: ## Build the skills plugin .zip
 # `--frozen`: a group edited in pyproject.toml without `uv lock` fails here instead of
 # exporting the stale lock.
 .PHONY: proto-requirements
-proto-requirements: ## Export uv.lock's proto-web/sandbox groups to apps/server/{proto/web,sandbox}/requirements.txt (hashes; commit both after any uv.lock change)
+proto-requirements: ## Export uv.lock's proto-web group to apps/server/proto/web/requirements.txt (hashes; commit it after any uv.lock change)
 	cd apps/server && uv export --quiet --locked --only-group proto-web --no-emit-project --format requirements-txt -o proto/web/requirements.txt
-	cd apps/server && uv export --quiet --locked --only-group sandbox --no-emit-project --format requirements-txt -o sandbox/requirements.txt
 
-# Builds and pushes the E2B agent image. `make deploy` runs this too, so the
-# control plane and the sandbox ship together; it stays a standalone target for
-# building a DEV template without deploying:
-#   E2B_TEMPLATE_NAME=genealogy-agent-dev make sandbox-image
-# With no override it rebuilds PRODUCTION's template in place, which is why the
-# name is a variable rather than a literal in build-image.sh.
-.PHONY: sandbox-image
-sandbox-image: ## Build + push the E2B agent template (E2B_TEMPLATE_NAME=... for a dev template; make deploy builds the PROD one)
-	bash apps/server/sandbox/build-image.sh
-
-# Internal guard (a deploy prerequisite, NOT run directly — so no `## ` help line).
-#
-# There is no image-staleness check here any more, and that is the fix rather
-# than a gap: `make deploy` now BUILDS the E2B agent image (lead, 2026-09-10), so
-# the two images ship together and there is nothing left to be stale. The check
-# this replaced compared the tree against a gitignored local stamp, so on every
-# machine that had never run `make sandbox-image` it printed the same warning
-# whether the image was an hour or two months old — no signal, and advisory, so
-# nobody had to answer it either way.
-.PHONY: deploy-preflight
-deploy-preflight:
-	# Stage 1 of deploy/Dockerfile, replayed locally in ~10s. BLOCKING: this one
-	# is a real build of the thing about to ship, so a failure here is a failure
-	# on the Fly builder minutes later. Nothing in CI builds this image —
-	# `make deploy` is the only path, so this is the check.
-	# SKIP_DEPLOY_STAGE1_CHECK=1 to bypass.
-	@node scripts/check-deploy-stage1.mjs
-
-# Both images, one command. The hosted product ships from TWO independent images
-# and only the Fly one used to be built here, so a green deploy could leave
-# production's microVMs on weeks-old skills and MCP tools.
-#
-# `sandbox-image` runs first, so the image is built and pushed before the Fly
-# deploy. `e2b template create` rebuilds the template IN PLACE by name with no
-# versioned tag, so a `fly deploy` failure after that point leaves prod sandboxes
-# on the new in-sandbox code against the old control plane. Recover by rebuilding
-# the image from the deployed commit:
-#   git checkout <previously-deployed-sha> && make sandbox-image
-#
-# E2B_TEMPLATE_NAME is INHERITED by the prerequisite, so setting it here builds
-# THAT template and then deploys production's control plane against an untouched
-# production image -- the skew this target exists to prevent, reachable from a
-# variable the docs tell you to set. To build a dev template, run
-# `make sandbox-image` on its own; never pass the variable to `make deploy`.
-#
-# Hard dependencies this target carries (accepted by the lead, 2026-09-10):
-# E2B_API_KEY, a globally-installed `e2b` CLI, and phase 1's npm build.
-.PHONY: deploy
-deploy: ## Cannot build until issue #4984 Part 2 lands: deploy/Dockerfile still copies the deleted pnpm workspace
-	@echo "make deploy cannot build until issue #4984 Part 2 lands (deploy/Dockerfile copies the deleted pnpm workspace)" >&2; exit 1
-
-# Public host of the deployed control plane — keep in sync with PUBLIC_URL /
-# WEB_ORIGIN in deploy/fly.toml. Override for a differently-named app:
-#   make deploy-status DEPLOY_URL=https://my-app.fly.dev
-DEPLOY_URL := https://genealogy-workbench.fly.dev
-
-.PHONY: deploy-status
-deploy-status: ## Health-check the deployed control plane (expect "db":"postgres")
-	curl -s $(DEPLOY_URL)/api/health | jq
-
-# Runs on the Fly machine, which holds DATABASE_URL, so no database credential is needed
-# here. Reads api_calls and turn_costs (apps/server/app/cost_report.py).
-.PHONY: alpha-costs
-alpha-costs: ## Claude API cost of the hosted alpha: every call and every turn, per day, agent and session (DAYS=30)
-	fly ssh console --app genealogy-workbench -C "sh -c 'cd /app/server && python -m app.cost_report --days $(or $(DAYS),30)'"

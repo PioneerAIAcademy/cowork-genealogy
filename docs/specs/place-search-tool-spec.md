@@ -217,9 +217,8 @@ starts with the name sent and none carries a `matchedName`, the search matched
 another part of the text, not the place. The `verdict` comes from `resolveStandardPlace`
 and is independent of the fallback: for `"Sierkopas, Germany"` the results are the
 fuzzy Sierokopaß while the verdict names the context, Germany. It is top-level rather than per-result because
-every result in one response comes from one query. It must stay **optional** — the
-packaging fixture-shape test fails a new required field across the recorded
-`eval/fixtures/mcp/` responses.
+every result in one response comes from one query. It must stay **optional**: responses
+recorded before it was added do not carry it.
 
 `verdict` is the engine's verdict on the query text, beside the candidates: the
 standard place for `placeName`, or none, and why (`placeAnswer` in

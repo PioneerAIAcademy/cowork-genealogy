@@ -10,9 +10,9 @@
 // census keeps the two things a role rule needs: which person is the head, and
 // what order the household was enumerated in. Adding them to simplified GedcomX
 // was rejected — that is a tree-schema change with its own multi-site edit list
-// (CLAUDE.md, "Tree-schema (simplified-GedcomX) change") for data no tree person
-// should ever carry. So they ride on the STAGED RESULT, beside `gedcomx`, the
-// same way `record-search.ts` already lifts `batchNumber` and `role`.
+// (CLAUDE.md at the old-server tag, "Tree-schema (simplified-GedcomX) change") for
+// data no tree person should ever carry. So they ride on the STAGED RESULT,
+// beside `gedcomx`, the same way `record-search.ts` already lifts `batchNumber` and `role`.
 //
 // WHY ONLY `record_read` LIFTS THEM. A `record_search` response populates
 // `fields[]` for the SEARCHED persona only — every co-resident comes back with

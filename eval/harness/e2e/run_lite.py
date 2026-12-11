@@ -16,8 +16,9 @@ model call, no cost. A real run is live and billed. ``--grade-run`` grades an ol
 run from its final reply (one judge call) into the lite folder, so the two compare on
 the same footing.
 
-A runner of its own, not a path in ``orchestrator.py`` (lead, 2026-12-01): it imports
-the orchestrator's fixture loading and result helpers and adds no branch to it.
+A runner of its own, not a path in the old e2e orchestrator (lead, 2026-12-01): it
+imports that orchestrator's fixture loading and result helpers, kept in
+``e2e/lite_support.py``.
 
 Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, the host slept, the
 judge failed); 2 a run never happened (a missing fixture, no Claude sign-in, no judge
@@ -101,7 +102,7 @@ from e2e.lite import (
     unknown_tools,
 )
 from e2e.mcp_health import classify_server_status, genealogy_mcp_config, should_abort_at_init
-from e2e.orchestrator import (
+from e2e.lite_support import (
     DEFAULT_MCP_SERVER_ENTRY,
     REPO_ROOT,
     Fixture,
@@ -631,7 +632,7 @@ async def run_lite_turn(
     result_message_seen = "num_turns" in usage
     if not result_message_seen:
         # No ResultMessage: a cap, the clock or an error cut the stream. Use what
-        # the stream itself reported, as the orchestrator does.
+        # the stream itself reported, as the old orchestrator did.
         usage.update(_fallback_usage(streamed, int((consume_ended - started) * 1000)))
     # Which block this is: a streamed fallback has tokens but no CLI cost.
     usage["usage_source"] = "result_message" if result_message_seen else "streamed_fallback"

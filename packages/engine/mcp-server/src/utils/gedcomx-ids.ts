@@ -1,6 +1,6 @@
 // gedcomx-ids — shared id-allocation helpers for SimplifiedGedcomX writers.
 //
-// The merge core (utils/merge-gedcomx.ts) and the tree_edit tool both allocate
+// The merge core (utils/merge-gedcomx.ts) and the old tree editor tool both allocate
 // the next `<prefix><n>` id above the document's current maximum. This is the
 // single source of that logic so the two cannot drift.
 

@@ -629,8 +629,8 @@ export async function fetchFsImageBytes(
     // the same defect.
     //
     // Memory artifacts are excluded for the same reason: person_read's
-    // artifact_url carries a 3:1: ARK (eval/fixtures/mcp/
-    // person-read-flynn-family.json) that appears in neither record_read's
+    // artifact_url carries a 3:1: ARK (person-read-flynn-family.json, a fixture at
+    // the old-server tag) that appears in neither record_read's
     // imageArk nor image_search, so naming those two would be a dead end.
     // statusText is routinely EMPTY on the very failure this targets: the
     // corpus records the live text as "FamilySearch image fetch failed: 400 "

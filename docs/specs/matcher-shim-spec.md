@@ -50,9 +50,8 @@ Who fills the keys:
 | Runtime | How |
 |---|---|
 | Desktop `.mcpb` | the developer edits `config.json` |
-| Hosted alpha (Fly + E2B) | `hosted_config()` (`apps/server/app/fs_oauth.py`) writes them into each sandbox on create and every connect, from `MATCHER_URL` and `MATCHER_API_KEY`: `"service"` with the URL and key when both are set, else `"familysearch"`. It always writes `matcher`, so unsetting the service switches a sandbox back. |
 | Beta tool server (`http.ts`) | `configFromEnv` (`src/hosted-config-env.ts`) layers `MATCHER_URL` and `MATCHER_API_KEY` over its config; both set means the service, one alone nothing |
-| Eval harnesses | the unit harness serves `same_person`, ranking and `record_search` from fixtures; the e2e harness runs the engine on the developer's own `~/.familysearch-mcp/config.json`, so it scores with whichever matcher that names |
+| Lite e2e runner | runs the engine as the desktop does, so it scores with whichever matcher its `config.json` names |
 
 ## What each call site sends
 
@@ -148,7 +147,6 @@ and the alpha's, the beta's and the desktop's feedback redactors drop the value 
 | The keys and their errors | `tests/auth/config.test.ts` |
 | Ranking's call, floors and unscored-candidate rule | `tests/tools/rank-search-matches.test.ts`, `tests/tools/record-search.test.ts` |
 | `same_person`'s documents, answers and attestation under the service | `tests/tools/same-person.test.ts` |
-| Who fills the keys | `apps/server/tests/test_hosted_config.py`, `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
-| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_feedback.py`, `apps/server/tests/test_proto_feedback.py` |
-| No unit-eval fixture serves a removed field, nested or not | `tests/packaging/mcp-fixture-shape.test.ts` |
+| Who fills the keys | `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
+| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_proto_feedback.py` |
 | The live service contract | nothing in CI; `dev/try-matcher-service.ts` against a running service |

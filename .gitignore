@@ -37,22 +37,9 @@ local/
 personal/
 .tool-versions
 
-# Scratch run logs — partial/--test/--all/--tag harness invocations.
-# Never committed; local debugging only. See eval/CLAUDE.md, "Run log naming".
-eval/runlogs/unit/*/scratch_*.json
-eval/runlogs/unit/*/scratch_*.ann.json
-
-# In-progress partial run logs — rewritten after each completed test so a
-# Ctrl-C or crash mid-run keeps the tests that finished. Deleted on a clean
-# finish; promoted to scratch_* on interrupt. The .tmp is the atomic-write
-# staging file.
-eval/runlogs/unit/*/.partial_*.json
-eval/runlogs/unit/*/.partial_*.json.tmp
-eval/runlogs/unit-pg/*/.partial_*.json
-eval/runlogs/unit-pg/*/.partial_*.json.tmp
-# Readable per-run reports (`make unit-report`), regenerable from the run log.
-eval/runlogs/unit/*/reports/
-eval/runlogs/unit-pg/*/reports/
+# The unit harness's local scratch run logs, left in old clones.
+eval/runlogs/unit/
+# Readable per-run reports, regenerable from the run log.
 eval/runlogs/e2e/*/reports/
 eval/runlogs/e2e/*/comparison/
 
@@ -119,13 +106,8 @@ apps/server/*.db-journal
 apps/server/.env
 __pycache__/
 *.pyc
-# LocalProvider mock sandbox project dirs + local viewer backup mirror
+# The hosted alpha's local data, left in old clones
 .workbench-data/
-# Build provenance written into the E2B build context by build-image.sh and baked
-# into the image as BUILD_INFO.json. Generated on every build, never committed:
-# a tracked copy would dirty the tree on each `make sandbox-image` and would go
-# stale the moment anyone read it instead of rebuilding.
-apps/server/sandbox/build-provenance.json
 
 # FamilySearch-internal warnings reference (do NOT commit — see match-merge plan Prerequisites)
 warnings.java

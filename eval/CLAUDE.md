@@ -8,10 +8,8 @@ quick-start is `eval/README.md`.
 What is not here any more: the unit eval harness (`run_tests.py`, unit tests and their
 run logs), the old-stack e2e runner and its reports, the description optimizer, the
 single-ask runs and the feedback-case tooling. They are at the `old-server` tag
-(`docs/old-server.md`). Some of the unit harness is still in the tree —
-`eval/harness/harness/`, `eval/harness/validators/`, `eval/fixtures/`, `eval/app/` and
-`eval/harness/scripts/check_runlogs.py` — until issue #4984 removes it. Do not build on
-any of it, and do not file or recommend work for it.
+(`docs/old-server.md`). `eval/harness/harness/` keeps only the modules the lite runner
+uses: `auth`, `dates`, `redact`, `schema_validator`, `sdk_query` and `snapshot`.
 
 ## Directory layout
 

@@ -1,14 +1,13 @@
 """Prototype feedback intake (U20): ``POST /api/feedback`` and ``GET /api/feedback/context``.
 
-The alpha (``apps/server/app/feedback.py``) walked the sandbox's ``/project`` and the
+The hosted alpha (its ``app/feedback.py``, at the ``old-server`` tag) walked the sandbox's ``/project`` and the
 SDK's ``~/.claude/projects/-project/`` and POSTed the zip to an Apps Script. The
 prototype has neither folder: the project is ``documents`` + ``blobs`` rows (blob bytes in
 S3) and the transcript is ``session_entries`` rows. So this module is two halves:
 
 - **Vendored, pure** -- the alpha's redaction, selection, filtering and FEEDBACK.md code,
-  copied verbatim, because the web bundle ships ``web/*.py`` only and cannot import
-  ``app.*``. ``tests/test_proto_feedback.py``'s parity test runs both copies over one
-  corpus; edit ``apps/server/app/feedback.py`` and this copy together.
+  copied verbatim when the web bundle could not import the alpha. The alpha is gone, so
+  this copy is now the only one.
 - **Proto-only** -- reading the project from the store and S3, streaming the transcript
   in keyset batches, the bearer/literal token redaction (the alpha never had a token in a
   transcript; the worker's ``mcp.json`` carries the owner's FamilySearch token), the S3
@@ -38,7 +37,7 @@ from pydantic import BaseModel
 # sandbox stamped /project.
 PROJECT_DIR = "/project"
 
-# ══ vendored from apps/server/app/feedback.py (parity: tests/test_proto_feedback.py) ══
+# ══ vendored from the hosted alpha's app/feedback.py (at the old-server tag) ══
 
 FEEDBACK_SCHEMA_VERSION = 1
 _MAX_FIELD_CHARS = 10_000
@@ -220,7 +219,7 @@ def _is_living(person: dict, now_year: int) -> bool:
     the non-boolean ones (`None`, `0`, `"true"`).
 
     When the key is **absent** the old rule blanked everyone: a tree built by
-    `tree_edit` carries no flag at all, so one reported bundle shipped all 11
+    the old tree-writing tool carries no flag at all, so one reported bundle shipped all 11
     of its 19th-century ancestors as `Living <Surname>` with no facts. An
     absent flag now means deceased on any of:
       - a death-type fact;

@@ -1,7 +1,7 @@
 """Credential redaction and scanning for run-log capture.
 
 Stdlib-only (imports only ``re``) so it is safe to import from the e2e
-orchestrator, which runs in the harness venv. The CI gate scripts keep their
+runner, which runs in the harness venv. The CI gate scripts keep their
 documented import-free posture and instead carry a byte-identical copy of
 ``CREDENTIAL_PATTERN_SPECS`` plus ``scan_for_credentials``; a drift test
 (``test_check_e2e_fixtures.py``) fails CI if the two copies diverge, so this
@@ -14,7 +14,7 @@ and the harness captures the cat-style output verbatim into a tool call's
 (hannah-earnest-children run 2026-09-28, redacted in commit 31083d624). This
 scrubs them at capture time; the gate scanner is the backstop.
 
-Doctrine (mirrors ``_redact_living`` in apps/server/app/feedback.py): this is a
+Doctrine (mirrors ``_redact_living`` in apps/server/proto/web/feedback.py): this is a
 privacy filter, not a validator. ``redact_secrets`` must NEVER be the reason a
 run fails to persist, so it never raises and returns its input unchanged on any
 error.

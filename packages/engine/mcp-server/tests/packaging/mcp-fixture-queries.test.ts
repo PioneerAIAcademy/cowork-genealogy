@@ -3,7 +3,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { validateInput as validateRecordSearch } from "../../src/tools/record-search.js";
-import { validateInput as validatePersonSearch } from "../../src/tools/person-search.js";
 
 /**
  * A search fixture's echoed `query` must be a call the tool would ACCEPT.
@@ -18,13 +17,12 @@ import { validateInput as validatePersonSearch } from "../../src/tools/person-se
  * This is not hypothetical, and it is why the check exists rather than being
  * deferred with the rest of the value-level class. `record_search`'s
  * `validateInput` requires one of `surname`, `recordCountry` or `batchNumber`;
- * running it over the corpus found 2 fixtures echoing a query anchored only on
- * `collectionId`. Both were pre-existing. Eight more were repaired in the same
- * PR, ten in total, and without this check every one of them can silently
- * regress: the shape check compares key NAMES, so it stays green on all ten.
+ * a fixture echoing a query anchored only on `collectionId` describes a call
+ * that would have thrown, and the shape check, which compares key NAMES, stays
+ * green on it.
  *
- * SCOPE, and why it is not generic. It covers the two tools that export an
- * input validator (`record_search`, `person_search`). The rest of the value-level
+ * SCOPE, and why it is not generic. It covers `record_search`, the one tool
+ * with fixtures here that exports an input validator. The rest of the value-level
  * class needs per-tool invariants that do not exist yet — a `wiki_place_page`
  * `url` is only checkable by rebuilding it from `candidateSlugsFor(section,
  * placeName)`, and a naive generic rule (does the `args` predicate match the
@@ -35,13 +33,11 @@ import { validateInput as validatePersonSearch } from "../../src/tools/person-se
 
 const here = dirname(fileURLToPath(import.meta.url));
 const engineRoot = join(here, "..", "..", ".."); // packages/engine/
-const projectRoot = join(engineRoot, "..", ".."); // repo root
-const fixturesDir = join(projectRoot, "eval", "fixtures", "mcp");
+const fixturesDir = join(engineRoot, "mcp-server", "tests", "fixtures", "mcp");
 
 /** tool name -> the validator its own source exports for that tool's input. */
 const VALIDATORS: Record<string, (input: never) => void> = {
   record_search: validateRecordSearch as (input: never) => void,
-  person_search: validatePersonSearch as (input: never) => void,
 };
 
 interface QueryFixture {
@@ -75,7 +71,7 @@ const candidates: QueryFixture[] = fixturePaths(fixturesDir)
   })
   .filter((f) => f.tool in VALIDATORS);
 
-describe("eval/fixtures/mcp echoed queries are calls the tool accepts", () => {
+describe("tests/fixtures/mcp echoed queries are calls the tool accepts", () => {
   it("finds fixtures for every tool with a validator (guards the sweep itself)", () => {
     // A glob that matches nothing is the failure mode a lint cannot report.
     const missing = Object.keys(VALIDATORS).filter(

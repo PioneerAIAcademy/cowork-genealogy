@@ -243,7 +243,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 
 ## Reusing the agent-specific tests
 
-Most of the agent-specific tests can be kept: they become the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays. The 247 shared scenarios in eval/fixtures/scenarios are reusable as they are.
+The agent-specific tests, their harness and their 247 shared scenarios were deleted from main; they are at the `old-server` tag (`docs/old-server.md`). Most of them can come back as the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays.
 
 Sort each test into one of three groups:
 
@@ -258,7 +258,7 @@ The judgment group does two jobs:
 - **A fast check for PRs.** A judgment test runs in minutes, so a PR can run every judgment test that touches the changed tool.
 - **The tests a restored skill ships with.** A judgment test that passed with its old agent and fails with the lite stack names the skill worth restoring, and then stays with that skill as its own check.
 
-Two things need work first. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
+Three things need work first. A test is restored from the `old-server` tag with a runner of its own, since the unit harness is gone. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
 
 ## Still to check
 

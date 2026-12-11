@@ -8,8 +8,7 @@ name: Eval harness tests
 #     docs/specs/schemas/research.schema.json.
 #
 # Both checks once drifted onto main because no CI job ran these tests —
-# §9 step 7 assumed a harness-test gate existed, but only the runlog
-# discipline check (check-runlogs.yml) was wired up.
+# §9 step 7 assumed a harness-test gate existed, but none was wired up.
 #
 # Every test in this suite is offline and free. CI has no API key and must
 # never bill the Anthropic API, so nothing here may call a model — the same
@@ -57,36 +56,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # `^eval/runlogs/` is here because a harness test reads the real
-          # committed corpus rather than a tmp_path fixture —
-          # `test_every_corpus_member_yields_a_run_date`, the only guard against
-          # a runlog whose filename every window would silently pin inside it. A
-          # runlog-only PR is exactly the PR that adds corpus members, so
-          # omitting the path meant the one check that covers them never ran.
+          # `^eval/runlogs/` is here because test_e2e_result.py reads the real
+          # committed e2e corpus, so a runlog-only PR still runs it.
           #
-          # `^packages/engine/old-stack-runtime/` and `^apps/server/` are here for
-          # test_write_lockdown_parity.py, which compares the copies of the
-          # raw-write lockdown. Two of them live outside every other branch of
-          # this pattern, so without them a divergence landing in real_agent.py or
-          # guard_project_files.py alone never runs the test that exists to catch
-          # it. Keep in sync with IMPLEMENTATIONS in that module.
+          # `^apps/server/` gates the repo-wide encoding lint
+          # (tests/unit/test_encoding_lint.py) and the Unix-only import lint
+          # (test_unix_only_import_lint.py), which AST-scan every .py in the repo.
+          # `\.py$` is the catch-all for both: a .py in a new location otherwise
+          # merges unscanned and the failure lands on the next unrelated PR.
           #
-          # `^apps/server/` (broadened from `^apps/server/app/agent/`) also gates
-          # the repo-wide encoding lint
-          # (tests/unit/test_encoding_lint.py, issue #1285) and the Unix-only
-          # import lint (test_unix_only_import_lint.py, issue #3310), which
-          # AST-scan every .py in the repo. `\.py$` (issue #3310) is the catch-all
-          # for both: a .py in a new location (tools/, docs/) otherwise merges
-          # unscanned and the failure lands on the next unrelated PR. All apps/
-          # Python lives under apps/server/, so ^apps/server/ (not the broader
-          # ^apps/) is exact coverage.
-          #
-          # `^\.claude/skills/lib/tests/` (issue #2621): the suite there covers
-          # merge-issues/slots.py, and the ruff step below reaches
-          # fill-ready/collisions.py too. The trailing `\.py$` catches every .py
-          # under .claude/skills/; this entry is for a non-.py fixture landing in
+          # `^\.claude/skills/lib/tests/`: the suite there runs here, and the ruff
+          # step below reaches .claude/skills too. The trailing `\.py$` catches every
+          # .py under .claude/skills/; this entry is for a non-.py fixture landing in
           # lib/tests/, which must still trigger the job.
-          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
+          PATTERNS: '^eval/harness/|^eval/runlogs/|^apps/server/|^eval/tests/|^docs/specs/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
@@ -120,7 +103,7 @@ jobs:
           npm install -g "npm@${NPM_VER}"
           echo "Using npm $(npm --version)"
 
-      - name: Build mcp-server (harness CLI loads compiled JS from build/)
+      - name: Build mcp-server (test_e2e_lite.py checks the compiled build/)
         if: steps.scope.outputs.relevant == 'true'
         working-directory: packages/engine/mcp-server
         run: |

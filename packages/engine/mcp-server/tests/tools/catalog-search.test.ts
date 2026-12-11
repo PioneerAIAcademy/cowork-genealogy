@@ -4,8 +4,7 @@
  * issue #2547 names, each of which gives a wrong answer with everything green.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { LOCAL } from "../../src/auth/principal.js";
 
 vi.mock("../../src/auth/refresh.js", () => ({ getValidToken: vi.fn() }));
@@ -2871,96 +2870,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
   });
 });
 
-// ─── The recorded eval fixtures ─────────────────────────────────────────────────
-//
-// `eval/fixtures/mcp/catalog-search-*.json` stand in for the tool in every unit
-// eval run, so the agent is graded on what they say. This keeps them in the shape
-// the tool returns: a change to the answer's shape that does not reshape them
-// fails here, instead of leaving the evals graded on an answer the tool no longer
-// gives. `mcp-fixture-shape.test.ts` checks keys one level down from the response
-// and does not see film notes.
-
-/** What is wrong with the cut fields of a recorded answer, if anything. A cut list carries a total that is more
- *  than the entries it lists; an answer that left hits off carries a count of them, and `returned` is what it
- *  lists. An `{ error }` envelope has no hits to check. */
-function cutFieldProblems(response: unknown): string[] {
-  const r = response as Partial<CatalogSearchResult> | undefined;
-  if (!r || !Array.isArray(r.hits)) return [];
-  const problems: string[] = [];
-  for (const [i, h] of r.hits.entries()) {
-    const total = "filmNotesTotal" in h;
-    if (total && !(typeof h.filmNotesTotal === "number" && h.filmNotesTotal > (h.filmNotes?.length ?? 0))) {
-      problems.push(`hit ${i}: filmNotesTotal is not more than the entries listed`);
-    }
-  }
-  const omitted = "hitsOmitted" in r;
-  if (omitted && !(typeof r.hitsOmitted === "number" && r.hitsOmitted > 0)) problems.push("hitsOmitted is not a count of hits");
-  if (omitted && r.returned !== r.hits.length) problems.push("returned is not the number of hits listed");
-  return problems;
-}
-
-describe("catalog_search — the recorded eval fixtures", () => {
-  const dir = fileURLToPath(new URL("../../../../../eval/fixtures/mcp/", import.meta.url));
-  const files = readdirSync(dir)
-    .filter((f) => /^catalog-search-.*\.json$/.test(f))
-    .sort();
-
-  it("finds the fixtures it guards (a glob that matches nothing checks nothing)", () => {
-    expect(files.length).toBeGreaterThanOrEqual(5);
-    expect(files).toContain("catalog-search-skofja-loka.json");
-    expect(files).toContain("catalog-search-gorenja-vas-poljane.json");
-  });
-
-  it.each(files)("%s is already in the shape the tool returns", (file) => {
-    const fixture = JSON.parse(readFileSync(`${dir}${file}`, "utf-8")) as { response: CatalogSearchResult };
-    // Shaping it changes nothing: one entry per reel, within the budget, and no
-    // cut list with a bad total (an `{ error }` envelope is left as it is).
-    expect(shapeAnswer(structuredClone(fixture.response))).toEqual(fixture.response);
-    expect(cutFieldProblems(fixture.response)).toEqual([]);
-    // The fields the answer no longer carries, anywhere in the file.
-    expect(JSON.stringify(fixture)).not.toMatch(/"(shelf|imageStartNumber|url|authors|indexed|filmNotesHint|hitsOmittedHint)"/);
-  });
-
-  describe("the guard on the cut fields", () => {
-    const cut = (): CatalogSearchResult => shapeAnswer(structuredClone(IRELAND));
-    const withCutHit = (r: CatalogSearchResult): CatalogHit => r.hits.find((h) => h.filmNotesTotal !== undefined) as CatalogHit;
-
-    it("passes a cut answer, an uncut one and an error envelope", () => {
-      expect(cutFieldProblems(cut())).toEqual([]);
-      expect(cutFieldProblems(IRELAND)).toEqual([]);
-      expect(cutFieldProblems({ error: "no such place" })).toEqual([]);
-      const left = shapeAnswer(paddedIreland(120), 5_000);
-      expect(left.hitsOmitted).toBeGreaterThan(0);
-      expect(cutFieldProblems(left)).toEqual([]);
-    });
-
-    it("fails a total that is not more than the entries listed", () => {
-      const small = cut();
-      withCutHit(small).filmNotesTotal = withCutHit(small).filmNotes?.length;
-      expect(cutFieldProblems(small)).toEqual([expect.stringContaining("not more than the entries listed")]);
-      // The review's plant: a total on a hit of a recorded answer that lists everything. Whatever cut
-      // fields the recorded answer carries are removed first, so the plant is the same defect whatever
-      // the file holds.
-      const planted = JSON.parse(readFileSync(`${dir}catalog-search-skofja-loka.json`, "utf-8")) as { response: CatalogSearchResult };
-      const hitWithNotes = planted.response.hits.find((h) => (h.filmNotes?.length ?? 0) > 0) as CatalogHit;
-      delete hitWithNotes.filmNotesTotal;
-      expect(cutFieldProblems(planted.response)).toEqual([]);
-      hitWithNotes.filmNotesTotal = hitWithNotes.filmNotes?.length;
-      expect(cutFieldProblems(planted.response)).toEqual([expect.stringContaining("filmNotesTotal is not more than the entries listed")]);
-    });
-
-    it("fails a count that is not a count, and a `returned` that is not the hits listed", () => {
-      const left = (): CatalogSearchResult => shapeAnswer(paddedIreland(120), 5_000);
-      const zero = left();
-      zero.hitsOmitted = 0;
-      expect(cutFieldProblems(zero)).toEqual([expect.stringContaining("not a count of hits")]);
-      const off = left();
-      off.returned = 120;
-      expect(cutFieldProblems(off)).toEqual([expect.stringContaining("returned is not the number of hits listed")]);
-    });
-  });
-});
-
 describe("catalog_search — catalogId opens one entry (#4586)", () => {
   /** The item response for koha:36984, trimmed from the live answer of 2026-11-16. */
   function marylebone(overrides: Record<string, unknown> = {}): unknown {
@@ -3312,7 +3221,7 @@ describe("catalog_search — catalogId opens one entry (#4586)", () => {
 
 describe("filmYear: the film covering a year, as a line to relay (#4721)", () => {
   const ochtrup = JSON.parse(
-    readFileSync(new URL("../../../../../eval/fixtures/mcp/catalog-search-ochtrup.json", import.meta.url), "utf-8"),
+    readFileSync(new URL("../fixtures/mcp/catalog-search-ochtrup.json", import.meta.url), "utf-8"),
   ).response as CatalogSearchResult;
   const hit = (r: CatalogSearchResult, id: string) => r.hits.find((h) => h.id === id)!;
 

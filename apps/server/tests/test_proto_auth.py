@@ -1,4 +1,4 @@
-"""U2: patron sign-in on the prototype web tier (proto/web/auth.py, docs/plan/familysearch-handoff.md U2).
+"""U2: patron sign-in on the prototype web tier (proto/web/auth.py, docs/plan/familysearch-handoff.md at the old-server tag U2).
 
 Offline. The FamilySearch round-trip is monkeypatched at ``auth.exchange_code`` /
 ``auth.fetch_identity``; the routes run against ``FakeStore``. The owner and grant SQL the
@@ -9,12 +9,10 @@ all green.
 
 from __future__ import annotations
 
-import ast
 import asyncio
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
@@ -470,7 +468,6 @@ async def test_the_lifespan_reads_pg_from_sas(monkeypatch, refused_pg, caplog):
         assert "rotating-pw-7" not in text and "sasuser" not in text
 
 
-
 async def test_an_injected_pgstore_keeps_its_own_credentials_for_the_sync_routes(monkeypatch, refused_pg):
     monkeypatch.setenv("PG_DSN", "postgresql://u:p@127.0.0.1:1/other")
     monkeypatch.setattr(app, "READY_TIMEOUT_S", 0.3)
@@ -577,17 +574,6 @@ def test_decrypt_soft_fails_to_none_under_wrong_key(monkeypatch):
     assert auth.decrypt("café") is None
 
 
-def test_alpha_key_derivation_decrypts_alpha_ciphertext(monkeypatch):
-    """Same derivation as apps/server/app/crypto.py, so a grant the alpha wrote reads here."""
-    from app import crypto
-
-    monkeypatch.setattr(crypto, "get_settings", lambda: SimpleNamespace(fs_token_enc_key="shared key"))
-    monkeypatch.setenv("FS_TOKEN_ENC_KEY", "shared key")
-    alpha = crypto.EncryptedStr().process_bind_param("fs-access", None)
-    assert auth.decrypt(alpha) == "fs-access"
-    assert crypto.EncryptedStr().process_result_value(auth.encrypt("back"), None) == "back"
-
-
 @pytest.mark.parametrize("secret, key", [("", ""), (auth.DEV_SESSION_SECRET, "k" * 32), ("s" * 32, auth.DEV_FS_TOKEN_ENC_KEY)])
 def test_preflight_refuses_default_secrets_on_https(monkeypatch, secret, key):
     monkeypatch.setenv("PUBLIC_URL", "https://search.example.org")
@@ -672,37 +658,6 @@ def test_fs_enabled_with_missing_client_config_fails_boot(monkeypatch, tmp_path)
 
 def test_the_repo_client_config_is_found_without_configuration():
     assert auth.client_id() == "fs-internal-dev-key-000262"
-
-
-def _imports_app_package(source: str) -> list[str]:
-    hits = []
-    for node in ast.walk(ast.parse(source)):
-        names = []
-        if isinstance(node, ast.Import):
-            names = [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            names = [node.module]
-        hits += [n for n in names if n == "app" or n.startswith("app.")]
-    return hits
-
-
-@pytest.mark.parametrize("name", ["auth.py", "app.py", "spa.py", "connector_auth.py"])
-def test_web_tier_does_not_import_app_package(name):
-    """The web image does not carry apps/server/app, so an import passes every test (the
-    suite has the whole tree on the path) and fails only in the container."""
-    assert _imports_app_package((PROTO / "web" / name).read_text(encoding="utf-8")) == []
-
-
-@pytest.mark.parametrize("source, bad", [
-    ("from app.crypto import _fernet", True),
-    ("import app.config as c", True),
-    ("def f():\n    import app\n", True),
-    ("from web import auth", False),
-    ("app_state = 1\nimport apps_helper", False),
-    ("from . import app", False),
-])
-def test_the_no_app_import_check_catches_the_shapes_and_passes_the_rest(source, bad):
-    assert bool(_imports_app_package(source)) is bad
 
 
 # ── the real PgStore SQL, against a scripted connection ─────────────────────────

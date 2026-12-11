@@ -202,14 +202,13 @@ def env_for_sdk(auth: AuthConfig, *, tool_search: bool = True) -> dict[str, str]
     harness run never writes a memory file under the developer's own
     `~/.claude/projects/`. `"1"` is OFF; a falsy value means `forced_on`.
 
-    An inherited `CLAUDE_CODE_EFFORT_LEVEL` raises: it outranks main-thread.json and
-    every agent's own `effort:`, so the run would grade levels nothing ships with.
+    An inherited `CLAUDE_CODE_EFFORT_LEVEL` raises: it outranks the effort the run
+    sets, so the run would grade a level it did not ask for.
     """
     if os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"):
         raise ValueError(
-            "CLAUDE_CODE_EFFORT_LEVEL is set in this shell. It overrides the main thread's "
-            "effort (packages/engine/old-stack-runtime/main-thread.json) and every agent's own `effort:`, "
-            "so the run would not test what ships. Unset it and run again."
+            "CLAUDE_CODE_EFFORT_LEVEL is set in this shell. It overrides the effort the run "
+            "sets, so the run would not test what it asked for. Unset it and run again."
         )
     env = {
         "ENABLE_TOOL_SEARCH": "true" if tool_search else "false",

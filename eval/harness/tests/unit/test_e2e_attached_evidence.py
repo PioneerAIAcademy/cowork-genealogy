@@ -19,7 +19,7 @@ What counts, and what deliberately does not:
 - **Attached** is a person-, name- or fact-level source ref on a subject
   person, or a source ref on a relationship a subject is an endpoint of
   (`person1`, `person2`, `parent` or `child`), mapped through the tree's
-  `sources[].url`. That is the set `extraction_append({ personId })` reads:
+  `sources[].url`. That is the set the old extraction writer read for a person:
   relationship-level records are extracted and linked since the lead's
   2026-10-30 ruling. A relationship between two other persons is not counted.
 """

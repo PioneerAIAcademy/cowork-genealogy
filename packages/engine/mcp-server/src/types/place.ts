@@ -115,8 +115,8 @@ export interface PlaceSearchToolResponse {
   // "exact" when the exact-name query produced the results, "fuzzy" when they
   // came from the "sounds like" fallback. Every response from both tools
   // carries it. Top-level rather than per-result because every result in one
-  // response comes from one query. Must stay OPTIONAL: mcp-fixture-shape.test.ts
-  // fails a new required field across the eval/fixtures/mcp files.
+  // response comes from one query. Must stay OPTIONAL: responses recorded before
+  // it was added do not carry it.
   matchType?: "exact" | "fuzzy";
   // `place_search` only: the standard place for the query text, or null with
   // the reason. Optional for the same reason.

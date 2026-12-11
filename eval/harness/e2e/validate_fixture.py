@@ -8,8 +8,8 @@ Three gates, in order:
    uses, so the authoring gate and this corpus-wide gate cannot disagree.
 2. **Structural integrity** (hard, exit 2). What JSON Schema 2020-12
    cannot express: intra-document reference integrity (a dangling
-   relationship endpoint or source `ref` lints clean and then hard-fails
-   `tree_edit` mid-run), id uniqueness, and the FamilySearch-ToS
+   relationship endpoint or source `ref` lints clean and then breaks a run
+   that reads the tree), id uniqueness, and the FamilySearch-ToS
    living-person rule. Applied to the starting tree and, when present,
    the committed unstripped tree. `expected-findings.json` has no JSON
    Schema of its own (unlike the tree/research files), so this gate also

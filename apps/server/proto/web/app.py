@@ -399,8 +399,8 @@ class GrantBusy(Exception):
 
 class IdentityMismatch(Exception):
     """A FamilySearch sign-in presented an email already pinned to a DIFFERENT
-    FamilySearch account. The alpha's upsert never compared the two
-    (apps/server/app/auth.py _upsert_user), so any account carrying an allowlisted email
+    FamilySearch account. The hosted alpha's upsert never compared the two
+    (its app/auth.py _upsert_user, at the old-server tag), so any account carrying an allowlisted email
     signed in as the existing user."""
 
 
@@ -2990,8 +2990,8 @@ def create_app(
         browser's text layer, a plain field). The file and its text together fit in 25 MB.
         Response 200: ``{path: "uploads/<name>", sizeBytes, textPath: "uploads/<name>.txt" |
         null, contentType}`` -- ``contentType`` is sniffed from the bytes, never the
-        client's. The text is stored at ``uploads/<name>.txt``, the name ``project_context``
-        reads; uploading a name again with no ``text`` drops the old one, so the agent
+        client's. The text is stored at ``uploads/<name>.txt``, beside the
+        upload; uploading a name again with no ``text`` drops the old one, so the agent
         never reads the previous file's text.
 
         Refusals: 404 for a missing or foreign project (before the body is read), and for
