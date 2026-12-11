@@ -18,7 +18,7 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-`user_tree_find` and `user_tree_read` are built; the three writers are not. Each mapping rule below says what it rests on: **measured**
+`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people and is not on the tool list (rule 4); a name's `prefix` and `suffix`, its relationships and sources, `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
 (FamilySearch's developer documentation), **beta** (measured on beta by another
@@ -269,6 +269,29 @@ call's `sources`, or a FamilySearch record or image ARK. `removeSources` and
 ARK. A key the save does not take, at the top level or in an entry, refuses the
 call with nothing sent, naming the key.
 
+**Built so far:** `persons` with no `sources` or `removeSources` and no name
+`prefix` or `suffix`, and `removePersonIds`. The schema takes only those, and its
+description leaves out the sentences about relationships and sources until those
+are built.
+
+**The answer.** Top-level fields are camelCase; a person's fields are those of
+`user_tree_read`, snake_case.
+
+| Field | Type | Holds |
+|---|---|---|
+| `persons` | object[] | Each person this call wrote to: `id`, `key` (a new person's), `created`, and only the entries this call wrote, created or changed, each with its id and as stored: `names`, `facts`, `notes` (`{id, title}`), and `living`, `gender` and `family_tree_id` only when written. A new person comes back whole, from the read right after the create. |
+| `removedPersonIds` | string[] | People removed. |
+| `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree, or none, or failed (rule 2), given with their id: the save stopped there. `person` is an id, or the `key` of a person not created. |
+| `unconfirmed` | object[] | The same shape: it may have landed, and was not sent again. A write that makes something new that got a 5xx or no answer, or a write by id or a delete sent twice with no answer. `person` is absent for the group and the tree. |
+| `notSent` | object[] | The same shape: not sent because something it depends on failed, the save stopped, or the call's time ran out. |
+| `treeCreated` | string | Present when this call made the tree: what to tell the researcher (it is public, or still hidden and why; living people are hidden). |
+| `warnings` | string[] | Anything else the model should pass on: a save that stopped and why, the `Warning` a saved write came back with, a `Death` sent as `Death (alternate)` because Family Tree shows the person living or shows nothing of them. |
+
+**Errors.** A call refused with nothing sent (bad input, more than 5 people, an
+id outside the tree) throws a `RoutineAnswer`. A FamilySearch fault before
+anything is sent throws a plain error. Once anything is sent, the tool returns
+the answer, with what was refused, unconfirmed and not sent.
+
 ### `user_tree_merge`
 
 > Two people in the researcher's own tree are the same person: fold `duplicate`
@@ -301,6 +324,9 @@ call with nothing sent, naming the key.
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
+  When no new person's read names the tree (a lost create, or rule 2's stop) or
+  the un-hiding fails, the tree stays hidden, `treeCreated` says so, and the next
+  save that adds a person tries again.
 - **The session's current tree** (measured). The bulk read `?pids=`, and the
   create of a person whose body names no tree, follow the FamilySearch session's
   current tree. It is one setting per FamilySearch session, read and set by
@@ -340,7 +366,7 @@ call with nothing sent, naming the key.
 | `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone. For a place written as one name the resolver is given the person's other places, from this save and already on the person, as `contextPlaces`, and no record country. A place text is resolved once in a save for each date and set of context places it comes with | measured |
 | `standard_place` | used in place of resolving `place` when it is one standard place and the place resolver finds no contradiction between the two (`countryConsistency`, `divisionContradiction` in `src/utils/place-resolver.ts`); otherwise `place` is resolved as above | measured for the description URL |
 | `date` | `{original: <the text as written>}`. FamilySearch keeps it as sent and adds its own formal and normalized date when it reads the text: `Mar qtr 1851` as March 1851, `abt 12 Mar 1899, probably` as about 12 March 1899, and nothing for `the winter after the fire` | measured |
-| `family_tree_id` on a person already in the tree | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person. Sent in a create it is dropped without a word, so a copy sends it in an update after the create. On a person linked to another Family Tree person, the new link is added, then the old one deleted by its own id; the living rule's Family Tree check reads the link the save leaves | measured |
+| `family_tree_id` on a person already in the tree | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person. Sent in a create it is dropped without a word, so a copy sends it in an update after the create. On a person linked to another Family Tree person, the new link is added, then the old one deleted by its own id; the living rule's Family Tree check reads the link the save leaves. The link adds nothing to the linked Family Tree person's change history (`GET /platform/tree/persons/{pid}/changes`, the list Latest Changes shows): read before, right after, after 60 s and after the person was removed (`dev/try-user-tree.ts --link`, 2026-12-10) | measured |
 | a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`. A tag left naming it is ignored by a read and dropped when the tool next rewrites that reference | measured for facts |
 | a note in `remove` | `DELETE /platform/tree/persons/{pid}/notes/{id}`. An id in `remove` that is not a fact, name or source reference on the person's read is sent as a note delete | measured |
 | a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}`; a record named by its ARK is the reference whose description's `about` is that record | measured |
@@ -796,7 +822,14 @@ What FamilySearch answers each of them for a saved person's id (measured:
   what FamilySearch refused with its own reason (read from the `Warning` header),
   and what was not sent because something it depends on failed.
 - **A save is sized to finish inside one tool call** (60 s on the bridge): at
-  most 5 people a call. A larger save is refused with nothing sent.
+  most 5 people a call. A larger save is refused with nothing sent. A save
+  creating 5 people with 13 facts and 2 notes, and making the tree, took 9.3 s
+  and 12.4 s (36 requests, 10 writes); a save changing 2 people took 4.5 to
+  6.2 s (measured: `dev/try-user-tree.ts`, 2026-12-10, against the tools' 40 s
+  budget).
+- **Rate limiting** (measured, same runs): 108 and 112 requests in about 30 s
+  met no 429, no 503 and no `Retry-After`. The median write took 285 to 301 ms
+  and the median read 234 to 244 ms.
 - **A call stops before its time runs out.** A save, a copy and a merge each
   have `USER_TREE_BUDGET_MS` (40 s) from the start of the call, less 5 s kept
   for building the answer. Before each write the tool looks at the time left;
@@ -838,8 +871,6 @@ scripts as the pattern, and writes the result into the probe's header.
 - Whether the browser in which the tools' sign-in was granted shares the tools'
   session, and with it the selection. A browser signed in apart from the tools
   does not (measured).
-- Rate limiting. A write answered in about 130 ms (median of 6), so a save of 5
-  people is some tens of calls.
 
 ## What adding the tools touches
 

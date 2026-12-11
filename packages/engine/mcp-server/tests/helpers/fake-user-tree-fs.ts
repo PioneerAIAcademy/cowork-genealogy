@@ -39,6 +39,8 @@ export interface FakeName {
   given: string;
   surname: string;
   preferred?: boolean;
+  /** The name's own reason (`attribution.changeMessage`). */
+  reason?: string;
 }
 
 export interface FakePerson {
@@ -133,13 +135,9 @@ export interface FakeOptions {
   deletedTrees?: string[];
   /** Trees beyond the groups' (`GET /platform/trees/{id}`). */
   trees?: FakeTree[];
-  /** A new tree joins its group's `treeIds` only after this many group reads. */
-  groupLinkAfterReads?: number;
-  /**
-   * Refuses one fact of an update (400, with this text): the facts before it are
-   * applied and kept, as production does (probe: `swapWhole`).
-   */
-  refuseFact?: (fact: FakeFact, person: FakePerson) => string | undefined;
+  /** Family Tree people a read by id answers 204 for: Family Tree shows this
+   *  researcher nothing of them (`readPerson` reads a 204 as living). */
+  hiddenFromResearcher?: string[];
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -172,7 +170,6 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
   const deletedTrees = new Set(opts.deletedTrees ?? []);
   let serial = 0;
   const nextId = (prefix: string) => `${prefix}-${String(++serial).padStart(3, "0")}`;
-  const pendingLinks = new Map<string, { tree: string; reads: number }>();
   const couples = opts.couples ?? [];
   const caprs = opts.caprs ?? [];
   const descriptions = new Map((opts.descriptions ?? []).map((d) => [d.id, d]));
@@ -181,6 +178,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     id: n.id,
     type: `${GX}BirthName`,
     ...(n.preferred ? { preferred: true } : {}),
+    ...(n.reason ? { attribution: { changeMessage: n.reason } } : {}),
     nameForms: [
       {
         fullText: `${n.given} ${n.surname}`.trim(),
@@ -253,6 +251,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
    *  Relatives' person records come only with `?relatives=true`, as on production
    *  (measured 2026-12-09 and 2026-12-10); the relationship records come always. */
   function readById(pid: string, withDescriptions: boolean, withRelatives: boolean): Response {
+    if (opts.hiddenFromResearcher?.includes(pid)) return empty(204);
     const p = state.persons.get(pid);
     if (!p) return empty(state.deleted.has(pid) ? 410 : 404);
     const myCouples = couples.filter((c) => c.person1 === pid || c.person2 === pid);
@@ -319,7 +318,14 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         .filter((x) => x.type === `${GX}${t}`)
         .map((x) => x.value ?? "")
         .join(" ");
-    return { id, given: part("Given"), surname: part("Surname"), ...(n.preferred ? { preferred: true } : {}) };
+    return {
+      id,
+      given: part("Given"),
+      surname: part("Surname"),
+      ...(n.preferred ? { preferred: true } : {}),
+      // probe (`reasons`): a reason is kept per conclusion, and one sent with none has none.
+      ...(n.attribution?.changeMessage ? { reason: n.attribution.changeMessage } : {}),
+    };
   };
   /** probe: "new fact conclusion must include required fields": a Residence with a
    *  date and neither place nor value, refused whole in a create. */
@@ -376,12 +382,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       const id = nextId("TREE");
       // probe: a new tree reads hidden: true, private: true.
       state.trees.set(id, { id, name: t.name, description: t.description, hidden: true, private: true, groupIds: t.groupIds });
-      for (const gid of t.groupIds ?? []) {
-        const g = state.groups.find((x) => x.id === gid);
-        if (!g) continue;
-        if (opts.groupLinkAfterReads) pendingLinks.set(gid, { tree: id, reads: 0 });
-        else g.treeIds.push(id);
-      }
+      for (const gid of t.groupIds ?? []) state.groups.find((x) => x.id === gid)?.treeIds.push(id);
       return empty(201, { "x-entity-id": id });
     }
     if ((m = path.match(/^\/platform\/trees\/([^/]+)$/)) && method === "POST") {
@@ -438,17 +439,9 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       // probe (`reasons`): a reason over 2,000 characters refuses the update, and none of it is written.
       if (facts.some((f) => [...(f.reason ?? "")].length > 2_000)) return refuse(400, "code point size must be between 0 and 2000");
       const hadDeath = (p.facts ?? []).some((f) => f.type === "Death");
-      // probe (`swapWhole`): an update's facts are applied in order, and one refused
-      // keeps the changes before it.
+      // probe (`swapWhole`): an update's facts are applied in order.
       const ids: string[] = [];
-      for (const [i, f] of facts.entries()) {
-        const why = opts.refuseFact?.(f, p);
-        if (why) {
-          if (hadDeath && !(p.facts ?? []).some((x) => x.type === "Death")) p.living = true;
-          return refuse(400, why);
-        }
-        ids.push(putFact(p, f, typeof sent.facts[i].id === "string"));
-      }
+      for (const [i, f] of facts.entries()) ids.push(putFact(p, f, typeof sent.facts[i].id === "string"));
       // probe (`swap`, `living`): an update that leaves no Death makes the person living.
       if (hadDeath && !(p.facts ?? []).some((x) => x.type === "Death")) p.living = true;
       const nameIds: string[] = [];
@@ -487,6 +480,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/conclusions\/([^/]+)$/)) && method === "DELETE") {
       const p = state.persons.get(m[1]);
       if (!p) return empty(404);
+      // probe: a DELETE of an id the person does not have answers 404.
+      if (!(p.facts ?? []).some((f) => f.id === m![2]) && !p.names.some((n) => n.id === m![2])) return empty(404);
       const gone = (p.facts ?? []).find((f) => f.id === m![2]);
       p.facts = (p.facts ?? []).filter((f) => f.id !== m![2]);
       p.names = p.names.filter((n) => n.id !== m![2]);
@@ -503,6 +498,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       if (!state.persons.has(m[1])) return empty(404);
       const list = (state.notes[m[1]] ??= []);
       if (method === "DELETE") {
+        // probe: a note id that is not the person's is answered 404, the note left as it was.
+        if (!list.some((n) => n.id === m![2])) return empty(404);
         state.notes[m[1]] = list.filter((n) => n.id !== m![2]);
         return empty(204);
       }
@@ -546,11 +543,6 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (m) {
       const g = state.groups.find((x) => x.id === m![1]);
       if (!g) return empty(404);
-      const pending = pendingLinks.get(g.id);
-      if (pending && ++pending.reads >= (opts.groupLinkAfterReads ?? 0)) {
-        g.treeIds.push(pending.tree);
-        pendingLinks.delete(g.id);
-      }
       // probe (2026-12-09): GET /platform/groups/{id} added `members: []`.
       return json({ groups: [{ description: g.name, ...g, members: [] }] });
     }

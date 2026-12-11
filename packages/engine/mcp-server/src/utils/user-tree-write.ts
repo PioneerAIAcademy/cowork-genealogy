@@ -1,24 +1,24 @@
-// Writes to the researcher's `AI Research` tree: the tree itself (finding or
-// making it, un-hiding it), one write sent once, and the read rule 1 of "Only the
-// `AI Research` tree is written" checks before anything is sent. Spec:
-// docs/specs/user-tree-tools-spec.md, "Mapping to FamilySearch" and "Writes that
-// fail". Every shape here was measured on production (`dev/probe-user-tree*.ts`).
+// Writes to the researcher's `AI Research` tree: the tree itself (making it,
+// un-hiding it), one write, and the read rule 1 of "Only the `AI Research` tree is
+// written" checks before anything is sent. Spec: docs/specs/user-tree-tools-spec.md,
+// "Mapping to FamilySearch" and "Writes that fail". Every shape here was measured on
+// production (`dev/probe-user-tree*.ts`).
 //
 // A write goes through `fsFetchWithTimeout`, never the retrying `fsFetch`: a second
-// send of a create that landed makes a duplicate.
+// send of a create that landed makes a duplicate. Nothing is read to see whether a
+// write landed.
 
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
-import type { FSTree, FSUserTreePerson, UserTreeFact } from "../types/user-tree.js";
+import type { FSTree, FSUserTreePerson } from "../types/user-tree.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { isFetchTimeout } from "./http.js";
 import {
   AI_RESEARCH_TREE_NAME,
   FS_API,
   FS_MEDIA,
-  GX_MEDIA,
   treeGet,
   type ResearchTree,
 } from "./user-tree.js";
@@ -41,15 +41,20 @@ export const STORED_FACT_TYPES: readonly string[] = [
   "Ethnicity", "Caste", "Clan", "PhysicalDescription", "BarMitzvah", "Stillbirth",
 ];
 
-/** The kinds FamilySearch holds one of; a second is stored as `<kind> (alternate)`. */
+/** The types a person has at most one of; further evidence is `<type> (alternate)`. */
 export const VITAL_KINDS = ["Birth", "Christening", "Death", "Burial"] as const;
 export type VitalKind = (typeof VITAL_KINDS)[number];
 
 const STORED_BY_LOWER = new Map(STORED_FACT_TYPES.map((t) => [t.toLowerCase(), t]));
 
-/** A stored type under its own spelling (`birth` is `Birth`), else the label as sent. */
+/**
+ * A stored type under its own spelling (`birth` is `Birth`), an alternate under its
+ * vital's (`death (alternate)` is `Death (alternate)`), else the label as sent.
+ */
 export function canonicalFactType(type: string): string {
   const t = type.trim();
+  const alt = alternateKind(t);
+  if (alt !== undefined) return alternateLabel(alt);
   return STORED_BY_LOWER.get(t.toLowerCase()) ?? t;
 }
 
@@ -62,7 +67,7 @@ export function userTreeFactType(type: string): string {
   return STORED_BY_LOWER.has(t.toLowerCase()) ? GX + t : `data:,${encodeURIComponent(t)}`;
 }
 
-/** The label of the custom fact a second vital is stored as. */
+/** The label of a vital's alternate, a custom fact. */
 export const alternateLabel = (kind: VitalKind): string => `${kind} (alternate)`;
 
 const ALTERNATE_VITAL = /^(birth|christening|death|burial) \(alternate\)$/i;
@@ -87,45 +92,12 @@ export function alternateKind(label: string): VitalKind | undefined {
   return m ? ((m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()) as VitalKind) : undefined;
 }
 
-/** Alternates `mainFirst` listed under their kind's `type`, so a tag by type never names one. */
-const ALTERNATES = new WeakSet<UserTreeFact>();
-
-export const isListedAlternate = (f: UserTreeFact): boolean => ALTERNATES.has(f);
-
-/**
- * A second `Birth`, `Christening`, `Death` or `Burial` is stored as a custom fact
- * `Birth (alternate)` (spec, "People": "The main one of a kind"). A read gives it
- * the main one's `type` and lists it after the main one, and where there is more
- * than one of a kind the main one carries `preferred: true`. An alternate with no
- * main one stays where it is, with no flag.
- */
-export function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
-  const mains = new Set(facts.filter((f) => alternateKind(f.type) === undefined).map((f) => f.type));
-  const out: UserTreeFact[] = [];
-  const listed = (f: UserTreeFact, type: string): UserTreeFact => {
-    const a = { ...f, type };
-    ALTERNATES.add(a);
-    return a;
-  };
-  for (const f of facts) {
-    const kind = alternateKind(f.type);
-    if (kind !== undefined) {
-      if (!mains.has(kind)) out.push(listed(f, kind));
-      continue;
-    }
-    const alts = facts.filter((a) => alternateKind(a.type) === f.type);
-    out.push(alts.length > 0 ? { ...f, preferred: true } : f);
-    for (const a of alts) out.push(listed(a, f.type));
-  }
-  return out;
-}
-
-/** The four kinds whose main one keeps its `value` in its reason (spec, "A `value` on a main vital"). */
+/** The four types that keep a `value` in the fact's reason (spec, "A `value` on a vital"). */
 export function isMainVitalType(fsType: string | undefined): boolean {
   return vitalKind(factLabel(fsType)) !== undefined;
 }
 
-/** A stored fact's `value`: a main vital's is its reason. */
+/** A stored fact's `value`: a vital's is its reason. */
 export function storedValue(f: FSFact): string | undefined {
   const v = isMainVitalType(f.type) ? f.attribution?.changeMessage : f.value;
   return v === undefined || v === "" ? undefined : v;
@@ -138,8 +110,9 @@ export function vitalKind(label: string): VitalKind | undefined {
 // ─── One write ────────────────────────────────────────────────────────────
 
 export type WriteOutcome =
-  /** `body`: what an update of a person answers with, each name and fact it wrote and its id. */
-  | { kind: "ok"; status: number; entityId?: string; confirmedByRead?: boolean; body?: PersonReadBody }
+  /** `body`: what an update of a person answers with, each name and fact it wrote and its id.
+   *  `warnings`: the `Warning` header's messages on a write that was saved. */
+  | { kind: "ok"; status: number; entityId?: string; body?: PersonReadBody; warnings?: string[] }
   /** FamilySearch answered and did not take it; `reason` is its own words. */
   | { kind: "refused"; status: number; reason: string }
   /** Sent, and no answer came back that says whether it landed. */
@@ -166,9 +139,6 @@ export function warningTexts(header: string | null): string[] {
   const quoted = [...header.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
   return quoted.length > 0 ? quoted : [header];
 }
-
-/** The one warning a stored write may carry: a place sent as text alone (measured). */
-const PLACE_TEXT_WARNING = /invalid place reference/i;
 
 function reasonOf(status: number, statusText: string, warning: string | null, body: string): string {
   const texts = warningTexts(warning);
@@ -258,10 +228,8 @@ export class TreeWriter {
       const warning = res.headers.get("warning");
       if (res.status >= 500) return { kind: "lost", reason: reasonOf(res.status, res.statusText, warning, text) };
       if (!res.ok) return { kind: "refused", status: res.status, reason: reasonOf(res.status, res.statusText, warning, text) };
-      // A 2xx carrying a Warning is a failure (measured for a place), except the
-      // warning for a place sent as text alone.
-      const warnings = warningTexts(warning).filter((w) => !PLACE_TEXT_WARNING.test(w));
-      if (warnings.length > 0) return { kind: "refused", status: res.status, reason: warnings.join("; ") };
+      // A 2xx is a success, with or without a Warning: the warning is passed on.
+      const warnings = warningTexts(warning);
       const entityId = res.headers.get("x-entity-id") ?? res.headers.get("location")?.replace(/\/$/, "").split("/").pop();
       let body: PersonReadBody | undefined;
       try {
@@ -269,41 +237,34 @@ export class TreeWriter {
       } catch {
         body = undefined;
       }
-      return { kind: "ok", status: res.status, ...(entityId ? { entityId } : {}), ...(body ? { body } : {}) };
+      return {
+        kind: "ok",
+        status: res.status,
+        ...(entityId ? { entityId } : {}),
+        ...(body ? { body } : {}),
+        ...(warnings.length > 0 ? { warnings } : {}),
+      };
     }
   }
 
   /**
-   * A write that is not a create of a person. On a 5xx or a lost answer, `landed`
-   * reads whether it took, and the write is sent again only when it did not.
+   * A write by id or a delete: one that makes nothing new, so a second send of one
+   * that landed changes nothing. On a 5xx or a lost answer it is sent once more, with
+   * no read; a 404 or 410 on a resent delete means the first one landed (measured).
    */
-  async sendChecked(req: WriteRequest, landed: () => Promise<boolean>): Promise<WriteOutcome> {
+  async sendOnceMore(req: WriteRequest): Promise<WriteOutcome> {
     const first = await this.send(req);
     if (first.kind !== "lost") return first;
-    let took: boolean;
-    try {
-      took = await landed();
-    } catch (e) {
-      // It may have landed: it is not sent again, and the answer says so.
-      return {
-        kind: "lost",
-        reason: `${first.reason}; the read that checks whether it landed failed (${e instanceof Error ? e.message : String(e)}), so it was not sent again`,
-      };
-    }
-    if (took) return { kind: "ok", status: 0, confirmedByRead: true };
     let second: WriteOutcome;
     try {
       second = await this.send(req);
     } catch (e) {
-      return {
-        kind: "lost",
-        reason: `${first.reason}; a read showed it had not landed, and sending it again failed (${e instanceof Error ? e.message : String(e)})`,
-      };
+      return { kind: "lost", reason: `${first.reason}; sending it once more failed (${e instanceof Error ? e.message : String(e)})` };
     }
-    if (second.kind === "lost") return { kind: "lost", reason: `sent twice with no answer either time, so it may not be saved (${second.reason})` };
-    // The first one went out: a write that could not be sent again is unconfirmed.
-    if (second.kind === "notSent") {
-      return { kind: "lost", reason: `${first.reason}; a read showed it had not landed, and ${second.reason.replace(/^the call /, "the call then ")}` };
+    if (second.kind === "lost") return { kind: "lost", reason: `sent twice with no answer either time (${second.reason})` };
+    if (second.kind === "notSent") return { kind: "lost", reason: `${first.reason}; ${second.reason.replace(/^the call /, "the call then ")}` };
+    if (second.kind === "refused" && req.method === "DELETE" && (second.status === 404 || second.status === 410)) {
+      return { kind: "ok", status: second.status };
     }
     return second;
   }
@@ -339,29 +300,9 @@ export async function readTreePerson(principal: Principal, pid: string, deadline
   return person ? { person, body } : null;
 }
 
-export interface FSNote {
-  id: string;
-  subject: string;
-  text: string;
-}
-
-/** The notes on a person (a person read carries none). */
-export async function readPersonNotes(principal: Principal, pid: string, deadline: number): Promise<FSNote[]> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}/notes`, GX_MEDIA, deadline);
-  if (res.status === 204 || res.status === 404 || res.status === 410) return [];
-  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on ${pid}.`);
-  const body = (await res.json()) as { persons?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
-  return (body.persons?.[0]?.notes ?? [])
-    .filter((n) => typeof n.id === "string")
-    .map((n) => ({ id: n.id!, subject: n.subject ?? "", text: n.text ?? "" }));
-}
-
 // ─── The tree ─────────────────────────────────────────────────────────────
 
 const TREE_DESCRIPTION = "What the researcher's AI research assistant found and concluded.";
-
-/** Waits between reads of a new group, until it names its new tree. */
-const LINK_WAITS_MS = [250, 500, 1_000, 2_000, 2_500, 2_500];
 
 /** A create of the group or the tree that got no answer: it may have landed, and is not sent again. */
 export class TreeCreateLost extends Error {
@@ -375,11 +316,11 @@ export class TreeCreateLost extends Error {
 
 /**
  * Makes the `AI Research` tree: a group (unless `groupId` names one with no tree),
- * then a tree in it, then reads the group until it names the tree (measured).
+ * then a tree in it, and goes on with the id the tree's create returned (measured).
  * Throws when FamilySearch refuses either create, and `TreeCreateLost` when one got
- * no answer and the group does not show it: nothing else can be saved.
+ * no answer: it may have landed, and nothing else can be saved.
  */
-export async function createResearchTree(w: TreeWriter, groupId?: string): Promise<ResearchTree & { linked: boolean }> {
+export async function createResearchTree(w: TreeWriter, groupId?: string): Promise<ResearchTree> {
   let gid = groupId;
   if (!gid) {
     const g = await w.send({
@@ -402,43 +343,13 @@ export async function createResearchTree(w: TreeWriter, groupId?: string): Promi
     body: { trees: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION, groupIds: [gid] }] },
   });
   if (t.kind === "lost" || (t.kind === "ok" && !t.entityId)) {
-    // It may have landed: the group names it once it has.
-    const found = await groupTree(w, gid, undefined);
-    if (found) return { groupId: gid, treeId: found, linked: true };
     throw new TreeCreateLost(
       "the AI Research tree",
-      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, and the group did not list a tree afterwards, so it was not sent again; the next save finds it if it was made`,
+      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, so it was not sent again; the next save finds it if it was made`,
     );
   }
   if (t.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);
-  const treeId = t.entityId!;
-  const linked = (await groupTree(w, gid, treeId)) !== undefined;
-  return { groupId: gid, treeId, linked };
-}
-
-/**
- * Reads the group until it names `treeId` (or, with none given, any tree), within
- * the waits and the call's time. A read that fails counts as not listed yet.
- */
-async function groupTree(w: TreeWriter, gid: string, treeId: string | undefined): Promise<string | undefined> {
-  for (const wait of [0, ...LINK_WAITS_MS]) {
-    if (wait > 0) {
-      if (w.timeLeft() < wait + 5_000) break;
-      await sleep(wait);
-    }
-    try {
-      const res = await treeGet(w.principal, `/platform/groups/${encodeURIComponent(gid)}`, FS_MEDIA, w.deadline);
-      if (res.ok && res.status !== 204) {
-        const body = (await res.json()) as { groups?: Array<{ treeIds?: string[] }> };
-        const ids = (body.groups?.[0]?.treeIds ?? []).filter((id) => typeof id === "string" && id !== "");
-        const hit = treeId === undefined ? ids[0] : ids.find((id) => id === treeId);
-        if (hit) return hit;
-      }
-    } catch {
-      // Not listed yet, as far as this read can tell: read again after the next wait.
-    }
-  }
-  return undefined;
+  return { groupId: gid, treeId: t.entityId! };
 }
 
 /** Why a tree is not known to be public: `mayBePublic` when the write that makes it so went out with no answer. */
@@ -451,7 +362,7 @@ export interface UnhideProblem {
  * Un-hides the tree once a person is in it: read it, and `POST` its whole object
  * back with `hidden: false`, `private: false` and `startingPersonId` (a `POST`
  * replaces the tree, so no field is left out, and sending it again changes
- * nothing). A lost answer is checked by reading the tree. Returns what went
+ * nothing). A lost answer is sent once more, with no read. Returns what went
  * wrong, if anything.
  */
 export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId: string): Promise<UnhideProblem | undefined> {
@@ -465,14 +376,11 @@ export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId
   const tree = await read();
   if (typeof tree === "string") return { reason: tree, mayBePublic: false };
   if (isPublic(tree)) return undefined;
-  const out = await w.sendChecked(
-    { method: "POST", path, body: { trees: [{ ...tree, id: treeId, startingPersonId: tree.startingPersonId ?? startingPersonId, hidden: false, private: false }] } },
-    async () => {
-      const now = await read();
-      if (typeof now === "string") throw new Error(now);
-      return isPublic(now);
-    },
-  );
+  const out = await w.sendOnceMore({
+    method: "POST",
+    path,
+    body: { trees: [{ ...tree, id: treeId, startingPersonId: tree.startingPersonId ?? startingPersonId, hidden: false, private: false }] },
+  });
   if (out.kind === "ok") return undefined;
   return { reason: describe(out), mayBePublic: out.kind === "lost" };
 }

@@ -211,16 +211,15 @@ describe("user_tree_read", () => {
     expect(pc).toContainEqual(["SGPX-CAPR.1", father.id, child.id]);
   });
 
-  it("reads a Birth (alternate) as a second Birth after the main one, each with its own id", async () => {
+  it("reads each alternate under its own type, in the stored order, and a tag by type names the vital alone", async () => {
     const twoBirths: FakePerson = {
       id: "PJPP-TWOB",
       tree: TREE,
       gender: "Female",
       names: [{ id: "tb-name", given: "Two", surname: "Births", preferred: true }],
       facts: [
-        // FamilySearch's order puts the alternate first; the read puts the main one first.
         { id: "tb-alt", type: "data:,Birth%20(alternate)", date: "1806", place: "Salem, Massachusetts" },
-        { id: "tb-death-alt", type: "data:,Death+(alternate)", date: "1881" },
+        { id: "tb-death-alt", type: "data:,death%20(Alternate)", date: "1881" },
         { id: "tb-birth", type: "Birth", date: "about 1805" },
         { id: "tb-res", type: "Residence", date: "1850" },
         { id: "tb-death", type: "Death", date: "1880" },
@@ -230,16 +229,35 @@ describe("user_tree_read", () => {
     install(family({ persons: [twoBirths] }));
     const p = (await userTreeReadTool({ personIds: [twoBirths.id] }, LOCAL)).persons[0];
     expect(p.facts?.map((f) => [f.type, f.id])).toEqual([
+      ["Birth (alternate)", "tb-alt"],
+      ["Death (alternate)", "tb-death-alt"],
       ["Birth", "tb-birth"],
-      ["Birth", "tb-alt"],
       ["Residence", "tb-res"],
       ["Death", "tb-death"],
-      ["Death", "tb-death-alt"],
     ]);
-    // A by-type Birth tag names the main one; a tag by id names the alternate.
-    expect(p.facts?.[0].sources).toEqual([{ ref: "SRC-CENSUS" }]);
-    expect(p.facts?.[1].sources).toEqual([{ ref: "SRC-CENSUS" }]);
-    expect(p.facts?.[1]).not.toHaveProperty("preferred");
+    const fact = (id: string) => p.facts!.find((f) => f.id === id)!;
+    // The by-type Birth tag names tb-birth; the tag by id names the alternate.
+    expect(fact("tb-birth").sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("tb-alt").sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("tb-death-alt").sources).toBeUndefined();
+  });
+
+  it("a by-type Birth tag never names a `Birth (alternate)`", async () => {
+    const tagged: FakePerson = {
+      id: "PJPP-TAGB",
+      tree: TREE,
+      gender: "Female",
+      names: [{ id: "tg-name", given: "Tag", surname: "Births", preferred: true }],
+      facts: [
+        { id: "tg-alt", type: "data:,Birth%20(alternate)", date: "1806" },
+        { id: "tg-birth", type: "Birth", date: "1805" },
+      ],
+      sources: [{ id: "tg-r", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }] }],
+    };
+    install(family({ persons: [tagged] }));
+    const p = (await userTreeReadTool({ personIds: [tagged.id] }, LOCAL)).persons[0];
+    expect(p.facts!.find((f) => f.id === "tg-birth")!.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts!.find((f) => f.id === "tg-alt")!.sources).toBeUndefined();
   });
 
   it("gives a tag by type left behind by a deleted main Birth to the person, not to the alternate", async () => {
@@ -256,11 +274,11 @@ describe("user_tree_read", () => {
     };
     install(family({ persons: [onlyAlt] }));
     const p = (await userTreeReadTool({ personIds: [onlyAlt.id] }, LOCAL)).persons[0];
-    expect(p.facts).toEqual([{ id: "oa-alt", type: "Birth", date: "1806", standard_date: "1806", sources: [{ ref: "SRC-WILL" }] }]);
+    expect(p.facts).toEqual([{ id: "oa-alt", type: "Birth (alternate)", date: "1806", standard_date: "1806", sources: [{ ref: "SRC-WILL" }] }]);
     expect(p.sources).toEqual([{ ref: "SRC-CENSUS" }]);
   });
 
-  it("lists the preferred name and the main vital first, each marked preferred: true only where there are several", async () => {
+  it("lists the preferred name first, marked preferred: true only where there are several", async () => {
     const altFirst: FakePerson = {
       id: "PJPP-ALTN",
       tree: TREE,
@@ -269,21 +287,11 @@ describe("user_tree_read", () => {
         { id: "an-alt", given: "Jack", surname: "Doe" },
         { id: "an-pref", given: "John", surname: "Doe", preferred: true },
       ],
-      facts: [
-        { id: "ad-alt", type: "Death (alternate)", date: "1871" },
-        { id: "ad-main", type: "Death", date: "1870" },
-        { id: "ab-main", type: "Birth", date: "1801" },
-      ],
     };
     const oneName: FakePerson = { id: "PJPP-ONEN", tree: TREE, gender: "Female", names: [{ id: "on-pref", given: "Ann", surname: "Doe", preferred: true }] };
     install(family({ persons: [altFirst, oneName] }));
     const [p, q] = (await userTreeReadTool({ personIds: [altFirst.id, oneName.id] }, LOCAL)).persons;
     expect(p.names.map((n) => [n.id, n.preferred])).toEqual([["an-pref", true], ["an-alt", undefined]]);
-    expect(p.facts!.map((f) => [f.id, f.type, f.preferred])).toEqual([
-      ["ad-main", "Death", true],
-      ["ad-alt", "Death", undefined],
-      ["ab-main", "Birth", undefined],
-    ]);
     expect(q.names[0]).not.toHaveProperty("preferred");
   });
 
@@ -338,6 +346,16 @@ describe("user_tree_read", () => {
     });
     const cited = await userTreeReadTool({ personIds: [father.id], includeCitations: true }, LOCAL);
     expect(cited.sources.find((s) => s.id === "SRC-CENSUS")?.citation).toBe("Census citation");
+  });
+
+  it("gives a relative's alternate vitals too, whatever their capitalization", async () => {
+    const kid: FakePerson = { ...child, facts: [...child.facts!, { id: "c-dalt", type: "data:,death%20(alternate)", date: "1890" }] };
+    install(family({ persons: [father, mother, kid] }));
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons.find((p) => p.id === child.id)!.facts?.map((f) => [f.id, f.type])).toEqual([
+      ["c-birth", "Birth"],
+      ["c-dalt", "Death (alternate)"],
+    ]);
   });
 
   it("refuses a bad personIds before reading anything", async () => {

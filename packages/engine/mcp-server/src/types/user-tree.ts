@@ -30,8 +30,6 @@ export interface UserTreeFact {
   standard_date?: string;
   standard_place?: string;
   value?: string;
-  /** The main `Birth`, `Christening`, `Death` or `Burial`, marked only where a person has more than one of that kind. */
-  preferred?: boolean;
   sources?: UserTreeSourceRef[];
 }
 
@@ -135,8 +133,8 @@ export interface UserTreeSaveFact {
   type?: string;
   date?: string;
   place?: string;
+  standard_place?: string;
   value?: string;
-  preferred?: boolean;
 }
 
 export interface UserTreeSaveNote {
@@ -156,28 +154,22 @@ export interface UserTreeSavePerson {
   remove?: string[];
 }
 
-/** An id this save gave to a name, fact or note it sent with none. */
-export interface UserTreeAssignedId {
-  kind: "name" | "fact" | "note";
-  id: string;
-  /** The fact's type, the note's title, or the name as given and surname. */
-  what: string;
-}
-
-/** A person as the save left them, read back after its last write. */
+/**
+ * A person as this call left them: the entries it wrote, each with its id and as
+ * stored. A new person is given whole, from the read after their create.
+ */
 export interface UserTreeSavedPerson {
   id: string;
   key?: string;
   created: boolean;
-  living: boolean;
-  gender: string;
-  names: UserTreeName[];
+  /** Present when this call changed it, and for a new person. */
+  living?: boolean;
+  gender?: string;
+  names?: UserTreeName[];
   facts?: UserTreeFact[];
-  /** The notes this save wrote, by id and title. */
+  /** The notes this call wrote, by id and title. */
   notes?: Array<{ id: string; title: string }>;
   family_tree_id?: string;
-  /** Ids given to what was sent with none, and ids that now name another fact. */
-  ids?: UserTreeAssignedId[];
 }
 
 /** Something FamilySearch refused, or that was not sent. */
@@ -197,7 +189,8 @@ export interface UserTreeSaveResult {
   notSent?: UserTreeSaveProblem[];
   /** Present when this call made the tree: what to tell the researcher. */
   treeCreated?: string;
-  notes?: string[];
+  /** Anything else to pass on, a saved write's `Warning` among them. */
+  warnings?: string[];
 }
 
 // ─── FamilySearch shapes (measured: dev/probe-user-tree.ts) ───────────────

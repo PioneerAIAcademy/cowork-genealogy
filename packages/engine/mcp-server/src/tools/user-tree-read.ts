@@ -34,7 +34,7 @@ import type {
   UserTreeSourceRef,
 } from "../types/user-tree.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
-import { isListedAlternate, mainFirst, storedValue, vitalKind } from "../utils/user-tree-write.js";
+import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
@@ -55,6 +55,8 @@ const GX = "http://gedcomx.org/";
  *  or, for `Name`, the preferred name. `Gender` names no field here. */
 const VITAL_TAG_TYPES: ReadonlySet<string> = new Set(["Birth", "Christening", "Death", "Burial"]);
 const RELATIVE_FACT_TYPES: ReadonlySet<string> = new Set([...VITAL_PRIMARY_TYPES, "Baptism"]);
+/** A relative carries names and vital facts only, the alternate ones included. */
+const isRelativeFact = (f: UserTreeFact): boolean => RELATIVE_FACT_TYPES.has(f.type) || alternateKind(f.type) !== undefined;
 
 export const userTreeReadSchema = {
   name: "user_tree_read",
@@ -66,7 +68,7 @@ export const userTreeReadSchema = {
     "next. A fact with no source has not been checked against a record. Returns " +
     "simplified GEDCOMX (persons, relationships, sources) as person_read does, with " +
     "the id of every fact, name and note; relatives carry names and vital facts " +
-    "only. Writes nothing.",
+    "only, the alternate ones included. Writes nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -263,7 +265,7 @@ function convert(
 
   const subject: UserTreePerson = baseOf(subjectRead, rawSubject);
   subject.names = namesOf(subjectRead.names);
-  const facts = mainFirst(withReasons((subjectRead.facts ?? []).map(factOf), rawSubject));
+  const facts = withReasons((subjectRead.facts ?? []).map(factOf), rawSubject);
   const own = invertTags(rawSubject?.sources ?? [], facts, subject.names, known, true);
   if (facts.length > 0) subject.facts = facts;
   if (own.length > 0) subject.sources = own;
@@ -274,7 +276,7 @@ function convert(
     .map((p) => {
       const r = baseOf(p, rawPersons.get(p.id));
       r.names = namesOf(p.names);
-      const vitals = mainFirst(withReasons((p.facts ?? []).map(factOf), rawPersons.get(p.id))).filter((f) => RELATIVE_FACT_TYPES.has(f.type));
+      const vitals = withReasons((p.facts ?? []).map(factOf), rawPersons.get(p.id)).filter(isRelativeFact);
       if (vitals.length > 0) r.facts = vitals;
       return r;
     });
@@ -302,7 +304,7 @@ function namesOf(names: TreeName[]): UserTreeName[] {
 
 /**
  * A main birth, christening, death or burial keeps its `value` in its reason
- * (spec, "A `value` on a main vital"): its `value` is the raw fact's reason.
+ * (spec, "A `value` on a vital"): its `value` is the raw fact's reason.
  */
 function withReasons(facts: UserTreeFact[], raw: FSUserTreePerson | undefined): UserTreeFact[] {
   const byId = new Map((raw?.facts ?? []).filter((f) => f.id).map((f) => [f.id!, f]));
@@ -328,9 +330,11 @@ function nameOf(n: TreeName): UserTreeName {
 }
 
 function factOf(f: TreeFact): UserTreeFact {
+  // The four alternates read in one spelling, whatever capitalization they were saved with.
+  const alt = alternateKind(f.type);
   return {
     ...(f.id ? { id: f.id } : {}),
-    type: f.type,
+    type: alt ? alternateLabel(alt) : f.type,
     ...(f.date !== undefined ? { date: f.date } : {}),
     ...(f.place !== undefined && f.place !== f.standard_place ? { place: f.place } : {}),
     ...(f.standard_date !== undefined ? { standard_date: f.standard_date } : {}),
@@ -370,9 +374,9 @@ function invertTags(
       } else if (vitalTags && typeof tag.resource === "string" && tag.resource.startsWith(GX)) {
         const type = tag.resource.slice(GX.length);
         if (type === "Name") target = names[0];
-        // A tag by type names the one FamilySearch holds, never an alternate: one
-        // left behind by a deleted main fact (measured) belongs to the person.
-        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type && !isListedAlternate(f));
+        // A tag by type names the one fact of that type, never an alternate: one
+        // left behind by a deleted fact (measured) belongs to the person.
+        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type);
       }
       if (target) {
         addSource(target, ref);
