@@ -35,6 +35,7 @@ const QUALITY_QUALIFIER = "fsmcp:quality";
 const PERSISTENT_ID = "http://gedcomx.org/Persistent";
 const PARENT_CHILD = "ParentChild";
 const PLACE_FIELD = URI_PREFIX + "Place";
+const DATE_FIELD = URI_PREFIX + "Date";
 const INTERPRETED_VALUE = URI_PREFIX + "Interpreted";
 const ORIGINAL_VALUE = URI_PREFIX + "Original";
 const PREFERRED_QUALIFIER = "http://familysearch.org/types/qualifiers/Preferred";
@@ -352,7 +353,7 @@ function isKnownNamePart(kind: string): kind is NamePartKind {
  * fragility accepted — the read tools send `Accept-Language: en`). Returns
  * undefined when there is no normalized value.
  */
-function pickNormalizedPlace(
+export function pickNormalizedPlace(
   normalized?: { value: string; lang?: string }[],
 ): string | undefined {
   if (!normalized || normalized.length === 0) return undefined;
@@ -431,6 +432,41 @@ function asWrittenPlace(place: RawPlace, original: string): string {
   return written.size === 1 ? [...written][0] : original;
 }
 
+const FULL_DATE = /^\d{1,2} ([A-Z][a-z]{2}) (\d{3,4})$/;
+
+/**
+ * A record read's fuller date: FamilySearch's `Interpreted` value of the fact's
+ * `Date` field when it gives a day, month and year and `date.original` gives
+ * less. Some collections index only the year as written while the record's
+ * interpreted date carries the day and month of the event (`1850` beside
+ * `12 Mar 1850`). Taken only when every such value standardizes to
+ * the same date, its year is the only year `date.original` names, and its month
+ * is the original's month when the original standardizes to a month and year.
+ */
+function interpretedFullDate(date: NonNullable<GedcomXFact["date"]>, original: string): string | undefined {
+  const own = stdDate(original);
+  if (/^\d{1,2} /.test(own)) return undefined;
+  const years = new Set(original.match(/\b\d{3,4}\b/g) ?? []);
+  if (years.size !== 1) return undefined;
+  const [year] = years;
+  const ownMonth = /^([A-Z][a-z]{2}) \d{3,4}$/.exec(own)?.[1];
+  const full = new Set<string>();
+  for (const field of Array.isArray(date.fields) ? date.fields : []) {
+    if (field?.type !== DATE_FIELD || !Array.isArray(field.values)) continue;
+    for (const value of field.values) {
+      if (value?.type !== INTERPRETED_VALUE || typeof value.text !== "string") continue;
+      const standard = stdDate(value.text);
+      if (FULL_DATE.test(standard)) full.add(standard);
+    }
+  }
+  if (full.size !== 1) return undefined;
+  const [chosen] = full;
+  const [, month, chosenYear] = FULL_DATE.exec(chosen)!;
+  if (String(Number(chosenYear)) !== String(Number(year))) return undefined;
+  if (ownMonth !== undefined && ownMonth !== month) return undefined;
+  return chosen;
+}
+
 function simplifyFact(fact: GedcomXFact, recordRead: RecordReadPlaceIds): SimplifiedFact {
   const out: SimplifiedFact = {};
   if (fact.id !== undefined) out.id = fact.id;
@@ -447,6 +483,8 @@ function simplifyFact(fact: GedcomXFact, recordRead: RecordReadPlaceIds): Simpli
     // re-parsing the original. Omitted when stdDate can't parse the input.
     const standardized = stdDate(fact.date.original);
     if (standardized.length > 0) out.standard_date = standardized;
+    const fuller = recordRead ? interpretedFullDate(fact.date, fact.date.original) : undefined;
+    if (fuller !== undefined) out.standard_date = fuller;
   }
 
   if (fact.place) {
@@ -679,19 +717,30 @@ function simplifyPlaceDescription(
 
 // ─── toGedcomX ────────────────────────────────────────────────────────────
 
-export function toGedcomX(simplified: SimplifiedGedcomX): GedcomX {
+export interface ToGedcomXOptions {
+  /**
+   * A fact `type` as the target stores it. Default: `http://gedcomx.org/<type>`
+   * for a bare name, a URI kept as it is. A FamilySearch tree write passes
+   * `userTreeFactType` (src/utils/user-tree-write.ts), which turns a type the tree
+   * does not store, such as `Will`, into the custom fact `data:,Will`.
+   */
+  factType?: (type: string) => string | undefined;
+}
+
+export function toGedcomX(simplified: SimplifiedGedcomX, opts: ToGedcomXOptions = {}): GedcomX {
   if (!simplified || typeof simplified !== "object") return {};
 
   const out: GedcomX = {};
+  const factType = opts.factType ?? addUri;
 
   const persons = Array.isArray(simplified.persons) ? simplified.persons : [];
-  if (persons.length > 0) out.persons = persons.map(expandPerson);
+  if (persons.length > 0) out.persons = persons.map((p) => expandPerson(p, factType));
 
   const relationships = Array.isArray(simplified.relationships)
     ? simplified.relationships
     : [];
   if (relationships.length > 0) {
-    out.relationships = relationships.map(expandRelationship);
+    out.relationships = relationships.map((r) => expandRelationship(r, factType));
   }
 
   const sources = Array.isArray(simplified.sources) ? simplified.sources : [];
@@ -705,7 +754,9 @@ export function toGedcomX(simplified: SimplifiedGedcomX): GedcomX {
   return out;
 }
 
-function expandPerson(person: SimplifiedPerson): GedcomXPerson {
+type FactTypeUri = (type: string) => string | undefined;
+
+function expandPerson(person: SimplifiedPerson, factType: FactTypeUri): GedcomXPerson {
   const out: GedcomXPerson = {};
   if (person.id !== undefined) out.id = person.id;
 
@@ -726,7 +777,7 @@ function expandPerson(person: SimplifiedPerson): GedcomXPerson {
   }
 
   if (Array.isArray(person.facts) && person.facts.length > 0) {
-    out.facts = person.facts.map(expandFact);
+    out.facts = person.facts.map((f) => expandFact(f, factType));
   }
 
   if (Array.isArray(person.sources) && person.sources.length > 0) {
@@ -779,11 +830,11 @@ function expandName(name: SimplifiedName): GedcomXName {
   return out;
 }
 
-function expandFact(fact: SimplifiedFact): GedcomXFact {
+function expandFact(fact: SimplifiedFact, factType: FactTypeUri): GedcomXFact {
   const out: GedcomXFact = {};
   if (fact.id !== undefined) out.id = fact.id;
 
-  const typeUri = addUri(fact.type);
+  const typeUri = typeof fact.type === "string" && fact.type !== "" ? factType(fact.type) : undefined;
   if (typeUri !== undefined) out.type = typeUri;
 
   if (fact.primary === true) out.primary = true;
@@ -801,6 +852,7 @@ function expandFact(fact: SimplifiedFact): GedcomXFact {
 
 function expandRelationship(
   rel: SimplifiedRelationship,
+  factType: FactTypeUri,
 ): GedcomXRelationship {
   const out: GedcomXRelationship = {};
   if (rel.id !== undefined) out.id = rel.id;
@@ -826,7 +878,7 @@ function expandRelationship(
     expandedFacts.push({ type: subtypeToUri(rel.subtype) });
   }
   if (Array.isArray(rel.facts) && rel.facts.length > 0) {
-    for (const f of rel.facts) expandedFacts.push(expandFact(f));
+    for (const f of rel.facts) expandedFacts.push(expandFact(f, factType));
   }
   if (expandedFacts.length > 0) out.facts = expandedFacts;
 
