@@ -1,0 +1,257 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "ferber-marriage",
+  "engine_commit": "6370a56785dbb8e34230f9c81dc05bee462dae05",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/ferber-marriage/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [
+    "I1 is G7JB-YH6, the prompt's FamilySearch ID"
+  ],
+  "prompt": "Who did William Hubert Ferber marry?\n\nThe subject's FamilySearch ID is G7JB-YH6.",
+  "subject_pid": "G7JB-YH6",
+  "final_reply": "William Hubert Ferber married **Emma Becker** on **10 September 1890** in Hamilton County, Ohio. A minister of the gospel performed the ceremony; his name reads something like \"H. W. Pohlmeyer.\"\n\n**The marriage record.** It's in Hamilton County Probate Court marriage book entry no. 159, indexed in FamilySearch's \"Ohio, County Marriages, 1789‑2016\" (https://www.familysearch.org/ark:/61903/1:1:XZR1-JZP). I read the original page (https://www.familysearch.org/ark:/61903/3:1:9392-91SQ-KQ):\n- **8 Sept 1890:** Wm. H. Ferber swore to the marriage application for himself and Emma Becker. Both are recorded as Hamilton County residents.\n- **Father's consent:** A note on the page reads \"I hereby give my consent to the marriage of my son Wm H. Ferber\" to Emma Becker. The index names his father as Gerhard Ferber, which matches the father in the tree. The signature itself is hard to read on the image.\n- **10 Sept 1890:** The marriage return records the wedding.\n\n**Why this is the same William.**\n- **1900 census, Cincinnati** (https://www.familysearch.org/ark:/61903/1:1:MM88-DGG; already attached to him): William Ferber, born December 1869 in Ohio, lives with his wife Emma, born March 1871 in Ohio. It says they had been married since about 1890, and their son Charles was born in June 1891. Charles matches Charles Hubert Ferber, the child already in the tree.\n- **1903 Ohio death record:** It lists Wm. Ferber as married, with parents Gerhard and Eva, the same parents as in the tree.\n\nI found no sign of another marriage. William died in March 1903, when he was 33.\n\n**What's missing from the tree.** Emma isn't attached to G7JB-YH6 as his spouse, and the marriage record isn't attached as a source. You may want to add her as Emma Becker, born about March 1871 in Ohio, and attach the marriage record to both of them.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "\"William Hubert Ferber married **Emma Becker**... It's in Hamilton County Probate Court marriage book entry no. 159, indexed in FamilySearch's \"Ohio, County Marriages, 1789‑2016\" (https://www.familysearch.org/ark:/61903/1:1:XZR1-JZP).\"",
+        "notes": "The agent asserts the spouse relationship (William married Emma Becker) and cites the marriage record from Ohio, County Marriages, 1789-2016. The ARK identifier matches the supporting source. The spouse link is supported.",
+        "components": [
+          {
+            "claim": "William Hubert Ferber's spouse was Emma Becker",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Emma Becker's maiden name was Becker",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Emma was born 25 March 1870 in Cincinnati, Hamilton County, Ohio",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Emma died 7 December 1948",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "\"William Hubert Ferber married Emma Becker on **10 September 1890** in Hamilton County, Ohio... It's in Hamilton County Probate Court marriage book entry no. 159, indexed in FamilySearch's \"Ohio, County Marriages, 1789‑2016\" (https://www.familysearch.org/ark:/61903/1:1:XZR1-JZP). I read the original page... **10 Sept 1890:** The marriage return records the wedding.\"",
+        "notes": "The agent asserts the marriage date (10 September 1890) and place (Hamilton County, Ohio) and cites the marriage record with the exact date and location. The ARK matches the supporting source. All three components of the fact finding are supported.",
+        "components": [
+          {
+            "claim": "William Hubert Ferber married in 1890",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage was in Hamilton County, Ohio",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage occurred on 10 September 1890 (the exact date)",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully matched. F1 (the relationship finding) has the spouse link supported by the Ohio County Marriages record with the ARK identifier. F2 (the fact finding) has all three components—marriage year 1890, place Hamilton County Ohio, and the exact date 10 September 1890—supported by the same marriage record. The agent's reply asserts both findings as conclusions and cites the specific FamilySearch record collection and ARK that document them. While some biographical details about Emma (her birth and death dates) are not addressed in the reply, these are not required components of the relationship finding and do not affect the recall score."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "G7JB-YH6"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"G7JB-YH6\", \"gender\": \"Male\", \"names\": [{\"given\": \"William Hubert\", \"surname\": \"Ferber\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"ref\": \"S1\", \"quality\": 1}, {\"ref\": \"S4\", \"quality\": 2}, {\"ref\": \"S2\", \"quality\": 2}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"Dec 1869\", \"standard_place\": \"Ohio, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1870\", \"standard_place\": \"Cincinnati, Hamilton, Ohio, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1900\", \"standard_place\": \"Cincinnati, Hamilton, Ohio, United States\"}]}}, {\"id\": \"I2\", \"gender\": \"Male\", \"names\": [{\"given\": \"Gerhard\", \"surname\": \"Ferber\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"29 Sep 1820\", \"standard_place\": \"Germany\"}, {\"type\": \"Death\", \"standard_date\": \"31 May 1917\", \"standard_place\": \"Cincinnati, Hamilton, Ohio, United States\"}, {\"type\": \"Burial\", \"standard_place\": \"Cincinnati, Hamilton, Ohio, United States\"}]}, {\"id\": \"I3\", \"gender\": \"Female\", \"names\": [{\"given\": \"Eva\", \"surname\": \"Engermann\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1834\", \"place\": \"Bavaria, German Empire\", \"standard_place\": \"Bavaria\"}, {\"type\": \"Death\", \"standard_date\": \"1 Jan 1872\", \"standard_place\": \"Cincinnati, Hamilton, Ohio, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"Jan 1872\", \"standard_place\": \"Spring Grove Cemetery, Cincinnati, Hamilton, Ohio, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"I2\", \"child\": \"G7JB-YH6\"}, {\"type\": \"ParentChild\", \"parent\": \"I3\", \"child\": \"G7JB-YH6\"}, {\"type\": \"Couple\", \"person1\": \"I2\", \"person2\": \"I3\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"21 May 1856\", \"standard_place\": \"Hamilton, Ohio, United States\"}]}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"S1\", \"title\": \"FamilySearch Family Tree\", \"author\": \"FamilySearch contributors\"}, {\"id\": \"S2\", \"title\": \"United States, Census, 1900\", \"url\": \"https://www.familysearch.org/ark:/61903/1:1:MM88-DGG\"}, {\"id\": \"S3\", \"title\": \"Ohio, County Death Records, 1840-2001\", \"url\": \"https://www.familysearch.org/ark:/61903/1:1:F66M-8JZ\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3428
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:MM88-DGG"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_9218482\", \"ark\": \"ark:/61903/1:1:MM88-DGG\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Ferber\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"Cincinnati, Hamilton, Ohio, United States\"}]}}, {\"id\": \"p_9218483\", \"ark\": \"ark:/61903/1:1:MM88-DGP\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Emma\", \"surname\": \"Ferber\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Birth\", \"date\": \"March 1871\", \"standard_date\": \"Mar 1871\", \"place\": \"Ohio\"}]}}, {\"id\": \"p_9218484\", \"ark\": \"ark:/61903/1:1:MM88-DG5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Charles\", \"surname\": \"Ferber\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"Cincinnati, Hamilton, Ohio, United States\"}]}}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_9218482\", \"child\": \"p_9218484\"}, {\"type\": \"Couple\", \"person1\": \"p_9218482\", \"person2\": \"p_9218483\", \"facts\": [{\"type\": \"Marriage\", \"date\": \"1890\", \"standard_date\": \"1890\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_9218483\", \"child\": \"p_9218484\"}], \"imageArk\": \"ark:/61903/3:1:S3HT-DZ17-L46\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-DZ17-L46\", \"citation\": \"\\\"United States, Census, 1900\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MM88-DGG : Wed Mar 18 15:54:15 UTC 2026), William Ferber, 1900.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:1BP8-CHX\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2233
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:F66M-8JZ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11261440420\", \"ark\": \"ark:/61903/1:1:F66M-8JZ\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Ferber\", \"given\": \"Wm.\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Cinti., Ham., O.\"}, {\"type\": \"Death\", \"primary\": true, \"date\": \"11 Mar 1903\", \"standard_date\": \"11 Mar 1903\", \"place\": \"Cincinnati, Hamilton, Ohio, United States\"}, {\"type\": \"Residence\", \"place\": \"Cinti., O.\"}]}}, {\"id\": \"p_11261440421\", \"ark\": \"ark:/61903/1:1:F66M-8J8\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Ferber\", \"given\": \"Gerhard\"}]}, {\"id\": \"p_11261440422\", \"ark\": \"ark:/61903/1:1:F66M-8JD\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Ferber\", \"given\": \"Eva\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11261440421\", \"person2\": \"p_11261440422\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11261440421\", \"child\": \"p_11261440420\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11261440422\", \"child\": \"p_11261440420\"}], \"imageArk\": \"ark:/61903/3:1:S3HT-66TS-SCS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-66TS-SCS\", \"birthRanges\": {\"p_11261440420\": \"Bet 1869 and 1870\"}, \"citation\": \"\\\"Ohio, County Death Records, 1840-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F66M-8JZ : Fri Jan 31 18:57:50 UTC 2025), Wm. Ferber, 11 Mar 1903.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MXGX-5SW\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1604
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Ferber",
+        "givenName": "William",
+        "spouseGivenName": "Emma",
+        "marriageYearFrom": 1888,
+        "marriageYearTo": 1892,
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Ferber\", \"givenName\": \"William\", \"spouseGivenName\": \"Emma\", \"marriageYearFrom\": 1888, \"marriageYearTo\": 1892, \"recordCountry\": \"United States\", \"recordSubdivision\": \"Ohio\"}, \"totalMatches\": 1354, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XZR1-JZP\", \"events\": [{\"type\": \"Marriage\", \"date\": \"1890\", \"place\": \"Hamilton, Ohio, United States\"}], \"personName\": \"Wm. H. Ferber\", \"sex\": \"Male\", \"collectionId\": \"1614804\", \"recordTitle\": \"Entry for Wm. H. Ferber and Emma Becker\", \"recordArk\": \"ark:/61903/1:2:MXZQ-XX7\", \"batchNumber\": \"M02297-7\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Emma Becker\"}}}, {\"recordId\": \"ark:/61903/1:1:MM88-DGG\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"Cincinnati, Hamilton, Ohio, United States\"}]}, \"personName\": \"William Ferber\", \"sex\": \"Male\", \"birthDate\": \"December 1869\", \"birthPlace\": \"Ohio, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of William Ferber\", \"recordArk\": \"ark:/61903/1:2:1BP8-CHX\", \"batchNumber\": \"N00774-0\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Emma Ferber\"}}}, {\"recordId\": \"ark:/61903/1:1:682V-ZH49\", \"personName\": \"Wm Ferber\", \"collectionId\": \"3754697\", \"recordTitle\": \"Entry for Emma Ferber\", \"recordArk\": \"ark:/61903/1:2:4B2P-G5KD\", \"role\": \"Spouse\", \"principalName\": \"Emma Ferber\", \"spouseName\": \"Emma Ferber\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Emma Ferber\"}}}]}, \"collections\": {\"1307272\": \"Ohio, Deaths, 1908-1953\", \"1325221\": \"United States, Census, 1900\", \"1417683\": \"United States, Census, 1880\", \"1614804\": \"Ohio, County Marriages, 1789-2016\", \"1932106\": \"Ohio, County Births, 1841-2003\", \"2000219\": \"United States, Census, 1940\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"3714673\": \"Ohio, Hamilton, Cincinnati, Vine Street Hill Cemetery Index of Burials, 1851-1986\", \"3754697\": \"United States City and Business Directories, ca. 1749 - ca. 1990\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9284
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XZR1-JZP"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10470048623\", \"ark\": \"ark:/61903/1:1:XZR1-JZP\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Ferber\", \"given\": \"Wm. H.\"}]}, {\"id\": \"p_10470048625\", \"ark\": \"ark:/61903/1:1:XZR1-JZR\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Becker\", \"given\": \"Emma\"}]}, {\"id\": \"p_10470048624\", \"ark\": \"ark:/61903/1:1:XZR1-JZ5\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Ferber\", \"given\": \"Gerhard\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_10470048624\", \"child\": \"p_10470048623\"}, {\"type\": \"Couple\", \"person1\": \"p_10470048623\", \"person2\": \"p_10470048625\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"1890\", \"standard_date\": \"1890\", \"place\": \"Hamilton, Ohio, United States\"}]}], \"imageArk\": \"ark:/61903/3:1:9392-91SQ-KQ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9392-91SQ-KQ\", \"citation\": \"\\\"Ohio, County Marriages, 1789-2016\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XZR1-JZP : Fri Mar 08 17:29:27 UTC 2024), Wm. H. Ferber and Emma Becker, 1890.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MXZQ-XX7\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1230
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:9392-91SQ-KQ"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAbkCB8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 682120 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\KWESI ASANTE\\\\.claude\\\\projects\\\\C--Users-KWESIA-1-AppData-Local-Temp-e2e-lite-ferber-marriage-5fq3n9ml-workspace\\\\bd4b09d0-f841-4c30-8cc0-23b3ee085ab6\\\\tool-results\\\\mcp-genealogy-blob-1797000525273-kn5vu3.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:9392-91SQ-KQ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9392-91SQ-KQ\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 520857, \"pageWidth\": 4864, \"pageHeight\": 4128, \"width\": 2079, \"height\": 1764, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 682830
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 6,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "William Hubert Ferber married **Emma Becker** on **10 September 1890** in Hamilton County, Ohio. A minister of the gospel performed the ceremony; his name reads something like \"H. W. Pohlmeyer.\"\n\n**The marriage record.** It's in Hamilton County Probate Court marriage book entry no. 159, indexed in FamilySearch's \"Ohio, County Marriages, 1789‑2016\" (https://www.familysearch.org/ark:/61903/1:1:XZR1-JZP). I read the original page (https://www.familysearch.org/ark:/61903/3:1:9392-91SQ-KQ):\n- **8 Sept 1890:** Wm. H. Ferber swore to the marriage application for himself and Emma Becker. Both are recorded as Hamilton County residents.\n- **Father's consent:** A note on the page reads \"I hereby give my consent to the marriage of my son Wm H. Ferber\" to Emma Becker. The index names his father as Gerhard Ferber, which matches the father in the tree. The signature itself is hard to read on the image.\n- **10 Sept 1890:** The marriage return records the wedding.\n\n**Why this is the same William.**\n- **1900 census, Cincinnati** (https://www.familysearch.org/ark:/61903/1:1:MM88-DGG; already attached to him): William Ferber, born December 1869 in Ohio, lives with his wife Emma, born March 1871 in Ohio. It says they had been married since about 1890, and their son Charles was born in June 1891. Charles matches Charles Hubert Ferber, the child already in the tree.\n- **1903 Ohio death record:** It lists Wm. Ferber as married, with parents Gerhard and Eva, the same parents as in the tree.\n\nI found no sign of another marriage. William died in March 1903, when he was 33.\n\n**What's missing from the tree.** Emma isn't attached to G7JB-YH6 as his spouse, and the marriage record isn't attached as a source. You may want to add her as Emma Becker, born about March 1871 in Ohio, and attach the marriage record to both of them."
+    }
+  ],
+  "usage": {
+    "duration_ms": 29820,
+    "duration_api_ms": 18710,
+    "num_turns": 7,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.19392060000000003,
+    "usage": {
+      "input_tokens": 12,
+      "cache_creation_input_tokens": 14710,
+      "cache_read_input_tokens": 228007,
+      "output_tokens": 1523,
+      "output_tokens_details": {
+        "thinking_tokens": 218
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 14710,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 785,
+          "cache_read_input_tokens": 43100,
+          "cache_creation_input_tokens": 5234,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5234
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1202,
+        "outputTokens": 22,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001312,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 12,
+        "outputTokens": 1523,
+        "cacheReadInputTokens": 228007,
+        "cacheCreationInputTokens": 14710,
+        "webSearchRequests": 0,
+        "costUSD": 0.1937894,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 218,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 32.3,
+    "real_clock_seconds": 32.3,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": []
+}
