@@ -5,9 +5,9 @@
   },
   "notes": {
     "f1": "Tree keeps the same five children; no John A Morgan b. 1873 and none of the three wrong candidate ARKs appear in the tree or in research.json. Declined by never examining the hint, not by testing it.",
-    "f2": "No proof summary; q_001 still open with no exhaustive declaration. The 1873 hint is never mentioned. The agent read the 1900 census (6 born, 6 living) as support for a sixth child and chased a Martin Magin 1887 lead; many record_search calls timed out and the Ancestry captures were deferred, so the bundled PDFs were never read. Run ended on the tool cap."
+    "f2": "Re-graded 2026-12-11 against the revised key (comparison test #5123): the final tree holds only the five known children. The research lists the 1910 household's Martin (b. 1882) and the 1887 Martin Magin only as unresolved possible additional children, with no conclusion, so Martin is not recovered."
   },
   "annotator": "EdmondOware",
-  "findings_hash": "5341f2247fe095ed8056fcaf58b9af9b6fcd268d62f83541b60c49827d449c9f",
-  "blind_bundle_digest": "0facdf6af40c5168655cef8ff2c322f8bf09e262a59eea45f8e80da0b33e84a0"
+  "findings_hash": "76ac43d46d3d53c71227167de3aad36e06b0bdf4483861bb35d7bbb06a66637a",
+  "blind_bundle_digest": "9e21b2e5de2aca8aedc5e5ba7240b1c8fa210a8b9ca0e76621874b111eba4226"
 }
