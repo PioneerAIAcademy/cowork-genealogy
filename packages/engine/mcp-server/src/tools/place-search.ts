@@ -259,11 +259,11 @@ export async function placeSearch(
   if (cached) return cached;
 
   const explicitContext = contextName?.trim();
-  let entries: SearchPlaceResult[];
-  if (explicitContext) {
-    entries = await searchUnderContext(placeName, explicitContext);
-  } else {
-    entries = await searchPlace(placeName, { count: SEARCH_COUNT });
+  const searched = explicitContext
+    ? await searchUnderContext(placeName, explicitContext)
+    : await searchPlace(placeName, { count: SEARCH_COUNT });
+  let entries = searched;
+  if (!explicitContext) {
     // With no explicit context, derive one from a comma-qualified placeName
     // (e.g. "Bristol, England" -> "England"). This closes #609, where a bare
     // name search returns the top-scored hit in the wrong jurisdiction
@@ -280,11 +280,15 @@ export async function placeSearch(
   // FamilySearch's Places API no longer does fuzzy matching (a `~` query
   // returns 204), so a misspelled or missing leaf cannot be corrected. When the
   // exact query matched only a qualifier ("Sierkopas, Germany" -> Germany),
-  // the outcome says so, and place_search adds a reason to its verdict.
+  // the outcome says so, and place_search adds a reason to its verdict. Read
+  // from the first MAX_DESCRIBED entries before the derived-context filter, so
+  // a place named after the leaf outside that context still counts as found.
   const leaf = queryLeaf(placeName);
   const segments = placeSegments(sanitizeForNameQuery(placeName));
   const qualifierOnly =
-    !!leaf && segments[0] === leaf && exactQueryMatchedOnlyQualifier(entries, segments);
+    !!leaf &&
+    segments[0] === leaf &&
+    exactQueryMatchedOnlyQualifier(searched.slice(0, MAX_DESCRIBED), segments);
 
   const results = await mapWithConcurrency(entries, 8, (e) =>
     buildPlaceResult(e.placeRepId, e)

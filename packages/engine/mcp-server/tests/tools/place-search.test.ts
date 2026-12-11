@@ -911,6 +911,21 @@ describe("exact query that matched only a qualifier", () => {
     expect((await placeSearch("Rehrersburg, Pennsylvania")).qualifierOnly).toBe(false);
   });
 
+  it("does not flag a leaf FamilySearch has outside the derived context", async () => {
+    routeByUrl(
+      qualifierRoutes(
+        "search?q=name:%22Sierkopas%2C%20Germany%22",
+        searchEntries([
+          ["10", "Germany", "Germany"],
+          ["13", "Sierkopas", "Sierkopas, Lithuania"],
+        ]),
+      ),
+    );
+    const result = await placeSearch("Sierkopas, Germany");
+    expect(result.results.map((r) => r.fullName)).toEqual(["Germany"]);
+    expect(result.qualifierOnly).toBe(false);
+  });
+
   it("flags a multi-word leaf too", async () => {
     routeByUrl(qualifierRoutes("%22Klein%20Kozlau%2C%20Germany%22", germanyOnly));
 

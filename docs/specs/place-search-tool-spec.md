@@ -144,7 +144,9 @@ Steps:
    **At most 10 entries are described**, after either filter: each costs a
    description fetch, a Wikipedia-attribute fetch and often a listing fetch, so
    a bare "Paris" at `count=100` would otherwise cost about 261 FamilySearch
-   requests. The qualifier-only check (step 1) reads these 10.
+   requests. The qualifier-only check (step 1) reads the search's first 10
+   entries before the derived-context filter, so a place named after the leaf
+   outside that context still counts as found.
 3. **Describe** — for each surviving rep ID, `GET /platform/places/description/{repId}`
    (Place_Description_resource). If a description 404s, fall back to the
    search-entry data so the place is not dropped.
