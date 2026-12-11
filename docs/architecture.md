@@ -192,8 +192,10 @@ research step, named by the table there, written for any family. A tool change c
 first; a skill is for method no tool can supply. A new capability is a skill, never an
 agent.
 
-Verify it with the comparison runs in that guide and lite runs with and without the skill
-(`make e2e-lite-run TEST=<slug>` and `SKILLS=0`; `eval/CLAUDE.md`). There is no unit suite.
+It ships with at least one case under `eval/tests/skills/<skill>/`, and any change to it
+runs its cases: `make skill-cases SKILL=<skill>` (§9.1). Verify it also with the
+comparison runs in that guide and lite runs with and without the skill
+(`make e2e-lite-run TEST=<slug>` and `SKILLS=0`; `eval/CLAUDE.md`).
 A pass in which the skill did not load says nothing about the skill: the closing message
 names the skills Claude loaded.
 
@@ -314,6 +316,7 @@ Other environment differences that bite:
 | `cd packages/engine/mcp-server && npx tsx dev/try-<tool>.ts` | one tool against the live API, no MCP layer | the model's use of it |
 | `make matcher-accuracy` | the matcher's ranking over the record-hint fixtures with a known answer: AUC and the misranked pairs. Needs `make e2e-login` | everything but the matcher |
 | `make e2e-lite-run TEST=<slug>` | one fixture as a lite run: the model with the tools (and the skills, or none with `SKILLS=0`), one turn, graded from its final reply. Live and billed; `DRY_RUN=1` spends nothing | anything outside that fixture |
+| `make skill-cases SKILL=<skill>` | one skill's cases (`eval/tests/skills/<skill>/<case>/`: a research question and checks on what the run did), three runs a case with the skills-only plugin's skills and three without them: whether Claude loads the skill, whether each check passes, and whether the runs without the skills fail it (`docs/specs/e2e-test-spec.md` §18). Live and billed, about a dollar a run; nothing it writes is committed | whether the server and skills together answer a fixture, which is a lite run; a `target-` check, which is shown and decides nothing |
 | `make e2e-validate TEST=<slug>` | a fixture's stripping lint | the fixture's answer |
 
 ### 9.2 The lint layer
@@ -325,7 +328,8 @@ Drift is CI-enforced. In `packages/engine/mcp-server/tests/packaging/`, among ot
 | `manifest.test.ts` | `manifest.json`'s `tools` equals `allToolSchemas`, and every tool has one dispatch case in `src/server.ts` |
 | `smoke-plan-coverage.test.ts` | every advertised tool is smoked or a named exclusion |
 | `catalog.test.ts` | `docs/catalog.md` names every tool, and any tool count it states is right |
-| `skills-plugin.test.ts` | the plugin holds skills only |
+| `skills-plugin.test.ts` | the plugin holds skills only; every skill has a case under `eval/tests/skills/<skill>/`, and every folder there is named for a skill |
+| `skill-names.test.ts` | every backticked word in a skill's `.md` is a name the server has: a snake_case word is in `allToolSchemas` or is a property key in `src/`, the value in `key: value` is in that parameter's `enum`, and any other word is a property key or a quoted string somewhere in `src/`. It reads words, not meanings |
 | `tool-text.test.ts` | no tool text names a dropped tool, an agent, a skill or project vocabulary |
 | `src-reachability.test.ts` | every file under `src/` is reachable from `src/index.ts` or `src/http.ts` |
 | `no-fs-outside-store.test.ts` · `no-bare-fetch.test.ts` · `credential-reads-in-auth.test.ts` | no file writes, no bare `fetch`, no token reads outside `src/auth/` |

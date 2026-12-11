@@ -42,6 +42,7 @@ const EVAL_OWNED: Record<string, string> = {
   "install-hooks": "InstallHooks.bat",
   mcpb: "BuildMcpb.bat",
   plugin: "BuildPlugin.bat",
+  "skill-cases": "RunSkillCases.bat",
 };
 
 /**

@@ -25,7 +25,9 @@ It ships two ways from one `src/`:
 
 **Skills may go with it.** `packages/engine/plugin/` is a skills-only plugin
 (`make plugin`). A new capability is a skill, never an agent, added only by the steps in
-`docs/comparison-testing-guide.md`, "Adding or improving a skill".
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". Each skill has regression
+cases in `eval/tests/skills/<skill>/`, and any change to a skill runs them:
+`make skill-cases SKILL=<skill>` ("Skills" below).
 
 **The old research stack is at the `old-server` tag.** The project tools, the writer
 tools, the plugin's agents and hooks, the hosted web alpha, the prototype worker and the
@@ -228,10 +230,25 @@ the skill fails to load silently.
 - **No explanatory prose in a `SKILL.md`.** Every line is a billed prompt token on every
   load. No comments, no rationale, no note of what was tried before. Write the
   instruction; the reasoning goes in the PR or the issue.
-- **A skill change is verified by the comparison runs** in
+- **Any change to a skill runs that skill's cases.** A case is one research question
+  with checks on what the run did: `eval/tests/skills/<skill>/<case>/`, outside the
+  plugin, which ships skills only. `make skill-cases SKILL=<skill>` (Windows:
+  `eval\RunSkillCases.bat`) runs each case three times with the plugin's skills and three
+  times without them, on live FamilySearch, billed, and prints a table. Put the table in
+  the PR body and commit none of the run's files. Every case must end in `PASS`: `FAIL`
+  means the skill did not load or a check failed, and `NO LIFT` means the runs without
+  the skills passed too, so the case does not measure the skill. A new skill ships with
+  at least one case, made from the test that showed the need for it
+  (`tests/packaging/skills-plugin.test.ts` fails a skill with none). A changed
+  `description` runs every skill's cases. How to write a case:
+  `docs/comparison-testing-guide.md`, "Adding or improving a skill". The contract:
+  `docs/specs/e2e-test-spec.md` §18.
+- **A skill change is also verified by the comparison runs** in
   `docs/comparison-testing-guide.md`, and by lite runs with and without the skill
-  (`make e2e-lite-run TEST=<slug>` and `SKILLS=0`, per `eval/CLAUDE.md`). There is no unit
-  suite to re-run.
+  (`make e2e-lite-run TEST=<slug>` and `SKILLS=0`, per `eval/CLAUDE.md`).
+- **Backticks in a skill are for the server's own names**: a tool, a parameter or a
+  value, spelled as the server spells it. `tests/packaging/skill-names.test.ts` fails on
+  any other backticked word, which is how a renamed tool or parameter is caught.
 - **Prose is the last resort.** Before writing a rule into a skill, ask whether a tool can
   enforce it: a tool contract binds everywhere and cannot be argued with; a rule the model
   reads is not a rule the model follows.

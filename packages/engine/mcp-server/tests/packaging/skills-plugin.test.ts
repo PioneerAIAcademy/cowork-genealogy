@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,5 +47,32 @@ describe("the plugin holds skills only", () => {
   it("is named genealogy-skills", () => {
     const plugin = JSON.parse(readFileSync(join(REPO_ROOT, PLUGIN, ".claude-plugin", "plugin.json"), "utf-8"));
     expect(plugin.name).toBe("genealogy-skills");
+  });
+});
+
+/**
+ * A skill's regression cases are `eval/tests/skills/<skill>/<case>/prompt.md`
+ * (`docs/specs/e2e-test-spec.md` §18), outside the plugin. Nothing but the folder name
+ * ties a case to its skill, so a renamed skill would leave its cases running for no
+ * skill, and a new skill could ship with none.
+ */
+describe("skill cases", () => {
+  const folders = (dir: string) =>
+    readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const skills = folders(join(REPO_ROOT, PLUGIN, "skills"));
+  const casesRoot = join(REPO_ROOT, "eval", "tests", "skills");
+
+  it("every case folder is named for a skill of the plugin", () => {
+    expect(skills.length).toBeGreaterThan(0);
+    const orphans = folders(casesRoot).filter((f) => !skills.includes(f));
+    expect(orphans, `eval/tests/skills folders with no skill of that name: ${orphans.join(", ")}`).toEqual([]);
+  });
+
+  it("every skill has a case", () => {
+    const hasCase = (skill: string) =>
+      existsSync(join(casesRoot, skill)) &&
+      folders(join(casesRoot, skill)).some((c) => existsSync(join(casesRoot, skill, c, "prompt.md")));
+    const without = skills.filter((s) => !hasCase(s));
+    expect(without, `skills with no case under eval/tests/skills/<skill>/: ${without.join(", ")}`).toEqual([]);
   });
 });

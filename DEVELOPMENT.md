@@ -173,7 +173,9 @@ no tool can supply. Example: adding a "list providers" tool.
 
 2. **Add or update a skill, if the tool needs method around it.** Follow
    [docs/comparison-testing-guide.md](./docs/comparison-testing-guide.md), "Adding or
-   improving a skill". A new capability is a skill, never an agent.
+   improving a skill". A new capability is a skill, never an agent. Any change to a skill
+   runs that skill's cases, `make skill-cases SKILL=<skill>`, and the PR carries the table
+   it prints (`eval/CLAUDE.md`, "Skill cases").
 
 3. **Rebuild both artifacts:** `make mcpb` and `make plugin`.
 
@@ -447,6 +449,7 @@ make e2e-login                                    # FamilySearch sign-in, about 
 make e2e-lite-run TEST=<slug> DRY_RUN=1           # what the run would send; spends nothing
 make e2e-lite-run TEST=<slug>                     # one live, billed lite run
 make e2e-lite-run TEST=<slug> SKILLS=0            # the same run without the skills
+make skill-cases SKILL=<skill>                    # a skill's cases, with and without the skills (billed)
 ```
 
 Every committed run is graded blind in the same PR with `/grade-e2e-run`. The conventions

@@ -135,6 +135,16 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "created at runtime; gitignored, so it is absent at rest",
   },
   {
+    file: "docs/comparison-testing-guide.md",
+    path: "eval/runlogs/skill-cases/<skill>/<time>/traces/",
+    why: "written by `make skill-cases`; gitignored, so it is absent at rest",
+  },
+  {
+    file: "docs/specs/e2e-test-spec.md",
+    path: "eval/runlogs/skill-cases/<skill>/<ts>/",
+    why: "written by `make skill-cases`; gitignored, so it is absent at rest",
+  },
+  {
     file: "docs/specs/e2e-test-spec.md",
     path: "eval/runlogs/e2e-single-ask/<slug>/run-<timestamp>.json",
     why: "single-ask runs (at the `old-server` tag) were never committed, so the path never exists on main",
