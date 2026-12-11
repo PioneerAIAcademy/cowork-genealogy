@@ -281,6 +281,8 @@ export interface PersonReadBody {
   persons?: FSUserTreePerson[];
   relationships?: FSRelationship[];
   childAndParentsRelationships?: FSChildAndParentsRelationship[];
+  /** With `?sourceDescriptions=true`: each attached description, with its `about` (measured). */
+  sourceDescriptions?: Array<{ id?: string; about?: string; titles?: Array<{ value?: string }>; citations?: Array<{ value?: string }> }>;
 }
 
 export interface TreePersonRead {
@@ -294,9 +296,18 @@ export function treeIdOf(person: FSUserTreePerson | undefined): string | undefin
   return typeof id === "string" && id !== "" ? id : undefined;
 }
 
-/** A person by id, in whichever tree holds them; null when there is no such person. */
-export async function readTreePerson(principal: Principal, pid: string, deadline: number): Promise<TreePersonRead | null> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}`, FS_MEDIA, deadline);
+/**
+ * A person by id, in whichever tree holds them; null when there is no such person.
+ * `sourceDescriptions` adds each attached description with its `about` (measured).
+ */
+export async function readTreePerson(
+  principal: Principal,
+  pid: string,
+  deadline: number,
+  opts: { sourceDescriptions?: boolean } = {},
+): Promise<TreePersonRead | null> {
+  const query = opts.sourceDescriptions ? "?sourceDescriptions=true" : "";
+  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}${query}`, FS_MEDIA, deadline);
   if (res.status === 204 || res.status === 404 || res.status === 410) return null;
   if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading person ${pid}.`);
   const text = await res.text();
