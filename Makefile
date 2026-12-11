@@ -574,32 +574,6 @@ comparison-import: ## Copy closed comparison-test issues into eval/runlogs/compa
 e2e-calibrate: ## Run judge calibration against committed run annotations (maintainer step; needs an API key)
 	cd eval/harness && uv run python -m e2e.calibrate_judge
 
-.PHONY: feedback-case
-feedback-case: ## Unpack a submitted alpha-feedback zip into a working project dir: make feedback-case ZIP=~/Downloads/feedback-….zip [DEST=~/feedback/<slug>] [FORCE=1]
-	# Wraps scripts/setup-feedback-case.sh (contract: the feedback-case spec's §3,
-	# deleted from main; see docs/old-server.md). Unzips the bundle, git-inits it, writes .feedback-repo-root back to this
-	# checkout, and symlinks the plugin + repo skills in — so the result is a live
-	# research project you open in Claude Code and continue, not an archive.
-	# Windows: run scripts\setup-feedback-case.bat instead.
-	@test -n "$(ZIP)" || { echo "ERROR: set ZIP, e.g. make feedback-case ZIP=~/Downloads/feedback-2026-07-21T09-14-22Z.zip" >&2; exit 1; }
-	bash scripts/setup-feedback-case.sh $(ZIP) $(DEST) $(if $(FORCE),--force,)
-
-.PHONY: feedback-reset
-feedback-reset: ## Reset a feedback case dir to its imported state between attempts: make feedback-reset CASE=~/feedback/<slug>
-	# The agent mutates the case as it works, so every attempt after the first
-	# needs the data reset (and a fresh Claude Code session — /clear — for the
-	# conversation). This is the only restore command a triager needs; the git
-	# baseline underneath is setup-feedback-case.sh's business, not theirs.
-	# Windows: run scripts\reset-feedback-case.bat instead.
-	@test -n "$(CASE)" || { echo "ERROR: set CASE, e.g. make feedback-reset CASE=~/feedback/feedback-2026-07-21T09-14-22Z" >&2; exit 1; }
-	bash scripts/reset-feedback-case.sh $(CASE)
-
-.PHONY: feedback-profile
-feedback-profile: ## Time and cost of hosted feedback bundles per session, agent, skill and tool: make feedback-profile ZIP=~/Downloads/feedback-….zip [SINCE=2026-10-01] [JSON=profile.json] (ZIP may name a bundle dir or a folder of them)
-	# Pure analysis, no API calls. Each zip is unpacked into its own temporary
-	# directory and removed after; nothing in a bundle is imported or run.
-	@test -n "$(ZIP)" || { echo "ERROR: set ZIP, e.g. make feedback-profile ZIP=~/Downloads/feedback-2026-10-18T17-59-18-178086Z.zip" >&2; exit 1; }
-	cd eval/harness && uv run python -m e2e.feedback_profile $(foreach z,$(ZIP),'$(abspath $(patsubst ~/%,$(HOME)/%,$(z)))') $(if $(SINCE),--since '$(SINCE)',) $(if $(JSON),--json '$(abspath $(patsubst ~/%,$(HOME)/%,$(JSON)))',)
 
 # ── Artifacts (desktop/Cowork deliverables and the Beanstalk bundles) ─────────
 # The build scripts are cross-platform Node (no bash / no `zip`, so the Windows

@@ -200,7 +200,7 @@ that fits:
 **A failing test is never a new issue.** Don't delete, skip or `xfail` a test to
 land and then file one to restore it. Make it pass in this PR; if its fix belongs
 to another open issue, put the restore in that issue's done-when
-(`eval/CLAUDE.md`, "Grading Scale").
+(`eval/CLAUDE.md`, "Grading Scale", at the `old-server` tag).
 
 **While working a PR, Claude does not propose new issues.** No "follow-ups",
 "out of scope" or "suggested issues" lists, and no "should I file an issue for
@@ -857,7 +857,7 @@ cp1252 on Windows — and crashes with `UnicodeDecodeError` on the em-dashes
 and smart quotes that SKILL.md, the test JSON, and `research.json`
 routinely contain. It works on macOS/Linux (utf-8 default) but breaks for
 the Windows-based genealogist team, and it has bitten us repeatedly (the
-eval-harness scripts, `eval/triggering/`). This applies to **every** Python
+eval-harness scripts, `triggering` (at the `old-server` tag)). This applies to **every** Python
 call with no exceptions — harness/dev scripts, GH-action checks, stdlib-only
 skill `scripts/`, the `apps/server/` FastAPI control plane, **and test files**
 (`tests/`, `*_test.py`, `test_*.py`) alike. It applies even when the result is
@@ -917,14 +917,14 @@ Where to look first:
   Response so the caller's existing `!response.ok` error path is preserved.
   Use `fetchWithRetry` for new call sites; `fetchWithTimeout` is still
   exported for the handful of excluded sites that manage their own retry or
-  carry timeouts too long for the budget (`fs-image-fetch` 90s,
+  carry timeouts too long for the budget (`fs-image-fetch` 80s per image read,
   `match-engine`). Node's global `fetch`
   never times out on its own; a stalled upstream connection
   (FamilySearch/Imperva, the wiki-query-api sidecar) hangs the
   call forever otherwise. This file is the only one allowed to call the global
   `fetch` directly (enforced by `tests/packaging/no-bare-fetch.test.ts`).
-  Default timeout 30s; pass a longer one as the third argument (90s for
-  `fs-image-fetch.ts`'s multi-MB scan,
+  Default timeout 30s; pass a longer one as the third argument (up to 80s for
+  `fs-image-fetch.ts`'s multi-MB scan, downloaded in parallel byte ranges,
   60s for `wiki_search` and `collections_search`; `wikipedia_search`'s three
   requests share one 55s deadline, under the Cowork bridge's 60s abort). Size a
   raise from the measured e2e corpus, not by guessing. The
