@@ -64,8 +64,9 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   register). Absent when it is missing or blank. A persona's own `fields[]` is
   never read for it. It comes with or without `imageArk`: with a crowded
   register page open, it says which entry is the record. The page's image
-  number (`FS_IMAGE_NBR`) is not given here; it belongs with the film and item
-  of a citation (PR #5363).
+  number (`FS_IMAGE_NBR`) is not given as a field of its own: it counts within
+  the film's item, so it means something only beside the film and item of a
+  citation.
 - **`imageArk`** — the page image's document-image ARK. The requested persona's
   own source refs are tried first, then document order; a source is skipped
   only when it names a `resource_type` that is not `DigitalArtifact*`. Keeps the
