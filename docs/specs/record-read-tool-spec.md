@@ -92,7 +92,12 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   - `image` is the root `FS_IMAGE_NBR` as a number (`43`). It counts within the
     item, or within the film when it is not split: live on 2026-12-11, the Avellaneda
     marriage `QJRM-GV8V` is image 43 of item 4 of film 004518800, whose images are
-    the film's 578th to 803rd.
+    the film's 578th to 803rd. The two records seen with a bare film number
+    (`XN63-7VR` on 004097567, `QVS9-DHDB` on 100415110) were both on films not split
+    into items, so their image counts within the film.
+  - `image` comes only when the record names one page image. The root number is
+    the record's, and on a record spanning several scans `imageArk` may be the
+    requested co-resident's later one.
   - An `item` or `image` that is not a positive whole number is left out.
 
   This changes an earlier decision. Before, no film number came with a page

@@ -15,14 +15,15 @@ export interface RecordReadInput {
 // The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
 
-/** What `record_read` adds beside the document, on the full and the compacted
- *  answer alike. */
+/** The film, item and image a record's page is; see `filmCitation` below. */
 export interface FilmCitation {
   film: string;
   item?: number;
   image?: number;
 }
 
+/** What `record_read` adds beside the document, on the full and the compacted
+ *  answer alike. */
 export interface RecordReadAnswerFields {
   /** The page-image document-image ARK. The requested persona's own source
    *  refs are tried first, then document order — a record can carry several
@@ -51,8 +52,10 @@ export interface RecordReadAnswerFields {
    *  first `_` part when the value is `<film>_<item>_<group>`); `item`, that
    *  value's second part, on a film split into items; `image`, the root
    *  `FS_IMAGE_NBR`, the page's image number within the item (within the film
-   *  when it is not split). Live reads only, and only WITH `imageArk`: the page
-   *  is read through `imageArk`, never by browsing the film. */
+   *  when it is not split), only when the record has one page image, since the
+   *  root number is the record's and `imageArk` may be a co-resident's later
+   *  scan. Live reads only, and only WITH `imageArk`: the page is read through
+   *  `imageArk`, never by browsing the film. */
   filmCitation?: FilmCitation;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a

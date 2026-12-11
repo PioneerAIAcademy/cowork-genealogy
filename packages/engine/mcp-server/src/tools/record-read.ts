@@ -221,7 +221,7 @@ export async function recordReadTool(
   // description says it is for a citation, not a film to browse.
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
-  const filmCitation = imageArk ? filmCitationOf(body) : undefined;
+  const filmCitation = imageArk ? filmCitationOf(body, pageImageCount(simplified)) : undefined;
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(imageArk ? { imageArk } : {}),
@@ -241,19 +241,38 @@ export async function recordReadTool(
  *  `FS_DIGITAL_FILM_NBR` (`004518800`, or `004518800_004_M9S4-498` on a film
  *  split into items) and `FS_IMAGE_NBR` (`43`). Undefined when the film
  *  number is missing or not digits; an item or image that is not a positive
- *  whole number is left out. */
-export function filmCitationOf(body: object): FilmCitation | undefined {
+ *  whole number is left out. The image only when `pageImages` is 1: the root
+ *  number is the record's, and with several page images `imageArk` may be a
+ *  co-resident's later scan. */
+export function filmCitationOf(body: object, pageImages: number): FilmCitation | undefined {
   const [film, item] = (rootFieldText(body, "FS_DIGITAL_FILM_NBR") ?? "").trim().split("_");
   if (!film || !/^\d+$/.test(film)) return undefined;
   const positive = (text: string | undefined): number | undefined =>
     text !== undefined && /^\d+$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
   const itemNumber = positive(item);
-  const image = positive(rootFieldText(body, "FS_IMAGE_NBR"));
+  const image = pageImages === 1 ? positive(rootFieldText(body, "FS_IMAGE_NBR")) : undefined;
   return {
     film,
     ...(itemNumber !== undefined ? { item: itemNumber } : {}),
     ...(image !== undefined ? { image } : {}),
   };
+}
+
+/** How many different page images a record's sources name. */
+function pageImageCount(doc: SimplifiedGedcomX): number {
+  return new Set((doc.sources ?? []).map(pageImageArk).filter((ark) => ark !== undefined)).size;
+}
+
+/** A source's page-image ark with its image-context params, or undefined when
+ *  it is not a page-image source (see `extractImageArk`). */
+function pageImageArk(sd: NonNullable<SimplifiedGedcomX["sources"]>[number]): string | undefined {
+  if (!sd.url) return undefined;
+  if (sd.resource_type !== undefined && !sd.resource_type.startsWith("DigitalArtifact")) {
+    return undefined;
+  }
+  const ark = toArk(sd.url);
+  if (!isDocumentImageArk(ark)) return undefined;
+  return ark + extractImageContextQuery(sd.url);
 }
 
 // Find the first page-image source whose url is a 3:1:/3:2: document-image ARK
@@ -288,31 +307,18 @@ export function extractImageArk(
 ): string | undefined {
   const sources = doc.sources ?? [];
 
-  const arkFrom = (sd: (typeof sources)[number]): string | undefined => {
-    if (!sd.url) return undefined;
-    if (
-      sd.resource_type !== undefined &&
-      !sd.resource_type.startsWith("DigitalArtifact")
-    ) {
-      return undefined;
-    }
-    const ark = toArk(sd.url);
-    if (!isDocumentImageArk(ark)) return undefined;
-    return ark + extractImageContextQuery(sd.url);
-  };
-
   if (personId) {
     const person = findRequestedPersona(doc, personId);
     for (const ref of person?.sources ?? []) {
       if (!ref.ref) continue;
       const sd = sources.find((cand) => cand.id === ref.ref);
-      const ark = sd && arkFrom(sd);
+      const ark = sd && pageImageArk(sd);
       if (ark) return ark;
     }
   }
 
   for (const sd of sources) {
-    const ark = arkFrom(sd);
+    const ark = pageImageArk(sd);
     if (ark) return ark;
   }
   return undefined;

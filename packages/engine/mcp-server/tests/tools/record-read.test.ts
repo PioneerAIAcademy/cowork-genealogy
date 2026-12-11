@@ -1686,7 +1686,27 @@ describe("recordReadTool — filmCitation: the film, item and image of a record 
     ["an item that is not digits", { film: "004518800_X_M9S4-498", image: "43" }, { film: "004518800", image: 43 }],
     ["spaces around the values", { film: " 004518800_004_M9S4-498 ", image: " 43 " }, { film: "004518800", item: 4, image: 43 }],
   ])("reads %s", (_label, root, expected) => {
-    expect(filmCitationOf(peru(root))).toEqual(expected);
+    expect(filmCitationOf(peru(root), 1)).toEqual(expected);
+  });
+
+  it("leaves the image out when the record has more than one page image", async () => {
+    const twoScans = (url: string): GedcomX => {
+      const body = peru({ film: "004518800_004_M9S4-498", image: "43" });
+      body.sourceDescriptions!.push({
+        id: "sd_da2",
+        resourceType: "http://gedcomx.org/DigitalArtifact",
+        about: url,
+      });
+      return body;
+    };
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-G7Y"));
+    const two = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(two.imageArk).toBeDefined();
+    expect(two.filmCitation).toEqual({ film: "004518800", item: 4 });
+
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:33SQ-GYY1-B2G"));
+    const sameScanTwice = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(sameScanTwice.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
   });
 
   it("the compacted record_read answer keeps filmCitation, and the description says it is for a citation only", async () => {
