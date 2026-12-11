@@ -22,7 +22,7 @@ command that recomputes it.
 2. **A developer new to the repo.** See the first-day path in §0.
 
 **Who this is not for.** Genealogists working on skill prose and evals — that
-is `eval/JUNIOR-WALKTHROUGH.md` (first PR) and `eval/SENIOR-WALKTHROUGH.md`
+is `JUNIOR-WALKTHROUGH.md` (at the `old-server` tag) (first PR) and `SENIOR-WALKTHROUGH.md` (at the `old-server` tag)
 (reviewing a PR). Different audience, different workflow.
 
 ---
@@ -333,7 +333,7 @@ turns from the right skill.
 
   Stay well under regardless: a description is resident in the orchestrator's
   context on every turn.
-- **Descriptions are tuned empirically, not by taste.** `eval/triggering/` holds
+- **Descriptions are tuned empirically, not by taste.** `triggering` (at the `old-server` tag) holds
   the vendored description optimizer; `docs/skill-lifecycle.md` owns the
   workflow.
 
@@ -662,18 +662,10 @@ Architecturally:
   call with CI green; that is now a CI failure. The chain lives in
   `createServer(principal)` there; `src/index.ts` (the shipped `.mcpb`, binding
   `LOCAL`) and `src/http.ts` (the search-agent prototype's Streamable HTTP
-  tool server — ONE front door with two paths since self-hosted beta E1. A
-  request carrying `X-Genealogy-Project-Id` is the worker path: a
-  `PgS3ProjectStore` bound from that header, fenced on the attempt's claim
-  (`X-Genealogy-Turn-Id` / `X-Genealogy-Claim-Epoch`), and 403 unless the bearer
-  is the one stamped on that open turn of that project (U4). Every other `/mcp` request
-  is the connector path: the bearer is looked up by sha256 in
-  `connector_tokens`, the project comes from the call's own `/proj_<16 hex>`
-  `projectPath` rather than a header, a refusal is 401 with
-  `WWW-Authenticate`, and a call naming no project binds a store that refuses
-  every project tool and answers `project_list` with the caller's projects plus
-  one fresh path, which `make engine-smoke-http` checks against a seeded second
-  user) are entrypoints that only connect
+  tool server — one door, the connector of self-hosted beta E1:
+  the bearer is looked up by sha256 in `connector_tokens`, a refusal is 401
+  with `WWW-Authenticate`, and no project is bound) are entrypoints that only
+  connect
   a transport, so a new arm goes in `server.ts` and both get it. A
   commented-out `case` does not
   count as live, and if dispatch is ever refactored to a lookup map the
@@ -2082,8 +2074,8 @@ Other environment differences that bite:
   budget above 60s is therefore aspirational in Cowork: the call is aborted with
   `tool "…" timed out after 60s` before the tool's own budget fires, and its
   eventual result is discarded. The harnesses and the hosted control plane
-  register the server over stdio and are **not** capped. `IMAGE_FETCH_TIMEOUT_MS`
-  (90s) and the 60s budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
+  register the server over stdio and are **not** capped. `IMAGE_FETCH_BUDGET_MS`
+  (80s for a whole image read) and the 60s budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
   ceiling too (`wikipedia.ts` shares one 55s deadline across its requests). **No automated check reaches this** — neither harness
   goes through the bridge — so it is only observable in a live Cowork session.
 
@@ -2156,7 +2148,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `make test` | `test-js` + `server-test` | **engine, packaging lints, harness** — an engine-only change gets *zero* coverage, and this is **not** the eval-harness gate despite what `CLAUDE.md` and `DEVELOPMENT.md` imply |
 | `make test-js` | the JS workspace (turbo): web, electron, mcp-viewer, viewer-ui, schema, eval/app — including the **`packages/schema` TypeScript mirror** (`schema-interface-drift.test.ts`) | Python; the engine (npm-managed, outside the pnpm workspace); eval/app's Playwright suite (needs a browser — its own CI job) |
 | `make engine-test` | `packages/engine/mcp-server` (vitest) + all packaging lints | the `packages/schema` mirror; anything needing a live API |
-| `make engine-test-pg` | the same suite with every tool's project I/O on `PgS3ProjectStore` (`PROTO_STORE=pg`, the compose Postgres + MinIO; CI's `vitest-pg` job), failing on any skipped test, then the harness's live `--store pg` cases (`test_pg_store_switch.py`), then `proto-store-test`'s keyless arm. The tests still seed and assert on disk: `tests/helpers/pg-routing-store.ts` mirrors each project directory into its own Postgres project around every call | the cases marked `fileStoreOnly(...)` (symlinks, nesting, permissions, the rename seam, a document that is not JSON), which run on the file store in this leg too; per-request binding and the claim fence (`http-server-pg.test.ts` and the store suite own those); any skill or agent on Postgres (the paid half of U15) |
+| `make proto-store-test` | the connector door against a real Postgres (`tests/http/http-server-pg.test.ts`: admitted, ended, blocked and undecryptable tokens, a missing table) and the SAS credential pool, on the compose Postgres; CI's `vitest-pg` job | everything else in the engine suite, which `make engine-test` runs |
 | `make harness-test` | `eval/harness` (pytest) — including the **`packages/schema/schemas/` JSON mirror** (`test_schema_mirrors.py`) and the three write-lockdown copies' parity | engine unit tests, though it *does* execute the compiled `build/` — a broken engine fails here wearing the costume of a harness bug. **Not** the TS half of the `packages/schema` mirror — that is `make test-js` |
 | `make typecheck` | the whole JS workspace (turbo) | Python; and it is not the only viewer gate — `make test-js` runs viewer-ui's vitest suite (including `schema-interface-drift.test.ts`), and `make engine-test` runs `field-render-drift.test.ts` against the viewer's section components |
 | `make server-test` | `apps/server` (FastAPI, pytest) | the in-sandbox path on real E2B |
@@ -2170,7 +2162,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `judge-report` (at the `old-server` tag) | the **unit judge itself**: which rubric dimensions never vary across a suite (a flat dimension grades nothing, whatever it nominally measures), plus the judge-vs-human agreement recorded in the `.ann.json` corrections. Reads committed run logs only — **no model call, no cost**. Pairs with `/audit-rubric`, which asks the same questions one skill at a time by LLM judgment | whether a flat dimension is *wrong* — it reports the flatness, not the fix. Reads one run log per skill (the newest), so it cannot see variance across versions. It reports no flakiness either: per-test pass rates are the job of `eval-health` (at the `old-server` tag). Read a silent flakiness column as this instrument being blind to it — never as evidence that the suite is stable, and never as licence to leave a flapping test alone |
 | `e2e-run` (at the `old-server` tag) | one fixture against **live FamilySearch**. Order of magnitude: single-digit dollars and about an hour, with a long tail either way | everything outside that fixture. A capped or timed-out run is the expensive tail, not an exception — and runs that abort before a `ResultMessage` record **no cost at all**, so any total is a floor. **Re-derive rather than quote:** `e2e-latency` (at the `old-server` tag) reads per-fixture cost and wall-clock off the committed logs. Nothing recomputes a corpus-wide median — the spend line of `e2e-corpus` (at the `old-server` tag) reports recorded / estimated / unrecoverable **totals**, not a per-run central tendency — so a figure written into prose here is a hand-maintained copy, which is why this cell no longer carries one. |
 | `make matcher-accuracy` | the **matcher's ranking** over the record-hint fixtures whose `fixture.json` `hint.identity` is `same` or `different`, each pair scored through `matchPairs` (`packages/engine/mcp-server/src/utils/matcher.ts`, the call `same_person` and ranking make, so it measures whichever matcher config.json names): the AUC, the confusion table at the person-evidence bands (score > 0.7 and > 0.4), and the pairs those bands misrank. Needs a FamilySearch login (`make e2e-login`), so no CI job runs it. Exits non-zero when the AUC falls below `MIN_AUC` (default 0.65), and when nothing was scored, a class is empty or a labelled fixture could not be scored (e2e spec §3.6.2) | `unresolved`, `null` and draft hints — listed as skipped, never scored; the inputs `rank_search_matches` hands the matcher (a staged search hit, not a `record_read` of the hinted persona); FamilySearch's own hint ranking; whether an agent acts on the score. A floor, not a pinned value: a matcher change that lowers the AUC but stays above `MIN_AUC` passes |
-| `e2e-single-ask` (at the `old-server` tag) | one **ordinary turn** per fixture (`eval/tests/e2e-single-ask/`) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
+| `e2e-single-ask` (at the `old-server` tag) | one **ordinary turn** per fixture (`e2e-single-ask` (at the `old-server` tag)) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
 | `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding the genealogy server and the skills-only plugin's skills (`SKILLS=0` runs without them), no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused, the person tools answering from the fixture's starting tree through a settings folder of the run's own, and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
 | `make e2e-lite-grade RUN=<run-<ts>.json>` | an **old-stack run graded from its final reply** by the same reply judge, written to the lite run-log folder so it compares with a lite run on the same footing. One judge call | the old run's tree grade and files, which it never touches; a log before harness schema 8, or one whose calls carry no thread tag, whose reply cannot be told from a subagent's; a run ending on the CLI's API-error text, which is not a reply. Spec §17 |
 
@@ -2578,5 +2570,5 @@ questions that only look open.
 | Setup paths the harness can't reach | `docs/testing-guides/` — OAuth tokens, `.mcpb` install, gps-mentor |
 | A user submitted a feedback zip | [`alpha-feedback-guide.md`](alpha-feedback-guide.md), then [`feedback-case-spec.md`](specs/feedback-case-spec.md) |
 | The hosted web product | [`hosted-web-workbench-spec.md`](specs/hosted-web-workbench-spec.md), [`sandbox-provider-spec.md`](specs/sandbox-provider-spec.md), [`realtime-architecture.md`](realtime-architecture.md) (reasoning, not current state) |
-| I'm a genealogist, not a developer | `eval/JUNIOR-WALKTHROUGH.md`, `eval/SENIOR-WALKTHROUGH.md` |
+| I'm a genealogist, not a developer | `JUNIOR-WALKTHROUGH.md` (at the `old-server` tag), `SENIOR-WALKTHROUGH.md` (at the `old-server` tag) |
 | What work is queued but not yet started? | The **Backlog column** on the project board. The repo's staging queue was retired 2026-08-02 and its 54 items became issues. Deferred work goes straight to an issue; there is no staging file. |

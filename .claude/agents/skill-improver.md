@@ -24,7 +24,7 @@ For skill `<X>` (paths relative to repo root):
 
 - **The latest releasable, active run log:** the newest
   `eval/runlogs/unit/<X>/v{N}_<ts>.json` by (version, timestamp). **Ignore `scratch_*.json`.** Run-log
-  format: [`eval/README.md`](../../eval/README.md) "Reading a run log"
+  format: [`eval/README.md`](../../eval/README.md) "Reading a run log" (at the `old-server` tag)
   and [`eval/CLAUDE.md`](../../eval/CLAUDE.md).
 - **Its annotation sibling** `*.ann.json` — the human corrections.
   Each `corrections[]` entry is `{test_id, dimension_source,

@@ -6,9 +6,9 @@
 // natively on Windows too (no bash needed). We pack a staged, production-only
 // copy of packages/engine/mcp-server/ (not the dev tree) so the bundle ships
 // compiled JS + prod deps only -- never devDependencies (typescript, vitest,
-// @anthropic-ai/mcpb), never optionalDependencies (pg, @aws-sdk/client-s3,
-// @smithy/node-http-handler: the hosted PgS3ProjectStore's clients, which the
-// desktop never loads), and never TypeScript source.
+// @anthropic-ai/mcpb), never optionalDependencies (pg: the hosted tool
+// server's connector-token database client, which the desktop never loads),
+// and never TypeScript source.
 import { execSync } from "node:child_process";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -162,12 +162,7 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
   {
     file: "docs/specs/e2e-test-spec.md",
     path: "eval/runlogs/e2e-single-ask/<slug>/run-<timestamp>.json",
-    why: "single-ask run logs are written by `make e2e-single-ask` and never committed; gitignored, so absent at rest",
-  },
-  {
-    file: ".claude/skills/grade-e2e-run/SKILL.md",
-    path: "eval/runlogs/e2e-lite/<slug>/<stem>.ann.json",
-    why: "a lite run's annotation; none exists until the smoke run is graded. Remove when it lands",
+    why: "single-ask runs (at the `old-server` tag) were never committed, so the path never exists on main",
   },
   {
     file: "docs/search-agent-prototype-report.md",

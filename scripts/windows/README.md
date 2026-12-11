@@ -46,9 +46,6 @@ scripts\windows\deploy-status.bat
   `BuildMcpb.bat`, `BuildPlugin.bat` and the rest. They prompt for the fixture or skill name instead of taking arguments.
   The mapping table is in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md).
 - **Git hooks** — `eval\InstallHooks.bat`, once per clone.
-- **Feedback cases** — `scripts\setup-feedback-case.bat` and
-  `scripts\reset-feedback-case.bat`, which take the zip or case directory as an
-  argument.
 - **Deploy, sandbox images, and worktree linking** — operator targets that need
   bash. Run them from Git Bash.
 
