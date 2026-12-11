@@ -176,6 +176,9 @@ export interface RecordSearchInput {
   otherSurname?: string;
   otherGivenNameExact?: boolean;
   otherSurnameExact?: boolean;
+  /** Keep only rows whose every searched relative is `present` in
+   *  `relativeTerms`, paging internally to fill `count` (issue #5160). */
+  relativeNamed?: boolean;
 
   collectionId?: string;
   imageGroupNumber?: string;
@@ -427,6 +430,36 @@ export interface RecordSearchToolResponse {
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
   countryName?: CountryNameNote;
+  // On a search sent with `relativeNamed`: how many rows were read to fill the
+  // page, how many were dropped and why, and where to resume. Same placement.
+  relativeNamed?: RelativeNamedScan;
+}
+
+/** Why a `relativeNamed` scan stopped reading. */
+export type RelativeNamedStop =
+  | "count"
+  | "end"
+  | "pageLimit"
+  | "depthLimit"
+  | "throttled"
+  | "budget"
+  | "placeExpansion";
+
+export interface RelativeNamedScan {
+  /** Rows of FamilySearch's pool read to fill this page. */
+  scanned: number;
+  /** Rows kept: every searched relative is named on the record. */
+  kept: number;
+  /** Rows dropped because a searched relative is provably not on the record. */
+  droppedAbsent: number;
+  /** Rows dropped because the record could not show whether the relative is on it. */
+  droppedUnknown: number;
+  /** The `offset` to send next, with `relativeNamed`, to read on without skipping a row. */
+  nextOffset: number;
+  /** No row of the pool is left unread past `nextOffset`. */
+  poolExhausted: boolean;
+  stoppedBy: RelativeNamedStop;
+  note: string;
 }
 
 export interface CountryNameNote {
