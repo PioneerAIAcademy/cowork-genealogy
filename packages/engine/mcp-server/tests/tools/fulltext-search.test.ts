@@ -933,4 +933,32 @@ describe("fulltextSearchTool query rewriting", () => {
   it("does not add + to a name term that already has an operator", () => {
     expect(rewriteQueryTerms("+Patrick -Flynn Mary", { requireEach: true })).toBe("+Patrick -Flynn +Mary");
   });
+
+  it("sends a hyphenated collectionId, imageGroupNumber and recordPlace3 unchanged", async () => {
+    const p = await paramsFor({
+      keywords: "+Flynn",
+      collectionId: "M9J1-3V7",
+      imageGroupNumber: "004605080_007_M946-781",
+      recordPlace3: "10,Pennsylvania,Luzerne,Wilkes-Barre",
+    });
+    expect(p.get("f.collectionId")).toBe("M9J1-3V7");
+    expect(p.get("q.groupName")).toBe("004605080_007_M946-781");
+    expect(p.get("f.recordPlace3")).toBe("10,Pennsylvania,Luzerne,Wilkes-Barre");
+  });
+
+  it("leaves the rest of the string as typed after a stray quote inside a word", () => {
+    expect(rewriteQueryTerms('Wilkes-Barre" Flynn', { requireEach: true })).toBe('Wilkes-Barre" Flynn');
+  });
+
+  it("keeps the operator on an unclosed phrase", () => {
+    expect(rewriteQueryTerms('+"Wilkes-Barre', { requireEach: false })).toBe('+"Wilkes-Barre');
+  });
+
+  it("quotes a word with an inner +", () => {
+    expect(rewriteQueryTerms("A+B", { requireEach: false })).toBe('"A+B"');
+  });
+
+  it("leaves an initial without a dot optional", () => {
+    expect(rewriteQueryTerms("John Q Adams", { requireEach: true })).toBe("+John Q +Adams");
+  });
 });
