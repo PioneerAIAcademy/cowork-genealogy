@@ -798,7 +798,8 @@ class Save {
     }
     for (const f of s.later) if (!f.row) final.push({ label: f.label, ...(f.change.date ? { date: f.change.date } : {}) });
     if (final.some((f) => f.label === "Death")) return;
-    const deathRemoved = s.rows.some((r) => r.label === "Death" && removedIds.has(r.id));
+    // A type change takes the Death away as a removal does.
+    const deathRemoved = s.rows.some((r) => r.label === "Death" && (removedIds.has(r.id) || s.retyped.has(r.id)));
     if (!(living || deathRemoved)) return;
     if (!isDeceased(final, coupleYearsOf(s.read), this.thisYear)) return;
     if (s.familyTreeId && !(await this.familyTreeShowsDeceased(s.familyTreeId))) return;

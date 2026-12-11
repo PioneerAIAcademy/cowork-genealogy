@@ -941,7 +941,7 @@ describe("a saved person's names", () => {
     ...john(),
     names: [
       { id: "n-pref", given: "John", surname: "Doe", preferred: true, reason: "From the family Bible" },
-      { id: "n-alt", given: "Johnny", surname: "Doe", reason: "Signature on the will" },
+      { id: "n-alt", given: "Johnny", surname: "Doe", type: "AlsoKnownAs", reason: "Signature on the will" },
     ],
   });
 
@@ -966,16 +966,17 @@ describe("a saved person's names", () => {
     const out = await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
     const posts = namePosts("PSAV-JOHN");
     expect(posts).toHaveLength(1);
-    expect(posts[0].body.persons[0].names.map((n: any) => [n.id, n.preferred ?? false, n.nameForms[0].parts[0].value, n.attribution?.changeMessage])).toEqual([
-      ["n-pref", true, "Johnny", "Signature on the will"],
-      ["n-alt", false, "John", "From the family Bible"],
+    expect(posts[0].body.persons[0].names.map((n: any) => [n.id, n.preferred ?? false, n.nameForms[0].parts[0].value, n.type, n.attribution?.changeMessage])).toEqual([
+      ["n-pref", true, "Johnny", `${GX}AlsoKnownAs`, "Signature on the will"],
+      ["n-alt", false, "John", `${GX}BirthName`, "From the family Bible"],
     ]);
     expect(deletes()).toEqual([]);
     const names = person("PSAV-JOHN").names;
-    expect(names.find((n) => n.id === "n-pref")).toMatchObject({ given: "Johnny", preferred: true, reason: "Signature on the will" });
+    expect(names.find((n) => n.id === "n-pref")).toMatchObject({ given: "Johnny", type: "AlsoKnownAs", preferred: true, reason: "Signature on the will" });
     expect(names.find((n) => n.id === "n-alt")).toMatchObject({ given: "John", reason: "From the family Bible" });
+    expect(names.find((n) => n.id === "n-alt")!.type ?? "BirthName").toBe("BirthName");
     expect(out.persons[0].names).toEqual([
-      { id: "n-pref", given: "Johnny", surname: "Doe", type: "BirthName", preferred: true },
+      { id: "n-pref", given: "Johnny", surname: "Doe", type: "AlsoKnownAs", preferred: true },
       { id: "n-alt", given: "John", surname: "Doe", type: "BirthName" },
     ]);
   });
@@ -1229,6 +1230,22 @@ describe("living", () => {
     expect(factPosts("PSAV-JOHN")[0].body.persons[0].facts).toEqual([{ id: "f-death", type: `${GX}Death` }]);
     expect(person("PSAV-JOHN").facts!.filter((f) => f.type === "Death")).toEqual([{ id: "f-death", type: "Death" }]);
     expect(person("PSAV-JOHN").living).toBe(false);
+  });
+
+  it("changing the type of the Death of someone the rule still finds deceased sends the type change, then a Death with no date", async () => {
+    install(base());
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-death", type: "Death (alternate)" }] }] });
+    expect(factPosts("PSAV-JOHN").map((r) => [r.body.persons[0].facts[0].id, r.body.persons[0].facts[0].type, r.body.persons[0].facts[0].date])).toEqual([
+      ["f-death", "data:,Death%20(alternate)", { original: "1870" }],
+      [undefined, `${GX}Death`, undefined],
+    ]);
+    const deaths = person("PSAV-JOHN").facts!.filter((f) => f.type.includes("Death"));
+    expect(deaths).toEqual([
+      { id: "f-death", type: "data:,Death%20(alternate)", date: "1870" },
+      { id: expect.any(String), type: "Death" },
+    ]);
+    expect(person("PSAV-JOHN").living).toBe(false);
+    expect(out.persons[0].living).toBeUndefined();
   });
 
   it("counts a range at its last year, `about` 5 years on, and `after` as no limit", () => {

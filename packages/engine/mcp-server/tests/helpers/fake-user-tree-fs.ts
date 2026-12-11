@@ -38,6 +38,8 @@ export interface FakeName {
   id: string;
   given: string;
   surname: string;
+  /** The name type, `BirthName` when absent. */
+  type?: string;
   preferred?: boolean;
   /** The name's own reason (`attribution.changeMessage`). */
   reason?: string;
@@ -176,7 +178,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
 
   const fsName = (n: FakeName) => ({
     id: n.id,
-    type: `${GX}BirthName`,
+    type: `${GX}${n.type ?? "BirthName"}`,
     ...(n.preferred ? { preferred: true } : {}),
     ...(n.reason ? { attribution: { changeMessage: n.reason } } : {}),
     nameForms: [
@@ -322,6 +324,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       id,
       given: part("Given"),
       surname: part("Surname"),
+      ...(n.type && n.type !== `${GX}BirthName` ? { type: String(n.type).replace(GX, "") } : {}),
       ...(n.preferred ? { preferred: true } : {}),
       // probe (`reasons`): a reason is kept per conclusion, and one sent with none has none.
       ...(n.attribution?.changeMessage ? { reason: n.attribution.changeMessage } : {}),
