@@ -25,8 +25,10 @@ mark is added. The behaviour it had before lives at the `old-server` tag.
 
 Fetches the persona from FamilySearch's record API, converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
-and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl`,
-`filmCitation` and `birthRanges` (§4).
+and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
+`externalImageUrl`, `filmCitation` and `birthRanges` (§4). On a record read a
+fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
+"A record read's fuller date").
 
 `recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
 
@@ -56,6 +58,15 @@ The handler throws; the server returns `{ error }` with `isError: true`.
 
 ## 4. Fields the handler adds
 
+- **`lineNumber`** — the entry's line (entry) number on its page: the text of
+  the raw record's ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG`, read by
+  `rootFieldText` and trimmed (`44` on VJRW-GQY, entry #44 of a Bikács baptism
+  register). Absent when it is missing or blank. A persona's own `fields[]` is
+  never read for it. It comes with or without `imageArk`: with a crowded
+  register page open, it says which entry is the record. The page's image
+  number (`FS_IMAGE_NBR`) is not given as a field of its own: it counts within
+  the film's item, so it means something only beside the film and item of a
+  citation, and goes out only in `filmCitation`.
 - **`imageArk`** — the page image's document-image ARK. The requested persona's
   own source refs are tried first, then document order; a source is skipped
   only when it names a `resource_type` that is not `DigitalArtifact*`. Keeps the
@@ -148,7 +159,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A name `type` of `BirthName` goes.
 - A fact's `place` goes when it equals its `standard_place`.
 
-Kept: `principal`, `gender`, names, facts, relationships, `imageArk`,
+Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `imageArk`,
 `viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`.
 
 ### 6.2 The persona cap
