@@ -23,6 +23,8 @@ export interface GedcomXName {
   id?: string;
   type?: string;
   preferred?: boolean;
+  /** The name's reason; an update that sends none erases it. */
+  attribution?: { changeMessage?: string };
   nameForms?: GedcomXNameForm[];
   sources?: GedcomXSourceReference[];
 }
@@ -42,7 +44,7 @@ export interface GedcomXFact {
   id?: string;
   type?: string;
   primary?: boolean;
-  date?: { original?: string; formal?: string };
+  date?: { original?: string; formal?: string; fields?: GedcomXField[] };
   place?: {
     original?: string;
     normalized?: { value: string; lang?: string }[];

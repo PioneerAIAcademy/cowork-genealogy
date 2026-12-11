@@ -28,7 +28,7 @@ Each genealogist runs the same e2e test twice, once in each arm. Both runs use C
 | FamilySearch | The website, with the genealogist's own login | The server's tools. The website is not blocked, and each visit is recorded |
 | Other sites (Find a Grave, Ancestry, newspapers) | Claude in Chrome | Claude in Chrome |
 | Model | Opus 5.5 at high effort | Opus 5.5 at high effort |
-| Approval mode | Automatically approve | Automatically approve |
+| Permission mode | Auto | Auto |
 | Opening prompt | Shared prompt + "Use the browser for all research." | Shared prompt + "Use the Genealogy Research tools for FamilySearch and the browser only for other websites." |
 
 Rules that keep the comparison fair:
@@ -36,13 +36,13 @@ Rules that keep the comparison fair:
 - **Same question in both arms.** Claude does the research, so what matters is what Claude can see. One question per genealogist removes any difference in difficulty between two questions.
 - **Each arm is told its tools.** The prompts share everything but one line. A visit to FamilySearch.org in the MCP arm then means the tools did not serve, not that Claude preferred the website.
 - **The website is not blocked in the MCP arm.** A researcher who adds the server still has the browser. Each time Claude opens FamilySearch.org with the server on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
-- **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
+- **The browser arm has none of our skills.** The tester removes the plugin and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
 - **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06 (`packages/engine/mcp-server/dev/measure-comparison-hints.ts`), 19 of the 103 tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
-- **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
+- **Nothing changes on FamilySearch.** The prompt says so. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
 - **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
 
@@ -262,7 +262,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 
 ## Still to check
 
-- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a disabled plugin's skills leave that list, and that the plugin's More actions button turns it back on.
+- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a removed plugin's skills leave that list, and whether a disabled plugin's skills leave it too.
 
 ## Later
 
