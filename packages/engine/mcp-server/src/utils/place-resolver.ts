@@ -7,7 +7,7 @@
  * `placeId` / `placeRepId` identifiers live only here, behind a bidirectional
  * in-process cache so repeated lookups don't re-hit FamilySearch.
  *
- * Naming (see docs/plan/standard-place-standardization.md §2): camelCase
+ * Naming (the standard-place standardization plan's §2, deleted from main; see docs/old-server.md): camelCase
  * `standardPlace` is the code-surface spelling (this module, tool inputs, the
  * place_search struct). The snake_case `standard_place` form appears only in
  * the SimplifiedGedcomX / research.json data formats.

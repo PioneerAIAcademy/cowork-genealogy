@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 /**
- * The corpus claims in the guardrail, e2e and build-external-search-url specs
- * stay true as `main` moves.
+ * The corpus claims in the e2e and build-external-search-url specs stay true
+ * as `main` moves.
  *
  * WHY THIS IS NOT A COUNT CHECK. Every figure these rows quote is derived from
  * `eval/runlogs/`, which moves with nearly every merged PR, so a guard asserting
@@ -23,18 +23,15 @@ import { execFileSync } from "node:child_process";
  * absence claim) left with `research_append`, the tool whose rule they held, and
  * with the unit run logs their scenario lookup read.
  *
- * `e2e-test-spec.md` is in SPECS as forward-insurance: no figure or absence
- * claim in it is reachable by any arm today (its `6 and 1 of 7` routed figure
- * has no low-noise regex, and a generic `N and M of K` one reds pre-existing
- * unstamped figures elsewhere — deferred to the separate figure-stamping task),
- * but the file accrues corpus figures, so a future unstamped one of a guarded
- * shape reds here rather than nowhere.
+ * `e2e-test-spec.md` holds one guarded figure today (its `over the N committed
+ * e2e runs` figure, stamped). Its `6 and 1 of 7` routed figure is stamped too,
+ * but no alternative here matches it. The file accrues corpus figures, so a
+ * future unstamped one of a guarded shape reds here rather than nowhere.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(here, "..", "..", "..", "..", "..");
 const SPECS = [
-  "docs/specs/guardrail-enforcement-spec.md",
   "docs/specs/e2e-test-spec.md",
   // #2521 Half 2. Added with a narrowly-keyed FIGURE alternative below rather
   // than relying on the generic arms: measured when it was added, this spec
@@ -52,8 +49,8 @@ const SPECS = [
 /** Tools a subagent may call but the main thread may not. The harness gates
  *  these through `blocked_context_calls` (SUBAGENT_ONLY_TOOLS in
  *  `eval/harness/harness/context_policy.py`); a `blocked_context_calls` entry
- *  naming one is a subagent-only fire, the arm guardrail-enforcement-spec.md
- *  claims is at zero.
+ *  naming one is a subagent-only fire, the arm the guardrail-enforcement spec
+ *  (deleted from main; see docs/old-server.md) claimed was at zero.
  *
  *  `extraction_append` left the policy in issue #2937, which routes
  *  indexed-record extraction through a main-thread call. Historical run logs
@@ -193,8 +190,9 @@ describe("the specs' corpus claims survive main moving", () => {
   });
 
   it("no spec claims the subagent-only context arm never fires while the corpus says it does", () => {
-    // For guardrail-enforcement-spec.md's claim that
-    // the subagent-only `blocked_context_calls` arm is at "0 of N eligible runs".
+    // For the claim the guardrail-enforcement spec made (deleted from main; see
+    // docs/old-server.md) that the subagent-only `blocked_context_calls` arm is
+    // at "0 of N eligible runs", and for any spec that repeats it.
     // Derived, not quoted: the counts moved 26 -> 35 while the claim (subagent-
     // only is 0) held, so this asserts the CLAIM, not the numbers.
     if (d.subagentOnlyFires === 0) return; // nothing to contradict
@@ -257,12 +255,18 @@ describe("the specs' corpus claims survive main moving", () => {
     // contradiction.
     // The fourth alternative reaches the `blocked_context_calls` figure (`0 of
     // 26 eligible runs`). It is keyed to the `eligible runs` phrasing, NOT a
-    // generic `N of M`: a generic form reds 36 pre-existing unstamped figures in
-    // these specs (a separate stamping task). That figure ends a long sentence
+    // generic `N of M`: when it went in, a generic form redded 36 pre-existing
+    // unstamped figures in these specs; over the kept specs it matches 9 today,
+    // 7 of them unstamped (a separate stamping task). That figure ends a long sentence
     // whose `measured at` stamp sits ~340 flattened chars away, past the 300
     // window every other figure keeps its stamp inside — so the window is 400
     // for THIS shape only, widening reach without loosening proximity for the
     // figures already guarded.
+    // Most of the figures above lived in the guardrail-enforcement spec, deleted
+    // from main (see docs/old-server.md). Over the kept specs these alternatives
+    // match one figure today, the `over the N committed e2e runs` one in
+    // e2e-test-spec.md. The other five shapes match nothing today and stay so
+    // a figure written that way again still needs its stamp.
     const FIGURE =
       /\b(?:of|fires on) [\d,]{1,7} (?:corpus )?plan(?:s|items) (?:append|update) ops|\b[\d,]{1,7} of [\d,]{1,7} \(\d+(?:\.\d+)?%\)|\bover (?:the )?[\d,]{1,7} committed e2e runs\b|\b[\d,]{1,7} of [\d,]{1,7} eligible runs\b|\b[\d,]{1,7} of [\d,]{1,7} collection-scoped entries\b|\b[\d,]{1,7} of [\d,]{1,7} committed external_?links_?search calls\b/gi;
     const STAMP = /measured at [0-9a-f]{7,40}\b/i;

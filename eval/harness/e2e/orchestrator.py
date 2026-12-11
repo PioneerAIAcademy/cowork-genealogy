@@ -610,9 +610,7 @@ def project_read_denied(
     The reason names the MCP route that replaces the read, chosen by target: a
     `results/` sidecar -> `record_read({recordId, resultsRef})` for a record or
     search sidecar, or `sidecar_read({projectPath, ref: '<ref>#hits'})` for a
-    `fulltext_search` one -- one fixed message naming both, because the hosted
-    port (`apps/server/proto/worker/deny.py`) has no project folder to inspect
-    and the two must stay identical; a verdict body
+    `fulltext_search` one -- one fixed message naming both; a verdict body
     under `evaluations/` or a text upload under `uploads/` ->
     `sidecar_read({projectPath, ref})`; research.json -> `research_query`;
     anything else -> `project_context`.

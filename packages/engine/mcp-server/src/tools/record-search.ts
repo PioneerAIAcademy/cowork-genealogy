@@ -43,7 +43,12 @@ import { compactStagedRecordSearch } from "../utils/staged-compaction.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { readForbidden } from "../utils/fs-forbidden.js";
 import { DEFAULT_RETRY_BUDGET_MS, isFetchTimeout } from "../utils/http.js";
-import { isFsBudgetExhausted } from "../utils/fs-budget.js";
+import { isFsBudgetExhausted, monotonicNow } from "../utils/fs-budget.js";
+import {
+  budgetKey,
+  recordSearchBudgetRefusal,
+  recordSearchSlotsFreeAt,
+} from "../utils/user-limits.js";
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
@@ -773,6 +778,107 @@ function appendCoupleEvents(
   }
 }
 
+function personaName(p: FSPerson): string | undefined {
+  return p.display?.name ?? p.names?.[0]?.nameForms?.[0]?.fullText;
+}
+
+function personaBirthDate(p: FSPerson): string | undefined {
+  return p.display?.birthDate ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "date");
+}
+
+function endpointId(ref: { resource?: string } | undefined): string | undefined {
+  return ref?.resource?.replace(/^#/, "") || undefined;
+}
+
+export interface RelativePersonaContext {
+  principalName?: string;
+  principalBirthDate?: string;
+  spouseName?: string;
+}
+
+/**
+ * Who a record is about, for a persona that is a relative on it rather than its
+ * principal, so a hit can be screened without opening the record.
+ *
+ * The principal is the record's only principal other than the persona, or,
+ * when it has several (a marriage's bride and groom), the only one tied to the
+ * persona by a relationship; otherwise no principal is reported. Some marriage
+ * indexes flag only the groom, so for the bride's parent, who is not tied to
+ * him, the bride is reported in his place. The spouse is
+ * the other endpoint of the persona's first Couple row. Each field is read off
+ * the record as written and omitted when the record does not give it. Nothing
+ * is reported for a principal persona or on a `principal` anchor.
+ */
+export function resolveRelativePersonaContext(
+  gedcomx: FSGedcomx | undefined,
+  persona: FSPerson,
+  anchor: PersonaAnchor,
+): RelativePersonaContext {
+  if (anchor !== "ark" || persona.principal === true || persona.display?.role === "Principal") {
+    return {};
+  }
+  const persons = gedcomx?.persons ?? [];
+  const relationships = gedcomx?.relationships ?? [];
+  const byId = new Map<string, FSPerson>();
+  for (const p of persons) if (p.id) byId.set(p.id, p);
+
+  const linkedToPersona = (other: FSPerson): boolean =>
+    !!persona.id &&
+    !!other.id &&
+    relationships.some((rel) => {
+      const ends = [endpointId(rel.person1), endpointId(rel.person2)];
+      return ends.includes(persona.id) && ends.includes(other.id);
+    });
+
+  // The persona's own child whom the record couples with `other`.
+  const childMarriedTo = (other: FSPerson): FSPerson | undefined => {
+    if (!persona.id || !other.id) return undefined;
+    const pairs = (type: string) =>
+      relationships
+        .filter((rel) => rel.type?.endsWith(type))
+        .map((rel) => [endpointId(rel.person1), endpointId(rel.person2)]);
+    const childIds = pairs("/ParentChild")
+      .filter(([parent]) => parent === persona.id)
+      .map(([, child]) => child);
+    const childId = pairs("/Couple")
+      .filter((ends) => ends.includes(other.id))
+      .flat()
+      .find((id) => id !== other.id && childIds.includes(id));
+    return childId ? byId.get(childId) : undefined;
+  };
+
+  const principals = persons.filter((p) => p.principal === true && p !== persona);
+  const linked = principals.filter(linkedToPersona);
+  let principal: FSPerson | undefined;
+  if (linked.length === 1) principal = linked[0];
+  else if (principals.length === 1) principal = childMarriedTo(principals[0]!) ?? principals[0];
+
+  let spouse: FSPerson | undefined;
+  if (persona.id) {
+    for (const rel of relationships) {
+      if (!rel.type?.endsWith("/Couple")) continue;
+      const a = endpointId(rel.person1);
+      const b = endpointId(rel.person2);
+      if (a !== persona.id && b !== persona.id) continue;
+      const otherId = a === persona.id ? b : a;
+      const other = otherId && otherId !== persona.id ? byId.get(otherId) : undefined;
+      if (other) {
+        spouse = other;
+        break;
+      }
+    }
+  }
+
+  const out: RelativePersonaContext = {};
+  const principalName = principal && personaName(principal);
+  const principalBirthDate = principal && personaBirthDate(principal);
+  const spouseName = spouse && personaName(spouse);
+  if (principalName) out.principalName = principalName;
+  if (principalBirthDate) out.principalBirthDate = principalBirthDate;
+  if (spouseName) out.spouseName = spouseName;
+  return out;
+}
+
 export function mapEntry(
   entry: FSSearchEntry,
   terms: readonly KinTerm[] = [],
@@ -785,8 +891,7 @@ export function mapEntry(
   const facts = person.facts ?? [];
   const display = person.display;
 
-  const personName =
-    display?.name ?? person.names?.[0]?.nameForms?.[0]?.fullText;
+  const personName = personaName(person);
 
   let sex: string | undefined;
   if (display?.gender) {
@@ -795,8 +900,7 @@ export function mapEntry(
     sex = lastPathSegment(person.gender.type);
   }
 
-  const birthDate =
-    display?.birthDate ?? pickFactOriginal(facts, endsWithBirth, "date");
+  const birthDate = personaBirthDate(person);
   const birthPlace =
     display?.birthPlace ?? pickFactOriginal(facts, endsWithBirth, "place");
   const deathDate =
@@ -892,6 +996,11 @@ export function mapEntry(
 
   if (display?.role) result.role = display.role;
 
+  const context = resolveRelativePersonaContext(entry.content?.gedcomx, person, anchor);
+  if (context.principalName) result.principalName = context.principalName;
+  if (context.principalBirthDate) result.principalBirthDate = context.principalBirthDate;
+  if (context.spouseName) result.spouseName = context.spouseName;
+
   // Resolved HERE, before the slim block deletes `result.gedcomx`, so the
   // finding survives into both the inline response and the staged sidecar
   // (#1324). Resolving it downstream of the slim would be resolving against
@@ -954,6 +1063,15 @@ export function resolveRecordParents(
  *  expansion fails the call on it from any name, not just the typed one. */
 class SearchSessionRejected extends Error {}
 
+/** The retry options for one search request: a retry span that never
+ *  outlasts `timeoutMs`, so a wait for the user's record-search budget comes
+ *  out of the request's time rather than on top of it, and a further name of
+ *  an expansion keeps its deadline (#4707). For the default 25 s timeout it is
+ *  the ordinary 10 s budget. */
+export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
+  return { budgetMs: Math.min(timeoutMs, DEFAULT_RETRY_BUDGET_MS) };
+}
+
 /** One upstream search request, with every error mapped to the message the
  *  agent reads. Shared by the single search and each search of a place
  *  expansion (issue #4067). */
@@ -978,9 +1096,11 @@ async function fetchSearchPage(
         },
       },
       timeoutMs,
+      searchRetryOptions(timeoutMs),
     );
   } catch (err) {
-    // A local refusal (the shared budget, or this user's 429 pause) is not a
+    // A local refusal (the shared budget, this user's 429 pause, or the
+    // user's record-search budget) is not a
     // network failure: rethrown marked, so the agent reads "try again in about
     // N seconds" rather than a transient error that was never retried.
     if (isFsBudgetExhausted(err)) throw err;
@@ -1069,10 +1189,12 @@ export interface RecordSearchOptions {
 }
 
 const PLACE_FIELDS: readonly PlaceField[] = EVENT_GROUPS.map((g) => `${g.prefix}Place` as PlaceField);
-/** Most searches one call fans out to (the product over its place fields). */
-const MAX_PLACE_SEARCHES = 12;
+/** Most searches one call fans out to (the product over its place fields).
+ *  Sized with MAX_EXPANSION_REQUESTS so one call cannot spend most of the
+ *  user's record-search minute (`user-limits.ts`, issue #4707). */
+const MAX_PLACE_SEARCHES = 8;
 /** Most upstream requests an expansion may make; a deeper page is refused. */
-const MAX_EXPANSION_REQUESTS = 24;
+const MAX_EXPANSION_REQUESTS = 8;
 /** A further name's search not started by this many ms after the fan-out began
  *  is not run (reported as an error), so the call stays inside Cowork's 60s
  *  abort. The typed search always runs. */
@@ -1256,12 +1378,34 @@ async function searchOnce(
   // Refused, not narrowed to the typed place: switching orderings mid-paging
   // would silently skip every record between the two.
   if (plan !== null && plan.combos.length * requestsPerSearch > MAX_EXPANSION_REQUESTS) {
-    throw new Error(
+    const tooDeep =
       `This page is too deep to search every name of the place: ${plan.combos.length} names, ` +
-        `each read from the start to offset + count = ${depth}, would take more than ` +
-        `${MAX_EXPANSION_REQUESTS} requests. Narrow the query (a surname, a year range, ` +
-        "a collectionId) so the records fit in fewer pages, rather than paging deeper.",
+      `each read from the start to offset + count = ${depth}, would take more than ` +
+      `${MAX_EXPANSION_REQUESTS} requests.`;
+    // A search confined to one year (a census year) cannot be narrowed by year.
+    const oneYear = EVENT_GROUPS.some((g) => {
+      const from = paired[`${g.prefix}YearFrom` as keyof RecordSearchInput];
+      return from !== undefined && from === paired[`${g.prefix}YearTo` as keyof RecordSearchInput];
+    });
+    if (oneYear) throw new Error(tooDeep);
+    throw new Error(
+      `${tooDeep} Narrow the query (a surname, a year range, a collectionId) so the records fit ` +
+        "in fewer pages, rather than paging deeper.",
     );
+  }
+
+  // An expansion that will not fit the user's record-search budget is refused
+  // here, once, before it sends anything: refused partway, it would have spent
+  // the requests it sent and return nothing. This only looks; each request
+  // still takes its own slot (and may wait for it) when it is sent. A deep page
+  // never occurs here (an expansion has at least two searches, so each reads at
+  // most MAX_EXPANSION_REQUESTS / 2 pages and never reaches offset 1000),
+  // so every request costs 1.
+  if (plan !== null) {
+    const cost = plan.combos.length * requestsPerSearch;
+    const now = monotonicNow();
+    const freeAt = recordSearchSlotsFreeAt(budgetKey(principal), cost);
+    if (freeAt - now > DEFAULT_RETRY_BUDGET_MS) throw recordSearchBudgetRefusal(freeAt - now);
   }
 
   let entries: FSSearchEntry[];
@@ -1408,7 +1552,10 @@ export const recordSearchToolSchema = {
     "Requires at least one anchor: surname, recordCountry or batchNumber. Other fields " +
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
-    "suggestions. Requires authentication — call the login tool first if " +
+    "suggestions. A result whose `role` is not Principal also gives the record's " +
+    "`principalName`, `principalBirthDate` and the persona's `spouseName` when the " +
+    "record names them: use them to screen whose record it is without opening it. " +
+    "Requires authentication — call the login tool first if " +
     "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
     "fuzzy spellings, and it keeps records where that field is EMPTY — for " +

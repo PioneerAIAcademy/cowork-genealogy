@@ -236,7 +236,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // each say that exact drops a middle name or initial, and the three parents'
   // that it is not sent when no child is named (`exactRelativeName`; 2318
   // tool-level + 11480 params, measured independently).
-  ["record_search", 13798],
+  // 13798 -> 14016: the tool-level description names `principalName`,
+  // `principalBirthDate` and `spouseName` on a non-principal result (2536
+  // tool-level + 11480 params, measured independently).
+  ["record_search", 14016],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

@@ -1,7 +1,7 @@
 # Task lifecycle
 
-How a developer task gets from issue to merge. Skill-prose work from eval
-results follows [`docs/skill-lifecycle.md`](./skill-lifecycle.md) instead.
+How a developer task gets from issue to merge. Skill work follows
+`docs/comparison-testing-guide.md`, "Adding or improving a skill", instead.
 
 > Plan before you code. Have the plan attacked before you code. Verify your own
 > work before you ask anyone to look at it. Never ship a line you can't explain.
@@ -167,7 +167,7 @@ Plus whatever you actually touched:
 | An MCP tool | `npx tsx dev/try-<tool>.ts` from `packages/engine/mcp-server/` against the live API — write one if it doesn't exist, and run `dev/try-login.ts` first for an authenticated tool. Then read your implementation against `docs/specs/<tool>-tool-spec.md`, quoting both sides. |
 | Plugin agent frontmatter, tool binding, or the MCP-unavailable abort path | `agent-smoke` (at the `old-server` tag). A missing prerequisite fails it rather than skipping it. Its registration arm also runs in CI (`server-tests.yml`); its dead-stub arm runs only here. |
 | An e2e fixture | `make e2e-validate TEST=<slug>` |
-| Anything user-facing | Run it. `make server` / `make web`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
+| Anything user-facing | Run it. `make server`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
 | An HTTP route or `apps/server/` auth/allowlist code, anything that reads a token or writes to `~/.familysearch-mcp/`, or anything that renders user-supplied data in the viewer | `/security-review` |
 
 Then exercise the thing you built, once, by hand.
@@ -446,5 +446,5 @@ gh pr checkout <N>
 | Which sites a change touches | [`docs/architecture.md`](./architecture.md) |
 | The rules that override normal defaults | [`CLAUDE.md`](../CLAUDE.md) |
 | Why something is the way it is | [`docs/adrs/`](./adrs/) |
-| Improving a skill from eval results | [`docs/skill-lifecycle.md`](./skill-lifecycle.md) |
+| Adding or improving a skill | [`docs/comparison-testing-guide.md`](./comparison-testing-guide.md), "Adding or improving a skill" |
 | Contributing a skill or an MCP server | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |

@@ -5,7 +5,7 @@ assigned, or author a new one from a FamilySearch person.
 
 | You want to… | Go to |
 |---|---|
-| Fix a skill problem — whether you noticed it while researching or a run exposed it | [`skill-lifecycle.md`](skill-lifecycle.md) — mine a unit test, improve, gate, PR. That loop is the same wherever the problem came from, and Step 8 below hands off to it. |
+| Fix a skill problem — whether you noticed it while researching or a run exposed it | [`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill". The old skill lifecycle doc was deleted from main; `docs/old-server.md` says where it is. |
 | Look up an exact field, contract, or enum | [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md) — the authoritative format. This guide stays task-shaped and sends you there for reference detail. |
 
 ---
@@ -37,7 +37,7 @@ Which steps are yours depends on how you got here:
 | 1b Author | `/author-e2e-fixture` — pick a deceased, stable person | 🤖 Claude Code |
 | 2 Scope *(1b only)* | one question, 1–5 findings; keep the search anchors | 🤖 Claude Code |
 | 3 Validate *(1b only)* | check the answer is findable; `make e2e-validate TEST=<slug>` | ⌨️ Terminal |
-| 4 Debug live | `e2e-project` (at the `old-server` tag), then `/research` in Cowork with the Viewer open | 🖥️ Cowork + Viewer |
+| 4 Debug live | `e2e-project` (at the `old-server` tag), then `/research` in Cowork | 🖥️ Cowork |
 | 5 Run | `e2e-run` (at the `old-server` tag) — one fixture, median 56 min / $7.47 (n=172/147, range 35–108 min / $0.06–$25) | ⌨️ Terminal |
 | 6 Grade | `/grade-e2e-run` → commit the `.ann.json` (CI-enforced) — **grade blind, before reading the result** | 🤖 Claude Code |
 | 7 Read | `/interpret-e2e-result`; `e2e-view` (at the `old-server` tag) for the visual pass | 🤖 Claude Code |
@@ -52,11 +52,6 @@ Which steps are yours depends on how you got here:
 | 🤖 | **Claude Code** | The **Code tab** of the Claude desktop app opened on your **repo root**, or `claude` in a terminal there — either works, and the Code tab is the usual Windows path. **Not** Cowork. The `/`-commands below are repo-local dev skills under `.claude/skills/`, picked up automatically in this checkout and identical on every platform. | Author the fixture, interpret the result, grade the run. |
 | 🌐 | **Alpha website** | <https://genealogy-workbench.fly.dev>, the hosted research app, signed in with your FamilySearch account. | Run the research the way a user does, and send feedback on it. |
 | 🖥️ | **Cowork** | The shipping product, with the plugin + MCP extension installed. | Watch `/research` work on the fixture live, before you spend money on a headless run. |
-
-A fourth surface matters throughout: the **Research Viewer** (Electron,
-`make electron`), which renders the research log, assertions, conflicts and
-sources of whichever project folder you point it at. It's how you *see* what the
-agent wrote instead of trusting the chat's summary of itself.
 
 ## What e2e tests are
 
@@ -160,9 +155,7 @@ grade — lands on this one branch.
   from the tester's **FamilySearch PID** and use the report only to choose the
   question — the bundle itself never becomes the fixture. Check first that the
   failure is whole-trajectory (searched in the wrong order, gave up early,
-  never considered a record class); anything narrower is a unit test. Both
-  calls belong to
-  [`alpha-feedback-guide.md`](alpha-feedback-guide.md#when-feedback-should-become-an-e2e-fixture-instead).
+  never considered a record class); anything narrower is a unit test.
 
 ## Step 1a — Resolve an assigned fixture 🤖 Claude Code
 
@@ -399,7 +392,7 @@ problem. Omit `TEST=` to lint every fixture.
 Field tables, the hand-authoring path, cascade rules, and `provided-documents/`
 detail: spec §§2–3, §6.2.
 
-## Step 4 — Debug `/research` live, before you pay for a run 🖥️ Cowork + Viewer
+## Step 4 — Debug `/research` live, before you pay for a run 🖥️ Cowork
 
 A headless run can't show you *why* the agent stopped or skipped a step — and
 it charges you a median 56 minutes to not tell you (see Step 5's cost/time
@@ -420,8 +413,7 @@ what you see, and save the headless run for the verdict.
    any existing Genealogy Research plugin first**, via Browse plugins → Add → Upload plugin.
    Then **fully quit and reopen** Claude Desktop. Redo this after any MCP-server or skill change; without it
    `/research` degrades to guessing, which is a missing install, not a
-   `/research` bug. (Full rules:
-   [`skill-lifecycle.md`](skill-lifecycle.md#rebuilding-and-reinstalling).)
+   `/research` bug.
 
 2. Seed an editable project from the fixture's starting state:
 
@@ -429,10 +421,8 @@ what you see, and save the headless run for the verdict.
    # (old) make e2e-project TEST=<slug>    # Windows: eval\SeedProject.bat   (deleted; at the old-server tag)
    ```
 
-3. Open `eval/e2e-project/<slug>/` in Cowork and run `/research`. Open the
-   **same folder** in the Research Viewer (`make electron`, Windows:
-   `eval\Viewer.bat`) to watch the research log, assertions and conflicts
-   appear live — and ask Claude *"why didn't you search X?"* as it works.
+3. Open `eval/e2e-project/<slug>/` in Cowork and run `/research`, and ask
+   Claude *"why didn't you search X?"* as it works.
 
 Full walkthrough: `eval/README.md` → "Debug a fixture interactively".
 
@@ -442,7 +432,7 @@ Full walkthrough: `eval/README.md` → "Debug a fixture interactively".
 > can't do that.
 
 **Land any skill fixes this exposes before you run.** That's
-[`skill-lifecycle.md`](skill-lifecycle.md), not this page.
+[`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill", not this page.
 
 ## Step 5 — Run it ⌨️ Terminal
 
@@ -462,19 +452,11 @@ calibration number becomes a rubber stamp. Grade first, then interpret.
 Every committed run gets graded in the same PR — **this one is CI-enforced.**
 The `check-e2e-fixtures` gate blocks any run log *added, or renamed into the
 corpus,* in your PR that produced a final tree but ships no `run-<ts>.ann.json`
-beside it — so promoting a run out of quarantine is caught too. (A treeless
+beside it — so moving a run in from a sibling directory is caught too. (A treeless
 run — crashed or skipped before a final tree — is exempt; there's nothing to
 grade. So is a `host_slept` run: the machine slept, so the judge was skipped and
 the run is left out of the rates. Do not grade it; see the stop-reason table
 below.)
-
-The same gate also reds a run log whose `usage.betas` is non-empty — a run made
-with `--context-1m`. A 1M window is not corpus-comparable, so keep it in a
-sibling directory such as `eval/runlogs/_2491-exploratory-quarantine/` rather
-than under `eval/runlogs/e2e/`. It reds one made with tool search off
-(`usage.tool_search` or `usage.tool_search_offered` false — `--no-tool-search`,
-which the harness already refuses to write under `eval/runlogs/e2e/`) for the
-same reason.
 
 ```
 /grade-e2e-run
@@ -538,14 +520,13 @@ If you'd rather read the files yourself, each run writes three:
 | `run-<ts>.final-tree.gedcomx.json` | The agent's final tree — what the judge graded |
 | `run-<ts>.final-research.json` | The agent's final `research.json` |
 
-To page through that final state visually instead of in JSON:
+To copy that final state into a project folder of its own:
 
 ```bash
 # (old) make e2e-view TEST=<slug>           # Windows: eval\ViewE2E.bat   (deleted; at the old-server tag)
 ```
 
-It copies the newest run's final tree + `research.json` into `eval/e2e-view/`
-for the Research Viewer (`make electron`, Windows: `eval\Viewer.bat`).
+It copies the newest run's final tree + `research.json` into `eval/e2e-view/`.
 
 **Verdict:** `pass` (all required findings matched) / `partial` (some) / `fail`
 (none) / `ungraded` (the judge raised an exception — tree exists, can be
@@ -571,8 +552,8 @@ Full field reference: spec §8.
 
 Read `narration[]` alongside `tool_calls[]` first — most failures are obvious
 from them. Each narration entry carries `tool_calls_before` — the number of
-tool calls that preceded it — so the two replay as one trace. If something needs fixing, fix it in **Step 4** (Cowork +
-Viewer) and re-run, rather than guessing blind.
+tool calls that preceded it — so the two replay as one trace. If something needs fixing, fix it in **Step 4** (Cowork)
+and re-run, rather than guessing blind.
 
 **Not for a panel run:** do not fix and re-run. Land the run at the verdict it
 earned; see [The standing panel](#the-standing-panel).
@@ -594,9 +575,9 @@ criterion.
 /mine-unit-test --e2e-run eval/runlogs/e2e/<slug>
 ```
 
-That turns the miss into a unit test and drops you into
-[`skill-lifecycle.md`](skill-lifecycle.md) at step 3 — that's where the rest of
-the fix-and-verify loop lives; this guide doesn't repeat it.
+That turns the miss into a unit test. The rest of the fix is
+[`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill";
+this guide doesn't repeat it.
 
 When a fixture's behavior shifts meaningfully, add a dated line to its
 `README.md` saying what changed. Next person to run it reads that first.
@@ -651,8 +632,8 @@ script**, using `compaction_report.py`/`e2e-compaction` (at the `old-server` tag
 splitting each run's `record_search` calls by compaction segment) as the
 example: the same timeline-segmentation method is needed again — issue #1144
 wants it applied to four guardrail skills' on-demand reference reads, and
-ADR-0003's "Revisit when" clause asks for a compaction-segment audit of a
-second skill body. A throwaway script gets rebuilt from scratch for each of
+ADR-0003 (deleted from main; `docs/old-server.md`, "Deleted ADRs") asks, in its "Revisit when"
+clause, for a compaction-segment audit of a second skill body. A throwaway script gets rebuilt from scratch for each of
 those; a module next to its siblings gets imported.
 
 **Mechanics.** `e2e-compaction` (at the `old-server` tag). Like
@@ -692,8 +673,8 @@ run; this is what a human runs when that caveat actually matters — it fetches
 other local/remote-tracking ref, naming any graded run present elsewhere and
 absent from HEAD (excluding refs already merged into HEAD, so a run
 deliberately deleted from `main` doesn't read as one it's missing). Not
-embedded in the reports above on purpose — see `guardrail-enforcement-spec.md`
-§4 for the measurement behind that call, and its own caveat about reading
+embedded in the reports above on purpose — the guardrail-enforcement spec's
+§4 (deleted from main; see `docs/old-server.md`) has the measurement behind that call, and its own caveat about reading
 that measurement as a standing property rather than a dated snapshot.
 
 ## The standing panel
@@ -754,7 +735,6 @@ from that folder; each prompts for what it needs instead of taking
 | `e2e-project` (at the `old-server` tag) | `eval\SeedProject.bat` |
 | `make e2e-lite-run` | `eval\RunE2E.bat` |
 | `e2e-view` (at the `old-server` tag) | `eval\ViewE2E.bat` |
-| `make electron` | `eval\Viewer.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 
 The `/`-commands (`/author-e2e-fixture`, `/resolve-record-hint`,
@@ -766,14 +746,10 @@ Claude Code and are the same everywhere.
 - [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md) — the authoritative
   format: fixture fields, execution pipeline, judge contract, calibration,
   failure attribution
-- [`skill-lifecycle.md`](skill-lifecycle.md) — turning a noticed problem into
+- [`comparison-testing-guide.md`](comparison-testing-guide.md), "Adding or improving a skill" — turning a noticed problem into
   a committed skill fix
 - [`eval/README.md`](../eval/README.md) — harness conventions, interactive
   debugging in Cowork
-- [`alpha-user-guide.md`](alpha-user-guide.md) — what alpha testers do (they
-  research in the hosted app; they don't author fixtures)
-- [`alpha-feedback-guide.md`](alpha-feedback-guide.md) — triaging a feedback
-  zip into a fix, and when a report should become an e2e fixture instead
-- [`specs/research-schema-spec.md`](specs/research-schema-spec.md),
+- [`specs/schemas/research.schema.json`](specs/schemas/research.schema.json),
   [`specs/simplified-gedcomx-spec.md`](specs/simplified-gedcomx-spec.md) —
   schemas behind the starting state

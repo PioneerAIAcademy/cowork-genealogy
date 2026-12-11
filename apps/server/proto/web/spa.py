@@ -1,9 +1,8 @@
 """The browser client on the prototype web tier (docs/plan/familysearch-handoff.md, U12).
 
-Serves the SSE build of ``apps/web`` (``VITE_SESSION_TRANSPORT=sse vite build``) from
-``WEB_DIST_DIR``. Vendored, not imported: the alpha's ``_SpaStaticFiles``
-(``apps/server/app/main.py``) is the same cache rule, but ``app.*`` is not in the image
-or the bundle (``test_proto_auth.py`` pins that with an AST check).
+Serves an SPA build from ``WEB_DIST_DIR`` when one is set. Vendored, not imported: the
+alpha's ``_SpaStaticFiles`` (``apps/server/app/main.py``) is the same cache rule, but
+``app.*`` is not in the image (``test_proto_auth.py`` pins that with an AST check).
 
 There is deliberately no ``Mount("/")``. A catch-all at the root changes three kinds of API
 answer: a wrong method 405 -> 404, the trailing-slash 307 -> 404, and a POST to an unrouted

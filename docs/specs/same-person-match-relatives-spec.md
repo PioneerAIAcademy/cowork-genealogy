@@ -4,8 +4,9 @@
 > to `same_person`.
 >
 > **Read with:** `docs/specs/same-person-tool-spec.md` (the existing single-pair
-> contract this extends) and `docs/specs/match-merge-workflow-spec.md` §9
-> (matching-mob assembly — this spec revisits that §9 decision; see §1).
+> contract this extends). Matching-mob assembly was decided in §9 of the
+> match-merge workflow spec, deleted from main (`docs/old-server.md` says where
+> it is); this spec revisits that decision (see §1).
 
 This adds an **optional second mode** to the existing `same_person` MCP tool.
 Today `same_person` scores exactly one pair — the focus person in `gedcomx1`
@@ -23,7 +24,7 @@ When matching a **household** record to the tree (a census listing head +
 spouse + children), you don't just want "is the head the same person?" — you
 want to know **which** record-child corresponds to **which** tree-child. Today
 that pairing is done by the `person-evidence` skill reasoning over names and
-dates by hand (`match-merge-workflow-spec.md` §9 deliberately kept this on the
+dates by hand (the match-merge workflow spec's §9 deliberately kept this on the
 caller side: *"`same_person` is a pass-through … assembly is the caller's
 responsibility, not a tool change."*).
 
@@ -33,8 +34,7 @@ network work that **must** run on the host (per the architecture rule in
 `CLAUDE.md`: network → MCP tool, not skill). So we add a host-side mode that
 does the heuristic pairing + scoring, and the skill consumes the result instead
 of hand-reasoning it. The single-pair pass-through (`matchRelatives: false`)
-**still works exactly as before** — this is purely additive. When this lands,
-update `match-merge-workflow-spec.md` §9 to reference this mode.
+**still works exactly as before** — this is purely additive.
 
 ---
 
@@ -345,24 +345,13 @@ it now.
 They consume the merge set / run the coherence gate; they don't call
 `same_person` directly.
 
-### Spec cross-reference — **in this PR, not before**
-
-`match-merge-workflow-spec.md` §9 currently says relative assembly is the
-caller's job and `same_person` is "not a tool change." That is **accurate for
-the already-merged match-merge code** — so do **not** touch §9 until this
-feature actually exists. Update it **as part of this same PR** (the PR that adds
-the tool mode + the `person-evidence` adoption), so the spec and code change
-together: note that relative *pairing* now has an optional tool-side mode (this
-spec), while the focus match stays a pass-through. Editing §9 earlier, or in a
-separate change, would describe behavior that isn't shipped.
-
 ### Ownership (so nothing breaks on hand-off)
 
 - **Tool (§3–§9): the junior's lane.** Pure TS + tests, no eval coupling.
 - **`person-evidence` SKILL.md edit: coordinate with the senior.** Editing any
   file under a skill flips that skill's eval run logs inactive, and the
   `check-runlogs` CI **blocks the PR** until the skill's eval is re-run and a
-  fresh run log is committed (`eval/CLAUDE.md` "GitHub Action rules"). That
+  fresh run log is committed (`eval/CLAUDE.md` "GitHub Action rules", at the `old-server` tag). That
   re-run needs an `ANTHROPIC_API_KEY` + the eval harness — confirm who runs it
   before bundling the skill change into the PR.
 - **§9 spec edit:** trivial prose, lands in the same PR (above).

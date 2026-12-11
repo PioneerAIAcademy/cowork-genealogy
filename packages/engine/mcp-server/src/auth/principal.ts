@@ -77,9 +77,9 @@ export function localPrincipal(overlay: AppConfig): Principal {
 
 /** A per-request principal for a hosted entrypoint. `config` carries the
  *  per-user tunables the desktop reads from `config.json` (wiki API URL,
- *  matcher settings); `hosted` is implied. */
+ *  matcher settings). */
 export function bearerPrincipal(accessToken: string, config: AppConfig = {}): Principal {
-  return { kind: "bearer", accessToken, config: { ...config, hosted: true }, surface: "worker" };
+  return { kind: "bearer", accessToken, config: { ...config }, surface: "worker" };
 }
 
 /**
@@ -97,7 +97,7 @@ export function connectorPrincipal(opts: {
   return {
     kind: "bearer",
     accessToken: opts.accessToken,
-    config: { ...(opts.config ?? {}), hosted: true },
+    config: { ...(opts.config ?? {}) },
     surface: "connector",
     userId: opts.userId,
     recordFamilySearchStatus: opts.recordFamilySearchStatus,

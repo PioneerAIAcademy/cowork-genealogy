@@ -13,7 +13,8 @@ The tool reports and removes nothing. All scoring lives in one function
 (`sourceScreenTool` in `src/tools/source-screen.ts`); no other tool or agent
 runs a parallel screen. A writer that removed what the screen flags was
 dropped with removal itself, so capability stays split by tool identity
-(ADR-0006): every agent that may screen holds only a reader.
+(ADR-0006, deleted from main; see `docs/old-server.md`): every agent that may screen
+holds only a reader.
 
 It is a new tool, not a `person_warnings` mode: `person_warnings` is offline and
 returns a warnings list, while this tool calls the matcher and
@@ -285,8 +286,7 @@ abandoned, not cancelled. Standardizing 154 places of 218N-WSD took 0.2 s
 
 The tool writes nothing and needs no project: every input is read from
 FamilySearch and held in memory. It scores with `matchPairs`, which records
-nothing. A test runs a call with every check under `unboundProjectStore`, so any
-project read or write fails it.
+nothing. The server has no project store at all.
 
 ## Sites
 

@@ -2069,8 +2069,8 @@ def rule7_deletions(
 # Rule 8: annotation header integrity
 # ---------------------------------------------------------------------------
 
-# Matches the ``LLM: <a> → Junior: <b>`` header that buildPrComment
-# (eval/app page.tsx) generates. The arrow is Unicode U+2192; ASCII ``->``
+# Matches the ``LLM: <a> → Junior: <b>`` header that the CRUD UI's
+# buildPrComment generated. The arrow is Unicode U+2192; ASCII ``->``
 # is accepted as a variant.
 _HEADER_RE = re.compile(
     r"^LLM:\s*(\S+)\s*(?:→|->)\s*Junior:\s*(\S+)\s*$",

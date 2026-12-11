@@ -50,9 +50,11 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    stale half is usually the part the recommendation rests on.
 2. **Already refuted.** Three ledgers record things that were argued and
    disproved — check all three before agreeing the work is a good idea:
-   - `docs/adrs/ADR-0009-refuted-agent-design-claims.md` — the refutation ledger
+   - ADR-0009, the refutation ledger, deleted from main; `docs/old-server.md`,
+     "Claims already argued and disproved", says where it is
    - each ADR's `Alternatives considered`
-   - `docs/specs/guardrail-enforcement-spec.md` §9 "Options set aside"
+   - the guardrail-enforcement spec's §9 "Options set aside", deleted from main;
+     the same section of `docs/old-server.md` says where it is
 
    A hit is not automatically fatal — the issue may have new evidence — but it
    must be named, and an issue rebuilding a measured-and-rejected thing with no
@@ -84,7 +86,7 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    sites into the body as a checklist**. This is the highest-value thing you do —
    the junior must never need to know the architecture guide exists.
 6. **The instrument.** Name the command that proves the change worked
-   (`make engine-test`, `make harness-test`, `make typecheck`, `dev/try-<tool>.ts`,
+   (`make engine-test`, `make harness-test`, `dev/try-<tool>.ts`,
    a live `make e2e-lite-run TEST=<slug>`).
    Then check §9.4: **if correctness rests on something nothing checks, say so in
    the body.** A task whose only correctness signal is human judgment is `senior`

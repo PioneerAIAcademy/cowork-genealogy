@@ -1,17 +1,11 @@
 import { createHash } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } from "vitest";
 import type { Server as HttpServer } from "node:http";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-// Acceptance check for D16 (items 1, 3, 4, 5) and for per-request store scoping
-// (item 2, split three ways): the tool server over Streamable HTTP, started
-// in-process on port 0 and driven with the SDK's own client transport. The
-// store behind each X-Genealogy-Project-Id is a ScopedFsStore under one temp
-// root, so no compose stack is needed; tests/http/http-server-pg.test.ts runs
-// the isolation case against the real PgS3ProjectStore.
+// Acceptance check for D16 (items 1, 3, 4, 5) and the connector door (E1): the
+// tool server over Streamable HTTP, started in-process on port 0 and driven with
+// the SDK's own client transport. The token lookup is a double, so no database
+// is needed; tests/http/http-server-pg.test.ts runs the door against Postgres.
 
 // Item 4 needs to see what reaches upstream. Every tool's external call goes
 // through utils/http.ts (tests/packaging/no-bare-fetch.test.ts), so mocking
@@ -43,22 +37,15 @@ import {
   USER_CALL_CAP,
 } from "../../src/utils/user-limits.js";
 import {
-  CLAIM_EPOCH_HEADER,
-  claimFenceFromHeaders,
   HEALTHZ_TIMEOUT_MS,
-  PROJECT_ID_HEADER,
   MAX_BODY_BYTES,
   connectorConfig,
   keptFamilySearchStatus,
   toolNameOf,
   PRM_PATH,
-  NOT_YOUR_PROJECT_MESSAGE,
   AUTHORIZATION_UNAVAILABLE_MESSAGE,
   CONNECTOR_SCOPE,
   startHttpServer,
-  TURN_ID_HEADER,
-  type AuthorizeRequest,
-  type AuthorizeResult,
   type ReadyReport,
 } from "../../src/http-server.js";
 import { allToolSchemas } from "../../src/tool-schemas.js";
@@ -67,42 +54,17 @@ import { connectorPrincipal } from "../../src/auth/principal.js";
 import type { AppConfig } from "../../src/types/auth.js";
 import { configFromEnv } from "../../src/hosted-config-env.js";
 import { CONNECTOR_REFUSAL_NOTE } from "../../src/tool-result.js";
-import { processImageTokens } from "../../src/utils/image-tokens.js";
-import type { ClaimFence, OwnedProjectIds, ProjectStore } from "../../src/store/project-store.js";
-import { ScopedFsStore, SCOPED_ANCHOR } from "../helpers/scoped-fs-store.js";
-import { seedProject } from "../helpers/seed-project.js";
-import { runWithProjectStore } from "../../src/store/project-store.js";
-import { atomicWriteJson } from "../../src/utils/project-io.js";
-
-// The wire spelling; node:http lower-cases it to PROJECT_ID_HEADER on arrival.
-const PROJECT_HEADER = "X-Genealogy-Project-Id";
 
 let server: HttpServer;
 let base: string;
-/** The double's root: one directory per project id underneath. */
-let root: string;
-// Every id the server bound a store for, in order — the store half's oracle.
-const bindStore = vi.fn(
-  (
-    projectId: string,
-    _signal: AbortSignal,
-    _fence?: ClaimFence,
-    // E1: a connector request names its own anchor and owner.
-    opts?: { anchorPath?: string; ownerId?: string },
-  ): ProjectStore => new ScopedFsStore(root, projectId, opts?.anchorPath),
-);
-// Allow-all unless a case says otherwise: the project check itself is U4's
-// section below and tests/http/http-server-pg.test.ts.
-const authorize = vi.fn(async (_req: AuthorizeRequest): Promise<AuthorizeResult> => ({ ok: true }));
 const clients: Client[] = [];
 // Every HTTP exchange the SDK client made, so item 1 can show the 405 arrived.
 const exchanges: Array<{ method: string; path: string; status: number }> = [];
 
 /**
  * A client. With no headers it presents the TEST CONNECTOR TOKEN, because a
- * request with no project header now takes the connector door and one with
- * neither a project header nor a connector token is a 401 (E1). Pass headers to
- * override; pass {} for a genuinely anonymous client.
+ * request with no connector token is a 401 (E1). Pass headers to override; pass
+ * {} for a genuinely anonymous client.
  */
 async function connect(headers?: Record<string, string>, url: string = base): Promise<Client> {
   const client = new Client({ name: "http-server-test", version: "0" });
@@ -131,12 +93,8 @@ function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
 }
 
 // Connector doubles (self-hosted beta E1). This module loads no backend, so
-// these stand in for the Postgres lookups the entrypoint wires -- the same
-// reason `authorize` and `bindStore` are injected.
-//
-// Every case that sends NO project header now takes the connector path, so it
-// must present this token; a request with neither a project header nor a
-// connector token is a 401, which is the point.
+// these stand in for the Postgres lookup the entrypoint wires. Every case must
+// present a token; a request with none is a 401, which is the point.
 export const TEST_CONNECTOR_TOKEN = "connector-token-for-tests";
 export const TEST_USER_ID = "u_test";
 
@@ -156,34 +114,17 @@ const lookupConnector = vi.fn(async (tokenSha256: string) => {
   }
   return null;
 });
-/** No row: a fresh id, free for the first write to claim. */
-const OWNED_BY: Map<string, string> = new Map();
-const projectOwner = vi.fn(
-  async (projectId: string): Promise<{ exists: boolean; ownerId: string | null }> => {
-    const ownerId = OWNED_BY.get(projectId);
-    return ownerId === undefined ? { exists: false, ownerId: null } : { exists: true, ownerId };
-  },
-);
-
-/** The caller owns nothing unless a case says otherwise. */
-const ownedProjects = vi.fn(async (_userId: string): Promise<OwnedProjectIds> => ({ ids: [], truncated: false }));
-
 /** The headers a connector request carries. */
 function connectorHeaders(extra: Record<string, string> = {}): Record<string, string> {
   return { Authorization: `Bearer ${TEST_CONNECTOR_TOKEN}`, ...extra };
 }
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "http-server-test-"));
   server = await startHttpServer({
     host: "127.0.0.1",
     port: 0,
     baseConfig: {},
-    bindStore,
-    authorize,
     lookupConnector,
-    projectOwner,
-    ownedProjects,
   });
   const address = server.address();
   if (!address || typeof address !== "object") throw new Error("server did not bind a port");
@@ -194,22 +135,11 @@ afterAll(async () => {
   await Promise.all(clients.map((c) => c.close().catch(() => undefined)));
   server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  await rm(root, { recursive: true, force: true });
 });
 
-/** Seed project `id` in the double's directory for it, as the server binds it. */
-const seed = (id: string, given: string) => seedProject(new ScopedFsStore(root, id), SCOPED_ANCHOR, given);
-
-/** Every file under `dir`, relative to it; none when it does not exist. */
-async function filesUnder(dir: string): Promise<string[]> {
-  return (await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []))
-    .filter((e) => e.isFile())
-    .map((e) => join(e.parentPath, e.name).slice(dir.length + 1));
-}
-
 describe("tool server over Streamable HTTP", () => {
-  it("1. a worker's tools/list is exactly allToolSchemas, and still works after the post-initialize GET got 405", async () => {
-    const client = await connect({ [PROJECT_HEADER]: `list-${randomUUID()}` });
+  it("1. tools/list is exactly allToolSchemas, and still works after the post-initialize GET got 405", async () => {
+    const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(allToolSchemas.map((s) => s.name).sort());
 
@@ -225,36 +155,7 @@ describe("tool server over Streamable HTTP", () => {
     expect(again.tools.length).toBe(allToolSchemas.length);
   });
 
-  it("2b. a connector call whose projectPath is not a /proj_ path is refused at the door, before any tool", async () => {
-    // Was: "no project header -> the tool names the header". A request with no
-    // project header is now the CONNECTOR door (E1), and SCOPED_ANCHOR is the
-    // worker's anchor, not a connector path -- so this is refused before a
-    // store or a tool exists, which is a better refusal than the old one.
-    bindStore.mockClear();
-    authorize.mockClear();
-    const res = await fetch(`${base}/mcp`, {
-      method: "POST",
-      headers: {
-        ...connectorHeaders(),
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
-      }),
-    });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error.message).toMatch(/proj_ followed by 16 lowercase hex/);
-    expect(bindStore).not.toHaveBeenCalled();
-    expect(authorize).not.toHaveBeenCalled();
-  });
-
-  it("2b2. a connector call naming no project binds no store, and its tools run", async () => {
-    bindStore.mockClear();
-    const before = (await readdir(root)).sort();
+  it("2b. a connector call's tools run", async () => {
     const client = await connect();
     // source_screen takes no project: it goes to FamilySearch, never to a store.
     await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
@@ -265,305 +166,11 @@ describe("tool server over Streamable HTTP", () => {
     });
     expect(converted.isError ?? false).toBe(false);
     expect(JSON.parse(textOf(converted)).ok).toBe(true);
-
-    expect(bindStore).not.toHaveBeenCalled();
-    // Nothing reached the file backend either.
-    expect((await readdir(root)).sort()).toEqual(before);
   });
 
-  it("2c. a malformed project id is a 400 before any tool runs", async () => {
-    bindStore.mockClear();
-    const res = await fetch(`${base}/mcp`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        [PROJECT_HEADER]: "p/q",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
-      }),
-    });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      jsonrpc: "2.0",
-      error: { code: -32600, message: "Invalid X-Genealogy-Project-Id header." },
-      id: null,
-    });
-    expect(bindStore).not.toHaveBeenCalled();
-  });
-
-  describe("2d. the claim fence (U6): X-Genealogy-Turn-Id + X-Genealogy-Claim-Epoch, both or neither", () => {
-    const TURN = "X-Genealogy-Turn-Id";
-    const EPOCH = "X-Genealogy-Claim-Epoch";
-    const INVALID_CLAIM_FENCE = {
-      jsonrpc: "2.0",
-      error: {
-        code: -32600,
-        message:
-          "Invalid claim fence: send X-Genealogy-Turn-Id and X-Genealogy-Claim-Epoch together, " +
-          "once each, with X-Genealogy-Project-Id.",
-      },
-      id: null,
-    };
-
-    /** One tools/call over raw fetch, so a header can be sent malformed or twice. */
-    const post = (headers: Array<[string, string]>) =>
-      fetch(`${base}/mcp`, {
-        method: "POST",
-        headers: [
-          ["Content-Type", "application/json"],
-          ["Accept", "application/json, text/event-stream"],
-          ...headers,
-        ],
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
-        }),
-      });
-
-    it("both headers valid: bindStore's third argument is the fence; neither: undefined", async () => {
-      const turnId = randomUUID();
-      bindStore.mockClear();
-      const fenced = await post([
-        [PROJECT_HEADER, `fence-${randomUUID()}`],
-        [TURN, turnId],
-        [EPOCH, "7"],
-      ]);
-      expect(fenced.status).toBe(200);
-      await fenced.text();
-      expect(bindStore).toHaveBeenCalledTimes(1);
-      expect(bindStore.mock.calls[0][2]).toEqual({ turnId, claimEpoch: "7" });
-
-      bindStore.mockClear();
-      const unfenced = await post([[PROJECT_HEADER, `fence-${randomUUID()}`]]);
-      expect(unfenced.status).toBe(200);
-      await unfenced.text();
-      expect(bindStore).toHaveBeenCalledTimes(1);
-      expect(bindStore.mock.calls[0][2]).toBeUndefined();
-    });
-
-    it.each<[string, Array<[string, string]>]>([
-      ["only the turn header", [[TURN, "t1"]]],
-      ["only the epoch header", [[EPOCH, "1"]]],
-      ["epoch 0", [[TURN, "t1"], [EPOCH, "0"]]],
-      ["epoch -1", [[TURN, "t1"], [EPOCH, "-1"]]],
-      ["epoch abc", [[TURN, "t1"], [EPOCH, "abc"]]],
-      ["epoch 07", [[TURN, "t1"], [EPOCH, "07"]]],
-      ["epoch 1.5", [[TURN, "t1"], [EPOCH, "1.5"]]],
-      ["an empty epoch", [[TURN, "t1"], [EPOCH, ""]]],
-      ["a 19-digit epoch", [[TURN, "t1"], [EPOCH, "1000000000000000000"]]],
-      ["a duplicated epoch", [[TURN, "t1"], [EPOCH, "1"], [EPOCH, "2"]]],
-      ["a joined epoch '1, 2'", [[TURN, "t1"], [EPOCH, "1, 2"]]],
-      ["a turn id with '/'", [[TURN, "t/1"], [EPOCH, "1"]]],
-    ])("%s is a 400 before any tool runs", async (_name, fence) => {
-      bindStore.mockClear();
-      const res = await post([[PROJECT_HEADER, `fence-${randomUUID()}`], ...fence]);
-      expect(res.status).toBe(400);
-      expect(await res.json()).toEqual(INVALID_CLAIM_FENCE);
-      expect(bindStore).not.toHaveBeenCalled();
-    });
-
-    it("a fence with no project header is a 400, not an unbound store", async () => {
-      bindStore.mockClear();
-      const res = await post([
-        [TURN, "t1"],
-        [EPOCH, "1"],
-      ]);
-      expect(res.status).toBe(400);
-      expect(await res.json()).toEqual(INVALID_CLAIM_FENCE);
-      expect(bindStore).not.toHaveBeenCalled();
-    });
-
-    it.each<[string, Array<[string, string]>, { turnId: string; claimEpoch: string }]>([
-      ["mixed-case header names", [["x-GENEALOGY-turn-ID", "t1"], ["X-genealogy-CLAIM-epoch", "3"]], { turnId: "t1", claimEpoch: "3" }],
-      ["whitespace-padded values", [[TURN, " t1 "], [EPOCH, " 2 "]], { turnId: "t1", claimEpoch: "2" }],
-      ["an 18-digit epoch", [[TURN, "t1"], [EPOCH, "999999999999999999"]], { turnId: "t1", claimEpoch: "999999999999999999" }],
-    ])("accepts %s", async (_name, fence, expected) => {
-      bindStore.mockClear();
-      const res = await post([[PROJECT_HEADER, `fence-${randomUUID()}`], ...fence]);
-      expect(res.status).toBe(200);
-      await res.text();
-      expect(bindStore.mock.calls[0][2]).toEqual(expected);
-    });
-
-    it("claimFenceFromHeaders refuses an array value (a header node:http does not join)", () => {
-      expect(
-        claimFenceFromHeaders({
-          [PROJECT_ID_HEADER]: "p",
-          [TURN_ID_HEADER]: ["t1", "t2"] as unknown as string,
-          [CLAIM_EPOCH_HEADER]: "1",
-        }),
-      ).toEqual({ kind: "malformed" });
-      expect(claimFenceFromHeaders({ [PROJECT_ID_HEADER]: "p" })).toEqual({ kind: "absent" });
-    });
-  });
-
-  describe("2e. the project check (U4): authorize runs before any store, for project requests only", () => {
-    const FORBIDDEN_ATTEMPT = {
-      jsonrpc: "2.0",
-      error: { code: -32600, message: "This bearer is not the grant of an open attempt on this project." },
-      id: null,
-    };
-    const BEARER = "secret-bearer-sentinel";
-
-    const post = (headers: Array<[string, string]>) =>
-      fetch(`${base}/mcp`, {
-        method: "POST",
-        headers: [
-          ["Content-Type", "application/json"],
-          ["Accept", "application/json, text/event-stream"],
-          ...headers,
-        ],
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
-        }),
-      });
-
-    /** stderr lines written while `run` runs. */
-    async function stderrOf(run: () => Promise<void>): Promise<string> {
-      const lines: string[] = [];
-      const spy = vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => {
-        lines.push(String(chunk));
-        return true;
-      });
-      try {
-        await run();
-      } finally {
-        spy.mockRestore();
-      }
-      return lines.join("");
-    }
-
-    it("hands authorize the project, the fence and the bearer; admitted, the store is bound", async () => {
-      const projectId = `door-${randomUUID()}`;
-      const turnId = randomUUID();
-      authorize.mockClear();
-      bindStore.mockClear();
-      const res = await post([
-        [PROJECT_HEADER, projectId],
-        ["X-Genealogy-Turn-Id", turnId],
-        ["X-Genealogy-Claim-Epoch", "4"],
-        ["Authorization", `Bearer ${BEARER}`],
-      ]);
-      expect(res.status).toBe(200);
-      await res.text();
-      expect(authorize).toHaveBeenCalledTimes(1);
-      expect(authorize.mock.calls[0][0]).toEqual({ projectId, fence: { turnId, claimEpoch: "4" }, bearer: BEARER });
-      expect(bindStore).toHaveBeenCalledTimes(1);
-
-      // No Authorization header and no fence: still asked, with an empty bearer and no fence.
-      authorize.mockClear();
-      const bare = await post([[PROJECT_HEADER, projectId]]);
-      await bare.text();
-      expect(authorize.mock.calls[0][0]).toEqual({ projectId, fence: undefined, bearer: "" });
-    });
-
-    it.each(["no_fence", "empty_bearer", "no_match"] as const)(
-      "a refusal (%s) is a 403 before bindStore, logged with its reason and never the bearer",
-      async (reason) => {
-        const projectId = `door-${randomUUID()}`;
-        const turnId = randomUUID();
-        authorize.mockClear();
-        bindStore.mockClear();
-        authorize.mockResolvedValueOnce({ ok: false, reason });
-        let status = 0;
-        let text = "";
-        const logged = await stderrOf(async () => {
-          const res = await post([
-            [PROJECT_HEADER, projectId],
-            ["X-Genealogy-Turn-Id", turnId],
-            ["X-Genealogy-Claim-Epoch", "1"],
-            ["Authorization", `Bearer ${BEARER}`],
-          ]);
-          status = res.status;
-          text = await res.text();
-        });
-        expect(status).toBe(403);
-        expect(JSON.parse(text)).toEqual(FORBIDDEN_ATTEMPT);
-        expect(text).not.toContain(BEARER);
-        expect(bindStore).not.toHaveBeenCalled();
-        expect(logged).toContain(`ev=tool_refused reason=${reason} project_id=${projectId} turn_id=${turnId}\n`);
-        expect(logged).not.toContain(BEARER);
-      },
-    );
-
-    it("an authorize that throws is a 503, never an admission, and the error's message is not logged", async () => {
-      const projectId = `door-${randomUUID()}`;
-      authorize.mockClear();
-      bindStore.mockClear();
-      authorize.mockRejectedValueOnce(
-        Object.assign(new Error(`postgresql://u:p@db.internal/x ${BEARER}`), { code: "ECONNREFUSED" }),
-      );
-      let status = 0;
-      let body: unknown;
-      const logged = await stderrOf(async () => {
-        const res = await post([
-          [PROJECT_HEADER, projectId],
-          ["X-Genealogy-Turn-Id", "t1"],
-          ["X-Genealogy-Claim-Epoch", "1"],
-          ["Authorization", `Bearer ${BEARER}`],
-        ]);
-        status = res.status;
-        body = await res.json();
-      });
-      expect(status).toBe(503);
-      expect(body).toEqual({
-        jsonrpc: "2.0",
-        error: { code: -32603, message: "Project authorization is unavailable." },
-        id: null,
-      });
-      expect(bindStore).not.toHaveBeenCalled();
-      expect(logged).toContain("error=ECONNREFUSED");
-      expect(logged).not.toMatch(/db\.internal|secret-bearer-sentinel/);
-    });
-
-    it("a request with no project header never calls authorize; a malformed one is a 400 first", async () => {
-      authorize.mockClear();
-      // No project header is now the CONNECTOR door, so this presents a
-      // connector token (without one it is a 401) and names NO project --
-      // `post` sends the worker's anchor, which the connector door refuses as
-      // not a /proj_ path.
-      const store = await fetch(`${base}/mcp`, {
-        method: "POST",
-        headers: {
-          ...connectorHeaders(),
-          "Content-Type": "application/json",
-          Accept: "application/json, text/event-stream",
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: {
-            name: "convert_calendar",
-            arguments: { date: { year: 1750, month: 2, day: 10 }, corrections: { osNsYear: true } },
-          },
-        }),
-      });
-      expect(store.status).toBe(200);
-      await store.text();
-      const malformed = await post([[PROJECT_HEADER, "p/q"]]);
-      expect(malformed.status).toBe(400);
-      await malformed.text();
-      const badFence = await post([[PROJECT_HEADER, `door-${randomUUID()}`], ["X-Genealogy-Turn-Id", "t1"]]);
-      expect(badFence.status).toBe(400);
-      await badFence.text();
-      expect(authorize).not.toHaveBeenCalled();
-    });
-  });
-
-  it("2c. a refusal reaches a connector caller as an ordinary result with a note, and the worker as an error", async () => {
+  it("2c. a refusal reaches a connector caller as an ordinary result with a note", async () => {
     // In chat a result marked isError is a red error box in front of the user, and a
-    // refusal is the tools working (lead, 2026-11-26). The worker keeps the mark.
+    // refusal is the tools working (lead, 2026-11-26).
     const connector = await connect();
 
     // A tool's own refusal: { ok: false, errors }.
@@ -581,12 +188,6 @@ describe("tool server over Streamable HTTP", () => {
     const strayBody = JSON.parse(textOf(stray));
     expect(strayBody.refused).toBe(CONNECTOR_REFUSAL_NOTE);
     expect(strayBody.error).toContain("bogus");
-
-    // The worker's copy of the same refusal is what it always was.
-    const worker = await connect({ [PROJECT_HEADER]: `refusal-${randomUUID()}` });
-    const workerStray = await worker.callTool({ name: "auth_status", arguments: { bogus: 1 } });
-    expect(workerStray.isError).toBe(true);
-    expect(Object.keys(JSON.parse(textOf(workerStray)))).toEqual(["error"]);
   });
 
   it("3. a FamilySearch token the upstream refuses gets the connector's sign-in message, never the desktop's or the worker's", async () => {
@@ -614,11 +215,7 @@ describe("tool server over Streamable HTTP", () => {
       host: "127.0.0.1",
       port: 0,
       baseConfig: { webPublicUrl: "https://beta.example/" },
-      bindStore,
-      authorize,
       lookupConnector,
-      projectOwner,
-      ownedProjects,
     });
     const address = linked.address();
     if (!address || typeof address !== "object") throw new Error("server did not bind a port");
@@ -714,136 +311,24 @@ describe("tool server over Streamable HTTP", () => {
       ["a string", "not-an-object"],
       ["a number", 7],
       ["a boolean", true],
-    ])("arguments that are %s bind no store and are not a 500", async (_label, args) => {
-      bindStore.mockClear();
+    ])("arguments that are %s are not a 500", async (_label, args) => {
       const res = await rpc(
         { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "convert_calendar", arguments: args } },
         connectorHeaders(),
       );
       expect(res.status).not.toBe(500);
       await res.text();
-      expect(bindStore).not.toHaveBeenCalled();
     });
 
     it("a JSON-RPC batch is refused before any tool runs", async () => {
-      bindStore.mockClear();
       const res = await rpc([call("convert_calendar", {}), call("convert_calendar", {})], connectorHeaders());
       expect(res.status).toBe(400);
       expect((await res.json()).error.message).toMatch(/batch is not supported/);
-      expect(bindStore).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ["the worker's anchor", "/project"],
-      ["no leading slash", "proj_0123456789abcdef"],
-      ["uppercase hex", "/proj_0123456789ABCDEF"],
-      ["too short", "/proj_0123456789abcde"],
-      ["a traversal", "/proj_0123456789abcdef/../other"],
-    ])("refuses a projectPath that is %s, before bindStore", async (_label, projectPath) => {
-      bindStore.mockClear();
-      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
-      expect(res.status).toBe(400);
-      expect(bindStore).not.toHaveBeenCalled();
-      await res.text();
-    });
-
-    it("binds the store at the CALLER'S path, not the worker's anchor", async () => {
-      // The whole point: PgS3ProjectStore checks every call's projectPath
-      // against its anchor, so a store anchored at GENEALOGY_ANCHOR_PATH makes
-      // every connector read read nothing and every write throw.
-      bindStore.mockClear();
-      const projectPath = "/proj_0123456789abcdef";
-      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
-      await res.text();
-      expect(bindStore).toHaveBeenCalledTimes(1);
-      const [projectId, , fence, opts] = bindStore.mock.calls[0]!;
-      expect(projectId).toBe("proj_0123456789abcdef"); // the path minus its slash
-      expect(fence).toBeUndefined(); // a connector never carries the worker's claim
-      expect(opts).toMatchObject({ anchorPath: projectPath, ownerId: TEST_USER_ID });
-    });
-
-    it("refuses a project owned by someone else, and one owned by NOBODY", async () => {
-      for (const ownerId of ["u_someone_else", null]) {
-        bindStore.mockClear();
-        projectOwner.mockResolvedValueOnce({ exists: true, ownerId });
-        const res = await rpc(
-          call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
-          connectorHeaders(),
-        );
-        // A tool error, not a 403: Claude replaces a 403's body with its own
-        // "blocked by a firewall" text, so our message never reached the model.
-        expect(res.status, `ownerId=${ownerId}`).toBe(200);
-        expect(await res.json(), `ownerId=${ownerId}`).toEqual({
-          jsonrpc: "2.0",
-          id: 1,
-          result: { content: [{ type: "text", text: NOT_YOUR_PROJECT_MESSAGE }], isError: true },
-        });
-        // A NULL owner is refused with the rest: a connector never claims an
-        // ownerless project, unlike the web tier's may_create_or_claim.
-        expect(bindStore).not.toHaveBeenCalled();
-      }
-    });
-
-    it("a real MCP client reads the refusal as a tool error, not as a transport failure", async () => {
-      // What the hand-built response has to satisfy: the SDK's own client must
-      // parse it as this call's result, so the message reaches the model.
-      const client = await connect();
-      projectOwner.mockResolvedValueOnce({ exists: true, ownerId: "u_someone_else" });
-      const refused = await client.callTool({
-        name: "source_screen",
-        arguments: { projectPath: "/proj_00112233445566aa", personId: "I1" },
-      });
-      expect(refused.isError).toBe(true);
-      expect(refused.content).toEqual([{ type: "text", text: NOT_YOUR_PROJECT_MESSAGE }]);
-      // The same client still works afterwards, on the same connection.
-      const next = await client.callTool({ name: "convert_calendar", arguments: { date: "1 Jan 1900" } });
-      expect(next.content).toBeDefined();
-    });
-
-    it("answers a refused call under the call's own id, a string id included", async () => {
-      projectOwner.mockResolvedValueOnce({ exists: true, ownerId: "u_someone_else" });
-      const res = await rpc(
-        { ...call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }), id: "call-7" },
-        connectorHeaders(),
-      );
-      expect(res.status).toBe(200);
-      expect(await res.json()).toMatchObject({ id: "call-7", result: { isError: true } });
-    });
-
-    it("an owner lookup that throws is a tool error saying to try again, and binds no store", async () => {
-      bindStore.mockClear();
-      projectOwner.mockRejectedValueOnce(new Error("pool is down"));
-      const res = await rpc(
-        call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
-        connectorHeaders(),
-      );
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(body).toEqual({
-        jsonrpc: "2.0",
-        id: 1,
-        result: { content: [{ type: "text", text: AUTHORIZATION_UNAVAILABLE_MESSAGE }], isError: true },
-      });
-      // Never the cause: a pool error can carry a connection string.
-      expect(JSON.stringify(body)).not.toContain("pool is down");
-      expect(bindStore).not.toHaveBeenCalled();
-    });
-
-    it("admits a project the caller owns", async () => {
-      bindStore.mockClear();
-      projectOwner.mockResolvedValueOnce({ exists: true, ownerId: TEST_USER_ID });
-      const res = await rpc(
-        call("source_screen", { projectPath: "/proj_00112233445566bb", personId: "I1" }),
-        connectorHeaders(),
-      );
-      expect(res.status).toBe(200);
-      expect(bindStore).toHaveBeenCalledTimes(1);
-      await res.text();
-    });
-
-    it("a body over the cap is 413, and one at the largest the worker sends is admitted", async () => {
-      // Both directions: a cap set too low 413s production worker writes with
-      // every other test green. The measured largest real body is 53,329 bytes.
+    it("a body over the cap is 413, and one at the largest measured real body is admitted", async () => {
+      // Both directions: a cap set too low 413s real calls with every other
+      // test green. The measured largest real body is 53,329 bytes.
       const overCap = await rpc(
         call("convert_calendar", { pad: "x".repeat(MAX_BODY_BYTES + 1) }),
         connectorHeaders(),
@@ -872,11 +357,7 @@ describe("tool server over Streamable HTTP", () => {
         host: "127.0.0.1",
         port: 0,
         baseConfig: {},
-        bindStore,
-        authorize,
         lookupConnector,
-        projectOwner,
-        ownedProjects,
         issuer,
       });
       const addr = withIssuer.address();
@@ -1047,7 +528,6 @@ describe("tool server over Streamable HTTP", () => {
       // a sibling service is not the caller's, like wikiApiUrl.
       expect(config.wikiApiUrl).toBe("https://wiki.example");
       expect(config.matcherApiKey).toBe("matcher-key");
-      expect(config.hosted).toBe(true);
     });
 
     it("leaves a connector caller on FamilySearch's matcher when the deployment names no service", async () => {
@@ -1057,7 +537,7 @@ describe("tool server over Streamable HTTP", () => {
       const none = connectorPrincipal({
         accessToken: "fs",
         userId: "u_1",
-        config: connectorConfig(configFromEnv({}, { hosted: true }), caller),
+        config: connectorConfig(configFromEnv({}, {}), caller),
       });
       await expect(getMatcherSettings(none)).resolves.toEqual({ backend: "familysearch" });
 
@@ -1065,7 +545,7 @@ describe("tool server over Streamable HTTP", () => {
         accessToken: "fs",
         userId: "u_1",
         config: connectorConfig(
-          configFromEnv({ MATCHER_URL: "https://matcher.example/", MATCHER_API_KEY: "matcher-key" }, { hosted: true }),
+          configFromEnv({ MATCHER_URL: "https://matcher.example/", MATCHER_API_KEY: "matcher-key" }, {}),
           caller,
         ),
       });
@@ -1074,28 +554,6 @@ describe("tool server over Streamable HTTP", () => {
         url: "https://matcher.example",
         apiKey: "matcher-key",
       });
-    });
-
-    it.each([
-      ["an array", ["/proj_0123456789abcdef"]],
-      ["a number", 42],
-      ["null", null],
-      ["an object", { path: "/proj_0123456789abcdef" }],
-    ])("refuses a projectPath that is %s, rather than binding nothing", async (_label, projectPath) => {
-      bindStore.mockClear();
-      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
-      // Was a 200 carrying "send X-Genealogy-Project-Id" — the caller told to
-      // fix the wrong thing, on a door where that header cannot help.
-      expect(res.status).toBe(400);
-      expect((await res.json()).error.message).toMatch(/proj_ followed by 16 lowercase hex/);
-      expect(bindStore).not.toHaveBeenCalled();
-    });
-
-    it("never tells a connector naming no project to send a header", async () => {
-      const res = await rpc(call("source_screen", { personId: "I1" }), connectorHeaders());
-      expect(res.status).toBe(200);
-      // The worker's remedy would route this caller to the other door and a 403.
-      expect(await res.text()).not.toContain("X-Genealogy-Project-Id");
     });
 
     it("a token lookup that throws is never an admission: a tool call gets the refusal, not the tool's answer", async () => {
@@ -1123,7 +581,7 @@ describe("tool server over Streamable HTTP", () => {
       const res = await rpc(body, connectorHeaders());
       expect(res.status).toBe(503);
       const text = await res.text();
-      expect(JSON.parse(text).error.message).toBe("Project authorization is unavailable.");
+      expect(JSON.parse(text).error.message).toBe("Authorization is unavailable.");
       expect(text).not.toContain("pool is down");
     });
 
@@ -1134,174 +592,6 @@ describe("tool server over Streamable HTTP", () => {
         expect(res.headers.get("WWW-Authenticate")).toMatch(/^Bearer/);
         await res.text();
       }
-    });
-  });
-
-  // GET /img serves a page image on a signed token alone. Nothing in the tool server
-  // signs one any more; the cases sign with the process's own key, as the route verifies.
-  describe("GET /img", () => {
-    const PROJECT_ID = "proj_feedfacefeedface";
-    const PROJECT_PATH = `/${PROJECT_ID}`;
-    const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-    const NOT_FOUND = { error: "Not found" };
-
-    beforeAll(async () => {
-      await mkdir(join(root, PROJECT_ID, "images"), { recursive: true });
-      await writeFile(join(root, PROJECT_ID, "research.json"), JSON.stringify({ project: { title: "Viewed" } }));
-      await writeFile(join(root, PROJECT_ID, "images", "page.jpg"), JPEG);
-    });
-
-    /** A signed link to one of the project's images, as a path on the test's server. */
-    async function imagePath(id = "images/page.jpg"): Promise<string> {
-      return `/img?t=${processImageTokens.sign(PROJECT_ID, id).token}`;
-    }
-
-    const tokenOf = (path: string): string => new URL(path, base).searchParams.get("t")!;
-    const get = (path: string, init?: RequestInit) => fetch(`${base}${path}`, init);
-
-    async function expectNotFound(res: Response): Promise<void> {
-      expect(res.status).toBe(404);
-      expect(await res.json()).toEqual(NOT_FOUND);
-    }
-
-    /** What the door wrote to stderr and console.error while `run` ran. */
-    async function logsOf(run: () => Promise<void>): Promise<string> {
-      const lines: string[] = [];
-      const stderr = vi.spyOn(process.stderr, "write").mockImplementation(((chunk: unknown) => {
-        lines.push(String(chunk));
-        return true;
-      }) as typeof process.stderr.write);
-      const consoleError = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
-        lines.push(args.map(String).join(" "));
-      });
-      try {
-        await run();
-      } finally {
-        stderr.mockRestore();
-        consoleError.mockRestore();
-      }
-      return lines.join("");
-    }
-
-    it("serves the image with the headers a card's frame needs, through a store bound from the token", async () => {
-      const path = await imagePath();
-      bindStore.mockClear();
-      const res = await get(path);
-      expect(res.status).toBe(200);
-      expect(Buffer.from(await res.arrayBuffer())).toEqual(JPEG);
-      expect(res.headers.get("content-type")).toBe("image/jpeg");
-      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-      expect(res.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
-      expect(res.headers.get("cache-control")).toMatch(/^private, max-age=(599|600)$/);
-      expect(bindStore).toHaveBeenCalledTimes(1);
-      expect(bindStore.mock.calls[0]).toEqual([PROJECT_ID, expect.any(AbortSignal), undefined, { anchorPath: PROJECT_PATH }]);
-    });
-
-    it("a tampered link is the door's ordinary 404, and reaches no store", async () => {
-      const token = tokenOf(await imagePath());
-      const [payload, signature] = token.split(".");
-      const flip = (s: string) => (s.endsWith("A") ? `${s.slice(0, -1)}B` : `${s.slice(0, -1)}A`);
-      bindStore.mockClear();
-      for (const bad of [
-        `${payload}.${flip(signature)}`,
-        `${flip(payload)}.${signature}`,
-        `${payload}.`,
-        `.${signature}`,
-        payload,
-        `${token}.x`,
-      ]) {
-        await expectNotFound(await get(`/img?t=${bad}`));
-      }
-      expect(bindStore).not.toHaveBeenCalled();
-    });
-
-    it("an expired link is the same 404, at the instant it expires", async () => {
-      const path = await imagePath();
-      const { expiresAt } = processImageTokens.verify(tokenOf(path))!;
-      const clock = vi.spyOn(Date, "now");
-      try {
-        clock.mockReturnValue(expiresAt - 1);
-        expect((await get(path)).status).toBe(200);
-        clock.mockReturnValue(expiresAt);
-        await expectNotFound(await get(path));
-      } finally {
-        clock.mockRestore();
-      }
-    });
-
-    it("no token, an empty one and the path form are the same 404", async () => {
-      const token = tokenOf(await imagePath());
-      await expectNotFound(await get("/img"));
-      await expectNotFound(await get("/img?t="));
-      await expectNotFound(await get(`/img?token=${token}`));
-      await expectNotFound(await get(`/img/${token}`));
-    });
-
-    it.each(["POST", "PUT", "DELETE"])("%s on a good link falls through to the door's 404", async (method) => {
-      await expectNotFound(await get(await imagePath(), { method }));
-    });
-
-    it("an image the project does not hold is the same 404", async () => {
-      await expectNotFound(await get(await imagePath("images/absent.jpg")));
-    });
-
-    it("a store that fails answers 503, and the log holds a label but never the token", async () => {
-      const path = await imagePath();
-      const token = tokenOf(path);
-      const signature = token.split(".")[1];
-      bindStore.mockImplementationOnce((projectId, _signal, _fence, opts) => {
-        const store = new ScopedFsStore(root, projectId, opts?.anchorPath);
-        vi.spyOn(store, "readBytes").mockRejectedValue(
-          Object.assign(new Error("postgresql://u:p@db.internal/x"), { code: "ECONNREFUSED" }),
-        );
-        return store;
-      });
-      let status = 0;
-      let body: unknown;
-      const logged = await logsOf(async () => {
-        const res = await get(path);
-        status = res.status;
-        body = await res.json();
-        // Every other answer this route gives, in the same log.
-        await (await get(path)).arrayBuffer();
-        await (await get(`/img?t=${token}x`)).text();
-        await (await get(await imagePath("images/absent.jpg"))).text();
-      });
-      expect(status).toBe(503);
-      expect(body).toEqual({
-        jsonrpc: "2.0",
-        error: { code: -32603, message: "The page image is unavailable." },
-        id: null,
-      });
-      expect(logged).toContain("ev=image_failed error=ECONNREFUSED\n");
-      expect(logged).not.toContain("db.internal");
-      expect(logged).not.toContain(token);
-      expect(logged).not.toContain(signature);
-    });
-
-    it("a store that fails with no code logs its name", async () => {
-      const path = await imagePath();
-      bindStore.mockImplementationOnce((projectId, _signal, _fence, opts) => {
-        const store = new ScopedFsStore(root, projectId, opts?.anchorPath);
-        vi.spyOn(store, "readBytes").mockRejectedValue(new TypeError("the bucket said no"));
-        return store;
-      });
-      let status = 0;
-      const logged = await logsOf(async () => {
-        const res = await get(path);
-        status = res.status;
-        await res.text();
-      });
-      expect(status).toBe(503);
-      expect(logged).toContain("ev=image_failed error=TypeError\n");
-      expect(logged).not.toContain("the bucket said no");
-    });
-
-    it("a project folder that is a file answers 404 from ENOTDIR", async () => {
-      const id = "proj_fafafafafafafafa";
-      await writeFile(join(root, id), "not a folder");
-      const { token } = processImageTokens.sign(id, "images/page.jpg");
-      await expectNotFound(await get(`/img?t=${token}`));
     });
   });
 
@@ -1333,6 +623,10 @@ describe("tool server over Streamable HTTP", () => {
     expect(missing.status).toBe(404);
     const livePost = await fetch(`${base}/livez`, { method: "POST" });
     expect(livePost.status).toBe(404);
+    // The page-image route went with the project store.
+    const img = await fetch(`${base}/img?t=anything`);
+    expect(img.status).toBe(404);
+    expect(await img.json()).toEqual({ error: "Not found" });
   });
 
   it("5b. with checkReady, /healthz answers 200 or 503 from the report, and 503 (never 500) on a probe that rejects or never settles; /livez is 200 throughout and never probes", async () => {
@@ -1341,12 +635,8 @@ describe("tool server over Streamable HTTP", () => {
       host: "127.0.0.1",
       port: 0,
       baseConfig: {},
-      bindStore,
-      authorize,
       checkReady: () => probe(),
       lookupConnector,
-      projectOwner,
-      ownedProjects,
     });
     const address = ready.address();
     if (!address || typeof address !== "object") throw new Error("server did not bind a port");
@@ -1358,27 +648,25 @@ describe("tool server over Streamable HTTP", () => {
     const up = { ok: true };
     const down = { ok: false, error: "ECONNREFUSED" };
     try {
-      probe = async () => ({ ok: true, checks: { postgres: up, s3: up } });
+      probe = async () => ({ ok: true, checks: { postgres: up } });
       expect(await healthz()).toEqual({
         status: 200,
-        body: { ok: true, tools: allToolSchemas.length, checks: { postgres: up, s3: up } },
+        body: { ok: true, tools: allToolSchemas.length, checks: { postgres: up } },
       });
 
       // A slow probe inside the deadline is still a 200.
       probe = () =>
-        new Promise((resolve) => setTimeout(() => resolve({ ok: true, checks: { postgres: up, s3: up } }), 300));
+        new Promise((resolve) => setTimeout(() => resolve({ ok: true, checks: { postgres: up } }), 300));
       expect((await healthz()).status).toBe(200);
 
-      for (const failing of ["postgres", "s3"] as const) {
-        const checks = { postgres: up, s3: up, [failing]: down };
-        probe = async () => ({ ok: false, checks });
-        const r = await healthz();
-        expect(r.status, failing).toBe(503);
-        expect(r.body, failing).toEqual({ ok: false, tools: allToolSchemas.length, checks });
-      }
+      const checks = { postgres: down };
+      probe = async () => ({ ok: false, checks });
+      const r = await healthz();
+      expect(r.status).toBe(503);
+      expect(r.body).toEqual({ ok: false, tools: allToolSchemas.length, checks });
 
       // fail → ok: the next probe's answer, not a cached one.
-      probe = async () => ({ ok: true, checks: { postgres: up, s3: up } });
+      probe = async () => ({ ok: true, checks: { postgres: up } });
       expect((await healthz()).status).toBe(200);
 
       probe = async () => {
@@ -1482,10 +770,9 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   }
 
   /** User A's 12 calls, held at the gate. Resolves once every one has reached
-   *  the door (bindStore runs before the slot) and had time to enter the tool
+   *  the door (the lookup runs before the slot) and had time to enter the tool
    *  if the door let it. */
   async function holdTwelve() {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const ids = Array.from({ length: 12 }, (_, i) => pid("a", i));
@@ -1574,7 +861,6 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
 
   it("a waiting call whose client hangs up leaves the queue, never runs, and is logged as abandoned", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
@@ -1616,34 +902,15 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     await vi.waitFor(() => expect(__userLimitsStateForTests().users).toBe(0));
   });
 
-  it("the worker path is not capped: 6 parallel worker calls are all inside the tool at once", async () => {
-    bindStore.mockClear();
-    lookupConnector.mockClear();
-    const gated = gatedReads();
-    const answers = Array.from({ length: 6 }, (_, i) =>
-      rpc(call("person_read", { personId: pid("w", i) }), {
-        Authorization: "Bearer worker-bearer",
-        [PROJECT_HEADER]: `worker-${randomUUID()}`,
-      }),
-    );
-    try {
-      await vi.waitFor(() => expect(bindStore).toHaveBeenCalledTimes(6));
-      await vi.waitFor(() => expect(gated.insideNow()).toBe(6));
-      expect(__userLimitsStateForTests().users).toBe(0);
-    } finally {
-      const done = await release(gated, answers);
-      for (const { status } of done) expect(status).toBe(200);
-    }
-  });
-
   it("a call that waited is refused, and never runs, when its token stopped being admitted meanwhile", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
       rpc(call("person_read", { personId: pid("e", i) }), userA),
     );
     const blockedId = pid("e", 4);
+    // The four hold their slots first, so the call below is the one that waits.
+    await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
     const waiting = rpc(call("person_read", { personId: blockedId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1666,8 +933,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     // its challenge is the bare `Bearer` whatever the door passes.
     const issuer = "https://beta.example";
     const withIssuer = await startHttpServer({
-      host: "127.0.0.1", port: 0, baseConfig: {}, bindStore, authorize, lookupConnector, projectOwner,
-      ownedProjects, issuer,
+      host: "127.0.0.1", port: 0, baseConfig: {}, lookupConnector, issuer,
     });
     const addr = withIssuer.address();
     if (!addr || typeof addr !== "object") throw new Error("no port");
@@ -1678,9 +944,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
         body: JSON.stringify(call("person_read", { personId })),
       });
     try {
-      bindStore.mockClear();
-      const gated = gatedReads();
+        const gated = gatedReads();
       const held = Array.from({ length: 4 }, (_, i) => post(pid("f", i)));
+      // The four hold their slots first, so the call below is the one that waits.
+      await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
       const waiting = post(pid("f", 4));
       try {
         await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1702,13 +969,14 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
 
   it("a call that waited, whose second lookup throws, gets a tool error and never runs", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
       rpc(call("person_read", { personId: pid("9", i) }), userA),
     );
     const waitingId = pid("9", 4);
+    // The four hold their slots first, so the call below is the one that waits.
+    await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
     const waiting = rpc(call("person_read", { personId: waitingId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1728,7 +996,6 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
 
   it("a call that waited runs with the FamilySearch token the second lookup returns", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
@@ -1756,13 +1023,14 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
 
   it("a call that waited is refused, and never runs, when its token now names another user", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
       rpc(call("person_read", { personId: pid("9c", i) }), userA),
     );
     const otherId = pid("9c", 4);
+    // The four hold their slots first, so the call below is the one that waits.
+    await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
     const waiting = rpc(call("person_read", { personId: otherId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1780,7 +1048,6 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
 
   it("a call whose client hangs up during its second lookup never runs, and is logged as abandoned", async () => {
-    bindStore.mockClear();
     lookupConnector.mockClear();
     const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>

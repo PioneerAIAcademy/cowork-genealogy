@@ -1,15 +1,15 @@
-"""All three env builders agree, and each value reads the way the CLI needs.
+"""Both env builders agree, and each value reads the way the CLI needs.
 
 `CLAUDE_CODE_DISABLE_AUTO_MEMORY` and `CLAUDE_CODE_FORK_SUBAGENT` are written as
-three independent literals -- `real_agent._sdk_env`, `build_worker_options` and
-the harness's `env_for_sdk` -- each pinned only by an assertion sitting beside
+independent literals -- `real_agent._sdk_env` and the harness's `env_for_sdk` --
+each pinned only by an assertion sitting beside
 it, which moves when the literal does. Edit one "for consistency with the line
 above it", update its neighbour assertion, and CI stays green while that plane
 runs with the opposite behaviour. `HOSTED_PLANE_ENV` is the repo's existing
 answer to that shape: compare the planes to each other, not each to a literal.
 
 The harness lives in another venv, but its builder is a plain module and loads
-here with importlib, so all three are BUILT rather than read as source. That
+here with importlib, so both are BUILT rather than read as source. That
 matters: a value assembled at runtime, or overridden after the dict literal, is
 invisible to anything that greps or parses the file.
 
@@ -31,16 +31,12 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
 
 from app.agent import real_agent
 from app.agent_secrets import secrets_bytes
-from proto.worker import options
-
-from test_proto_worker import PLUGIN_DIR, WORKER_ENV
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -78,16 +74,6 @@ def _hosted_env(tmp_path, monkeypatch) -> dict[str, str]:
     return real_agent.build_options(tmp_path).env
 
 
-def _worker_env() -> dict[str, str]:
-    return options.build_worker_options(
-        project_id="proj-1", cwd="/project", plugin_dir=str(PLUGIN_DIR),
-        agents={"gps-mentor": object()}, store=object(),
-        config_dir=tempfile.mkdtemp(prefix="env-parity-"),
-        pretool_hook=lambda *a: {}, posttool_hook=lambda *a: {},
-        worker_env=WORKER_ENV, bearer="grant-token", turn_id="turn-1", claim_epoch=1,
-    ).env
-
-
 def _harness_env() -> dict[str, str]:
     """`eval/harness`'s builder, loaded out of its own tree.
 
@@ -108,7 +94,6 @@ def _harness_env() -> dict[str, str]:
 def _all_planes(tmp_path, monkeypatch) -> dict[str, dict[str, str]]:
     return {
         "hosted control plane": _hosted_env(tmp_path, monkeypatch),
-        "prototype worker": _worker_env(),
         "eval harness": _harness_env(),
     }
 

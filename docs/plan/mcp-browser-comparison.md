@@ -44,7 +44,7 @@ Rules that keep the comparison fair:
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
-- **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each visit to FamilySearch.org. All four files are attached to the issue, so the two results sit side by side.
+- **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
 
 ## Choosing tests and creating issues
 
@@ -153,8 +153,8 @@ An arm passes when its conclusion states every finding the answer key counts and
 
 | Browser arm | MCP arm | Label | What the tester does |
 | --- | --- | --- | --- |
-| Pass | Pass | `outcome:both-pass` | Records the results and closes the issue. |
-| Fail | Pass | `outcome:mcp-only` | Records why the browser arm failed. These rows are the evidence that the server does better than the website. |
+| Pass | Pass | `outcome:both-pass` | Records the results, fixes or reports each tool problem, and closes the issue. |
+| Fail | Pass | `outcome:mcp-only` | Records why the browser arm failed: those rows are the evidence that the server does better than the website. Fixes or reports each tool problem. |
 | Pass | Fail | `outcome:browser-only` | Finds the step where the MCP run fell behind the browser run, and fixes it. |
 | Fail | Fail | `outcome:neither` | Finds the record by hand, then works out whether the tools or the method fell short, and gets the MCP arm to pass. |
 

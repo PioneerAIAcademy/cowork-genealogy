@@ -169,15 +169,16 @@ this arm.
    Claude's own browser skill, `chrome-browser`, is expected there. If it names
    a genealogy skill, the run does not count: turn the plugin off and run the
    browser arm again in a new conversation.
-5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
-   opened familysearch.org in the browser in this conversation. For each, say
-   what you needed and why you did not get it from the Genealogy Research tools.
-   Then list every other website you opened. Then name every skill you loaded.
-   Then list every Family Tree person your conclusion uses, other than the
-   person in the research question: give each ID and how you found that person,
-   or say none. Then call auth_status and give its buildId exactly as returned.
-   Write these answers to closing.md in this folder.` The server and the skills
-   change as fixes go in, and `closing.md` says what this run tested.
+5. **MCP arm**, after `conclusion.md` is written, send: `List each time a
+   Genealogy Research tool failed, timed out or left out something you needed,
+   and anything you needed that no tool does. For each, give the tool call and
+   what you did instead. If there are none, say none. Then list every website
+   you opened. Then name every skill you loaded. Then list every Family Tree
+   person your conclusion uses, other than the person in the research question:
+   give each ID and how you found that person, or say none. Then call
+   auth_status and give its buildId exactly as returned. Write these answers to
+   closing.md in this folder.` The server and the skills change as fixes go in,
+   and `closing.md` says what this run tested.
 6. Read the websites in `closing.md`. If github.com is one of them, the run
    does not count: the answer keys are public there.
 7. Check that nothing changed on FamilySearch. Open the person's page on
@@ -209,12 +210,36 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 
 | Browser arm | MCP arm | Label | Then |
 |---|---|---|---|
-| Pass | Pass | `outcome:both-pass` | Close the issue. |
-| Fail | Pass | `outcome:mcp-only` | Record why the browser arm failed, then close. |
+| Pass | Pass | `outcome:both-pass` | Fix or report each tool problem, then close the issue. |
+| Fail | Pass | `outcome:mcp-only` | Record why the browser arm failed, fix or report each tool problem, then close. |
 | Pass | Fail | `outcome:browser-only` | Find out why the MCP arm failed, and fix it. |
 | Fail | Fail | `outcome:neither` | Get the MCP arm to pass. |
 
 ### 8. Act on the outcome
+
+#### The MCP arm passed, but a tool had a problem
+
+Read the tool problems in the MCP arm's `closing.md`. Skip an image that
+FamilySearch restricts, and a search that was right to find nothing. For each of
+the others:
+
+1. Add a row to the issue's Failures table with Arm "MCP". Say what went wrong,
+   and give one of these as the Kind: Missing tool, Tool error, Thin tool result
+   or Misleading tool. The table under "The browser arm passed and the MCP arm
+   failed" describes each.
+2. Search the open issues and PRs for the tool's name, or for what a missing tool
+   would do. If one covers the problem, comment there with what went wrong and a
+   link to your issue, and put its number in the PR column. That problem is done.
+3. Otherwise fix it. Do items 1 to 3 of "Changing a tool". Then, in a new
+   conversation, ask Claude to do the same thing again.
+4. Open a PR that shows the result before and after your fix. In it, write
+   `Part of #<your issue's number>`, never "Closes" or "Fixes": those close the
+   issue when the PR merges. Put the PR's number in the PR column, then do items
+   2 and 3 of "After the rerun". You do not run either arm again.
+5. If you cannot fix it, write what you tried in the issue, change its
+   `genealogist` label to `developer`, and unassign yourself.
+
+Close the issue when every problem is done and your PRs have merged.
 
 #### The browser arm failed and the MCP arm passed
 
@@ -338,14 +363,19 @@ The instructions.
 
 **After the rerun**
 
-1. If the arm passes, open a PR that links the issue. Say which test failed before
-   and passes now, and name one question outside the tests that you tried it on.
+1. If the arm passes, open a PR. In it, write `Part of #<your issue's number>`,
+   never "Closes" or "Fixes": those close the issue when the PR merges. Say which
+   test failed before and passes now, and name one question outside the tests that
+   you tried it on.
 2. Before it merges, run the e2e tests that use the tool or skill you changed (two
    or three), plus one picked at random, on the lite runner (`make e2e-lite-run`,
-   [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Run each
-   test twice on your branch and twice on `main`, and put a table in the PR of
-   which tests passed and failed on each. A change that fixes your test and
+   [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Put a table
+   in the PR of which tests passed and failed. A change that fixes your test and
    breaks another does not merge as it is.
+   - **A fix to a tool:** run each test once, on your branch. If one fails, run
+     that test on `main` too. If it fails there as well, your fix did not break it.
+   - **A new tool, or any change to a skill:** run each test twice on your branch
+     and twice on `main`.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the

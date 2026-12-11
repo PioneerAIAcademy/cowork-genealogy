@@ -1,11 +1,10 @@
-"""The plugin's library modules, loaded by both hosted planes.
+"""The plugin's library modules, loaded by the hosted alpha.
 
 ``step_boundary.py`` ships in the plugin (``packages/engine/plugin/hooks/``) and is not a
 registered hook: it is loaded as a LIBRARY, the way the harnesses' ``context_policy.py``
-loads ``guard_project_files.py``. The prototype worker enforces the step boundary from it,
-and both planes read its ``awaiting_hand_offs`` (the Python mirror of the engine's
-``awaitingUserHandOffs``) to post each new external-site link to the chat (issue #4660).
-One loader for both, here, because the worker already imports from ``app.agent``.
+loads ``guard_project_files.py``. The alpha reads its ``awaiting_hand_offs`` (the Python
+mirror of the engine's ``awaitingUserHandOffs``) to post each new external-site link to the
+chat (issue #4660).
 """
 
 from __future__ import annotations
@@ -16,10 +15,9 @@ from pathlib import Path
 
 
 def default_plugin_dir() -> Path:
-    """Where the plugin is. ``ENGINE_PLUGIN_DIR`` in the deployed images (the worker's
-    predeploy hook puts it at ``/opt/genealogy/plugin``); the checkout otherwise. Read the
-    same way ``real_agent._PLUGIN_DIR`` and ``worker.py`` read it, so they cannot point at
-    different copies."""
+    """Where the plugin is. ``ENGINE_PLUGIN_DIR`` when set; the checkout otherwise. Read the
+    same way ``real_agent._PLUGIN_DIR`` reads it, so the two cannot point at different
+    copies."""
     env = os.environ.get("ENGINE_PLUGIN_DIR")
     if env:
         return Path(env)

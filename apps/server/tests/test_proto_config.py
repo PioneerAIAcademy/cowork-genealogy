@@ -1,30 +1,16 @@
-"""Offline shape checks on the D3 compose skeleton under apps/server/proto/.
+"""Offline shape checks on the compose stack under apps/server/proto/.
 
-Plan: docs/plan/search-agent-prototype.md, "Week 1" D3. These pin the decisions the
-topology exists to make, so a well-meaning edit cannot quietly undo one:
+These pin the decisions the topology exists to make, so a well-meaning edit cannot
+quietly undo one:
 
-- the shim is its own service and holds the docker socket -- that is what lets it
-  kill the worker on a step-ceiling overrun without dying with it;
-- the worker restarts unless stopped -- a kill needs a fresh worker to redeliver to;
-- READ_TIMEOUT_S is the 1800 s step ceiling by default -- an `up` environment may still
-  set it, read here off the interpolation's default -- and only the
-  ceiling override lowers it;
-- elasticmq's visibility timeout sits above every ceiling the shim can run at -- the
-  compose default and any a recipe exports -- and there is NO redrive
-  policy -- ChangeMessageVisibility never resets the receive count, so any
-  maxReceiveCount would dead-letter a legitimately long turn;
-- U5's interim sqsd values (proto/eb-worker/README.md): the Beanstalk template
-  under eb-worker/ tells the worker the same numbers it gives sqsd, the sqsd overlay
-  mirrors them, and the base profile keeps unlimited retries with the sweep off;
+- elasticmq's `turns` queue has NO redrive policy and a plain `turns-dlq` beside it;
 - the schema creates every table the plan names and not committed_batches
   (cut 2026-09-10);
 - the D16 tool server runs read-only with /tmp its only tmpfs (no /projects: project
   state is in Postgres/S3, bound per request from X-Genealogy-Project-Id), publishes on
-  loopback only, waits on postgres and minio being healthy, reads the Postgres the worker
-  reads under the worker's anchor, and is waited on by proto-up but never by
-  proto-up-core (the D3 smoke must not gate on the engine image);
-- U11: the base worker, and no other service in any compose file, sets DEV_PATHS=true,
-  and it names its tool server as a literal;
+  loopback only, waits on postgres and minio being healthy, and reads a closed set of
+  GENEALOGY_ store variables;
+- U9: the `migrate` one-shot is the only schema applier;
 - U13: the base web tier, and no other service in any compose file, sets DEV_LOGIN=true.
 
 No Docker needed: the compose files parse as YAML; the HOCON conf and the SQL are
@@ -35,15 +21,12 @@ deadLettersQueue or committed_batches is not an offence.
 from __future__ import annotations
 
 import ast
-import contextlib
-import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
-from urllib.parse import urlparse
 
 import pytest
 import yaml
@@ -52,18 +35,10 @@ ROOT = Path(__file__).resolve().parents[3]
 PROTO = Path(__file__).resolve().parents[1] / "proto"
 REPO = Path(__file__).resolve().parents[3]
 COMPOSE = PROTO / "docker-compose.yml"
-CEILING_OVERRIDE = PROTO / "docker-compose.ceiling.yml"
-SQSD_OVERLAY = PROTO / "docker-compose.sqsd.yml"
-EB_WORKER = PROTO / "eb-worker"
-SQSD_TEMPLATE = EB_WORKER / ".ebextensions" / "01-sqsd.config"
-EB_NGINX = EB_WORKER / ".platform" / "nginx" / "conf.d" / "01-worker-timeouts.conf"
-WORKER_PY = PROTO / "worker" / "worker.py"
-SMOKE_PY = PROTO / "smoke.py"
+FS_SIGNIN_OVERLAY = PROTO / "docker-compose.fs-signin.yml"
 ELASTICMQ_CONF = PROTO / "elasticmq.conf"
 SQL_DIR = PROTO / "sql"
 MAKEFILE = Path(__file__).resolve().parents[3] / "Makefile"
-
-STEP_CEILING_S = 1800
 
 # PLAN.md "Postgres schema". committed_batches was cut 2026-09-10 and must not
 # reappear in this tree; it belongs to D6-8 if it comes back at all.
@@ -90,14 +65,6 @@ EXPECTED_TABLES = frozenset({
 })
 
 _CREATE_TABLE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?(\w+)\"?", re.IGNORECASE)
-# HOCON durations: elasticmq reads a Duration, so a bare number would be milliseconds;
-# the check requires a unit it understands and converts to seconds.
-_DURATION = re.compile(r"defaultVisibilityTimeout\s*[=:]\s*\"?(\d+)\s*(s|sec|second|seconds|m|min|minute|minutes)\b")
-_UNIT_S = {"s": 1, "sec": 1, "second": 1, "seconds": 1, "m": 60, "min": 60, "minute": 60, "minutes": 60}
-# Compose durations ("30s", "1m30s", "500ms"); the shim's stop budget is read from these.
-_COMPOSE_DURATION = re.compile(r"(\d+)(ms|s|m|h)")
-_COMPOSE_UNIT_S = {"ms": 0.001, "s": 1.0, "m": 60.0, "h": 3600.0}
-SHIM_LONG_POLL_S = 20  # WAIT_TIME_S in shim.py: the poll a stopping shim must let return
 
 
 def _load(path: Path) -> dict:
@@ -175,74 +142,12 @@ def _hocon() -> str:
     return _strip_line_comments(ELASTICMQ_CONF.read_text(encoding="utf-8"), ("#", "//"))
 
 
-def _turns_block() -> str:
-    """The body of the `turns { ... }` block, matched by brace depth so a nested block
-    (a deadLettersQueue { }, say) does not truncate it at its first `}`."""
-    text = _hocon()
-    match = re.search(r"\"?turns\"?\s*\{", text)
-    assert match, "elasticmq.conf must define a `turns` queue"
-    depth, start = 1, match.end()
-    for i in range(start, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[i], 0)
-        if depth == 0:
-            return text[start:i]
-    raise AssertionError("elasticmq.conf: unbalanced braces in the `turns` block")
-
-
 def _created_tables() -> set[str]:
     names: set[str] = set()
     for sql in sorted(SQL_DIR.glob("*.sql")):
         body = _strip_line_comments(sql.read_text(encoding="utf-8"), ("--",))
         names.update(m.group(1).lower() for m in _CREATE_TABLE.finditer(body))
     return names
-
-
-# ── compose topology ────────────────────────────────────────────────────────────
-
-
-def test_shim_is_its_own_service_and_holds_the_docker_socket():
-    compose = _load(COMPOSE)
-    shim_socket = [v for v in _volumes(_service(compose, "shim")) if v.startswith("/var/run/docker.sock:")]
-    assert shim_socket, "the shim must mount /var/run/docker.sock: it kills the worker on a ceiling overrun"
-    assert not shim_socket[0].endswith(":ro"), "the kill is a POST to the engine API; the socket cannot be read-only"
-    worker_socket = [v for v in _volumes(_service(compose, "worker")) if "docker.sock" in v]
-    assert not worker_socket, "the worker must NOT hold the socket; the shim is a separate service by design"
-
-
-def test_worker_restarts_unless_stopped():
-    assert _service(_load(COMPOSE), "worker").get("restart") == "unless-stopped"
-
-
-def test_worker_is_not_published_on_the_host():
-    assert "ports" not in _service(_load(COMPOSE), "worker"), "the worker listens inside the network only"
-
-
-def test_shim_kill_target_is_the_worker_container():
-    compose = _load(COMPOSE)
-    target = _env(_service(compose, "shim"))["WORKER_CONTAINER"]
-    assert target == _service(compose, "worker")["container_name"]
-
-
-def test_shim_stop_grace_covers_a_full_long_poll():
-    """A stopping shim lets its in-flight ReceiveMessage return before exiting; compose
-    must not SIGKILL it first (the default 10 s would), or that poll is orphaned and
-    swallows the next message for the whole visibility timeout."""
-    shim = _service(_load(COMPOSE), "shim")
-    raw = str(shim.get("stop_grace_period") or "")
-    parts = _COMPOSE_DURATION.findall(raw)
-    assert parts and _COMPOSE_DURATION.sub("", raw) == "", f"shim needs a stop_grace_period, got {raw!r}"
-    grace_s = sum(int(n) * _COMPOSE_UNIT_S[u] for n, u in parts)
-    stop_grace_env = float(_env(shim).get("STOP_GRACE_S", "30"))
-    assert grace_s >= stop_grace_env > SHIM_LONG_POLL_S, (
-        f"stop_grace_period {grace_s}s must cover STOP_GRACE_S {stop_grace_env}s, "
-        f"which must exceed the {SHIM_LONG_POLL_S}s long poll"
-    )
-
-
-def test_shim_waits_for_a_healthy_worker():
-    """A shim that starts before the worker listens burns a receive count on a refused
-    connection, so a crash/sleep turn sent right after `up` never runs its arm."""
-    assert _service(_load(COMPOSE), "shim")["depends_on"]["worker"] == {"condition": "service_healthy"}
 
 
 # ── tool server (D16) ───────────────────────────────────────────────────────────
@@ -268,16 +173,9 @@ def test_tools_depends_on_the_store_services():
     assert depends.get("minio") == {"condition": "service_healthy"}, "and the blob side needs minio up"
 
 
-def test_tools_and_worker_read_one_store():
-    """The tools write research.json into Postgres and the worker's Stop hook reads it back
-    on its own connection, and the worker tells the model its cwd is the projectPath the
-    tools anchor on. A different database or anchor would leave the worker reading a
-    project nobody writes, or every project tool refusing the path."""
+def test_tools_reads_a_closed_set_of_store_variables():
     compose = _load(COMPOSE)
     tools = {k: v for k, v in _env(_service(compose, "tools")).items() if k.startswith("GENEALOGY_")}
-    worker = _env(_service(compose, "worker"))
-    assert tools["GENEALOGY_PG_DSN"] == worker["PG_DSN"], "the tools' Postgres is the worker's"
-    assert tools["GENEALOGY_ANCHOR_PATH"] == worker["WORKER_CWD"], "the tools' anchor is the worker's cwd"
     assert set(tools) == {
         "GENEALOGY_PG_DSN", "GENEALOGY_S3_ENDPOINT", "GENEALOGY_S3_BUCKET",
         "GENEALOGY_S3_ACCESS_KEY", "GENEALOGY_S3_SECRET_KEY", "GENEALOGY_ANCHOR_PATH",
@@ -292,38 +190,12 @@ def test_tools_and_worker_read_one_store():
     }, "the five store variables, the anchor and the two E4 settings, and no GENEALOGY_PROJECT_ID: the id is per request"
 
 
-def test_compose_runs_the_worker_with_dev_paths_and_names_its_tool_server():
-    """U11: the worker's dev-only paths (the D3 smoke's stub turns among them) answer only
-    with DEV_PATHS=true, and TOOL_SERVER_URL has no default. Literals, so no host variable
-    at `up` time switches either."""
-    compose = _load(COMPOSE)
-    worker = _env(_service(compose, "worker"))
-    assert worker.get("DEV_PATHS") == "true"
-    url = urlparse(worker.get("TOOL_SERVER_URL", ""))
-    assert (url.scheme, url.hostname, url.path) == ("http", "tools", "/mcp"), worker.get("TOOL_SERVER_URL")
-    assert str(url.port) in {p.rsplit(":", 1)[-1] for p in _ports(_service(compose, "tools"))}
-
-
-def test_no_other_compose_service_sets_dev_paths():
-    """The web tier never reads DEV_PATHS, and no overlay changes the worker's."""
-    files = sorted(PROTO.glob("docker-compose*.yml"))
-    assert COMPOSE in files and SQSD_OVERLAY in files and len(files) >= 4
-    for path in files:
-        for name, service in (_load(path).get("services") or {}).items():
-            if (path, name) == (COMPOSE, "worker"):
-                continue
-            env = _env(service or {})
-            assert "DEV_PATHS" not in env, f"{path.name}: {name} sets DEV_PATHS"
-            if name == "worker":
-                assert "TOOL_SERVER_URL" not in env, f"{path.name} overrides the worker's TOOL_SERVER_URL"
-
-
 def test_compose_opts_the_web_tier_into_dev_login_and_nothing_else():
     """U13: dev-login is opt-in (web/auth.py dev_login_enabled). Compose's web tier opts in
     with a literal, so no host variable at `up` time switches it; no other service or
     overlay sets it."""
     files = sorted(PROTO.glob("docker-compose*.yml"))
-    assert COMPOSE in files and len(files) >= 4
+    assert COMPOSE in files and FS_SIGNIN_OVERLAY in files
     assert _env(_service(_load(COMPOSE), "web")).get("DEV_LOGIN") == "true"
     for path in files:
         for name, service in (_load(path).get("services") or {}).items():
@@ -331,16 +203,11 @@ def test_compose_opts_the_web_tier_into_dev_login_and_nothing_else():
                 assert "DEV_LOGIN" not in _env(service or {}), f"{path.name}: {name} sets DEV_LOGIN"
 
 
-def _wait_services(line: str) -> list[str]:
-    """The service names after `--wait` on one logical recipe line, a trailing comment stripped."""
-    return line.split("#", 1)[0].split("--wait", 1)[1].split()
-
-
-# ── step ceiling ────────────────────────────────────────────────────────────────
+# ── compose interpolation ───────────────────────────────────────────────────────
 
 
 # A compose interpolation: `${VAR:-default}` / `${VAR-default}` -> (VAR, default); a literal
-# -> (None, literal). The shim's ceiling is read off the default, not the literal.
+# -> (None, literal).
 _INTERPOLATION = re.compile(r"^\$\{(\w+):?-([^}]*)\}$")
 
 
@@ -352,7 +219,7 @@ def _compose_default(value: str) -> tuple[str | None, str]:
 def test_tools_carries_the_connector_door_settings():
     """E1's two settings reach the tools tier, passed through from the shell.
 
-    Deliberately NOT in test_tools_and_worker_read_one_store's closed set: that
+    Deliberately NOT in test_tools_reads_a_closed_set_of_store_variables's closed set: that
     set is built from the GENEALOGY_-prefixed keys only, so these two can never
     appear on its left-hand side and adding them to the expected literal would
     make the equality FAIL. (#3979's two limits ARE prefixed, which is why that
@@ -368,11 +235,11 @@ def test_tools_carries_the_connector_door_settings():
 
 
 def test_the_tiers_share_one_fs_token_encryption_key():
-    """web, worker and tools must read the SAME variable: a tier on a different
-    key reads the others' tokens as undecryptable, which looks exactly like an
-    expired session with nothing naming the cause."""
+    """web and tools must read the SAME variable: a tier on a different key reads the
+    other's tokens as undecryptable, which looks exactly like an expired session with
+    nothing naming the cause."""
     compose = _load(COMPOSE)
-    for service in ("web", "worker", "tools"):
+    for service in ("web", "tools"):
         env = _env(_service(compose, service))
         assert env.get("FS_TOKEN_ENC_KEY") == "${FS_TOKEN_ENC_KEY:-}", service
 
@@ -395,109 +262,11 @@ def test_tools_carries_the_per_user_config_the_engine_reads():
         assert var == name and default == "", f"{name} must pass the caller's value through, empty when unset"
 
 
-def test_only_the_recipes_that_wait_for_tools_can_run_a_real_turn():
-    """A worker reaches `tools` over the compose network, so every
-    recipe that runs a REAL turn has to bring it up. proto-up-core deliberately does not (the
-    D3 smoke's stub arms never build worker options, so they never reach a tool server)."""
-    def brings_tools_up(target: str, seen: frozenset = frozenset()) -> bool:
-        """The recipe waits for `tools` itself, or delegates to one that does."""
-        assert target not in seen, f"{target} delegates in a cycle"
-        body = _recipe(target)
-        assert body, f"{target} has a recipe"
-        if any("tools" in _wait_services(line) for line in body if "--wait" in line):
-            return True
-        return any(
-            brings_tools_up(other, seen | {target})
-            for other in ("proto-up", "proto-turn", "proto-demo")
-            if f"$(MAKE) {other} " in "\n".join(body)
-        )
-
-    for target in ("proto-up", "proto-turn", "proto-demo", "proto-kill"):
-        assert brings_tools_up(target), \
-            f"{target} runs a real turn: it must wait for `tools` or delegate to one that does"
-    # The exception, with its reason: the D3 smoke's stub arms never build worker options.
-    assert not any(re.search(r"\btools\b", line) for line in _recipe("proto-up-core"))
-
-
-def test_shim_read_timeout_is_the_step_ceiling():
-    """The compose default is the pinned 1800 s, and the variable an `up` environment
-    overrides it through is READ_TIMEOUT_S -- so a renamed interpolation would leave an
-    override silently ignored."""
-    env = _env(_service(_load(COMPOSE), "shim"))
-    var, default = _compose_default(env["READ_TIMEOUT_S"])
-    assert int(default) == STEP_CEILING_S
-    assert var == "READ_TIMEOUT_S", "an `up` environment sets READ_TIMEOUT_S; the interpolation must read that name"
-
-
 def test_compose_default_reads_the_interpolation_or_the_literal():
     assert _compose_default("${READ_TIMEOUT_S:-1800}") == ("READ_TIMEOUT_S", "1800")
     assert _compose_default("${READ_TIMEOUT_S-1800}") == ("READ_TIMEOUT_S", "1800")
     assert _compose_default("1800") == (None, "1800")
     assert _compose_default("${READ_TIMEOUT_S}") == (None, "${READ_TIMEOUT_S}"), "no default: not a pinned ceiling"
-
-
-def test_ceiling_override_lowers_read_timeout_and_nothing_else():
-    override = _load(CEILING_OVERRIDE)
-    assert set(override["services"]) == {"shim"}, "the override touches the shim only"
-    shim = override["services"]["shim"]
-    assert set(shim) == {"environment"}, "the override sets environment only"
-    env = _env(shim)
-    assert set(env) == {"READ_TIMEOUT_S"}
-    assert 0 < int(env["READ_TIMEOUT_S"]) < STEP_CEILING_S
-
-
-# ── queue ───────────────────────────────────────────────────────────────────────
-
-
-# A recipe's `export READ_TIMEOUT_S="${READ_TIMEOUT_S:-1800}"` in raw make text ($$ is the
-# shell's $); either default form, since this reads the number only. None exports one
-# today; a recipe that adds one is a ceiling the shim can run at.
-# Any assignment a recipe can make: `export READ_TIMEOUT_S="$${READ_TIMEOUT_S:-N}"`, the
-# same unquoted or as a plain number, or an inline `READ_TIMEOUT_S=N cmd`.
-_EXPORTED_CEILING = re.compile(
-    r'\bREAD_TIMEOUT_S\s*[:?]?=\s*["\']?(?:\$\$\{READ_TIMEOUT_S:?-)?(\d+)'
-)
-
-
-def _exported_ceilings_s(text: str | None = None) -> list[int]:
-    if text is None:
-        text = MAKEFILE.read_text(encoding="utf-8")
-    return [int(n) for n in _EXPORTED_CEILING.findall(text)]
-
-
-def test_the_ceiling_reader_sees_each_spelling_of_an_export():
-    for line in (
-        'export READ_TIMEOUT_S="$${READ_TIMEOUT_S:-7200}"',
-        "export READ_TIMEOUT_S=$${READ_TIMEOUT_S:-7200};",
-        "export READ_TIMEOUT_S=7200;",
-        "READ_TIMEOUT_S=7200 $(PYTHON) -m proto.shim",
-        "export READ_TIMEOUT_S := 7200",
-    ):
-        assert _exported_ceilings_s(line) == [7200], line
-    assert _exported_ceilings_s("export READ_TIMEOUT_SECONDS_NOTE=7200") == []
-    assert _exported_ceilings_s("echo $$READ_TIMEOUT_S") == []
-
-
-def test_elasticmq_visibility_timeout_exceeds_the_ceiling():
-    """The shim never extends a message's visibility while its POST is in flight, so an
-    attempt longer than the visibility timeout is redelivered mid-flight and the worker
-    runs the same turn twice at once on one SDK session. The literal must therefore top
-    every ceiling the shim can run at -- the compose default and any a recipe exports --
-    so raising one without raising the literal reds this test."""
-    match = _DURATION.search(_turns_block())
-    assert match, "turns needs a defaultVisibilityTimeout with a seconds/minutes unit"
-    seconds = int(match.group(1)) * _UNIT_S[match.group(2)]
-    ceiling = max([STEP_CEILING_S, *_exported_ceilings_s()])
-    assert seconds > ceiling, f"visibility timeout {seconds}s must exceed the largest step ceiling, {ceiling}s"
-    # ...and not wastefully above it. `> ceiling` alone is satisfied by the stale 7500 s
-    # this was before 0b, which is why reverting the change to 2100 broke no test. The
-    # cost of an over-large value is real and asymmetric: a POST abandoned by a shim
-    # killed mid-flight is invisible for the whole timeout, so at 7500 s a lost message
-    # reappears two hours later instead of in 35 minutes.
-    assert seconds <= 2 * ceiling, (
-        f"visibility timeout {seconds}s is more than twice the {ceiling}s ceiling: an "
-        f"abandoned POST stays invisible for all of it. 0b sets this to 2100."
-    )
 
 
 # ── the deleted Stop veto ───────────────────────────────────────────────────────
@@ -510,282 +279,16 @@ def test_no_service_is_given_the_deleted_nudge_cap():
     assert [n for n, svc in services.items() if "AUTONOMOUS_MAX_NUDGES" in _env(svc)] == []
 
 
-SPEND_PY = ROOT / "apps" / "server" / "app" / "agent" / "spend.py"
-
-
-def _spend_env_reads() -> dict[str, float]:
-    """Every ``_spend_env("NAME", default)`` in spend.py, by AST so a reflow still reads."""
-    tree = ast.parse(SPEND_PY.read_text(encoding="utf-8"))
-    return {
-        node.args[0].value: float(node.args[1].value)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_spend_env"
-        and len(node.args) == 2 and all(isinstance(a, ast.Constant) for a in node.args)
-    }
-
-
-def test_the_worker_passes_every_spend_variable_through_at_its_default():
-    """U23: the cap and the price vector reach the worker container, each overridable at
-    `up` time and defaulting to spend.py's own value -- so a compose run caps where an
-    image run would, and `SESSION_SPEND_CAP_USD=1` is how a live cap case lowers it. An
-    operator knob, so packaging must not refuse it as a dev variable."""
-    reads = _spend_env_reads()
-    assert set(reads) == {"SESSION_SPEND_CAP_USD", "PRICE_INPUT_PER_MTOK", "PRICE_CACHE_WRITE_PER_MTOK",
-                          "PRICE_CACHE_READ_PER_MTOK", "PRICE_OUTPUT_PER_MTOK"}, reads
-    worker = _env(_service(_load(COMPOSE), "worker"))
-    for name, default in reads.items():
-        assert name in worker, f"compose does not pass {name} to the worker"
-        var, value = _compose_default(worker[name])
-        assert var == name, f"{name} must be the caller's value, else a default: {worker[name]!r}"
-        assert float(value) == default, f"{name} defaults to {value}, spend.py to {default}"
-    spec = importlib.util.spec_from_file_location("eb_bundles_verify", ROOT / "scripts" / "eb_bundles" / "verify.py")
-    verify = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(verify)
-    findings: list[str] = []
-    verify._check_dev_env("worker", {name: "1" for name in reads}, findings)
-    assert findings == [], findings
+# ── queue ───────────────────────────────────────────────────────────────────────
 
 
 def test_elasticmq_has_no_redrive_policy():
     assert "deadLettersQueue" not in _hocon(), "no redrive policy: any maxReceiveCount dead-letters a long turn"
 
 
-# ── U5: interim sqsd values ─────────────────────────────────────────────────────
-
-BEANSTALK_MAX_INACTIVITY_S = 36000  # the sqsd options table: InactivityTimeout "1 to 36000"
-SQS_MAX_VISIBILITY_S = 43200
-# Beanstalk's worker stop grace: the platform's web.service has TimeoutStopUSec=1min 30s,
-# KillMode=control-group, SIGTERM then SIGKILL (U13, 2026-10-07, AL2023 Python 3.12 4.13.9).
-BEANSTALK_STOP_GRACE_S = 90
-STOP_GRACE_MARGIN_S = 2  # worker stop_grace_period above SHUTDOWN_GRACE_S + RELEASE_BUDGET_S (main()'s join slack)
-CONTAINER_RESTART_S = 10  # a `docker restart` bringing proto-worker back up
-_SQSD_ENV_OPTIONS = {
-    "SQSD_MAX_RETRIES": "MaxRetries",
-    "SQSD_VISIBILITY_TIMEOUT_S": "VisibilityTimeout",
-    "SQSD_RETENTION_PERIOD_S": "RetentionPeriod",
-}
-
-
-def _sqsd_template() -> tuple[dict[str, int | str], dict[str, str]]:
-    """The template's sqsd options (numbers as ints) and its application environment."""
-    settings = _load(SQSD_TEMPLATE)["option_settings"]
-    sqsd = {k: (int(v) if str(v).isdigit() else str(v))
-            for k, v in settings["aws:elasticbeanstalk:sqsd"].items()}
-    env = {str(k): str(v) for k, v in settings["aws:elasticbeanstalk:application:environment"].items()}
-    return sqsd, env
-
-
-def _worker_path() -> str:
-    match = re.search(r'self\.path != "([^"]+)"', WORKER_PY.read_text(encoding="utf-8"))
-    assert match, "worker.py no longer 404s on a literal path; re-derive the POST path here"
-    return match.group(1)
-
-
-def _worker_shutdown_grace_s() -> float:
-    match = re.search(r"""["']SHUTDOWN_GRACE_S["']\s*,\s*["']?(\d+(?:\.\d+)?)""",
-                      WORKER_PY.read_text(encoding="utf-8"))
-    assert match, "worker.py does not read SHUTDOWN_GRACE_S with a literal default"
-    return float(match.group(1))
-
-
-def _worker_release_budget_s() -> float:
-    match = re.search(r"^RELEASE_BUDGET_S = (\d+(?:\.\d+)?)$", WORKER_PY.read_text(encoding="utf-8"), re.M)
-    assert match, "worker.py no longer defines RELEASE_BUDGET_S as a literal"
-    return float(match.group(1))
-
-
-def _compose_seconds(raw: object) -> float:
-    raw = str(raw or "")
-    parts = _COMPOSE_DURATION.findall(raw)
-    assert parts and _COMPOSE_DURATION.sub("", raw) == "", f"not a compose duration: {raw!r}"
-    return sum(int(n) * _COMPOSE_UNIT_S[u] for n, u in parts)
-
-
-def _worker_stop_grace_s() -> float:
-    return _compose_seconds(_service(_load(COMPOSE), "worker").get("stop_grace_period"))
-
-
-def _overlay_defaults(service: str) -> dict[str, str]:
-    return {k: _compose_default(v)[1] for k, v in _env(_service(_load(SQSD_OVERLAY), service)).items()}
-
-
-def test_sqsd_template_holds_the_interim_values():
-    sqsd, _ = _sqsd_template()
-    assert sqsd["InactivityTimeout"] == BEANSTALK_MAX_INACTIVITY_S, "sqsd cuts only a run past 10 h"
-    assert BEANSTALK_MAX_INACTIVITY_S < sqsd["VisibilityTimeout"] <= SQS_MAX_VISIBILITY_S
-    assert sqsd["MaxRetries"] == 5
-    assert sqsd["ErrorVisibilityTimeout"] == 300
-    assert sqsd["HttpPath"] == _worker_path(), "the worker 404s every other path"
-    assert sqsd["HttpConnections"] == 2
-    assert sqsd["RetentionPeriod"] == 345600
-
-
-def test_sqsd_template_env_matches_its_sqsd_options():
-    """The worker's last-receive close and sweep read these; a value that drifts from sqsd's
-    closes a receive early or disables the fast close."""
-    sqsd, env = _sqsd_template()
-    for var, option in _SQSD_ENV_OPTIONS.items():
-        assert var in env, f"the template does not tell the worker {var}"
-        assert int(env[var]) == sqsd[option], f"{var}={env[var]} but sqsd {option}={sqsd[option]}"
-    assert int(env["SWEEP_INTERVAL_S"]) > 0, "Beanstalk runs the dead-letter sweep"
-
-
-def test_worker_nginx_read_timeout_exceeds_inactivity():
-    """At equal values nginx's 504 would redeliver a running message."""
-    text = _strip_line_comments(EB_NGINX.read_text(encoding="utf-8"), ("#",))
-    match = re.search(r"proxy_read_timeout\s+(\d+)s?\s*;", text)
-    assert match, "the worker template must raise nginx's proxy_read_timeout"
-    sqsd, _ = _sqsd_template()
-    assert int(match.group(1)) > sqsd["InactivityTimeout"]
-
-
-def test_error_visibility_exceeds_the_worker_stop_grace():
-    """A redelivery after a SIGTERM's 500 must never meet the old process's CLI."""
-    sqsd, _ = _sqsd_template()
-    assert sqsd["ErrorVisibilityTimeout"] > BEANSTALK_STOP_GRACE_S
-    assert int(_overlay_defaults("shim")["ERROR_VISIBILITY_S"]) > _worker_stop_grace_s()
-
-
-def test_worker_stop_grace_covers_shutdown_grace():
-    """Compose SIGKILLs at stop_grace_period; the worker's own shutdown must finish first."""
-    needed = _worker_shutdown_grace_s() + _worker_release_budget_s() + STOP_GRACE_MARGIN_S
-    assert _worker_stop_grace_s() >= needed
-
-
-def test_no_compose_file_overrides_the_worker_shutdown_grace():
-    """The grace tests read worker.py's literal default; a compose override would make that
-    default not the value the container runs with, and they would pass regardless."""
-    files = sorted(PROTO.glob("docker-compose*.yml"))
-    assert COMPOSE in files and SQSD_OVERLAY in files
-    for path in files:
-        worker = (_load(path).get("services") or {}).get("worker")
-        if worker is not None:
-            assert "SHUTDOWN_GRACE_S" not in _env(worker), f"{path.name} sets the worker's SHUTDOWN_GRACE_S"
-
-
-def test_sqsd_overlay_touches_only_sqsd_variables():
-    overlay = _load(SQSD_OVERLAY)
-    assert set(overlay["services"]) == {"worker", "shim"}
-    for name, service in overlay["services"].items():
-        assert set(service) == {"environment"}, f"the overlay sets {name}'s environment only"
-    assert set(_env(overlay["services"]["worker"])) == {*_SQSD_ENV_OPTIONS, "SWEEP_INTERVAL_S", "QUEUE_URL"}
-    assert set(_env(overlay["services"]["shim"])) == {
-        "KILL_ON_READ_TIMEOUT", "READ_TIMEOUT_S", "VISIBILITY_TIMEOUT_S",
-        "ERROR_VISIBILITY_S", "SQSD_MAX_RETRIES", "DLQ_URL",
-    }
-    sqsd, _ = _sqsd_template()
-    worker, shim = _overlay_defaults("worker"), _overlay_defaults("shim")
-    for var, option in _SQSD_ENV_OPTIONS.items():
-        assert int(worker[var]) == sqsd[option], f"the overlay's {var} default is not the template's"
-    assert int(shim["SQSD_MAX_RETRIES"]) == sqsd["MaxRetries"]
-    assert int(shim["VISIBILITY_TIMEOUT_S"]) == sqsd["VisibilityTimeout"]
-    assert int(shim["ERROR_VISIBILITY_S"]) == sqsd["ErrorVisibilityTimeout"]
-    assert int(shim["READ_TIMEOUT_S"]) == sqsd["InactivityTimeout"]
-    assert shim["KILL_ON_READ_TIMEOUT"] == "false", "sqsd abandons at InactivityTimeout, it never kills"
-    assert shim["DLQ_URL"].rsplit("/", 1)[-1] == "turns-dlq"
-    var, default = _compose_default(_env(overlay["services"]["worker"])["QUEUE_URL"])
-    assert var == "WORKER_QUEUE_URL", "smoke.py empties the worker's queue through WORKER_QUEUE_URL"
-    assert default == _env(_service(_load(COMPOSE), "worker"))["QUEUE_URL"]
-
-
-def test_base_profile_keeps_unlimited_retries():
-    compose = _load(COMPOSE)
-    for name in ("worker", "shim"):
-        var, default = _compose_default(_env(_service(compose, name))["SQSD_MAX_RETRIES"])
-        assert var == "SQSD_MAX_RETRIES" and int(default) == 0, f"{name}: base retries are unlimited"
-
-
-def test_base_profile_disables_the_sweep():
-    """Base compose runs on the persistent proto-pgdata volume: a sweep there would close
-    old smoke leftovers and release their held messages into paid turns."""
-    for name, service in _load(COMPOSE)["services"].items():
-        env = _env(service)
-        assert "SQSD_RETENTION_PERIOD_S" not in env, f"{name}: the sweep's backstop must stay off"
-        if "SQSD_MAX_RETRIES" in env:
-            assert int(_compose_default(env["SQSD_MAX_RETRIES"])[1]) == 0, f"{name}: the fast path must stay off"
-        if "SWEEP_INTERVAL_S" in env:
-            assert int(_compose_default(env["SWEEP_INTERVAL_S"])[1]) == 0, f"{name}: the sweep must stay off"
-
-
-def test_base_profile_disables_retention():
-    """U19: retention purges idle sessions' transcripts for good; the compose volume holds the
-    ones the acceptance tools read, so every service that sets it defaults it off."""
-    found = []
-    for name, service in _load(COMPOSE)["services"].items():
-        env = _env(service)
-        if "RETENTION_INTERVAL_S" in env:
-            found.append(name)
-            assert int(_compose_default(env["RETENTION_INTERVAL_S"])[1]) == 0, f"{name}: retention must stay off"
-    assert found == ["worker"], found
-
-
-def test_smoke_error_visibility_exceeds_shutdown_grace():
-    """The smoke's `sigterm` case restarts the worker mid-turn; its redelivery must arrive
-    after the old process is gone, whether it exited on its own or was SIGKILLed."""
-    match = re.search(r"^SIGTERM_ERROR_VISIBILITY_S\s*=\s*(\d+)", SMOKE_PY.read_text(encoding="utf-8"), re.M)
-    assert match, "smoke.py must define SIGTERM_ERROR_VISIBILITY_S"
-    gone_by = max(_worker_shutdown_grace_s(), _worker_stop_grace_s()) + CONTAINER_RESTART_S
-    assert int(match.group(1)) > gone_by
-
-
-def _smoke_cfg(smoke):
-    cfg = smoke.Config()
-    cfg.pg_dsn, cfg.endpoint, cfg.queue, cfg.worker_container = "dsn", "http://sqs", "turns", "proto-worker"
-    return cfg
-
-
-@pytest.mark.parametrize("fail_at", ["overlay_up", "purge"])
-def test_smoke_sqsd_profile_always_restores_the_base_profile(monkeypatch, fail_at):
-    """An overlay `up` that fails after recreating the containers, or a purge that fails,
-    must not leave SQSD_MAX_RETRIES=1 and the sweep live for every later turn."""
-    from proto import smoke
-
-    ups: list[tuple] = []
-
-    def compose(*args, files=(smoke.COMPOSE,), env=None):
-        ups.append(tuple(files))
-        if fail_at == "overlay_up" and smoke.SQSD in files:
-            raise smoke.subprocess.CalledProcessError(1, "compose up --wait")
-        return ""
-
-    def purge_queue(*, endpoint, queue):
-        if fail_at == "purge":
-            raise smoke.SqsError(f"purge {queue}")
-
-    monkeypatch.setattr(smoke, "compose", compose)
-    monkeypatch.setattr(smoke, "purge_queue", purge_queue)
-    with contextlib.suppress(smoke.subprocess.CalledProcessError):
-        with smoke.sqsd_profile(_smoke_cfg(smoke)):
-            pass
-    assert ups[-1] == (smoke.COMPOSE,), f"the base profile was not restored: {ups}"
-
-
-def test_smoke_preflight_names_the_missing_dlq(monkeypatch):
-    from proto import smoke
-
-    def queue_url(endpoint, queue):
-        if queue == smoke.DLQ:
-            raise smoke.SqsError(f"no queue {queue}")
-        return f"{endpoint}/{queue}"
-
-    monkeypatch.setattr(smoke, "inspect_worker", lambda cfg: (0, "t"))
-    monkeypatch.setattr(smoke, "db_one", lambda cfg, sql, params: (1,))
-    monkeypatch.setattr(smoke, "queue_url", queue_url)
-    problem = smoke.preflight(_smoke_cfg(smoke))
-    assert problem and "--force-recreate elasticmq" in problem and smoke.DLQ in problem
-    monkeypatch.setattr(smoke, "queue_url", lambda endpoint, queue: f"{endpoint}/{queue}")
-    assert smoke.preflight(_smoke_cfg(smoke)) is None
-
-
-def test_sqsd_overlay_disables_the_sweep_by_default():
-    """The overlay's sweep acts on the whole database; only a run that asks turns it on."""
-    var, default = _compose_default(_env(_service(_load(SQSD_OVERLAY), "worker"))["SWEEP_INTERVAL_S"])
-    assert var == "SWEEP_INTERVAL_S" and int(default) == 0
-
-
 def test_elasticmq_has_a_plain_dlq():
     text = _hocon()
-    assert re.search(r"\bturns-dlq\s*\{", text), "the shim's DLQ_URL needs a turns-dlq queue"
+    assert re.search(r"\bturns-dlq\s*\{", text), "elasticmq.conf must define a turns-dlq queue"
 
 
 # ── schema ──────────────────────────────────────────────────────────────────────
@@ -906,7 +409,7 @@ def test_migrate_is_the_only_schema_applier():
     MIGRATE_PG_DSN is the owner's DSN: on any other service it is a DDL credential nothing
     there needs."""
     files = sorted(PROTO.glob("docker-compose*.yml"))
-    assert COMPOSE in files and SQSD_OVERLAY in files, files
+    assert COMPOSE in files and FS_SIGNIN_OVERLAY in files, files
     for path in files:
         for name, service in (_load(path).get("services") or {}).items():
             initdb = [v for v in _volumes(service) if ":/docker-entrypoint-initdb.d" in v]
@@ -914,16 +417,16 @@ def test_migrate_is_the_only_schema_applier():
             if name != "migrate" or path != COMPOSE:
                 assert "MIGRATE_PG_DSN" not in _env(service), f"{path.name}: {name} carries MIGRATE_PG_DSN"
     compose = _load(COMPOSE)
-    migrate, worker = _service(compose, "migrate"), _service(compose, "worker")
+    migrate, web = _service(compose, "migrate"), _service(compose, "web")
     assert migrate.get("restart") == "no", "a one-shot: a restart would re-run it on every exit"
-    assert migrate.get("command") == ["python3", "proto/migrate.py"], migrate.get("command")
-    assert migrate.get("build") == worker.get("build") and migrate.get("build"), \
-        "migrate builds the worker's image (migrate.py, sql/ and psycopg at WORKDIR /opt/genealogy/server)"
-    assert "image" not in migrate and "image" not in worker, \
+    assert migrate.get("command") == ["python", "migrate.py"], migrate.get("command")
+    assert migrate.get("build") == web.get("build") and migrate.get("build"), \
+        "migrate builds the web image (migrate.py, sql/ and psycopg at WORKDIR /app)"
+    assert "image" not in migrate and "image" not in web, \
         "an `image:` on migrate alone is pulled by an `up` naming tools; one shared by both fails the parallel build"
     assert _env(migrate).get("MIGRATE_PG_DSN", "").startswith("postgresql://"), _env(migrate)
     assert _depends_on(migrate).get("postgres", {}).get("condition") == "service_healthy"
-    for name in ("worker", "web", "tools"):
+    for name in ("web", "tools"):
         condition = _depends_on(_service(compose, name)).get("migrate", {}).get("condition")
         assert condition == "service_completed_successfully", f"{name} must wait for the migration, not {condition}"
 
@@ -933,20 +436,17 @@ def test_migrate_is_the_only_schema_applier():
 # every hosted session runs.
 TIERS = {
     "web": (PROTO / "web" / "Dockerfile", PROTO / "web" / "requirements.txt", "proto-web"),
-    "worker": (PROTO / "worker" / "Dockerfile", PROTO / "worker" / "requirements.txt", "proto-worker"),
     "sandbox": (PROTO.parent / "sandbox" / "e2b.Dockerfile", PROTO.parent / "sandbox" / "requirements.txt", "sandbox"),
 }
 REQUIREMENTS = {tier: requirements for tier, (_, requirements, _) in TIERS.items()}
 REGENERATE = (
     "run `make proto-requirements` and commit "
-    "apps/server/{proto/web,proto/worker,sandbox}/requirements.txt"
+    "apps/server/{proto/web,sandbox}/requirements.txt"
 )
 
 
 def _locked_version(package: str, group: str) -> str:
-    """``package``'s version as uv.lock resolves it for ``group``. Read from a fresh export,
-    not the first ``[[package]]`` entry: the proto-worker/sandbox conflict lets the lock
-    carry claude-agent-sdk twice, one version per fork."""
+    """``package``'s version as uv.lock resolves it for ``group``, read from a fresh export."""
     reqs, _ = _requirements(_uv_export(group))
     assert package in reqs, f"{package} is not in uv.lock's {group} resolution"
     return reqs[package][0]
@@ -1109,20 +609,15 @@ def test_committed_requirements_are_the_uv_export(tier):
         ("web", "psycopg-pool", None),
         # #3997: imported only with OAUTH_ISSUER set (web/connector_auth.py), so no other test would miss it.
         ("web", "mcp", None),
-        ("worker", "claude-agent-sdk", "0.2.172"),
-        ("worker", "psycopg-binary", None),
-        ("worker", "botocore", None),
-        # U3: grants.py decrypts what web/auth.py encrypts, at the one locked version.
-        ("worker", "cryptography", None),
         # Issue #3263: the hosted agent's SDK, which bundles the CLI every session runs.
-        # 0.2.172 bundles Claude Code 2.1.308, the CLI the worker runs too.
+        # 0.2.172 bundles Claude Code 2.1.308.
         ("sandbox", "claude-agent-sdk", "0.2.172"),
         ("sandbox", "websockets", None),
     ],
 )
 def test_requirements_carry_what_the_tiers_import_at_the_locked_version(tier, package, pinned):
-    """web/auth.py and enqueue.py import these at module scope, and the worker's SDK pin is
-    the flush-mode and CLI pin; the suite runs in a venv that has them all, so a missing one
+    """web/auth.py and enqueue.py import these at module scope, and the sandbox's SDK pin is
+    the CLI pin; the suite runs in a venv that has them all, so a missing one
     passes every other test and fails only when the tier starts. botocore at uv.lock's
     version is what the U7 signing vectors proved."""
     reqs, _ = _requirements(REQUIREMENTS[tier].read_text(encoding="utf-8"))
@@ -1140,11 +635,7 @@ def test_default_env_sdk_matches_the_sandbox_tier():
 
     Every live probe in apps/server/dev runs on the default env, so if it drifts from the
     sandbox tier each probe re-proves a CLI production does not run, and nothing else
-    fails. uv itself keeps them together -- they share the non-proto-worker fork, and both a
-    re-pin of `sandbox` and `uv lock --upgrade-package claude-agent-sdk` move them as one
-    (measured 2026-10-20, uv 0.11.32) -- so what this catches is a hand-edited lock or a
-    change to the [tool.uv] conflicts layout, both of which `uv export --locked` accepts.
-    The worker tier is exempt: proto-worker holds its own pin under that conflicts line."""
+    fails. What this catches is a hand-edited lock, which `uv export --locked` accepts."""
     default, _ = _requirements(_uv_export(None))
     sandbox, _ = _requirements(_uv_export("sandbox"))
     assert "claude-agent-sdk" in default, "the default env no longer resolves claude-agent-sdk"
@@ -1161,45 +652,8 @@ def test_host_venv_sqs_recipes_use_static_dummies():
     defined = [line for line in MAKEFILE.read_text(encoding="utf-8").splitlines()
                if line.startswith("PROTO_SQS_ENV")]
     assert defined and "GENEALOGY_SQS_ACCESS_KEY=" in defined[0] and "GENEALOGY_SQS_SECRET_KEY=" in defined[0]
-    for target in ("proto-send", "proto-smoke", "proto-web"):
+    for target in ("proto-web",):
         assert any(re.search(r"\$\(PROTO_SQS_ENV\)\s+uv run\b", line) for line in _recipe(target)), target
-
-
-# ── D18 grading recipes ─────────────────────────────────────────────────────────
-
-
-def test_proto_grade_requires_a_session_and_runs_the_prototype_script():
-    recipe = _recipe("proto-grade")
-    assert any('test -n "$(SESSION)"' in line for line in recipe), "proto-grade must refuse without SESSION"
-    assert any("exit 2" in line for line in recipe if "SESSION" in line)
-    assert any("proto/grade.py" in line and "--session '$(SESSION)'" in line for line in recipe)
-    assert any("--fixture '$(FIXTURE)'" in line for line in recipe), "FIXTURE is optional but must reach the script"
-
-
-def test_proto_compare_requires_both_a_fixture_and_a_session():
-    recipe = _recipe("proto-compare")
-    guards = [line for line in recipe if "test -n" in line]
-    assert any('test -n "$(FIXTURE)"' in line for line in guards), "proto-compare must refuse without FIXTURE"
-    assert any('test -n "$(SESSION)"' in line for line in guards), "proto-compare must refuse without SESSION"
-    assert all("exit 2" in line for line in guards)
-    body = [line for line in recipe if "proto/compare.py" in line]
-    assert body, "proto-compare must run proto/compare.py"
-    assert "--fixture '$(FIXTURE)'" in body[0] and "--session '$(SESSION)'" in body[0]
-    assert "--runlog '$(abspath $(RUNLOG))'" in body[0], "RUNLOG is a path: make it absolute, the script cd's away"
-
-
-def test_the_grading_recipes_run_the_harness_module_in_the_harness_venv():
-    """`apps/server` and `eval/harness` are separate environments. Both recipes enter
-    apps/server; the harness module is reached only as a subprocess from eval/harness --
-    grade.py's HARNESS_DIR + `uv run` -- never imported across the two."""
-    for target in ("proto-grade", "proto-compare"):
-        recipe = "\n".join(_recipe(target))
-        assert "cd apps/server" in recipe, target
-        assert "e2e.grade_files" not in recipe, f"{target} must not call the harness module directly"
-    source = (PROTO / "grade.py").read_text(encoding="utf-8")
-    assert 'HARNESS_DIR = ROOT / "eval" / "harness"' in source
-    assert '"uv", "run", "python", "-m", "e2e.grade_files"' in source
-    assert "cwd=HARNESS_DIR" in source
 
 
 def test_proto_test_runs_every_test_proto_file():
@@ -1214,11 +668,11 @@ def test_proto_test_runs_every_test_proto_file():
 
 
 def test_no_recipe_mints_or_mounts_an_operator_token():
-    """U3: the worker bears the patron's grant, so nothing mints, refreshes or mounts an
-    operator token. `make proto-grant` stores the dev patron's grant instead."""
+    """U3: nothing mints, refreshes or mounts an operator token. `make proto-grant` stores
+    the dev patron's grant instead."""
     text = MAKEFILE.read_text(encoding="utf-8")
     assert not re.search(r"^proto-token\s*:", text, re.M), "the operator-token recipe is gone"
-    for target in ("proto-up", "proto-up-core", "proto-turn"):
+    for target in ("proto-up",):
         assert not any(".fs-token" in line or "fs-token.ts" in line for line in _recipe(target)), target
     grant = _recipe("proto-grant")
     assert any("proto/grant.py" in line and "--pg-dsn" in line for line in grant), grant
@@ -1283,7 +737,7 @@ def test_012_is_idempotent_and_nullable():
     assert re.match(r"ALTER TABLE turns ADD COLUMN IF NOT EXISTS bearer_sha256 text$", statements[0]), statements[0]
 
 def _proto_imports(source: str, *, packaged: bool) -> set[str]:
-    """The proto/<name>.py modules a source imports. ``packaged`` (the worker's layout):
+    """The proto/<name>.py modules a source imports. ``packaged`` (the repo's layout):
     ``from proto import X``, ``from proto.X import ...`` and ``import proto.X``; otherwise
     (the web image's flat /app): ``import X`` and ``from X import ...``."""
     names: set[str] = set()
@@ -1321,37 +775,18 @@ def _copied(dockerfile: Path) -> set[str]:
     return sources
 
 
-def _bundle_sources(tier: str) -> set[str]:
-    """The repo paths the Beanstalk bundle builder ships for ``tier`` (scripts/eb_bundles)."""
-    import importlib.util
-    import sys
-
-    scripts = REPO / "scripts" / "eb_bundles"
-    sys.path.insert(0, str(scripts))  # build.py does `import layout`
-    try:
-        spec = importlib.util.spec_from_file_location("eb_bundles_build_for_proto_config", scripts / "build.py")
-        build = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = build  # the dataclass decorator looks its module up
-        spec.loader.exec_module(build)
-    finally:
-        sys.path.remove(str(scripts))
-    return {rule.src for rule in build.RULES[tier]}
-
-
-def test_images_and_bundles_carry_every_proto_module_they_import():
-    """Both images and both Beanstalk bundles copy proto/ SELECTIVELY, so a module not
-    shipped is simply not there -- and every test passes, because the suite has the whole
-    tree on its path. The worker's held-message release swallowed exactly that ImportError
-    once (enqueue.py), without grants.py neither tier can read a grant at all, and without
-    migrate.py (U9) neither can read the ledger it reports `schema` from."""
-    for image, packaged in (("web", False), ("worker", True)):
-        needed: set[str] = set()
-        for source in sorted((PROTO / image).glob("*.py")):
-            needed |= _proto_imports(source.read_text(encoding="utf-8"), packaged=packaged)
-        assert {"enqueue", "grants", "migrate"} <= needed, f"{image}: the guard no longer sees the imports ({needed})"
-        for kind, shipped in (("image", _copied(PROTO / image / "Dockerfile")), ("bundle", _bundle_sources(image))):
-            missing = sorted(n for n in needed if f"apps/server/proto/{n}.py" not in shipped)
-            assert not missing, f"the {image} {kind} imports proto/{missing} but never ships it"
+def test_the_web_image_carries_every_proto_module_it_imports():
+    """The web image copies proto/ SELECTIVELY, so a module not shipped is simply not
+    there -- and every test passes, because the suite has the whole tree on its path.
+    Without grants.py the tier cannot read a grant at all, and without migrate.py (U9) it
+    cannot read the ledger it reports `schema` from."""
+    needed: set[str] = set()
+    for source in sorted((PROTO / "web").glob("*.py")):
+        needed |= _proto_imports(source.read_text(encoding="utf-8"), packaged=False)
+    assert {"enqueue", "grants", "migrate"} <= needed, f"web: the guard no longer sees the imports ({needed})"
+    shipped = _copied(PROTO / "web" / "Dockerfile")
+    missing = sorted(n for n in needed if f"apps/server/proto/{n}.py" not in shipped)
+    assert not missing, f"the web image imports proto/{missing} but never ships it"
 
 
 @pytest.mark.parametrize("source, packaged, expected", [
@@ -1374,56 +809,3 @@ def test_the_copy_reader_joins_a_reflowed_copy(tmp_path):
     dockerfile.write_text("FROM x\nCOPY --chown=1:1 \\\n    apps/server/proto/grants.py \\\n    /opt/x/\n"
                           "# COPY apps/server/proto/enqueue.py /opt/\n", encoding="utf-8")
     assert _copied(dockerfile) == {"apps/server/proto/grants.py"}
-
-
-def _shim_kill_default() -> bool:
-    m = re.search(r'^KILL_ON_READ_TIMEOUT = _env_bool\("KILL_ON_READ_TIMEOUT", (True|False)\)',
-                  (PROTO / "shim" / "shim.py").read_text(encoding="utf-8"), re.M)
-    assert m, "shim.py's KILL_ON_READ_TIMEOUT default moved"
-    return m.group(1) == "True"
-
-
-def _profiles() -> list[tuple[str, dict[str, str], dict[str, str], dict[str, str]]]:
-    """(name, worker env, shim env, the overlay's own worker env) per compose profile."""
-    base = _load(COMPOSE)
-    out = [("base", _env(_service(base, "worker")), _env(_service(base, "shim")), {})]
-    overlay = _load(SQSD_OVERLAY)["services"]
-    over_worker = _env(overlay.get("worker") or {})
-    out.append(("base+sqsd", {**out[0][1], **over_worker}, {**out[0][2], **_env(overlay.get("shim") or {})},
-                over_worker))
-    return out
-
-
-def test_grant_start_age_leaves_an_attempt_of_session_life():
-    """D4: where the shim KILLS an attempt at its read timeout, an attempt that starts at the
-    maximum session age still ends 600 s before the session's guaranteed 8 h. Where it does
-    not (docker-compose.sqsd.yml: sqsd abandons, never kills), nothing bounds an attempt
-    until U26, so no start age is a guarantee there and the profile must not set one."""
-    for name, worker_env, shim_env, own in _profiles():
-        raw_kill = shim_env.get("KILL_ON_READ_TIMEOUT")
-        kills = _shim_kill_default() if raw_kill is None else \
-            _compose_default(raw_kill)[1].strip().lower() in {"1", "true", "yes", "on"}
-        if kills:
-            start_age = float(_compose_default(worker_env["FS_GRANT_MAX_START_AGE_S"])[1])
-            read_timeout = float(_compose_default(shim_env["READ_TIMEOUT_S"])[1])
-            assert start_age + read_timeout + 600 <= 8 * 3600, (
-                f"{name}: an attempt starting at age {start_age} s can run {read_timeout} s, past the "
-                "session's guaranteed 8 h")
-        else:
-            assert "FS_GRANT_MAX_START_AGE_S" not in own, (
-                f"{name}: the shim never kills an attempt here, so a start age would read as a guarantee "
-                "nothing enforces (U26)")
-    from proto import grants
-
-    base = _compose_default(_env(_service(_load(COMPOSE), "worker"))["FS_GRANT_MAX_START_AGE_S"])[1]
-    assert float(base) == grants.DEFAULT_MAX_START_AGE_S, "one value everywhere: compose and the worker's default"
-
-
-def test_grant_wait_is_below_the_shim_ceiling():
-    """The wait for the refresher happens inside the POST, so it must end before the shim's
-    1,800 s kill turns it into a redelivery that waits again."""
-    from proto import grants
-
-    wait = float(_compose_default(_env(_service(_load(COMPOSE), "worker"))["FS_GRANT_WAIT_S"])[1])
-    ceiling = float(_compose_default(_env(_service(_load(COMPOSE), "shim"))["READ_TIMEOUT_S"])[1])
-    assert wait == grants.DEFAULT_WAIT_S < ceiling == STEP_CEILING_S
