@@ -44,9 +44,6 @@ export interface RecordReadAnswerFields {
    *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` for entry
    *  #44 on a register page). Absent when FamilySearch indexed none. */
   lineNumber?: string;
-  /** The page's image number within its film: the ROOT `FS_IMAGE_NBR` value
-   *  (`"113"`). Absent when FamilySearch indexed none. */
-  imageNumber?: string;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No

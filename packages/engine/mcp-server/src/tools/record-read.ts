@@ -56,9 +56,8 @@ export const recordReadSchema = {
     "film its page is on (the page within it is not " +
     "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
     "site, which no image tool can read. Both are absent when `imageArk` is present. " +
-    "`lineNumber` is the entry's line (entry) number on its page and " +
-    "`imageNumber` the page's image number in its film, when FamilySearch " +
-    "indexed them: use them to find the entry on the page image. " +
+    "`lineNumber` is the entry's line (entry) number on its page, when " +
+    "FamilySearch indexed it: use it to find the entry on the page image. " +
     "A fact's `standard_date` can be fuller than its `date`: some collections " +
     "index only the year as written, and FamilySearch's interpreted date gives " +
     "the day and month (`date` \"1850\", `standard_date` \"12 Mar 1850\"). " +
@@ -222,13 +221,11 @@ export async function recordReadTool(
   // and a film number beside it invites a browse of the whole film.
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
-  // Where the entry sits: its line on the page and the page's place in the film.
+  // Where the entry sits: its line on the page.
   const lineNumber = rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim();
-  const imageNumber = rootFieldText(body, "FS_IMAGE_NBR")?.trim();
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(lineNumber ? { lineNumber } : {}),
-    ...(imageNumber ? { imageNumber } : {}),
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(imageGroupNumber ? { imageGroupNumber } : {}),
