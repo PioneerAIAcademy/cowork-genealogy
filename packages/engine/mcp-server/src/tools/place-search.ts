@@ -105,16 +105,17 @@ export function simplifyPlaceResult(r: PlaceResult): SimplifiedPlaceResult {
 }
 
 /**
- * What the internal placeSearch returns. `matchType` is "fuzzy" when the
- * results came from the fuzzy "sounds like" fallback because the exact query
- * did not match the place itself, and "exact" otherwise. Top-level rather than
- * per-result because every result in one outcome comes from one query.
- * `listings` holds the Primary-ID listings fetched to match names, so
- * place_search_all does not fetch them again; a failed fetch leaves no entry.
+ * What the internal placeSearch returns. `matchType` is always "exact": the
+ * Places API no longer does fuzzy matching. `qualifierOnly` is true when the
+ * exact query matched only a qualifier ("Sierkopas, Germany" -> Germany), so
+ * place_search can say the leaf was not found. `listings` holds the Primary-ID
+ * listings fetched to match names, so place_search_all does not fetch them
+ * again; a failed fetch leaves no entry.
  */
 export interface PlaceSearchOutcome {
   results: PlaceResult[];
-  matchType: "exact" | "fuzzy";
+  matchType: "exact";
+  qualifierOnly: boolean;
   listings: Map<string, PlaceListing>;
 }
 
@@ -136,17 +137,11 @@ function matchedNameFor(
   return hit ? { name: hit.name, lang: hit.lang } : undefined;
 }
 
-// A fuzzy result set is unbounded — live, a bare "Brixtol" returns 319
-// entries, and each entry costs a description + Wikipedia fetch (uncapped,
-// place_search_all exceeded the 60s bridge abort at ~1,500 requests). Exact
-// results are never capped.
-const MAX_FUZZY_ENTRIES = 10;
-
 // In-memory cache of internal place-search results, keyed by the normalized
 // (placeName, contextName) pair. Lives for the life of the MCP server process;
 // no TTL. There is no cross-session host storage (see CLAUDE.md), so this only
 // memoizes within a single running server. Stores the whole outcome, so a
-// cache hit returns the same `matchType` and matched names.
+// cache hit returns the same `qualifierOnly` and matched names.
 const placeSearchCache = new Map<string, PlaceSearchOutcome>();
 
 function placeSearchCacheKey(placeName: string, contextName?: string): string {
@@ -166,12 +161,6 @@ function exactQueryMatchedOnlyQualifier(entries: SearchPlaceResult[], segments: 
   if (entries.some((e) => foldPlaceName(e.name) === leaf)) return false;
   const first = foldPlaceName(entries[0].name);
   return segments.slice(1).some((s) => foldPlaceName(s) === first);
-}
-
-/** A whole comma segment of `fullName` is the qualifier: "India" matches
- *  "Delhi, India" but not "Indianapolis, Marion, Indiana, United States". */
-function liesInQualifier(entry: SearchPlaceResult, qualifier: string): boolean {
-  return placeSegments(entry.fullName).some((s) => foldPlaceName(s) === qualifier);
 }
 
 /** Test-only: empty the in-memory cache so cases don't bleed into each other. */
@@ -202,12 +191,11 @@ async function buildPlaceResult(
  *                    (e.g. "Idaho" or "France"); matched as a case-insensitive
  *                    substring of each candidate's full jurisdictional name
  *
- * Steps: search (with a fuzzy fallback on zero exact hits, or when the exact
- * query matched only a qualifier) -> filter by
- * context (keep unfiltered if nothing matches) -> fetch a description per
- * surviving rep ID -> enrich with Wikipedia -> on an exact outcome, name the
- * place's name the query matched -> build the outcome. Outcomes are cached by
- * (placeName, contextName), match type included.
+ * Steps: search -> note whether the query matched only a qualifier -> filter
+ * by context (keep unfiltered if nothing matches) -> fetch a description per
+ * surviving rep ID -> enrich with Wikipedia -> name the place's name the query
+ * matched -> build the outcome. Outcomes are cached by
+ * (placeName, contextName).
  */
 export async function placeSearch(
   placeName: string,
@@ -221,48 +209,15 @@ export async function placeSearch(
   if (cached) return cached;
 
   let entries = await searchPlace(placeName);
-  let matchType: "exact" | "fuzzy" = "exact";
 
-  // A misspelled or missing place has no exact match and the agent has no
-  // other automated way to identify it. Retry once with the Places API's fuzzy
-  // ("sounds like") query, built from the leaf — the first comma segment of
-  // the SANITIZED name — and only when that leaf is a single token: unquoted
-  // multi-token fuzzy is an OR of tokens (the measured hazard in
-  // place-api.ts's caller contract). A thrown exact search still propagates.
-  // Two triggers:
-  //  - zero exact hits;
-  //  - a comma-qualified name whose exact query matched only a qualifier
-  //    ("Sierkopas, Germany" -> Germany). Then the fuzzy set is used only when
-  //    one of its entries lies in the qualifier, so a leaf that is not a place
-  //    ("Hospital, Cincinnati, Ohio") keeps its exact answer. Measured by
-  //    dev/probe-place-fuzzy-trigger.ts (#4315).
-  const sanitized = sanitizeForNameQuery(placeName);
+  // FamilySearch's Places API no longer does fuzzy matching (a `~` query
+  // returns 204), so a misspelled or missing leaf cannot be corrected. When the
+  // exact query matched only a qualifier ("Sierkopas, Germany" -> Germany),
+  // the outcome says so, and place_search adds a reason to its verdict.
   const leaf = queryLeaf(placeName);
-  const fuzzyAllowed = !!leaf && !leaf.includes(" ");
-  // One segment list for the trigger and the in-context check, so both read
-  // the same qualifier (segment 1, as step 2's derived context does).
-  const segments = placeSegments(sanitized);
-  if (entries.length === 0) {
-    if (fuzzyAllowed) {
-      const fuzzyEntries = await searchPlace(leaf, { fuzzy: true });
-      if (fuzzyEntries.length > 0) {
-        entries = fuzzyEntries;
-        matchType = "fuzzy";
-      }
-    }
-  } else if (
-    fuzzyAllowed &&
-    segments[0] === leaf &&
-    exactQueryMatchedOnlyQualifier(entries, segments)
-  ) {
-    const qualifier = foldPlaceName(segments[1]);
-    // The exact answer is already in hand; a failed fuzzy retry keeps it.
-    const fuzzyEntries = await searchPlace(leaf, { fuzzy: true }).catch(() => []);
-    if (fuzzyEntries.some((e) => liesInQualifier(e, qualifier))) {
-      entries = fuzzyEntries;
-      matchType = "fuzzy";
-    }
-  }
+  const segments = placeSegments(sanitizeForNameQuery(placeName));
+  const qualifierOnly =
+    !!leaf && segments[0] === leaf && exactQueryMatchedOnlyQualifier(entries, segments);
 
   // When no explicit context is supplied, derive one from a comma-qualified
   // placeName (e.g. "Bristol, England" -> "England"). This closes #609, where
@@ -280,13 +235,7 @@ export async function placeSearch(
     }
   }
 
-  // Cap AFTER the context filter, so an in-context match is never cut, and
-  // before the per-entry fetches. Entries arrive ranked and the intended
-  // correction sits in the top few (live: Bristol is rank 2 for "Brixtol",
-  // Sierokopaß rank 3 for "Sierkopas").
-  const toFetch =
-    matchType === "fuzzy" ? entries.slice(0, MAX_FUZZY_ENTRIES) : entries;
-  const results = await mapWithConcurrency(toFetch, 8, (e) =>
+  const results = await mapWithConcurrency(entries, 8, (e) =>
     buildPlaceResult(e.placeRepId, e)
   );
 
@@ -296,30 +245,28 @@ export async function placeSearch(
   // language. Fetched only for a result not named after the leaf, so "Paris"
   // costs nothing. Enrichment: a failed fetch leaves the result unnamed.
   const listings = new Map<string, PlaceListing>();
-  if (matchType === "exact") {
-    const leafKey = foldPlaceName(leaf);
-    const pids = Array.from(
-      new Set(
-        results
-          .filter((r) => r.placeId && foldPlaceName(r.name) !== leafKey)
-          .map((r) => r.placeId as string)
-      )
-    );
-    await mapWithConcurrency(pids, 8, async (pid) => {
-      try {
-        listings.set(pid, await getPlaceListing(pid));
-      } catch (err) {
-        if (isFsBudgetExhausted(err)) throw err;
-      }
-    });
-    for (const r of results) {
-      const names = r.placeId ? listings.get(r.placeId)?.names : undefined;
-      const matched = names && matchedNameFor(leafKey, names, r.name);
-      if (matched) r.matchedName = matched;
+  const leafKey = foldPlaceName(leaf);
+  const pids = Array.from(
+    new Set(
+      results
+        .filter((r) => r.placeId && foldPlaceName(r.name) !== leafKey)
+        .map((r) => r.placeId as string)
+    )
+  );
+  await mapWithConcurrency(pids, 8, async (pid) => {
+    try {
+      listings.set(pid, await getPlaceListing(pid));
+    } catch (err) {
+      if (isFsBudgetExhausted(err)) throw err;
     }
+  });
+  for (const r of results) {
+    const names = r.placeId ? listings.get(r.placeId)?.names : undefined;
+    const matched = names && matchedNameFor(leafKey, names, r.name);
+    if (matched) r.matchedName = matched;
   }
 
-  const outcome: PlaceSearchOutcome = { results, matchType, listings };
+  const outcome: PlaceSearchOutcome = { results, matchType: "exact", qualifierOnly, listings };
   placeSearchCache.set(key, outcome);
   return outcome;
 }
@@ -327,7 +274,7 @@ export async function placeSearch(
 export async function placeSearchTool(
   input: PlaceSearchToolInput
 ): Promise<PlaceSearchToolResponse> {
-  const { results, matchType } = await placeSearch(
+  const { results, matchType, qualifierOnly } = await placeSearch(
     input.placeName,
     input.contextName
   );
@@ -342,9 +289,14 @@ export async function placeSearchTool(
     results: results.map(simplifyPlaceResult),
     matchType,
     verdict:
-      answer.standardPlace !== null
-        ? { standardPlace: answer.standardPlace }
-        : { standardPlace: null, reason: answer.reason },
+      answer.standardPlace === null
+        ? { standardPlace: null, reason: answer.reason }
+        : qualifierOnly
+          ? {
+              standardPlace: answer.standardPlace,
+              reason: `FamilySearch found no place named '${queryLeaf(input.placeName)}'; this answer is the place the rest of the text names`,
+            }
+          : { standardPlace: answer.standardPlace },
   };
 }
 
@@ -383,16 +335,11 @@ export async function placeSearchAllTool(
     if (!placeData) return null;
     const wikipediaUrl = await getPlaceWikipediaUrl(repId);
     const result = toPlaceResult(placeData, wikipediaUrl);
-    const matched =
-      base.matchType === "exact"
-        ? matchedNameFor(leafKey, listings[i].names, placeData.name)
-        : undefined;
+    const matched = matchedNameFor(leafKey, listings[i].names, placeData.name);
     if (matched) result.matchedName = matched;
     return simplifyPlaceResult(result);
   });
 
-  // Unflagged fuzzy results from the sibling tool are the failure the flag
-  // exists to prevent — carry the base search's match type unchanged.
   return {
     results: built.filter((r): r is SimplifiedPlaceResult => r !== null),
     matchType: base.matchType,
@@ -412,13 +359,13 @@ export const placeSearchToolSchema = {
     "Paris in Idaho, while contextName 'France' returns Paris in France. " +
     "Each result includes the standardized place name (standardPlace), place type, date range," +
     "coordinates, a FamilySearch link, and (when available) a Wikipedia link. " +
-    'matchType is "exact" when the exact-name query produced these results, or ' +
-    '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections. A result " +
+    "A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
-    "matchedName, the search matched another part of your text, not the place.",
+    "matchedName, the search matched another part of your text, not the place. " +
+    "When the verdict is that other part (e.g. 'Sierkopas, Germany' -> Germany), " +
+    "it usually carries a reason saying so; no reason does not prove the place was found.",
   inputSchema: {
     type: "object",
     properties: {
@@ -452,9 +399,7 @@ export const placeSearchAllToolSchema = {
     "historical representations. Each result includes the " +
     "standardized place name (standardPlace), place type, date range, coordinates, a " +
     "FamilySearch link, and (when available) a Wikipedia link. " +
-    'matchType is "exact" when the exact-name query produced these results, or ' +
-    '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections. A result " +
+    "A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
