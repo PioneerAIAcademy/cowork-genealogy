@@ -203,8 +203,8 @@ export const sourceAttachmentsSchema = {
           "For a source on a tree person (from person_read), pass its `url`. " +
           "Its `id` is a source-description id, not a record id, so an ARK " +
           "built from it names a different record or none. `unattached` also " +
-          "covers an ARK that names no record. A bare id (no 'ark:/61903/') " +
-          "is refused; pass it as a full ARK.",
+          "covers an ARK that names no record. A bare id with no type prefix " +
+          "(e.g. 'QK2S-4W7G') is refused; pass it as a full ARK.",
       },
     },
     required: ["uris"],

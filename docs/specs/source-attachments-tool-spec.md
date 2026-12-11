@@ -34,7 +34,7 @@ Requires authentication (OAuth tokens obtained via the `login` tool).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `uris` | string[] | **Yes** | List of source ARKs (canonical `ark:/61903/...`) — record personas (`1:1:`) and/or document images (`3:1:`/`3:2:`). Full resolver URLs are also accepted, with or without `www.`, and are sent in one canonical form. For a source already on a tree person, pass its `url` from `person_read`, never an ARK built from its `id` (a source-description id, not a record id). A type-prefixed id (`1:1:QK2S-4W7G`) is accepted. Anything else that is not an ARK or a FamilySearch ARK URL, such as a bare id (`QK2S-4W7G`) or another site's URL, is refused before anything is sent; see Error Handling. A bare id is never given a `1:1:` prefix, because a tree PID has the same shape. |
+| `uris` | string[] | **Yes** | List of source ARKs (canonical `ark:/61903/...`) — record personas (`1:1:`) and/or document images (`3:1:`/`3:2:`). Full resolver URLs are also accepted, with or without `www.`, and are sent in one canonical form. For a source already on a tree person, pass its `url` from `person_read`, never an ARK built from its `id` (a source-description id, not a record id). A type-prefixed id (`1:1:QK2S-4W7G`) is accepted. Any other input with no full ARK in it, such as a bare id (`QK2S-4W7G`) or a URL with no ARK, is refused before anything is sent; see Error Handling. An input that holds a full ARK anywhere, even inside another site's URL, is sent as the first ARK in it. A bare id is never given a `1:1:` prefix, because a tree PID has the same shape. |
 
 Example (mixing a record persona and a document image in one call):
 
@@ -111,8 +111,8 @@ results (`3:1:`/`3:2:` document images).
           "For a source on a tree person (from person_read), pass its `url`. " +
           "Its `id` is a source-description id, not a record id, so an ARK " +
           "built from it names a different record or none. `unattached` also " +
-          "covers an ARK that names no record. A bare id (no 'ark:/61903/') " +
-          "is refused; pass it as a full ARK."
+          "covers an ARK that names no record. A bare id with no type prefix " +
+          "(e.g. 'QK2S-4W7G') is refused; pass it as a full ARK."
       }
     },
     required: ["uris"]
@@ -225,7 +225,7 @@ Only `entityId` (as `personId`) and `tags` are kept. All other fields
 |-----------|----------|
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | Empty `uris` array | Throw: `"uris array must not be empty."` |
-| An input that is not an ARK or a FamilySearch ARK URL | Throw before the session lock, naming every such input and saying a bare id must be passed as a full ARK. Nothing is sent, and a `treeId` call does not switch the session tree. Why: FamilySearch answers such an input with a `200` and a `Warning: 400 SOURCELINKS "URI invalid [...]"` header, and keys every later URI's attachments to the input before it (measured 2026-12-10), so the real record reads as unattached. A well-formed ARK that names no record is not refused; it lands in `unattached`. |
+| An input no full ARK can be read from (a bare id, a URL with no ARK in it) | Throw before the session lock, naming every such input and saying a bare id must be passed as a full ARK. Nothing is sent, and a `treeId` call does not switch the session tree. Why: FamilySearch answers such an input with a `200` and a `Warning: 400 SOURCELINKS "URI invalid [...]"` header, and keys every later URI's attachments to the input before it (measured 2026-12-10), so the real record reads as unattached. A well-formed ARK that names no record is not refused; it lands in `unattached`. |
 | A `200` response carrying a `Warning` header | Throw, quoting the header. Checked on every POST, so a `Warning` in a later chunk fails the call too. Same reason as the row above: the map in that response may be keyed to the wrong inputs. |
 | More than 100 URIs | Chunked into 100-URI POSTs and merged; never surfaced to the caller. See the cap below. |
 | 401 Unauthorized | Throw: `"FamilySearch session not accepted; call the login tool to re-authenticate."` In hosted mode, the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`) instead, via `rejectedTokenMessage`, since `login` cannot open a sign-in page there. |

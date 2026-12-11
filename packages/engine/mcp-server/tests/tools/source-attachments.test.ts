@@ -65,13 +65,13 @@ describe("source_attachments", () => {
 
   it("refuses a mixed batch naming every bad input, and sends nothing", async () => {
     const call = sourceAttachmentsTool(
-      { uris: ["not-an-ark", ark(1), "QK2S-4W7G", "https://example.com/x"] },
+      { uris: ["not-an-ark", ark(1), "QK2S-4W7G", "https://example.com/x", "ark:/61903/1:1:"] },
       LOCAL,
       { treeId: "9NMM-TEST" },
     );
 
     await expect(call).rejects.toThrow(
-      /Not a FamilySearch ARK or ARK URL: "not-an-ark", "QK2S-4W7G", "https:\/\/example\.com\/x"\. .*a bare id must be passed as a full ARK/,
+      /Not a FamilySearch ARK or ARK URL: "not-an-ark", "QK2S-4W7G", "https:\/\/example\.com\/x", "ark:\/61903\/1:1:"\. .*a bare id must be passed as a full ARK/,
     );
     // Not even the session-tree switch a treeId call makes.
     expect(mockFetch).not.toHaveBeenCalled();
@@ -92,7 +92,7 @@ describe("source_attachments", () => {
     mockFetch
       .mockResolvedValueOnce(okWith({ [url(0)]: entryFor("KWZZ-AAA") }))
       .mockResolvedValueOnce(
-        okWith({}, new Headers({ Warning: '400 SOURCELINKS "URI invalid [x]"' })),
+        okWith({}, new Headers({ Warning: '199 - "Miscellaneous warning"' })),
       );
     const uris = Array.from({ length: ATTACHMENTS_URI_CAP + 1 }, (_, i) => ark(i));
 
