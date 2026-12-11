@@ -3231,3 +3231,101 @@ behind the same judge-key preflight as a lite run.
 
 Every lite run is live and billed (FamilySearch, the model and the judge) and is not
 cached.
+
+## 18. Skill cases
+
+A skill case is one research question with checks on how the run was done. A skill's
+cases are its regression set: they run whenever the skill changes, with the plugin's
+skills and without them. A lite run (§17) measures whether the server and the skills
+together answer a fixture; a skill case measures whether a skill loads and changes
+what Claude does.
+
+`make skill-cases SKILL=<skill> [CASE=<case>] [RUNS=3] [BASELINE=0] [MAX_COST_USD=<n>]`
+(Windows: `eval\RunSkillCases.bat`) runs `eval/harness/e2e/skill_cases.py`. Every run
+is live and billed: FamilySearch, the model and, for an `llm` check, the judge. A
+research run costs about $0.50 to $1.60 and takes one to three minutes.
+
+### 18.1 A case
+
+A case is `eval/tests/skills/<skill>/<case>/`, where `<skill>` is a folder under
+`packages/engine/plugin/skills/`. Cases live outside the plugin, which ships skills
+only.
+
+| File | Holds |
+|---|---|
+| `prompt.md` | Frontmatter with `max_turns` and `timeout_seconds` (whole numbers above 0; `tags` is optional), then the prompt, which is the run's one message. It sets no `allowed_tools`. |
+| `graders/<check>.md` | One check each, in the format the Claude Code CLI's plugin case runner reads: frontmatter with `type` and that type's fields and, for `type: llm`, the rubric under it. A case with no check file checks only that the skill loaded. |
+
+The check types in use:
+
+| `type` | Passes when | Fields |
+|---|---|---|
+| `tool_used` | the run called `tool` with an input that `input_match` matches (a regular expression over the input as JSON) | `tool`, by the session's name for it (`mcp__plugin_genealogy-skills_genealogy__<tool>`); `input_match` |
+| `regex` | `pattern` is found in `target` | `pattern`; `flags`; `target`: `last_message` (the final reply) or `trace` (every tool call and tool result) |
+| `llm` | two of three judge votes say the final reply meets the rubric | the rubric |
+
+Each check is of one kind:
+
+- **Loading.** The runner adds `loads-skill` to every case: the run loaded `<skill>`
+  with the `Skill` tool. A case carries no file of that name.
+- **Target.** A check whose file name starts with `target-` is run and reported and
+  never decides the case. It holds an outcome the skill does not reach yet.
+- **Counted.** Every other check.
+
+A prompt states no answer and names no method. A check names a record or a person only
+to recognise the answer.
+
+### 18.2 How a case runs
+
+The runner makes two copies of the plugin in a temporary folder: one with what
+`make plugin` ships, and one with the same manifest and no skills. Each copy declares
+the genealogy server (`.mcp.json`, the local build) and holds the cases under
+`evals/`. The runner then calls the pinned Claude Code CLI, the one inside the
+`claude-agent-sdk` wheel that a lite run spawns, once in each copy:
+`claude plugin eval .` with `--ablation none --mocks off`, which runs one arm on that
+copy with the real server started. The two arms differ only by the skills.
+
+Each run is one session:
+
+| Setting | Value |
+|---|---|
+| Model | `claude-opus-5-5` (`AGENT_MODEL` overrides), at the CLI's own effort |
+| Tools | the server's tools, `Skill` and `ToolSearch`. `Agent`, `TaskStop`, `Read`, `Glob` and `Grep` are removed. Tool search is on. |
+| Refused tools | `login`, `logout` and the `user_tree_*` tools. The session lists them and denies a call to one. |
+| Permission mode | `dontAsk` |
+| FamilySearch | live, through a settings folder of the run's own holding a copy of the operator's sign-in (§17.3's folder, with no starting tree: the person tools read Family Tree, and no tool is refused as answer-hiding) |
+| Judge | `sonnet`, three votes for each `llm` check |
+| Runs | three for each case in each arm (`RUNS`), three in flight at once |
+
+### 18.3 The pass rule
+
+- A run passes when it ended without an error and passed every check that counts for
+  its arm: with the skills, the loading and the counted checks; without them, the
+  counted checks.
+- An arm passes a case when at least two of every three of its runs pass.
+
+| Verdict | When | Exit |
+|---|---|---|
+| `PASS` | the arm with the skills passes, and the arm without them does not | 0 |
+| `PASS (skill loading only)` | the arm with the skills passes a case that has no counted check, so the arm without them decides nothing | 0 |
+| `FAIL` | the arm with the skills does not pass | 1 |
+| `NO LIFT` | both arms pass a case that has a counted check: the case does not measure the skill | 1 |
+
+`BASELINE=0` runs only the arm with the skills; no case is then `NO LIFT`.
+
+Exit 2 means the cases never ran or stopped early: no such skill or case, a case file
+the runner refuses, no server build, no Claude or FamilySearch sign-in, an arm that
+wrote no result, a case the CLI returned nothing for, or `MAX_COST_USD` reached.
+
+### 18.4 What is written
+
+`eval/runlogs/skill-cases/<skill>/<ts>/`, which is gitignored and never committed:
+
+| File | Holds |
+|---|---|
+| `summary.md` | the table the runner prints: each case's checks, how many runs passed each in each arm, each case's verdict, each arm's cost |
+| `summary.json` | the same, as data |
+| `with.json`, `without.json` | the CLI's own result for each arm |
+| `traces/<case>.<arm>-<n>.jsonl` | every message, tool call and tool result of one run, raw FamilySearch responses included |
+
+A PR that changes a skill carries `summary.md` in its body.

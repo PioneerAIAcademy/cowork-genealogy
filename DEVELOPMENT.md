@@ -207,7 +207,9 @@ Example: adding a "list providers" feature.
 
 Copy the template for step 1: `src/tools/wikipedia.ts` plus its sibling four
 files. A new capability is a skill, never an agent: follow
-`docs/comparison-testing-guide.md`, "Adding or improving a skill". Before the PR, read the implementation against its
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". Any change to a skill
+runs that skill's cases, `make skill-cases SKILL=<skill>`, and the PR carries the table
+it prints (`eval/CLAUDE.md`, "Skill cases"). Before the PR, read the implementation against its
 `docs/specs/<tool>-tool-spec.md` and quote both sides on any drift.
 
 (The `mcp-tool-scaffolder`, `cowork-skill-builder`, and `spec-review` subagents

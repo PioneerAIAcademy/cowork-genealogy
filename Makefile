@@ -554,6 +554,15 @@ e2e-lite-grade: ## Grade an old-stack run from its final reply (one judge call, 
 	@test -n "$(RUN)" || (echo "RUN=<old-stack run-<ts>.json> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --grade-run $(abspath $(RUN))
 
+.PHONY: skill-cases
+skill-cases: $(ENGINE_BUILD) ## Run a skill's cases with the plugin's skills and without them (live FamilySearch, billed): make skill-cases SKILL=<skill> [CASE=<case>] [RUNS=3] [BASELINE=0] [MAX_COST_USD=<n>]
+	# Cases: eval/tests/skills/<skill>/<case>/ (prompt.md and graders/). Results, never
+	# committed: eval/runlogs/skill-cases/<skill>/<ts>/ (docs/specs/e2e-test-spec.md §18).
+	# BASELINE=0 skips the arm without the skills. MAX_COST_USD stops an arm from starting
+	# another run once it has spent that much. Override: AGENT_MODEL (default claude-opus-5-5).
+	@test -n "$(SKILL)" || (echo "SKILL=<skill> is required" >&2; exit 2)
+	cd eval/harness && uv run python -m e2e.skill_cases --skill $(SKILL) $(if $(CASE),--case $(CASE),) $(if $(RUNS),--runs $(RUNS),) $(if $(filter 0 false no off,$(BASELINE)),--no-baseline,) $(if $(MAX_COST_USD),--max-cost-usd $(MAX_COST_USD),) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),)
+
 .PHONY: e2e-author
 e2e-author: ## Fixture-authoring script, for developers: make e2e-author ARGS="snapshot --slug foo --pid ABCD-123"
 	# The mechanical half of /author-e2e-fixture — snapshot, strip, scaffold,

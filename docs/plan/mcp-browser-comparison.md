@@ -211,6 +211,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **Read which tests flipped,** in both directions, not the total. A change that fixes three tests and breaks one that was passing has broken something.
 - **Keep it only if it holds up.** The same goes for a tool the server already has: `DENY=<tool>` runs a test without it.
 - **Check that the skill loaded.** A pass in a run where the skill never loaded says nothing about the skill.
+- **A skill keeps its cases.** The test that showed the need for a skill becomes that skill's first case under `eval/tests/skills/<skill>/`, and every change to the skill runs its cases with the skills and without them: `make skill-cases SKILL=<skill>` ([`../specs/e2e-test-spec.md`](../specs/e2e-test-spec.md), "Skill cases").
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
 - **No agents come back.** What an old agent did comes back as a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
@@ -227,6 +228,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - [ ] Adds a fast unit test that pins the tool's new behavior.
 - [ ] Contains no test-specific strings. A CI check fails any PR that adds a test's surname, place name, PID or collection ID to tool code or descriptions.
 - [ ] Runs the 2 or 3 e2e tests that call the changed tool, plus 1 picked at random, on the lite runner. The first full run of the suite gives the map from tool to tests; build it once and reuse it.
+- [ ] A change to a skill runs that skill's cases instead, and carries the table they print.
 - [ ] The author reruns the MCP arm on a question outside the suite, such as one of their own ancestors, and notes the result in the PR.
 
 ### Reviewers
