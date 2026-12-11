@@ -231,7 +231,7 @@ Three thin tools following the existing pattern (function + schema + input type)
 
 **`src/tools/logout.ts`** — Calls `clearTokens()`, returns success message
 
-**`src/tools/auth-status.ts`** — Calls `loadTokens()` + `isExpired()`, returns `AuthStatusResult` with loggedIn, buildId, expiresAt, expiresInMinutes, hasRefreshToken. A connector caller gets the answer in "Connector override" above.
+**`src/tools/auth-status.ts`** — Calls `loadTokens()` + `isExpired()`, returns `AuthStatusResult` with loggedIn, buildId, expiresAt, expiresInMinutes, hasRefreshToken. An expired token with a refresh token is first renewed through `getValidToken(principal)`, the shared refresh every other tool uses, so `loggedIn` says what the next tool call will find: `true` with the renewed expiry, or `false` when the refresh fails. A connector caller gets the answer in "Connector override" above.
 
 ---
 
@@ -298,7 +298,7 @@ ESM-native, zero dependencies, ships TypeScript types, cross-platform browser la
 - **Mock:** `clearTokens`
 
 ### `tests/tools/auth-status.test.ts` — 4 tests
-- loggedIn: false when no tokens, loggedIn: true with valid tokens, loggedIn: false when expired, reports hasRefreshToken
+- loggedIn: false when no tokens, loggedIn: true with valid tokens, loggedIn: false when expired with no refresh token, loggedIn: true after renewing an expired token, loggedIn: false when that renewal fails, reports hasRefreshToken
 - **Mock:** `loadTokens`
 
 **Existing tests:** 16 (places). **New tests:** 44 (5 pkce + 4 config + 2 bundled-client-config + 8 tokenManager + 10 refresh + 5 login + 4 login-tool + 2 logout-tool + 4 auth-status). **Total:** 60.
