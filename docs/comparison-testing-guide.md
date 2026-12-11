@@ -117,16 +117,22 @@ The issue says which arm runs first. Keep Chrome open.
    Add folder, and choose that folder.
 2. Pick Opus 5.5, the model every issue names, and check that its effort is set
    to high.
-3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
+3. Set the permission mode, in the menu under the message box, to **Auto**, not
+   Manual. Auto lets Claude act on its own but pauses to ask if anything looks
+   unsafe. If the menu offers **Bypass permissions** instead of Auto, you are
+   probably in another part of Claude Desktop, such as Code: start a new chat
+   conversation instead. Never run a test with Bypass permissions. It asks
+   nothing, so nothing stops Claude before it changes FamilySearch.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
-   - **Browser arm:** turn the Genealogy Skills plugin **off**: click the More
-     actions button at the right end of the plugin's row, then Disable. Back in
-     the new conversation, type `/` in the message box and read the list. It
-     must show no genealogy skill. Do not start until it shows none.
-   - **MCP arm:** turn your Genealogy Skills plugin **on**, if step 3 installed one.
+   - **Browser arm:** **remove** the Genealogy Skills plugin: click the More
+     actions button at the right end of its row, then Delete. Back in the new
+     conversation, type `/` in the message box and read the list. It must show no genealogy skill. Do not start until it
+     shows none.
+   - **MCP arm:** if step 3 of the one-time setup installed a Genealogy Skills
+     plugin and it is not listed, install it again as item 4 there says.
 6. Write down the time and the usage figure. Open Settings, then Usage. The
    figure is the percent used for the week, under Your usage.
 
@@ -162,7 +168,7 @@ this arm.
    research question: give each ID and how you found that person, or say none.
    Write these answers to closing.md in this folder.` Open `closing.md`.
    Claude's own browser skill, `chrome-browser`, is expected there. If it names
-   a genealogy skill, the run does not count: turn the plugin off and run the
+   a genealogy skill, the run does not count: remove the plugin and run the
    browser arm again in a new conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time a
    Genealogy Research tool failed, timed out or left out something you needed,
@@ -186,7 +192,8 @@ Keep both conversations. You need them in step 8.
 ### 6. Run the second arm
 
 Do steps 2 to 5 again in a new conversation with a new, empty folder, with the
-Genealogy Research and the plugin switched. Use nothing you learned in the first run.
+Genealogy Research switched, and the plugin removed or installed as step 2 says
+for that arm. Use nothing you learned in the first run.
 
 ### 7. Score both runs
 
