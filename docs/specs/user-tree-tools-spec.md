@@ -419,7 +419,7 @@ may leave a person at most one of each.
   change it by its id; change its type to its alternate by id, to keep it beside
   the new one; or `remove` it. A vital with no date, place, value or source, such
   as the living rule's undated Death, counts as none: a new one takes its place
-  and its id.
+  and its id. One this save changes by its id counts.
 - **A type change by id moves the fact** (measured, `probe-user-tree-save.ts
   retype`): it is sent whole by its id under the new type, keeping its id and
   values. Its sources follow: a source tied to it by id is tied by type when it
@@ -428,7 +428,10 @@ may leave a person at most one of each.
   the Birth's type changed to `Birth (alternate)` and the alternate's to `Birth`,
   in that order. A person's type changes and removals are sent before their new
   facts, each as its own write, so no write leaves them two of a vital or none
-  they asked to keep.
+  they asked to keep. Two type changes that each take the other's vital (the
+  Birth made a Christening and the Christening a Birth) are refused: the answer
+  says to send one as its new type's alternate, and change it to the vital in the
+  next save.
 - **A removal and a new vital of the same type in one save** are sent as one
   update under the removed one's id, with no delete.
 - **A new vital's type tag is untied from older sources.** A vital is tagged by
@@ -486,9 +489,10 @@ relationship a save adds, whether or not they have a `family_tree_id`.
   their Family Tree person by that id. When Family Tree shows them living, or
   shows this researcher nothing of them, they stay living.
 - A `Death` with no `id` that the model saves for a living person with a
-  `family_tree_id` is read against Family Tree the same way. When Family Tree
-  shows them living, or nothing of them, it is sent as `Death (alternate)`, which
-  leaves them living, and the answer says so and why.
+  `family_tree_id`, or a fact whose type it changes to `Death`, is read against
+  Family Tree the same way. When Family Tree shows them living, or nothing of
+  them, it is sent as `Death (alternate)`, which leaves them living, and once
+  that write is saved the answer says so and why.
 
 A person is deceased when any of these holds:
 - they have a `Death` or `Burial` fact, or a `Death (alternate)` or
@@ -812,7 +816,9 @@ What FamilySearch answers each of them for a saved person's id (measured:
   with `user_tree_find` and, if the person is there, save the rest onto that id
   rather than add them again.
 - **A 429, or a 503 with `Retry-After`** (beta: not processed): the tool waits as
-  asked and sends again, within the call's time budget.
+  asked and sends again, within the call's time budget. A write it stops waiting
+  on, because the wait would run past that budget or it has waited three times,
+  is listed in `notSent`.
 - **A 2xx is a success, with or without a `Warning` header.** The write is
   reported as saved, with its id, and the warning is passed on.
 - **A save is ordered** sources; people; each person's type changes and fact

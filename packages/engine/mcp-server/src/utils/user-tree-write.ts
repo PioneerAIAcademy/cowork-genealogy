@@ -117,7 +117,8 @@ export type WriteOutcome =
   | { kind: "refused"; status: number; reason: string }
   /** Sent, and no answer came back that says whether it landed. */
   | { kind: "lost"; reason: string }
-  /** Never sent: the call's time ran out first. */
+  /** Never sent, or not processed: the call's time ran out first, or FamilySearch
+   *  asked to wait (a 429) longer than the tool waits. */
   | { kind: "notSent"; reason: string };
 
 export interface WriteRequest {
@@ -219,10 +220,13 @@ export class TreeWriter {
           await sleep(wait);
           continue;
         }
+        // Not processed (beta), so not sent: the model sends it in another call.
         return {
-          kind: "refused",
-          status: res.status,
-          reason: "FamilySearch asked to wait before more changes, and the call's time ran out first",
+          kind: "notSent",
+          reason:
+            waits < MAX_RATE_WAITS
+              ? "FamilySearch asked to wait before more changes, and waiting would have run past the call's time"
+              : `FamilySearch asked to wait before more changes ${waits + 1} times in a row`,
         };
       }
       const text = await res.text().catch(() => "");
@@ -315,13 +319,21 @@ export class TreeCreateLost extends Error {
   }
 }
 
+/** Passes on a `Warning` a 2xx to one of the tree's own writes came back with. */
+export type Warn = (message: string) => void;
+
+function passOn(o: WriteOutcome, what: string, warn: Warn | undefined): void {
+  if (o.kind === "ok") for (const x of o.warnings ?? []) warn?.(`${what}: FamilySearch said "${x}".`);
+}
+
 /**
  * Makes the `AI Research` tree: a group (unless `groupId` names one with no tree),
  * then a tree in it, and goes on with the id the tree's create returned (measured).
  * Throws when FamilySearch refuses either create, and `TreeCreateLost` when one got
- * no answer: it may have landed, and nothing else can be saved.
+ * no answer: it may have landed, and nothing else can be saved. A `Warning` on
+ * either create goes to `warn`.
  */
-export async function createResearchTree(w: TreeWriter, groupId?: string): Promise<ResearchTree> {
+export async function createResearchTree(w: TreeWriter, groupId?: string, warn?: Warn): Promise<ResearchTree> {
   let gid = groupId;
   if (!gid) {
     const g = await w.send({
@@ -336,6 +348,7 @@ export async function createResearchTree(w: TreeWriter, groupId?: string): Promi
       );
     }
     if (g.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree's group: ${describe(g)}.`);
+    passOn(g, "the AI Research tree's group", warn);
     gid = g.entityId!;
   }
   const t = await w.send({
@@ -350,6 +363,7 @@ export async function createResearchTree(w: TreeWriter, groupId?: string): Promi
     );
   }
   if (t.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);
+  passOn(t, "the AI Research tree", warn);
   return { groupId: gid, treeId: t.entityId! };
 }
 
@@ -366,7 +380,7 @@ export interface UnhideProblem {
  * nothing). A lost answer is sent once more, with no read. Returns what went
  * wrong, if anything.
  */
-export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId: string): Promise<UnhideProblem | undefined> {
+export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId: string, warn?: Warn): Promise<UnhideProblem | undefined> {
   const path = `/platform/trees/${encodeURIComponent(treeId)}`;
   const read = async (): Promise<FSTree | string> => {
     const res = await treeGet(w.principal, path, FS_MEDIA, w.deadline);
@@ -382,7 +396,10 @@ export async function unhideTree(w: TreeWriter, treeId: string, startingPersonId
     path,
     body: { trees: [{ ...tree, id: treeId, startingPersonId: tree.startingPersonId ?? startingPersonId, hidden: false, private: false }] },
   });
-  if (out.kind === "ok") return undefined;
+  if (out.kind === "ok") {
+    passOn(out, "making the AI Research tree public", warn);
+    return undefined;
+  }
   return { reason: describe(out), mayBePublic: out.kind === "lost" };
 }
 

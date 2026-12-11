@@ -38,6 +38,9 @@ export interface FakeName {
   id: string;
   given: string;
   surname: string;
+  /** A name-form part of type `Prefix` or `Suffix` (probe). */
+  prefix?: string;
+  suffix?: string;
   /** The name type, `BirthName` when absent. */
   type?: string;
   preferred?: boolean;
@@ -183,10 +186,12 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     ...(n.reason ? { attribution: { changeMessage: n.reason } } : {}),
     nameForms: [
       {
-        fullText: `${n.given} ${n.surname}`.trim(),
+        fullText: [n.prefix, n.given, n.surname, n.suffix].filter(Boolean).join(" "),
         parts: [
+          ...(n.prefix ? [{ type: `${GX}Prefix`, value: n.prefix }] : []),
           { type: `${GX}Given`, value: n.given },
           { type: `${GX}Surname`, value: n.surname },
+          ...(n.suffix ? [{ type: `${GX}Suffix`, value: n.suffix }] : []),
         ],
       },
     ],
@@ -324,6 +329,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       id,
       given: part("Given"),
       surname: part("Surname"),
+      ...(part("Prefix") ? { prefix: part("Prefix") } : {}),
+      ...(part("Suffix") ? { suffix: part("Suffix") } : {}),
       ...(n.type && n.type !== `${GX}BirthName` ? { type: String(n.type).replace(GX, "") } : {}),
       ...(n.preferred ? { preferred: true } : {}),
       // probe (`reasons`): a reason is kept per conclusion, and one sent with none has none.

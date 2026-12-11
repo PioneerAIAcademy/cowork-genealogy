@@ -39,6 +39,7 @@ import { pickNormalizedPlace, toGedcomX } from "../utils/gedcomx-convert.js";
 import {
   countryConsistency,
   divisionContradiction,
+  repIdToStandardPlace,
   resolveStandardPlace,
   standardPlaceToRepId,
 } from "../utils/place-resolver.js";
@@ -457,12 +458,14 @@ interface Row {
 
 /** A write that type-changes or removes a fact or a name: sent before new facts. */
 type EarlyOp =
-  | { kind: "retype"; row: Row; to: string; change: UserTreeSaveFact }
+  | { kind: "retype"; row: Row; to: string; change: UserTreeSaveFact; keptLiving?: boolean }
   | { kind: "removeFact"; row: Row }
   | { kind: "removeName"; name: GedcomXName };
 
 /** A fact written after the early ops: a change by id, or a new one. */
 interface LaterFact {
+  /** A Death the living rule sent as `Death (alternate)`: said so once saved. */
+  keptLiving?: boolean;
   /** The stored fact changed by id; its values go back as read where none are sent. */
   row?: Row;
   /** The id a new vital is sent under: the removed or empty one it takes the place of. */
@@ -517,6 +520,8 @@ class Save {
   private readonly refused: UserTreeSaveProblem[] = [];
   private readonly unconfirmed: UserTreeSaveProblem[] = [];
   private readonly notSent: UserTreeSaveProblem[] = [];
+  /** People a write was saved for: a saved person is in the answer only then. */
+  private readonly wroteTo = new Set<string>();
   private readonly warnings: string[] = [];
   private readonly removedPersons: string[] = [];
   private readonly places = new Map<string, Promise<{ original: string; description?: string }>>();
@@ -698,9 +703,12 @@ class Save {
     s.removedRows = removedRows;
     s.retyped = retyped;
     const fresh = (p.facts ?? []).filter((f) => !f.id);
+    // An empty vital this save changes by id is not empty after the save.
+    const changedById = new Set((p.facts ?? []).filter((f) => f.id).map((f) => f.id!));
+    const refusedBefore = bad.length;
     for (const kind of VITALS) {
       const holders = rows.filter((r) => r.label === kind && !removed.has(r.id) && !retyped.has(r.id));
-      const kept = holders.filter((r) => !isEmptyVital(r, read.person));
+      const kept = holders.filter((r) => !isEmptyVital(r, read.person) || changedById.has(r.id));
       const incoming = [...retypes.filter((r) => r.to === kind).map((r) => r.row.id), ...fresh.filter((f) => f.type === kind).map(() => "new")];
       if (kept.length + incoming.length <= 1) continue;
       if (kept.length > 0) {
@@ -740,7 +748,16 @@ class Save {
         return h === undefined || h === o.row.id;
       });
       if (i < 0) {
-        bad.push(`${pid}'s type changes each take a type another of them holds; send them in two saves`);
+        // A type change into a vital that another fact keeps is refused above; what
+        // is left is a swap, which goes through an alternate.
+        if (bad.length === refusedBefore) {
+          const swaps = pending.filter((o): o is Extract<EarlyOp, { kind: "retype" }> => o.kind === "retype");
+          const first = swaps[0];
+          bad.push(
+            `${pid}'s type changes ${swaps.map((o) => `${o.row.id} (${o.row.label} to ${o.to})`).join(", ")} each take a type another of them holds: ` +
+              `send ${first.row.id}'s as \`${alternateLabel(vitalKind(first.to)!)}\` in this save, and change it to ${first.to} by its id in the next`,
+          );
+        }
         break;
       }
       const [o] = pending.splice(i, 1);
@@ -775,15 +792,21 @@ class Save {
     if (!(p.facts?.length || removedFacts.length)) return;
     const living = s.read.person.living === true;
 
-    // A Death the model sends with no id for a living linked person.
+    // A Death the model sends with no id, or a fact whose type it changes to Death,
+    // for a living linked person goes as `Death (alternate)` unless Family Tree
+    // shows them deceased. The warning is given once that write is saved.
     const newDeath = s.later.find((f) => !f.row && !f.underId && f.label === "Death");
-    if (living && newDeath && s.familyTreeId && !(await this.familyTreeShowsDeceased(s.familyTreeId))) {
-      newDeath.label = alternateLabel("Death");
-      delete newDeath.waitsFor;
-      this.warnings.push(
-        `${s.pid}: the Death was saved as \`Death (alternate)\`, which leaves the person living: Family Tree person ` +
-          `${s.familyTreeId}, whom they are linked to, shows them living or shows this researcher nothing of them.`,
-      );
+    const toDeath = s.early.find((o): o is Extract<EarlyOp, { kind: "retype" }> => o.kind === "retype" && o.to === "Death");
+    if (living && (newDeath || toDeath) && s.familyTreeId && !(await this.familyTreeShowsDeceased(s.familyTreeId))) {
+      if (newDeath) {
+        newDeath.label = alternateLabel("Death");
+        newDeath.keptLiving = true;
+        delete newDeath.waitsFor;
+      }
+      if (toDeath) {
+        toDeath.to = alternateLabel("Death");
+        toDeath.keptLiving = true;
+      }
     }
 
     const removedIds = new Set(removedFacts.map((r) => r.id));
@@ -805,6 +828,14 @@ class Save {
     if (s.familyTreeId && !(await this.familyTreeShowsDeceased(s.familyTreeId))) return;
     // The one change FamilySearch reads: a Death fact with no date.
     s.later.push(placeNew(s, "Death", { type: "Death" }, true));
+  }
+
+  /** Said once a Death the living rule kept as `Death (alternate)` is saved. */
+  private keptLivingWarning(s: Saved, what: string): void {
+    this.warnings.push(
+      `${s.pid}: ${what} was saved as \`Death (alternate)\`, which leaves the person living: Family Tree person ` +
+        `${s.familyTreeId}, whom they are linked to, shows them living or shows this researcher nothing of them.`,
+    );
   }
 
   private readonly familyTreeReads = new Map<string, Promise<boolean>>();
@@ -861,7 +892,10 @@ class Save {
         reason: kind === "new" ? `sent once with no answer (${out.reason}), so it was not sent again: it may have been saved` : out.reason,
       });
     } else if (out.kind === "notSent") this.notSent.push({ person, what, reason: out.reason });
-    else for (const w of out.warnings ?? []) this.warnings.push(`${person}: ${what}: FamilySearch said "${w}".`);
+    else {
+      this.wroteTo.add(person);
+      for (const w of out.warnings ?? []) this.warnings.push(`${person}: ${what}: FamilySearch said "${w}".`);
+    }
     return out;
   }
 
@@ -877,7 +911,7 @@ class Save {
     let madeTree = false;
     if (!this.tree) {
       try {
-        this.tree = await createResearchTree(this.w, this.groupId);
+        this.tree = await createResearchTree(this.w, this.groupId, (m) => this.warnings.push(m));
         madeTree = true;
       } catch (e) {
         if (!this.w.sent) throw e;
@@ -908,7 +942,7 @@ class Save {
     else if (this.stopped) problem = { reason: "the save stopped before it was made public", mayBePublic: false };
     else {
       try {
-        problem = await unhideTree(this.w, treeId, first);
+        problem = await unhideTree(this.w, treeId, first, (m) => this.warnings.push(m));
       } catch (e) {
         problem = { reason: message(e), mayBePublic: false };
       }
@@ -1055,9 +1089,10 @@ class Save {
         continue;
       }
       const takes = vitalKind(o.to);
-      const what = `${factWhat({ type: o.row.label, ...valuesOf(o.row) })} (${o.row.id}), its type changed to ${o.to}`;
+      const what = `${factWhat({ type: o.row.label, ...valuesOf(o.row) })} (${o.row.id})${o.to === o.row.label ? "" : `, its type changed to ${o.to}`}`;
       const go = !takes || !s.freed.has(takes) || this.afterFreed(s, takes, what);
       const sent = go ? await this.sendFact(s, { row: o.row, label: o.to, change: o.change }, context, what) : undefined;
+      if (sent?.kind === "ok" && o.keptLiving) this.keptLivingWarning(s, `${o.row.id}, changed to Death,`);
       if (frees) s.freed.set(frees, sent);
     }
   }
@@ -1085,7 +1120,8 @@ class Save {
         ? "Death with no date (the person is deceased by the living rule)"
         : factWhat({ type: f.label, ...(f.row ? valuesOf(f.row) : {}), ...valuesOfChange(f.change) });
       if (f.waitsFor && !this.afterFreed(s, f.waitsFor, what)) continue;
-      await this.sendFact(s, f, context, what);
+      const out = await this.sendFact(s, f, context, what);
+      if (out?.kind === "ok" && f.keptLiving) this.keptLivingWarning(s, "the Death");
     }
     for (const n of p.names ?? []) await this.sendName(s, n);
     if (p.gender && s.read.person.gender?.type !== GX + p.gender) {
@@ -1119,7 +1155,7 @@ class Save {
   /** A name changed by id, a new name, or the preferred name moved (spec, "The preferred name"). */
   private async sendName(s: Saved, n: UserTreeSaveName): Promise<void> {
     const old = n.id ? s.names.find((x) => x.id === n.id) : undefined;
-    const parts = old ? partsOf(old) : { given: "", surname: "" };
+    const parts = old ? partsOf(old) : { prefix: "", given: "", surname: "", suffix: "" };
     const given = n.given ?? parts.given;
     const surname = n.surname ?? parts.surname;
     const type = n.type ?? (old?.type ? factLabel(old.type) : "BirthName");
@@ -1134,13 +1170,21 @@ class Save {
       // as a new alternate), in one update.
       const was = partsOf(P);
       names = [
-        withReason(nameBody({ id: P.id, given, surname, type, preferred: true }), old ? reasonOf(old) : undefined),
-        withReason(nameBody({ ...(old?.id ? { id: old.id } : {}), given: was.given, surname: was.surname, type: P.type ? factLabel(P.type) : "BirthName" }), reasonOf(P)),
+        withReason(nameBody({ id: P.id, prefix: parts.prefix, given, surname, suffix: parts.suffix, type, preferred: true }), old ? reasonOf(old) : undefined),
+        withReason(
+          nameBody({ ...(old?.id ? { id: old.id } : {}), prefix: was.prefix, given: was.given, surname: was.surname, suffix: was.suffix, type: P.type ? factLabel(P.type) : "BirthName" }),
+          reasonOf(P),
+        ),
       ];
       what = `the name ${text}, made the preferred one`;
       kind = old ? "byId" : "new";
     } else {
-      names = [withReason(nameBody({ ...(n.id ? { id: n.id } : {}), given, surname, type, preferred: old?.preferred === true }), old ? reasonOf(old) : undefined)];
+      names = [
+        withReason(
+          nameBody({ ...(n.id ? { id: n.id } : {}), prefix: parts.prefix, given, surname, suffix: parts.suffix, type, preferred: old?.preferred === true }),
+          old ? reasonOf(old) : undefined,
+        ),
+      ];
       what = `the name ${text}`;
       kind = n.id ? "byId" : "new";
     }
@@ -1243,6 +1287,7 @@ class Save {
     const out: UserTreeSavedPerson[] = [];
     for (const p of this.input.persons) {
       if (p.id) {
+        if (!this.wroteTo.has(p.id)) continue;
         const s = this.saved.get(p.id)!;
         const hadDeath = s.rows.some((r) => r.label === "Death");
         const hasDeath = [...s.labels.values()].includes("Death");
@@ -1282,7 +1327,8 @@ class Save {
     const date = change.date !== undefined ? (change.date.trim() !== "" ? { original: change.date.trim() } : undefined) : row?.raw.date;
     let place: FSFact["place"];
     if (change.place !== undefined || change.standard_place !== undefined) {
-      const text = (change.place ?? change.standard_place ?? "").trim();
+      // A change by id that sends only `standard_place` keeps the place as written.
+      const text = (change.place ?? row?.raw.place?.original ?? change.standard_place ?? "").trim();
       if (text !== "") place = await this.placeOf(text, change.standard_place?.trim() || undefined, context, change.date);
     } else if (row?.raw.place) {
       place = row.raw.place;
@@ -1325,16 +1371,19 @@ class Save {
     let hit = this.places.get(key);
     if (!hit) {
       hit = (async () => {
-        const linked = async (std: string) => {
+        const linked = async (std: string, fromModel = false) => {
           const rep = await standardPlaceToRepId(std);
           if (!rep) return undefined;
           const description = `${FS_API}/platform/places/description/${rep}`;
-          this.placeNames.set(description, std);
+          // A read names the place by its rep's standard name, which the model's
+          // `standard_place` may only approximate (a best match, not an exact one).
+          const named = fromModel ? await repIdToStandardPlace(rep).catch(() => null) : null;
+          this.placeNames.set(description, named ?? std);
           return { original: text, description };
         };
         try {
           if (standard && countryConsistency(text, standard) !== "contradiction" && !divisionContradiction(text, standard)) {
-            const given = await linked(standard);
+            const given = await linked(standard, true);
             if (given) return given;
           }
           const resolved = await resolveStandardPlace(text, {
@@ -1429,8 +1478,10 @@ function nameBody(n: UserTreeSaveName): GedcomXName {
         names: [
           {
             ...(n.id ? { id: n.id } : {}),
+            ...(n.prefix ? { prefix: n.prefix } : {}),
             given: n.given ?? "",
             surname: n.surname ?? "",
+            ...(n.suffix ? { suffix: n.suffix } : {}),
             type: n.type ?? "BirthName",
             ...(n.preferred ? { preferred: true } : {}),
           },
@@ -1450,14 +1501,14 @@ function reasonOf(n: GedcomXName): string | undefined {
   return r === undefined || r === "" ? undefined : r;
 }
 
-function partsOf(n: GedcomXName): { given: string; surname: string } {
+function partsOf(n: GedcomXName): { prefix: string; given: string; surname: string; suffix: string } {
   const parts = n.nameForms?.[0]?.parts ?? [];
   const part = (t: string) =>
     parts
       .filter((x) => x.type === GX + t)
       .map((x) => x.value ?? "")
       .join(" ");
-  return { given: part("Given"), surname: part("Surname") };
+  return { prefix: part("Prefix"), given: part("Given"), surname: part("Surname"), suffix: part("Suffix") };
 }
 
 function nameOut(n: GedcomXName, several: boolean): UserTreeName {
@@ -1466,6 +1517,8 @@ function nameOut(n: GedcomXName, several: boolean): UserTreeName {
     ...(n.id ? { id: n.id } : {}),
     given: q.given,
     surname: q.surname,
+    ...(q.prefix ? { prefix: q.prefix } : {}),
+    ...(q.suffix ? { suffix: q.suffix } : {}),
     ...(n.type ? { type: factLabel(n.type) } : {}),
     ...(several && n.preferred === true ? { preferred: true } : {}),
   };
