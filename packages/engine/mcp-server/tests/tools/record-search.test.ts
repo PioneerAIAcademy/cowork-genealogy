@@ -2949,6 +2949,26 @@ describe("#5160 relativeNamed", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("fills a page of 100 when the caller gives no count, and 20 without the flag", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, []), 0, 1894));
+    for (let p = 1; p < 5; p++) {
+      mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, p === 1 ? Array.from({ length: 100 }, (_, i) => 100 + i) : []), p * 100, 1894));
+    }
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.returned).toBe(100);
+    expect(out.relativeNamed).toMatchObject({ kept: 100, nextOffset: 200, stoppedBy: "count" });
+    // Near the depth limit the default shrinks to what is left, so a resume
+    // there is not refused; a count the caller gives is still checked.
+    expect(() => validateInput({ ...SEARCH, offset: 4950 })).not.toThrow();
+    expect(() => validateInput({ ...SEARCH, offset: 4950, count: 100 })).toThrow(/4999/);
+    expect(() => validateInput({ ...SEARCH, relativeNamed: undefined, offset: 4980 })).toThrow(/4999/);
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 20, [1]), 0, 1894));
+    await recordSearchTool({ ...SEARCH, relativeNamed: undefined }, LOCAL);
+    expect(sentUrls()[0]!.searchParams.get("count")).toBe("20");
+  });
+
   it(`reads no more than ${RELATIVE_NAMED_MAX_PAGES} pages in one call`, async () => {
     for (let p = 0; p < 7; p++) mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, []), p * 100, 1894));
     const out = await recordSearchTool(SEARCH, LOCAL);

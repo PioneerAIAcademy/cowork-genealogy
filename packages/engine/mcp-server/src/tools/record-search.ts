@@ -165,6 +165,15 @@ const KIN_GROUPS: KinGroup[] = [
 /** Results per page when the caller doesn't say. */
 export const DEFAULT_COUNT = 20;
 
+/** `count` when the caller doesn't say: under `relativeNamed`, which drops
+ * most rows of a relative search and would need many calls at 20, a full page,
+ * or what is left above the depth limit so a deep resume is not refused. */
+export function defaultCount(input: RecordSearchInput): number {
+  if (input.count !== undefined) return input.count;
+  if (input.relativeNamed !== true) return DEFAULT_COUNT;
+  return Math.max(1, Math.min(100, PAGINATION_CAP - (input.offset ?? 0)));
+}
+
 export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInput {
   const out = { ...input };
   if (out.surnameAlt && !out.givenNameAlt && out.givenName) {
@@ -215,7 +224,7 @@ export function validateInput(input: RecordSearchInput): void {
       throw new Error("offset must be non-negative.");
     }
   }
-  const count = input.count ?? DEFAULT_COUNT;
+  const count = defaultCount(input);
   const offset = input.offset ?? 0;
   if (offset + count > PAGINATION_CAP) {
     throw new Error(
@@ -384,7 +393,7 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   if (input.maritalStatus) add("f.maritalStatus", input.maritalStatus);
   if (input.isPrincipal !== undefined) add("q.isPrincipal", input.isPrincipal);
 
-  add("count", input.count ?? DEFAULT_COUNT);
+  add("count", defaultCount(input));
   add("offset", input.offset ?? 0);
 
   add("m.queryRequireDefault", "on");
@@ -1387,7 +1396,7 @@ async function scanForNamedRelatives(
   terms: readonly KinTerm[],
   principal: Principal,
 ): Promise<{ entries: FSSearchEntry[]; totalMatches: number; scan: RelativeNamedScan }> {
-  const want = input.count ?? DEFAULT_COUNT;
+  const want = defaultCount(input);
   const kept: FSSearchEntry[] = [];
   const seen = new Set<string>();
   let at = input.offset ?? 0;
@@ -1522,7 +1531,7 @@ async function searchOnce(
   }
   const paired = applyAltNameAutoPair(normalizedInput);
 
-  const count = paired.count ?? DEFAULT_COUNT;
+  const count = defaultCount(paired);
   const offset = paired.offset ?? 0;
 
   // Issue #4067: search every name the typed place has had and merge them.
@@ -1855,7 +1864,7 @@ export const recordSearchToolSchema = {
       otherSurname: { type: "string", description: "Family name of a person who appears on the record alongside the searched person, of unknown relationship. `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherGivenNameExact: { type: "boolean", description: "Require the co-occurring given name to be present and match exactly. Not measured." },
       otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Not measured." },
-      relativeNamed: { type: "boolean", description: "Keep only records naming every relative searched for, spelling variants kept. Reads up to 5 pages to fill `count`; resume at `relativeNamed.nextOffset`. For a relative search too big to read." },
+      relativeNamed: { type: "boolean", description: "Keep only records naming every relative searched for, spelling variants kept. Reads up to 5 pages to fill `count` (default 100 here); resume at `relativeNamed.nextOffset`. For a relative search too big to read." },
 
       collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
       batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection). A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },

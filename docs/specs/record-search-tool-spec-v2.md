@@ -426,7 +426,7 @@ town alone.
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
 | `otherGivenNameExact` | boolean | Strict match on the other given name. |
 | `otherSurnameExact` | boolean | Strict match on the other family name. |
-| `relativeNamed` | boolean | Keep only records that name every relative searched for, spelling variants included, reading further pages to fill `count`. Needs at least one relative's name. See [`relativeNamed`](#relativenamed--only-the-records-that-name-the-relative). |
+| `relativeNamed` | boolean | Keep only records that name every relative searched for, spelling variants included, reading further pages to fill `count`, which defaults to 100 under it. Needs at least one relative's name. See [`relativeNamed`](#relativenamed--only-the-records-that-name-the-relative). |
 
 **A relative name does not require the relative to be present.** Left
 unqualified, these fields keep records that match, keep records where
@@ -507,7 +507,7 @@ reads the record.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. Default 20. |
+| `count` | number | Results per call. Max 100. Default 20, or 100 with `relativeNamed` (less near offset 4999). |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
@@ -2037,6 +2037,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 101 | A later page repeating rows already read, or from another `index`, stops as `throttled` and keeps what was read; on the first page it throws | Throttled-page guard |
 | 102 | The record-search budget running out after the first page returns what was read as `budget` | Budget |
 | 103 | Refused without a relative's name; absent without the flag; under a place expansion only the page is filtered, with no extra request | Validation, scope |
+| 104 | With no `count`, `relativeNamed` fills a page of 100, or what is left above offset 4999, and the ordinary search still asks for 20 | Default page size |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also
