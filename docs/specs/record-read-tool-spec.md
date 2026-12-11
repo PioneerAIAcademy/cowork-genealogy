@@ -107,8 +107,8 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   the browser arm cite them from the viewer, while the arm that used the tools
   could not. The risk of a browse is now met by the description, which says the
   field is for a citation only, and to read the page with `image_read` on
-  `imageArk`, not browse the film. It is not `imageGroupNumber`, the field
-  `image_search` takes, so it does not invite that call.
+  `imageArk`, not browse the film. Its `film` and `item` are what `image_search`
+  takes, so the description is what stands between it and a browse.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.

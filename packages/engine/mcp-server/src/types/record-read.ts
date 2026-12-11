@@ -44,7 +44,8 @@ export interface RecordReadAnswerFields {
    *  image group number `image_search` takes. Never the persona's
    *  `FS_FILM_NBR`, the old microfilm number, which `image_search` cannot take.
    *  Live reads only, and only when `imageArk` is absent: with a page image the
-   *  page itself is readable, and a film number beside it invites a browse.
+   *  page itself is readable, and a bare film number beside it invites a
+   *  browse; the film goes out only as `filmCitation`, for a citation.
    *  Absent on a sidecar read and never staged (issue #4678). */
   imageGroupNumber?: string;
   /** Where the record's page is on its film, for a citation only: `film`, the
