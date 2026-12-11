@@ -20,19 +20,156 @@
     {
       "id": "f2",
       "type": "relationship",
-      "description": "Pierre Henri Désobry and Clemence Sauselle had a son, Julien Désobri, born 5 September 1808 in Pecquencourt — between the tree's two known children (Philibert b. 1800, Jean Baptiste Aimé b. 1813). Direct evidence is the birth registration; his death in infancy is inferred at Probable tier from the absence of any later record (birth, marriage, or otherwise) for him in the same indexed collection that captures the family's other vital events, not from a located death registration — an indexed search (four query variants, 1808-1850) found none.",
+      "description": "Pierre Henri Désobry and Clemence Sauselle had a son, Julien Désobri, born 4 September 1808 in Pecquencourt (registered 5 September), between the tree's two known children (Philibert b. 1800, Jean Baptiste Aimé b. 1813). He died in infancy on 7 September 1809 at Pecquencourt; his death registration of 8 September 1809 names both parents.",
       "details": {
         "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
         "relation": "child",
         "target_person": {
           "name": "Julien Désobri",
-          "birth": "5 September 1808, Pecquencourt, Nord, France",
-          "death": "in infancy, date/record not located; inferred from absence of later records"
+          "birth": "4 September 1808, Pecquencourt, Nord, France",
+          "death": "7 September 1809, Pecquencourt, Nord, France"
         }
       },
       "supporting_sources": [
-        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration (Act 53), 5 Sep 1808, Pecquencourt, of Julien Joseph Desbry, naming father Pierre Henri Desbry (ark:/61903/1:1:8NW1-RP6Z) — the confirming record for his existence and parentage",
-        "Absence of any later record (death, marriage, or other) for Julien Joseph Desbry/Désobri in the same collection across a four-variant indexed search, 1808-1850 — supports but does not directly document death in infancy"
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration (Act 53), 5 Sep 1808, Pecquencourt, of Julien Joseph Defobry, born 4 Sep 1808, naming father Pierre Henri Defobry and mother Claudine Lancelle (ark:/61903/1:1:8NW1-RP6Z)",
+        "France, Nord, Parish and Civil Registration, 1524-1893 — death registration, 8 Sep 1809, Pecquencourt, of Julien Désobri, died 7 Sep 1809, naming parents Pierre Henri Désobri and Clemence Sauselle (ark:/61903/1:1:8NWY-9X2M)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f3",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had a daughter, Natalie Joseph Desobry, born 1 January 1799 at Pecquencourt (registered 11 January 1799).",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Natalie Joseph Desobry",
+          "birth": "1 January 1799, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration, 11 Jan 1799, Pecquencourt, of Natalie Joseph Desobry, naming parents Pierre Henry Desobry and Clemence Lancelle (ark:/61903/1:1:8NWY-BCW2)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f4",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had a son, Maximilien Joseph Desobry, born 21 April 1804 at Pecquencourt (registered 22 April 1804).",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Maximilien Joseph Desobry",
+          "birth": "21 April 1804, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration, 22 Apr 1804, Pecquencourt, of Maximilien Joseph Desobry, naming parents Pierre Henri Desobry and Clemence Lancette (ark:/61903/1:1:8NW5-2PMM)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f5",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had a son, Augustin Joseph Désobry, born 9 January 1811 at Pecquencourt.",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Augustin Joseph Désobry",
+          "birth": "9 January 1811, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration, 9 Jan 1811, Pecquencourt, of Augustin Joseph Délobry, naming parents Pierre Henry Délobry and Clemence Lanselle (ark:/61903/1:1:8NWR-243Z)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f6",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had a son, Louis Clément Désobry, born 16 September 1814 at Pecquencourt.",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Louis Clément Désobry",
+          "birth": "16 September 1814, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration, 16 Sep 1814, Pecquencourt, of Louis Clement Désobry, naming parents Pierre Henry Désobry and Clemence Sanselle (ark:/61903/1:1:8NWT-35N2)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f7",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had a daughter, Eugénie Renée Charlotte Désobry, born 10 July 1816 at Pecquencourt (registered 11 July 1816).",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Eugénie Renée Charlotte Désobry",
+          "birth": "10 July 1816, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — birth registration, 11 Jul 1816, Pecquencourt, of Eugénie Renée Charlotte Desobri, naming parents Pierre Henri Desobri and Clémence Laucelle (ark:/61903/1:1:8NWR-VJ3Z)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f8",
+      "type": "relationship",
+      "description": "Pierre Henri Désobry and Clémence Lancelle had an infant son, Desobri, given name not indexed, who died 18 June 1818 at Pecquencourt.",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Desobri (given name not indexed)",
+          "birth": "1817-1818",
+          "death": "18 June 1818, Pecquencourt, Nord, France"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — death registration, 18 Jun 1818, Pecquencourt, of a male infant Desobri, naming parents Pierre Henri Desobri and Clémence Lancelle (ark:/61903/1:1:8NWT-9WT2)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f9",
+      "type": "relationship",
+      "description": "Clémence Lancelle, Pierre Henri Désobry's wife, was the daughter of Louis Lancelle and Reine Florence Jaspart, and was about 21 at her marriage in 1798 (born about 1776-1777).",
+      "details": {
+        "subject_person": "Clémence Lancelle (wife of L6L3-BB8)",
+        "relation": "parents",
+        "target_person": {
+          "name": "Louis Lancelle and Reine Florence Jaspart"
+        }
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — civil marriage registration, 28 Apr 1798, Pecquencourt, Pierre Henry Desobry and Clémence Lancelle, bride aged 21, bride's parents Louis Lancelle and Reine Florence Jaspart (ark:/61903/1:1:8NW5-26T2)"
+      ],
+      "required": false
+    },
+    {
+      "id": "f10",
+      "type": "fact",
+      "description": "The 7 July 1753 Pecquencourt baptism attached to Pierre Henri Désobry (L6L3-BB8) belongs to an elder brother of the same name. Ubalde Joseph Dezoubry and Marie Claire Chartau had three sons named Pierre Henri: one baptised 7 July 1753, one buried 18 July 1773 aged 11 days, and one baptised 18 September 1774. The husband of Clémence Lancelle was 24 at the 1798 marriage, so he is the son baptised in 1774.",
+      "details": {
+        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
+        "fact_type": "Baptism",
+        "date": "18 September 1774",
+        "place": "Pecquencourt, Nord, France"
+      },
+      "supporting_sources": [
+        "France, Nord, Parish and Civil Registration, 1524-1893 — baptism, 7 Jul 1753, Pecquencourt, Pierre Henri Dezoubry, parents Ubalde Joseph Dezoubry and Marie Claire Charlon (ark:/61903/1:1:8NWP-366Z)",
+        "France, Nord, Parish and Civil Registration, 1524-1893 — burial, 18 Jul 1773, Pecquencourt, Pierre Henry Dezoubry, aged 11 days (ark:/61903/1:1:8NWL-LB6Z)",
+        "France, Nord, Parish and Civil Registration, 1524-1893 — baptism, 18 Sep 1774, Pecquencourt, Pierre Henry Dezoubry, parents Ubalde Joseph Dezoubry and Marie Claire Charteux (ark:/61903/1:1:8NWT-XMMM)",
+        "France, Nord, Parish and Civil Registration, 1524-1893 — civil marriage registration, 28 Apr 1798, Pecquencourt, groom Pierre Henry Desobry aged 24 (ark:/61903/1:1:8NW5-26T2)"
       ],
       "required": false
     }
