@@ -42,7 +42,7 @@ export interface GedcomXFact {
   id?: string;
   type?: string;
   primary?: boolean;
-  date?: { original?: string; formal?: string };
+  date?: { original?: string; formal?: string; fields?: GedcomXField[] };
   place?: {
     original?: string;
     normalized?: { value: string; lang?: string }[];
