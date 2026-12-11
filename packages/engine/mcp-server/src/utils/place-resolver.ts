@@ -1341,6 +1341,37 @@ export async function placeIdToRepIds(placeId: string): Promise<string[]> {
  *  #4067), has 6 representations, plus the modern parent under `*PlaceExact`. */
 export const MAX_PLACE_SEARCH_NAMES = 8;
 
+/** The standard name of a representation's parent, or null when it has none
+ *  or the parent is a country: a country parent would turn an exact search of
+ *  a state into one of the whole country. */
+async function modernRepParent(placeRepId: string): Promise<string | null> {
+  const parentRepId = (await getRepInfo(placeRepId))?.parentRepId;
+  const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
+  return parent && placeSegments(parent).length > 1 ? parent : null;
+}
+
+/**
+ * The parent jurisdiction `placeSearchNames(place, true)` adds to an exact
+ * search, or null when it adds none. `record_search` marks the search of this
+ * name, because its rows are not all from the typed place. Every lookup is
+ * cached, so after `placeSearchNames` this costs no request.
+ */
+export async function placeSearchParent(place: string): Promise<string | null> {
+  const names = await placeSearchNames(place, true);
+  if (names === null) return null;
+  const resolution = await resolveStandardPlaceToPlaceId(place);
+  if (resolution.kind !== "resolved") return null;
+  const modern = (await placeReps(resolution.placeId))
+    .map((rep) => ({ rep, years: repYears(rep.dateRange) }))
+    .filter((d) => d.years !== null && d.years.to === Infinity)
+    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+  if (!modern) return null;
+  const parent = await modernRepParent(modern.placeRepId);
+  if (!parent) return null;
+  const key = normalizeKey(parent);
+  return names.some((n) => normalizeKey(n) === key) ? parent : null;
+}
+
 /**
  * The names `record_search` searches a typed place under: the typed text, then
  * every full name the resolved place has had (issue #4067,
@@ -1386,11 +1417,8 @@ export async function placeSearchNames(
   const names: string[] = [place];
   if (modern?.fullName) names.push(modern.fullName);
   if (exact && modern) {
-    const parentRepId = (await getRepInfo(modern.placeRepId))?.parentRepId;
-    const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
-    // A country parent would turn an exact search of a state into one of the
-    // whole country.
-    if (parent && placeSegments(parent).length > 1) names.push(parent);
+    const parent = await modernRepParent(modern.placeRepId);
+    if (parent) names.push(parent);
   }
   const rest = dated
     .filter((d) => d.rep !== modern)
