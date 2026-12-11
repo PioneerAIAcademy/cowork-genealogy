@@ -155,9 +155,6 @@
     },
     {
       "name": "user_tree_read"
-    },
-    {
-      "name": "user_tree_save"
     }
   ],
   "compatibility": {

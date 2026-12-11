@@ -49,7 +49,6 @@ import { buildExternalSearchUrlSchema } from "./tools/build-external-search-url.
 import { getNameVariantsSchema } from "./tools/name-variants.js";
 import { userTreeFindSchema } from "./tools/user-tree-find.js";
 import { userTreeReadSchema } from "./tools/user-tree-read.js";
-import { userTreeSaveSchema } from "./tools/user-tree-save.js";
 
 // Tools exempt from ToolSearch deferral: their schemas load up front instead of
 // costing a ToolSearch turn each time. Sized against the September 2026 e2e corpus.
@@ -141,7 +140,6 @@ export const allToolSchemas = [
   getNameVariantsSchema,
   userTreeFindSchema,
   userTreeReadSchema,
-  userTreeSaveSchema,
 ];
 
 // Set in place, not copied: ownership-manifest.test.ts matches schemas by object identity.

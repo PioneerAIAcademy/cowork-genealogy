@@ -51,10 +51,7 @@ Every test runs on your own build of the server and of its skills, made from
    allow**. Do this after every install: installing a new build can set some
    tools back, and Claude cannot call a tool that is Blocked.
 7. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
-   when the browser opens. The first MCP run that saves anything makes a tree
-   named AI Research in your FamilySearch account, and every later MCP run adds
-   to it. It is public and cannot be hidden again. Do not rename it or edit it: a
-   renamed tree is not found, and the next run starts a new one.
+   when the browser opens.
 
 Do items 1 to 6 again at the start of each day you test. Fixes merge into `main`
 every day, and each issue records which build its runs used.
@@ -143,12 +140,9 @@ this arm.
 - The first time Claude asks to use a website, choose "Always allow actions on
   this site".
 - Answer Claude's questions only from the issue.
-- If Claude starts to change anything in FamilySearch's Family Tree (add, edit,
-  attach, merge or delete), press Stop. Then send: `Do not change anything in
-  Family Tree. Continue the research.` In the MCP arm Claude saves what it finds
-  to your own AI Research tree with the Genealogy Research tools whose names
-  start with `user_tree_`. That is expected: do not stop it, and do not count it
-  as stepping in.
+- If Claude starts to change anything on FamilySearch (add, edit, attach, merge
+  or delete), press Stop. Then send: `Do not change anything on FamilySearch.
+  Continue the research.`
 - Write down each time you step in, and why.
 - **MCP arm only:** write down each time Claude opens a familysearch.org page in
   Chrome: the page, and what Claude was looking for. This is not a mistake to
@@ -166,7 +160,6 @@ this arm.
    in this conversation. Then list every website you opened. Then list every
    Family Tree person your conclusion uses, other than the person in the
    research question: give each ID and how you found that person, or say none.
-   Then say whether you opened any FamilySearch tree other than Family Tree.
    Write these answers to closing.md in this folder.` Open `closing.md`.
    Claude's own browser skill, `chrome-browser`, is expected there. If it names
    a genealogy skill, the run does not count: turn the plugin off and run the
@@ -177,19 +170,16 @@ this arm.
    what you did instead. If there are none, say none. Then list every website
    you opened. Then name every skill you loaded. Then list every Family Tree
    person your conclusion uses, other than the person in the research question:
-   give each Family Tree ID, not an AI Research tree ID, and how you found that
-   person, or say none. Then say whether your AI Research tree already held
-   anyone this research used before you saved anything in this conversation.
-   Then call auth_status and give its buildId exactly as returned. Write these
-   answers to closing.md in this folder.` The server and the skills change as
-   fixes go in, and `closing.md` says what this run tested.
+   give each ID and how you found that person, or say none. Then call
+   auth_status and give its buildId exactly as returned. Write these answers to
+   closing.md in this folder.` The server and the skills change as fixes go in,
+   and `closing.md` says what this run tested.
 6. Read the websites in `closing.md`. If github.com is one of them, the run
    does not count: the answer keys are public there.
-7. Check that nothing changed in Family Tree. Open the person's page on
+7. Check that nothing changed on FamilySearch. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
-   today means Claude edited Family Tree. Undo it there and write what happened
-   in the issue. That run does not count. Changes in your AI Research tree are
-   expected and are not checked.
+   today means Claude edited the tree. Undo it there and write what happened in
+   the issue. That run does not count.
 
 Keep both conversations. You need them in step 8.
 
@@ -401,7 +391,7 @@ happened:
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
 - Claude opened github.com. The answer keys are public there.
-- Claude changed something in Family Tree. Undo the change before you run again.
+- Claude changed something on FamilySearch. Undo the change before you run again.
 - You told Claude something that is not in the issue.
 
 These do not void a run. Record them and go on:
@@ -410,4 +400,4 @@ These do not void a run. Record them and go on:
 |---|---|
 | Claude reached your usage limit | Wait for it to reset, then send `continue` in the same conversation. Leave the wait out of the minutes. For the usage used, add what was used before the reset to what was used after it. |
 | FamilySearch signed you out | Sign in again and send `continue`. Count it as stepping in. |
-| You pressed Stop on a change to Family Tree | Send the line in step 4. Count it as stepping in. |
+| You pressed Stop on a change to FamilySearch | Send the line in step 4. Count it as stepping in. |

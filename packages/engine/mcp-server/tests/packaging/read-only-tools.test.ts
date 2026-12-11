@@ -55,7 +55,6 @@ const WRITERS = [
   // their bulk read: a call beside them would answer from the researcher's tree.
   "user_tree_find",
   "user_tree_read",
-  "user_tree_save", // writes the researcher's AI Research tree
 ];
 
 describe("READ_ONLY", () => {
