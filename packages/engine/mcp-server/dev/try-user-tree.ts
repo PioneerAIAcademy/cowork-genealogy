@@ -297,6 +297,12 @@ try {
   show("read after save 2", read2.persons);
   const a2 = read2.persons.find((p) => p.id === a.id)!;
   const b2 = read2.persons.find((p) => p.id === b.id)!;
+  const placesSaid = saved2.persons.flatMap((p) => (p.facts ?? []).filter((f) => f.standard_place).map((f) => [f.id, f.standard_place]));
+  const placesRead = new Map(read2.persons.flatMap((p) => (p.facts ?? []).map((f) => [f.id, f.standard_place] as const)));
+  check(
+    placesSaid.length > 0 && placesSaid.every(([id, std]) => placesRead.get(id!) === std),
+    `save 2's answer gives each standard place as user_tree_read does (${JSON.stringify(placesSaid)})`,
+  );
   const births = (a2.facts ?? []).filter((f) => f.type === "Birth");
   check(births.length === 1 && births[0].id === mainBirth.id && births[0].date === "5 May 1801", `a: the Birth keeps id ${mainBirth.id} with the new date (${JSON.stringify(births)})`);
   const aAlt = (a2.facts ?? []).filter((f) => f.type === "Birth (alternate)");

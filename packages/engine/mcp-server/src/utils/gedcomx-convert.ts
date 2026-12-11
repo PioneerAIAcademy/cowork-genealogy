@@ -352,7 +352,7 @@ function isKnownNamePart(kind: string): kind is NamePartKind {
  * fragility accepted — the read tools send `Accept-Language: en`). Returns
  * undefined when there is no normalized value.
  */
-function pickNormalizedPlace(
+export function pickNormalizedPlace(
   normalized?: { value: string; lang?: string }[],
 ): string | undefined {
   if (!normalized || normalized.length === 0) return undefined;

@@ -35,7 +35,7 @@ import type {
   UserTreeSavedPerson,
 } from "../types/user-tree.js";
 import { stdDate } from "../utils/date-standardize.js";
-import { toGedcomX } from "../utils/gedcomx-convert.js";
+import { pickNormalizedPlace, toGedcomX } from "../utils/gedcomx-convert.js";
 import {
   countryConsistency,
   divisionContradiction,
@@ -1459,9 +1459,10 @@ function namesOf(p: FSUserTreePerson): UserTreeName[] {
   return names.map((n) => nameOut(n, names.length > 1));
 }
 
-/** A stored fact as the model reads it: its type, as stored, and a vital's `value` from its reason. */
+/** A stored fact as the model reads it: its type, as stored, its standard place in
+ *  English as user_tree_read gives it, and a vital's `value` from its reason. */
 function factOf(f: FSFact): UserTreeFact {
-  const standard = f.place?.normalized?.[0]?.value;
+  const standard = pickNormalizedPlace(f.place?.normalized);
   const std = f.date?.original ? stdDate(f.date.original) : "";
   const value = storedValue(f);
   return {

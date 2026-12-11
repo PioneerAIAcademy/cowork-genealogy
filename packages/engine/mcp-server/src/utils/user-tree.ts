@@ -50,7 +50,7 @@ export interface ResearchTree {
   treeId: string;
 }
 
-/** A GET with the caller's sign-in, inside the call's deadline. */
+/** A GET with the caller's sign-in, inside the call's deadline, asking for English place names. */
 export async function treeGet(
   principal: Principal,
   url: string,
@@ -62,7 +62,7 @@ export async function treeGet(
   const res = await fsFetch(
     principal,
     url.startsWith("http") ? url : FS_API + url,
-    { headers: { Accept: accept, "User-Agent": BROWSER_USER_AGENT } },
+    { headers: { Accept: accept, "Accept-Language": "en", "User-Agent": BROWSER_USER_AGENT } },
     Math.min(left, REQUEST_TIMEOUT_MS),
   );
   if (res.status === 401) throw new Error(await rejectedTokenMessage(principal));

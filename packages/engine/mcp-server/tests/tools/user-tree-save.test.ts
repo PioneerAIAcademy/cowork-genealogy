@@ -566,6 +566,26 @@ describe("a new person", () => {
     expect(birth.place).toEqual(resolverCalls === 0 ? { original: place, description: `${API}/platform/places/description/1234` } : { original: place });
   });
 
+  it("gives a standard place in English, as user_tree_read does, whatever order FamilySearch lists its names in, and asks for English", async () => {
+    vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
+    // live run: an answer's `normalized` listed "أوهايو" before "Ohio, United States".
+    const inArabicFirst = async (r: FakeRequest, next: () => Promise<Response>) => {
+      const res = await next();
+      if (res.status !== 200) return res;
+      const body = await res.json();
+      for (const p of body.persons ?? [])
+        for (const f of p.facts ?? [])
+          if (f.place?.description) f.place.normalized = [{ value: "أوهايو", lang: "ar" }, { value: "Ohio, United States", lang: "en" }];
+      return new Response(JSON.stringify(body), { status: 200, headers: res.headers });
+    };
+    install(base({ intercept: inArabicFirst }));
+    const created = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Burial", date: "1870", place: "Ohio", standard_place: "Ohio, United States" }] }] });
+    expect(created.persons[0].facts?.find((f) => f.type === "Burial")).toMatchObject({ place: "Ohio", standard_place: "Ohio, United States" });
+    const changed = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Burial", date: "1871", place: "Ohio", standard_place: "Ohio, United States" }] }] });
+    expect(changed.persons[0].facts).toEqual([expect.objectContaining({ place: "Ohio", standard_place: "Ohio, United States" })]);
+    expect(fake.state.requests.filter((r) => r.headers["accept-language"] !== "en").map((r) => `${r.method} ${pathOf(r)}`)).toEqual([]);
+  });
+
   it("saves a Residence with a date and neither place nor value as `data:,Residence`, which reads back as Residence", async () => {
     install(base());
     const out = await save({

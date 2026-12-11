@@ -190,7 +190,8 @@ export class TreeWriter {
     for (let waits = 0; ; waits++) {
       const left = this.deadline - Date.now();
       if (left <= 0) return { kind: "notSent", reason: "the call ran out of time before it was sent" };
-      const headers: Record<string, string> = { Accept: media, "User-Agent": BROWSER_USER_AGENT };
+      // English place names in the answers, as the read tools ask for.
+      const headers: Record<string, string> = { Accept: media, "Accept-Language": "en", "User-Agent": BROWSER_USER_AGENT };
       if (req.body !== undefined) headers["Content-Type"] = media;
       if (req.reason) headers["X-Reason"] = req.reason;
       this.sent = true;
