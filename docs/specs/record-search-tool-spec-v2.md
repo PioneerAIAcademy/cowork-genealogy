@@ -449,7 +449,7 @@ together in a record but doesn't know the formal relationship.
 | `imageGroupNumber` | string | Image group number of a specific digitized volume (e.g., `"004010852"`). Also accepts split DGS format (e.g., `"004010852_001_M9QY-X6Y"`). Use the `volume_search` tool first to find the image group number. |
 | `batchNumber` | string | IGI batch number (e.g., `"M01048-5"`) — the extraction batch behind a legacy parish register. Sent as `q.batchNumber`. **Obtained from the `batchNumber` field on a previous result** (see the response section); before that field existed there was no way to get one, which is why the strategy was documented on five surfaces and executable on none. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It satisfies the anchor rule by itself — combining it with `recordCountry` or `recordSubdivision` is rejected by `validateInput`, because a country that does not match the batch silently returns 0 (shape carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored, so a nil means the batch is wrong, not that the parish is empty. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end — partition it with `surname`, not by paging deeper. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. `C050761` appears in older documentation as a letter + 6 digits example and is not attested here; the tool validates nothing, so this list bounds the evidence, not the input. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive. |
 | `recordCountry` | string | Country where the record was created, as FamilySearch names it today (e.g., `"United States"`, `"England"`, `"Czechia"`). The index matches only FamilySearch's own country name, which can differ from a collection's title: "Czech Republic, Church Books, 1552-1981" is indexed under `"Czechia"`, and `"Czech Republic"` returns 0 for every search. A search that finds nothing under another name of a country is run again under FamilySearch's name; see `countryName` below. |
-| `recordSubdivision` | string | State or province within the country (e.g., `"Alabama"`). Requires `recordCountry`. |
+| `recordSubdivision` | string | State or province within the country (e.g., `"Alabama"`). Requires `recordCountry`. The index may file a subdivision's records under a name other than the place list's; a search that finds nothing under a subdivision the index has no records for is run again under another name; see `subdivisionName` below. |
 | `recordType` | `"birth"` \| `"marriage"` \| `"death"` \| `"census"` \| `"immigration"` \| `"military"` \| `"probate"` \| `"other"`, or a plan item's `"vital_record"` \| `"church"` \| `"cemetery"` \| `"land"` \| `"court"` \| `"tax"` | Type of record. The plan-item values let a search built from a plan item pass its `record_type` as is, and search the upstream types its records are indexed under: `land` sends `"other"`; `tax` `"other"` and `"census"`; `court` `"other"` and `"probate"`; `vital_record` and `church` `"birth"`, `"marriage"` and `"death"`; `cemetery` `"death"`. Measured by `dev/probe-record-type-aliases.ts`: a recordType facet over every collection whose title names the type puts land at 86% other, tax at 90% other and 9% census, court at 54% other and 9% probate, vital and church records in birth, marriage and death, and cemetery records in death. Land leaves out military: its bounty-land files are military-typed, but so are the draft cards. Several types send `f.recordType` once each, which FamilySearch ORs (the totals sum; `0,1`, `0 OR 1` and `0|1` are refused). |
 | `maritalStatus` | `"Married"` \| `"Single"` \| `"Divorced"` \| `"Widowed"` | Marital status. Case-sensitive. Many records leave this field blank, so filtering on it excludes records where the field is unfilled. |
 | `isPrincipal` | boolean | Filters by the searched person's role inside each record. `true` returns only records where the matched person is the **principal subject** of the record (e.g., the bride or groom on a marriage certificate, the deceased on a death certificate, the child on a birth certificate). `false` returns only records where the matched person is named but is **not** the principal (e.g., listed as a parent on a child's birth certificate, as a spouse on a death certificate, as a witness on a marriage). When the parameter is **omitted**, both principal and non-principal mentions are returned (the broadest set). |
@@ -614,7 +614,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -965,6 +965,68 @@ name:
 A search that found records, or sent no `recordCountry`, never looks the country
 up, so a working search costs nothing more. Each verdict is cached for the life
 of the process.
+
+### `subdivisionName` — a search that found nothing under a subdivision the index has no records for
+
+`f.recordSubcountry` matches only the subdivision name the index filed a record
+under, and that need not be the place list's. Live on 2026-12-11, every search
+under `Argentina,Buenos Aires` returned 0 (surname `Garcia`: 0, against over half
+a million under `Argentina` alone), while `Argentina,Buenos Aires City` returned
+nearly two hundred thousand `Garcia` records, and the search a comparison test sent
+found the 1859 Barracas al Sud marriage it was looking for. The
+place list has both `Buenos Aires, Argentina` (a province) and `Buenos Aires City,
+Argentina` (an independent city); the index files the province's parish registers
+under the city. `Córdoba` and `Santa Fe` work under their own names. The 0 read as
+a real negative.
+
+So when a search with `recordSubdivision` still returns `totalMatches: 0` after the
+`countryName` step, `recordSearchTool` checks whether the index has any record at
+all under that subdivision: one request for the country and subdivision alone, one
+result, with an 8 s timeout. Under the country `countryName` searched, if it renamed
+one.
+
+- **Records there** — the 0 is a real answer for this search. Nothing is added.
+- **None** — `familySearchSubdivisionNames` (`utils/place-resolver.ts`) runs the
+  place search on "<subdivision>, <country>" and returns the places directly under the
+  country (the second part of the full name is the country) whose own names begin
+  with the subdivision's and a space, case and accents aside, in place-search order,
+  at most 3. Each is checked the same way, and the whole search runs again under
+  the first with records; the answer is that search's, with
+  `query.recordSubdivision` showing the name searched:
+  ```json
+  "subdivisionName": { "asked": "Buenos Aires", "searchedAs": "Buenos Aires City", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, ..." }
+  ```
+  The note tells the reader to go by each record's own place: the index's
+  subdivision need not match it. A `countryName` note from the step before is kept,
+  before `subdivisionName`.
+- **None anywhere** — no name has records, or the lookup failed. The 0 stands, and
+  the note says it says nothing and to search again without `recordSubdivision`,
+  narrowing with a place field instead:
+  ```json
+  "subdivisionName": { "asked": "Buenos Aires", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, so this 0 says nothing ..." }
+  ```
+- **Found, not searched** — a name has records, but the rerun was refused by a
+  spent FamilySearch budget or would start too late (below). The 0 stands, and the
+  note says it says nothing and to search again with `recordSubdivision` set to
+  that name.
+- A check that fails is skipped: the subdivision's own check leaves the 0 as it
+  is, and a name's check moves on to the next name. A spent FamilySearch budget
+  before the subdivision's own check leaves the 0 as it is; after it, the note
+  above is given without the checks still to run. A rejected session (401) fails
+  the call as itself.
+
+No check, no place search for the names and no rerun starts once the call has
+run 15 s, so it stays inside Cowork's 60 s abort: a check or place search not
+started gives the "none anywhere" note, and a rerun not started the "found, not
+searched" one. A rerun that expands a place keeps the expansion's own 30 s
+deadline.
+
+A search that found records, or sent no `recordSubdivision`, checks nothing. A 0
+under a working subdivision costs one more request the first time and none after;
+one under a subdivision the index does not use costs one place search and up to 3
+more requests before the rerun. The names, and a subdivision found to have
+records (case, spacing and accents aside), are cached for the life of the
+process; a subdivision found to have none is checked again.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -1426,7 +1488,7 @@ general statement about place ranking.
 | `<event>Place` | Expands upward far enough that a county scope barely discriminates — from the same query, the **wrong** Arkansas county returned the same total as the right one to within 0.1% (about 35,500 each). Two *different* English counties measured counts 0.001% apart (`dev/explore-wildcard-scope.ts`), so treat an unqualified county scope as no scope at all | It makes the count meaningful. Its effect on ordering was not measured beyond one target, which ranked first either way. Useful mainly where a total has to mean something (an exhaustiveness claim) |
 | `<event>Year` | An unqualified range matches by **estimate overlap**: a record with no year of its own carries an estimated date range (from the dated facts of others on it) and is returned whenever it overlaps — so no record is kept regardless of the range (`H.verdict:index-silent personas exist` = NO), and an unqualified range reliably *includes* estimate-dated records — for the birth, death and marriage families; record-index **residence** is collection-dependent (`Q.bands:records-residence` = every row dated, `.exact` changes nothing, so `Y.verdict:generalises past birth (impossible-range)` = DOES NOT GENERALISE reads that one pool; `Q.bands:records-uscensus-residence` = `.exact` drops a meaningful fraction), behaving like the rest wherever records are dated only through others. `any` was never tested | `.exact` keeps only records whose indexed date is inside the range, dropping the estimate-overlap matches — a reliable *exclude* (`H.verdict:.exact requires the indexed date inside the range`). A cohort that is not always small — up to roughly a quarter of a census pool — has no indexed date in the swept span and is reached by no bounded range, so read the results back rather than trust a range to gather them; whether `.exact` also drops in-range *approximate* dates is unmeasured. Use only with a firm date |
 | `recordCountry` | **Already strict** — `q.recordCountry=Narnia` returns 0 rather than being ignored, and so does another name of a real country (`Czech Republic` for `Czechia`); see `countryName` | No flag exists and none is needed |
-| `recordSubdivision` | **Already strict**, measured the same way as `recordCountry`: a nonexistent subdivision returns 0 rather than being ignored, and a real one (`Alabama`) cut a 13,644,213 country total to 325,982. It is sent as `f.recordSubcountry`: `q.recordSubcountry` returns 0 for a hyphenated subdivision (`Norway,Aust-Agder`: 0 under `q.`, 240,388 under `f.` — `verdict:q. zeroes a hyphenated subdivision`, `verdict:f. honours a hyphenated subdivision`). Note the scope — this establishes only that the value is *honoured*, not how a place scope EXPANDS. Whether dropping to a state-level scope rescues a search that nils at county level is a separate, unfinished place investigation and is not answered here | No flag exists and, on this evidence, none is needed |
+| `recordSubdivision` | **Already strict**, measured the same way as `recordCountry`: a nonexistent subdivision returns 0 rather than being ignored, and a real one (`Alabama`) cut a 13,644,213 country total to 325,982. It is sent as `f.recordSubcountry`: `q.recordSubcountry` returns 0 for a hyphenated subdivision (`Norway,Aust-Agder`: 0 under `q.`, 240,388 under `f.` — `verdict:q. zeroes a hyphenated subdivision`, `verdict:f. honours a hyphenated subdivision`). Note the scope — this establishes only that the value is *honoured*, not how a place scope EXPANDS. The index's subdivision names need not be the place list's (`Buenos Aires` matches nothing; its records are under `Buenos Aires City`); see `subdivisionName`. Whether dropping to a state-level scope rescues a search that nils at county level is a separate, unfinished place investigation and is not answered here | No flag exists and, on this evidence, none is needed |
 
 **Relative names keep records where the relative is absent.** This is
 correct as designed, and worth stating because it is invisible to the
@@ -1789,7 +1851,9 @@ either and importing from the other would make the two mutually importing.
 - `recordSearchToolSchema` — MCP tool schema (the JSON above).
 - `recordSearchTool(input, principal, opts?)` — main entry point: validate,
   expand the place, fetch, merge, map, return; on a 0 under `recordCountry`,
-  search again under FamilySearch's name for the country (`countryName`). `opts.expandPlaces: false`
+  search again under FamilySearch's name for the country (`countryName`); on a 0 under a
+  `recordSubdivision` the index has no records for, search again under another of its
+  names (`subdivisionName`, `retrySubdivision`). `opts.expandPlaces: false`
   (internal, not on the MCP schema) searches the place as typed only; the
   probes that measure FamilySearch's own place matching pass it.
 - `validateInput(input)` — anchor rule + per-field validation.
@@ -1966,6 +2030,8 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
 | 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
+| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s, the place search included; a subdivision found to have records is not checked again, whatever its case or spacing, and one found to have none is; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
+| 99 | `familySearchSubdivisionNames` searches "<subdivision>, <country>" and returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

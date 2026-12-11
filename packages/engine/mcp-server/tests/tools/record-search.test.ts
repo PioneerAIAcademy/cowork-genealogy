@@ -28,11 +28,13 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
     placeSearchNames: vi.fn().mockResolvedValue(null),
     // No country lookup unless a test asks for one, for the same reason.
     familySearchCountryName: vi.fn().mockResolvedValue(null),
+    familySearchSubdivisionNames: vi.fn().mockResolvedValue(null),
   };
 });
 
 import {
   recordSearchTool,
+  __clearSubdivisionChecksForTests,
   searchRetryOptions,
   buildSearchUrl,
   applyAltNameAutoPair,
@@ -43,7 +45,11 @@ import {
   recordSearchToolSchema,
 } from "../../src/tools/record-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
-import { familySearchCountryName, placeSearchNames } from "../../src/utils/place-resolver.js";
+import {
+  familySearchCountryName,
+  familySearchSubdivisionNames,
+  placeSearchNames,
+} from "../../src/utils/place-resolver.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
@@ -58,7 +64,7 @@ import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { __resetUserLimitsForTests, awaitRecordSearchSlot } from "../../src/utils/user-limits.js";
-import { isFsBudgetExhausted } from "../../src/utils/fs-budget.js";
+import { isFsBudgetExhausted, markFsRefusal } from "../../src/utils/fs-budget.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -2664,6 +2670,205 @@ describe("recordSearchTool: a recordCountry FamilySearch's index does not use", 
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Lincoln" }, LOCAL);
     expect(countryName).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordSearchTool: a recordSubdivision FamilySearch's index has no records under", () => {
+  const subdivisionNames = vi.mocked(familySearchSubdivisionNames);
+  const found = () => makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] });
+  const none = () => makeOkResponse(emptyResponse());
+  const input = { givenName: "Pedro", surname: "Chaves", recordCountry: "Argentina", recordSubdivision: "Buenos Aires" };
+  const sub = (name: string) => `f.recordSubcountry=${encodeURIComponent(`Argentina,${name}`)}`;
+  beforeEach(() => {
+    __clearSubdivisionChecksForTests();
+    subdivisionNames.mockReset();
+    subdivisionNames.mockResolvedValue(null);
+  });
+
+  it("searches again under the first name that has records, and says so", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires Norte", "Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none()) // the search
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(none()) // the first name alone
+      .mockResolvedValueOnce(found()) // the second name alone
+      .mockResolvedValueOnce(found()); // the search under it
+    const result = await recordSearchTool(input, LOCAL);
+    expect(subdivisionNames).toHaveBeenCalledWith("Buenos Aires", "Argentina");
+    const urls = mockFetch.mock.calls.map((c) => String(c[0]));
+    expect(urls).toHaveLength(5);
+    expect(urls[1]).toContain(sub("Buenos Aires"));
+    expect(urls[1]).not.toContain("q.surname");
+    expect(urls[1]).toContain("count=1");
+    expect(urls[2]).toContain(sub("Buenos Aires Norte"));
+    expect(urls[3]).toContain(sub("Buenos Aires City"));
+    expect(urls[4]).toContain(sub("Buenos Aires City"));
+    expect(urls[4]).toContain("q.surname=Chaves");
+    expect(result.totalMatches).toBe(1);
+    expect(result.subdivisionName).toMatchObject({ asked: "Buenos Aires", searchedAs: "Buenos Aires City" });
+    expect(result.subdivisionName!.note).toContain("\"Buenos Aires City\"");
+    expect(Object.keys(result).indexOf("subdivisionName")).toBe(Object.keys(result).indexOf("results") - 1);
+  });
+
+  it("says the 0 is no answer when no name has records, or the lookup failed", async () => {
+    for (const names of [["Buenos Aires City"], [], null]) {
+      mockFetch.mockReset();
+      subdivisionNames.mockResolvedValue(names);
+      mockFetch.mockResolvedValue(none());
+      const result = await recordSearchTool(input, LOCAL);
+      expect(mockFetch).toHaveBeenCalledTimes(2 + (names?.length ?? 0));
+      expect(result.totalMatches).toBe(0);
+      expect(result.subdivisionName).toMatchObject({ asked: "Buenos Aires" });
+      expect(result.subdivisionName!.searchedAs).toBeUndefined();
+      expect(result.subdivisionName!.note).toContain("without recordSubdivision");
+    }
+  });
+
+  it("leaves a 0 as it is when the subdivision has records", async () => {
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const result = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+    expect(result.totalMatches).toBe(0);
+    expect(result.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have records only once, whatever its case or spacing", async () => {
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none());
+    const again = await recordSearchTool({ ...input, recordCountry: "ARGENTINA", recordSubdivision: "buenos  aires" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(again.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have no records again", async () => {
+    mockFetch.mockResolvedValue(none());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const again = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(again.subdivisionName).toBeUndefined();
+  });
+
+  it("checks nothing when the search found records, or sent no subdivision", async () => {
+    mockFetch.mockResolvedValueOnce(found());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockResolvedValueOnce(none());
+    await recordSearchTool({ surname: "Chaves", recordCountry: "Argentina" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+  });
+
+  it("adds nothing when the subdivision's check fails, and skips a name whose check fails", async () => {
+    const failed = () => ({ ok: false, status: 400, statusText: "Bad Request", json: async () => ({}) });
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(failed());
+    const result = await recordSearchTool(input, LOCAL);
+    expect(result.totalMatches).toBe(0);
+    expect(result.subdivisionName).toBeUndefined();
+    expect(subdivisionNames).not.toHaveBeenCalled();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires Norte", "Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(failed())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const skipped = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+    expect(skipped.subdivisionName!.searchedAs).toBe("Buenos Aires City");
+  });
+
+  it("keeps the 0 when the budget is spent before the subdivision's check, and says it says nothing after", async () => {
+    const spent = () => markFsRefusal(new Error("budget spent"));
+    mockFetch.mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const before = await recordSearchTool(input, LOCAL);
+    expect(before.totalMatches).toBe(0);
+    expect(before.subdivisionName).toBeUndefined();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const during = await recordSearchTool(input, LOCAL);
+    expect(during.subdivisionName!.searchedAs).toBeUndefined();
+    expect(during.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockRejectedValueOnce(spent());
+    const rerun = await recordSearchTool(input, LOCAL);
+    expect(rerun.totalMatches).toBe(0);
+    expect(rerun.subdivisionName!.searchedAs).toBeUndefined();
+    expect(rerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("passes a rejected session through", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce({ ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) });
+    await expect(recordSearchTool(input, LOCAL)).rejects.toThrow(/session not accepted/);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+  });
+
+  it("starts no check and no rerun once the call has run 15 s", async () => {
+    let now = 1_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const late = (body: ReturnType<typeof none>) => async () => {
+      now += 16_000;
+      return body;
+    };
+    mockFetch.mockImplementationOnce(late(none()));
+    const atOnce = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(atOnce.subdivisionName).toBeUndefined();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockImplementationOnce(late(none()));
+    const afterCheck = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+    expect(afterCheck.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockImplementationOnce(late(found()));
+    const beforeRerun = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(beforeRerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("keeps the countryName note when both the country and the subdivision are searched again", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Argentina" });
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const result = await recordSearchTool({ ...input, recordCountry: "Argentine Republic" }, LOCAL);
+    expect(result.totalMatches).toBe(1);
+    expect(result.countryName).toMatchObject({ asked: "Argentine Republic", searchedAs: "Argentina" });
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    const keys = Object.keys(result);
+    expect(keys.slice(keys.indexOf("results") - 2, keys.indexOf("results"))).toEqual(["countryName", "subdivisionName"]);
+  });
+
+  it("checks the subdivision under the country FamilySearch searched", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Argentina" });
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const result = await recordSearchTool({ ...input, recordCountry: "Argentine Republic" }, LOCAL);
+    expect(String(mockFetch.mock.calls[2]![0])).toContain(sub("Buenos Aires"));
+    expect(result.countryName).toBeDefined();
+    expect(result.subdivisionName).toBeUndefined();
   });
 });
 
