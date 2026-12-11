@@ -32,23 +32,23 @@ depends on it is built.
   researcher as its conclusion.** The tools check form (a person has a name, an id
   that is named is in this tree) and never whether the evidence is enough.
 - **Everything else is one note per research question, on the person the
-  question is about.** Its title is the question. Its text is in sections, each
-  starting with its header on a line of its own, in this order, with a section
-  that has nothing in it left out. `Conclusion:` is followed by a short
-  paragraph; every other header by one item per line, each beginning `- `.
-  - `Conclusion:` the answer so far, how sure, and why.
-  - `Conflicts:` records that disagree, and how each was settled or that it is
+  question is about.** A note belongs to exactly one person and is kept current
+  as the research moves: old searches are condensed, not dropped. The model
+  gives and gets a note as fields:
+  - `title`: the question.
+  - `conclusion`: a short paragraph: the answer so far, how sure, and why.
+  - `conflicts`: records that disagree, and how each was settled or that it is
     still open.
-  - `Candidates:` people still being weighed.
-  - `Ruled out:` people ruled out, and why.
-  - `Searches:` each search made: where, for whom, and what it found, empty
-    ones included.
-  - `Next steps:` what to try next.
+  - `candidates`: people still being weighed.
+  - `ruled_out`: people ruled out, and why.
+  - `searches`: each search made: where, for whom, and what it found, empty ones
+    included.
+  - `next_steps`: what to try next.
 
-  A note has a title and a text, belongs to exactly one person, and is kept
-  current as the research moves: old searches are condensed, not dropped. The
-  tools do not check the sections: a note written or edited on the website is
-  read as it is.
+  Every field but `title` and `conclusion` is a list of one-line items. The
+  tools store the fields as text under headers and read them back ("Notes"), so
+  FamilySearch's person page and a display of research results show the same
+  sections.
 - **A person copied from Family Tree keeps the id of the Family Tree person.** A
   copied fact has no source. A fact with no source, whoever saved it, is one that
   nothing in this tree supports yet.
@@ -148,7 +148,7 @@ parameters are camelCase.
 | Couple relationship | `id`, `type`, `person1`, `person2`, `facts`, `sources` |
 | ParentChild relationship | `id`, `type`, `parent`, `child`, `subtype`, `sources` |
 | source | `id`, `title`, `citation`, `url` |
-| note (**new**) | `id`, `title`, `text`. A read gives `characters`, the length of the text, in place of `text` when the person's notes are too long to return ("Finding and reading") |
+| note (**new**) | `id`, `title`, `conclusion`, `conflicts`, `candidates`, `ruled_out`, `searches`, `next_steps` ("What the tree holds"). A note whose stored text is not in the tools' layout ("Notes") is read as `id`, `title`, `text`. A read gives only `id`, `title` and `characters`, the length of the stored text, when the person's notes are too long to return ("Finding and reading") |
 
 - **Ids are FamilySearch's own,** and a read returns every one of them: a save
   names a fact, name or note by its id. A ParentChild id is the child-and-parents
@@ -206,22 +206,22 @@ side for one user.
 
 > Read people from the researcher's own tree in full: names, facts, the sources
 > that support each fact, parents, spouses and children, and every note on the
-> person. Read the notes before searching: they hold candidates still being
-> weighed, people ruled out and why, searches that found nothing, and what to try
-> next. A fact with no source has not been checked against a record. Returns
+> person. Read the notes before searching: each is one research question, with
+> its conclusion so far, conflicts, candidates, people ruled out, searches made
+> and next steps. A fact with no source has not been checked against a record. Returns
 > simplified GEDCOMX (persons, relationships, sources) as person_read does, with
 > the id of every fact, name and note; relatives carry names and vital facts
 > only, the alternate ones included. A person's `id` works only with the user_tree tools: give their
 > `family_tree_id` to any other tool. `notRead` lists people left out because
 > the answer was full: read them in another call. When a person's notes are too
-> long to return, each note has `characters` in place of `text`, and `warning`
+> long to return, each note has only `id`, `title` and `characters`, and `warning`
 > says what to tell the researcher: read a note in full with `noteIds`. Writes
 > nothing.
 
 | Parameter | Type | Notes |
 |---|---|---|
 | `personIds` | string[] | Required, 1 to 5. Ids from this tree, or Family Tree ids of people copied into it. |
-| `noteIds` | string[] | 1 to 3 ids of notes on the one person in `personIds`. Those notes are returned in full, and that person's other notes without `text`. |
+| `noteIds` | string[] | 1 to 3 ids of notes on the one person in `personIds`. Those notes are returned in full, and that person's other notes by title. |
 | `includeCitations` | boolean | Default false: a source carries `id`, `title` and `url`. True adds `citation`. |
 
 ### `user_tree_copy`
@@ -245,19 +245,16 @@ side for one user.
 > conversation can end at any point, and what is not saved is lost. Save a person,
 > relationship or fact when you would state it as your conclusion. Everything
 > else goes in one note per research question, on the person the question is
-> about, titled with the question. Write its text under these headers, each on a
-> line of its own, in this order, leaving out any with nothing under it:
-> `Conclusion:` (a short paragraph: the answer so far, how sure, and why), then
-> one `- ` line per item under `Conflicts:` (records that disagree, and how each
-> was settled), `Candidates:` (people still being weighed), `Ruled out:` (and
-> why), `Searches:` (each search: where, for whom, what it found, empty ones
-> included) and `Next steps:`. Keep it current as the research moves, condensing
-> old searches rather than dropping them. The tree is public on FamilySearch, with
-> living people hidden from everyone but the researcher, so a note on a deceased
-> person must not carry
-> details of a living one. An entry with an `id` changes that entry, and only the
-> fields sent, except a note, which is sent whole with its `title` and `text`; one
-> without is new. `sources` adds to what supports an entry, and
+> about: `title` is the question; `conclusion` a short paragraph with the answer
+> so far, how sure, and why; and one-line items in `conflicts` (records that
+> disagree, and how each was settled), `candidates` (people still being
+> weighed), `ruled_out` (and why), `searches` (each search: where, for whom, what
+> it found, empty ones included) and `next_steps`. Keep it current as the
+> research moves, condensing old searches rather than dropping them. The tree is
+> public on FamilySearch, with living people hidden from everyone but the
+> researcher, so a note on a deceased person must not carry details of a living
+> one. An entry with an `id` changes that entry, and only the fields sent, except
+> a note, which is sent whole; one without is new. `sources` adds to what supports an entry, and
 > `removeSources` unties a source from it. A person has one preferred name,
 > marked `preferred: true` when there are several: send `preferred: true` on
 > another to make it the preferred one. Send a fact's `id` with a new `type` to
@@ -276,7 +273,7 @@ side for one user.
 
 | Parameter | Type | Notes |
 |---|---|---|
-| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `prefix`?, `suffix`?, `type`?, `preferred`?, `sources`?, `removeSources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `standard_place`?, `value`?, `sources`?, `removeSources`?}]; `notes` [{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name, and takes no `family_tree_id`. `preferred: true` on a name makes it the preferred one; with none marked and no name there yet, the first sent is. Two facts of one of the types `Birth`, `Christening`, `Death` and `Burial` for one person refuse the save, with nothing sent. A `date` and a `place` are written as the record gives them; `standard_place` is the standard place the record gives, used when it agrees with `place`. A `value` on a `Birth`, `Christening`, `Death` or `Burial` is at most 2,000 characters. A note's `text` is at most 10,000 characters. |
+| `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `prefix`?, `suffix`?, `type`?, `preferred`?, `sources`?, `removeSources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `standard_place`?, `value`?, `sources`?, `removeSources`?}]; `notes` [{`id`?, `title`, `conclusion`?, `conflicts`?, `candidates`?, `ruled_out`?, `searches`?, `next_steps`?}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name, and takes no `family_tree_id`. `preferred: true` on a name makes it the preferred one; with none marked and no name there yet, the first sent is. Two facts of one of the types `Birth`, `Christening`, `Death` and `Burial` for one person refuse the save, with nothing sent. A `date` and a `place` are written as the record gives them; `standard_place` is the standard place the record gives, used when it agrees with `place`. A `value` on a `Birth`, `Christening`, `Death` or `Burial` is at most 2,000 characters. A note needs `title` and at least one other field, and each item is one line; written out, a note is at most 10,000 characters ("Notes"). |
 | `persons[].remove` | string[] | Ids of this person's facts, alternate names and notes to remove, and of sources to take off this person. |
 | `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ..., removeSources?, remove?}` to change one. An endpoint is a person id or a `key` from this call. A couple's fact takes `removeSources` as a person's does. `remove` lists ids of the couple's facts to remove and of sources to take off the relationship. |
 | `sources` | object[] | `{key, title, citation?, url?}`: a source that is not a FamilySearch record. A FamilySearch record or image is cited by its ARK in a `ref`, with no entry here. |
@@ -669,14 +666,28 @@ The latest possible birth year is the earliest of these that the tree gives:
 
 - A note (measured) is `POST /platform/tree/persons/{pid}/notes` with `subject`
   (the title) and `text`; a change is a `POST` to `.../notes/{id}`.
+- **A save writes a note's fields as its text, in one layout:** each field with
+  something in it, in the order `conclusion`, `conflicts`, `candidates`,
+  `ruled_out`, `searches`, `next_steps`, as its header on a line of its own
+  (`Conclusion:`, `Conflicts:`, `Candidates:`, `Ruled out:`, `Searches:`,
+  `Next steps:`), then the `conclusion` paragraph or one `- ` line per item,
+  then a blank line. FamilySearch keeps a note's line breaks (measured, for a
+  couple's notes). Written out, a note is at most 10,000 characters.
+- **A read turns a text in that layout back into the fields.** A text is in the
+  layout when its first non-blank line is a header, each header comes at most
+  once and in the order above, and every non-blank line under a header other
+  than `Conclusion:` begins `- `. Any other text, such as a note the researcher
+  wrote on the website, is read as `text`.
+- **Refused, with nothing sent:** a note with no `title`, or with no field but
+  `title`; an item that is empty or holds a line break; a `conclusion` line that
+  is a header; and a note over 10,000 characters written out. A note change is
+  sent whole under its id: a field not sent is taken off the note.
 - A person read carries no notes: `user_tree_read` reads `.../notes` for each
-  person asked for, and a save reads none. A note change sends its title and
-  text under its id, so a note with an `id` and no `title` or no `text` is
-  refused with nothing sent. A note id that is not the person's is answered 404
+  person asked for, and a save reads none. A note id that is not the person's is answered 404
   by FamilySearch and the note is left as it was (measured, for a change and a
   delete), which the answer reports.
-- A save's answer gives each note it wrote by `id` and `title`, without its
-  `text`, and reads no notes to build it.
+- A save's answer gives each note it wrote by `id` and `title` only, and reads
+  no notes to build it.
 
 ### Finding and reading
 
@@ -709,8 +720,8 @@ The latest possible birth year is the earliest of these that the tree gives:
   for, while they fit, and `notRead` lists the ids of the rest. The first person
   is returned whatever their size.
 - **A person who alone would pass that limit is returned with their notes by
-  title:** each note carries `id`, `title` and `characters`, the length of its
-  text, and no `text`. This holds wherever the person stands in the order, and
+  title:** each note carries only `id`, `title` and `characters`, the length of
+  its stored text. This holds wherever the person stands in the order, and
   the limit is then applied to them in that form. The answer carries `warning`,
   one sentence for each such person: their name and id, the total length of
   their notes, that the notes are listed by title and one is read in full with
@@ -849,8 +860,9 @@ scripts as the pattern, and writes the result into the probe's header.
   Tree check treats a person it may not see as living.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
-- How FamilySearch's website shows a note's text: whether it keeps line breaks,
-  and how it shows a line beginning `- `.
+- How FamilySearch's website shows a note in the tools' layout ("Notes"):
+  whether the person page shows its line breaks, and how it shows a line
+  beginning `- `.
 - `GET /platform/trees/{id}/persons` past its first page.
 - How the person-taking tools not listed under "Other tools and a saved person"
   answer for a user-tree person id, and which tools besides `person_ancestors`,
