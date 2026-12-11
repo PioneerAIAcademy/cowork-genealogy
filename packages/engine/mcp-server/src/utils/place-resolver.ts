@@ -675,7 +675,8 @@ export const SUBDIVISION_NAMES_MAX = 3;
  * FamilySearch's places directly under `country` (the second part of the full name
  * is the country: "<name>, <country>" or "<name>, <country>, <its parent>")
  * whose own name begins with `subdivision` followed by a space, in place-search
- * order, at most SUBDIVISION_NAMES_MAX. Case and accents aside. Record search
+ * order, at most SUBDIVISION_NAMES_MAX, from a place search on "<subdivision>,
+ * <country>". Case and accents aside. Record search
  * uses them when its index has no records at all under a subdivision's name.
  * Null when the lookup failed; a spent FamilySearch budget is rethrown.
  */
@@ -687,7 +688,7 @@ export async function familySearchSubdivisionNames(subdivision: string, country:
   if (cached !== undefined) return cached;
   let entries: Awaited<ReturnType<typeof searchPlace>>;
   try {
-    entries = await searchPlace(subdivision);
+    entries = await searchPlace(`${subdivision}, ${country}`);
   } catch (err) {
     if (isFsBudgetExhausted(err)) throw err;
     return null;

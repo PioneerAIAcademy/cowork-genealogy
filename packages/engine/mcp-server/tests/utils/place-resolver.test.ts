@@ -1794,6 +1794,7 @@ describe("familySearchSubdivisionNames: the places a subdivision's records may b
     expect(await familySearchSubdivisionNames("Buenos Aires", "Argentina")).toEqual(["Buenos Aires City"]);
     expect(await familySearchSubdivisionNames("buenos  aires", "ARGENTINA")).toEqual(["Buenos Aires City"]);
     expect(mockSearchPlace).toHaveBeenCalledTimes(1);
+    expect(mockSearchPlace).toHaveBeenCalledWith("Buenos Aires, Argentina");
   });
 
   it("leaves out a place in another country, and a name that only begins with the same letters", async () => {

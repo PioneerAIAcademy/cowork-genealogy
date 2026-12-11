@@ -981,13 +981,13 @@ a real negative.
 
 So when a search with `recordSubdivision` still returns `totalMatches: 0` after the
 `countryName` step, `recordSearchTool` checks whether the index has any record at
-all under that subdivision: one search of the country and subdivision alone, one
-result, the place searched as typed. Under the country `countryName` searched, if
-it renamed one.
+all under that subdivision: one request for the country and subdivision alone, one
+result, with an 8 s timeout. Under the country `countryName` searched, if it renamed
+one.
 
 - **Records there** — the 0 is a real answer for this search. Nothing is added.
 - **None** — `familySearchSubdivisionNames` (`utils/place-resolver.ts`) runs the
-  place search on the subdivision and returns the places directly under the
+  place search on "<subdivision>, <country>" and returns the places directly under the
   country (the second part of the full name is the country) whose own names begin
   with the subdivision's and a space, case and accents aside, in place-search order,
   at most 3. Each is checked the same way, and the whole search runs again under
@@ -997,21 +997,33 @@ it renamed one.
   "subdivisionName": { "asked": "Buenos Aires", "searchedAs": "Buenos Aires City", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, ..." }
   ```
   The note tells the reader to go by each record's own place: the index's
-  subdivision need not match it.
+  subdivision need not match it. A `countryName` note from the step before is kept,
+  before `subdivisionName`.
 - **None anywhere** — no name has records, or the lookup failed. The 0 stands, and
   the note says it says nothing and to search again without `recordSubdivision`,
   narrowing with a place field instead:
   ```json
   "subdivisionName": { "asked": "Buenos Aires", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, so this 0 says nothing ..." }
   ```
-- A check that fails adds nothing: the subdivision's own check leaves the 0 as it
-  is, and a name's check moves on to the next name. A spent FamilySearch budget is
-  rethrown.
+- **Found, not searched** — a name has records, but the rerun was refused by a
+  spent FamilySearch budget or would start too late (below). The 0 stands, and the
+  note says it says nothing and to search again with `recordSubdivision` set to
+  that name.
+- A check that fails is skipped: the subdivision's own check leaves the 0 as it
+  is, and a name's check moves on to the next name. A spent FamilySearch budget
+  before the subdivision's own check leaves the 0 as it is; after it, the note
+  above is given without the checks still to run. A rejected session (401) fails
+  the call as itself.
+
+No check and no rerun starts once the call has run 15 s, so it stays inside
+Cowork's 60 s abort: a check not started gives the "none anywhere" note, and a
+rerun not started the "found, not searched" one. A rerun that expands a place
+keeps the expansion's own 30 s deadline.
 
 A search that found records, or sent no `recordSubdivision`, checks nothing. A 0
 under a working subdivision costs one more request; one under a subdivision the
-index does not use costs one place search and up to 3 more checks before the rerun.
-The names are cached for the life of the process; the checks are not.
+index does not use costs one place search and up to 3 more requests before the
+rerun. The names are cached for the life of the process; the checks are not.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -2015,8 +2027,8 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
 | 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
-| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check adds nothing; a spent budget is rethrown; after a `countryName` rename the check uses the renamed country | `subdivisionName` |
-| 99 | `familySearchSubdivisionNames` returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |
+| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
+| 99 | `familySearchSubdivisionNames` searches "<subdivision>, <country>" and returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

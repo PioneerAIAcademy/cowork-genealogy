@@ -1328,6 +1328,7 @@ export async function recordSearchTool(
   principal: Principal,
   opts: RecordSearchOptions = {},
 ): Promise<RecordSearchToolResponse> {
+  const started = monotonicNow();
   const answer = await searchOnce(input, principal, opts);
   if (answer.totalMatches !== 0 || !input.recordCountry) return answer;
   const country = await familySearchCountryName(input.recordCountry);
@@ -1342,7 +1343,7 @@ export async function recordSearchTool(
         `and "${input.recordCountry}" matched none, so this is the search under ` +
         `"${country.name}". Send recordCountry "${country.name}" from now on.`,
     });
-    return retrySubdivision(searched, renamed, principal, opts);
+    return retrySubdivision(searched, renamed, principal, opts, started);
   }
   if (country?.kind === "unknown") {
     return withKeyBeforeResults(answer, "countryName", {
@@ -1354,69 +1355,100 @@ export async function recordSearchTool(
         "send its own name, the first part of its standardPlace.",
     });
   }
-  return retrySubdivision(input, answer, principal, opts);
+  return retrySubdivision(input, answer, principal, opts, started);
 }
+
+/** No subdivision check, and no rerun under another name, starts this long
+ *  after the call began, so the call stays inside Cowork's 60 s abort. */
+const SUBDIVISION_DEADLINE_MS = 15_000;
+/** One subdivision check's timeout. */
+const SUBDIVISION_CHECK_TIMEOUT_MS = 8_000;
 
 /**
  * A search that found nothing under a `recordSubdivision` FamilySearch's index
  * has no records at all under. The index files a subdivision's records under its
  * own subdivision names, which need not be the place list's: any other name
  * matches nothing, so the 0 says nothing about the records. When the country
- * and subdivision alone find nothing, the country's first-level places whose
- * names begin with the subdivision's are tried the same way, and the whole search
- * runs again under the first that has records; `subdivisionName` says so, or
- * that none had any. A subdivision with records, or a failed check, adds nothing.
+ * and subdivision alone find nothing, the country's places whose names begin
+ * with the subdivision's are checked the same way, and the whole search runs
+ * again under the first that has records; `subdivisionName` says so, or that
+ * the 0 says nothing. A subdivision with records, a failed check of it, or a
+ * spent budget before that check adds nothing. A `countryName` note on
+ * `answer` is kept.
  */
 async function retrySubdivision(
   input: RecordSearchInput,
   answer: RecordSearchToolResponse,
   principal: Principal,
   opts: RecordSearchOptions,
+  started: number,
 ): Promise<RecordSearchToolResponse> {
   const country = input.recordCountry;
   const asked = input.recordSubdivision;
   if (answer.totalMatches !== 0 || !country || !asked) return answer;
-  const askedHas = await subdivisionHasRecords(country, asked, principal);
-  if (askedHas !== false) return answer;
-  for (const name of (await familySearchSubdivisionNames(asked, country)) ?? []) {
-    if ((await subdivisionHasRecords(country, name, principal)) !== true) continue;
-    const retried = await searchOnce({ ...input, recordSubdivision: name }, principal, opts);
-    return withKeyBeforeResults(retried, "subdivisionName", {
-      asked,
-      searchedAs: name,
-      note:
-        `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}, ` +
-        `and it has records under "${name}", a first-level place of ${country} whose name begins ` +
-        `with "${asked}", so this is the search under "${name}". Read each record's own place: ` +
-        "the index's subdivision need not match it.",
-    });
+  const inTime = () => monotonicNow() - started < SUBDIVISION_DEADLINE_MS;
+  if (!inTime()) return answer;
+  try {
+    if ((await subdivisionHasRecords(country, asked, principal)) !== false) return answer;
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) return answer;
+    throw err;
   }
-  return withKeyBeforeResults(answer, "subdivisionName", {
+  const noRecords = `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}`;
+  const saysNothing = (more: string) =>
+    withKeyBeforeResults(answer, "subdivisionName", {
+      asked,
+      note: `${noRecords}, so this 0 says nothing about the records. ${more}`,
+    });
+  const dropIt = "Search again without recordSubdivision, and narrow with a place field instead.";
+  let found: string | undefined;
+  try {
+    for (const name of (await familySearchSubdivisionNames(asked, country)) ?? []) {
+      if (!inTime()) return saysNothing(dropIt);
+      if ((await subdivisionHasRecords(country, name, principal)) === true) {
+        found = name;
+        break;
+      }
+    }
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) return saysNothing(dropIt);
+    throw err;
+  }
+  if (found === undefined) return saysNothing(dropIt);
+  const tryFound = `It has records under "${found}"; search again with recordSubdivision "${found}".`;
+  if (!inTime()) return saysNothing(tryFound);
+  let retried: RecordSearchToolResponse;
+  try {
+    retried = await searchOnce({ ...input, recordSubdivision: found }, principal, opts);
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) return saysNothing(tryFound);
+    throw err;
+  }
+  if (answer.countryName) retried = withKeyBeforeResults(retried, "countryName", answer.countryName);
+  return withKeyBeforeResults(retried, "subdivisionName", {
     asked,
+    searchedAs: found,
     note:
-      `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}, ` +
-      "so this 0 says nothing about the records. Search again without recordSubdivision, " +
-      "and narrow with a place field instead.",
+      `${noRecords}, and it has records under "${found}", a place directly under ${country} ` +
+      `whose name begins with "${asked}", so this is the search under "${found}". Read each ` +
+      "record's own place: the index's subdivision need not match it.",
   });
 }
 
 /** Whether the index has any record under `subdivision` of `country`: one
- *  search of the pair alone. Null when that search failed; a spent FamilySearch
- *  budget is rethrown. */
+ *  request for the pair alone. Null when it failed; a spent FamilySearch budget
+ *  and a rejected session are rethrown. */
 async function subdivisionHasRecords(
   country: string,
   subdivision: string,
   principal: Principal,
 ): Promise<boolean | null> {
   try {
-    const probe = await searchOnce(
-      { recordCountry: country, recordSubdivision: subdivision, count: 1 },
-      principal,
-      { expandPlaces: false },
-    );
-    return probe.totalMatches > 0;
+    const url = buildSearchUrl({ recordCountry: country, recordSubdivision: subdivision, count: 1 });
+    const page = await fetchSearchPage(url, principal, SUBDIVISION_CHECK_TIMEOUT_MS);
+    return (page.results ?? 0) > 0;
   } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
+    if (isFsBudgetExhausted(err) || err instanceof SearchSessionRejected) throw err;
     return null;
   }
 }

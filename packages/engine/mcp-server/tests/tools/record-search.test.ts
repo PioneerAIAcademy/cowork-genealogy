@@ -2740,7 +2740,7 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     expect(subdivisionNames).not.toHaveBeenCalled();
   });
 
-  it("adds nothing when a check fails, and stops on a spent budget", async () => {
+  it("adds nothing when the subdivision's check fails, and skips a name whose check fails", async () => {
     const failed = () => ({ ok: false, status: 400, statusText: "Bad Request", json: async () => ({}) });
     mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(failed());
     const result = await recordSearchTool(input, LOCAL);
@@ -2749,16 +2749,94 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     expect(subdivisionNames).not.toHaveBeenCalled();
 
     mockFetch.mockReset();
-    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
-    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockResolvedValueOnce(failed());
-    const unchecked = await recordSearchTool(input, LOCAL);
-    expect(mockFetch).toHaveBeenCalledTimes(3);
-    expect(unchecked.subdivisionName!.searchedAs).toBeUndefined();
+    subdivisionNames.mockResolvedValue(["Buenos Aires Norte", "Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(failed())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const skipped = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+    expect(skipped.subdivisionName!.searchedAs).toBe("Buenos Aires City");
+  });
+
+  it("keeps the 0 when the budget is spent before the subdivision's check, and says it says nothing after", async () => {
+    const spent = () => markFsRefusal(new Error("budget spent"));
+    mockFetch.mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const before = await recordSearchTool(input, LOCAL);
+    expect(before.totalMatches).toBe(0);
+    expect(before.subdivisionName).toBeUndefined();
 
     mockFetch.mockReset();
-    mockFetch.mockResolvedValueOnce(none()).mockRejectedValueOnce(markFsRefusal(new Error("budget spent")));
-    const err = await recordSearchTool(input, LOCAL).catch((e: unknown) => e);
-    expect(isFsBudgetExhausted(err)).toBe(true);
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const during = await recordSearchTool(input, LOCAL);
+    expect(during.subdivisionName!.searchedAs).toBeUndefined();
+    expect(during.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockRejectedValueOnce(spent());
+    const rerun = await recordSearchTool(input, LOCAL);
+    expect(rerun.totalMatches).toBe(0);
+    expect(rerun.subdivisionName!.searchedAs).toBeUndefined();
+    expect(rerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("passes a rejected session through", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce({ ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) });
+    await expect(recordSearchTool(input, LOCAL)).rejects.toThrow(/session not accepted/);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+  });
+
+  it("starts no check and no rerun once the call has run 15 s", async () => {
+    let now = 1_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const late = (body: ReturnType<typeof none>) => async () => {
+      now += 16_000;
+      return body;
+    };
+    mockFetch.mockImplementationOnce(late(none()));
+    const atOnce = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(atOnce.subdivisionName).toBeUndefined();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockImplementationOnce(late(none()));
+    const afterCheck = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(afterCheck.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockImplementationOnce(late(found()));
+    const beforeRerun = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(beforeRerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("keeps the countryName note when both the country and the subdivision are searched again", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Argentina" });
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const result = await recordSearchTool({ ...input, recordCountry: "Argentine Republic" }, LOCAL);
+    expect(result.totalMatches).toBe(1);
+    expect(result.countryName).toMatchObject({ asked: "Argentine Republic", searchedAs: "Argentina" });
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    const keys = Object.keys(result);
+    expect(keys.slice(keys.indexOf("results") - 2, keys.indexOf("results"))).toEqual(["countryName", "subdivisionName"]);
   });
 
   it("checks the subdivision under the country FamilySearch searched", async () => {
