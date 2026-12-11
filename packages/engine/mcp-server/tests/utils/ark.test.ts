@@ -92,9 +92,6 @@ describe("arkToBareId", () => {
   });
 });
 
-// The single document-image-ARK predicate, shared by fs-image-fetch's input
-// validation, its error-message scanner, and record_read's extractImageArk.
-// Those were three hand-maintained copies with three anchorings before this.
 describe("isFamilySearchArk", () => {
   it("accepts a canonical ARK of any type", () => {
     for (const ark of [
@@ -123,6 +120,9 @@ describe("isFamilySearchArk", () => {
   });
 });
 
+// The single document-image-ARK predicate, shared by fs-image-fetch's input
+// validation, its error-message scanner, and record_read's extractImageArk.
+// Those were three hand-maintained copies with three anchorings before this.
 describe("isDocumentImageArk / findDocumentImageArk", () => {
   it("accepts 3:1: and 3:2: and rejects other ARK types", () => {
     expect(isDocumentImageArk("ark:/61903/3:1:9Q97-YSRZ-GWP")).toBe(true);
