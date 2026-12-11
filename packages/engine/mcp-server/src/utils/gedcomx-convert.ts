@@ -353,7 +353,7 @@ function isKnownNamePart(kind: string): kind is NamePartKind {
  * fragility accepted — the read tools send `Accept-Language: en`). Returns
  * undefined when there is no normalized value.
  */
-function pickNormalizedPlace(
+export function pickNormalizedPlace(
   normalized?: { value: string; lang?: string }[],
 ): string | undefined {
   if (!normalized || normalized.length === 0) return undefined;
@@ -717,19 +717,30 @@ function simplifyPlaceDescription(
 
 // ─── toGedcomX ────────────────────────────────────────────────────────────
 
-export function toGedcomX(simplified: SimplifiedGedcomX): GedcomX {
+export interface ToGedcomXOptions {
+  /**
+   * A fact `type` as the target stores it. Default: `http://gedcomx.org/<type>`
+   * for a bare name, a URI kept as it is. A FamilySearch tree write passes
+   * `userTreeFactType` (src/utils/user-tree-write.ts), which turns a type the tree
+   * does not store, such as `Will`, into the custom fact `data:,Will`.
+   */
+  factType?: (type: string) => string | undefined;
+}
+
+export function toGedcomX(simplified: SimplifiedGedcomX, opts: ToGedcomXOptions = {}): GedcomX {
   if (!simplified || typeof simplified !== "object") return {};
 
   const out: GedcomX = {};
+  const factType = opts.factType ?? addUri;
 
   const persons = Array.isArray(simplified.persons) ? simplified.persons : [];
-  if (persons.length > 0) out.persons = persons.map(expandPerson);
+  if (persons.length > 0) out.persons = persons.map((p) => expandPerson(p, factType));
 
   const relationships = Array.isArray(simplified.relationships)
     ? simplified.relationships
     : [];
   if (relationships.length > 0) {
-    out.relationships = relationships.map(expandRelationship);
+    out.relationships = relationships.map((r) => expandRelationship(r, factType));
   }
 
   const sources = Array.isArray(simplified.sources) ? simplified.sources : [];
@@ -743,7 +754,9 @@ export function toGedcomX(simplified: SimplifiedGedcomX): GedcomX {
   return out;
 }
 
-function expandPerson(person: SimplifiedPerson): GedcomXPerson {
+type FactTypeUri = (type: string) => string | undefined;
+
+function expandPerson(person: SimplifiedPerson, factType: FactTypeUri): GedcomXPerson {
   const out: GedcomXPerson = {};
   if (person.id !== undefined) out.id = person.id;
 
@@ -764,7 +777,7 @@ function expandPerson(person: SimplifiedPerson): GedcomXPerson {
   }
 
   if (Array.isArray(person.facts) && person.facts.length > 0) {
-    out.facts = person.facts.map(expandFact);
+    out.facts = person.facts.map((f) => expandFact(f, factType));
   }
 
   if (Array.isArray(person.sources) && person.sources.length > 0) {
@@ -817,11 +830,11 @@ function expandName(name: SimplifiedName): GedcomXName {
   return out;
 }
 
-function expandFact(fact: SimplifiedFact): GedcomXFact {
+function expandFact(fact: SimplifiedFact, factType: FactTypeUri): GedcomXFact {
   const out: GedcomXFact = {};
   if (fact.id !== undefined) out.id = fact.id;
 
-  const typeUri = addUri(fact.type);
+  const typeUri = typeof fact.type === "string" && fact.type !== "" ? factType(fact.type) : undefined;
   if (typeUri !== undefined) out.type = typeUri;
 
   if (fact.primary === true) out.primary = true;
@@ -839,6 +852,7 @@ function expandFact(fact: SimplifiedFact): GedcomXFact {
 
 function expandRelationship(
   rel: SimplifiedRelationship,
+  factType: FactTypeUri,
 ): GedcomXRelationship {
   const out: GedcomXRelationship = {};
   if (rel.id !== undefined) out.id = rel.id;
@@ -864,7 +878,7 @@ function expandRelationship(
     expandedFacts.push({ type: subtypeToUri(rel.subtype) });
   }
   if (Array.isArray(rel.facts) && rel.facts.length > 0) {
-    for (const f of rel.facts) expandedFacts.push(expandFact(f));
+    for (const f of rel.facts) expandedFacts.push(expandFact(f, factType));
   }
   if (expandedFacts.length > 0) out.facts = expandedFacts;
 
