@@ -1015,15 +1015,18 @@ one.
   above is given without the checks still to run. A rejected session (401) fails
   the call as itself.
 
-No check and no rerun starts once the call has run 15 s, so it stays inside
-Cowork's 60 s abort: a check not started gives the "none anywhere" note, and a
-rerun not started the "found, not searched" one. A rerun that expands a place
-keeps the expansion's own 30 s deadline.
+No check, no place search for the names and no rerun starts once the call has
+run 15 s, so it stays inside Cowork's 60 s abort: a check or place search not
+started gives the "none anywhere" note, and a rerun not started the "found, not
+searched" one. A rerun that expands a place keeps the expansion's own 30 s
+deadline.
 
 A search that found records, or sent no `recordSubdivision`, checks nothing. A 0
-under a working subdivision costs one more request; one under a subdivision the
-index does not use costs one place search and up to 3 more requests before the
-rerun. The names are cached for the life of the process; the checks are not.
+under a working subdivision costs one more request the first time and none after;
+one under a subdivision the index does not use costs one place search and up to 3
+more requests before the rerun. The names, and a subdivision found to have
+records (case, spacing and accents aside), are cached for the life of the
+process; a subdivision found to have none is checked again.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -2027,7 +2030,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
 | 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
-| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
+| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s, the place search included; a subdivision found to have records is not checked again, whatever its case or spacing, and one found to have none is; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
 | 99 | `familySearchSubdivisionNames` searches "<subdivision>, <country>" and returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63

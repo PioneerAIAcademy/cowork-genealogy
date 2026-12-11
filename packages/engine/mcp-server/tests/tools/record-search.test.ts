@@ -34,6 +34,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import {
   recordSearchTool,
+  __clearSubdivisionChecksForTests,
   searchRetryOptions,
   buildSearchUrl,
   applyAltNameAutoPair,
@@ -2679,6 +2680,7 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
   const input = { givenName: "Pedro", surname: "Chaves", recordCountry: "Argentina", recordSubdivision: "Buenos Aires" };
   const sub = (name: string) => `f.recordSubcountry=${encodeURIComponent(`Argentina,${name}`)}`;
   beforeEach(() => {
+    __clearSubdivisionChecksForTests();
     subdivisionNames.mockReset();
     subdivisionNames.mockResolvedValue(null);
   });
@@ -2729,6 +2731,26 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     expect(subdivisionNames).not.toHaveBeenCalled();
     expect(result.totalMatches).toBe(0);
     expect(result.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have records only once, whatever its case or spacing", async () => {
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none());
+    const again = await recordSearchTool({ ...input, recordCountry: "ARGENTINA", recordSubdivision: "buenos  aires" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(again.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have no records again", async () => {
+    mockFetch.mockResolvedValue(none());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const again = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(again.subdivisionName).toBeUndefined();
   });
 
   it("checks nothing when the search found records, or sent no subdivision", async () => {
@@ -2813,6 +2835,7 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     mockFetch.mockResolvedValueOnce(none()).mockImplementationOnce(late(none()));
     const afterCheck = await recordSearchTool(input, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
     expect(afterCheck.subdivisionName!.note).toContain("without recordSubdivision");
 
     mockFetch.mockReset();

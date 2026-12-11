@@ -55,6 +55,7 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import {
   familySearchCountryName,
   familySearchSubdivisionNames,
+  foldPlaceName,
   mapWithConcurrency,
   placeSearchNames,
 } from "../utils/place-resolver.js";
@@ -1401,6 +1402,7 @@ async function retrySubdivision(
       note: `${noRecords}, so this 0 says nothing about the records. ${more}`,
     });
   const dropIt = "Search again without recordSubdivision, and narrow with a place field instead.";
+  if (!inTime()) return saysNothing(dropIt);
   let found: string | undefined;
   try {
     for (const name of (await familySearchSubdivisionNames(asked, country)) ?? []) {
@@ -1435,18 +1437,32 @@ async function retrySubdivision(
   });
 }
 
+/** Folded `country|subdivision` pairs the index was found to have records
+ *  under. A fact about the index, so kept for the life of the process; a pair
+ *  found to have none is asked again. */
+const subdivisionsWithRecords = new Set<string>();
+
+export function __clearSubdivisionChecksForTests(): void {
+  subdivisionsWithRecords.clear();
+}
+
 /** Whether the index has any record under `subdivision` of `country`: one
- *  request for the pair alone. Null when it failed; a spent FamilySearch budget
- *  and a rejected session are rethrown. */
+ *  request for the pair alone, none when it was found to have records before.
+ *  Null when it failed; a spent FamilySearch budget and a rejected session are
+ *  rethrown. */
 async function subdivisionHasRecords(
   country: string,
   subdivision: string,
   principal: Principal,
 ): Promise<boolean | null> {
+  const key = `${foldPlaceName(country)}|${foldPlaceName(subdivision)}`;
+  if (subdivisionsWithRecords.has(key)) return true;
   try {
     const url = buildSearchUrl({ recordCountry: country, recordSubdivision: subdivision, count: 1 });
     const page = await fetchSearchPage(url, principal, SUBDIVISION_CHECK_TIMEOUT_MS);
-    return (page.results ?? 0) > 0;
+    const has = (page.results ?? 0) > 0;
+    if (has) subdivisionsWithRecords.add(key);
+    return has;
   } catch (err) {
     if (isFsBudgetExhausted(err) || err instanceof SearchSessionRejected) throw err;
     return null;
