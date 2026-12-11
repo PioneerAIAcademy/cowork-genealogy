@@ -6,6 +6,7 @@ import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
 import { describeFetchError } from "./http.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
+import { rejectedTokenMessage } from "../auth/config.js";
 
 export const GROUP_SERVICE_BASE =
   "https://sg30p0.familysearch.org/service/records/rms/group-service";
@@ -83,6 +84,39 @@ export async function fetchApid(
   return apid;
 }
 
+/** A film's group ids in film order: the film's own group (`/apid`), then
+ *  that group's children. `timing` is called once for each request. A
+ *  response that is not a list gives no ids. */
+export async function fetchFilmGroupIds(
+  film: string,
+  principal: Principal,
+  timing: () => Timing,
+): Promise<string[]> {
+  const apid = await fetchApid(film, principal, timing());
+  const response = await fsGet(
+    `${GROUP_SERVICE_BASE}/group/${encodeURIComponent(apid)}/children`,
+    principal,
+    timing(),
+  );
+  if (response.status === 401) {
+    throw new Error(await rejectedTokenMessage(principal, "FamilySearch session not accepted; call the login tool to re-authenticate."));
+  }
+  if (!response.ok) {
+    throw new Error(
+      `Could not list the items of film ${film}: ${response.status} ${response.statusText}.`,
+    );
+  }
+  let children: unknown;
+  try {
+    children = await response.json();
+  } catch {
+    throw new Error(`Could not list the items of film ${film}: the response was not JSON.`);
+  }
+  return Array.isArray(children)
+    ? children.filter((c): c is string => typeof c === "string" && c.length > 0)
+    : [];
+}
+
 /** A split Natural Group name ("007621224_005_M99P-2TQ") carries its group id
  *  as its last segment; a bare film number is looked up. */
 export async function resolveGroupId(
@@ -99,7 +133,14 @@ export async function resolveGroupId(
 
 export interface GroupMetadata {
   groupName?: unknown;
-  coverages?: { place?: unknown }[];
+  coverages?: {
+    place?: unknown;
+    datesOrig?: unknown;
+    recordTypeOrig?: unknown;
+    recordTypeConceptId?: unknown;
+    fromdateString?: unknown;
+    todateString?: unknown;
+  }[];
 }
 
 /** A group's metadata, or null with the status when the service refuses it:
