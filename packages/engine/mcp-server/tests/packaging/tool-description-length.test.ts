@@ -242,7 +242,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 14016 -> 14525: the father's, mother's, parent's, spouse's and other
   // `*SurnameExact` each say that exact drops the spellings fuzzy keeps, so it
   // can drop the target (2536 tool-level + 11989 params, measured independently).
-  ["record_search", 14525],
+  // 14525 -> 14374: the father's, mother's and parent's `*SurnameExact` say
+  // instead that they are not sent when no child is named, and none names a
+  // test's spellings (2536 tool-level + 11838 params, measured independently).
+  ["record_search", 14374],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

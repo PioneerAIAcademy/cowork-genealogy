@@ -409,23 +409,23 @@ town alone.
 | `spouseGivenName` | string | Spouse's given name. |
 | `spouseSurname` | string | Spouse's family name. |
 | `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. Drops a record that gives a middle name or initial as well; see `exactRelativeName`. |
-| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
+| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target. |
 | `fatherGivenName` | string | Father's given name. |
 | `fatherSurname` | string | Father's family name. |
 | `fatherGivenNameExact` | boolean | Strict match on the father's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `fatherSurnameExact` | boolean | Strict match on the father's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
+| `fatherSurnameExact` | boolean | Strict match on the father's family name. Drops every spelling variant the fuzzy search keeps, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `motherGivenName` | string | Mother's given name. |
 | `motherSurname` | string | Mother's family name. |
 | `motherGivenNameExact` | boolean | Strict match on the mother's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `motherSurnameExact` | boolean | Strict match on the mother's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
+| `motherSurnameExact` | boolean | Strict match on the mother's family name. Drops every spelling variant the fuzzy search keeps: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. So it is not sent on a search that names no child; see `exactRelativeName`. |
 | `parentGivenName` | string | Parent's given name when sex unknown. |
 | `parentSurname` | string | Parent's family name when sex unknown. |
 | `parentGivenNameExact` | boolean | Strict match on the parent's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `parentSurnameExact` | boolean | Strict match on the parent's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
+| `parentSurnameExact` | boolean | Strict match on the parent's family name. Drops every spelling variant the fuzzy search keeps, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `otherGivenName` | string | A given name appearing alongside the searched person, of unknown relationship. |
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
 | `otherGivenNameExact` | boolean | Strict match on the other given name. |
-| `otherSurnameExact` | boolean | Strict match on the other family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. |
+| `otherSurnameExact` | boolean | Strict match on the other family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target. |
 
 **A relative name does not require the relative to be present.** Left
 unqualified, these fields keep records that match, keep records where
@@ -876,7 +876,7 @@ Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
 "childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
 ```
 
-### `exactRelativeName` — a relative's given name held to its exact form
+### `exactRelativeName` — a relative's name held to its exact form
 
 `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and
 `spouseGivenNameExact` keep only records that give that relative exactly the
@@ -896,9 +896,22 @@ sent (`exactFlagsLeftOff(input)`, applied in `searchOnce` before the query is
 built). A search that names the person keeps them, and `spouseGivenNameExact` is
 always sent.
 
-A search that sets any of the four flags with that relative's given name is
-answered with a note naming them: `leftOff` lists the ones the tool did not send,
-and the note says so, and for any flag it did send, what that flag drops. It
+The parents' surname flags are left off the same way. `fatherSurnameExact`,
+`motherSurnameExact` and `parentSurnameExact` keep only records that spell that
+parent's family name exactly as searched, and a child's record often spells it
+another way. Live, a Swedish baptisms search naming both parents and no child,
+with the mother's patronymic `Joransdr` and `motherSurnameExact`, returned one child;
+the same search without the flag returned four, the other three with the mother
+indexed `Goransdr` and `Gorensdr`. A comparison test's MCP arm set the flag on that
+search and missed the siblings its answer rested on. So on a search that names a
+parent and no child those three are not sent either. A search that names the
+person keeps them, and `spouseSurnameExact` is always sent.
+
+A search that sets any of the four given-name flags with that relative's given
+name, or a parent's surname flag the tool leaves off, is answered with a note
+naming them: `leftOff` lists the ones the tool did not send, and the note says so
+and why, and for any given-name flag it did send, what that flag drops. A surname
+flag the tool sends gets no note: its own description says what it drops. It
 fires whatever the search returned. `givenNameExact` gets no note: its own
 description already says how it treats initials.
 
@@ -1963,8 +1976,8 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
 | 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
 | 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
-| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
-| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
+| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, and each of `fatherSurnameExact`, `motherSurnameExact` and `parentSurnameExact` set with that surname on a search that names no child, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no name for it to hold, for a surname flag on a search that names the person or on the spouse, and for `givenNameExact` | `exactRelativeName` |
+| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name and no parent's surname flag left off | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
