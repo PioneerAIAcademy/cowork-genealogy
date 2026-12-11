@@ -127,10 +127,9 @@ The issue says which arm runs first. Keep Chrome open.
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
-   - **Browser arm:** **remove** the Genealogy Skills plugin: open its row, then
-     remove it. Do not choose Disable: a disabled plugin's skills still loaded in
-     the browser arm. Back in the new conversation, type `/` in the message box
-     and read the list. It must show no genealogy skill. Do not start until it
+   - **Browser arm:** **remove** the Genealogy Skills plugin: click the More
+     actions button at the right end of its row, then Delete. Back in the new
+     conversation, type `/` in the message box and read the list. It must show no genealogy skill. Do not start until it
      shows none.
    - **MCP arm:** if step 3 of the one-time setup installed a Genealogy Skills
      plugin and it is not listed, install it again as item 4 there says.
