@@ -200,8 +200,8 @@ tree person ID such as `KD96-TV2`, is never rewritten, and neither are
   because a wildcard inside a phrase is not a wildcard, and neither is a token
   whose only `-`/`+` is at an edge.
 - `name` only: every token or phrase with no leading operator then gets a `+`,
-  except a bare initial (one letter, with or without a `.`), which stays
-  optional. Under `m.queryRequireDefault` an unprefixed name is an OR search, so
+  except a bare initial (one letter, with or without a `.`) or a token with no
+  letter or digit (such as `&`), which stays optional. Under `m.queryRequireDefault` an unprefixed name is an OR search, so
   `Patrick Flynn` would match pages with either word. `Mary-Ann Flynn` →
   `+"Mary-Ann" +Flynn`; `Virginia A. Blackman` → `+Virginia A. +Blackman`.
   `place` gets the quoting rule only, with no added `+`.

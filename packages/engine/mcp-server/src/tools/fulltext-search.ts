@@ -145,7 +145,7 @@ export function rewriteQueryTerms(
       unit = `"${unit}"`;
     }
     const initial = !quoted && /^\p{L}\.?$/u.test(unit);
-    const prefix = op || (opts.requireEach && !initial ? "+" : "");
+    const prefix = op || (opts.requireEach && !initial && /[\p{L}\p{N}]/u.test(unit) ? "+" : "");
     out.push(prefix + unit);
   }
   return out.join(" ");

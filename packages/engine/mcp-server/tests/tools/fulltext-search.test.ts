@@ -961,4 +961,8 @@ describe("fulltextSearchTool query rewriting", () => {
   it("leaves an initial without a dot optional", () => {
     expect(rewriteQueryTerms("John Q Adams", { requireEach: true })).toBe("+John Q +Adams");
   });
+
+  it("does not require a token with no letter or digit", () => {
+    expect(rewriteQueryTerms("Thomas McKee & wife", { requireEach: true })).toBe("+Thomas +McKee & +wife");
+  });
 });
