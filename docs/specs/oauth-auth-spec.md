@@ -297,7 +297,7 @@ ESM-native, zero dependencies, ships TypeScript types, cross-platform browser la
 - Returns success after clearing, returns success when no tokens existed
 - **Mock:** `clearTokens`
 
-### `tests/tools/auth-status.test.ts` — 4 tests
+### `tests/tools/auth-status.test.ts` — 8 tests
 - loggedIn: false when no tokens, loggedIn: true with valid tokens, loggedIn: false when expired with no refresh token, loggedIn: true after renewing an expired token, loggedIn: false when that renewal fails, reports hasRefreshToken
 - **Mock:** `loadTokens`
 
