@@ -29,7 +29,6 @@ from e2e.lite import (
     REPO_ROOT,
     SKILL_TOOL,
     SKILLS_PLUGIN,
-    USER_TREE_DENIALS,
     manifest_tool_names,
     plugin_name,
     stage_plugin,
@@ -49,9 +48,10 @@ PARALLEL = 3
 #: The model that votes on an ``llm`` check, by the CLI's own name for it.
 JUDGE_MODEL = "sonnet"
 
-#: Server tools every case is refused: the two that change the sign-in, and the
-#: researcher's own tree. The session still lists them; a call to one is denied.
-WITHHELD_TOOLS: tuple[str, ...] = ("login", "logout", *USER_TREE_DENIALS)
+#: Server tools every case is refused: the two that change the sign-in, and every tool
+#: of the researcher's own tree. The session still lists them; a call to one is denied.
+WITHHELD_TOOLS: tuple[str, ...] = ("login", "logout")
+WITHHELD_PREFIX = "user_tree_"
 #: Built-ins the CLI's case session holds unless told otherwise. A case is the model
 #: with the server's tools, ``Skill`` and ``ToolSearch`` (tool search is on, the CLI's default).
 DISALLOWED_BUILTINS: tuple[str, ...] = ("Agent", "TaskStop", "Read", "Glob", "Grep")
@@ -88,7 +88,10 @@ def granted_tools(plugin: str) -> list[str]:
     """Every server tool a case may call, by the name the session gives a tool of a
     server that a plugin declares."""
     prefix = f"mcp__plugin_{plugin}_{GENEALOGY_SERVER_NAME}__"
-    return [prefix + n for n in sorted(manifest_tool_names() - set(WITHHELD_TOOLS))]
+    return [
+        prefix + n for n in sorted(manifest_tool_names())
+        if n not in WITHHELD_TOOLS and not n.startswith(WITHHELD_PREFIX)
+    ]
 
 
 def find_cases(skill: str, only: str | None = None, root: Path | None = None) -> list[Path]:

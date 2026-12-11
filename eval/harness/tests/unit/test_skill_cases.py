@@ -51,14 +51,13 @@ def test_a_case_may_call_every_server_tool_but_the_withheld_ones():
     tools = skill_cases.granted_tools(PLUGIN)
     bare = {t.removeprefix(PREFIX) for t in tools}
     assert all(t.startswith(PREFIX) for t in tools)
-    assert bare == lite.manifest_tool_names() - set(skill_cases.WITHHELD_TOOLS)
-    assert {"record_search", "record_read", "person_read"} <= bare
-    assert not bare & {"login", "logout", "user_tree_find", "user_tree_read"}
+    served = lite.manifest_tool_names()
+    withheld = served - bare
+    assert {"record_search", "record_read", "person_read", "auth_status"} <= bare <= served
+    assert {"login", "logout", "user_tree_find", "user_tree_read"} <= withheld
+    assert all(n in ("login", "logout") or n.startswith("user_tree_") for n in withheld)
+    assert not any(n.startswith("user_tree_") for n in bare)
     assert tools == sorted(tools)
-
-
-def test_the_withheld_sign_in_tools_are_tools_the_server_serves():
-    assert {"login", "logout"} <= lite.manifest_tool_names()
 
 
 # ---- the repo's own cases ----------------------------------------------------
