@@ -35,6 +35,7 @@ import {
   recordReadDocument,
   extractEntityId,
   extractImageArk,
+  filmCitationOf,
   recordReadSchema,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
@@ -1621,6 +1622,100 @@ describe("recordReadTool — film number and external image url of a record with
     const ext = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(ext.isError).toBe(false);
     expect(JSON.parse(ext.text).externalImageUrl).toBe(CHURCH_HISTORY);
+  });
+});
+
+describe("recordReadTool — filmCitation: the film, item and image of a record with a page image", () => {
+  // The Peru body recorded live 2026-11-17: root FS_DIGITAL_FILM_NBR 005155907,
+  // FS_IMAGE_NBR 688, persona FS_FILM_NBR 0017145, and a 3:1: page-image source.
+  const PERU = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../fixtures/image-index/peru-records.json"),
+      { encoding: "utf-8" },
+    ),
+  )["1TVW-1PV"] as GedcomX & { fields?: Array<{ type?: string; values?: Array<{ labelId?: string; text?: string }> }> };
+  const PERSONA = "XHPP-F3V";
+  const peru = (root: { film?: string | null; image?: string | null } = {}, image = true): GedcomX => {
+    const body = structuredClone(PERU);
+    for (const [label, text] of [["FS_DIGITAL_FILM_NBR", root.film], ["FS_IMAGE_NBR", root.image]] as const) {
+      if (text === undefined) continue;
+      body.fields = body.fields?.flatMap((f) => {
+        if (!f.values?.some((v) => v.labelId === label)) return [f];
+        return text === null ? [] : [{ ...f, values: f.values.map((v) => ({ ...v, text })) }];
+      });
+    }
+    if (!image) body.sourceDescriptions = body.sourceDescriptions?.filter((sd) => sd.id !== "sd_da1");
+    return body;
+  };
+
+  it("gives the film and image of an unsplit film beside imageArk, and no imageGroupNumber", async () => {
+    mockOk(peru());
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBe("ark:/61903/3:1:33SQ-GYY1-B2G");
+    expect(result.filmCitation).toEqual({ film: "005155907", image: 688 });
+    expect(result.imageGroupNumber).toBeUndefined();
+  });
+
+  it("splits a film's item off its digital film number", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("gives no filmCitation without a page image, where imageGroupNumber stays", async () => {
+    mockOk(peru({}, false));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toBeUndefined();
+    expect(result.imageGroupNumber).toBe("005155907");
+  });
+
+  it("never takes the persona's FS_FILM_NBR as the film", async () => {
+    mockOk(peru({ film: null }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBeDefined();
+    expect(result.filmCitation).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("0017145");
+  });
+
+  it.each([
+    ["a film number that is not digits", { film: "M9S4-498", image: "43" }, undefined],
+    ["no image number", { film: "004518800_004_M9S4-498", image: null }, { film: "004518800", item: 4 }],
+    ["an image number that is not a whole number", { film: "004518800", image: "43a" }, { film: "004518800" }],
+    ["an image number of 0", { film: "004518800", image: "0" }, { film: "004518800" }],
+    ["an image number with a decimal point", { film: "004518800", image: "43.5" }, { film: "004518800" }],
+    ["an item that is not digits", { film: "004518800_X_M9S4-498", image: "43" }, { film: "004518800", image: 43 }],
+    ["spaces around the values", { film: " 004518800_004_M9S4-498 ", image: " 43 " }, { film: "004518800", item: 4, image: 43 }],
+  ])("reads %s", (_label, root, expected) => {
+    expect(filmCitationOf(peru(root), 1)).toEqual(expected);
+  });
+
+  it("leaves the image out when the record has more than one page image", async () => {
+    const twoScans = (url: string): GedcomX => {
+      const body = peru({ film: "004518800_004_M9S4-498", image: "43" });
+      body.sourceDescriptions!.push({
+        id: "sd_da2",
+        resourceType: "http://gedcomx.org/DigitalArtifact",
+        about: url,
+      });
+      return body;
+    };
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-G7Y"));
+    const two = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(two.imageArk).toBeDefined();
+    expect(two.filmCitation).toEqual({ film: "004518800", item: 4 });
+
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:33SQ-GYY1-B2G"));
+    const sameScanTwice = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(sameScanTwice.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("the compacted record_read answer keeps filmCitation, and the description says it is for a citation only", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const answer = await callTool("record_read", { recordId: PERSONA });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(answer.text).filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+    expect(recordReadSchema.description).toMatch(/filmCitation[^.]*for a citation only/);
+    expect(recordReadSchema.description).toContain("do not browse the film");
   });
 });
 
