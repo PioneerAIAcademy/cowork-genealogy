@@ -68,9 +68,9 @@ Several tools call hosted services rather than public APIs:
   FastAPI server in a sibling repo): `POST /search` for retrieval, `GET /page/{title}` for
   one page. The crawled wiki corpus lives on that server.
 - `place_population` calls the hosted Pop Stats API.
-- `same_person` and `rank_search_matches`, and `record_search` when it ranks, call the
-  matcher service when `config.json`'s `matcher` is `service`, and FamilySearch's matcher
-  otherwise (`docs/specs/matcher-shim-spec.md`).
+- `same_person` and `source_screen` call the matcher service when `config.json`'s
+  `matcher` is `service`, and FamilySearch's matcher otherwise
+  (`docs/specs/matcher-shim-spec.md`).
 
 The tool code is HTTP-only for all of these and imports no Python from them.
 
@@ -291,7 +291,7 @@ The connector's tool server builds each request's config from its own environmen
 | `wikiApiUrl` | `wiki_search`, `wiki_read`, `wiki_place_page` | Base URL of the `wiki-query-api`. Local dev: `"http://localhost:8000"`. Read by `getWikiApiUrl(principal)`; trailing slash stripped; defaults to `DEFAULT_WIKI_API_URL`. |
 | `popStatsUrl` | `place_population` | Base URL of the Pop Stats API; defaults to `DEFAULT_POP_STATS_URL`. |
 | `webPublicUrl` | `src/http.ts` start-up | The web tier's public origin, from `WEB_PUBLIC_URL`. Set to a non-loopback URL, the tool server refuses to start on the development token-encryption key. One that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
-| `matcher` | `same_person`, `rank_search_matches`, `record_search` when it ranks | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)`. Any other value throws; there is no fallback between them. |
+| `matcher` | `same_person`, `source_screen` | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)`. Any other value throws; there is no fallback between them. |
 | `matcherUrl` | as `matcher` | Required when `matcher` is `"service"`. Base URL of the matcher service (`POST /v1/score`). No default. |
 | `matcherApiKey` | as `matcher` | Required when `matcher` is `"service"`. Never echoed; the run-log redactor (`eval/harness/harness/redact.py`) drops its value. |
 | `treeFixture` | `person_ancestors`, `person_read`, `person_warnings` | Set by the lite runner only: a starting tree, inline, that those tools answer from instead of Family Tree. Read by `getTreeFixtureSetting(principal)`. The runner writes it into a settings folder of the run's own (`e2e-test-spec.md` §17.3). Ignored for a bearer. |

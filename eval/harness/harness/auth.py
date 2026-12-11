@@ -187,15 +187,12 @@ def env_for_sdk(auth: AuthConfig, *, tool_search: bool = True) -> dict[str, str]
 
     `tool_search=True` (the default) writes `"true"`: the harness runs WITH
     tool search — schemas deferred, discovered via ToolSearch — matching the
-    hosted-web agent and the measured tool mix. `tool_search=False` writes
-    `"false"`. Both harnesses expose it as `--no-tool-search`, experiment-only:
-    an e2e run made with it is refused under the default run-log root and
-    rejected by CI if committed there, and a unit run made with it is a
-    scratch log. It also silences the #941 mid-run backstop
+    old hosted-web agent and the measured tool mix. `tool_search=False` writes
+    `"false"`. It also silences the #941 mid-run backstop
     (`e2e.mcp_health.tool_search_miss_streak`), which counts no-match
     ToolSearch replies and so never fires when there is no ToolSearch.
 
-    `CLAUDE_CODE_FORK_SUBAGENT=0` matches the hosted agent (`real_agent._sdk_env`):
+    `CLAUDE_CODE_FORK_SUBAGENT=0` matches the old hosted agent:
     no `subagent_type: "fork"`, which the SDK offers by default from CLI 2.1.302.
 
     `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` matches it too: auto-memory off, so a

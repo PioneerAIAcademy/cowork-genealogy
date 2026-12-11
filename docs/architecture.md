@@ -230,7 +230,7 @@ outside `src/auth/`. The OAuth contract is `docs/specs/oauth-auth-spec.md`.
 | FamilySearch APIs | most tools | public; sent with `BROWSER_USER_AGENT`, since Imperva 403s other user agents |
 | `wiki-query-api` | `wiki_search`, `wiki_read`, `wiki_place_page` | `DEFAULT_WIKI_API_URL` |
 | Pop Stats API | `place_population` | `DEFAULT_POP_STATS_URL` |
-| matcher service | `same_person`, `rank_search_matches`, ranking in `record_search` | none; FamilySearch's matcher unless `matcher` is `service` |
+| matcher service | `same_person`, `source_screen` | none; FamilySearch's matcher unless `matcher` is `service` |
 
 The two defaults are a developer's host, **publicly reachable** through Tailscale Funnel.
 The ingress is recorded in `scripts/tailscale-services.sh` (`check` probes it). Every

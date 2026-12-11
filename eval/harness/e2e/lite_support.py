@@ -28,11 +28,8 @@ from harness.redact import redact_secrets
 def bare_tool_name(tool_name: str) -> str:
     """Strip the `mcp__<server>__` prefix to get the advertised tool name.
 
-    Lifted verbatim from `e2e/orchestrator.py`, which now imports it from here
-    — there were already two copies (orchestrator + subagent_capture) before
-    this module needed a third. Semantics preserved exactly, including the
-    split on *any* `__` rather than only an `mcp__` prefix, so existing callers
-    and `tests/unit/test_e2e_tree_block.py` are unaffected.
+    Splits on *any* `__`, not only an `mcp__` prefix
+    (`tests/unit/test_e2e_tree_block.py`).
     """
     return tool_name.rsplit("__", 1)[-1] if "__" in tool_name else tool_name
 
