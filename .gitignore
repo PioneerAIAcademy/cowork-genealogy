@@ -56,6 +56,10 @@ eval/runlogs/unit-pg/*/reports/
 eval/runlogs/e2e/*/reports/
 eval/runlogs/e2e/*/comparison/
 
+# `make skill-cases` results: the CLI's result files, the summary, and traces that
+# hold raw FamilySearch responses. The PR body carries the table.
+eval/runlogs/skill-cases/
+
 # A skipped e2e run (the judge never ran — the agent crashed before producing
 # a tree, so there is nothing to grade) writes as scratch_* and stays out of
 # version control. Gradeable runs (pass/partial/fail) are committed as

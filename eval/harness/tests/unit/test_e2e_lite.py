@@ -1223,6 +1223,18 @@ def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path
     assert not home.exists()
 
 
+def test_run_settings_with_no_fixture_hold_no_starting_tree(_settings_dir):
+    (_settings_dir / "config.json").write_text(
+        json.dumps({"wikiApiUrl": "http://w", "treeFixture": {"persons": []}}), encoding="utf-8"
+    )
+    with run_lite.run_settings(None) as env:
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        assert config == {"wikiApiUrl": "http://w"}
+        assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
+        home = Path(env["HOME"])
+    assert not home.exists()
+
+
 def test_the_run_settings_folder_is_removed_after_a_run_that_raised(tmp_path):
     fixture_dir, _ = _tree_fixture_dir(tmp_path)
     with pytest.raises(RuntimeError, match="boom"):

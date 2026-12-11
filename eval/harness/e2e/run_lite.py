@@ -233,11 +233,12 @@ def sign_in_problem(real_dir: Path | None = None) -> str | None:
 
 
 @contextmanager
-def run_settings(fixture_dir: Path, *, real_dir: Path | None = None) -> Iterator[dict[str, str]]:
+def run_settings(fixture_dir: Path | None, *, real_dir: Path | None = None) -> Iterator[dict[str, str]]:
     """A settings folder of the run's own; yields the server environment that points at it.
 
     It holds the operator's ``config.json`` (plus ``treeFixture`` = the fixture's
-    starting tree) and a copy of their
+    starting tree; with no fixture, as in a skill-case run, no ``treeFixture`` at all,
+    so the person tools read Family Tree) and a copy of their
     ``tokens.json``. The operator's folder is read, never written, except one case: when
     FamilySearch refreshed the sign-in during the run and nothing else changed the real
     file meanwhile, the refreshed one is copied back. A sign-in the run deleted (``logout``)
@@ -257,7 +258,9 @@ def run_settings(fixture_dir: Path, *, real_dir: Path | None = None) -> Iterator
                 config = parsed
         except (OSError, json.JSONDecodeError, UnicodeDecodeError):
             config = {}
-    config["treeFixture"] = run_tree(fixture_dir)[0]
+    config.pop("treeFixture", None)
+    if fixture_dir is not None:
+        config["treeFixture"] = run_tree(fixture_dir)[0]
 
     remove_stale_settings()
     home = Path(tempfile.mkdtemp(prefix="lite-home-"))

@@ -18,7 +18,9 @@ genealogy MCP server used on its own in Claude: the model holds the server's too
 no agents, no hooks, no project, no `research.json` and no `tree.gedcomx.json`
 (`docs/specs/e2e-test-spec.md` §17). Skills may go with it: `packages/engine/plugin/` is a
 skills-only plugin (`make plugin`), and a skill is added there only by the steps in
-`docs/comparison-testing-guide.md`, "Adding or improving a skill". It handles research tasks and verify
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". Each skill has regression
+cases in `eval/tests/skills/<skill>/`, and any change to a skill runs them:
+`make skill-cases SKILL=<skill>` ("Skills" below). It handles research tasks and verify
 tasks. While it is tested it runs on `malachi` behind the `Genealogy Research` connector;
 it moves to FamilySearch hardware before a public alpha. The hosted web alpha
 (`apps/web`, `apps/server/app/`), the FamilySearch hosted prototype's worker
@@ -764,12 +766,30 @@ files is a billed prompt token on every invocation. No comments, no rationale,
 no note of what was tried before. Write the instruction; the reasoning behind it
 goes in the skill's spec or its rubric.
 
+**Any change to a skill runs that skill's cases.** A case is one research question
+with checks on what the run did: `eval/tests/skills/<skill>/<case>/`, outside the
+plugin, which ships skills only. `make skill-cases SKILL=<skill>` (Windows:
+`eval\RunSkillCases.bat`) runs each case three times with the plugin's skills and three
+times without them, on live FamilySearch, billed, and prints a table. Put the table in
+the PR body and commit none of the run's files. Every case must end in `PASS`: `FAIL`
+means the skill did not load or a check failed, and `NO LIFT` means the runs without
+the skills passed too, so the case does not measure the skill. A new skill ships with
+at least one case, made from the test that showed the need for it
+(`tests/packaging/skills-plugin.test.ts` fails a skill with none). A changed
+`description` runs every skill's cases. How to write a case:
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". The contract:
+`docs/specs/e2e-test-spec.md` §18.
+
+**Backticks in a skill are for the server's own names**: a tool, a parameter or a
+value, spelled as the server spells it. `tests/packaging/skill-names.test.ts` fails on
+any other backticked word, which is how a renamed tool or parameter is caught.
+
 **Lane rule for skill findings.** Before editing any SKILL.md (or plugin
 agent body) to fix an e2e/eval/user finding, classify the finding:
 (1) tooling defect → MCP tool PR; (2) eval defect (judge/rubric/fixture
 wrong) → eval PR; (3) record-type craft gap → that type's
 playbook/table; (4) core doctrine → **first ask whether it can be a tool
-rule**, and only then the stewarded prose edit, gated by the unit suite. Most
+rule**, and only then the stewarded prose edit, gated by the skill's cases. Most
 findings are lanes 1–2; prose edits never compensate for a tool or eval bug.
 
 **Lane 4 means prose is the last resort, not the destination.** Apply ADR-0011's
