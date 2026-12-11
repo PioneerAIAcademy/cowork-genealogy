@@ -34,7 +34,7 @@ Requires authentication (OAuth tokens obtained via the `login` tool).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `uris` | string[] | **Yes** | List of source ARKs (canonical `ark:/61903/...`) — record personas (`1:1:`) and/or document images (`3:1:`/`3:2:`). Full resolver URLs are also accepted, with or without `www.`, and are sent in one canonical form. For a source already on a tree person, pass its `url` from `person_read`, never an ARK built from its `id` (a source-description id, not a record id). |
+| `uris` | string[] | **Yes** | List of source ARKs (canonical `ark:/61903/...`) — record personas (`1:1:`) and/or document images (`3:1:`/`3:2:`). Full resolver URLs are also accepted, with or without `www.`, and are sent in one canonical form. For a source already on a tree person, pass its `url` from `person_read`, never an ARK built from its `id` (a source-description id, not a record id). A type-prefixed id (`1:1:QK2S-4W7G`) is accepted. Anything else that is not an ARK or a FamilySearch ARK URL, such as a bare id (`QK2S-4W7G`) or another site's URL, is refused before anything is sent; see Error Handling. A bare id is never given a `1:1:` prefix, because a tree PID has the same shape. |
 
 Example (mixing a record persona and a document image in one call):
 
@@ -111,7 +111,8 @@ results (`3:1:`/`3:2:` document images).
           "For a source on a tree person (from person_read), pass its `url`. " +
           "Its `id` is a source-description id, not a record id, so an ARK " +
           "built from it names a different record or none. `unattached` also " +
-          "covers an ARK that names no record."
+          "covers an ARK that names no record. A bare id (no 'ark:/61903/') " +
+          "is refused; pass it as a full ARK."
       }
     },
     required: ["uris"]
@@ -224,6 +225,8 @@ Only `entityId` (as `personId`) and `tags` are kept. All other fields
 |-----------|----------|
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | Empty `uris` array | Throw: `"uris array must not be empty."` |
+| An input that is not an ARK or a FamilySearch ARK URL | Throw before the session lock, naming every such input and saying a bare id must be passed as a full ARK. Nothing is sent, and a `treeId` call does not switch the session tree. Why: FamilySearch answers such an input with a `200` and a `Warning: 400 SOURCELINKS "URI invalid [...]"` header, and keys every later URI's attachments to the input before it (measured 2026-12-10), so the real record reads as unattached. A well-formed ARK that names no record is not refused; it lands in `unattached`. |
+| A `200` response carrying a `Warning` header | Throw, quoting the header. Checked on every POST, so a `Warning` in a later chunk fails the call too. Same reason as the row above: the map in that response may be keyed to the wrong inputs. |
 | More than 100 URIs | Chunked into 100-URI POSTs and merged; never surfaced to the caller. See the cap below. |
 | 401 Unauthorized | Throw: `"FamilySearch session not accepted; call the login tool to re-authenticate."` In hosted mode, the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`) instead, via `rejectedTokenMessage`, since `login` cannot open a sign-in page there. |
 | 403 Forbidden (WAF) | Throw: `"FamilySearch attachments blocked by WAF. The User-Agent header was rejected."` |
@@ -242,24 +245,16 @@ with `dev/probe-attachment-batch-size.ts` over a 200-ARK pool in one session:
   at AttachmentsServiceImpl.validateASR(AttachmentsServiceImpl.java:113)
 ```
 
-Three properties of that failure make it worth stating here rather than
+Two properties of that failure make it worth stating here rather than
 leaving to a caller:
 
 - **The 400 body is an HTML error page, not JSON**, so a caller parsing the
   response gets nothing useful.
 - **The count that matters is the DEDUPLICATED resolver-URL count**, which is
   what the tool sends — not the caller's input length.
-- **`rank_search_matches` swallows attachment failures by design**
-  (`applyAttachments`, so a degraded attachment lookup cannot fail a ranking).
-  An over-cap batch there would therefore leave `attachedToSubject` /
-  `attachedToOther` unset on *every* candidate — the response reads "nothing is
-  attached to anyone," which is a plausible wrong answer rather than an error.
 
-So the tool chunks at the cap and merges the maps. `record_search` caps `count`
-at 100 and `rank_search_matches` returns every scored candidate, so the
-worst case sits exactly on the limit — correct only by a coincidence of two
-unrelated constants. Chunking makes it correct by construction, and fixes >100
-for every other caller.
+So the tool chunks at the cap and merges the maps, which makes any batch size
+correct by construction.
 
 **Re-measure before raising anything that feeds this.** The cap is not in
 FamilySearch's published docs; it was found by probing, and it can move.
