@@ -14,6 +14,7 @@ import { userTreeFindTool } from "../../src/tools/user-tree-find.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { sourceAttachmentsTool } from "../../src/tools/source-attachments.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
+import { changedPersonIds } from "../../src/utils/user-tree.js";
 import {
   FAMILY_TREE,
   createFakeFamilySearch,
@@ -411,6 +412,34 @@ describe("user_tree_find", () => {
     expect(out.rows.map((r) => r.id)).toEqual([mother.id, father.id, child.id]);
     // A week back named too few people, so the list was read again from further back.
     expect(fake.sent("/changes").length).toBeGreaterThan(1);
+  });
+
+  it("with no arguments counts a relationship change for the people it joins", async () => {
+    const now = Date.now();
+    install(
+      family({
+        changes: {
+          [TREE]: [
+            { updated: now - 5_000, person: child.id },
+            { updated: now - 2_000, couple: [father.id, mother.id], removed: true },
+            { updated: now - 1_000, parents: { child: child.id, parent1: father.id } },
+          ],
+        },
+      }),
+    );
+    const out = await userTreeFindTool({}, LOCAL);
+    expect(out.rows.map((r) => r.id).sort()).toEqual([child.id, father.id, mother.id].sort());
+    expect(out.rows[out.rows.length - 1].id).toBe(mother.id);
+    expect(
+      changedPersonIds({
+        content: {
+          gedcomx: {
+            relationships: [{ person1: { resourceId: "H" }, person2: { resourceId: "W" } }],
+            "child-and-parents-relationships": [{ child: { resourceId: "C" }, parent1: { resourceId: "F" }, parent2: { resourceId: "M" } }],
+          },
+        },
+      }),
+    ).toEqual(["H", "W", "C", "F", "M"]);
   });
 
   it("batches the bulk read at 200 ids and says when more than 25 match", async () => {

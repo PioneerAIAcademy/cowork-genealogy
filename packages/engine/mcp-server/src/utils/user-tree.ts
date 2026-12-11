@@ -127,8 +127,7 @@ async function listTreePersonIds(principal: Principal, treeId: string, deadline:
 /**
  * The tree's people, as `user_tree_find` and `user_tree_read` get them: the person
  * list, and a bulk read of some or all of them. The one way the tools reach the
- * tree's people, so the tree cache (spec, "The tree cache"; not built yet) can sit
- * behind it. Today every call reads the tree.
+ * tree's people. Every call reads the tree.
  */
 export interface TreePeople {
   /** Every person id in the tree's own person list. */
@@ -223,11 +222,23 @@ async function bulkReadTreePersons(
   });
 }
 
-/** The person ids a change entry names: `<pid>.resulting`, `.previous` or `.removed`. */
+/** A person's id from a reference: `resourceId`, or the last part of `resource` (`#id`, a URL, or `prefix:id`). */
+export const refId = (r: { resourceId?: string; resource?: string } | undefined): string | undefined =>
+  r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split(/[/:]/).pop() : undefined);
+
+/**
+ * The person ids a change entry names. A change to a person names them in
+ * `persons` (`<pid>.resulting`, `.previous` or `.removed`); a change to a couple
+ * names its people only in `relationships`, and one to a child-and-parents record
+ * only in `child-and-parents-relationships` (measured 2026-12-10).
+ */
 export function changedPersonIds(entry: FSTreeChange): string[] {
-  const ids = (entry.content?.gedcomx?.persons ?? [])
-    .map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : ""))
-    .filter((id) => id !== "");
+  const g = entry.content?.gedcomx;
+  const ids = [
+    ...(g?.persons ?? []).map((p) => (typeof p.id === "string" ? p.id.split(".")[0] : undefined)),
+    ...(g?.relationships ?? []).flatMap((r) => [refId(r.person1), refId(r.person2)]),
+    ...(g?.["child-and-parents-relationships"] ?? []).flatMap((r) => [refId(r.child), refId(r.parent1), refId(r.parent2)]),
+  ].filter((id): id is string => typeof id === "string" && id !== "");
   return [...new Set(ids)];
 }
 

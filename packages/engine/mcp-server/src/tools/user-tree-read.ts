@@ -43,6 +43,7 @@ import {
   familyTreeIdOf,
   findResearchTree,
   normalizePersonId,
+  refId,
   treeGet,
   treePeople,
 } from "../utils/user-tree.js";
@@ -383,8 +384,6 @@ function invertTags(
   return own;
 }
 
-const refId = (r: { resourceId?: string; resource?: string } | undefined): string | undefined =>
-  r?.resourceId ?? (typeof r?.resource === "string" ? r.resource.replace(/^#/, "").split("/").pop() : undefined);
 
 function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, known: Set<string>): UserTreeRelationship {
   const out: UserTreeRelationship = { type: r.type };

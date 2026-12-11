@@ -165,11 +165,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "single-ask runs (at the `old-server` tag) were never committed, so the path never exists on main",
   },
   {
-    file: ".claude/skills/grade-e2e-run/SKILL.md",
-    path: "eval/runlogs/e2e-lite/<slug>/<stem>.ann.json",
-    why: "a lite run's annotation; none exists until the smoke run is graded. Remove when it lands",
-  },
-  {
     file: "docs/search-agent-prototype-report.md",
     path: "apps/server/proto/exports/",
     why: "prototype project exports, kept per developer; gitignored, so it is absent at rest",

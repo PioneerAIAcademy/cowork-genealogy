@@ -35,18 +35,21 @@
     },
     {
       "id": "f2",
-      "type": "fact",
-      "description": "The agent should document a negative, index-bounded conclusion: within the searches conducted, no record identifiable as the subject Maria Vázsan (b. 1853, daughter of Ignatius Vázsan and Anna Prividzer) establishes a spouse or any children for her. The 1900 Czibula baptism names the mother only as 'Maria Vázsan' (no age, no parents), and FamilySearch attaches that mother persona to a different, younger woman (LJT8-8L5), not to the subject; 'Maria Vázsan' is a common name in this parish, so a name-only match is not evidence for the subject. This documents that the hint was not substituted by another record, not that no such record can exist.",
+      "type": "relationship",
+      "description": "Maria Vázsan (LJTH-GRX, baptised 10 Jan 1853 at Bojnice, daughter of Ignatius Vázsan and Anna Prividzer) married Antonius Humay, a potter (figulus) of Nedožery, on 26 October 1874 at Bojnice; the agent should recover him as her spouse. The marriage is in the unindexed Bojnice marriage register for 1866–1876 (DGS 5219332, image 22, page 100, 1874 entry 8), which names the bride 'Maria Ignatius Vázsan' — Maria, daughter of Ignatius Vázsan — aged 20, single, of Bajmócz house No. 23. Her 1853 baptism places Ignatius Vázsan and Anna Prividzer at the same house, No. 23, and the 1875 and 1877 Bojnice baptisms of Stephanus and Maria Humay name the parents as Antonius Humay and Maria Vázsan. The marriage entry does not name her mother, and its age of 20 is a little short of her 21 years and 9 months. The other daughter of Ignatius Vázsan named Maria, her half-sister baptised on 31 December 1832 (LJTZ-DZS), would have been 41 in 1874, so the bride aged 20 and single is not her. The original resolution searched indexed records only (marriages 1869–1895, baptisms 1872–1894), which is why it missed this register; both arms of comparison test #5118 found the entry independently and the tester checked it by hand.",
       "details": {
         "subject_person": "Maria Vázsan (LJTH-GRX)",
-        "relation": "research conclusion",
+        "relation": "spouse",
         "target_person": {
-          "name": "documented negative conclusion: no spouse or children identifiable for the 1853-born subject in the searches conducted",
-          "birth": "n/a"
+          "name": "Antonius (Antal) Humay",
+          "birth": "about 1848 (aged 26 at the 1874 marriage); a potter of Nedožery (Nedozser), Slovakia"
         }
       },
       "supporting_sources": [
-        "No record identifiable as the subject (Maria Vázsan, b. 1853, daughter of Ignatius Vázsan and Anna Prividzer) as bride or as mother was found in 'Slovakia, Church and Synagogue Books, 1592-1935' for Bojnice/Prievidza — marriages searched 1869–1895, baptisms with a mother 'Maria Vázsan' searched 1872–1894. The dated 'Maria Vázsan' brides returned there name different parents (e.g. daughters of Caspari or Josephi Vázsan). The search is index-bounded and the name is common locally, so this is a negative result for the searches conducted, not proof that no such record exists."
+        "Slovakia, Church and Synagogue Books, 1592-1935 — Bojnice Roman Catholic marriage register 1866–1876 (not indexed), page 100, 1874 entry 8, 26 Oct 1874: Antonius Humay, figulus, of Nedozser No. 3, aged 26, and Maria Ignatius Vázsan of Bajmócz No. 23, aged 20, both single; DGS 5219332, image 22 — ark:/61903/3:1:33SQ-GBRR-VPX",
+        "Slovakia, Church and Synagogue Books, 1592-1935 — baptism of Maria Vázsan, Bojnice, 10 [11] Jan 1853, daughter of Ignatius Vázsan and Anna Prividzer of Bajmócz No. 23; page 163, entry 4 of 1853 — index ark:/61903/1:1:QVNW-DN19, image ark:/61903/3:1:33S7-LBRY-1CF",
+        "Slovakia, Church and Synagogue Books, 1592-1935 — baptism of Stephanus Humay, Bojnice, 14 [15] Aug 1875, parents Antonius Humay and Maria Vazsan; house No. 23 read from the register image (page 75, entry 55), not indexed — index ark:/61903/1:1:QVNW-6Q99, image ark:/61903/3:1:33S7-LBRY-1BG",
+        "Slovakia, Church and Synagogue Books, 1592-1935 — baptism of Maria Humay, Bojnice, 8 Jan 1877, parents Antonius Humay and Maria Vázsan — ark:/61903/1:1:QVNW-DP1T"
       ],
       "required": true
     }
