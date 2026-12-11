@@ -317,7 +317,9 @@ side for one user.
 | `removeRelationshipIds` | string[] | Relationships to remove. |
 
 A `ref` in any `sources` list is a source id from this tree, a `key` from this
-call's `sources`, or a FamilySearch record or image ARK. `removeSources` is a list
+call's `sources`, or a FamilySearch record or image ARK. A FamilySearch ARK that
+is not a record or an image, such as a tree person's, refuses the call with
+nothing sent. `removeSources` is a list
 of source ids, as `remove` is. `removeSources` and `remove` name a source by its
 id, which for a FamilySearch record or image is its ARK, and act on each
 reference on the person with that id. A source id a `ref` names that is on no
