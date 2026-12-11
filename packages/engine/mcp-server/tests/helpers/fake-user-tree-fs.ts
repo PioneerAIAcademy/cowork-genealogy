@@ -65,8 +65,13 @@ export interface FakeCapr {
 
 export interface FakeChange {
   updated: number;
-  person: string;
+  /** A change to a person names them in `persons`. */
+  person?: string;
   removed?: boolean;
+  /** A change to a couple names its people only in `relationships`, a change to a
+   *  child-and-parents record only in `child-and-parents-relationships` (probe, 2026-12-10). */
+  couple?: [string, string];
+  parents?: { child: string; parent1?: string; parent2?: string };
 }
 
 export interface FakeRequest {
@@ -278,11 +283,16 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       const qs = new URLSearchParams(u.searchParams);
       qs.set("cursor", String(start + size));
       return json({
-        entries: page.map((c) => ({
-          updated: c.updated,
-          title: "Changed",
-          content: { gedcomx: { persons: [{ id: `${c.person}.${c.removed ? "removed" : "resulting"}` }] } },
-        })),
+        entries: page.map((c) => {
+          const suffix = c.removed ? "removed" : "resulting";
+          const ref = (id: string | undefined) => (id ? { resource: `https://familysearch.org/ark:/61903/4:1:${id}`, resourceId: id } : undefined);
+          const gedcomx = c.couple
+            ? { relationships: [{ id: `RELX-001.${suffix}`, person1: ref(c.couple[0]), person2: ref(c.couple[1]) }] }
+            : c.parents
+              ? { "child-and-parents-relationships": [{ id: `CAPX-001.${suffix}`, child: ref(c.parents.child), parent1: ref(c.parents.parent1), parent2: ref(c.parents.parent2) }] }
+              : { persons: [{ id: `${c.person}.${suffix}` }] };
+          return { updated: c.updated, title: "Changed", content: { gedcomx } };
+        }),
         ...(start + size < all.length ? { links: { next: { href: `${API}${path}?${qs}` } } } : {}),
       });
     }

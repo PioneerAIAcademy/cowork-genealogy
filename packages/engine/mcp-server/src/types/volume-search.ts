@@ -155,6 +155,12 @@ export interface VolumeSearchResult {
     pageSize: number;
   };
   totalResults: number;
+  /**
+   * Present only when the place's town is also filed under other FamilySearch
+   * places (an earlier jurisdiction, within about 2 km and sharing a name): their
+   * full names, all searched with it.
+   */
+  alsoSearched?: string[];
   nextPageToken?: string;
   results: VolumeGroup[];
   /**
@@ -169,6 +175,23 @@ export interface VolumeSearchResult {
   summary?: VolumeRollup;
   /** Why `summary` is missing when it was asked for; the page is still complete. */
   summaryError?: string;
+  /**
+   * Present only when some: items of this page's films that the page did not
+   * return, in film order, up to 10 a page. Some may be on a later page.
+   */
+  otherItemsOnFilm?: OtherFilmItem[];
+  /** Present only when above 0: groups on this page's films past that cap, not read. */
+  otherItemsOnFilmLeftOut?: number;
+  /** Present only when some: one line per film whose groups could not all be listed or read. */
+  otherItemsOnFilmUnchecked?: string[];
+}
+
+/** An item of a film on the page that the page did not return. */
+export interface OtherFilmItem {
+  imageGroupNumber: string;
+  coverages: SimplifiedCoverage[];
+  /** Present only when `coverages` was cut to the first 3 merged rows: how many there were. */
+  coverageCount?: number;
 }
 
 /**

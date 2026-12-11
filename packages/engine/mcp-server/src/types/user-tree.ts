@@ -152,8 +152,16 @@ export interface FSUserTreePerson extends Omit<FSPerson, "sources"> {
 }
 
 /** One entry of `GET /platform/trees/{id}/changes`. */
+type FSChangeRef = { resourceId?: string; resource?: string };
+
 export interface FSTreeChange {
   updated?: number;
   title?: string;
-  content?: { gedcomx?: { persons?: Array<{ id?: string }> } };
+  content?: {
+    gedcomx?: {
+      persons?: Array<{ id?: string }>;
+      relationships?: Array<{ person1?: FSChangeRef; person2?: FSChangeRef }>;
+      "child-and-parents-relationships"?: Array<{ child?: FSChangeRef; parent1?: FSChangeRef; parent2?: FSChangeRef }>;
+    };
+  };
 }
