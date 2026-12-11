@@ -37,6 +37,12 @@ export function findDocumentImageArk(value: string): string | undefined {
   return new RegExp(DOCUMENT_IMAGE_ARK_CORE).exec(value)?.[0];
 }
 
+/** Whether the whole string is a canonical `ark:/61903/<n>:<n>:<id>`. */
+export function isFamilySearchArk(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  return new RegExp(`^${ARK_CORE_RE.source}$`).test(value);
+}
+
 /** A `1:1:` record persona ARK inside a tree source url, captured bare. */
 export const RECORD_TOKEN = /1:1:([A-Z0-9]+(?:-[A-Z0-9]+)+)/i;
 
