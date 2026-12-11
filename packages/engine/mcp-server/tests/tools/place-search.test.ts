@@ -242,87 +242,6 @@ const bristolSearchResponse: FSPlaceSearchResponse = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Sierkopas fixtures — the fuzzy fallback (misspelling of Sierokopaß). The
-// exact query returns nothing; the unquoted fuzzy query returns BOTH East
-// Prussia's Sierokopaß and West Prussia's Scherokopaß, and both match a
-// "Germany" context — so tests assert the Neidenburg entry is present and the
-// response flagged, never that it is the only result.
-// ---------------------------------------------------------------------------
-
-const sierkopasFuzzyResponse: FSPlaceSearchResponse = {
-  entries: [
-    {
-      id: "500",
-      score: 85.0,
-      content: {
-        gedcomx: {
-          places: [
-            {
-              id: "500",
-              display: {
-                name: "Sierokopaß",
-                fullName:
-                  "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany",
-                type: "City",
-              },
-              identifiers: {
-                "http://gedcomx.org/Primary": [
-                  "https://api.familysearch.org/platform/places/8500",
-                ],
-              },
-            },
-          ],
-        },
-      },
-    },
-    {
-      id: "600",
-      score: 80.0,
-      content: {
-        gedcomx: {
-          places: [
-            {
-              id: "600",
-              display: {
-                name: "Scherokopaß",
-                fullName: "Scherokopaß, Culm, West Prussia, Germany",
-                type: "City",
-              },
-              identifiers: {
-                "http://gedcomx.org/Primary": [
-                  "https://api.familysearch.org/platform/places/8600",
-                ],
-              },
-            },
-          ],
-        },
-      },
-    },
-  ],
-};
-
-/** Routes for the Sierkopas fuzzy-fallback flow: empty exact, 2-hit fuzzy. */
-function sierkopasRoutes(): Route[] {
-  return [
-    { match: "search?q=name:%22Sierkopas%22", json: { entries: [] } },
-    { match: "search?q=name:Sierkopas~", json: sierkopasFuzzyResponse },
-    {
-      match: "description/500",
-      json: description(
-        "500",
-        "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany",
-        "8500"
-      ),
-    },
-    {
-      match: "description/600",
-      json: description("600", "Scherokopaß, Culm, West Prussia, Germany", "8600"),
-    },
-    { match: "attributes", ok: false, status: 404 },
-  ];
-}
-
 function description(
   id: string,
   fullName: string,
@@ -769,175 +688,9 @@ describe("placeSearch (internal)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Fuzzy fallback — a misspelled single-token name retries as name:<leaf>~
-// ---------------------------------------------------------------------------
-
-describe("fuzzy fallback", () => {
-  it("falls back to the fuzzy query on zero exact hits and flags the response", async () => {
-    routeByUrl(sierkopasRoutes());
-
-    const result = await placeSearchTool({
-      placeName: "Sierkopas",
-      contextName: "Germany",
-    });
-
-    expect(result.matchType).toBe("fuzzy");
-    // Present and flagged — NOT the only result: Scherokopaß, Culm also
-    // matches under a Germany context.
-    expect(result.results.map((r) => r.standardPlace)).toContain(
-      "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany"
-    );
-  });
-
-  it("applies the context filter to fuzzy entries (unmatched context keeps all)", async () => {
-    routeByUrl(sierkopasRoutes());
-
-    const filtered = await placeSearchTool({
-      placeName: "Sierkopas",
-      contextName: "Neidenburg",
-    });
-    expect(filtered.results.map((r) => r.standardPlace)).toEqual([
-      "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany",
-    ]);
-    expect(filtered.matchType).toBe("fuzzy");
-  });
-
-  it("marks an exact hit matchType \"exact\"", async () => {
-    routeByUrl([
-      { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
-      {
-        match: "description/100",
-        json: description("100", "Paris, Bear Lake, Idaho, United States", "9001"),
-      },
-      { match: "attributes", ok: false, status: 404 },
-    ]);
-
-    const result = await placeSearchTool({
-      placeName: "Paris",
-      contextName: "Idaho",
-    });
-
-    expect(result.matchType).toBe("exact");
-  });
-
-  it("returns the fuzzy flag again on a cache hit without re-fetching", async () => {
-    routeByUrl(sierkopasRoutes());
-
-    const first = await placeSearchTool({
-      placeName: "Sierkopas",
-      contextName: "Germany",
-    });
-    expect(first.matchType).toBe("fuzzy");
-
-    const callsAfterFirst = mockFetch.mock.calls.length;
-    const second = await placeSearchTool({
-      placeName: "Sierkopas",
-      contextName: "Germany",
-    });
-
-    expect(mockFetch.mock.calls.length).toBe(callsAfterFirst);
-    expect(second.matchType).toBe("fuzzy");
-  });
-
-  it("makes no second fetch for a multi-word leaf with an empty exact result", async () => {
-    // Unquoted multi-token fuzzy is an OR of tokens (live: name:Klein~ Kozlau~
-    // returns 349 hits led by "Klin, Croatia") — so it must never be sent.
-    routeByUrl([{ match: "search?q=name:", json: { entries: [] } }]);
-
-    const result = await placeSearchTool({ placeName: "Klein Kozlau" });
-
-    expect(result.results).toEqual([]);
-    expect(result.matchType).toBe("exact");
-    expect(mockFetch.mock.calls.filter(([url]) => String(url).includes("~"))).toHaveLength(0);
-  });
-
-  it("returns an empty exact response when the fuzzy query also matches nothing", async () => {
-    routeByUrl([
-      { match: "search?q=name:%22Blorp%22", json: { entries: [] } },
-      { match: "search?q=name:Blorp~", json: { entries: [] } },
-    ]);
-
-    const result = await placeSearchTool({ placeName: "Blorp" });
-
-    expect(result.results).toEqual([]);
-    expect(result.matchType).toBe("exact");
-    expect(mockFetch.mock.calls.filter(([url]) => String(url).includes("Blorp~"))).toHaveLength(1);
-  });
-
-  it("caps a fuzzy result set before the per-entry fetches", async () => {
-    // Live, a bare "Brixtol" returns 319 fuzzy entries; uncapped, each costs a
-    // description + Wikipedia fetch and place_search_all exceeds the 60s
-    // bridge abort. Exact results are never capped.
-    const manyFuzzy: FSPlaceSearchResponse = {
-      entries: Array.from({ length: 12 }, (_, i) => ({
-        id: `7${String(i).padStart(2, "0")}`,
-        score: 100 - i,
-        content: {
-          gedcomx: {
-            places: [
-              {
-                id: `7${String(i).padStart(2, "0")}`,
-                display: {
-                  name: `Brixtol${i}`,
-                  fullName: `Brixtol${i}, Nowhere`,
-                  type: "City",
-                },
-              },
-            ],
-          },
-        },
-      })),
-    };
-    routeByUrl([
-      { match: "search?q=name:%22Brixtol%22", json: { entries: [] } },
-      { match: "search?q=name:Brixtol~", json: manyFuzzy },
-      { match: "description/", ok: false, status: 404 },
-      { match: "attributes", ok: false, status: 404 },
-    ]);
-
-    const result = await placeSearchTool({ placeName: "Brixtol" });
-
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results).toHaveLength(10);
-    const descriptionFetches = mockFetch.mock.calls.filter(([url]) =>
-      (url as string).includes("description/")
-    ).length;
-    expect(descriptionFetches).toBe(10);
-  });
-
-  it("carries the flag through place_search_all", async () => {
-    routeByUrl([
-      ...sierkopasRoutes(),
-      {
-        match: "places/8500",
-        json: {
-          places: [{ id: "8500" }, { id: "500", place: { resourceId: "8500" } }],
-        },
-      },
-      {
-        match: "places/8600",
-        json: {
-          places: [{ id: "8600" }, { id: "600", place: { resourceId: "8600" } }],
-        },
-      },
-    ]);
-
-    const result = await placeSearchAllTool({
-      placeName: "Sierkopas",
-      contextName: "Germany",
-    });
-
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results.map((r) => r.standardPlace)).toContain(
-      "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany"
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Fuzzy fallback when the exact query matched only a qualifier (#4315).
-// "Sierkopas, Germany" gets exact hits — the phrase query matches "Germany" —
-// so the zero-hit trigger never ran. Shapes from the live probe,
+// The exact query matched only a qualifier. The Places API no longer does
+// fuzzy matching (name:Brixtol~ returns 204, measured 2026-12-10), so the tool
+// keeps the coarser answer and says why. Shapes from the live probe,
 // dev/probe-place-fuzzy-trigger.ts.
 // ---------------------------------------------------------------------------
 
@@ -952,23 +705,17 @@ function searchEntries(rows: Array<[string, string, string]>): FSPlaceSearchResp
   };
 }
 
-/** Exact route, optional fuzzy route, and 404s for the per-entry fetches. */
-function qualifierRoutes(
-  exactMatch: string,
-  exact: FSPlaceSearchResponse,
-  fuzzyMatch?: string,
-  fuzzy?: FSPlaceSearchResponse,
-): Route[] {
+/** The exact route, and 404s for the per-entry fetches. */
+function qualifierRoutes(exactMatch: string, exact: FSPlaceSearchResponse): Route[] {
   return [
-    ...(fuzzyMatch ? [{ match: fuzzyMatch, json: fuzzy ?? { entries: [] } }] : []),
     { match: exactMatch, json: exact },
     { match: "description/", ok: false, status: 404 },
     { match: "attributes", ok: false, status: 404 },
   ];
 }
 
-const fuzzyFetches = () =>
-  mockFetch.mock.calls.filter(([url]) => String(url).includes("~")).length;
+const tildeFetches = () =>
+  mockFetch.mock.calls.filter(([url]) => decodeURIComponent(String(url)).includes("~")).length;
 
 const germanyOnly = searchEntries([
   ["10", "Germany", "Germany"],
@@ -976,111 +723,66 @@ const germanyOnly = searchEntries([
   ["12", "Germany", "Germany, Pruzhany, Grodno, Russian Empire"],
 ]);
 
-describe("fuzzy fallback when the exact query matched only a qualifier", () => {
-  it("falls back to fuzzy when the exact query only matched the context segment", async () => {
-    routeByUrl(
-      qualifierRoutes("%22Sierkopas%2C%20Germany%22", germanyOnly, "name:Sierkopas~", sierkopasFuzzyResponse),
-    );
+describe("exact query that matched only a qualifier", () => {
+  it("keeps the coarser answer, flags it, and sends no fuzzy query", async () => {
+    routeByUrl(qualifierRoutes("%22Sierkopas%2C%20Germany%22", germanyOnly));
 
     const result = await placeSearch("Sierkopas, Germany");
 
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results[0].fullName).toBe("Sierokopaß, Neidenburg, East Prussia, Prussia, Germany");
+    expect(result.matchType).toBe("exact");
+    expect(result.qualifierOnly).toBe(true);
+    expect(result.results[0].fullName).toBe("Germany");
+    expect(tildeFetches()).toBe(0);
   });
 
-  it("does not fall back when no fuzzy entry is in the context", async () => {
+  it("returns an empty exact outcome on zero hits, with no fuzzy retry", async () => {
+    routeByUrl([{ match: "search?q=name:", json: { entries: [] } }]);
+
+    const result = await placeSearch("Sierkopas");
+
+    expect(result).toMatchObject({ results: [], matchType: "exact", qualifierOnly: false });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(tildeFetches()).toBe(0);
+  });
+
+  it("flags a leaf that is not a place name", async () => {
     routeByUrl(
       qualifierRoutes(
         "%22Hospital%2C%20Cincinnati%2C%20Ohio%22",
         searchEntries([["20", "Cincinnati", "Cincinnati, Hamilton, Ohio, United States"]]),
-        "name:Hospital~",
-        searchEntries([["21", "Hospital", "Hospital, Cape Province, South Africa"]]),
       ),
     );
 
     const result = await placeSearch("Hospital, Cincinnati, Ohio");
 
-    expect(result.matchType).toBe("exact");
-    expect(result.results.map((r) => r.fullName)).toEqual(["Cincinnati, Hamilton, Ohio, United States"]);
-    expect(fuzzyFetches()).toBe(1);
-  });
-
-  it("keeps the exact entries when the fuzzy query finds nothing", async () => {
-    routeByUrl(
-      qualifierRoutes("%22Xqzwvillage%2C%20Germany%22", germanyOnly, "name:Xqzwvillage~", { entries: [] }),
-    );
-
-    const result = await placeSearch("Xqzwvillage, Germany");
-
-    expect(result.matchType).toBe("exact");
-    expect(result.results[0].fullName).toBe("Germany");
-    expect(fuzzyFetches()).toBe(1);
-  });
-
-  it("keeps the exact entries when the fuzzy query fails", async () => {
-    routeByUrl([
-      { match: "name:Sierkopas~", ok: false, status: 400 },
-      ...qualifierRoutes("%22Sierkopas%2C%20Germany%22", germanyOnly),
-    ]);
-
-    const result = await placeSearch("Sierkopas, Germany");
-
-    expect(result.matchType).toBe("exact");
-    expect(result.results[0].fullName).toBe("Germany");
-    expect(fuzzyFetches()).toBe(1);
-  });
-
-  it("the in-context check ignores an explicit contextName", async () => {
-    routeByUrl(
-      qualifierRoutes(
-        "%22Hospital%2C%20Cincinnati%22",
-        searchEntries([["30", "Cincinnati", "Cincinnati, Hamilton, Ohio, United States"]]),
-        "name:Hospital~",
-        searchEntries([["31", "Hospital", "Hospital, Shelby, Ohio, United States"]]),
-      ),
-    );
-
-    const result = await placeSearch("Hospital, Cincinnati", "Ohio");
-
-    expect(result.matchType).toBe("exact");
+    expect(result.qualifierOnly).toBe(true);
     expect(result.results.map((r) => r.fullName)).toEqual(["Cincinnati, Hamilton, Ohio, United States"]);
   });
 
-  it("checks the first qualifier, not a later one", async () => {
-    // In Ohio but not in Cincinnati: the check reads segment 1, "Cincinnati".
+  it("flags a top hit that is a later qualifier", async () => {
     routeByUrl(
       qualifierRoutes(
-        "%22Hospital%2C%20Cincinnati%2C%20Ohio%22",
-        searchEntries([["80", "Cincinnati", "Cincinnati, Hamilton, Ohio, United States"]]),
-        "name:Hospital~",
-        searchEntries([["81", "Hospital", "Hospital, Shelby, Ohio, United States"]]),
+        "%22Tulpehockan%2C%20Berks%2C%20Pennsylvania%22",
+        searchEntries([["70", "Pennsylvania", "Pennsylvania, United States"]]),
       ),
     );
 
-    const result = await placeSearch("Hospital, Cincinnati, Ohio");
-
-    expect(result.matchType).toBe("exact");
-    expect(result.results[0].fullName).toBe("Cincinnati, Hamilton, Ohio, United States");
+    expect((await placeSearch("Tulpehockan, Berks, Pennsylvania")).qualifierOnly).toBe(true);
   });
 
-  it("does not count a qualifier that is only part of another place's name", async () => {
+  it("does not flag a top hit whose name only contains a qualifier", async () => {
     // "india" is a substring of "Indiana"; only a whole segment counts.
     routeByUrl(
       qualifierRoutes(
         "%22Hospital%2C%20India%22",
-        searchEntries([["50", "India", "India"]]),
-        "name:Hospital~",
-        searchEntries([["51", "Roudebush VA Medical Center", "Roudebush VA Medical Center, Indianapolis, Marion, Indiana, United States"]]),
+        searchEntries([["51", "Indiana", "Indiana, United States"]]),
       ),
     );
 
-    const result = await placeSearch("Hospital, India");
-
-    expect(result.matchType).toBe("exact");
-    expect(result.results[0].fullName).toBe("India");
+    expect((await placeSearch("Hospital, India")).qualifierOnly).toBe(false);
   });
 
-  it("keeps an exact hit named after the leaf even when a qualifier ranks first", async () => {
+  it("does not flag an exact hit named after the leaf, even when a qualifier ranks first", async () => {
     routeByUrl(
       qualifierRoutes(
         "%22Rehrersburg%2C%20Pennsylvania%22",
@@ -1091,76 +793,43 @@ describe("fuzzy fallback when the exact query matched only a qualifier", () => {
       ),
     );
 
-    const result = await placeSearch("Rehrersburg, Pennsylvania");
-
-    expect(result.matchType).toBe("exact");
-    expect(fuzzyFetches()).toBe(0);
+    expect((await placeSearch("Rehrersburg, Pennsylvania")).qualifierOnly).toBe(false);
   });
 
-  it("sends no fuzzy query for a multi-word leaf", async () => {
+  it("flags a multi-word leaf too", async () => {
     routeByUrl(qualifierRoutes("%22Klein%20Kozlau%2C%20Germany%22", germanyOnly));
 
     const result = await placeSearch("Klein Kozlau, Germany");
 
-    expect(result.matchType).toBe("exact");
-    expect(fuzzyFetches()).toBe(0);
+    expect(result.qualifierOnly).toBe(true);
+    expect(tildeFetches()).toBe(0);
   });
 
-  it("fires when the top hit is a later qualifier, checking the first one", async () => {
-    // First hit "Pennsylvania" is segment 2; the in-context check reads "Berks".
-    routeByUrl(
-      qualifierRoutes(
-        "%22Tulpehockan%2C%20Berks%2C%20Pennsylvania%22",
-        searchEntries([["70", "Pennsylvania", "Pennsylvania, United States"]]),
-        "name:Tulpehockan~",
-        searchEntries([
-          ["71", "Tulpohocken", "Tulpohocken, Philadelphia, Pennsylvania, United States"],
-          ["72", "Tulpehocken Township", "Tulpehocken Township, Berks, Pennsylvania, United States"],
-        ]),
-      ),
-    );
+  it("keeps the flag on a cache hit without re-fetching", async () => {
+    routeByUrl(qualifierRoutes("%22Sierkopas%2C%20Germany%22", germanyOnly));
 
-    const result = await placeSearch("Tulpehockan, Berks, Pennsylvania");
+    await placeSearch("Sierkopas, Germany");
+    const calls = mockFetch.mock.calls.length;
+    const again = await placeSearch("Sierkopas, Germany");
 
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results.map((r) => r.fullName)).toEqual([
-      "Tulpehocken Township, Berks, Pennsylvania, United States",
-    ]);
-  });
-
-  it("carries the qualifier-trigger flag through place_search_all", async () => {
-    routeByUrl([
-      { match: "%22Sierkopas%2C%20Germany%22", json: germanyOnly },
-      ...sierkopasRoutes().filter((r) => !r.match.startsWith("search?q=name:%22")),
-      { match: "places/8500", json: { places: [{ id: "8500" }, { id: "500", place: { resourceId: "8500" } }] } },
-      { match: "places/8600", json: { places: [{ id: "8600" }, { id: "600", place: { resourceId: "8600" } }] } },
-    ]);
-
-    const result = await placeSearchAllTool({ placeName: "Sierkopas, Germany" });
-
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results.map((r) => r.standardPlace)).toContain(
-      "Sierokopaß, Neidenburg, East Prussia, Prussia, Germany",
-    );
+    expect(again.qualifierOnly).toBe(true);
+    expect(mockFetch.mock.calls.length).toBe(calls);
   });
 
   it.each([
     ["a renamed place", "Pressburg, Hungary", "%22Pressburg%2C%20Hungary%22", [["40", "Pozsony", "Pozsony, Hungary"]]],
     ["a city/county homonym", "Cork, Cork, Ireland", "%22Cork%2C%20Cork%2C%20Ireland%22", [["41", "Cork", "Cork, County Cork, Ireland"]]],
     ["the leaf being the jurisdiction itself", "Berks, Pennsylvania", "%22Berks%2C%20Pennsylvania%22", [["42", "Berks", "Berks, Pennsylvania, United States"]]],
-    ["an accented qualifier hit named like the leaf", "Munchen, Germany", "%22Munchen%2C%20Germany%22", [["43", "München", "München, Bavaria, Germany"]]],
+    ["an accented hit named like the leaf", "Munchen, Germany", "%22Munchen%2C%20Germany%22", [["43", "München", "München, Bavaria, Germany"]]],
   ] as Array<[string, string, string, Array<[string, string, string]>]>)(
-    "does not fall back on %s",
+    "does not flag %s",
     async (_label, query, exactMatch, rows) => {
-      // No fuzzy route: routeByUrl throws on any unrouted fetch, so a fuzzy
-      // request would fail the test as well as the count below.
       routeByUrl(qualifierRoutes(exactMatch, searchEntries(rows)));
 
       const result = await placeSearch(query);
 
-      expect(result.matchType).toBe("exact");
+      expect(result.qualifierOnly).toBe(false);
       expect(result.results[0].fullName).toBe(rows[0][2]);
-      expect(fuzzyFetches()).toBe(0);
     },
   );
 });
@@ -1328,9 +997,41 @@ describe("placeSearchTool", () => {
           "a country nor that place",
       });
       const named = await placeSearchTool({ placeName: "412 Vine St, Cincinnati" });
-      expect(named.verdict).toEqual({ standardPlace: "Cincinnati, Hamilton, Ohio, United States" });
+      expect(named.verdict).toEqual({
+        standardPlace: "Cincinnati, Hamilton, Ohio, United States",
+        reason: "FamilySearch found no place named '412 Vine St'; this answer is the place the rest of the text names",
+      });
       const unnamed = await placeSearchTool({ placeName: "West Topsham, Orange, Vermont" });
       expect(unnamed.verdict).toEqual({ standardPlace: "Topsham, Orange, Vermont, United States" });
+    });
+
+    it("keeps the coarser place for a leaf FamilySearch does not have, with a reason", async () => {
+      routeByUrl([
+        { match: "search?q=name:", json: searchEntries([["10", "Germany", "Germany"]]) },
+        { match: "description/10", json: description("10", "Germany", "8010") },
+        { match: "attributes", ok: false, status: 404 },
+      ]);
+      const result = await placeSearchTool({ placeName: "Sierkopas, Germany" });
+      expect(result.verdict).toEqual({
+        standardPlace: "Germany",
+        reason: "FamilySearch found no place named 'Sierkopas'; this answer is the place the rest of the text names",
+      });
+    });
+
+    it.each([
+      ["Pressburg, Hungary", "40", "Pozsony", "Pozsony, Hungary"],
+      ["Cork, Cork, Ireland", "41", "Cork", "Cork, County Cork, Ireland"],
+      ["Berks, Pennsylvania", "42", "Berks", "Berks, Pennsylvania, United States"],
+    ])("gives no reason when the exact query found the place itself (%s)", async (query, id, name, fullName) => {
+      routeByUrl([
+        { match: "search?q=name:", json: searchEntries([[id, name, fullName]]) },
+        { match: `description/${id}`, json: description(id, fullName, `8${id}`) },
+        { match: "attributes", ok: false, status: 404 },
+        { match: "places/", ok: false, status: 404 },
+      ]);
+      const result = await placeSearchTool({ placeName: query });
+      expect(result.verdict?.reason).toBeUndefined();
+      expect(result.verdict?.standardPlace).toBe(fullName);
     });
 
     it("is none when nothing is found for a text of several parts", async () => {
@@ -1580,25 +1281,6 @@ describe("matchedName", () => {
 
     expect(result.matchType).toBe("exact");
     expect(result.results[0].matchedName).toBeUndefined();
-  });
-
-  it("names nothing on a fuzzy outcome and fetches no listing (Eschdref)", async () => {
-    routeByUrl([
-      { match: "search?q=name:%22Eschdref%22", json: { entries: [] } },
-      {
-        match: "search?q=name:Eschdref~",
-        json: { entries: [entry("700", "Eschdorf", "Eschdorf, Wiltz, Luxembourg", "7000")] },
-      },
-      { match: "description/700", json: placeDescription("700", "Eschdorf", "Eschdorf, Wiltz, Luxembourg", "7000") },
-      { match: "places/7000", json: listing("7000", [["lb", "Eschdref"]], ["700"]) },
-      { match: "attributes", ok: false, status: 404 },
-    ]);
-
-    const result = await placeSearch("Eschdref", "Luxembourg");
-
-    expect(result.matchType).toBe("fuzzy");
-    expect(result.results[0].matchedName).toBeUndefined();
-    expect(anyListingFetches()).toBe(0);
   });
 
   it("costs no extra request when every result is named after the leaf (Paris)", async () => {
