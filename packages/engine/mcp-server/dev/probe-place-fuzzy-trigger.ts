@@ -1,145 +1,116 @@
 /**
- * Probe (#4315): when should place_search fall back to its fuzzy leaf query
- * even though the exact query returned hits?
+ * Probe (#4315, #5336): which queries get place_search's "no place named"
+ * reason?
  *
- * Today the fuzzy fallback runs only on ZERO exact hits. A comma-qualified
- * query whose leaf is not in the authority ("Sierkopas, Germany") still gets
- * exact hits, because the phrase query matches the context segment, so the
- * fallback never runs and the caller gets the country.
+ * FamilySearch's Places API no longer does fuzzy matching (name:Brixtol~
+ * returned 204 on 2026-12-10), so place_search keeps the exact answer. When the
+ * exact query matched only a qualifier ("Sierkopas, Germany" -> Germany), the
+ * verdict carries a reason saying FamilySearch found no place named the leaf.
  *
- * For each labelled query this prints the exact hits, the fuzzy hits on the
- * leaf, which candidate trigger would fire, and what the shipped placeSearch
- * returns (`SHIPPED`, read off its matchType). `want` is the hand label:
- *   exact — the exact path's answer is right; a trigger that fires is a misfire
- *   fuzzy — the leaf is misspelled or missing; a trigger must fire
+ * For each labelled query this prints the exact hits and what the shipped
+ * place_search returns: its verdict and reason. `want` is the hand label: true
+ * when the reason should appear (a missing or misspelled leaf the exact query
+ * did not find), false when it found the place itself. The first line says whether
+ * a fuzzy query still returns 204, so the next reader sees if fuzzy comes back.
  *
  *   npx tsx dev/probe-place-fuzzy-trigger.ts
  */
-import { searchPlace, sanitizeForNameQuery, type SearchPlaceResult } from "../src/utils/place-api.js";
-import { foldPlaceName as fold } from "../src/utils/place-resolver.js";
-import { placeSearch } from "../src/tools/place-search.js";
+import { searchPlace } from "../src/utils/place-api.js";
+import { placeSearchTool } from "../src/tools/place-search.js";
+import { fetchWithRetry } from "../src/utils/http.js";
+import { BROWSER_USER_AGENT } from "../src/constants.js";
 
-type Want = "exact" | "fuzzy";
-const CORPUS: Array<[string, Want, string]> = [
-  // Missing or misspelled leaf, valid context: the fuzzy path is needed.
-  ["Sierkopas, Germany", "fuzzy", "missing leaf"],
-  ["Helvesieck, Germany", "fuzzy", "missing leaf"],
-  ["Brixtol, England", "fuzzy", "typo"],
-  ["Philidelphia, Pennsylvania", "fuzzy", "typo"],
-  ["Chicgo, Illinois", "fuzzy", "typo"],
-  ["Manchster, England", "fuzzy", "typo"],
-  ["Liverpol, England", "exact", "typo the exact path already corrects"],
-  ["Rehrersberg, Pennsylvania", "fuzzy", "typo"],
-  ["Tulpehockan, Berks, Pennsylvania", "fuzzy", "typo"],
-  ["Stockhom, Sweden", "fuzzy", "typo"],
-  ["Amsterdm, Netherlands", "fuzzy", "typo"],
-  ["Coshoctan, Ohio", "exact", "typo the exact path already corrects"],
-  ["Xqzwvillage, Germany", "fuzzy", "missing leaf, fuzzy finds nothing either"],
-  ["Limerik, Ireland", "fuzzy", "typo"],
-  ["Bojnica, Slovakia", "fuzzy", "typo"],
+const fuzzy = await fetchWithRetry(
+  "https://api.familysearch.org/platform/places/search?q=name:Brixtol~",
+  { headers: { Accept: "application/x-gedcomx-atom+json", "User-Agent": BROWSER_USER_AGENT } },
+);
+console.log(`name:Brixtol~ -> HTTP ${fuzzy.status}${fuzzy.status === 204 ? " (fuzzy still off)" : " (fuzzy may be back)"}`);
+
+const CORPUS: Array<[string, boolean, string]> = [
+  // Missing or misspelled leaf, valid context: the exact query matches only a qualifier.
+  ["Sierkopas, Germany", true, "missing leaf"],
+  ["Helvesieck, Germany", true, "missing leaf"],
+  ["Brixtol, England", true, "typo"],
+  ["Philidelphia, Pennsylvania", true, "typo"],
+  ["Chicgo, Illinois", true, "typo"],
+  ["Manchster, England", true, "typo"],
+  ["Liverpol, England", false, "typo the exact path already corrects"],
+  ["Rehrersberg, Pennsylvania", true, "typo"],
+  ["Tulpehockan, Berks, Pennsylvania", true, "typo"],
+  ["Stockhom, Sweden", true, "typo"],
+  ["Amsterdm, Netherlands", true, "typo"],
+  ["Coshoctan, Ohio", false, "typo the exact path already corrects"],
+  ["Xqzwvillage, Germany", true, "missing leaf, fuzzy finds nothing either"],
+  ["Limerik, Ireland", true, "typo"],
+  ["Bojnica, Slovakia", true, "typo"],
   // Historical or alternate names: the exact path already answers correctly.
-  ["Pressburg, Hungary", "exact", "historical"],
-  ["Munchen, Germany", "exact", "historical"],
-  ["Leghorn, Italy", "exact", "historical"],
-  ["Konigsberg, Prussia", "exact", "historical"],
-  ["Danzig, Prussia", "exact", "historical"],
-  ["Breslau, Germany", "exact", "historical"],
-  ["Christiania, Norway", "exact", "historical"],
-  ["Lemberg, Austria", "exact", "historical"],
-  ["Constantinople, Turkey", "exact", "historical"],
-  ["Fiume, Hungary", "exact", "historical"],
+  ["Pressburg, Hungary", false, "historical"],
+  // Live 2026-12-11 the exact query returns Germany and its states, no München,
+  // so the answer is the qualifier and the reason is right.
+  ["Munchen, Germany", true, "historical, not found by the exact query"],
+  ["Leghorn, Italy", false, "historical"],
+  ["Konigsberg, Prussia", false, "historical"],
+  ["Danzig, Prussia", false, "historical"],
+  ["Breslau, Germany", false, "historical"],
+  ["Christiania, Norway", false, "historical"],
+  ["Lemberg, Austria", false, "historical"],
+  ["Constantinople, Turkey", false, "historical"],
+  ["Fiume, Hungary", false, "historical"],
   // City, county and state sharing a name.
-  ["Philadelphia, Philadelphia, Pennsylvania", "exact", "homonym"],
-  ["Cork, Cork, Ireland", "exact", "homonym"],
-  ["New York, New York, New York", "exact", "homonym"],
-  ["Lancaster, Lancaster, Pennsylvania", "exact", "homonym"],
-  ["Baltimore, Baltimore, Maryland", "exact", "homonym"],
-  ["Limerick, Limerick, Ireland", "exact", "homonym"],
-  ["Galway, Galway, Ireland", "exact", "homonym"],
+  ["Philadelphia, Philadelphia, Pennsylvania", false, "homonym"],
+  ["Cork, Cork, Ireland", false, "homonym"],
+  ["New York, New York, New York", false, "homonym"],
+  ["Lancaster, Lancaster, Pennsylvania", false, "homonym"],
+  ["Baltimore, Baltimore, Maryland", false, "homonym"],
+  ["Limerick, Limerick, Ireland", false, "homonym"],
+  ["Galway, Galway, Ireland", false, "homonym"],
   // Ordinary well-formed places.
-  ["Rehrersburg, Berks, Pennsylvania", "exact", "ordinary"],
-  ["Bristol, England", "exact", "ordinary"],
-  ["Tulpehocken, Berks, Pennsylvania", "exact", "ordinary"],
-  ["Coshocton, Ohio", "exact", "ordinary"],
-  ["Bergen, Hordaland, Norway", "exact", "ordinary"],
-  ["Bojnice, Slovakia", "exact", "ordinary"],
-  ["Reading, Berks, Pennsylvania", "exact", "ordinary"],
-  ["Washington, Washington, Pennsylvania", "exact", "homonym"],
+  ["Rehrersburg, Berks, Pennsylvania", false, "ordinary"],
+  ["Bristol, England", false, "ordinary"],
+  ["Tulpehocken, Berks, Pennsylvania", false, "ordinary"],
+  ["Coshocton, Ohio", false, "ordinary"],
+  ["Bergen, Hordaland, Norway", false, "ordinary"],
+  ["Bojnice, Slovakia", false, "ordinary"],
+  ["Reading, Berks, Pennsylvania", false, "ordinary"],
+  ["Washington, Washington, Pennsylvania", false, "homonym"],
   // A jurisdiction as the leaf: the first hit IS the leaf.
-  ["Berks, Pennsylvania", "exact", "county leaf"],
-  ["Pennsylvania, United States", "exact", "state leaf"],
-  ["Hordaland, Norway", "exact", "county leaf"],
-  ["Cork, Ireland", "exact", "city/county leaf"],
-  // A leaf that is not a place name: today's coarser answer is the right one.
-  ["Hospital, Cincinnati, Ohio", "exact", "non-place leaf"],
-  ["Farm, Berks, Pennsylvania", "exact", "non-place leaf"],
-  ["Home, Cincinnati", "exact", "non-place leaf"],
-  ["Residence, Ohio", "exact", "non-place leaf"],
+  ["Berks, Pennsylvania", false, "county leaf"],
+  ["Pennsylvania, United States", false, "state leaf"],
+  ["Hordaland, Norway", false, "county leaf"],
+  ["Cork, Ireland", false, "city/county leaf"],
+  // A leaf that is not a place name: FamilySearch returns a real place (a hospital,
+  // an infirmary), so the exact query did not match only a qualifier.
+  ["Hospital, Cincinnati, Ohio", false, "non-place leaf"],
+  ["Farm, Berks, Pennsylvania", false, "non-place leaf"],
+  ["Home, Cincinnati", false, "non-place leaf"],
+  ["Residence, Ohio", false, "non-place leaf"],
   // Shapes callers send that the trigger is not built for (known misses).
-  ["Rehrersberg, Berks County, Pennsylvania", "fuzzy", "typo, 'X County' context"],
-  ["Tulpehockan, Berks Co., Pennsylvania", "fuzzy", "typo, 'X Co.' context"],
-  ["Sierkopas, Deutschland", "fuzzy", "missing leaf, exonym context"],
-  ["Wanrooij, Netherlands", "fuzzy", "variant spelling"],
+  ["Rehrersberg, Berks County, Pennsylvania", true, "typo, 'X County' context"],
+  ["Tulpehockan, Berks Co., Pennsylvania", true, "typo, 'X Co.' context"],
+  ["Sierkopas, Deutschland", true, "missing leaf, exonym context"],
+  ["Wanrooij, Netherlands", true, "variant spelling"],
   // A qualifier that is a substring of another place's name.
-  ["Hospital, India", "exact", "non-place leaf, India inside Indiana"],
-  ["Home, York", "exact", "non-place leaf, York inside New York"],
-  ["Farm, Georgia", "exact", "non-place leaf, Georgia inside South Georgia"],
+  ["Hospital, India", false, "non-place leaf, India inside Indiana"],
+  ["Home, York", false, "non-place leaf, York inside New York"],
+  ["Farm, Georgia", false, "non-place leaf, Georgia inside South Georgia"],
 ];
 
-function segments(q: string): string[] {
-  return sanitizeForNameQuery(q).split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-type Trigger = (leaf: string, rest: string[], hits: SearchPlaceResult[]) => boolean;
-const TRIGGERS: Record<string, Trigger> = {
-  // Rejected on #3545: no exact hit's full name contains the leaf.
-  T1_noHitHasLeaf: (leaf, _r, hits) => !hits.some((h) => fold(h.fullName).includes(fold(leaf))),
-  // Rejected on #3545: every exact hit's name contains a non-leaf segment.
-  T2_allHitsAreContext: (_l, rest, hits) =>
-    hits.length > 0 && hits.every((h) => rest.some((s) => fold(h.name).includes(fold(s)))),
-  // Reviewer's variant: T1 AND the first hit's name equals a non-leaf segment.
-  T3_reviewer: (leaf, rest, hits) =>
-    TRIGGERS.T1_noHitHasLeaf(leaf, rest, hits) &&
-    hits.length > 0 && rest.some((s) => fold(hits[0].name) === fold(s)),
-  // First hit's name equals a non-leaf segment and not the leaf.
-  T4_firstHitIsContext: (leaf, rest, hits) =>
-    hits.length > 0 &&
-    fold(hits[0].name) !== fold(leaf) &&
-    rest.some((s) => fold(hits[0].name) === fold(s)),
-};
-
-const tally: Record<string, { hit: number; misses: string[]; misfires: string[] }> = {};
-for (const t of [...Object.keys(TRIGGERS), "SHIPPED"]) tally[t] = { hit: 0, misses: [], misfires: [] };
-
+const misses: string[] = [];
+const misfires: string[] = [];
 for (const [query, want, kind] of CORPUS) {
-  const segs = segments(query);
-  const leaf = segs[0];
-  const rest = segs.slice(1);
   const exact = await searchPlace(query);
-  const fuzzy = leaf.includes(" ") ? [] : await searchPlace(leaf, { fuzzy: true });
-  const fired: string[] = [];
-  for (const [name, fn] of Object.entries(TRIGGERS)) {
-    if (exact.length > 0 && fn(leaf, rest, exact)) fired.push(name);
-  }
-  const shipped = await placeSearch(query);
-  if (shipped.matchType === "fuzzy") fired.push("SHIPPED");
-  for (const name of Object.keys(tally)) {
-    const f = fired.includes(name);
-    if (want === "fuzzy") f ? tally[name].hit++ : tally[name].misses.push(query);
-    else if (f) tally[name].misfires.push(query);
-  }
-  console.log(`\n### ${query}   [want ${want}, ${kind}]`);
+  const { verdict } = await placeSearchTool({ placeName: query });
+  const got = verdict?.standardPlace != null && verdict.reason !== undefined;
+  if (want && !got) misses.push(query);
+  if (!want && got) misfires.push(query);
+  console.log(`
+### ${query}   [want reason: ${want}, ${kind}]`);
   console.log(`  exact (${exact.length}): ${exact.slice(0, 3).map((h) => h.fullName).join(" | ") || "-"}`);
-  console.log(`  fuzzy (${fuzzy.length}): ${fuzzy.slice(0, 3).map((h) => h.fullName).join(" | ") || "-"}`);
-  console.log(`  shipped placeSearch: ${shipped.results[0]?.fullName ?? "-"}${shipped.matchType === "fuzzy" ? " [fuzzy]" : ""}`);
-  console.log(`  fires: ${fired.join(", ") || "none"}`);
+  console.log(`  verdict: ${verdict?.standardPlace ?? "null"}${verdict?.reason ? `  reason: ${verdict.reason}` : ""}`);
 }
 
-const nFuzzy = CORPUS.filter((c) => c[1] === "fuzzy").length;
-const nExact = CORPUS.length - nFuzzy;
-console.log(`\n=== Summary: ${nFuzzy} need fuzzy, ${nExact} exact is right ===`);
-for (const [t, s] of Object.entries(tally)) {
-  console.log(`${t.padEnd(22)} catches ${s.hit}/${nFuzzy}   misfires ${s.misfires.length}/${nExact}`);
-  if (s.misses.length) console.log(`    misses: ${s.misses.join("; ")}`);
-  if (s.misfires.length) console.log(`    misfires: ${s.misfires.join("; ")}`);
-}
+const nWant = CORPUS.filter((c) => c[1]).length;
+console.log(`
+=== Summary: ${nWant} want the reason, ${CORPUS.length - nWant} do not ===`);
+console.log(`misses (${misses.length}): ${misses.join("; ") || "none"}`);
+console.log(`misfires (${misfires.length}): ${misfires.join("; ") || "none"}`);

@@ -1164,7 +1164,7 @@ def _stamped_run(repo, commit):
 
 
 @pytest.mark.parametrize("edit", ["content", "add_finding", "delete_tree"])
-def test_main_expected_findings_or_tree_edit_under_stamped_ann_blocks(tmp_path, monkeypatch, capsys, edit):
+def test_main_expected_findings_or_tree_change_under_stamped_ann_blocks(tmp_path, monkeypatch, capsys, edit):
     repo, commit = _git_repo(tmp_path, monkeypatch)
     _write_log(repo, "seed.txt", _ABSENT)
     commit("seed.txt")

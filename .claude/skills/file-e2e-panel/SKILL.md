@@ -110,20 +110,20 @@ run logs in the checkout, so the body gives the checkout's short sha
 (`git rev-parse --short HEAD`).
 
 It runs in the harness venv. The fixture's real wall-clock cap comes from `load_fixture`
-in `eval/harness/e2e/orchestrator.py`, the one place a fixture's `caps` override is
-merged over the default. `result_jsons_for` in `eval/harness/e2e/runlog_selection.py`
-already skips `.ann.json` and `.final-*` files:
+in `eval/harness/e2e/lite_support.py`, the one place a fixture's `caps` override is
+merged over the default. The glob below skips `.ann.json` and `.final-*` files:
 
 ```sh
 cd eval/harness && uv run python - <slug> <<'PY'
 import json, sys
 from pathlib import Path
-from e2e.orchestrator import load_fixture
-from e2e.runlog_selection import result_jsons_for
+from e2e.lite_support import load_fixture
 slug = sys.argv[1]
 cap = load_fixture(Path("../tests/e2e") / slug).caps.wall_clock_seconds
 print(f"wall-clock cap: {cap / 60:.0f} min")
-for p in result_jsons_for(slug)[-5:]:
+runs = sorted(p for p in (Path("../runlogs/e2e") / slug).glob("run-*.json")
+              if not p.name.endswith(".ann.json") and ".final-" not in p.name)
+for p in runs[-5:]:
     d = json.loads(p.read_text(encoding="utf-8"))
     u = d.get("usage") or {}
     secs, cost = u.get("wall_clock_seconds"), u.get("total_cost_usd")
@@ -169,10 +169,9 @@ pulled `main` (step 0). The run log records its own `git_sha`.
 
 **Expect <time range> minutes, and do not kill it.** The last five runs of this
 fixture took <per-run minutes> min, oldest first. Measured <date> at <sha> from
-`usage.wall_clock_seconds` in `eval/runlogs/e2e/<slug>/run-*.json`, read with
-`result_jsons_for` (`eval/harness/e2e/runlog_selection.py`). The harness stops a
+`usage.wall_clock_seconds` in `eval/runlogs/e2e/<slug>/run-*.json`. The harness stops a
 run at its wall-clock cap, <cap> min for this fixture (`caps` in its
-`fixture.json`, default in `FixtureCaps`, `eval/harness/e2e/orchestrator.py`), and
+`fixture.json`, default in `FixtureCaps`, `eval/harness/e2e/lite_support.py`), and
 can run a few minutes past it. It still writes the run log. Cost has no stop:
 `max_cost_usd` only labels a finished run `cost_cap`, and runs have cost well past
 it. A run you abort writes nothing.
@@ -203,9 +202,7 @@ graded one, with a line in its body naming the run that slept. In this PR:
   `expected-findings.json` are inside the blind-grading bundle
   (`eval/harness/e2e/blind_bundle.py`, `bundle_paths`), so editing either one
   breaks the digest of every earlier `.ann.json` for this fixture.
-- No `/mine-unit-test`. A new unit test makes that skill's run log inactive, and
-  `check_runlogs.py` then blocks the PR until a paid `eval-skill` run (at the `old-server` tag) lands.
-  If a failure looks worth mining, say so in a comment on this issue.
+- No new unit test. If a failure looks worth one, say so in a comment on this issue.
 
 If it fails, read `narration[]` alongside `tool_calls[]` before blaming a skill
 (guide step 8). Put what you find in the PR body.

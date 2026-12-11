@@ -9,8 +9,8 @@ empty while this log carried the marker verbatim). Log path, one per session:
 JSON object per line, a captured line arriving as
 ``{"error": "Server stderr: <the server's line>\\n", ...}``.
 
-Shared between `preflight.py` and `orchestrator.py` (chesworthrm's review of
-this PR): the two callers previously carried independent copies kept in sync
+Written to be shared between `preflight.py` and the old e2e orchestrator
+(chesworthrm's review of that PR): the two callers previously carried independent copies kept in sync
 by eye, guarded only by an AST-comparison test -- the same shape
 `test_write_lockdown_parity.py` exists to catch, after a POSIX-only path
 split made one copy a silent no-op on Windows between #914 and #984. `rule 3`

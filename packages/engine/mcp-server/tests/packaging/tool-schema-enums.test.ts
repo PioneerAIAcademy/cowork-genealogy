@@ -41,6 +41,7 @@ const EXEMPT: Array<{ file: string; enumName: string; why: string }> = [
   { file: "record-search.ts", enumName: "gender", why: "FamilySearch search-API `sex` qualifier, owned upstream" },
   { file: "person-search.ts", enumName: "gender", why: "FamilySearch search-API `sex` qualifier, owned upstream" },
   { file: "record-search.ts", enumName: "registration_event", why: "FamilySearch upstream record types in PLAN_RECORD_TYPE_ALIASES; the overlap with the registration enum is coincidence" },
+  { file: "user-tree-save.ts", enumName: "gender", why: "a person's gender as FamilySearch's tree stores it, which tests/tools/user-tree-save.test.ts binds to the schema" },
   { file: "locality-survey.ts", enumName: "locality_record_type", why: "the survey's own record-type list, which tests/tools/locality-survey.test.ts binds to the schema" },
   { file: "record-search.ts", enumName: "locality_record_type", why: "recordType takes FamilySearch's upstream types and a plan item's types together; it overlaps the locality row types without re-typing them" },
 ];

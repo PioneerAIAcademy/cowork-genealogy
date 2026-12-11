@@ -1,4 +1,4 @@
--- U2: patron sign-in and project ownership (docs/plan/familysearch-handoff.md, U2).
+-- U2: patron sign-in and project ownership (docs/plan/familysearch-handoff.md at the old-server tag, U2).
 -- Idempotent like every file here: applied once by `migrate.py`, which re-runs every file
 -- once on a database that predates its ledger (U9).
 --

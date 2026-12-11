@@ -99,19 +99,6 @@ describe("resolveStandardPlace", () => {
     expect(mockSearchPlace).toHaveBeenCalledTimes(1);
   });
 
-  it("never opts into the fuzzy query, even on zero results", async () => {
-    // place_search's fuzzy fallback is flagged to the model as a sounds-alike
-    // correction to confirm; the resolver persists standard_place silently, so
-    // it must never start accepting fuzzy matches (a misspelling resolving to
-    // a sounds-alike place with nothing flagging it).
-    mockSearchPlace.mockResolvedValue([]);
-    expect(await resolveStandardPlace("Sierkopas, Lithuania")).toBeNull();
-    expect(mockSearchPlace.mock.calls.length).toBeGreaterThan(0);
-    for (const [, opts] of mockSearchPlace.mock.calls) {
-      expect(opts?.fuzzy).toBeUndefined();
-    }
-  });
-
   // ── Same-name disambiguation via a context derived from the input text ──
   // Regression guard for the silent same-name corruption bug: an 1870 marriage
   // at "Church of the Annunciation, Shenandoah, Schuylkill County, Pennsylvania"
@@ -1241,7 +1228,7 @@ describe("countryConsistency — diacritics and endonyms", () => {
     // standard side: "…, Rakousko" (Czech for Austria) is now readable, and a
     // Bohemian or Moravian place standardises to "…, Bohemia" / "…, Moravia",
     // which the alias table does not carry. Falling through to "contradiction"
-    // reported "plainly lacks" when it meant "cannot read", and research_append
+    // reported "plainly lacks" when it meant "cannot read", and the old research writer
     // rejects the ENTIRE append on a contradiction. These four resolutions are
     // correct — "Křičeň, Bezirk Pardubitz, Bohemia" scores 100 live.
     expect(countryConsistency("Křičeň, Pardubice, Čechy, Rakousko", "Křičeň, Bezirk Pardubitz, Bohemia")).toBe("unverifiable");

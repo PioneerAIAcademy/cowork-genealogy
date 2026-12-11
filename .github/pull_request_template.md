@@ -57,7 +57,7 @@
 <!-- If this PR touches a code/infra file (.ts/.tsx/.js/.mjs/.cjs/.py/.json/
      .yml/.yaml/.toml/.bat, Makefile, .gitattributes), or anything under
      packages/engine/plugin/skills/, packages/engine/plugin/agents/,
-     eval/fixtures/, eval/tests/, eval/runlogs/ or eval/harness/judge/, your
+     eval/tests/ or eval/runlogs/, your
      single required approval must come from a senior — EITHER senior team
      satisfies it. See .github/CODEOWNERS for the exact rule. Round one is your
      OWN review (checkbox below); the senior is the only required approver, so

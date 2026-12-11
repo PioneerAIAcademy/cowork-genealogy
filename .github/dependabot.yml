@@ -55,8 +55,8 @@
 # CI job then covered the trees they touched:
 #
 #   #1044  @vitejs/plugin-react 6 needs Vite 8; the repo was on Vite 7. Broke the
-#          viewer-ui tests AND `pnpm --filter web build` — the exact command
-#          deploy/Dockerfile runs. Reverted in #1052.
+#          viewer-ui tests AND `pnpm --filter web build` — the exact command the
+#          production image ran. Reverted in #1052.
 #   #1043  eslint 10 removed `context.getFilename()`. Broke apps/electron lint.
 #   #1047  same, for eval/app. Both reverted in #1053.
 #
@@ -81,12 +81,11 @@
 #                         apps/server (Dependabot proposed 2.x there in PR #4105).
 #                         Delete the ignores only when claude-agent-sdk itself
 #                         supports mcp 2.x.
-#   claude-agent-sdk==    eval/harness pins the exact version apps/server's
-#                         `sandbox` group pins, so the harness runs the hosted
-#                         alpha's CLI (test_sdk_pin_matches_hosted.py). It moves
-#                         only with that pin, so every version update is ignored
-#                         here; a bump of the server pin reds the harness test
-#                         until both move together.
+#   claude-agent-sdk==    eval/harness pins the exact version, because its wheel
+#                         bundles the Claude Code CLI the lite runner drives.
+#                         Moving it changes what every e2e run measures, so it
+#                         is moved by hand and every version update is ignored
+#                         here.
 #   @types/node <23       The runtime is Node 22 (.nvmrc, package.json engines,
 #                         all four CI workflows). Dependabot proposed 26.x twice
 #                         (PRs #4109 and #4110, both closed); types for a Node
@@ -188,40 +187,28 @@ updates:
           - "*"
 
   # ── Container base images ───────────────────────────────────────────────────
-  # /deploy is the production Fly path (`fly deploy --dockerfile deploy/Dockerfile`,
-  # see the Makefile); /apps/server/sandbox is the E2B sandbox image.
+  # The beta's two images under apps/server/proto.
   #
-  # Scope this honestly: both files pin *floating* tags (node:22-bookworm-slim,
-  # python:3.12-slim-bookworm, ubuntu:24.04), not digests, so Dependabot will
-  # propose tag moves — python 3.12 -> 3.13, ubuntu 24.04 -> 26.04 — and nothing
-  # else. Patch-level base-image CVEs land via upstream rebuilding the same tag,
-  # which a rebuild picks up and Dependabot never sees. This entry is cheap and
-  # worth having; it is NOT a base-image security net. Pin by digest if that is
-  # ever wanted, and Dependabot will track digests instead.
+  # Scope this honestly: both files pin *floating* tags (node:24-slim,
+  # python:3.12-slim), not digests, so Dependabot will propose tag moves —
+  # python 3.12 -> 3.13 — and nothing else. Patch-level base-image CVEs land via
+  # upstream rebuilding the same tag, which a rebuild picks up and Dependabot never
+  # sees. This entry is cheap and worth having; it is NOT a base-image security
+  # net. Pin by digest if that is ever wanted, and Dependabot will track digests
+  # instead.
   #
   # ── Why runtime-line moves are ignored ────────────────────────────────────────
   # Those tag moves are never routine here, because each tag IS a pin that other
   # files in the repo are written against:
   #
-  #   ubuntu:24.04       e2b.Dockerfile's own header says 24.04 is chosen because
-  #                      "Python 3.12 is Ubuntu 24.04's system python ... (Debian
-  #                      bookworm is only 3.11; deadsnakes would be required
-  #                      there)". Moving the base silently moves the agent's
-  #                      interpreter and makes that comment false.
   #   python:3.12-*      apps/server/.python-version pins 3.12. requires-python is
   #                      only ">=3.12", so a bump resolves fine and diverges
   #                      silently from what anyone develops against.
-  #   node:22-*          .nvmrc is 22, package.json engines is ">=22", and all four
-  #                      CI workflows use 22.
   #
   # Nothing in CI builds either Dockerfile, so such a PR arrives green and the
-  # first real signal is a failed `fly deploy` or E2B template build. PR #1035
-  # (closed) proposed all three at once, including node 25 — an odd-numbered,
-  # non-LTS line — for the production web build.
-  #
-  # Moving a runtime line is a coordinated change: bump the tag together with
-  # .python-version / .nvmrc / the pyproject floor, and rebuild the E2B template.
-  # Do it deliberately, not by merging a bot PR.
+  # first real signal is a failed build on malachi. Moving a runtime line is a
+  # coordinated change: bump the tag together with .python-version / .nvmrc / the
+  # pyproject floor. Do it deliberately, not by merging a bot PR.
   #
   # Both major AND minor are ignored, deliberately. Dependabot reads a docker tag
   # as a version, so ubuntu 24.04 -> 26.04 and node 22 -> 25 are semver-MAJOR but
@@ -250,7 +237,7 @@ updates:
         patterns:
           - "*"
 
-  # ── Python: hosted control plane (apps/server) ──────────────────────────────
+  # ── Python: the beta's tiers (apps/server) ─────────────────────────────────
   - package-ecosystem: uv
     directory: "/apps/server"
     schedule:

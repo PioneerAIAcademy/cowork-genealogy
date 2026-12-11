@@ -148,7 +148,7 @@ describe("buildFromStagedRead — a relationship's own source refs", () => {
 });
 
 // Issue #2475, row from issue #2230 part 1: the opening tree is the one writer that let a
-// name in with no source ref, which tree_edit refuses for a new name.
+// name in with no source ref, which the old tree editor refuses for a new name.
 describe("buildFromStagedRead — every name, fact and relationship cites S1", () => {
   it("stamps the S1 ref on each name, keeping a name's own resolvable ref", async () => {
     const { tree, idMap } = await buildFromStagedRead({

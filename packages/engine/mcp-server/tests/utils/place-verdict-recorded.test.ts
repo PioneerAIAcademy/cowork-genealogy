@@ -34,8 +34,8 @@ const recorded = (table: Record<string, unknown>, key: string) => {
 beforeEach(() => {
   __clearPlaceResolverCachesForTests();
   missing.length = 0;
-  vi.mocked(searchPlace).mockImplementation(async (name: string, opts: { date?: number; fuzzy?: boolean } = {}) =>
-    recorded(RECORDED.search, `${sanitizeForNameQuery(name)}|${opts.date ?? ""}|${opts.fuzzy ? "~" : ""}`) as any,
+  vi.mocked(searchPlace).mockImplementation(async (name: string, opts: { date?: number } = {}) =>
+    recorded(RECORDED.search, `${sanitizeForNameQuery(name)}|${opts.date ?? ""}|`) as any,
   );
   vi.mocked(getPlaceById).mockImplementation(async (id: string) => recorded(RECORDED.description, id) as any);
   vi.mocked(getPlaceReps).mockImplementation(async (pid: string) => recorded(RECORDED.reps, pid) as any);

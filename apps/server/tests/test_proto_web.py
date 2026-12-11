@@ -1206,7 +1206,7 @@ async def test_stream_resumes_from_last_event_id_over_after():
 
 async def test_stream_announces_an_in_flight_turn_after_the_catch_up_rows():
     """ChatPane clears busy on every turn_done, so a replayed one must land BEFORE the
-    turn_active status, never after it (sandbox_server.py orders it the same way)."""
+    turn_active status, never after it (the old sandbox server ordered it the same way)."""
     store = FakeStore()
     row = store.seed_session()
     store.active.add(row.session_id)

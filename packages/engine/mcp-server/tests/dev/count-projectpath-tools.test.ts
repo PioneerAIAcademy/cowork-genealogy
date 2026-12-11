@@ -9,14 +9,14 @@ const tool = (name: string, properties: Record<string, unknown>, required: strin
 describe("partitionByProjectPath", () => {
   it("counts a tool by projectPath among its top-level properties, required or not", () => {
     const { takes, required, without } = partitionByProjectPath([
-      tool("research_append", { projectPath: { type: "string" } }, ["projectPath"]),
+      tool("project_writer", { projectPath: { type: "string" } }, ["projectPath"]),
       tool("record_read", { recordId: { type: "string" }, projectPath: { type: "string" } }, ["recordId"]),
       tool("place_search", { query: { type: "string" } }),
       tool("nested", { opts: { type: "object", properties: { projectPath: { type: "string" } } } }),
       { name: "no_schema" },
     ]);
-    expect(takes.map((t) => t.name)).toEqual(["research_append", "record_read"]);
-    expect(required.map((t) => t.name)).toEqual(["research_append"]);
+    expect(takes.map((t) => t.name)).toEqual(["project_writer", "record_read"]);
+    expect(required.map((t) => t.name)).toEqual(["project_writer"]);
     expect(without.map((t) => t.name)).toEqual(["place_search", "nested", "no_schema"]);
   });
 });

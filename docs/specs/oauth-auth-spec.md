@@ -156,9 +156,9 @@ refresh, which re-reads `tokens.json` first: it returns an unexpired token found
 as is, and otherwise refreshes with the refresh token stored there, so a caller whose
 read predates the last save never starts a second refresh.
 
-**Hosted-mode override.** When `config.json` carries `hosted: true` (the control
-plane sets it when it provisions a sandbox — see
-`apps/server/app/fs_oauth.py:hosted_config`), all three messages above are
+**Hosted-mode override.** When `config.json` carries `hosted: true` (the hosted
+alpha's control plane set it when it provisioned a sandbox; that code is at the
+`old-server` tag), all three messages above are
 replaced by `HOSTED_REAUTH_INSTRUCTION`, which routes the user to the web app's
 "Reconnect FamilySearch" button rather than the `login` tool. The loopback
 `login` flow cannot complete in the VM (its callback binds the sandbox's
@@ -179,8 +179,7 @@ Nothing is lost." With no `webPublicUrl` it names "the Genealogy Research site".
 `reauthMessage(principal, desktopText)` is the one place the three surfaces are told
 apart. `login` answers `connectorLoginMessage`, and `logout` `connectorLogoutMessage`. `auth_status`
 answers `{ loggedIn, buildId, accountId }`, and adds `signInUrl` with `loggedIn: false`
-when one `GET /platform/users/current` answers 401 (`src/utils/session-check.ts`, the
-same check as `project_context` §2.8). Any other answer, a timeout or a failed request
+when one `GET /platform/users/current` answers 401 (`src/utils/session-check.ts`). Any other answer, a timeout or a failed request
 leaves it as it was. Nothing ends the connector token on a FamilySearch 401.
 
 **401 re-read.** `fsFetch` and `fsFetchWithTimeout`
@@ -231,7 +230,7 @@ Three thin tools following the existing pattern (function + schema + input type)
 
 **`src/tools/logout.ts`** — Calls `clearTokens()`, returns success message
 
-**`src/tools/auth-status.ts`** — Calls `loadTokens()` + `isExpired()`, returns `AuthStatusResult` with loggedIn, buildId, expiresAt, expiresInMinutes, hasRefreshToken. A connector caller gets the answer in "Connector override" above.
+**`src/tools/auth-status.ts`** — Calls `loadTokens()` + `isExpired()`, returns `AuthStatusResult` with loggedIn, buildId, expiresAt, expiresInMinutes, hasRefreshToken. An expired token with a refresh token is first renewed through `getValidToken(principal)`, the shared refresh every other tool uses, so `loggedIn` says what the next tool call will find: `true` with the renewed expiry, or `false` when the refresh fails. A connector caller gets the answer in "Connector override" above.
 
 ---
 
@@ -297,8 +296,8 @@ ESM-native, zero dependencies, ships TypeScript types, cross-platform browser la
 - Returns success after clearing, returns success when no tokens existed
 - **Mock:** `clearTokens`
 
-### `tests/tools/auth-status.test.ts` — 4 tests
-- loggedIn: false when no tokens, loggedIn: true with valid tokens, loggedIn: false when expired, reports hasRefreshToken
+### `tests/tools/auth-status.test.ts` — 8 tests
+- loggedIn: false when no tokens, loggedIn: true with valid tokens, loggedIn: false when expired with no refresh token, loggedIn: true after renewing an expired token, loggedIn: false when that renewal fails, reports hasRefreshToken
 - **Mock:** `loadTokens`
 
 **Existing tests:** 16 (places). **New tests:** 44 (5 pkce + 4 config + 2 bundled-client-config + 8 tokenManager + 10 refresh + 5 login + 4 login-tool + 2 logout-tool + 4 auth-status). **Total:** 60.

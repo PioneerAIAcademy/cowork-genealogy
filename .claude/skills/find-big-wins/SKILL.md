@@ -1,6 +1,6 @@
 ---
 name: find-big-wins
-description: Use when the lead wants structural bets rather than the next increment — "find the big ideas", "what would change the shape of this system", "we keep hill-climbing", "what should we stop doing", "propose something structural", or a bare "/find-big-wins". Run it after /audit-board and consume that pass rather than repeating it. Reads three layers — the board as a symptom of recurring cost, the repo's own measured evidence (the e2e corpus, run logs, annotations, judge audits, feedback, the `nothing-checks` register, the ADRs), and deliberately OUTSIDE the repo, because internal evidence shows where the walls are and can never show the next hill. Reads the `needs-decision` queue as evidence of missing doctrine, but never drains it — `/make-decisions` does that daily. Hunts subtractions as hard as additions: retiring a mechanism, dropping a guarantee, deleting a lane. Every proposal names the constraint it removes or the class of work it eliminates, what we would observe if it worked, and the cheapest probe that could kill it in a day. No target count — two or twelve or zero, ranked, with its own confidence stated. Proposes; the lead decides each idea one at a time, and the result of a deep dive is a well-scoped `senior` issue that whoever takes it self-assigns. Never starts the work and never writes the plan.
+description: Use when the lead wants structural bets rather than the next increment — "find the big ideas", "what would change the shape of this system", "we keep hill-climbing", "what should we stop doing", "propose something structural", or a bare "/find-big-wins". Run it after the week's board passes and consume them rather than repeating them. Reads three layers — the board as a symptom of recurring cost, the repo's own measured evidence (the e2e corpus, run logs, annotations, judge audits, feedback, the `nothing-checks` register, the ADRs), and deliberately OUTSIDE the repo, because internal evidence shows where the walls are and can never show the next hill. Reads the `needs-decision` queue as evidence of missing doctrine, but never drains it — `/make-decisions` does that daily. Hunts subtractions as hard as additions: retiring a mechanism, dropping a guarantee, deleting a lane. Every proposal names the constraint it removes or the class of work it eliminates, what we would observe if it worked, and the cheapest probe that could kill it in a day. No target count — two or twelve or zero, ranked, with its own confidence stated. Proposes; the lead decides each idea one at a time, and the result of a deep dive is a well-scoped `senior` issue that whoever takes it self-assigns. Never starts the work and never writes the plan.
 allowed-tools:
   - Read
   - Edit
@@ -15,7 +15,7 @@ allowed-tools:
 
 Nearly every issue on this board is an increment. That is not a failure of the
 board — it is what a board *is*. Issues get filed by people who just hit
-something, and every mechanism around them (`/audit-board`, `/fill-ready`,
+something, and every mechanism around them (`/fill-ready`,
 `/review-ready`) makes the next step better. The whole apparatus is a
 hill-climber, and a hill-climber cannot see a different hill.
 
@@ -43,17 +43,17 @@ the tools would let you. Nothing mechanical enforces this; it is on you.
 
 They read the same board and answer different questions.
 
-| | `/audit-board`, `/merge-issues` | this skill |
+| | `/merge-recent-issues` | this skill |
 |---|---|---|
 | Asks | What is the best handling of these issues, **given the current design**? | What change to the **design** stops this class of issue existing? |
 | Moves | merge, batch, sequence, close | remove a constraint, eliminate a class, delete a mechanism |
 | Output | a disposition per issue | a bet, with a probe that could kill it |
 
-Six issues about one skill's eval slot: `/merge-issues` merges them into two so
+Six issues about one skill's eval slot: `/merge-recent-issues` merges them into two so
 one paid run carries three. This skill asks why landing a prose edit costs a
 paid run at all.
 
-**Run this after `/audit-board`, and consume its pass rather than repeating
+**Run this after the week's board passes, and consume its pass rather than repeating
 it.** That pass is the expensive one — it reads every open body — and it leaves
 a durable artifact you can read directly:
 
@@ -64,26 +64,12 @@ gh label list --repo PioneerAIAcademy/cowork-genealogy --limit 100 | grep '^clus
 Each `cluster:*` label is a scheduling constraint someone already found and
 named — a *symptom already localized for you*.
 
-The **paid-run tax table** lives only in `/audit-board`'s report, not on disk.
-If the lead has this week's output to hand, take the table from it. If not,
-rebuild only its queue-depth column, which is on disk:
-
-```sh
-gh project item-list 1 --owner PioneerAIAcademy --format json --limit 3000 > /tmp/board.json
-gh issue list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 400 \
-  --json number,title,body,labels,assignees,createdAt > /tmp/open.json
-gh pr list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 200 \
-  --json number,title,files > /tmp/prs.json
-python3 .claude/skills/merge-issues/slots.py /tmp/board.json /tmp/open.json /tmp/prs.json
-```
-
-A slot still deep after `/merge-issues` has run is a queue nobody could merge —
-the strongest single symptom this layer offers. Say in your report which of the
-table's other columns you could not re-derive.
+The **paid-run tax table** lived only in the board audit's report, not on disk.
+If the lead has one to hand, take the table from it; if not, say so in the report.
 
 ## How this run is scoped
 
-One invocation, weekly, after `/audit-board`: the carry-forward, all three
+One invocation, weekly, after the week's board passes: the carry-forward, all three
 evidence layers, the subtraction hunt, the proposals. It is the expensive pass and is meant to be.
 
 **Answering the queue is `/make-decisions`, which runs daily and stays cheap.**
@@ -132,7 +118,7 @@ scheduling constraint someone hit repeatedly.
 
 **The same undone thing re-filed three times.** The tell is a repeated
 *sentence*, not a repeated file: "measure this before graduating," "we need to
-decide X first," "this exists so we don't repeat #N." `/merge-issues` merges
+decide X first," "this exists so we don't repeat #N." `/merge-recent-issues` merges
 those. This skill asks what mechanism is missing such that three people
 independently re-derived the same undone task.
 
@@ -256,7 +242,7 @@ spot cannot be mistaken for a quiet week.
 
 Four places to look, none of which the developer-lane commands above touch:
 
-- **Annotation cost per paid run.** `eval/harness/scripts/check_runlogs.py`
+- **Annotation cost per paid run.** `old-server:eval/harness/scripts/check_runlogs.py`
   rule 3 requires the `.ann.json` to carry a correction entry for **every
   dimension of every test** in the suite. That is genealogist hours, and it is
   the binding cost of a skill edit — not the $8–12 of machine time. Verify the
@@ -287,7 +273,7 @@ Four places to look, none of which the developer-lane commands above touch:
 
 Internal evidence shows you where the walls are. **It can never show you the
 next hill**, because everything in it was generated by the current design. A run
-that skips this layer is `/audit-board` with a longer preamble.
+that skips this layer is a board audit with a longer preamble.
 
 Three sweeps. Use `WebSearch` and `WebFetch`; cite a primary source with a date.
 
