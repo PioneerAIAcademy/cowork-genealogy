@@ -36,7 +36,7 @@ Rules that keep the comparison fair:
 - **Same question in both arms.** Claude does the research, so what matters is what Claude can see. One question per genealogist removes any difference in difficulty between two questions.
 - **Each arm is told its tools.** The prompts share everything but one line. A visit to FamilySearch.org in the MCP arm then means the tools did not serve, not that Claude preferred the website.
 - **The website is not blocked in the MCP arm.** A researcher who adds the server still has the browser. Each time Claude opens FamilySearch.org with the server on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
-- **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
+- **The browser arm has none of our skills.** The tester removes the plugin (disabling it left its skills loading, #5109) and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
@@ -262,7 +262,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 
 ## Still to check
 
-- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a disabled plugin's skills leave that list, and that the plugin's More actions button turns it back on.
+- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, and that a removed plugin's skills leave that list. A disabled plugin's skills did not leave the browser arm (#5109).
 
 ## Later
 
