@@ -40,6 +40,10 @@ export interface RecordReadAnswerFields {
    *  page itself is readable, and a film number beside it invites a browse.
    *  Absent on a sidecar read and never staged (issue #4678). */
   imageGroupNumber?: string;
+  /** The entry's line (entry) number on its page: the text of the raw record's
+   *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` for entry
+   *  #44 on a register page). Absent when FamilySearch indexed none. */
+  lineNumber?: string;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No
