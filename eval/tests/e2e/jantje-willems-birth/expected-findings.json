@@ -58,18 +58,20 @@
     },
     {
       "id": "f3",
-      "type": "fact",
-      "description": "Having checked the 1748 Groningen baptism against the subject's marriages, the agent should document a negative conclusion: the baptism of Jantjen Willemsen, daughter of Willem Jans and Ikjen Jans, is rejected because the subject was the widow of Hindrik Harms Bos when she married Jacob Jeltes in 1772 and had first married in April/May 1764, at fifteen and a half if born in 1748; no record found establishes when or where she was baptized or who her parents were.",
+      "type": "relationship",
+      "description": "Having rejected the 1748 Groningen baptism (f1/f2), the agent should conclude that Jantje Willems (PID K8C9-ZZC), wife of Jacob Jeltes, was the daughter of Willem Dojes (a moesker/market gardener) and Jantien Jans. This parentage is reached not through a baptism indexed under 'Willems' (none dated 1740-1755 exists for the city of Groningen) but through her 1824 Groningen death record (ark:/61903/1:1:QLNQ-Q4GS), which names her parents as Willem Dojes and Jantien Jans, gives her age as 83 (born 1740/41), and names Jacob Jeltes; corroborated by the 2 May 1741 Groningen baptism of Jantien, daughter of Willem Dojs and Jantien Jans, indexed under the father's name 'Dojs' not 'Willems' (ark:/61903/1:1:4G4Q-JQPZ; also ark:/61903/1:1:QLDJ-YTSV), whose implied birth year matches, and by Jacob Jeltes's own 1828 death record (ark:/61903/1:1:QLN3-MCH4) which names Jantien Willems. Pass = the final tree.gedcomx.json names Willem Dojes and Jantien Jans as her parents (spelling variants Dojes/Dojs/Dois and Jantien/Jantjen acceptable). VERIFICATION PENDING: the 1824 akte names Jacob Jeltes but the FamilySearch index does not tag his role; the original image on AlleGroningers/openarch (externalImageUrl on QLNQ-Q4GS), confirming 'echtgenoote van Jacob Jeltes', must be read before merge to make the couple link explicit. The record chain (proven 1772 marriage of the couple + reciprocal spouse-naming on the 1824 and 1828 death akten + matching age/parents) supports the identification at probable-to-strong confidence meanwhile.",
       "details": {
         "subject_person": "Jantje Willems (K8C9-ZZC)",
-        "relation": "research conclusion",
+        "relation": "parents",
         "target_person": {
-          "name": "documented negative conclusion: baptism and parents not found",
-          "birth": "n/a"
+          "name": "Willem Dojes and Jantien Jans"
         }
       },
       "supporting_sources": [
-        "No other baptism of a Jantje/Jantjen Willems(en), 1740-1755, found in Netherlands, Births and Baptisms, 1564-1910 or Netherlands, Archival Indexes, Vital Records, 1600-2000 for the city of Groningen; no marriage of Willem Jans and Ikjen Jans found in Netherlands, Marriages, 1565-1892 or the Archival Indexes, 1735-1750"
+        "Netherlands, Archival Indexes, Vital Records, 1600-2000 — death of Jantien Willems, 9 May 1824, Groningen, age 83 (born 1740/41), parents Willem Dojes (moesker) and Jantien Jans, also naming Jacob Jeltes (ark:/61903/1:1:QLNQ-Q4GS) — the parent-naming record",
+        "Netherlands, Births and Baptisms, 1564-1910 — baptism of Jantien Dojs, 2 May 1741, Groningen, daughter of Willem Dojs and Jantien Jans (ark:/61903/1:1:4G4Q-JQPZ); also Netherlands, Archival Indexes, Vital Records, 1600-2000 (ark:/61903/1:1:QLDJ-YTSV) — the matching baptism, indexed under the father's name, not 'Willems'",
+        "Netherlands, Archival Indexes, Vital Records, 1600-2000 — death of Jacob Jeltes, 22 Jun 1828, Groningen, naming Jantien Willems (ark:/61903/1:1:QLN3-MCH4) — reciprocal spouse-naming",
+        "Netherlands, Marriages, 1565-1892 — marriage of Jacob Jeltes and Jantje Willems, 29 Sep 1772, Groningen (ark:/61903/1:1:H5TP-6GPZ) — establishes the couple"
       ],
       "required": true
     }
