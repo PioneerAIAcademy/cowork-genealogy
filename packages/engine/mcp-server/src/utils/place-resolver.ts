@@ -26,6 +26,7 @@ import {
   getPlaceListing,
   type PlaceRep,
 } from "./place-api.js";
+import { haversineKm } from "./geo.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
 import { stdDate } from "./date-standardize.js";
 import { earliestIsUnbounded, earliestYear, latestIsUnbounded, latestYear } from "./date-helpers.js";
@@ -1450,6 +1451,120 @@ export async function placeReps(placeId: string): Promise<PlaceRep[]> {
   }
   placeRepsCache.set(placeId, reps);
   return reps;
+}
+
+/** Every name a place's representations give, once each by folded form. */
+function repNames(reps: PlaceRep[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of reps.flatMap((rep) => rep.names)) {
+    const key = foldPlaceName(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+/** True when no representation is valid today: every one has an end date. */
+function onlyHistorical(reps: PlaceRep[]): boolean {
+  return reps.every((rep) => {
+    const years = repYears(rep.dateRange);
+    return years !== null && years.to !== Infinity;
+  });
+}
+
+/** Place types that are one town: a settlement, or a municipality. */
+const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
+/** Farthest apart, in kilometres, two places can be and still be one town. */
+export const SAME_SITE_MAX_KM = 2;
+/** Most of a place's names searched for its other places. */
+const SAME_SITE_MAX_NAMES = 6;
+/** Most other places returned. */
+export const SAME_SITE_MAX_PLACES = 3;
+
+/** Another FamilySearch place for the same town: its full names and representation ids. */
+export interface SameSitePlace {
+  placeId: string;
+  fullNames: string[];
+  repIds: string[];
+}
+
+/**
+ * The other FamilySearch places that stand for the same town as `placeId`: a
+ * town filed once under its present jurisdiction and again under an earlier
+ * one is two placeIds, and records are filed under either. Found by searching
+ * the names of the place's representations (at most SAME_SITE_MAX_NAMES). A hit
+ * is kept when it is another placeId, both it and the place are town-level
+ * (TOWN_TYPES), it lies within SAME_SITE_MAX_KM of the place, it is neither
+ * inside nor above the place by full name, its representations share one of the
+ * place's names, and none of them is valid today, so a neighbouring town that
+ * still exists (twin towns across a border) is never merged in. Of those, the
+ * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not
+ * depend on search order.
+ *
+ * Empty when there is nothing to add or a lookup failed. Throws only the FS
+ * budget refusal. Every lookup is cached.
+ */
+export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> {
+  const own = await placeReps(placeId);
+  const names = repNames(own);
+  if (names.length === 0) return [];
+  const ownKeys = new Set(names.map(foldPlaceName));
+
+  const searched = await Promise.all(
+    names.slice(0, SAME_SITE_MAX_NAMES).map((name) =>
+      getSearchEntries(name).catch((err: unknown): SearchEntry[] => {
+        if (isFsBudgetExhausted(err)) throw err;
+        return [];
+      }),
+    ),
+  );
+  const hits = searched.flat();
+
+  let latitude: number | undefined;
+  let longitude: number | undefined;
+  let type: string | undefined;
+  const self = hits.find((h) => h.placeId === placeId && h.latitude != null && h.longitude != null);
+  if (self) {
+    ({ latitude, longitude, type } = self);
+  } else {
+    const info = await getRepInfo(own[0].placeRepId);
+    if (info) ({ latitude, longitude, type } = info);
+  }
+  if (latitude == null || longitude == null || !TOWN_TYPES.has(placeTypeKey(type))) return [];
+
+  const ownFullNames = own.flatMap((rep) => (rep.fullName ? [foldPlaceName(rep.fullName)] : []));
+  const related = (fullName: string): boolean => {
+    const name = foldPlaceName(fullName);
+    return ownFullNames.some((o) => name.endsWith(`, ${o}`) || o.endsWith(`, ${name}`));
+  };
+
+  const candidates: string[] = [];
+  for (const hit of hits) {
+    const id = hit.placeId;
+    if (!id || id === placeId || candidates.includes(id)) continue;
+    if (hit.latitude == null || hit.longitude == null) continue;
+    if (!TOWN_TYPES.has(placeTypeKey(hit.type))) continue;
+    if (related(hit.fullName)) continue;
+    if (haversineKm(latitude, longitude, hit.latitude, hit.longitude) > SAME_SITE_MAX_KM) continue;
+    candidates.push(id);
+  }
+
+  const kept: SameSitePlace[] = [];
+  for (const id of candidates) {
+    const reps = await placeReps(id);
+    if (reps.length === 0 || !onlyHistorical(reps)) continue;
+    if (!repNames(reps).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
+    kept.push({
+      placeId: id,
+      fullNames: reps.flatMap((rep) => (rep.fullName ? [rep.fullName] : [])),
+      repIds: reps.map((rep) => rep.placeRepId),
+    });
+  }
+  return kept
+    .sort((a, b) => Number(a.placeId) - Number(b.placeId) || a.placeId.localeCompare(b.placeId))
+    .slice(0, SAME_SITE_MAX_PLACES);
 }
 
 /** A place's coordinates, with the Places type of the entry they came from
