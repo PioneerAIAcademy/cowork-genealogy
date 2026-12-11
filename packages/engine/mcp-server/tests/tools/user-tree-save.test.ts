@@ -566,23 +566,29 @@ describe("a new person", () => {
     expect(birth.place).toEqual(resolverCalls === 0 ? { original: place, description: `${API}/platform/places/description/1234` } : { original: place });
   });
 
-  it("gives a standard place in English, as user_tree_read does, whatever order FamilySearch lists its names in, and asks for English", async () => {
+  it("gives a written fact's standard place as user_tree_read does, not as the write's answer names it, and asks for English", async () => {
     vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
-    // live run: an answer's `normalized` listed "أوهايو" before "Ohio, United States".
-    const inArabicFirst = async (r: FakeRequest, next: () => Promise<Response>) => {
+    // live run: a write's answer named the place alone, "أوهايو" before "Ohio"; a read
+    // named it "Ohio, United States".
+    const asLive = async (r: FakeRequest, next: () => Promise<Response>) => {
       const res = await next();
       if (res.status !== 200) return res;
       const body = await res.json();
+      const names = r.method === "POST" ? ["أوهايو", "Ohio"] : ["أوهايو", "Ohio, United States"];
       for (const p of body.persons ?? [])
         for (const f of p.facts ?? [])
-          if (f.place?.description) f.place.normalized = [{ value: "أوهايو", lang: "ar" }, { value: "Ohio, United States", lang: "en" }];
+          if (f.place?.description) f.place.normalized = [{ value: names[0], lang: "ar" }, { value: names[1], lang: "en" }];
       return new Response(JSON.stringify(body), { status: 200, headers: res.headers });
     };
-    install(base({ intercept: inArabicFirst }));
-    const created = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Burial", date: "1870", place: "Ohio", standard_place: "Ohio, United States" }] }] });
-    expect(created.persons[0].facts?.find((f) => f.type === "Burial")).toMatchObject({ place: "Ohio", standard_place: "Ohio, United States" });
-    const changed = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Burial", date: "1871", place: "Ohio", standard_place: "Ohio, United States" }] }] });
-    expect(changed.persons[0].facts).toEqual([expect.objectContaining({ place: "Ohio", standard_place: "Ohio, United States" })]);
+    install(base({ intercept: asLive }));
+    const ohio = { place: "Ohio", standard_place: "Ohio, United States" };
+    const created = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Burial", date: "1870", ...ohio }] }] });
+    const burial = created.persons[0].facts!.find((f) => f.type === "Burial")!;
+    expect(burial).toMatchObject({ place: "Ohio", standard_place: "Ohio, United States" });
+    const placed = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Burial", date: "1871", ...ohio }] }] });
+    expect(placed.persons[0].facts).toEqual([expect.objectContaining({ place: "Ohio", standard_place: "Ohio, United States" })]);
+    const kept = await save({ persons: [{ id: created.persons[0].id, facts: [{ id: burial.id, type: "Burial", date: "1872" }] }] });
+    expect(kept.persons[0].facts).toEqual([expect.objectContaining({ id: burial.id, date: "1872", place: "Ohio", standard_place: "Ohio, United States" })]);
     expect(fake.state.requests.filter((r) => r.headers["accept-language"] !== "en").map((r) => `${r.method} ${pathOf(r)}`)).toEqual([]);
   });
 

@@ -279,7 +279,7 @@ are built.
 
 | Field | Type | Holds |
 |---|---|---|
-| `persons` | object[] | Each person this call wrote to: `id`, `key` (a new person's), `created`, and only the entries this call wrote, created or changed, each with its id and as stored: `names`, `facts`, `notes` (`{id, title}`), and `living`, `gender` and `family_tree_id` only when written. A new person comes back whole, from the read right after the create. |
+| `persons` | object[] | Each person this call wrote to: `id`, `key` (a new person's), `created`, and only the entries this call wrote, created or changed, each with its id and as stored: `names`, `facts`, `notes` (`{id, title}`), and `living`, `gender` and `family_tree_id` only when written. A new person comes back whole, from the read right after the create. A fact's `standard_place` is the one a read gives, in English: the standard place this call linked, or the place as read when the fact keeps it, since a write's answer names the place alone, in several languages (measured). |
 | `removedPersonIds` | string[] | People removed. |
 | `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree, or none, or failed (rule 2), given with their id: the save stopped there. `person` is an id, or the `key` of a person not created. |
 | `unconfirmed` | object[] | The same shape: it may have landed, and was not sent again. A write that makes something new that got a 5xx or no answer, or a write by id or a delete sent twice with no answer. `person` is absent for the group and the tree. |

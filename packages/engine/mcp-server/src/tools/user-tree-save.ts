@@ -520,6 +520,8 @@ class Save {
   private readonly warnings: string[] = [];
   private readonly removedPersons: string[] = [];
   private readonly places = new Map<string, Promise<{ original: string; description?: string }>>();
+  /** The standard place each place link this call sent names, as a read gives it. */
+  private readonly placeNames = new Map<string, string>();
   private treeCreated?: string;
   /** Why the save stopped; every write after it is not sent. */
   private stopped?: string;
@@ -1105,7 +1107,7 @@ class Save {
     const answered = out.body?.persons?.[0]?.facts?.[0] ?? body;
     const id = answered.id ?? body.id;
     if (id) s.labels.set(id, factLabel(answered.type ?? body.type));
-    const fact = factOf({ ...answered, ...(id ? { id } : {}) });
+    const fact = factOf({ ...answered, ...(id ? { id } : {}), place: this.placeAsRead(body.place, f.row, answered.place) });
     const facts = (s.out.facts ??= []);
     const i = id ? facts.findIndex((x) => x.id === id) : -1;
     if (i >= 0) facts[i] = fact;
@@ -1300,6 +1302,18 @@ class Save {
   }
 
   /**
+   * A written fact's place with the standard place a read gives: a write's answer
+   * names the place alone, in several languages (live run). It is the standard
+   * place this call linked, or the place as read when the fact keeps it.
+   */
+  private placeAsRead(sent: FSFact["place"], row: Row | undefined, answered: FSFact["place"]): FSFact["place"] {
+    if (!sent) return answered;
+    if (row && sent === row.raw.place) return row.raw.place;
+    const name = sent.description ? this.placeNames.get(sent.description) : undefined;
+    return name ? { ...sent, normalized: [{ value: name, lang: "en" }] } : { ...sent, normalized: undefined };
+  }
+
+  /**
    * `{original, description}` for one standard place, else `{original}` alone. A
    * `standard_place` is used in place of resolving `place` when it names one place
    * and the resolver finds no contradiction between the two; otherwise `place` is
@@ -1312,7 +1326,10 @@ class Save {
       hit = (async () => {
         const linked = async (std: string) => {
           const rep = await standardPlaceToRepId(std);
-          return rep ? { original: text, description: `${FS_API}/platform/places/description/${rep}` } : undefined;
+          if (!rep) return undefined;
+          const description = `${FS_API}/platform/places/description/${rep}`;
+          this.placeNames.set(description, std);
+          return { original: text, description };
         };
         try {
           if (standard && countryConsistency(text, standard) !== "contradiction" && !divisionContradiction(text, standard)) {
