@@ -321,6 +321,20 @@ describe("runLocalitySurvey", () => {
     }
   });
 
+  it("names the other places a level's volume search also covered", async () => {
+    const out: any = await runLocalitySurvey(
+      { standardPlace: "Bojnice, Prievidza, Slovakia" },
+      deps({
+        volumes: async (a) =>
+          a.standardPlace.startsWith("Bojnice")
+            ? { ...volumes(a.standardPlace, ["1"]), alsoSearched: ["Bajmócz, Nyitra, Hungary"] }
+            : volumes(a.standardPlace, []),
+      }),
+    );
+    expect(out.volumes.levels[0].alsoSearched).toEqual(["Bajmócz, Nyitra, Hungary"]);
+    expect(out.volumes.levels[1]).not.toHaveProperty("alsoSearched");
+  });
+
   it("runs volumes at the city and its county, the summary being the city's, a shared volume once", async () => {
     const out: any = await runLocalitySurvey(
       { standardPlace: "Detroit, Wayne, Michigan, United States" },
