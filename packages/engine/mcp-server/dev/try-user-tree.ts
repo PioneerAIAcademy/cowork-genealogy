@@ -10,21 +10,28 @@
  * website while the user-tree person and its link still exist.
  *
  * 1. Saves 5 invented, deceased people with names, facts (a place, a custom
- *    `Will`, a `Birth (alternate)`, a Death with a value) and notes, timed: "At
- *    most 5" rests on it.
+ *    `Will`, a `Birth (alternate)`, a Death with a value), notes and sources (a
+ *    `key` source, the family Bible, and a record cited by its ARK on two people),
+ *    timed: "At most 5" rests on it.
  * 2. Reads them back with user_tree_read and compares names, fact types, dates,
- *    places and notes with what was sent.
+ *    places, notes and each fact's and name's sources with what was sent; the
+ *    record reads under its ARK on both people, from one description.
  * 3. Saves changes to 2 people, timed: the Birth replaced (remove + add, sent under
- *    the removed Birth's id with no DELETE), the preferred name moved in one update
- *    with no DELETE, a note changed and one added, a fact removed, a gender
- *    changed, a Birth turned into `Birth (alternate)` by id beside a new Birth
- *    (the type change sent first), the undated Death given a date, and with --link
- *    a `family_tree_id`. Reads them back and compares again.
+ *    the removed Birth's id with no DELETE, its old source untied), the preferred
+ *    name moved in one update with no DELETE (its source still on the name it was
+ *    on), a note changed and one added, a fact removed, a source added to a fact
+ *    and the record untied from it, a gender changed, a Birth turned into `Birth
+ *    (alternate)` by id beside a new Birth (the type change sent first), the
+ *    undated Death given a date, and with --link a `family_tree_id`. Reads them
+ *    back and compares again.
  * 4. A new Death for a person who has one is refused with nothing sent; the Death
- *    turned into `Death (alternate)` by id beside a new Death with a value is sent
- *    type change first; a later change to the new Death's date keeps its value.
- * 5. Removes every person it created with user_tree_save's `removePersonIds`, and
- *    deletes the group and tree only when this run created them.
+ *    turned into `Death (alternate)` by id beside a new Death with a value and the
+ *    record as its source is sent type change first, the old Death's source re-tied
+ *    by id; a later change to the new Death's date keeps its value. The record is
+ *    then removed from one person by its ARK.
+ * 5. Removes every person it created with user_tree_save's `removePersonIds`, then
+ *    every source description it made (deleting a person leaves them), and deletes
+ *    the group and tree only when this run created them.
  *
  * It WRITES to the signed-in researcher's own FamilySearch account. When the
  * account has no AI Research tree, the first save makes one and un-hides it: it is
@@ -51,6 +58,8 @@
  *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
  *   website's Latest Changes shows) gained no entry right after, after the hold,
  *   or after the people were removed. Read through the API, not on the website.
+ * - Sources (issue #5188, PR 1): not yet run. The run on the final commit records
+ *   here the sources save's time and request count, and what each check printed.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -187,23 +196,28 @@ await linkChanges("before any write");
 
 const SURNAME = `Aitry${Math.random().toString(36).slice(2, 7)}`;
 const keys = ["a", "b", "c", "d", "e"] as const;
+/** The record the probes cited (dev/probe-user-tree.ts), cited here by its ARK. */
+const RECORD = "ark:/61903/1:1:QVS9-DHDB";
+const bible = [{ ref: "bible" }];
+const record = [{ ref: RECORD }];
 const first = {
+  sources: [{ key: "bible", title: "Aitry family Bible", citation: "Aitry family Bible, births and deaths page, in the keeping of an invented cousin." }],
   persons: [
     {
       key: "a",
       gender: "Male",
-      names: [{ given: "Ezra", surname: SURNAME }, { given: "Ezra James", surname: SURNAME, type: "AlsoKnownAs" }],
+      names: [{ given: "Ezra", surname: SURNAME }, { given: "Ezra James", surname: SURNAME, type: "AlsoKnownAs", sources: bible }],
       facts: [
-        { type: "Birth", date: "3 February 1801", place: "Boston, Suffolk, Massachusetts, United States" },
+        { type: "Birth", date: "3 February 1801", place: "Boston, Suffolk, Massachusetts, United States", sources: bible },
         { type: "Birth (alternate)", date: "1802" },
         { type: "Residence", date: "1850", place: "Ohio, United States" },
-        { type: "Occupation", value: "Cooper" },
+        { type: "Occupation", value: "Cooper", sources: record },
         { type: "Will", date: "12 March 1869", value: "Left the farm to his son" },
-        { type: "Death", date: "about 1870", value: "Drowned in the harbour" },
+        { type: "Death", date: "about 1870", value: "Drowned in the harbour", sources: bible },
       ],
       notes: [{ title: "Parents", text: "Two candidate fathers; neither confirmed." }],
     },
-    { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States" }] },
+    { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States", sources: record }] },
     { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831" }] },
     { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
     { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }], notes: [{ title: "Search", text: "1850 census: not found under this spelling." }] },
@@ -211,6 +225,9 @@ const first = {
 };
 
 const created: string[] = [];
+/** Every source description this run made: deleted at the end, as a person's delete leaves them. */
+const madeDescriptions = new Set<string>();
+const refsOf = (x: { sources?: Array<{ ref: string }> } | undefined): string => JSON.stringify((x?.sources ?? []).map((s) => s.ref));
 let exitCode = 0;
 try {
   // ─── 1. Five people ─────────────────────────────────────────────────────
@@ -220,6 +237,9 @@ try {
   check(saved.persons.length === 5 && created.length === 5, "5 people created");
   check(!saved.refused && !saved.unconfirmed && !saved.notSent, "nothing refused, unconfirmed or not sent");
   check(groupBefore?.treeId ? !saved.treeCreated : !!saved.treeCreated, `treeCreated is ${groupBefore?.treeId ? "absent" : "present"}`);
+  const bibleId = saved.sources?.find((x) => x.key === "bible")?.id;
+  if (bibleId) madeDescriptions.add(bibleId);
+  check(!!bibleId, `save 1 answers the bible's id in \`sources\` (${JSON.stringify(saved.sources)})`);
 
   // ─── 2. Read back ───────────────────────────────────────────────────────
   const byKey = new Map(saved.persons.map((p) => [p.key!, p.id]));
@@ -247,6 +267,23 @@ try {
   }
   const aDeath = readOf("a").facts?.find((f) => f.type === "Death");
   check(aDeath?.value === "Drowned in the harbour", `a: the Death's value is read back (${JSON.stringify(aDeath)})`);
+
+  // Each fact's and name's sources as sent: the record under its ARK, the key under its id.
+  const ofType = (key: string, type: string) => readOf(key).facts?.find((f) => f.type === type);
+  for (const [key, type, want] of [["a", "Birth", [bibleId]], ["a", "Occupation", [RECORD]], ["a", "Death", [bibleId]], ["a", "Residence", []], ["b", "Birth", [RECORD]]] as const) {
+    check(refsOf(ofType(key, type)) === JSON.stringify(want), `${key}: the ${type}'s sources ${refsOf(ofType(key, type))}`);
+  }
+  check(refsOf(readOf("a").names.find((n) => n.given === "Ezra James")) === JSON.stringify([bibleId]), `a: the alternate name's sources ${refsOf(readOf("a").names[1])}`);
+  check(read1.sources.filter((x) => x.id === RECORD).length === 1, `the record is one source in the read (${JSON.stringify(read1.sources.map((x) => x.id))})`);
+  const recordDescriptions = new Set<string>();
+  for (const key of ["a", "b"]) {
+    const raw = await rawJson(`/platform/tree/persons/${byKey.get(key)}?sourceDescriptions=true`);
+    for (const d of raw.sourceDescriptions ?? []) {
+      madeDescriptions.add(d.id);
+      if (String(d.about ?? "").endsWith(RECORD.slice("ark:/61903/".length))) recordDescriptions.add(d.id);
+    }
+  }
+  check(recordDescriptions.size === 1, `one description for the record on a and b (${JSON.stringify([...recordDescriptions])})`);
   const current1 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current1) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
@@ -257,13 +294,17 @@ try {
   const residence = a.facts!.find((f) => f.type === "Residence")!;
   const note = a.notes![0];
   const altName = a.names[1];
+  const occupation = a.facts!.find((f) => f.type === "Occupation")!;
   const bBirth = b.facts!.find((f) => f.type === "Birth")!;
   const change = {
     persons: [
       {
         id: a.id,
         remove: [mainBirth.id, residence.id],
-        facts: [{ type: "Birth", date: "5 May 1801", place: "Boston, Suffolk, Massachusetts, United States" }],
+        facts: [
+          { type: "Birth", date: "5 May 1801", place: "Boston, Suffolk, Massachusetts, United States" },
+          { id: occupation.id, sources: bible, removeSources: [RECORD] },
+        ],
         names: [{ id: altName.id, preferred: true }],
         notes: [{ id: note.id, title: "Parents", text: "Father confirmed: Jonas, from the 1820 tax list." }, { title: "Next", text: "Find the 1870 probate file." }],
       },
@@ -328,6 +369,11 @@ try {
   if (LINK) check(b2.family_tree_id === LINK, `b: family_tree_id ${b2.family_tree_id}`);
   const a2Death = (a2.facts ?? []).find((f) => f.type === "Death");
   check(a2Death?.value === "Drowned in the harbour", `a: the Death's value is still on it after save 2 (${JSON.stringify(a2Death)})`);
+  check(refsOf(a2.names.find((n) => n.given === "Ezra James")) === JSON.stringify([bibleId]), `a: the bible still supports "Ezra James" after the move (${JSON.stringify(a2.names)})`);
+  check(refsOf(births[0]) === "[]", `a: the replaced Birth's old source was untied from the new Birth (${JSON.stringify(births[0])})`);
+  const occ2 = (a2.facts ?? []).find((f) => f.id === occupation.id);
+  check(refsOf(occ2) === JSON.stringify([bibleId]), `a: the Occupation has the bible and not the record (${JSON.stringify(occ2)})`);
+  check((a2.sources ?? []).some((x) => x.ref === RECORD), `a: the record, untied, is still on a (${JSON.stringify(a2.sources)})`);
 
   // ─── 4. A second Death, refused; then the Death made an alternate ────────
   const aDeath1 = a2Death!;
@@ -345,13 +391,13 @@ try {
   const from4 = log.length;
   const save4 = await timed("save 4: the Death made `Death (alternate)` beside a new Death", () =>
     userTreeSaveTool(
-      { persons: [{ id: a.id, facts: [{ type: "Death", date: "1871", value: "Of a fever" }, { id: aDeath1.id, type: "Death (alternate)" }] }] } as never,
+      { persons: [{ id: a.id, facts: [{ type: "Death", date: "1871", value: "Of a fever", sources: record }, { id: aDeath1.id, type: "Death (alternate)" }] }] } as never,
       LOCAL,
     ),
   );
   show("save 4 answer", save4);
   check(!save4.refused && !save4.unconfirmed && !save4.notSent, "save 4: nothing refused, unconfirmed or not sent");
-  const posts4 = log.slice(from4).filter((r) => r.method === "POST").map((r) => (r.facts ?? []).join(","));
+  const posts4 = log.slice(from4).filter((r) => r.method === "POST" && r.facts).map((r) => r.facts!.join(","));
   console.log(`save 4 facts sent, in order: ${JSON.stringify(posts4)}`);
   check(posts4.length === 2 && posts4[0].startsWith(`${aDeath1.id}:`) && posts4[1] === "new:http://gedcomx.org/Death", "save 4: the type change was sent first, then the new Death");
   const newDeath = save4.persons[0]?.facts?.find((f) => f.type === "Death");
@@ -365,6 +411,13 @@ try {
   const death4 = (a4.facts ?? []).find((f) => f.id === newDeath?.id);
   check(death4?.type === "Death" && death4.date === "1871" && death4.value === "Of a fever", `a: the new Death, with its value (${JSON.stringify(death4)})`);
   check(a4.living !== true, "a: still deceased");
+  check(refsOf(alt4) === JSON.stringify([bibleId]), `a: the bible reads on the Death (alternate), tied by id (${JSON.stringify(alt4)})`);
+  check(refsOf(death4) === JSON.stringify([RECORD]), `a: the record reads on the new Death (${JSON.stringify(death4)})`);
+  const raw4 = await rawJson(`/platform/tree/persons/${a.id}`);
+  const bibleRef = (raw4.persons?.[0]?.sources ?? []).find((r: any) => String(r.descriptionId ?? r.description).endsWith(bibleId!));
+  const bibleTags = JSON.stringify(bibleRef?.tags ?? []);
+  console.log(`a: the bible's reference after save 4: ${bibleTags}`);
+  check(bibleTags.includes(`"conclusionId":"${aDeath1.id}"`) && !bibleTags.includes("http://gedcomx.org/Death"), "a: the bible is tied to the alternate by its id, and not by the type Death");
 
   await timed("save 5: the new Death's date changed by id", () =>
     userTreeSaveTool({ persons: [{ id: a.id, facts: [{ id: newDeath!.id, date: "12 Jan 1871" }] }] } as never, LOCAL),
@@ -372,6 +425,20 @@ try {
   const a5 = (await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0];
   const death5 = (a5.facts ?? []).find((f) => f.id === newDeath?.id);
   check(death5?.date === "12 Jan 1871" && death5.value === "Of a fever", `a: the Death's new date, and its value kept (${JSON.stringify(death5)})`);
+  // The record off b, by its ARK: a source-reference delete, no note delete; a keeps it.
+  const from6 = log.length;
+  const save6 = await timed("save 6: the record removed from b by its ARK", () => userTreeSaveTool({ persons: [{ id: b.id, remove: [RECORD] }] } as never, LOCAL));
+  show("save 6 answer", save6);
+  const deletes6 = log.slice(from6).filter((r) => r.method === "DELETE").map((r) => r.path);
+  check(deletes6.length === 1 && deletes6[0].startsWith(`/platform/tree/persons/${b.id}/source-references/`), `save 6: one source-reference delete (${JSON.stringify(deletes6)})`);
+  check(!deletes6.some((p) => p.includes("/notes/")), "save 6: no note delete");
+  const read6 = await userTreeReadTool({ personIds: [a.id, b.id] }, LOCAL);
+  const b6 = read6.persons.find((p) => p.id === b.id)!;
+  const a6 = read6.persons.find((p) => p.id === a.id)!;
+  const cites = (p: UserTreePerson) => [...(p.sources ?? []), ...(p.facts ?? []).flatMap((f) => f.sources ?? []), ...p.names.flatMap((n) => n.sources ?? [])].some((x) => x.ref === RECORD);
+  check(!cites(b6), "b: the record is gone from b");
+  check(cites(a6), "a: still has the record");
+
   const current2 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
@@ -389,10 +456,21 @@ try {
   console.error(`\nThe run stopped: ${(e as Error).stack ?? e}`);
 } finally {
   // ─── 5. Clean up ──────────────────────────────────────────────────────────
+  for (const pid of created) {
+    const raw = await rawJson(`/platform/tree/persons/${pid}?sourceDescriptions=true`).catch(() => ({}));
+    for (const d of raw.sourceDescriptions ?? []) madeDescriptions.add(d.id);
+  }
   for (let i = 0; i < created.length; i += 5) {
     const batch = created.slice(i, i + 5);
     const out: UserTreeSaveResult | Error = await userTreeSaveTool({ removePersonIds: batch } as never, LOCAL).catch((e: Error) => e);
     console.log(`\nremoved ${JSON.stringify(batch)}: ${out instanceof Error ? out.message : JSON.stringify(out.removedPersonIds)}`);
+  }
+  for (const id of madeDescriptions) {
+    const d = await fsFetch(LOCAL, `${FS_API}/platform/sources/descriptions/${id}`, {
+      method: "DELETE",
+      headers: { Accept: "application/x-gedcomx-v1+json", "X-Reason": "try-user-tree cleanup" },
+    });
+    console.log(`source description ${id}: its delete answered ${d.status}`);
   }
   const groupAfter = await findResearchGroup(LOCAL, Date.now() + 30_000);
   if (!groupBefore && groupAfter) {
