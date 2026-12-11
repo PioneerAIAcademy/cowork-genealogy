@@ -1922,6 +1922,72 @@ describe("sources", () => {
   });
 });
 
+describe("sources, from code review", () => {
+  const DESCS = [{ id: "SD-1", title: "Directory" }, { id: "SD-2", title: "Register" }];
+  const withRefs = (sources: NonNullable<FakePerson["sources"]>, p: FakePerson = john()): FakePerson => ({ ...p, sources });
+
+  it("a source tied to a living person's fact, with no other change to the fact, does not run the living rule", async () => {
+    install(base({ persons: [{ ...john(), living: true, facts: [{ id: "f-birth", type: "Birth", date: "1801" }, { id: "f-res", type: "Residence", date: "1850" }] }], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", sources: [{ ref: "SD-1" }] }] }] });
+    expect(person("PSAV-JOHN").facts!.some((f) => f.type === "Death")).toBe(false);
+    expect(person("PSAV-JOHN").living).toBe(true);
+    expect(factPosts("PSAV-JOHN")).toEqual([]);
+  });
+
+  it.each([
+    ["Birth", "Birth", "Birth%20(alternate)"],
+    ["Christening", "Christening", "Christening%20(alternate)"],
+  ])("a removed %s's source does not support the alternate promoted into it by id", async (_label, vital, alt) => {
+    const facts = [{ id: "f-v", type: vital, date: "1801" }, { id: "f-alt", type: `data:,${alt}`, date: "1802" }, { id: "f-res", type: "Residence", date: "1850" }];
+    const p = withRefs(
+      [{ id: "sr-v", descriptionId: "SD-1", tags: [{ resource: `${GX}${vital}` }, { conclusionId: "f-res" }] }, { id: "sr-a", descriptionId: "SD-2", tags: [{ conclusionId: "f-alt" }] }],
+      { ...john(), facts },
+    );
+    install(base({ persons: [p], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-v"], facts: [{ id: "f-alt", type: vital }] }] });
+    expect(refOf("PSAV-JOHN", "sr-v").tags).toEqual([{ conclusionId: "f-res" }]);
+    expect(refOf("PSAV-JOHN", "sr-a").tags).toEqual([{ resource: `${GX}${vital}` }]);
+    expect(factRefs(await readOne("PSAV-JOHN"), "f-alt")).toEqual([{ ref: "SD-2" }]);
+  });
+
+  it("a re-tie whose answer is lost is applied again in the tags step, not undone by it", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          if (t.includes("Christening") && !t.includes("conclusionId")) {
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }, { conclusionId: occ.id }]);
+    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "PSAV-JOHN" })]);
+  });
+
+  it("a re-tie FamilySearch refuses is not sent again in the tags step", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          return t.includes("Christening") ? new Response(null, { status: 400 }) : next();
+        },
+      }),
+    );
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const sent = sourcePosts("PSAV-JOHN").map((r) => JSON.stringify(r.body.persons[0].sources[0].tags));
+    expect(sent.filter((t) => t.includes("Christening"))).toHaveLength(1);
+  });
+});
+
 describe("a name's prefix and suffix", () => {
   it("a new name with a prefix and suffix round-trips, and a change by id with `prefix: \"\"` sends no Prefix part", async () => {
     install(base());

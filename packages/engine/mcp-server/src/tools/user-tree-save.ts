@@ -652,6 +652,8 @@ interface Ref {
   /** The tags as stored: as read, then as each write of it left them. */
   stored: FSSourceTag[];
   ops: TagOp[];
+  /** The re-tie write's answer was lost: the tags step applies the re-tie again. */
+  retieLost?: boolean;
 }
 
 /** What a source tied to a fact or name supports, for the answer and for what was not sent. */
@@ -1043,7 +1045,7 @@ class Save {
   private async planLiving(s: Saved): Promise<void> {
     const p = s.input;
     const removedFacts = s.early.filter((o): o is Extract<EarlyOp, { kind: "removeFact" }> => o.kind === "removeFact").map((o) => o.row);
-    if (!(p.facts?.length || removedFacts.length)) return;
+    if (!((p.facts ?? []).some((f) => !f.id || factChanges(f)) || removedFacts.length)) return;
     const living = s.read.person.living === true;
 
     // A Death the model sends with no id, or a fact whose type it changes to Death,
@@ -1638,7 +1640,7 @@ class Save {
         continue;
       }
       try {
-        const { body } = await fetchRecordBody(d.ark, this.principal, { deadline: this.deadline });
+        const { body } = await fetchRecordBody(d.ark, this.principal, { deadline: this.deadline - ANSWER_RESERVE_MS });
         const text = recordSourceText(body, d.ark);
         d.title = text.title;
         if (text.citation) d.citation = text.citation;
@@ -1657,7 +1659,7 @@ class Save {
     // A type change by id: every tag its fact had follows it, re-tied right after the change.
     const retypes = s.early.filter((o): o is Extract<EarlyOp, { kind: "retype" }> => o.kind === "retype");
     if (retypes.length > 0) {
-      for (const r of s.src.refs) r.ops.push({ phase: "retie", order: 0, when: () => true, apply: (tags) => tags.map((t) => retieTag(t, retypes)) });
+      for (const r of s.src.refs) r.ops.push({ phase: "retie", order: 0, when: () => true, apply: (tags) => retieTags(tags, retypes) });
     }
     // The preferred name moved: its `Name` tag goes to the id now holding the former
     // text, and a tag by id on the chosen name becomes `Name`.
@@ -1859,7 +1861,7 @@ class Save {
    */
   private async flush(pid: string, src: SourcePlan, phase: TagOp["phase"]): Promise<void> {
     for (const r of src.refs) {
-      const ops = r.ops.filter((o) => o.phase === phase).sort((a, b) => a.order - b.order);
+      const ops = r.ops.filter((o) => o.phase === phase || (phase === "tags" && o.phase === "retie" && r.retieLost)).sort((a, b) => a.order - b.order);
       if (ops.length === 0) continue;
       const live = ops.filter((o) => o.when());
       for (const o of ops) if (!live.includes(o) && o.report) this.skip(pid, o.report.what(this.refName(r)), o.report.why());
@@ -1884,6 +1886,7 @@ class Save {
         { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, sources: [{ ...(r.refId ? { id: r.refId } : {}), description, tags: sent }] }] } },
         r.refId ? "byId" : "new",
       );
+      if (phase === "retie" && out?.kind === "lost") r.retieLost = true;
       if (out?.kind !== "ok") continue;
       r.stored = sent;
       if (!r.refId) {
@@ -2244,6 +2247,23 @@ function retieTag(t: FSSourceTag, retypes: Array<Extract<EarlyOp, { kind: "retyp
     if (from && from !== to && t.resource === GX + from) return to ? { resource: GX + to } : { conclusionId: o.row.id };
   }
   return t;
+}
+
+/**
+ * Every tag re-tied (`retieTag`). A fact moved into a vital by id takes that type's
+ * tag: a tag by the type that the move left as it was belonged to a vital this save
+ * removed, and would otherwise support the moved fact, so it is dropped.
+ */
+function retieTags(tags: FSSourceTag[], retypes: Array<Extract<EarlyOp, { kind: "retype" }>>): FSSourceTag[] {
+  const into = new Set<string>();
+  for (const o of retypes) {
+    const to = vitalKind(o.to);
+    if (o.outcome?.kind === "ok" && to && vitalKind(o.row.label) !== to) into.add(GX + to);
+  }
+  return tags.flatMap((t) => {
+    const n = retieTag(t, retypes);
+    return n === t && t.resource !== undefined && into.has(t.resource) ? [] : [n];
+  });
 }
 
 function addRef(holder: { sources?: UserTreeSourceRef[] }, ref: string): void {
