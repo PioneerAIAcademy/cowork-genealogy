@@ -76,7 +76,8 @@ export function extractPrimaryId(
 //
 // `?` and `*` are documented single- and multi-character wildcards on this
 // endpoint, and `~` is a documented fuzzy suffix
-// (developers.familysearch.org/main/reference/readplaces). A place transcribed
+// (developers.familysearch.org/main/reference/readplaces), though fuzzy no
+// longer works: `name:Brixtol~` returns 204 (measured 2026-12-10). A place transcribed
 // off a census page or a headstone carries those characters as artifacts —
 // illegible letters, plot numbers, district ranges — never as syntax the caller
 // meant. Sent through, they silently match somewhere else.
@@ -121,18 +122,10 @@ export function extractPrimaryId(
 // HTTP 400 (quoted or not), and `\&` / `\#` behave exactly as the bare character
 // because those were never wildcards to escape.
 //
-// `~` is stripped even though it is a capability rather than a hazard: a `~` in
-// RECORDED TEXT would silently enable fuzzy matching nobody asked for. Its
-// corpus incidence as a place character is zero. Deliberate fuzzy is the
-// explicit `fuzzy` option on searchPlace, applied AFTER sanitising, the way
-// `date` is — so a caller `~` is stripped first and exactly one deliberate
-// suffix is sent. The option's caller contract is a SINGLE TOKEN: the value
-// goes unquoted, because quoting makes `"..."~` Lucene phrase-proximity, not
-// fuzzy (live, `name:"Sierkopas, Germany"~` returns "Germany" at 90 and no
-// Sierokopaß), and an unquoted multi-token value is an OR of fuzzied tokens
-// (live, `name:Klein~ Kozlau~` returns 349 hits led by "Klin, Croatia"). The
-// place_search fallback enforces the single-token limit; a new in-server
-// caller must too.
+// `~` is stripped too: after a quoted phrase it is Lucene phrase-proximity
+// (live, `name:"Sierkopas, Germany"~` returns "Germany" at 90), and on a bare
+// token it is a fuzzy query, which now returns nothing. Its corpus incidence as
+// a place character is zero.
 //
 // Only characters with measured evidence are listed. `!`, `^` and `|` were in
 // an earlier draft on the assumption that they were operators too; no probe
@@ -146,9 +139,8 @@ export function extractPrimaryId(
 const AMPERSAND = /&/g;
 const QUERY_OPERATORS = /[?*#~]/g;
 
-// Exported for the tool layer: place_search's fuzzy fallback must check the
-// SANITIZED leaf for single-token-ness (a wildcard sanitises to a space, so a
-// raw check would under-count tokens) before building its fuzzy query.
+// Exported for the tool layer: place_search reads its leaf and qualifiers off
+// the SANITIZED name, the text the query was built from.
 export function sanitizeForNameQuery(name: string): string {
   return name
     .replace(AMPERSAND, " and ")
@@ -159,7 +151,7 @@ export function sanitizeForNameQuery(name: string): string {
 
 export async function searchPlace(
   name: string,
-  opts: { date?: number; fuzzy?: boolean } & PlaceFetchOptions = {},
+  opts: { date?: number } & PlaceFetchOptions = {},
 ): Promise<SearchPlaceResult[]> {
   // Phrase-quote the value: an unquoted multi-word `name:` query is parsed by
   // FamilySearch's search as an OR of tokens, so a place literally named just
@@ -178,11 +170,7 @@ export async function searchPlace(
     opts.date === undefined ? "" : encodeURIComponent(` +date:+${opts.date}`);
   const safeName = sanitizeForNameQuery(name);
   if (!safeName) return [];
-  // Fuzzy goes UNQUOTED: a phrase-quoted `name:"..."~` is Lucene
-  // phrase-proximity, not fuzzy. Single-token values only — the caller
-  // contract above QUERY_OPERATORS.
-  const nameValue = opts.fuzzy ? `${safeName}~` : `"${safeName}"`;
-  const url = `${FS_API_BASE}/search?q=name:${encodeURIComponent(nameValue)}${dateQualifier}`;
+  const url = `${FS_API_BASE}/search?q=name:${encodeURIComponent(`"${safeName}"`)}${dateQualifier}`;
 
   const response = await fetchWithRetry(url, {
     headers: {

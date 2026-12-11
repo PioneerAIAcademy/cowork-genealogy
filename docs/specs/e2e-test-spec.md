@@ -2590,8 +2590,8 @@ acting.
   axis (§7) is a single rubric-graded score, not a multi-layer
   human-verified grade
 - CI integration of the *live run* — e2e runs are too expensive to gate
-  PRs. (Two cheap artifact checks run in CI — a blocking grading gate and a
-  blocking 1M-window gate;
+  PRs. (Cheap artifact checks run in CI — a blocking grading gate and a
+  blocking credential gate;
   fixture validity is a non-CI authoring practice, see §14.)
 - Multi-run statistical scoring (N=3) — single run, accepted noise.
   **At project start this is a deliberate "good enough to catch the big
@@ -2667,19 +2667,16 @@ flag an unvalidated fixture — an earlier advisory `check-e2e-fixtures`
 warning was removed because it re-flagged every un-run fixture in the repo on
 every e2e PR (pure noise).
 
-The `check-e2e-fixtures` workflow instead runs four **blocking** run-log
-checks (plus annotation validation). Three are scoped to run logs *added in the
-PR, or renamed into it*. The **grading gate**: one that produced a final tree
-must ship its `run-<ts>.ann.json` in the same PR (a treeless crash/skip run is
-exempt). The **1M-window gate**: one whose `usage.betas` is non-empty — a run
-made with `--context-1m` — is rejected, because a 1M window is not comparable to
-the rest of the corpus; keep it in a sibling directory outside
-`eval/runlogs/e2e/`. The **tool-search-off gate**: one whose `usage.tool_search`
-or `usage.tool_search_offered` is `false` is rejected for the same reason —
-every tool schema was loaded up front. The fourth, the **credential gate**, also
-reads run logs *modified* in the PR, and rejects one carrying a live credential.
-All four read only committed files and none triggers a live e2e run (those stay
-out of CI per §12).
+The `check-e2e-fixtures` workflow instead runs two **blocking** run-log
+checks (plus annotation validation). The **grading gate** reads old-stack run
+logs (`eval/runlogs/e2e/`) *added in the PR, or renamed into it*: one that
+produced a final tree must ship its `run-<ts>.ann.json` in the same PR (a
+treeless crash/skip run is exempt). A lite run (§17) has no tree, so the gate
+does not read it. The **credential gate** reads old-stack and lite run logs
+added, renamed or *modified* in the PR, and rejects one carrying a live
+credential. Both read only committed files and neither triggers a live e2e run
+(those stay out of CI per §12). The 1M-window and tool-search-off gates, which
+only an old-stack run could trip, are at the `old-server` tag.
 
 ---
 
@@ -2825,13 +2822,11 @@ MCP server unavailable — §6).
 
 ### 16.1 Directories
 
-- Fixtures: `eval/tests/e2e-single-ask/<slug>/`.
+- Fixtures: `e2e-single-ask/<slug>` (at the `old-server` tag).
 - Run logs: `eval/runlogs/e2e-single-ask/<slug>/run-<timestamp>.json`. They are not
   committed; a PR that changes a fixture's result pastes the printed block instead.
-- **Which PRs owe a run:** one that changes the research skill's `SKILL.md`, any
-  agent's `description:`, `plugin/hooks/no_project_route.py` or
-  `plugin/main-thread.json` runs the whole panel and pastes the printed block. A
-  KNOWN-FAIL is fine; a plain FAIL is new and the PR says why.
+- **No PR owes a run any more:** the panel, its runner and the files it measured
+  are at the `old-server` tag.
 
 Both are **siblings** of `eval/tests/e2e/` and `eval/runlogs/e2e/`, never inside
 them. About 20 readers walk those two trees with no exclusion (`corpus_report`,

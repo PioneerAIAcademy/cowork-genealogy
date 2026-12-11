@@ -15,9 +15,14 @@ import {
   resolveFsImageInput,
   fetchFsImageBytes,
   foldImageArkInput,
+  lookUpImageId,
   receivedKeys,
   RESTRICTED_IMAGE_GUIDANCE,
   RESTRICTED_MEMORY_GUIDANCE,
+  IMAGE_PARALLEL_PARTS,
+  IMAGE_FIRST_PART_BYTES,
+  IMAGE_MIN_PART_BYTES,
+  planImageParts,
 } from "../../src/utils/fs-image-fetch.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { MEMORY_LOOKUP_FAILED_GUIDANCE } from "../../src/utils/memories.js";
@@ -581,6 +586,37 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
     ).rejects.toThrow(/3:1:QJRM-GV8V may not be a valid/);
   });
 
+  // An image id is a place on a film, and image_read hands out the ids one
+  // before and one after a page (#5219): past the film's end that is a 404.
+  it("says a 404 on an image id may be past the film's end, and names image_search", async () => {
+    mockErrorResponse(404, "Not Found");
+
+    await expect(
+      fetchFsImageBytes("https://familysearch.org/das/v2/dgs:004995614_09999/dist.jpg", undefined, LOCAL)
+    ).rejects.toThrow(
+      "FamilySearch image fetch failed: 404 Not Found. No image 004995614_09999: it may be before the " +
+        "first image of film 004995614, after its last, or in a gap. image_search with imageGroupNumber " +
+        "004995614 gives the film's image ids."
+    );
+  });
+
+  it("keeps the restricted-image text on a 403 for an image id", async () => {
+    mockErrorResponse(403, "Forbidden");
+
+    await expect(
+      fetchFsImageBytes("https://familysearch.org/das/v2/dgs:004995614_09999/dist.jpg", undefined, LOCAL)
+    ).rejects.toThrow(`FamilySearch image fetch failed: 403 Forbidden. ${RESTRICTED_IMAGE_GUIDANCE}`);
+  });
+
+  it("keeps the ark guidance, not the film text, on a 404 for an ark URL", async () => {
+    mockErrorResponse(404, "Not Found");
+
+    const failure = await fetchFsImageBytes(ARK_URL_31, undefined, LOCAL).catch((e: Error) => e.message);
+
+    expect(failure).toMatch(/may not be a valid document-image/);
+    expect(failure).not.toMatch(/of film/);
+  });
+
   it("uses the generic message on a 400 for a non-ark URL", async () => {
     mockErrorResponse(400, "Bad Request");
 
@@ -782,5 +818,238 @@ describe("restricted and login texts carry no reauth anchor", () => {
     ["memory lookup", MEMORY_LOOKUP_FAILED_GUIDANCE],
   ])("the %s text matches no reauth anchor", (_name, text) => {
     expect(text).not.toMatch(REAUTH_HITS);
+  });
+});
+
+describe("fetchFsImageBytes — parallel range download", () => {
+  const RESOLVER = "https://www.familysearch.org/ark:/61903/3:1:AAAA-BBBB-CCC";
+  const STORAGE = "https://storage.example.com/signed/dist.jpg?signature=abc";
+
+  function fileOf(size: number): Uint8Array {
+    const bytes = new Uint8Array(size);
+    for (let i = 0; i < size; i++) bytes[i] = (i * 31 + 7) % 251;
+    return bytes;
+  }
+
+  function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+    return Buffer.from(a).equals(Buffer.from(b));
+  }
+
+  function headersOf(init: RequestInit | undefined): Headers {
+    return new Headers(init?.headers as HeadersInit);
+  }
+
+  /** A server that honours Range: the resolver redirects (response.url) to
+   *  the storage link, which serves the byte ranges asked for. */
+  function rangedServer(
+    file: Uint8Array,
+    opts: { failOnce?: Set<number>; shortAlways?: number } = {}
+  ) {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const failed = new Set<number>();
+    mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      const range = /bytes=(\d+)-(\d+)/.exec(headersOf(init).get("Range") ?? "");
+      if (!range) throw new Error("test server: every request should carry a Range");
+      const start = Number(range[1]);
+      const end = Math.min(Number(range[2]), file.length - 1);
+      if (opts.failOnce?.has(start) && !failed.has(start)) {
+        failed.add(start);
+        return { ok: false, status: 500, statusText: "Server Error", url: STORAGE, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
+      }
+      let body = file.slice(start, end + 1);
+      if (opts.shortAlways === start) body = body.slice(1);
+      return {
+        ok: true,
+        status: 206,
+        statusText: "Partial Content",
+        url: STORAGE,
+        headers: new Headers({ "content-type": "image/jpeg", "content-range": `bytes ${start}-${end}/${file.length}` }),
+        arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength),
+      };
+    });
+    return { maxInFlight: () => maxInFlight };
+  }
+
+  it("asks for the first part, then fetches the rest in parallel parts from the redirected link", async () => {
+    const file = fileOf(3 * 1024 * 1024 + 12345);
+    const server = rangedServer(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(result.sizeBytes).toBe(file.length);
+    expect(result.contentType).toBe("image/jpeg");
+    expect(mockFetch).toHaveBeenCalledTimes(1 + IMAGE_PARALLEL_PARTS);
+    expect(mockFetch.mock.calls[0][0]).toBe(RESOLVER);
+    expect(headersOf(mockFetch.mock.calls[0][1]).get("Range")).toBe(`bytes=0-${IMAGE_FIRST_PART_BYTES - 1}`);
+    expect(headersOf(mockFetch.mock.calls[0][1]).get("Authorization")).toBe("Bearer test-token");
+    for (const call of mockFetch.mock.calls.slice(1)) {
+      expect(call[0]).toBe(STORAGE);
+      // The signed storage link gets no FamilySearch credential.
+      expect(headersOf(call[1]).get("Authorization")).toBeNull();
+    }
+    expect(server.maxInFlight()).toBeLessThanOrEqual(IMAGE_PARALLEL_PARTS);
+  });
+
+  it("reads a file no bigger than the first part in one request", async () => {
+    const file = fileOf(1000);
+    rangedServer(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the whole file when the server ignores Range and answers 200", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    mockImageResponse(file);
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a part that fails once", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const second = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[1][0];
+    rangedServer(file, { failOnce: new Set([second]) });
+
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL);
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    const asked = mockFetch.mock.calls.filter((c) => headersOf(c[1]).get("Range")?.startsWith(`bytes=${second}-`));
+    expect(asked).toHaveLength(2);
+  });
+
+  it("fails, naming the bytes, when a part keeps coming back the wrong length", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const first = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[0];
+    rangedServer(file, { shortAlways: first[0] });
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL)).rejects.toThrow(
+      new RegExp(`bytes ${first[0]} to ${first[1]} of the image could not be read`)
+    );
+  });
+
+  it("names the image and what arrived when the time budget runs out", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    mockFetch.mockImplementation(async (_url: string, init?: RequestInit) => {
+      const range = /bytes=(\d+)-(\d+)/.exec(headersOf(init).get("Range") ?? "")!;
+      if (range[1] !== "0") {
+        // A part that never finishes: it ends only when its timeout aborts it.
+        return new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        });
+      }
+      const end = Number(range[2]);
+      const body = file.slice(0, end + 1);
+      return {
+        ok: true,
+        status: 206,
+        statusText: "Partial Content",
+        url: STORAGE,
+        headers: new Headers({ "content-type": "image/jpeg", "content-range": `bytes 0-${end}/${file.length}` }),
+        arrayBuffer: async () => body.buffer,
+      };
+    });
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { timeoutMs: 200 })).rejects.toThrow(
+      `Reading the FamilySearch image ark:/61903/3:1:AAAA-BBBB-CCC ran out of time after 0 s: ` +
+        `FamilySearch's image storage sent it too slowly. ${IMAGE_FIRST_PART_BYTES} of its ${file.length} bytes had arrived.`
+    );
+  });
+
+  it("says no part arrived when the first request runs out of time", async () => {
+    mockFetch.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+        })
+    );
+
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { timeoutMs: 100 })).rejects.toThrow(
+      /ark:\/61903\/3:1:AAAA-BBBB-CCC ran out of time.*No part of it had arrived/
+    );
+  });
+});
+
+describe("planImageParts", () => {
+  it("splits a large remainder into IMAGE_PARALLEL_PARTS contiguous parts", () => {
+    const parts = planImageParts(IMAGE_FIRST_PART_BYTES, 5_000_000);
+    expect(parts).toHaveLength(IMAGE_PARALLEL_PARTS);
+    expect(parts[0][0]).toBe(IMAGE_FIRST_PART_BYTES);
+    expect(parts.at(-1)![1]).toBe(4_999_999);
+    for (let i = 1; i < parts.length; i++) expect(parts[i][0]).toBe(parts[i - 1][1] + 1);
+  });
+
+  it("uses fewer parts than that for a small remainder, never smaller than IMAGE_MIN_PART_BYTES but the last", () => {
+    const parts = planImageParts(0, IMAGE_MIN_PART_BYTES * 2 + 10);
+    expect(parts).toHaveLength(2);
+    expect(parts[0][1] - parts[0][0] + 1).toBeGreaterThanOrEqual(IMAGE_MIN_PART_BYTES);
+    expect(planImageParts(0, 100)).toEqual([[0, 99]]);
+    expect(planImageParts(100, 100)).toEqual([]);
+  });
+});
+
+// ─── lookUpImageId: which URLs are asked (#5219) ───────────────────────────
+//
+// The lookup sends the user's FamilySearch token, so it asks one kind of URL
+// only: a document-image ARK's resolver URL on familysearch.org. image_read
+// reaches it with nothing else; these pin the rule itself.
+describe("lookUpImageId — only an ARK's resolver URL is asked", () => {
+  const STORED = "https://storage.example.test/das/TH-1-2-3-4/dist.jpg";
+
+  function mockNode() {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? "application/json" : null) },
+      json: async () => ({ name: "004995614_02061", apid: "TH-1-2-3-4", childCount: 0 }),
+      text: async () => "",
+    });
+  }
+
+  it.each([
+    ["with www", "https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG"],
+    ["without www", "https://familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG"],
+    ["a 3:2: ARK", "https://www.familysearch.org/ark:/61903/3:2:77TV-NWX2"],
+    ["carrying a page query", "https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG?i=5&cc=1951777"],
+  ])("asks an ARK's resolver URL %s", async (_label, url) => {
+    mockNode();
+
+    expect(await lookUpImageId(url, STORED, LOCAL)).toBe("004995614_02061");
+    expect(mockFetch.mock.calls[0][0]).toBe(url);
+  });
+
+  it.each([
+    ["an ARK path on another host", "https://example.test/ark:/61903/3:1:33S7-9R5N-9TMG"],
+    ["an ARK path on a familysearch.org look-alike", "https://www.familysearch.org.example.test/ark:/61903/3:1:33S7-9R5N-9TMG"],
+    ["a film viewer page", "https://www.familysearch.org/search/film/004995614?i=2060"],
+    ["a record ARK", "https://www.familysearch.org/ark:/61903/1:1:QVMV-ZJ92"],
+    ["an ARK with more path after it", "https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG/extra"],
+    ["a dgs: URL", "https://familysearch.org/das/v2/dgs:004995614_02061/dist.jpg"],
+    ["text that is not a URL", "ark:/61903/3:1:33S7-9R5N-9TMG"],
+  ])("never asks %s", async (_label, url) => {
+    mockNode();
+
+    expect(await lookUpImageId(url, STORED, LOCAL)).toBeUndefined();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("never asks when the bytes' final URL is unknown", async () => {
+    mockNode();
+
+    expect(
+      await lookUpImageId("https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG", undefined, LOCAL)
+    ).toBeUndefined();
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });

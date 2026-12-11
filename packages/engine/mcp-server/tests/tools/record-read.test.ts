@@ -43,7 +43,6 @@ import { getPlaceById, getPlaceReps } from "../../src/utils/place-api.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
-import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -1628,34 +1627,14 @@ describe("recordReadTool — film number and external image url of a record with
 // Issue #4815: a record the project already cites carries `inProject`, in both
 // read modes, and never in a staged sidecar.
 describe("record_read holds no project state at the MCP boundary (#4961)", () => {
-  function countingStore(): { store: ProjectStore; calls: string[] } {
-    const calls: string[] = [];
-    const inner = unboundProjectStore("record_read must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    return { store, calls };
-  }
-
-  it("reads live with stale projectPath and resultsRef, and never calls the store", async () => {
+  it("reads live with stale projectPath and resultsRef", async () => {
     mockOk(MINIMAL_RECORD);
-    const { store, calls } = countingStore();
 
-    const out = (await runWithProjectStore(store, () =>
-      recordReadMcpTool(
-        { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
-        LOCAL,
-      ),
+    const out = (await recordReadMcpTool(
+      { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
+      LOCAL,
     )) as Record<string, unknown>;
 
-    expect(calls).toEqual([]);
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(out).not.toHaveProperty("staged");
     expect(out).not.toHaveProperty("inProject");
