@@ -31,10 +31,24 @@ depends on it is built.
 - **A person, relationship or fact is saved when the model would state it to the
   researcher as its conclusion.** The tools check form (a person has a name, an id
   that is named is in this tree) and never whether the evidence is enough.
-- **Everything else is a note on one person:** a candidate still being weighed,
-  someone ruled out and why, a search that found nothing, records that disagree,
-  what to try next. A note has a title and a text, belongs to exactly one person,
-  and is kept current: a note that is no longer true is changed or removed.
+- **Everything else is one note per research question, on the person the
+  question is about.** Its title is the question. Its text is in sections, each
+  starting with its header on a line of its own, in this order, with a section
+  that has nothing in it left out. `Conclusion:` is followed by a short
+  paragraph; every other header by one item per line, each beginning `- `.
+  - `Conclusion:` the answer so far, how sure, and why.
+  - `Conflicts:` records that disagree, and how each was settled or that it is
+    still open.
+  - `Candidates:` people still being weighed.
+  - `Ruled out:` people ruled out, and why.
+  - `Searches:` each search made: where, for whom, and what it found, empty
+    ones included.
+  - `Next steps:` what to try next.
+
+  A note has a title and a text, belongs to exactly one person, and is kept
+  current as the research moves: old searches are condensed, not dropped. The
+  tools do not check the sections: a note written or edited on the website is
+  read as it is.
 - **A person copied from Family Tree keeps the id of the Family Tree person.** A
   copied fact has no source. A fact with no source, whoever saved it, is one that
   nothing in this tree supports yet.
@@ -229,12 +243,18 @@ side for one user.
 
 > Add to or change the researcher's own tree. Save as you go, without asking: a
 > conversation can end at any point, and what is not saved is lost. Save a person,
-> relationship or fact when you would state it as your conclusion. Anything else
-> goes in a note on the person it is about: a candidate still being weighed,
-> someone ruled out and why, a search that found nothing, records that disagree,
-> what to try next. Keep notes current: change or remove one that is no longer
-> true. The tree is public on FamilySearch, with living people hidden from
-> everyone but the researcher, so a note on a deceased person must not carry
+> relationship or fact when you would state it as your conclusion. Everything
+> else goes in one note per research question, on the person the question is
+> about, titled with the question. Write its text under these headers, each on a
+> line of its own, in this order, leaving out any with nothing under it:
+> `Conclusion:` (a short paragraph: the answer so far, how sure, and why), then
+> one `- ` line per item under `Conflicts:` (records that disagree, and how each
+> was settled), `Candidates:` (people still being weighed), `Ruled out:` (and
+> why), `Searches:` (each search: where, for whom, what it found, empty ones
+> included) and `Next steps:`. Keep it current as the research moves, condensing
+> old searches rather than dropping them. The tree is public on FamilySearch, with
+> living people hidden from everyone but the researcher, so a note on a deceased
+> person must not carry
 > details of a living one. An entry with an `id` changes that entry, and only the
 > fields sent, except a note, which is sent whole with its `title` and `text`; one
 > without is new. `sources` adds to what supports an entry, and
@@ -829,6 +849,8 @@ scripts as the pattern, and writes the result into the probe's header.
   Tree check treats a person it may not see as living.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
+- How FamilySearch's website shows a note's text: whether it keeps line breaks,
+  and how it shows a line beginning `- `.
 - `GET /platform/trees/{id}/persons` past its first page.
 - How the person-taking tools not listed under "Other tools and a saved person"
   answer for a user-tree person id, and which tools besides `person_ancestors`,
