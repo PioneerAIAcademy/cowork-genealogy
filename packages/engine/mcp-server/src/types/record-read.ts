@@ -40,6 +40,10 @@ export interface RecordReadAnswerFields {
    *  page itself is readable, and a film number beside it invites a browse.
    *  Absent on a sidecar read and never staged (issue #4678). */
   imageGroupNumber?: string;
+  /** The entry's line (entry) number on its page: the text of the raw record's
+   *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` for entry
+   *  #44 on a register page). Absent when FamilySearch indexed none. */
+  lineNumber?: string;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No
@@ -67,9 +71,6 @@ export interface RecordReadStubPersona {
   names?: import("./gedcomx.js").SimplifiedName[];
 }
 
-/** What `record_read` returns at the MCP boundary: the handler's
- *  `RecordReadResult` after `compactRecordReadAnswer` (record-read-tool-spec.md,
- *  "The answer"). In-process readers keep the full `RecordReadResult`. */
 /** The page image's register volume (record-read-tool-spec.md §6.1). */
 export interface RecordReadVolume {
   /** The volume's standardized place, e.g. the register's town. */
@@ -80,6 +81,9 @@ export interface RecordReadVolume {
   recordType?: string;
 }
 
+/** What `record_read` returns at the MCP boundary: the handler's
+ *  `RecordReadResult` after `compactRecordReadAnswer` (record-read-tool-spec.md,
+ *  "The answer"). In-process readers keep the full `RecordReadResult`. */
 export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   /** Whole personas, then names-only stubs (record-read-tool-spec.md §6.2). */
   persons?: Array<import("./gedcomx.js").SimplifiedPerson | RecordReadStubPersona>;

@@ -1670,3 +1670,55 @@ describe("readRecordLive (#4961, for in-process callers)", () => {
     await expect(readRecordLive("  ", LOCAL)).rejects.toThrow(/non-empty recordId/);
   });
 });
+
+// ─── lineNumber (#5126) ───────────────────────────────────────────────────
+
+describe("recordReadTool — the entry's line number (#5126)", () => {
+  // VJRW-GQY (recorded live 2026-12-10) carries SOURCE_LINE_NBR_ORIG 44 and
+  // FS_IMAGE_NBR 113 on its ROOT fields: entry #44 of a Bikács baptism
+  // register. The comparison-test MCP arm reached the entry only by reading the
+  // page image. The image number is not given here: it belongs with the film
+  // and item of a citation (PR #5363).
+  const rootField = (labelId: string, text: string) => ({
+    type: `http://familysearch.org/types/fields/${labelId}`,
+    values: [{ type: "http://gedcomx.org/Original", labelId, text }],
+  });
+  const withRootFields = (...fields: ReturnType<typeof rootField>[]): GedcomX =>
+    ({ ...structuredClone(MINIMAL_RECORD), fields } as GedcomX);
+
+  it("gives SOURCE_LINE_NBR_ORIG as lineNumber, and no top-level image number", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("44");
+    expect(result).not.toHaveProperty("imageNumber");
+  });
+
+  it("gives none when the record carries none", async () => {
+    mockOk(structuredClone(MINIMAL_RECORD));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("reads them from the root, never from a persona's fields", async () => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    body.persons[0].fields = [rootField("SOURCE_LINE_NBR_ORIG", "7")];
+    mockOk(body);
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBeUndefined();
+  });
+
+  it("gives no blank value", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "  ")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("the compacted record_read answer keeps lineNumber", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const answer = await callTool("record_read", { recordId: "QVS9-DHDB" });
+    expect(answer.isError).toBe(false);
+    const parsed = JSON.parse(answer.text);
+    expect(parsed).toMatchObject({ lineNumber: "44" });
+    expect(parsed).not.toHaveProperty("imageNumber");
+  });
+});
