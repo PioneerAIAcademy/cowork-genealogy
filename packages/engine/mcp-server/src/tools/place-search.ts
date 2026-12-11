@@ -363,8 +363,9 @@ export const placeSearchToolSchema = {
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
-    "matchedName, the search matched another part of your text, not the place; " +
-    "then the verdict carries a reason saying so.",
+    "matchedName, the search matched another part of your text, not the place. " +
+    "When the verdict is that other part (e.g. 'Sierkopas, Germany' -> Germany), " +
+    "it usually carries a reason saying so; no reason does not prove the place was found.",
   inputSchema: {
     type: "object",
     properties: {
