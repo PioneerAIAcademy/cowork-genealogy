@@ -344,6 +344,9 @@ export interface PlaceExpansionSearch {
   totalMatches: number;
   /** Rows read from this search (offset 0 to `offset + count`). */
   returned: number;
+  /** This search ran a place field under its parent jurisdiction (an exact
+   *  place's extra search), so its rows are not all from the typed place. */
+  parentJurisdiction?: true;
   /** Set when this further name was not searched or its search failed; the
    *  merge went on without it. */
   error?: string;

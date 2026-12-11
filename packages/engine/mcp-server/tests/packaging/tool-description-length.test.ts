@@ -239,11 +239,12 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 13798 -> 14016: the tool-level description names `principalName`,
   // `principalBirthDate` and `spouseName` on a non-principal result (2536
   // tool-level + 11480 params, measured independently).
-  // 14016 -> 14207: `relativeNamed` keeps only records naming every relative
-  // searched for (#5160; 2536 tool-level + 11671 params, measured independently).
-  // 14207 -> 14226: it says `count` defaults to 100 under it (#5160; 2536
-  // tool-level + 11690 params, measured independently).
-  ["record_search", 14226],
+  // 14016 -> 14039: `birthPlaceExact` says the tool still searches an exact
+  // place's parent jurisdiction once more, marked `parentJurisdiction`.
+  // 14039 -> 14249: `relativeNamed` keeps only records naming every relative
+  // searched for, and `count` defaults to 100 under it (#5160; measured
+  // independently).
+  ["record_search", 14249],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
