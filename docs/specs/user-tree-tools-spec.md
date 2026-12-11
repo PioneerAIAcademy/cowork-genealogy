@@ -407,6 +407,9 @@ types included, keeps its `value` as FamilySearch's own.
 - A reason holds 2,000 characters (measured), so a `value` on a vital is at most
   2,000 characters: a longer one is refused with nothing sent.
 - A reason a researcher wrote on the website for a vital reads as its `value`.
+- An alternate whose type is changed to its vital keeps its `value` in the
+  vital's reason. A reason the researcher wrote on the alternate is not kept: the
+  vital has one reason, and a read does not show an alternate's.
 
 **One of each vital.** FamilySearch holds one `Birth`, `Christening`, `Death`
 and `Burial` for a person: a second sent with no id replaces the first under its
