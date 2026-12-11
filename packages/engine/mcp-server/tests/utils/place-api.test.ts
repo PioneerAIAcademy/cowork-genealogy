@@ -173,6 +173,29 @@ describe("searchPlace date qualifier", () => {
   });
 });
 
+describe("searchPlace parent filter and count", () => {
+  const sentUrl = () => new URL(mockFetch.mock.calls[0][0] as string);
+
+  it("sends neither when no option is given", async () => {
+    await searchPlace("Paris");
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris"');
+    expect(sentUrl().searchParams.has("count")).toBe(false);
+  });
+
+  it("filters by the parent's rep id with +parentId:{repId}~, outside the phrase", async () => {
+    // The rep id (333, Maine), not the Primary id (16): measured 2026-12-10,
+    // +parentId:16~ returns 204.
+    await searchPlace("Paris", { parentRepId: "333" });
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris" +parentId:333~');
+  });
+
+  it("sends count as its own parameter", async () => {
+    await searchPlace("Paris", { count: 100, parentRepId: "333", date: 1880 });
+    expect(sentUrl().searchParams.get("count")).toBe("100");
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris" +date:+1880 +parentId:333~');
+  });
+});
+
 // The budget lives in fetchWithTimeout, NOT fsFetch. place-api.ts reaches
 // FamilySearch through fetchWithRetry directly -- 6 call sites, none through
 // fsFetch -- so a budget hooked into fsFetch would leave every Places lookup

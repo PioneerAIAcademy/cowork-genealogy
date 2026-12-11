@@ -72,12 +72,13 @@ query matched only a qualifier (step 1), and `listings` holds the Place_resource
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | The place to search for (e.g., `"Paris"`). |
-| `contextName` | string | No | Name of a higher-level place used to disambiguate (e.g., `"Idaho"`, `"France"`). |
+| `contextName` | string | No | Name of a higher-level place used to disambiguate (e.g., `"Idaho"`, `"France"`). The search runs inside the places it names (step 2). |
 
 Steps:
 
-1. **Search** — `GET /platform/places/search?q=name:"{placeName}"` (Places_Search_resource),
-   with `Accept-Language: en`. The value is **phrase-quoted** and **sanitized**
+1. **Search** — `GET /platform/places/search?q=name:"{placeName}"&count=100` (Places_Search_resource),
+   with `Accept-Language: en`. With an explicit `contextName` the query also
+   carries ` +parentId:{repId}~` (step 2). The value is **phrase-quoted** and **sanitized**
    first: `&` becomes the word `and`, and `?` `*` `#` `~` are dropped. An
    optional ` +date:+{year}` qualifier follows the quoted name. Full rationale
    and the measured evidence for each character are in
@@ -104,21 +105,46 @@ Steps:
    India"` → Indiana). A simpler test such as "the first result's name differs
    from the leaf" is wrong: it fires on renamed places, homonyms and
    other-language names (`"Ueschdref"` → Arsdorf), all correct exact answers.
-2. **Filter by context** — determine an effective context: the explicit
-   `contextName` if given, otherwise one **derived** from a comma-qualified
-   `placeName` — the leaf's immediate parent locality (segment index 1), e.g.
+2. **Filter by context.**
+   **An explicit `contextName` is searched on the server.** Search the context
+   (`count=100`) and keep the entries that **name** it: the entry's `name`
+   equals the context's first comma segment, and each later segment equals one
+   of the entry's `fullName` segments (all compared with `foldPlaceName`). Take
+   at most the first 3 in rank order, because every context probed names many
+   places ("Kentucky" also names a Virginia county and an Arkansas township).
+   Run the `placeName` search under each with ` +parentId:{repId}~`, and merge
+   the results in that order with duplicate rep ids removed. If no entry names
+   the context, throw (see Error Handling): nothing is searched under it.
+   **Why on the server:** a bare search sees only FamilySearch's ranking, and
+   the intended place can be outside even the first 100. Measured 2026-12-10:
+   "Paris, Oxford, Maine" is not in the top 100 for `name:"Paris"`, and is first
+   under `+parentId:333~`. The old client-side substring filter also kept
+   "Paris, Bourbon, Kentucky" for context "Kent". A place that only contains
+   the context in its name does not name it, so "Kent" never selects Kentucky.
+   The multi-segment rule exists for a sibling place passed as context
+   (`"Shenandoah, Schuylkill, Pennsylvania"` names that borough); for a
+   one-segment context it is plain name equality. Decided (review-ready,
+   2026-12-10): the union over the first 3 exact-name matches. Refusing unless
+   exactly one place has the name would refuse "Kentucky", "Maine" and "Kent";
+   taking only the top-ranked match would drop Kent, Delaware for "Kent".
+   **A derived context is a substring filter.** With no explicit
+   `contextName`, one is **derived** from a comma-qualified `placeName` — the
+   leaf's immediate parent locality (segment index 1), e.g.
    `"Bristol, England"` → `"England"`, `"Paris, Bear Lake, Idaho"` → `"Bear Lake"`.
    A single-token `placeName` derives nothing. Keep only search entries whose
-   `fullName` contains the effective context (case-insensitive substring).
+   `fullName` contains the derived context (case-insensitive substring).
    **If nothing matches, keep the unfiltered list** — better to return extra
    results than zero (fixes the bug where a bare "Bristol" search ranked Bristol,
-   Virginia above Bristol, England). The fallback guarantees the result is never
-   *empty* when a bare search had hits, but a derived context is not strictly
+   Virginia above Bristol, England). The whole text is already the query, so
+   this filter only reorders what the query found. It is not strictly
    safe: if the intended place's `fullName` lacks the derived token while a
    different candidate contains it (e.g. `"Georgetown, Washington, District of
    Columbia"` → context `"Washington"` keeps Washington State and drops the DC
-   place), it can exclude the intended result. Filtering happens on the search
-   entries, before any description call. Exact results are never capped.
+   place), it can exclude the intended result.
+   **At most 10 entries are described**, after either filter: each costs a
+   description fetch, a Wikipedia-attribute fetch and often a listing fetch, so
+   a bare "Paris" at `count=100` would otherwise cost about 261 FamilySearch
+   requests. The qualifier-only check (step 1) reads these 10.
 3. **Describe** — for each surviving rep ID, `GET /platform/places/description/{repId}`
    (Place_Description_resource). If a description 404s, fall back to the
    search-entry data so the place is not dropped.
@@ -159,7 +185,12 @@ Steps:
 
 - `placeSearch("Paris", "Idaho")` → Paris places in Idaho.
 - `placeSearch("Paris", "France")` → Paris in France.
-- `placeSearch("Paris")` → all Paris matches FamilySearch returns, unfiltered.
+- `placeSearch("Paris", "Maine")` → Paris, Oxford, Maine first, which a bare
+  search does not find.
+- `placeSearch("Paris", "Kent")` → Paris places in the places named Kent; no
+  Kentucky place.
+- `placeSearch("Paris", "Nowhereland")` → throws: no place has that name.
+- `placeSearch("Paris")` → the first 10 Paris matches FamilySearch returns, unfiltered.
 - `placeSearch("Bristol, England")` → context `"England"` derived from the
   input; drops the higher-scored Bristol, Virginia hit.
 
@@ -176,7 +207,7 @@ Steps:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** — `&` becomes the word `and`, and `?` `*` `#` `~` are dropped (see step 1 of `placeSearch` above and the [API reference](#places_search_resource)). The caller's string is not echoed back; results reflect the sanitized query. A `placeName` that sanitizes to empty returns `[]`. |
-| `contextName` | string | No | Higher-level place to disambiguate by; matched as a case-insensitive substring of each candidate's full name. If nothing matches, unfiltered results are returned. |
+| `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (see `placeSearch` step 2). If no place has this name the call is refused, asking for the jurisdiction's own name. |
 
 ```json
 { "placeName": "Paris", "contextName": "Idaho" }
@@ -285,8 +316,10 @@ object is present — those exist only on the internal `PlaceResult`.
         type: "string",
         description:
           "Optional name of a higher-level place (state, country, etc.) used to " +
-          "disambiguate. Matches places whose full name contains this text. If " +
-          "nothing matches, the unfiltered results are returned instead."
+          "disambiguate: only places inside a place with this name are returned " +
+          "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
+          "has this name the call is refused; pass the jurisdiction's own name " +
+          "(e.g. 'Kentucky', not 'Ky')."
       }
     },
     required: ["placeName"]
@@ -307,7 +340,7 @@ None. The FamilySearch places endpoints and the Wikipedia API are all public.
 ### Places_Search_resource
 
 ```
-GET https://api.familysearch.org/platform/places/search?q=name:"{query}"[ +date:+{year}]
+GET https://api.familysearch.org/platform/places/search?q=name:"{query}"[ +date:+{year}][ +parentId:{repId}~][&count={n}]
 Accept: application/x-gedcomx-atom+json
 Accept-Language: en
 ```
@@ -371,6 +404,18 @@ matches — matching is language-agnostic (`"Bayern, Deutschland"` scores 100
 under every locale). Pinned to `en` so the persisted `standard_place` spelling
 cannot drift with a server default, and to agree with the read tools, which
 already send it.
+
+`+parentId:{repId}~` keeps only places inside that jurisdiction. It takes
+the parent's **rep id** (`placeRepId`, the search entry's `id`), **not** its
+Primary `placeId`. Measured 2026-12-10: `+parentId:333~` (Maine's rep) gives
+Paris, Oxford, Maine first; `+parentId:16~` (Maine's Primary id) gives 204;
+`+parentId:36~` (Kentucky's Primary id) gives four places in Haiti; dropping the
+`~` gives 204. Unit tests mock `fetch`, so only a live run tells the two ids
+apart (see Verification).
+
+`count` sets the page size; FamilySearch returns 10 without it. `placeSearch`
+sends `count=100` on every search; `searchPlace` sends none unless asked, so
+the resolver's searches are unchanged.
 
 #### Fuzzy query: no longer supported
 
@@ -447,6 +492,7 @@ ignore it for `wikipediaUrl`.)
 |-----------|----------|
 | Exact search returns no results (empty body or empty entries) | Return `{ results: [], matchType: "exact", verdict }`. No retry: fuzzy no longer works |
 | Exact search matched only a qualifier (first entry's name equals a segment after the leaf, not the leaf) | Return the exact hits, `matchType: "exact"`; when the verdict names a place, it carries the reason `FamilySearch found no place named '<leaf>'; this answer is the place the rest of the text names` |
+| An explicit `contextName` that no place is named (step 2) | Throw `"No FamilySearch place is named '{contextName}', so it cannot narrow the search. Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out."` Nothing is searched under it. A place FamilySearch does have under that name, such as "Ky" in Silesia, is not refused; the search under it returns what it holds |
 | A description lookup 404s | Fall back to the search-entry data; do not drop the place |
 | FamilySearch search/description returns other non-OK status | Throw `"FamilySearch API error: {status} {statusText}"` |
 | Wikipedia API fails (any status or network error) | Omit Wikipedia fields (graceful degradation) |
@@ -477,7 +523,10 @@ cd packages/engine/mcp-server && npm run build && npm test
 npx tsx dev/try-place-search.ts Paris Idaho     # Paris in Idaho — matchType "exact", no matchedName
 npx tsx dev/try-place-search.ts Ueschdref Luxembourg  # Arsdorf, matchType "exact", matchedName { Ueschdref, lb }
 npx tsx dev/try-place-search.ts Paris France    # Paris in France
-npx tsx dev/try-place-search.ts Paris           # all Paris matches, unfiltered
+npx tsx dev/try-place-search.ts Paris Maine     # Paris, Oxford, Maine first (searched under rep 333)
+npx tsx dev/try-place-search.ts Paris Kentucky  # Paris, Bourbon, Kentucky first
+npx tsx dev/try-place-search.ts Paris Kent      # no Kentucky place
+npx tsx dev/try-place-search.ts Paris           # the first 10 Paris matches, unfiltered
 npx tsx dev/try-place-search.ts "Sierkopas, Germany"          # verdict Germany, with the "no place named 'Sierkopas'" reason
 npx tsx dev/try-place-search.ts "Pressburg, Hungary"          # verdict Pozsony, no reason
 npx tsx dev/try-place-search.ts "Hospital, Cincinnati, Ohio"  # verdict Cincinnati, with the reason
