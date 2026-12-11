@@ -63,7 +63,10 @@ of a new person follows the session's current tree, unless its body names a tree
    this read tells them apart. A call naming a person whose read does not name the
    `AI Research` tree is refused with nothing sent; when that read names no tree,
    the answer says the id is a Family Tree person's and that `user_tree_find` with
-   `familyTreeId` finds the saved person linked to it. This covers `persons[].id`, a
+   `familyTreeId` finds the saved person linked to it. When the researcher has no
+   `AI Research` tree yet, no id can pass, so none is read: the call is refused,
+   saying there is no tree yet and that a Family Tree person is brought in with
+   `user_tree_copy`. This covers `persons[].id`, a
    relationship's endpoints, every removal, and `user_tree_merge`'s `keep` and
    `duplicate`. A fact, name or source reference is reached only through a person
    that passed, and its id must be on that same read; an id that is not is
