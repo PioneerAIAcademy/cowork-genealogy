@@ -970,9 +970,10 @@ of the process.
 
 `f.recordSubcountry` matches only the subdivision name the index filed a record
 under, and that need not be the place list's. Live on 2026-12-11, every search
-under `Argentina,Buenos Aires` returned 0 (surname `Garcia`: 0, against 571,180
-under `Argentina` alone), while `Argentina,Buenos Aires City` returned 186,892,
-including the 1859 Barracas al Sud marriage a comparison test was looking for. The
+under `Argentina,Buenos Aires` returned 0 (surname `Garcia`: 0, against over half
+a million under `Argentina` alone), while `Argentina,Buenos Aires City` returned
+nearly two hundred thousand `Garcia` records, and the search a comparison test sent
+found the 1859 Barracas al Sud marriage it was looking for. The
 place list has both `Buenos Aires, Argentina` (a province) and `Buenos Aires City,
 Argentina` (an independent city); the index files the province's parish registers
 under the city. `Córdoba` and `Santa Fe` work under their own names. The 0 read as
