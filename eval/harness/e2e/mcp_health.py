@@ -35,8 +35,7 @@ Preflight asks the CLI the same question a different way
 *different* config than the run uses is the bug class #941 exists to close.
 
 Deliberately pure — no SDK import, no I/O, no logging — because the async
-message loop that consumes it cannot be unit-tested (see
-`tests/unit/test_e2e_orchestrator.py`'s module docstring), so every arm of the
+message loop that consumes it cannot be unit-tested, so every arm of the
 decision has to be testable here instead.
 """
 
@@ -45,10 +44,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-# The key the orchestrator registers the server under, and therefore the name
-# the CLI reports back. Not the Cowork spelling — a headless harness run
-# chooses its own dict key (see CLAUDE.md § "Dual-spelled tool names" for why
-# the product has two).
+# The key the run registers the server under, and therefore the name the CLI
+# reports back. A headless harness run chooses its own dict key.
 GENEALOGY_SERVER_NAME = "genealogy"
 
 # The built-in tool the CLI answers deferred-schema lookups with.
@@ -56,7 +53,7 @@ TOOL_SEARCH_NAME = "ToolSearch"
 
 # What ToolSearch says when it can find no tool matching the query. Matched
 # case-insensitively against `response_summary`
-# (orchestrator._summarize_tool_response).
+# (lite_support._summarize_tool_response).
 #
 # That summarizer was rewritten by #1241 while this was in review, and the
 # marker survives both of its shapes — checked against the merged
@@ -122,7 +119,7 @@ def genealogy_mcp_config(
 ) -> dict[str, dict[str, Any]]:
     """The `mcp_servers` block for a run — the one definition, shared.
 
-    Both `ClaudeAgentOptions` in the orchestrator and preflight's own
+    Both `ClaudeAgentOptions` in the lite runner and preflight's own
     short-lived client build their config from here. Preflight proving a
     config the run does not use is the failure this issue was filed about.
     ``env`` is laid over the server's inherited environment by the CLI; the lite
@@ -217,8 +214,8 @@ def is_no_match_tool_search(tool: str, response_summary: str | None) -> bool:
 
     Keyed on the *result*, not the query text. Keying on an
     `mcp__genealogy__`-shaped query — as issue #941's text suggests — would
-    miss the compliant case: CLAUDE.md requires plugin bodies to search by
-    BARE name (`query: "+research_append"`), so a correct agent's query
+    miss the compliant case: plugin bodies search by BARE name
+    (`query: "+record_search"`), so a correct agent's query
     contains no qualified prefix at all. The incident transcript shows the
     qualified form only because the agent had already started improvising.
     """
@@ -357,8 +354,8 @@ def unavailable_message(
 ) -> str:
     """What a genealogist reads when a RUN is aborted. Criterion 4 is these words.
 
-    Used by the orchestrator's abort (a `narration` entry + the run's `error`
-    field) and printed verbatim by run_e2e. On the abort path only the printed
+    Written for the old e2e orchestrator's abort (at the old-server tag: a
+    `narration` entry + the run's `error` field), printed verbatim by run_e2e. On the abort path only the printed
     copy is ever seen — that run writes no files — so these words are the whole
     artifact. Their job is to stop someone re-researching a case that was never
     actually attempted.

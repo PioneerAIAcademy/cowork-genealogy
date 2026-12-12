@@ -477,7 +477,7 @@ def test_stamp_bundle_writes_digest_and_preserves_sibling_keys(tmp_path):
     assert json.loads(ann_path.read_text(encoding="utf-8")) == written
 
 
-def test_stamp_bundle_reflects_a_tree_edit(tmp_path):
+def test_stamp_bundle_reflects_a_tree_change(tmp_path):
     rr, fr, ann_path = _layout(tmp_path)
     h1 = stamp_bundle_digest(ann_path, fr, rr)
     tree_path = rr / "smith-1850" / "run-2026-06-15_10-00-00.final-tree.gedcomx.json"

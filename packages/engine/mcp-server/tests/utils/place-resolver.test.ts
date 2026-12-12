@@ -1228,7 +1228,7 @@ describe("countryConsistency — diacritics and endonyms", () => {
     // standard side: "…, Rakousko" (Czech for Austria) is now readable, and a
     // Bohemian or Moravian place standardises to "…, Bohemia" / "…, Moravia",
     // which the alias table does not carry. Falling through to "contradiction"
-    // reported "plainly lacks" when it meant "cannot read", and research_append
+    // reported "plainly lacks" when it meant "cannot read", and the old research writer
     // rejects the ENTIRE append on a contradiction. These four resolutions are
     // correct — "Křičeň, Bezirk Pardubitz, Bohemia" scores 100 live.
     expect(countryConsistency("Křičeň, Pardubice, Čechy, Rakousko", "Křičeň, Bezirk Pardubitz, Bohemia")).toBe("unverifiable");

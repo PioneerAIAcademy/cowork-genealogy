@@ -63,12 +63,10 @@ Makefile @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogis
 # any of those.
 *.sh @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogists
 
-# Container and deployment definitions. deploy/Dockerfile is the production
-# image (Makefile `fly deploy`), and apps/server/sandbox/e2b.Dockerfile builds
-# the hosted sandbox. A bare-filename pattern matches that basename at any
-# depth, which is how GitHub resolves a slash-free pattern.
+# Container definitions: the beta's images under apps/server/proto. A
+# bare-filename pattern matches that basename at any depth, which is how GitHub
+# resolves a slash-free pattern.
 Dockerfile @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogists
-e2b.Dockerfile @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogists
 
 # The malachi deploy definitions: compose.yml and its env files.
 /apps/server/proto/malachi/ @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogists
@@ -96,16 +94,10 @@ uv.lock @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogist
 # Cowork plugin agents — agent .md bodies are genealogist/doctrine prose.
 /packages/engine/plugin/agents/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 
-# Eval fixtures and tests — genealogist-adjudicated scenario/expected-
-# findings JSON and e2e/unit test fixtures: these are one co-edited unit
-# with the skills they test.
-/eval/fixtures/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
+# E2e fixtures — genealogist-adjudicated questions and expected findings:
+# one co-edited unit with the skills they test.
 /eval/tests/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 
 # Run logs and their .ann.json calibration annotations.
 /eval/runlogs/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers
 
-# The judge prompt — grading doctrine applied to every unit eval run. No
-# extension rule matches it (.md has none above) and no other path-prefix
-# rule does either, so before this line it required no senior review at all.
-/eval/harness/judge/ @PioneerAIAcademy/senior-genealogists @PioneerAIAcademy/senior-developers

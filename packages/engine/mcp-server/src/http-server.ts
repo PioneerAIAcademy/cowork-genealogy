@@ -106,7 +106,7 @@ function errorLabel(error: unknown): string {
  *
  * The body must be read before any tool runs, to refuse a batch, so a cap set
  * too low 413s real calls with every unit test green. Measured, not guessed:
- * the largest tool-call arguments in the whole run-log corpus are 53,329 bytes (a `research_append` in
+ * the largest tool-call arguments in the whole run-log corpus are 53,329 bytes (an old research-writer call in
  * `young-marriage-1828`, across 46,249 calls in 927 logs). 1 MiB is ~20x that,
  * and still refuses an abusive body long before it reaches a tool.
  */

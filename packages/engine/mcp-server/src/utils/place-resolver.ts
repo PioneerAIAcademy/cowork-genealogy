@@ -433,8 +433,8 @@ async function getSearchEntries(
 }
 
 // ─── Place/standard_place country-consistency guard ─────────────────────────
-// Shared between research_append/extraction_append (assertions) and
-// tree_edit/tree_correct (tree facts) — moved here from research-append.ts so
+// Shared between the old research and extraction writers (assertions) and the old
+// tree editor and tree_correct (tree facts) — moved here from research-append.ts so
 // both write paths use one check instead of two independently-maintained
 // copies. Small, conservative alias map: only when the place TEXT's own
 // trailing token names a recognized country can a contradiction be declared.
@@ -579,7 +579,7 @@ export function countryConsistency(place: string, standardPlace: string): "ok" |
   // the difference matters: a Bohemian place recorded as "…, Rakousko"
   // (Czech for Austria) standardises to "…, Bohemia" — the same territory,
   // not a different country — and reporting a contradiction there rejects the
-  // whole research_append. Same reason an input naming no country returns
+  // whole old research-writer call. Same reason an input naming no country returns
   // unverifiable above.
   if (stdCountries.length === 0) return "unverifiable";
   if (stdCountries.includes(inputCountry)) return "ok";
@@ -903,10 +903,10 @@ function topScored(entries: SearchEntry[]): SearchEntry[] {
  * inside the jurisdiction the siblings share. Measured on the 3,643 one-word
  * facts of matcher-lab m13's HOLDOUT records, scored against FamilySearch's own
  * standardization: the old routes were right on 2,413 and wrong on 168. With
- * the record country research_append derives, these routes are right on 2,555
+ * the record country the old research writer derives, these routes are right on 2,555
  * and wrong on 32, and the top hit answers 330 of them (297 right, 14 coarser
  * or finer, 19 wrong); 15 of the 32 wrong answers are on facts the old routes
- * left blank. With none (tree_edit, tree_correct, the read paths) the list then
+ * left blank. With none (the old tree editor, tree_correct, the read paths) the list then
  * the sibling is right on 2,053 and wrong on 13, each of the 13 also wrong
  * before.
  */

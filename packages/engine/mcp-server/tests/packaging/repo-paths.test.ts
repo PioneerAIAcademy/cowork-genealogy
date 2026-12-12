@@ -73,7 +73,7 @@ describe("headingAnchors", () => {
 
 describe("pathResolves with a ** glob", () => {
   it("resolves a corpus glob through any depth", () => {
-    expect(pathResolves(projectRoot, "eval/**/research.json")).toBe(true);
+    expect(pathResolves(projectRoot, "eval/**/starting-research.json")).toBe(true);
     expect(pathResolves(projectRoot, "eval/**/*final-research.json")).toBe(true);
   });
 

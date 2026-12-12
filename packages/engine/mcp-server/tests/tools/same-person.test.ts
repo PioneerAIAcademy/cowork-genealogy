@@ -699,7 +699,7 @@ const HH_TREE: SimplifiedGedcomX = {
 // the persona it compared, carries `party_resolved`, and a role the record gives
 // that persona. These run the real project arm (record_read and the match API
 // mocked) on the shape extraction now writes for an accepted hint, and check the
-// entry it records against the lookup research_append makes.
+// entry it records against the lookup the old research writer makes.
 
 // ─── the matcher service backend ─────────────────────────────────────────────
 

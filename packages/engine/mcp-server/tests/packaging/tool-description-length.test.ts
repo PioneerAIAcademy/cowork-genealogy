@@ -210,7 +210,7 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // allToolSchemas (2956 tool-level + 15039 params), not copied from the failure
   // message.
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
-  // returns a source's assertions, instead of project_context, which returns only
+  // returns a source's assertions, instead of the old project reader, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
   // 18009 -> 14981: #4961 removes the tool's own `projectPath`, `subjectId`,
   // `planItemId` and `note` parameters and the `inProject` sentence, and `count`

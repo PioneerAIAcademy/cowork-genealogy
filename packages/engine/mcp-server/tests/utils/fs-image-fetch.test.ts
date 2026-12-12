@@ -781,7 +781,7 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
   });
 
   // A memory artifact URL carries a 3:1: ark of its own — see
-  // eval/fixtures/mcp/person-read-flynn-family.json, whose artifact_url is
+  // eval/fixtures/mcp/person-read-flynn-family.json (at the old-server tag), whose artifact_url is
   // https://sg30p0.familysearch.org/ark:/61903/3:1:175960782/v2/175960782/dist.jpg.
   // That ark comes from person_read and appears in neither record_read's
   // imageArk nor image_search, so the guidance would name two dead ends.

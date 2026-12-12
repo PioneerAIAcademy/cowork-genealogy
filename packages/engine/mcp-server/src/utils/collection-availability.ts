@@ -1,7 +1,7 @@
 /**
  * How a FamilySearch collection can be searched, from its catalog counts: the one
- * label `collections_search`, `research_append`'s locality stamp and
- * `project_context` give research-plan, so the planner copies it rather than
+ * label `collections_search`, the old research writer's locality stamp and
+ * the old project reader give research-plan, so the planner copies it rather than
  * reading counts.
  *
  * Browse-only: no indexed person, or fewer than one per thousand images. About

@@ -36,7 +36,7 @@ import { fileURLToPath } from "node:url";
 import { resolveStandardPlace, mapWithConcurrency } from "../src/utils/place-resolver.js";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-const CORPUS_DIRS = ["eval/tests/e2e", "eval/fixtures", "eval/runlogs"];
+const CORPUS_DIRS = ["eval/tests/e2e", "eval/runlogs"];
 
 const fold = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "")

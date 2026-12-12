@@ -467,10 +467,9 @@ def test_injected_status_getter_leaves_the_real_clock_untouched(monkeypatch, tmp
 
 # --- read_mcp_stderr_lines (issue #1301), via preflight's own import -----
 #
-# e2e.mcp_stderr.read_mcp_stderr_lines is shared with orchestrator.py
-# (chesworthrm's review of this PR consolidated the two independent copies);
-# these tests exercise it through pf's own imported name rather than a
-# second, orchestrator-side copy of the same coverage.
+# e2e.mcp_stderr.read_mcp_stderr_lines was shared with the old e2e orchestrator
+# (chesworthrm's review of that PR consolidated the two independent copies);
+# these tests exercise it through pf's own imported name.
 #
 # All of these pin sys.platform to "linux" and XDG_CACHE_HOME to tmp_path, so
 # the test controls exactly where the function will look — computing that
