@@ -28,6 +28,34 @@ match strength.
 
 ## Notes for reviewers
 
+**2026-12-11 — CORRECTION: parents found (Part of #5101). Draft, pending image.**
+The 2026-10-14 resolution concluded "parents not found," but that rested on a
+baptism-axis search only: the README searched for a *Jantje/Jantjen Willems
+baptism* (1740-1755) and for a *Willem Jans x Ikjen Jans marriage*, and never
+pulled the subject's own 1824 death record. A comparison-test run (issue #5101,
+both the MCP and browser arms independently) reached the parents by the
+death-record route instead: her **1824 Groningen death akte**
+(`ark:/61903/1:1:QLNQ-Q4GS`) names her parents as **Willem Dojes** (moesker) and
+**Jantien Jans**, age 83 (born 1740/41), and names **Jacob Jeltes**; the matching
+**2 May 1741 baptism** of Jantien, daughter of Willem Dojs and Jantien Jans
+(`ark:/61903/1:1:4G4Q-JQPZ`), is **indexed under the father's name "Dojs," not
+"Willems,"** which is exactly why the original surname search could not surface
+it. Jacob Jeltes's **1828 death** (`ark:/61903/1:1:QLN3-MCH4`) names Jantien
+Willems back, and the 1772 marriage already proves the couple. `f3` is rewritten
+from a documented-negative finding to a positive parentage finding; `f1`/`f2`
+(avoid the 1748 Willem Jans + Ikjen Jans baptism) are unchanged and still valid.
+
+**Still open before merge:** (1) the 1824 akte *image* confirming the role
+"echtgenoote van Jacob Jeltes" has not been read — AlleGroningers/openarch were
+unreachable during drafting; the index names Jacob but does not tag his role, so
+the couple link is probable-to-strong, not yet stated outright. (2) Changing
+`expected-findings.json` changes `findings_hash`, so the committed calibration
+annotation (`run-2026-10-26_14-15-30.ann.json`, benter-070) must be re-graded
+against the new findings (the run still fails all three — it concluded a
+*different* wrong parentage — but its per-finding notes and hash need
+re-stamping via the grading tooling). A reviewer (ideally the original author)
+should confirm both.
+
 **2026-11-04 — re-scoped for step mode (issue #4143).** The old question asked
 two independent facts (her baptism, and her parents): "When and where was
 Jantje Willems, wife of Jacob Jeltes and mother of Trijntje (baptized 1774)
