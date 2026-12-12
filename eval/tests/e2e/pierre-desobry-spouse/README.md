@@ -64,3 +64,31 @@ documented, since "death registration, 8 Sep 1809" as a citation was not
 substantiated by the actual research. f1's citation is now the real
 marriage record (28 Apr 1798, `ark:/61903/1:1:8NW5-26T2`, recorded under
 the "Lancelle" spelling variant) rather than the unlocated death record.
+
+**2026-12-11 — Julien's death record located; six children and the bride's
+parents added (issue #5137).** Both comparison arms (browser and MCP) found f1.
+Their runs also reached records the key did not have, so they are added here,
+all `required: false`; no counted finding changed. Retrieval was tool-assisted:
+each record below was read with the genealogy MCP tool `record_read`.
+
+- **f2 corrected.** The 2026-08-03 note above said Julien's death registration
+  was not substantiated, because one run's indexed search did not find it. It
+  is indexed: it is this fixture's own hint record (`ark:/61903/1:1:8NWY-9XPZ`
+  is the father's persona; Julien's is `ark:/61903/1:1:8NWY-9X2M`) — Julien
+  Désobri, died 7 Sep 1809, registered 8 Sep 1809, Pecquencourt, parents Pierre
+  Henri Désobri and Clemence Sauselle. f2 now cites it and no longer infers the
+  death. His birth was 4 Sep 1808; 5 Sep is the registration date
+  (`ark:/61903/1:1:8NW1-RP6Z`).
+- **f3–f8, six more children** of Pierre Henri and Clémence, each a
+  Pecquencourt civil registration naming both parents: Natalie Joseph (b. 1 Jan
+  1799), Maximilien Joseph (b. 21 Apr 1804), Augustin Joseph (b. 9 Jan 1811),
+  Louis Clément (b. 16 Sep 1814), Eugénie Renée Charlotte (b. 10 Jul 1816), and
+  an infant son whose given name is not indexed (death registration, 18 Jun
+  1818). The mother's surname is indexed as Lancelle, Lancette, Lanselle,
+  Sanselle and Laucelle.
+- **f9, the bride's parents**, Louis Lancelle and Reine Florence Jaspart, from
+  the 1798 marriage act, which gives her age as 21.
+- **f10, the 1753 baptism.** The parents had three sons named Pierre Henri
+  (baptised 1753, buried aged 11 days in 1773, baptised 1774). The groom was 24
+  in 1798, so he is the 1774 son; the 1753 baptism on L6L3-BB8 belongs to the
+  eldest. This resolves the two-baptism conflict noted under "Resolved" above.
