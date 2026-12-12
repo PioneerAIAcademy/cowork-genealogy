@@ -308,6 +308,35 @@ function routeByUrl(routes: Route[]): void {
 // Helper unit tests
 // ---------------------------------------------------------------------------
 
+/**
+ * Routes for an explicit contextName: its search, which names one place with
+ * rep id `repId`, and, when `under` is given, the search inside that place
+ * (`+parentId:{repId}~`). Put them first: routeByUrl takes the first match,
+ * and a bare search's route also matches the search under the context.
+ */
+function contextRoutes(
+  context: string,
+  repId: string,
+  fullName: string,
+  under?: FSPlaceSearchResponse,
+): Route[] {
+  return [
+    {
+      match: `search?q=name:${encodeURIComponent(`"${context}"`)}&`,
+      json: {
+        entries: [
+          { id: repId, score: 100, content: { gedcomx: { places: [{ id: repId, display: { name: context, fullName, type: "State" } }] } } },
+        ],
+      },
+    },
+    ...(under ? [{ match: `%2BparentId%3A${repId}~`, json: under }] : []),
+  ];
+}
+
+const IDAHO = contextRoutes("Idaho", "351", "Idaho, United States", {
+  entries: [parisSearchResponse.entries![0]],
+});
+
 describe("searchPlace", () => {
   it("returns Primary as placeId, rep as placeRepId, with all matches and scores preserved", async () => {
     mockFetch.mockResolvedValueOnce({
@@ -590,8 +619,9 @@ describe("placeSearch (internal)", () => {
     await expect(placeSearch("   " as any)).rejects.toThrow("placeName is required");
   });
 
-  it("narrows to matches whose fullName contains the context name", async () => {
+  it("narrows to the places FamilySearch finds inside the context", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -611,27 +641,111 @@ describe("placeSearch (internal)", () => {
     );
   });
 
-  it("keeps the unfiltered list when nothing matches the context name", async () => {
+  it("refuses a context no place is named, and searches nothing under it", async () => {
     routeByUrl([
+      { match: "search?q=name:%22Nowhereland%22", json: { entries: [] } },
+      // Places whose names only contain the context do not count.
+      { match: "search?q=name:%22Kentuck%22", json: searchEntries([["354", "Kentucky", "Kentucky, United States"]]) },
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
-      {
-        match: "description/100",
-        json: description("100", "Paris, Bear Lake, Idaho, United States", "9001"),
-      },
-      {
-        match: "description/200",
-        json: description("200", "Paris, Île-de-France, France", "9002"),
-      },
+    ]);
+
+    await expect(placeSearch("Paris", "Nowhereland")).rejects.toThrow(
+      "No FamilySearch place is named 'Nowhereland', so it cannot narrow the search. " +
+        "Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out.",
+    );
+    await expect(placeSearch("Paris", "Kentuck")).rejects.toThrow("No FamilySearch place is named 'Kentuck'");
+    expect(mockFetch.mock.calls.some(([url]) => String(url).includes("%22Paris%22"))).toBe(false);
+  });
+
+  it("searches under the context's rep id and returns what FamilySearch finds there (Paris, Maine)", async () => {
+    // Live 2026-12-10: Paris, Oxford, Maine is not in a bare "Paris" search's
+    // top 100, so only the server filter finds it.
+    routeByUrl([
+      ...contextRoutes("Maine", "333", "Maine, United States", searchEntries([
+        ["5001", "Paris", "Paris, Oxford, Maine, United States"],
+        ["5002", "South Paris", "South Paris, Oxford, Maine, United States"],
+      ])),
+      { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
+      { match: "description/", ok: false, status: 404 },
       { match: "attributes", ok: false, status: 404 },
     ]);
 
-    const result = await placeSearch("Paris", "Nowhereland");
+    const result = await placeSearch("Paris", "Maine");
 
-    expect(result.results.map((r) => r.placeId).sort()).toEqual(["9001", "9002"]);
+    expect(result.results.map((r) => r.fullName)).toEqual([
+      "Paris, Oxford, Maine, United States",
+      "South Paris, Oxford, Maine, United States",
+    ]);
+    const searches = mockFetch.mock.calls.map(([url]) => decodeURIComponent(String(url))).filter((u) => u.includes("/search?"));
+    expect(searches).toEqual([
+      'https://api.familysearch.org/platform/places/search?q=name:"Maine"&count=100',
+      'https://api.familysearch.org/platform/places/search?q=name:"Paris" +parentId:333~&count=100',
+    ]);
+  });
+
+  it("does not keep a place whose jurisdiction only contains the context (Kent is not Kentucky)", async () => {
+    routeByUrl([
+      {
+        match: "search?q=name:%22Kent%22",
+        json: searchEntries([
+          ["354", "Kentucky", "Kentucky, United States"],
+          ["4551", "Kent", "Kent, England, United Kingdom"],
+        ]),
+      },
+      { match: "%2BparentId%3A4551~", json: { entries: [] } },
+      { match: "search?q=name:%22Paris%22", json: searchEntries([["7001", "Paris", "Paris, Bourbon, Kentucky, United States"]]) },
+    ]);
+
+    const result = await placeSearch("Paris", "Kent");
+
+    expect(result.results).toEqual([]);
+    expect(mockFetch.mock.calls.some(([url]) => String(url).includes("parentId%3A354"))).toBe(false);
+  });
+
+  it("searches under at most three places of the context's name and merges them in rank order without duplicates", async () => {
+    routeByUrl([
+      {
+        match: "search?q=name:%22Kentucky%22",
+        json: searchEntries([
+          ["354", "Kentucky", "Kentucky, United States"],
+          ["3038294", "Kentucky", "Kentucky, Virginia, United States"],
+          ["99", "Kentucky Lake", "Kentucky Lake, Tennessee, United States"],
+          ["3613649", "Kentucky", "Kentucky, Saline, Arkansas, United States"],
+          ["4000", "Kentucky", "Kentucky, Somewhere, United States"],
+        ]),
+      },
+      { match: "parentId%3A354~", json: searchEntries([["7001", "Paris", "Paris, Bourbon, Kentucky, United States"], ["7002", "Paris", "Paris Cemetery, Kentucky, United States"]]) },
+      { match: "parentId%3A3038294~", json: searchEntries([["7002", "Paris", "Paris Cemetery, Kentucky, United States"], ["7003", "Paris", "Paris, Kentucky, Virginia, United States"]]) },
+      { match: "parentId%3A3613649~", json: searchEntries([["7004", "Paris", "Paris, Kentucky, Saline, Arkansas, United States"]]) },
+      { match: "description/", ok: false, status: 404 },
+      { match: "attributes", ok: false, status: 404 },
+    ]);
+
+    const result = await placeSearch("Paris", "Kentucky");
+
+    expect(result.results.map((r) => r.placeRepId)).toEqual(["7001", "7002", "7003", "7004"]);
+    expect(mockFetch.mock.calls.some(([url]) => String(url).includes("parentId%3A4000"))).toBe(false);
+    expect(mockFetch.mock.calls.some(([url]) => String(url).includes("parentId%3A99"))).toBe(false);
+  });
+
+  it("describes at most 10 entries of a bare search, which asks for 100", async () => {
+    const rows = Array.from({ length: 15 }, (_, i): [string, string, string] => [`${800 + i}`, "Paris", `Paris ${i}, France`]);
+    routeByUrl([
+      { match: "search?q=name:%22Paris%22&count=100", json: searchEntries(rows) },
+      { match: "description/", ok: false, status: 404 },
+      { match: "attributes", ok: false, status: 404 },
+    ]);
+
+    const result = await placeSearch("Paris");
+
+    expect(result.results.map((r) => r.placeRepId)).toEqual(rows.slice(0, 10).map(([id]) => id));
+    const described = mockFetch.mock.calls.filter(([url]) => String(url).includes("description/"));
+    expect(described).toHaveLength(10);
   });
 
   it("caches results so a repeat call does not re-fetch", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -650,6 +764,7 @@ describe("placeSearch (internal)", () => {
 
   it("falls back to search-entry data when a description 404s", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       { match: "description/100", ok: false, status: 404 },
       { match: "attributes", ok: false, status: 404 },
@@ -796,6 +911,21 @@ describe("exact query that matched only a qualifier", () => {
     expect((await placeSearch("Rehrersburg, Pennsylvania")).qualifierOnly).toBe(false);
   });
 
+  it("does not flag a leaf FamilySearch has outside the derived context", async () => {
+    routeByUrl(
+      qualifierRoutes(
+        "search?q=name:%22Sierkopas%2C%20Germany%22",
+        searchEntries([
+          ["10", "Germany", "Germany"],
+          ["13", "Sierkopas", "Sierkopas, Lithuania"],
+        ]),
+      ),
+    );
+    const result = await placeSearch("Sierkopas, Germany");
+    expect(result.results.map((r) => r.fullName)).toEqual(["Germany"]);
+    expect(result.qualifierOnly).toBe(false);
+  });
+
   it("flags a multi-word leaf too", async () => {
     routeByUrl(qualifierRoutes("%22Klein%20Kozlau%2C%20Germany%22", germanyOnly));
 
@@ -845,6 +975,7 @@ describe("placeSearchTool", () => {
 
   it("returns simplified fields with the FamilySearch WIKIPEDIA_LINK and no identifiers", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -888,6 +1019,7 @@ describe("placeSearchTool", () => {
 
   it("omits wikipediaUrl when the place has no WIKIPEDIA_LINK attribute", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -1056,6 +1188,7 @@ describe("placeSearchAllTool", () => {
 
   it("expands each pid to all rep IDs and returns simplified, ID-free results", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -1095,6 +1228,7 @@ describe("placeSearchAllTool", () => {
 
   it("drops rep IDs whose description lookup 404s", async () => {
     routeByUrl([
+      ...IDAHO,
       { match: "search?q=name:%22Paris%22", json: parisSearchResponse },
       {
         match: "description/100",
@@ -1188,6 +1322,7 @@ describe("matchedName", () => {
 
   function ueschdrefRoutes(listing10355380: Route): Route[] {
     return [
+      ...contextRoutes("Luxembourg", "9101", "Luxembourg"),
       {
         match: "search?q=name:%22Ueschdref%22",
         json: {
@@ -1265,6 +1400,7 @@ describe("matchedName", () => {
 
   it("place_search_all names nothing on a result named after the leaf, though it fetches the listing (Paris)", async () => {
     routeByUrl([
+      ...IDAHO,
       {
         match: "search?q=name:%22Paris%22",
         json: { entries: [entry("100", "Paris", "Paris, Bear Lake, Idaho, United States", "9001")] },
@@ -1285,6 +1421,7 @@ describe("matchedName", () => {
 
   it("costs no extra request when every result is named after the leaf (Paris)", async () => {
     routeByUrl([
+      ...IDAHO,
       {
         match: "search?q=name:%22Paris%22",
         json: { entries: [entry("100", "Paris", "Paris, Bear Lake, Idaho, United States", "9001")] },

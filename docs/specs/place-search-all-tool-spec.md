@@ -26,7 +26,7 @@ Identical to `place_search`.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** (`&` → the word `and`; `?` `*` `#` `~` dropped) — see [`place-search-tool-spec.md`](./place-search-tool-spec.md#places_search_resource), which owns the shared query construction. |
-| `contextName` | string | No | Higher-level place to disambiguate by; matched as a case-insensitive substring of each candidate's full name. If nothing matches, unfiltered results are used. |
+| `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (`place-search-tool-spec.md`, `placeSearch` step 2). If no place has this name the call is refused, asking for the jurisdiction's own name. |
 
 ```json
 { "placeName": "Schuylkill County", "contextName": "Pennsylvania" }
@@ -135,8 +135,10 @@ identifiers, relevance score, and short `name` are not exposed.
         type: "string",
         description:
           "Optional name of a higher-level place (state, country, etc.) used to " +
-          "disambiguate. Matches places whose full name contains this text. If " +
-          "nothing matches, the unfiltered results are returned instead."
+          "disambiguate: only places inside a place with this name are returned " +
+          "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
+          "has this name the call is refused; pass the jurisdiction's own name " +
+          "(e.g. 'Kentucky', not 'Ky')."
       }
     },
     required: ["placeName"]
