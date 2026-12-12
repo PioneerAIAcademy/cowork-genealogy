@@ -1525,11 +1525,11 @@ describe("volumeSearchTool — omitSearchable (issue #4414)", () => {
 });
 
 describe("volumeSearchSchema — registers catalogued above the searched place", () => {
-  // A search for a town returns volumes catalogued at the town or within it, not
-  // those at the municipality above it. A model that reads only the town's
+  // A search for a town returns volumes catalogued at the town, not those at the
+  // municipality above it. A model that reads only the town's
   // answer reports a register as absent when it is catalogued one level up.
   it("tells the caller to search the place above as well", () => {
-    expect(volumeSearchSchema.description).toMatch(/not\s+those catalogued at the municipality or department above it/);
+    expect(volumeSearchSchema.description).toMatch(/not\s+those\s+catalogued at the county, municipality or department above it/);
     expect(volumeSearchSchema.description).toMatch(/search the place above as well/);
   });
 });
