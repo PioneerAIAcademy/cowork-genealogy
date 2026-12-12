@@ -1,4 +1,4 @@
-# Mary E McAndrew — additional son John (b. 1873, Detroit)
+# Mary E McAndrew — a sixth child, Martin (b. 1881, Detroit), named in the 1910 census
 
 **Source PID:** `G13G-P68`
 **Mary E McAndrew is deceased.** (FamilySearch ToS requires
@@ -37,6 +37,57 @@ genuine additional son from a false hint while the couple's known
 children begin only in 1876.
 
 ## Notes for reviewers
+
+**2026-12-11 — a sixth child found (comparison test #5123).** `f2` changed
+from the negative conclusion to the child the records name. The 1873 John A
+Morgan hint is still a false match, so `hint.identity` stays `different` and
+`f1` is unchanged. Both arms of comparison test #5123, one through the
+Genealogy Research tools and one through the FamilySearch website, found the
+same son independently:
+
+- **The 1910 census names him.** Detroit Ward 8, ED 111, sheet 11B: Mary E.
+  Mogan, head, widowed, 57, with sons John B. (30) [John Vincent] and **Martin
+  (28, single, born Michigan)**, son Edward (22) and
+  daughter "Natie" (21) [Mary L.], plus John's wife Sarah and their children
+  Alice and Ralph. The index links Martin to Mary as her child, born Michigan,
+  1882 (`ark:/61903/1:1:MLT2-FRV`); the page reads "Son" (line 81).
+- **Mary counted six children, all living, twice.** The 1900 census (Detroit
+  Ward 8, ED 81, sheet 2B, `ark:/61903/1:1:M91M-LK1`) gives Mary E. "Magan",
+  married 25 years, as mother of 6 children, 6 living, and the 1910 census
+  gives the same 6 and 6 (line 76, columns 10 and 11; read
+  again by hand on 2026-12-11). The five in the tree plus Martin make the six, so no
+  seventh child is indicated.
+- **His later records give 1881.** Martin Henry Mogan's 1942 draft card
+  (`ark:/61903/1:1:VQF4-BSB`) gives his birth as 23 Sept 1881, Detroit,
+  Michigan, in the gap between John Vincent (May 1879) and Anna Irene (Nov
+  1884). The SSDI (`ark:/61903/1:1:VMLJ-GZW`) gives Martin Mogan, born 23 Sep
+  1881, died Sep 1962.
+- **He is already in Family Tree, unlinked.** Martin Mogan (`GCCG-PV1`,
+  b. 1882) is attached to the 1910 census under a duplicate mother, Mary E
+  Mogan (`GCCG-LJP`), whose other children duplicate John Vincent, Edward and
+  Mary L.
+
+The resolution below tested only the 1873 hint against Mary's attached sources
+and never weighed the census child counts; its "no sixth child can be
+established" no longer holds. The 1887 Wayne County return for a Martin Magin,
+born 24 Sep, son of John Magan and Mary (`ark:/61903/1:1:QLT2-G99Q`, tree
+`9DWP-H1L`), is not graded either way: one arm read it as a late registration
+of this Martin with "1887" a ditto in error, the other as a different family's
+child. `image_basis` is now `true`.
+
+**Under Step 1a of `docs/e2e-testing-guide.md`, the child counts are
+unlicensed.** The index carries no children-born column, so no indexed entry
+can check the reading, and no calibration against two other indexed entries on
+either page was done. The draft card's birthplace was likewise read from the
+image. `f2`'s identity rests on indexed fields (Martin as Mary's child in her 1910
+household, and his 23 Sep 1881 birth date on the draft card and in the SSDI); the counts are corroboration, kept on the
+two arms' independent readings for a senior genealogist to accept or reject on
+review. The two stamped annotations (`run-2026-08-23_03-19-50`,
+`run-2026-11-12_22-00-10`) were re-graded against the new key: `f1` true and
+`f2` false in both, since neither final tree holds Martin.
+
+*Superseded in part on 2026-12-11 (see the note above): the 1873 hint is still
+a false match, but the negative conclusion below no longer holds.*
 
 **Resolved: FALSE MATCH (outcome c).** The hinted record — Michigan,
 Births and Christenings, 1775-1995: John A Morgan, born 6 March 1873,
@@ -87,4 +138,4 @@ paywalled browser session (issue #2083):
 Both are authentic pages saved from ancestry.com in a credentialed browser. They give the agent access to
 Michigan Ancestry collections it would otherwise skip for lack of a human upload. The agent uses them to
 verify whether the Mogan/McAndrew family has any record touching a child born around 1873 — which it
-does not — and to support the negative conclusion that no sixth child can be established.
+does not. They were bundled for the negative conclusion that `f2` held before 2026-12-11; neither bears on Martin.

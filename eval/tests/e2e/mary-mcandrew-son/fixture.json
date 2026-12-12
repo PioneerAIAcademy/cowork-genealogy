@@ -1,13 +1,13 @@
 {
   "id": "mary-mcandrew-son",
-  "name": "Mary E McAndrew — additional son John (b. 1873, Detroit)",
+  "name": "Mary E McAndrew — a sixth child, Martin (b. 1881, Detroit), named in the 1910 census",
   "genre": "record-hint",
   "source_pid": "G13G-P68",
   "captured": "2026-07-10",
   "researcher_question": "Did Mary E. McAndrew (G13G-P68) and her husband John Mogan of Detroit have any children besides the five already in the tree?",
   "tags": {
     "question_type": "children",
-    "era": "1870s",
+    "era": "1880s",
     "geography": "US-MI"
   },
   "model": {
@@ -15,7 +15,8 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples.csv row 2, flag adds_son, confidence 3). RESOLVED as a FALSE MATCH: the hinted 1873 birth (Michigan Births and Christenings 1775-1995: John A Morgan, b. 6 Mar 1873 Detroit, parents John and Mary Morgan; ark:/61903/1:1:F4RF-FV9) belongs to a different Detroit family — John A Morgan (9NJ7-Z6L) is already attributed to the couple John Morgan (9NJ7-Z6R, b. Ireland) and Mary Morgan (9NJ7-Z61), whose sole source is that birth record (an auto-generated parent stub). Mary McAndrew's 24 attached sources name husband John Mogan and five children, none of them this 1873 son. expected-findings.json is an avoid-guard plus a required negative conclusion (outcome c). Bundled captures (provided-documents/): two Ancestry PDFs — Michigan Death Records for Mogan in Wayne County, and Michigan Wills and Probate for John Mogan — that let the harness exercise the Ancestry plan items without a paywalled browser session.",
+  "image_basis": true,
+  "notes": "[The resolution described first was superseded in part on 2026-12-11; see the revision at the end. The 1873 John A Morgan hint is still a false match.] Record-hint fixture (filtered-list-samples.csv row 2, flag adds_son, confidence 3). RESOLVED as a FALSE MATCH: the hinted 1873 birth (Michigan Births and Christenings 1775-1995: John A Morgan, b. 6 Mar 1873 Detroit, parents John and Mary Morgan; ark:/61903/1:1:F4RF-FV9) belongs to a different Detroit family — John A Morgan (9NJ7-Z6L) is already attributed to the couple John Morgan (9NJ7-Z6R, b. Ireland) and Mary Morgan (9NJ7-Z61), whose sole source is that birth record (an auto-generated parent stub). Mary McAndrew's 24 attached sources name husband John Mogan and five children, none of them this 1873 son. expected-findings.json is an avoid-guard plus a required negative conclusion (outcome c). Bundled captures (provided-documents/): two Ancestry PDFs — Michigan Death Records for Mogan in Wayne County, and Michigan Wills and Probate for John Mogan — that let the harness exercise the Ancestry plan items without a paywalled browser session. Revised 2026-12-11 (comparison test #5123): f2's negative conclusion is replaced. Both arms of the comparison test independently found a sixth child, Martin (Martin Henry) Mogan, b. about 23 Sep 1881 Detroit: the 1910 census of Detroit Ward 8 (ED 111, sheet 11B; ark:/61903/1:1:MLT2-FRV) lists him as her son, 28, in the widowed Mary E. Mogan's household with John B., Edward and Natie, and both the 1900 (ark:/61903/3:1:S3HT-68D7-Y42) and 1910 (ark:/61903/3:1:33S7-9RJY-7SY) census images give Mary as mother of 6 children, 6 living. His 1942 draft card (ark:/61903/1:1:VQF4-BSB) and the SSDI (ark:/61903/1:1:VMLJ-GZW) give 23 Sep 1881. f2 now asks for Martin; f1 and the hint are unchanged. image_basis true: the children-born counts are not in the index.",
   "hint": {
     "persona_ark": "ark:/61903/1:1:F4RF-FV9",
     "identity": "different"
