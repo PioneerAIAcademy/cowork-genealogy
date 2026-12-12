@@ -1,4 +1,4 @@
-"""U19: ``PgStore.delete_session`` against REAL Postgres (docs/plan/familysearch-handoff.md, U19).
+"""U19: ``PgStore.delete_session`` against REAL Postgres (docs/plan/familysearch-handoff.md at the old-server tag, U19).
 
 The SDK transcript is keyed by ``sessions.sdk_session_id`` (004), not the web session id,
 and a subagent's entries share it under a ``subagents/...`` subpath. The delete used to

@@ -432,16 +432,13 @@ def test_migrate_is_the_only_schema_applier():
 
 
 # Each image that installs a uv group's export: tier -> (Dockerfile, committed export, uv group).
-# "sandbox" is the hosted E2B agent image (issue #3263): its SDK decides which Claude Code CLI
-# every hosted session runs.
 TIERS = {
     "web": (PROTO / "web" / "Dockerfile", PROTO / "web" / "requirements.txt", "proto-web"),
-    "sandbox": (PROTO.parent / "sandbox" / "e2b.Dockerfile", PROTO.parent / "sandbox" / "requirements.txt", "sandbox"),
 }
 REQUIREMENTS = {tier: requirements for tier, (_, requirements, _) in TIERS.items()}
 REGENERATE = (
     "run `make proto-requirements` and commit "
-    "apps/server/{proto/web,sandbox}/requirements.txt"
+    "apps/server/proto/web/requirements.txt"
 )
 
 
@@ -609,15 +606,11 @@ def test_committed_requirements_are_the_uv_export(tier):
         ("web", "psycopg-pool", None),
         # #3997: imported only with OAUTH_ISSUER set (web/connector_auth.py), so no other test would miss it.
         ("web", "mcp", None),
-        # Issue #3263: the hosted agent's SDK, which bundles the CLI every session runs.
-        # 0.2.172 bundles Claude Code 2.1.308.
-        ("sandbox", "claude-agent-sdk", "0.2.172"),
-        ("sandbox", "websockets", None),
     ],
 )
 def test_requirements_carry_what_the_tiers_import_at_the_locked_version(tier, package, pinned):
-    """web/auth.py and enqueue.py import these at module scope, and the sandbox's SDK pin is
-    the CLI pin; the suite runs in a venv that has them all, so a missing one
+    """web/auth.py and enqueue.py import these at module scope; the suite runs in a venv
+    that has them all, so a missing one
     passes every other test and fails only when the tier starts. botocore at uv.lock's
     version is what the U7 signing vectors proved."""
     reqs, _ = _requirements(REQUIREMENTS[tier].read_text(encoding="utf-8"))
@@ -629,21 +622,6 @@ def test_requirements_carry_what_the_tiers_import_at_the_locked_version(tier, pa
     if pinned:
         assert version == pinned, f"{where} {package}=={version}, not the {pinned} pin"
 
-
-def test_default_env_sdk_matches_the_sandbox_tier():
-    """The default environment and the sandbox image resolve the same claude-agent-sdk.
-
-    Every live probe in apps/server/dev runs on the default env, so if it drifts from the
-    sandbox tier each probe re-proves a CLI production does not run, and nothing else
-    fails. What this catches is a hand-edited lock, which `uv export --locked` accepts."""
-    default, _ = _requirements(_uv_export(None))
-    sandbox, _ = _requirements(_uv_export("sandbox"))
-    assert "claude-agent-sdk" in default, "the default env no longer resolves claude-agent-sdk"
-    assert default["claude-agent-sdk"][0] == sandbox["claude-agent-sdk"][0], (
-        f"default env claude-agent-sdk=={default['claude-agent-sdk'][0]} but the sandbox image "
-        f"installs =={sandbox['claude-agent-sdk'][0]}: move both together "
-        "(`uv lock --upgrade-package claude-agent-sdk`, then `make proto-requirements`)"
-    )
 
 
 def test_host_venv_sqs_recipes_use_static_dummies():

@@ -433,8 +433,8 @@ async function getSearchEntries(
 }
 
 // ─── Place/standard_place country-consistency guard ─────────────────────────
-// Shared between research_append/extraction_append (assertions) and
-// tree_edit/tree_correct (tree facts) — moved here from research-append.ts so
+// Shared between the old research and extraction writers (assertions) and the old
+// tree editor and tree_correct (tree facts) — moved here from research-append.ts so
 // both write paths use one check instead of two independently-maintained
 // copies. Small, conservative alias map: only when the place TEXT's own
 // trailing token names a recognized country can a contradiction be declared.
@@ -579,7 +579,7 @@ export function countryConsistency(place: string, standardPlace: string): "ok" |
   // the difference matters: a Bohemian place recorded as "…, Rakousko"
   // (Czech for Austria) standardises to "…, Bohemia" — the same territory,
   // not a different country — and reporting a contradiction there rejects the
-  // whole research_append. Same reason an input naming no country returns
+  // whole old research-writer call. Same reason an input naming no country returns
   // unverifiable above.
   if (stdCountries.length === 0) return "unverifiable";
   if (stdCountries.includes(inputCountry)) return "ok";
@@ -903,10 +903,10 @@ function topScored(entries: SearchEntry[]): SearchEntry[] {
  * inside the jurisdiction the siblings share. Measured on the 3,643 one-word
  * facts of matcher-lab m13's HOLDOUT records, scored against FamilySearch's own
  * standardization: the old routes were right on 2,413 and wrong on 168. With
- * the record country research_append derives, these routes are right on 2,555
+ * the record country the old research writer derives, these routes are right on 2,555
  * and wrong on 32, and the top hit answers 330 of them (297 right, 14 coarser
  * or finer, 19 wrong); 15 of the 32 wrong answers are on facts the old routes
- * left blank. With none (tree_edit, tree_correct, the read paths) the list then
+ * left blank. With none (the old tree editor, tree_correct, the read paths) the list then
  * the sibling is right on 2,053 and wrong on 13, each of the 13 also wrong
  * before.
  */
@@ -1341,6 +1341,37 @@ export async function placeIdToRepIds(placeId: string): Promise<string[]> {
  *  #4067), has 6 representations, plus the modern parent under `*PlaceExact`. */
 export const MAX_PLACE_SEARCH_NAMES = 8;
 
+/** The standard name of a representation's parent, or null when it has none
+ *  or the parent is a country: a country parent would turn an exact search of
+ *  a state into one of the whole country. */
+async function modernRepParent(placeRepId: string): Promise<string | null> {
+  const parentRepId = (await getRepInfo(placeRepId))?.parentRepId;
+  const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
+  return parent && placeSegments(parent).length > 1 ? parent : null;
+}
+
+/**
+ * The parent jurisdiction `placeSearchNames(place, true)` adds to an exact
+ * search, or null when it adds none. `record_search` marks the search of this
+ * name, because its rows are not all from the typed place. Every lookup is
+ * cached, so after `placeSearchNames` this costs no request.
+ */
+export async function placeSearchParent(place: string): Promise<string | null> {
+  const names = await placeSearchNames(place, true);
+  if (names === null) return null;
+  const resolution = await resolveStandardPlaceToPlaceId(place);
+  if (resolution.kind !== "resolved") return null;
+  const modern = (await placeReps(resolution.placeId))
+    .map((rep) => ({ rep, years: repYears(rep.dateRange) }))
+    .filter((d) => d.years !== null && d.years.to === Infinity)
+    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+  if (!modern) return null;
+  const parent = await modernRepParent(modern.placeRepId);
+  if (!parent) return null;
+  const key = normalizeKey(parent);
+  return names.some((n) => normalizeKey(n) === key) ? parent : null;
+}
+
 /**
  * The names `record_search` searches a typed place under: the typed text, then
  * every full name the resolved place has had (issue #4067,
@@ -1386,11 +1417,8 @@ export async function placeSearchNames(
   const names: string[] = [place];
   if (modern?.fullName) names.push(modern.fullName);
   if (exact && modern) {
-    const parentRepId = (await getRepInfo(modern.placeRepId))?.parentRepId;
-    const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
-    // A country parent would turn an exact search of a state into one of the
-    // whole country.
-    if (parent && placeSegments(parent).length > 1) names.push(parent);
+    const parent = await modernRepParent(modern.placeRepId);
+    if (parent) names.push(parent);
   }
   const rest = dated
     .filter((d) => d.rep !== modern)

@@ -635,8 +635,7 @@ python3 .claude/skills/fill-ready/collisions.py \
 
 **Three guards keep it from firing on almost everything. Do not remove one
 without re-measuring.** Guard 2 and the `**Touches:**` parsing live in
-`.claude/skills/lib/touches.py`, shared with `/merge-issues`' `slots.py` — a
-change there moves both passes, so re-run each after editing it.
+`.claude/skills/lib/touches.py`; re-run this pass after editing it.
 
 | Guard | What it means |
 |---|---|
@@ -647,10 +646,10 @@ change there moves both passes, so re-run each after editing it.
 **"Touches paths deleted on origin/main"** lists paths a card names that `main` deleted, for the statuses the run was given; a Backlog card is checked only when `Backlog` is among them. Fix that card's Touches line to name where the work lives now, unless the card restores the path.
 
 **Do not swap the unit/container test back for a size threshold.** Size is a
-proxy that misses in both directions: `apps/server/app/sandbox` is 5 files and a
+proxy that misses in both directions: `old-server:apps/server/app/sandbox` is 5 files and a
 container, `old-server:eval/runlogs/unit/<skill>` is 11 and a unit.
 
-**A parenthetical that narrows a directory is not read.** `apps/server/app/sandbox/
+**A parenthetical that narrows a directory is not read.** `old-server:apps/server/app/sandbox/
 (LocalProvider WS path)` names one file, and the extractor drops the parenthetical
 as punctuation. That is why the "too broad to pair" list exists and says *read
 these by hand* — it is the honest bucket, not a failure.
@@ -808,7 +807,7 @@ collision picture.** `build_snapshot` deliberately excludes
 without ever appearing here. That is Gate 3's detector, above; run both.
 
 **Three or more active items on one snapshot is worth a line in the report**, as a
-possible `/merge-issues` candidate — not a reason to hold anything back.
+possible `/merge-recent-issues` candidate — not a reason to hold anything back.
 
 ## 4. Split before you promote
 
@@ -1260,7 +1259,7 @@ list it does not appear in. Add state when it matters.
 6b. **Shared snapshots** — one line per skill snapshot that two or more active
    items (open issues in Ready, In Progress or Review, or open PRs) change: the
    items, and whether the reciprocal notes are written. Flag three or more as a
-   possible `/merge-issues` candidate. Skip the heading when none are shared.
+   possible `/merge-recent-issues` candidate. Skip the heading when none are shared.
 7. **Grooming** — capped, with verdicts.
 
 Then stop and wait for approval. Apply only what he approves, verifying each

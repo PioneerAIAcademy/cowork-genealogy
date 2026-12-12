@@ -129,12 +129,10 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
 
    What passes the four-way test → verdict `needs-a-decision`, written to the
    **For the lead** contract below. Do not promote it.
-8. **Hidden cost.** Editing a skill body, a rubric, or a unit test flips that
-   skill's run log inactive, so landing it needed a fresh `eval-skill` run
-   (at the `old-server` tag) plus a genealogist annotation — roughly $8–12 and 45–65
-   minutes, and `check_runlogs.py` blocks the PR until it
-   lands. A junior handed a "one-line fix" that carries this stalls. Say the cost
-   in the body.
+8. **Hidden cost.** A skill change is verified by lite runs with and without the
+   skill and by the comparison runs (`docs/comparison-testing-guide.md`), each
+   paid and graded blind. A junior handed a "one-line fix" to a skill stalls on
+   them. Say the cost in the body.
 9. **One PR?** If the issue holds two halves different people would do — two
    disciplines, two skill levels, or a cheap measurement gating an expensive
    build — say where to split it and which half is startable now.

@@ -1,5 +1,5 @@
 """U23 D7/D8/D10: holding and releasing a session's messages against REAL Postgres
-(docs/plan/familysearch-handoff.md, U23).
+(docs/plan/familysearch-handoff.md at the old-server tag, U23).
 
 The web tier admitting a message (``PgStore.admit_message``) asks "is a turn running?" and
 then acts on the answer, holding the session's queue lock (``grants.QUEUE_LOCK_NS``)

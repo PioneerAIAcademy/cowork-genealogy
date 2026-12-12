@@ -210,7 +210,7 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // allToolSchemas (2956 tool-level + 15039 params), not copied from the failure
   // message.
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
-  // returns a source's assertions, instead of project_context, which returns only
+  // returns a source's assertions, instead of the old project reader, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
   // 18009 -> 14981: #4961 removes the tool's own `projectPath`, `subjectId`,
   // `planItemId` and `note` parameters and the `inProject` sentence, and `count`
@@ -239,13 +239,13 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 13798 -> 14016: the tool-level description names `principalName`,
   // `principalBirthDate` and `spouseName` on a non-principal result (2536
   // tool-level + 11480 params, measured independently).
-  // 14016 -> 14525: the father's, mother's, parent's, spouse's and other
-  // `*SurnameExact` each say that exact drops the spellings fuzzy keeps, so it
-  // can drop the target (2536 tool-level + 11989 params, measured independently).
-  // 14525 -> 14374: the father's, mother's and parent's `*SurnameExact` say
-  // instead that they are not sent when no child is named, and none names a
-  // test's spellings (2536 tool-level + 11838 params, measured independently).
-  ["record_search", 14374],
+  // 14016 -> 14039: `birthPlaceExact` says the tool still searches an exact
+  // place's parent jurisdiction once more, marked `parentJurisdiction`.
+  // 14039 -> 14397: the father's, mother's and parent's `*SurnameExact` say
+  // they drop the spellings fuzzy keeps and are not sent when no child is named;
+  // the spouse's and other's say they drop those spellings (2536 tool-level +
+  // 11861 params, measured independently).
+  ["record_search", 14397],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

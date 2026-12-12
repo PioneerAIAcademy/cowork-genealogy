@@ -163,7 +163,7 @@ say "step 4 preflight: do the required contexts report on every open PR?"
 # A required status check that never reports leaves the PR stuck on
 # "Expected — waiting for status to be reported", with no way forward except a
 # bypass actor. Four of our PR workflows are path-filtered
-# (check-e2e-fixtures, check-engine-lockfile, check-runlogs, engine-tests,
+# (check-e2e-fixtures, check-engine-lockfile, engine-tests,
 # eval-harness-tests), so `pytest`/`check`/`vitest` are absent from any PR that
 # touches none of their paths — a docs-only change, a small-and-simple change, or a
 # .github-only change. Requiring them before those workflows run unconditionally

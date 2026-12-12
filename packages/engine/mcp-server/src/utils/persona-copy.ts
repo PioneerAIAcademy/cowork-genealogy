@@ -92,10 +92,10 @@ export function factDescriptor(fact: SimplifiedFact): string {
 
 /**
  * Resolve an assertion's source-ref (the provenance-chain walk itself lives in
- * `utils/source-ref-resolver.ts`, shared with `tree_edit`'s add_relationship
+ * `utils/source-ref-resolver.ts`, shared with the old tree editor's add_relationship
  * `sourceAssertionId` — tree-materialization-spec §8), wrapped so a missing
  * hop surfaces as this tool's own error class. A missing tree S-entry is an
- * upstream research_append gate failure to surface, not to paper over with null.
+ * upstream gate failure in the old research writer to surface, not to paper over with null.
  */
 export function resolveSourceRef(
   assertion: any,
@@ -250,7 +250,7 @@ export function copyPersonaFacts(
     // SKIP_TYPES matches the raw lowercased string; the couple-event check
     // folds separators too, because one event arrives spelled several ways and
     // only `marriage` was ever listed. A couple event belongs on the Couple
-    // relationship via tree_edit, never on a person.
+    // relationship via the old tree editor, never on a person.
     if (SKIP_TYPES.has(rawType) || isCoupleEventFactType(rawType)) continue;
 
     // A value-bearing / event fact. Resolve provenance first (§4.2 step 2:
@@ -309,7 +309,7 @@ export function copyPersonaFacts(
       // `factsEquivalent` is a loose DEDUPE predicate (an absent date or place
       // counts as compatible, and a place chain that is a prefix of the other
       // counts as compatible), not an identity one, so a fill-when-absent rule
-      // would attach a backlink to a hand-entered `tree_edit add_fact`
+      // would attach a backlink to a hand-entered add_fact in the old tree editor
       // conclusion and a later assertion update would then silently rewrite it.
       // The field means "this fact was minted from this assertion"; it is set
       // once and never inferred. See tree-materialization-spec.md section 4.4.
@@ -497,7 +497,7 @@ export const LINK_REVIEW_NOISE_TYPES: ReadonlySet<string> = new Set([
   "hasDiffSurnameMale",
   "maleRelativesHasDiffSurname",
   // Two birth dates that disagree. The birth comparison owns that: the caller
-  // checks the gap itself and `research_append` refuses a link past a wide one.
+  // checks the gap itself and the old research writer refuses a link past a wide one.
   "tooManyBirthDates2",
   "relativesTooManyBirthDates2",
 ]);

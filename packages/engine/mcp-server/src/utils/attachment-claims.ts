@@ -1,5 +1,5 @@
 // Which tree person each persona of one attached record is, decided from the
-// tree's own attachments alone. Ported whole from `extraction_append`'s person
+// tree's own attachments alone. Ported whole from the old extraction writer's person
 // mode claim step (issue #4995), so `source_screen` links personas in memory
 // exactly as that mode wrote `person_evidence`. Spec:
 // docs/specs/source-screen-tool-spec.md, "Support inference".

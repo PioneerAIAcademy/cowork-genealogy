@@ -50,12 +50,12 @@ UNIX_ONLY = frozenset(
 )
 
 # A file outside eval/ that the walk must reach, so a walk rooted too low fails.
-SCAN_SENTINEL = "apps/server/app/main.py"
+SCAN_SENTINEL = "apps/server/proto/web/app.py"
 
-# 390 .py files on 2026-12-10. parents[3] lands on eval/, which has its own
-# CLAUDE.md and 194 .py files -- the floor sits above that so a wrong root fails
-# here, not just on the SCAN_SENTINEL check, and leaves room for a cleanup PR.
-MIN_FILES_SCANNED = 300
+# 147 .py files on 2026-12-10, after the old stack was deleted. parents[3] lands on
+# eval/, which has its own CLAUDE.md and 72 .py files -- the floor sits above that so
+# a wrong root fails here, not just on the SCAN_SENTINEL check.
+MIN_FILES_SCANNED = 100
 
 
 class _ImportTimeImports(ast.NodeVisitor):

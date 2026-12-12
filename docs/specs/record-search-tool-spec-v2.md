@@ -243,7 +243,7 @@ year range and a place, with corresponding `Exact` toggles.
 | `birthYearTo` | number | Upper bound of birth-year range. Pair with `birthYearFrom`. |
 | `birthYearExact` | boolean | When `true`, the year range is matched exactly (no fuzz). |
 | `birthPlace` | string | Birth place name. |
-| `birthPlaceExact` | boolean | When `true`, the place is matched exactly (no expansion to parent jurisdictions). |
+| `birthPlaceExact` | boolean | When `true`, FamilySearch matches the place exactly (no expansion to parent jurisdictions). The tool then also searches the place's parent jurisdiction as one more search, marked `parentJurisdiction` in `placeExpansion` (see "Life event fields"). |
 | `deathYearFrom` | number | Lower bound of death-year range. |
 | `deathYearTo` | number | Upper bound of death-year range. |
 | `deathYearExact` | boolean | Strict match on the death-year range. |
@@ -361,7 +361,11 @@ cases above, and done in the tool it needs no agent rule.
   searched, so the merged set is never smaller than the old single search.
   Under `*PlaceExact` the parent is there because the modern town can miss
   records indexed to its province (Orvieto's three 1895 deaths are found exactly
-  only as "Terni, Umbria, Italy").
+  only as "Terni, Umbria, Italy"). Its rows can come from anywhere in the
+  parent, so its search is marked `parentJurisdiction: true` in
+  `placeExpansion.searches[]`, and the `note` adds a sentence saying so. The
+  `*PlaceExact` field descriptions say the same, so a caller that asked for an
+  exact place is not surprised by rows from outside it.
 - **When it does not expand.** A country-only place, a place whose name matches
   more than one FamilySearch place (the resolver never picks among them), a
   place with one name (however the typed text spells it; under `*PlaceExact` its
@@ -606,7 +610,7 @@ Strict surname + birth-place match:
 | `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
 | `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
-| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a one-sentence `note`. **Serialized before `results`.** See "Life event fields". |
+| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, `parentJurisdiction: true` on the search of an exact place's parent jurisdiction, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a `note`: one sentence, plus a second when a search is marked `parentJurisdiction`. **Serialized before `results`.** See "Life event fields". |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
