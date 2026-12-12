@@ -75,7 +75,10 @@ export const recordReadSchema = {
     "One read returns every persona on the record, so reading another persona " +
     "of the same record adds nothing. The answer is compacted: no `sources`, " +
     "`places` or name/fact/relationship ids; `citation` and `recordUrl` (plus " +
-    "`collectionTitle` when the citation lacks it) describe the source. A " +
+    "`collectionTitle` when the citation lacks it) describe the source. " +
+    "`volume` names the register volume the page image is in (`place`, " +
+    "`dateRange`, `recordType`): its place is often the town of the register " +
+    "when the index gives only a province or county. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
     "rest in `personsOmitted`. " +

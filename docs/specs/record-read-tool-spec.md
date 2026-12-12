@@ -147,6 +147,13 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
   - `collectionTitle`: the `Collection` source's `title`, only when `citation`
     does not contain it. With no citation on any source, the first source title
     (persona source, Record source, then document order).
+  - `volume`: the register volume the page image is in, `{ place?, dateRange?,
+    recordType? }` from a `DigitalArtifact` source's `coverage`
+    (`standard_place`, `date_range`, `record_type`). The source whose `url`
+    reduces to `imageArk`'s bare id is used, else the first `DigitalArtifact`
+    source that has a coverage. Absent when none has one. Its place is often the
+    register's town where the index's own place is only the province or
+    county.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.
@@ -160,7 +167,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A fact's `place` goes when it equals its `standard_place`.
 
 Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `imageArk`,
-`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`.
+`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`, `volume`.
 
 ### 6.2 The persona cap
 
