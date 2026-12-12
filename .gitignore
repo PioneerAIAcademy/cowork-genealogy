@@ -2,9 +2,6 @@
 # form `make worktree-link` creates to share deps from the primary worktree.
 node_modules
 packages/engine/mcp-server/build/
-# tsconfig.smoke.json's output (U12): the eb-tools bundle's compiled smoke, built in the
-# builder's stage; this catches a manual `tsc -p tsconfig.smoke.json` in the checkout.
-packages/engine/mcp-server/smoke-build/
 
 # Local Claude Code MCP-server registration. Machine-specific: it hardcodes
 # an absolute path to the local build output, so it's never portable across
@@ -40,27 +37,15 @@ local/
 personal/
 .tool-versions
 
-# Eval CRUD UI (eval/app/) — populated by step 1 of the plan
-eval/app/lib/schema/
-
-# Scratch run logs — partial/--test/--all/--tag harness invocations.
-# Never committed; local debugging only. See eval/CLAUDE.md, "Run log naming".
-eval/runlogs/unit/*/scratch_*.json
-eval/runlogs/unit/*/scratch_*.ann.json
-
-# In-progress partial run logs — rewritten after each completed test so a
-# Ctrl-C or crash mid-run keeps the tests that finished. Deleted on a clean
-# finish; promoted to scratch_* on interrupt. The .tmp is the atomic-write
-# staging file.
-eval/runlogs/unit/*/.partial_*.json
-eval/runlogs/unit/*/.partial_*.json.tmp
-eval/runlogs/unit-pg/*/.partial_*.json
-eval/runlogs/unit-pg/*/.partial_*.json.tmp
-# Readable per-run reports (`make unit-report`), regenerable from the run log.
-eval/runlogs/unit/*/reports/
-eval/runlogs/unit-pg/*/reports/
+# The unit harness's local scratch run logs, left in old clones.
+eval/runlogs/unit/
+# Readable per-run reports, regenerable from the run log.
 eval/runlogs/e2e/*/reports/
 eval/runlogs/e2e/*/comparison/
+
+# `make skill-cases` results: the CLI's result files, the summary, and traces that
+# hold raw FamilySearch responses. The PR body carries the table.
+eval/runlogs/skill-cases/
 
 # A skipped e2e run (the judge never ran — the agent crashed before producing
 # a tree, so there is nothing to grade) writes as scratch_* and stays out of
@@ -86,16 +71,6 @@ eval/runlogs/e2e/*/*.session.jsonl
 # merges (issue #1342). A vitest guard blocks them from returning.
 eval/runlogs/e2e/*/*.transcript.md
 
-# Description-optimizer output (make optimize-skill). Regenerable; runlogs/optimizer
-# is excluded from the release gate + comparisons (eval/CLAUDE.md).
-eval/runlogs/optimizer/*
-!eval/runlogs/optimizer/.gitkeep
-# Single-ask e2e runs are not committed (e2e-test-spec.md §16.1); the PR pastes the printed block.
-eval/runlogs/e2e-single-ask/
-
-# Playwright test artifacts.
-eval/app/test-results/
-eval/app/playwright-report/
 
 # gstack tool runtime data (not project state).
 .gstack/
@@ -108,12 +83,26 @@ coverage/
 # Web capture evaluation (local research, not committed).
 docs/web-capture-eval/
 
-# ── Hosted web workbench (monorepo) ──────────────────────────────
+# ── Leftovers of trees deleted in #4984 Part 1 ───────────────────
+# An older checkout still holds their untracked build output and installs on disk.
+# Kept ignored so none is committed by `git add -A`; `make clean-deps` removes the
+# dependency trees. proto/exports/ is never removed for you: it may hold a
+# researcher's project documents.
+/node_modules
+/apps/web/
+/apps/electron/
+/apps/mcp-viewer/
+/packages/schema/
+/packages/viewer-ui/
+/eval/app/
 .turbo/
+packages/engine/mcp-server/smoke-build/
+packages/engine/mcp-server/viewer/
+apps/server/proto/exports/
+
+# ── Build output and the FastAPI control plane ───────────────────
 dist/
 out/
-apps/web/dist/
-packages/*/dist/
 # FastAPI control plane: venv, SQLite DB, local env, bytecode
 apps/server/.venv/
 apps/server/*.db
@@ -121,15 +110,8 @@ apps/server/*.db-journal
 apps/server/.env
 __pycache__/
 *.pyc
-# LocalProvider mock sandbox project dirs + local viewer backup mirror
+# The hosted alpha's local data, left in old clones
 .workbench-data/
-# The MCP App page, copied here by `make mcp-viewer-build` for the viewer server.
-packages/engine/mcp-server/viewer/page/viewer.html
-# Build provenance written into the E2B build context by build-image.sh and baked
-# into the image as BUILD_INFO.json. Generated on every build, never committed:
-# a tracked copy would dirty the tree on each `make sandbox-image` and would go
-# stale the moment anyone read it instead of rebuilding.
-apps/server/sandbox/build-provenance.json
 
 # FamilySearch-internal warnings reference (do NOT commit — see match-merge plan Prerequisites)
 warnings.java
@@ -155,5 +137,3 @@ packages/engine/mcp-server/dev/.matcher-cache/
 # The prototype's old operator FamilySearch token file: kept so stale copies from before U3
 # (which replaced it with the patron's grant) never land in git
 apps/server/proto/.fs-token
-# A session's project documents exported out of the prototype store (make proto-export)
-apps/server/proto/exports/

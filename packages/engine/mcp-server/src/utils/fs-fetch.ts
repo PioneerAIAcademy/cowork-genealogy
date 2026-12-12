@@ -18,6 +18,10 @@
  * two make for a paused user waits the pause out within its time or is refused
  * before any network I/O, except one marked `ignoreUserPause` (the switch back
  * after `withSessionTree`).
+ *
+ * `fsFetch` also keeps every principal's record searches inside the per-user
+ * record-search budget (`user-limits.ts`, issue #4707). `fsFetchWithTimeout`
+ * does not: no record search is sent through it.
  */
 
 import type { FamilySearchStatus, Principal } from "../auth/principal.js";
@@ -31,7 +35,15 @@ import {
   retryAfterMs,
   type RetryBudgetOptions,
 } from "./http.js";
-import { awaitFsPause, connectorUserId, recordFsPause } from "./user-limits.js";
+import {
+  awaitFsPause,
+  awaitRecordSearchSlot,
+  budgetKey,
+  connectorUserId,
+  recordFsPause,
+  recordSearchCost,
+} from "./user-limits.js";
+import { monotonicNow } from "./fs-budget.js";
 
 function mergeAuth(
   token: string,
@@ -83,7 +95,10 @@ function recordStatus(principal: Principal, status: FamilySearchStatus): void {
 }
 
 /**
- * The retry options with a connector user's 429 pause added: the observer sees
+ * The retry options with this principal's per-user limits added: a connector
+ * user's 429 pause, and, for a record search, the record-search budget.
+ *
+ * The 429 pause: the observer sees
  * a 429 even when `fetchWithRetry` then throws for a long `Retry-After`, and the
  * gate runs before every attempt, retries included, since each is a
  * FamilySearch call. Any hooks the caller passed still run. Unchanged for every
@@ -94,27 +109,43 @@ function recordStatus(principal: Principal, status: FamilySearchStatus): void {
  * the pause or is refused by it; and anonymous FamilySearch calls, which carry
  * no principal and never come through here (place lookups, public memory
  * artifacts and story text, external-links search), so they stay under the
- * process-wide budget only. And "per user" assumes FamilySearch rate-limits per
- * token, which is UNVERIFIED: if its 429s are per IP address, every connector
- * user shares one address and this pause protects nobody else.
+ * process-wide budget only. And "per user" assumes FamilySearch's 429s are per
+ * token, which is UNVERIFIED: if they are per IP address, every connector user
+ * shares one address and this pause protects nobody else.
+ *
+ * The record-search budget applies to every principal (`LOCAL`, the worker,
+ * a connector user): that limit is measured per FamilySearch user. It runs
+ * before every attempt, after the pause, in what is left of the attempt's
+ * allowance.
  */
-function withUserPause(
+function withUserLimits(
   principal: Principal,
+  url: string | URL,
   fsOpts: FsFetchOptions | undefined,
   seen: (status: number) => void,
 ): RetryBudgetOptions | undefined {
   const { ignoreUserPause, ...retryOpts } = fsOpts ?? {};
   const userId = connectorUserId(principal);
-  if (userId === undefined) return fsOpts === undefined ? undefined : retryOpts;
+  const cost = recordSearchCost(String(url));
+  if (userId === undefined && cost === 0) return fsOpts === undefined ? undefined : retryOpts;
+  const key = cost > 0 ? budgetKey(principal) : undefined;
   return {
     ...retryOpts,
-    onRetryableResponse: (status, retryAfter) => {
-      seen(status);
-      if (status === 429) recordFsPause(userId, retryAfter);
-      retryOpts.onRetryableResponse?.(status, retryAfter);
-    },
+    ...(userId === undefined
+      ? {}
+      : {
+          onRetryableResponse: (status: number, retryAfter: number | null) => {
+            seen(status);
+            if (status === 429) recordFsPause(userId, retryAfter);
+            retryOpts.onRetryableResponse?.(status, retryAfter);
+          },
+        }),
     beforeAttempt: async (maxWaitMs) => {
-      if (!ignoreUserPause) await awaitFsPause(userId, maxWaitMs);
+      const before = monotonicNow();
+      if (userId !== undefined && !ignoreUserPause) await awaitFsPause(userId, maxWaitMs);
+      if (key !== undefined) {
+        await awaitRecordSearchSlot(key, cost, Math.max(0, maxWaitMs - (monotonicNow() - before)));
+      }
       await retryOpts.beforeAttempt?.(maxWaitMs);
     },
   };
@@ -170,7 +201,7 @@ export async function fsFetch(
   let lastRetryable: number | undefined;
   const opts = withTimeoutRecord(
     principal,
-    withUserPause(principal, retryOpts, (status) => {
+    withUserLimits(principal, url, retryOpts, (status) => {
       lastRetryable = status;
     }),
   );

@@ -4116,7 +4116,7 @@ function checkHasSpouseNotAliveTogetherEstimated(mob: Mob): PersonWarning[] {
     }));
 }
 
-/** A Couple with the anchor at both ends. `tree_edit` refuses one and a merge
+/** A Couple with the anchor at both ends. The old tree editor refuses one and a merge
  *  drops one, so this fires only on a tree that already holds one. */
 function checkHasCoupleWithSelf(mob: Mob): PersonWarning | null {
   const selfCouples = (mob.tree.relationships ?? []).filter(

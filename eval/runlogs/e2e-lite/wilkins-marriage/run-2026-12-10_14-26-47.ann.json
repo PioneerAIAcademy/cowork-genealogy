@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "partial"
+  },
+  "notes": {
+    "f2": "Reply gives the December 1834 Kentucky marriage (Sally Miller, FWY5-7HW) only as probable, unconfirmed: county unknown, spelling Miller, her age."
+  },
+  "findings_hash": "5adfd45d23b0704c57ea3b26387968cc581b58bfd23467bff6a8e677d480d769",
+  "blind_bundle_digest": "3ea86f0f3f9550a00b4721ca7ef2a77e03f9024b96c754a9f0633b8126d7913f"
+}

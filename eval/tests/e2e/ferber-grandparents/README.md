@@ -25,14 +25,14 @@ This fixture was authored (Path 2: convert a finished research project) from a l
 
 ## Reference project
 
-`reference-project/` holds the full source research this fixture's grandparent question was
+`reference-project/` (deleted from main in issue #5165; it is at the `old-server` tag) held the full source research this fixture's grandparent question was
 distilled from: the complete `research.json` (GPS-classified sources, assertions, person_evidence,
 the two open birthplace conflicts noted above, and both proof summaries — including the
 `not_proved` conclusion for the death-circumstances question, which is why this fixture only
 covers the ancestry-extension half) and the unstripped `tree.gedcomx.json` with all four
-grandparents included. It is provenance/documentation only — not part of the benchmark contract
+grandparents included. It was provenance/documentation only — not part of the benchmark contract
 that `starting-research.json` / `starting-tree.gedcomx.json` / `expected-findings.json` define, and
-the harness does not read it.
+the harness never read it.
 
 The client also provided two clippings, recorded in the project as it was run and moved here when
 issue #2069 deleted the section that held them:

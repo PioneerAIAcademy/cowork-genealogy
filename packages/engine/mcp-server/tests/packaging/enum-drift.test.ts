@@ -6,10 +6,9 @@ import { fileURLToPath } from "node:url";
 /**
  * Enum-drift lint (issue #694).
  *
- * Verifies both enums.schema.json copies (docs/specs/ and packages/schema/)
- * are byte-identical, and that the spec enum tables match the schema. The scan
- * of ∈ declarations in plugin agents, skill bodies and unit-eval rubrics went
- * with the plugin and the unit eval; the matcher's own cases stay below.
+ * Verifies that the spec enum tables match docs/specs/schemas/enums.schema.json.
+ * The scan of ∈ declarations in plugin agents, skill bodies and unit-eval rubrics
+ * went with the plugin and the unit eval; the matcher's own cases stay below.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,10 +17,7 @@ const projectRoot = join(engineRoot, "..", ".."); // repo root
 
 // ─── Schema loading ────────────────────────────────────────────────
 
-const SCHEMA_PATHS = [
-  join(projectRoot, "docs", "specs", "schemas", "enums.schema.json"),
-  join(projectRoot, "packages", "schema", "schemas", "enums.schema.json"),
-] as const;
+const SCHEMA_PATH = join(projectRoot, "docs", "specs", "schemas", "enums.schema.json");
 
 type ClosedEnums = Map<string, Set<string>>;
 
@@ -163,18 +159,12 @@ function extractDeclarationsFromContent(
 }
 
 
-const canonical = loadClosedEnums(SCHEMA_PATHS[0]);
+const canonical = loadClosedEnums(SCHEMA_PATH);
 const closedNames = new Set(canonical.keys());
 
 // ─── Tests ─────────────────────────────────────────────────────────
 
 describe("enum-drift lint", () => {
-  it("both enums.schema.json copies are byte-identical", () => {
-    const a = readFileSync(SCHEMA_PATHS[0], "utf8");
-    const b = readFileSync(SCHEMA_PATHS[1], "utf8");
-    expect(a).toBe(b);
-  });
-
   describe("anchored matcher rejects loose matches", () => {
     it("a line mentioning an enum in passing before an unrelated ∈ is not a declaration", () => {
       // Shape 1: loose misbind — date_certainty appears in prose, not as a

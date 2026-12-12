@@ -1,6 +1,6 @@
 // The process-wide tool-server limits as the hosted entrypoint receives them:
 // the long-lived HTTP server's process environment (self-hosted beta E4). Read
-// once in `src/http.ts` beside `readPgS3Env` and handed to each module's
+// once in `src/http.ts` beside `readPgEnv` and handed to each module's
 // `configure*`; no getter reads `process.env`. These are PROCESS settings, not
 // per-user config — they do not belong on `AppConfig`, which is read through a
 // `Principal`. No `fs`.
@@ -27,21 +27,19 @@ export interface LimitsEnv {
    *  `invalid`, which is the one failure this parser exists to prevent. */
   fsCallsPerMinute: number | Unset | Invalid;
   /** One collections catalog for the process (`GENEALOGY_SHARED_COLLECTIONS_CACHE`)
-   *  rather than one slot per token. `true`/`false`, as
-   *  `GENEALOGY_S3_FORCE_PATH_STYLE` takes; same three states. */
+   *  rather than one slot per token. `true`/`false`; same three states. */
   sharedCollectionsCache: boolean | Unset | Invalid;
   /** Variables set to a value they may not take. Unusable unless empty — the
-   *  caller decides how to report it, as it does for `PgS3Env.invalid`. */
+   *  caller decides how to report it, as it does for `PgEnv.invalid`. */
   invalid: string[];
 }
 
 /** A whole number at or above `min`, `undefined` when unset or empty, `null`
  *  when it is anything else.
  *
- *  Three states, not two: `pg-s3-env.ts`'s `seconds()` folds "unset" into its
- *  default, which is right for a variable with one, and wrong here — this one
- *  is off when unset, so a shared sentinel would make `abc` read as
- *  "off" and never reach the exit-2 branch.
+ *  Three states, not two: this variable is off when unset, so folding "unset"
+ *  and "invalid" into one sentinel would make `abc` read as "off" and never
+ *  reach the exit-2 branch.
  *
  *  `Number.isInteger` over a digits-only regex, not `parseInt`: "1e3", "2.5",
  *  "abc" and "NaN" are refused rather than read as something else, and a NaN

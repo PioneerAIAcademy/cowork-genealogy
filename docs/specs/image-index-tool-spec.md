@@ -28,7 +28,7 @@ different upstream and a different answer shape:
 
 An image's record list fits none of them. As a mode it would add a set of parameters that are
 mutually exclusive with every existing one on that tool, and on `record_read` it would leak into
-the internal callers that read one persona (`extraction_append`, the sidecar path). The rule in
+the internal callers that read one persona (the sidecar path). The rule in
 CLAUDE.md ("generic tools with parameters, not one tool per endpoint") is about providers; this is
 a different question asked of FamilySearch, with its own answer shape.
 
@@ -292,8 +292,7 @@ its own body, so a later recording in another order, or with larger households, 
 - `packages/engine/mcp-server/src/tools/image-index.ts`: schema and `imageIndexTool`.
 - `packages/engine/mcp-server/src/types/image-index.ts`: input and answer types.
 - Registered in `src/tool-schemas.ts` (`allToolSchemas`, `READ_ONLY`), `src/server.ts` (dispatch),
-  `manifest.json` (`tools`), `dev/smoke-calls.ts` (a `tokenStep` row) and
-  `apps/server/proto/worker/options.py` (`FS_TOOLS`, the worker's reauth alarm).
+  `manifest.json` (`tools`) and `dev/smoke-calls.ts` (a `tokenStep` row).
 - `packages/engine/mcp-server/dev/try-image-index.ts`: the live one-shot above.
 - `packages/engine/mcp-server/tests/tools/image-index.test.ts`.
 

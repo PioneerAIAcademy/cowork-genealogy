@@ -155,6 +155,12 @@ export interface VolumeSearchResult {
     pageSize: number;
   };
   totalResults: number;
+  /**
+   * Present only when the place's town is also filed under other FamilySearch
+   * places (an earlier jurisdiction, within about 2 km and sharing a name): their
+   * full names, all searched with it.
+   */
+  alsoSearched?: string[];
   nextPageToken?: string;
   results: VolumeGroup[];
   /**
@@ -169,6 +175,23 @@ export interface VolumeSearchResult {
   summary?: VolumeRollup;
   /** Why `summary` is missing when it was asked for; the page is still complete. */
   summaryError?: string;
+  /**
+   * Present only when some: items of this page's films that the page did not
+   * return, in film order, up to 10 a page. Some may be on a later page.
+   */
+  otherItemsOnFilm?: OtherFilmItem[];
+  /** Present only when above 0: groups on this page's films past that cap, not read. */
+  otherItemsOnFilmLeftOut?: number;
+  /** Present only when some: one line per film whose groups could not all be listed or read. */
+  otherItemsOnFilmUnchecked?: string[];
+}
+
+/** An item of a film on the page that the page did not return. */
+export interface OtherFilmItem {
+  imageGroupNumber: string;
+  coverages: SimplifiedCoverage[];
+  /** Present only when `coverages` was cut to the first 3 merged rows: how many there were. */
+  coverageCount?: number;
 }
 
 /**
@@ -200,12 +223,12 @@ export interface VolumeRollup {
  *  so that tool never imports auth (#4431). The same shape and the same reason as
  *  `CollectionCatalogLoader` in `types/collection.ts`.
  *
- *  **Declared here, not beside the fetch that implements it.** `research_append`
+ *  **Declared here, not beside the fetch that implements it.** The old research writer
  *  needs this type and must not reach the FamilySearch token: it takes the loader
  *  as an argument, and `server.ts` is what binds a principal into it. Importing
  *  the type from `utils/fulltext-searchable.ts` would make it LOOK as though it
  *  does — `apps/server`'s reauth-hook guard scans imports textually and does not
  *  distinguish an erased `import type` from a value import, so a type-only import
- *  there put `research_append` and every tool importing it into the set of tools
+ *  there put the old research writer and every tool importing it into the set of tools
  *  that reach the token. This module imports nothing, so it cannot. */
 export type FulltextSearchableLoader = (ids: string[]) => Promise<Set<string> | null>;

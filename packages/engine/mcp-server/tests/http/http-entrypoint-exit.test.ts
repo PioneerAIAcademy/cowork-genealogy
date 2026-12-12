@@ -5,18 +5,17 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The real build/http.js (`pretest` builds it) refusing to start on a store
-// environment it cannot use: a half-set S3 key pair, or a path-style flag that
-// is neither `true` nor `false`. Both exit before the Pg/S3 backend exists, so
-// no stack is needed. The start-up mode line and the debug-hold line are read
-// the same way, killing the child once it prints. Every inherited GENEALOGY_*
-// variable is cleared, so the case sees only what it sets. The readiness case
-// keeps the child running, with both stores pointed at a closed port, and asks
-// it for /healthz and /livez.
+// The real build/http.js (`pretest` builds it) refusing to start on an
+// environment it cannot use: no Postgres setting, a limit it may not take, an
+// invalid public URL. Each exits before the Postgres backend exists, so no stack
+// is needed. The start-up mode lines are read the same way, killing the child
+// once it prints. Every inherited GENEALOGY_* variable is cleared, so the case
+// sees only what it sets. The readiness case keeps the child running, with
+// Postgres pointed at a closed port, and asks it for /healthz and /livez.
 
 const HTTP_JS = resolve(dirname(fileURLToPath(import.meta.url)), "../../build/http.js");
 
-const BASE = { GENEALOGY_PG_DSN: "postgresql://u:p@127.0.0.1:1/d", GENEALOGY_S3_BUCKET: "projects" };
+const BASE = { GENEALOGY_PG_DSN: "postgresql://u:p@127.0.0.1:1/d" };
 
 // How long a child may take to start, shared by both helpers. 15s, not 5s: under
 // make test-all's parallel load, start-up alone has run past 5s and been killed
@@ -138,27 +137,23 @@ function startHttp(
 }
 
 describe("build/http.js readiness", () => {
-  it("answers 503 on /healthz and 200 on /livez with Postgres and S3 unreachable, and keeps running", async () => {
-    const { child, port } = await startHttp({
-      ...BASE,
-      GENEALOGY_S3_ENDPOINT: "http://127.0.0.1:1",
-      GENEALOGY_S3_ACCESS_KEY: "ak-sentinel",
-      GENEALOGY_S3_SECRET_KEY: "sk-sentinel",
-    });
+  it("answers 503 on /healthz and 200 on /livez with Postgres unreachable, and keeps running", async () => {
+    const { child, port } = await startHttp(BASE);
     try {
       const res = await fetch(`http://127.0.0.1:${port}/healthz`);
       const text = await res.text();
       expect(res.status, text).toBe(503);
       const body = JSON.parse(text);
-      expect(body).toMatchObject({ ok: false, checks: { postgres: { ok: false }, s3: { ok: false } } });
+      expect(body).toMatchObject({ ok: false, checks: { postgres: { ok: false } } });
+      expect(body.checks).not.toHaveProperty("s3");
       expect(body.tools).toBeGreaterThan(0);
-      // Labels only: nothing from the DSN, the endpoint or either key.
-      expect(text).not.toMatch(/u:p|127\.0\.0\.1|ak-sentinel|sk-sentinel/);
-      // Liveness touches neither store, so it passes a deploy gate before they exist.
+      // Labels only: nothing from the DSN.
+      expect(text).not.toMatch(/u:p|127\.0\.0\.1/);
+      // Liveness touches no database, so it passes a deploy gate before one exists.
       const live = await fetch(`http://127.0.0.1:${port}/livez`);
       expect(live.status).toBe(200);
       expect(await live.json()).toEqual({ ok: true, tools: body.tools });
-      // A failing store is a 503, never an exit.
+      // A failing database is a 503, never an exit.
       await new Promise((r) => setTimeout(r, 200));
       expect(child.exitCode).toBeNull();
       expect(child.signalCode).toBeNull();
@@ -262,34 +257,24 @@ describe("build/http.js connector door environment (E1, issue #3984)", () => {
   }, TEST_TIMEOUT_MS);
 });
 
-describe("build/http.js store environment", () => {
-  it("exits 2 naming the unset partner when exactly one S3 key is set", async () => {
-    const r = await runHttp({ ...BASE, GENEALOGY_S3_ACCESS_KEY: "ak" });
+describe("build/http.js environment", () => {
+  it("exits 2 naming GENEALOGY_PG_DSN when no Postgres setting is given", async () => {
+    const r = await runHttp({});
     expect(r.code, r.stderr).toBe(2);
-    expect(r.stderr).toMatch(/required environment not set: GENEALOGY_S3_SECRET_KEY/);
+    expect(r.stderr).toMatch(/required environment not set: GENEALOGY_PG_DSN/);
   }, TEST_TIMEOUT_MS);
 
-  it("exits 2 naming GENEALOGY_S3_FORCE_PATH_STYLE when it is neither true nor false", async () => {
-    const r = await runHttp({ ...BASE, GENEALOGY_S3_FORCE_PATH_STYLE: "yes" });
+  it("exits 2 naming WEB_PUBLIC_URL when it is not an http(s) URL", async () => {
+    const r = await runHttp({ ...BASE, WEB_PUBLIC_URL: "beta.example.org" });
     expect(r.code, r.stderr).toBe(2);
-    expect(r.stderr).toMatch(/invalid value.*GENEALOGY_S3_FORCE_PATH_STYLE/);
+    expect(r.stderr).toMatch(/invalid value: WEB_PUBLIC_URL must be an http\(s\) URL/);
+    // Refused before the backend is built, as the other environment checks are.
+    expect(r.stderr).not.toMatch(/pg credentials:/);
   }, TEST_TIMEOUT_MS);
 
-  it.each([
-    ["UPLOADS_ENABLED", "1", /invalid value: UPLOADS_ENABLED must be true or false/],
-    ["WEB_PUBLIC_URL", "beta.example.org", /invalid value: WEB_PUBLIC_URL must be an http\(s\) URL/],
-  ])("exits 2 naming %s when it is set to %j", async (name, value, message) => {
-    const r = await runHttp({ ...BASE, [name]: value });
-    expect(r.code, r.stderr).toBe(2);
-    expect(r.stderr).toMatch(message);
-    // Refused before the store is built, as the other environment checks are.
-    expect(r.stderr).not.toMatch(/s3 credentials:/);
-  }, TEST_TIMEOUT_MS);
-
-  it("exits 2 naming an orphan sweep grace under its floor", async () => {
-    const r = await runHttp({ ...BASE, GENEALOGY_ORPHAN_GRACE_S: "60" });
-    expect(r.code, r.stderr).toBe(2);
-    expect(r.stderr).toMatch(/invalid value: GENEALOGY_ORPHAN_GRACE_S .*at least 3600/);
+  it("starts with UPLOADS_ENABLED set to anything, since nothing reads it any more", async () => {
+    const r = await runHttp({ ...BASE, UPLOADS_ENABLED: "1" }, /listening on .*\n/);
+    expect(r.stderr).not.toMatch(/UPLOADS_ENABLED/);
   }, TEST_TIMEOUT_MS);
 
   // The process-wide limits (self-hosted beta E4). These cases are what
@@ -326,33 +311,12 @@ describe("build/http.js store environment", () => {
     expect(on.stderr).toMatch(/fs budget: 120 calls\/min\n/);
     expect(on.stderr).toMatch(/collections cache: shared\n/);
   }, (START_TIMEOUT_MS + TEST_TIMEOUT_MS) * 2);
-
-  it("names the orphan sweep's schedule on start-up, and says when it is off", async () => {
-    const on = await runHttp(BASE, /listening on .*\n/);
-    expect(on.stderr).toMatch(/orphan sweep: every 3600 s, grace 86400 s\n/);
-    const off = await runHttp({ ...BASE, GENEALOGY_ORPHAN_SWEEP_INTERVAL_S: "0" }, /listening on .*\n/);
-    expect(off.stderr).toMatch(/orphan sweep: off\n/);
-  }, START_TIMEOUT_MS + TEST_TIMEOUT_MS);
-
-  it("names the SDK default chain on start-up when neither S3 key is set", async () => {
-    const r = await runHttp(BASE, /s3 credentials:.*\n/);
-    expect(r.stderr).toMatch(/s3 credentials: SDK default chain; region us-east-1; endpoint AWS default/);
-  }, TEST_TIMEOUT_MS);
-
-  it("names static keys on start-up without printing either key", async () => {
-    const r = await runHttp(
-      { ...BASE, GENEALOGY_S3_ACCESS_KEY: "ak-sentinel", GENEALOGY_S3_SECRET_KEY: "sk-sentinel" },
-      /s3 credentials:.*\n/,
-    );
-    expect(r.stderr).toMatch(/s3 credentials: static keys;/);
-    expect(r.stderr).not.toMatch(/ak-sentinel|sk-sentinel/);
-  }, TEST_TIMEOUT_MS);
 });
 
 // U29: GENEALOGY_PG_SAS_OBJECT. The fake @fs/sas-client (tests/fixtures/fake-sas)
 // is reached through NODE_PATH, as the bundle's node_modules would be.
 describe("build/http.js with GENEALOGY_PG_SAS_OBJECT", () => {
-  const SAS = { GENEALOGY_PG_SAS_OBJECT: "pgobj", GENEALOGY_S3_BUCKET: "projects" };
+  const SAS = { GENEALOGY_PG_SAS_OBJECT: "pgobj" };
   const PASSWORD = "pw-sentinel-29";
   const OBJECT = JSON.stringify({
     fchUser: "app",
@@ -417,8 +381,6 @@ describe("build/http.js with GENEALOGY_PG_SAS_OBJECT", () => {
       ...SAS,
       NODE_PATH: nodePath,
       FAKE_SAS_OBJECT_JSON: OBJECT,
-      GENEALOGY_S3_ENDPOINT: "http://127.0.0.1:1",
-      GENEALOGY_ORPHAN_SWEEP_INTERVAL_S: "0",
     });
     let stderr = "";
     child.stderr!.on("data", (chunk: string) => {
@@ -439,7 +401,7 @@ describe("build/http.js with GENEALOGY_PG_SAS_OBJECT", () => {
 
   it("prints the SAS mode line before listening", async () => {
     const r = await runHttp(
-      { ...SAS, NODE_PATH: nodePath, FAKE_SAS_OBJECT_JSON: OBJECT, GENEALOGY_ORPHAN_SWEEP_INTERVAL_S: "0" },
+      { ...SAS, NODE_PATH: nodePath, FAKE_SAS_OBJECT_JSON: OBJECT },
       /listening on .*\n/,
     );
     expect(r.stderr).toMatch(/pg credentials: SAS object pgobj\n(.|\n)*listening on/);

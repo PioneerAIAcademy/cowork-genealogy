@@ -1,11 +1,10 @@
-"""Patron sign-in for the prototype web tier (docs/plan/familysearch-handoff.md, U2).
+"""Patron sign-in for the prototype web tier (docs/plan/familysearch-handoff.md at the old-server tag, U2).
 
 A vendored port of the E2B/Fly/Neon alpha's FamilySearch front door
-(``apps/server/app/{fs_oauth,auth,crypto,config}.py``): PKCE, the signed session cookie,
+(its ``app/{fs_oauth,auth,crypto,config}.py``, at the ``old-server`` tag): PKCE, the signed session cookie,
 the email allowlist and Fernet encryption of the grant at rest. Vendored, not imported:
 the web image copies only ``enqueue.py``, ``sql/``, ``web/`` and the client config
-(``proto/web/Dockerfile``), so ``app.*`` is not importable here, and an import would
-pass every test (the suite runs from the repo root) and fail only in the container.
+(``proto/web/Dockerfile``).
 ``test_proto_auth.py`` pins that with an AST check.
 
 The refresh is here too (U3): ``refresh_tokens`` is the one FamilySearch refresh call,

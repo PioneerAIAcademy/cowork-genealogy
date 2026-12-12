@@ -59,8 +59,8 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-# The alpha's development default (apps/server/app/config.py), kept identical so a grant
-# either tier wrote under it decrypts in the other. web/auth.py's preflight refuses it on
+# The hosted alpha's development default (its app/config.py, at the old-server tag), kept
+# identical so a grant either tier wrote under it decrypted in the other. web/auth.py's preflight refuses it on
 # an https PUBLIC_URL or with FamilySearch sign-in on.
 DEV_FS_TOKEN_ENC_KEY = "dev-insecure-fs-token-key-change-me"
 
@@ -141,10 +141,6 @@ WRITE_XACT_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, hashtext(%s))"
 QUEUE_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, hashtext(%s))"
 # One key for the tier, not per patron: the cap counts every user.
 ADMISSION_LOCK_SQL = "SELECT pg_advisory_xact_lock(%s::int4, 0)"
-# U19: retention TRIES the queue lock, never waits: admit_message and delete_session hold it
-# and then lock the sessions row retention already holds, so a wait could deadlock. The same
-# key as QUEUE_LOCK_SQL, or the exclusion is void (a test pins the two together).
-QUEUE_TRY_LOCK_SQL = "SELECT pg_try_advisory_xact_lock(%s::int4, hashtext(%s))"
 # Before QUEUE_LOCK_SQL, in the same transaction; the value is ``queue_lock_timeout(s)``.
 QUEUE_LOCK_TIMEOUT_SQL = "SELECT set_config('lock_timeout', %s, true)"
 WRITE_LOCK_TIMEOUT_SQL = f"SET LOCAL lock_timeout = '{WRITE_LOCK_TIMEOUT_S}s'"
@@ -205,7 +201,7 @@ def key_mode(env: Mapping[str, str] | None = None) -> str:
 
 
 def fernet(key: str) -> Fernet:
-    """The alpha's derivation (apps/server/app/crypto.py): SHA-256 of the configured
+    """The hosted alpha's derivation (its app/crypto.py, at the old-server tag): SHA-256 of the configured
     string, urlsafe-base64 -- so any strong random value works as the key."""
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(key.encode("utf-8")).digest()))
 

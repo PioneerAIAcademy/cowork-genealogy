@@ -93,7 +93,7 @@ services:
         condition: service_healthy
 
   # --no-access-log: uvicorn's access log prints the query string, sign-in codes included.
-  # WEB_DIST_DIR: the image bakes web-dist, so only an explicit blank serves no SPA.
+  # WEB_DIST_DIR: the image bakes no SPA; the explicit blank keeps it that way.
   # OPENSSL_armcap: the cryptography wheel needs it in a VM on Apple silicon; x86 ignores it.
   # OPENROUTER_LINKING_ENABLED: no tool reads a linked key any more, so here only
   # `make malachi-openrouter` puts one on a user's row, or, with

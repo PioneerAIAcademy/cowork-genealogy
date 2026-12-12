@@ -30,20 +30,17 @@ vi.mock("../../src/http-server.js", () => ({
 
 vi.mock("../../src/auth/config.js", () => ({ loadConfig: async () => ({}) }));
 
-vi.mock("../../src/store/pg-s3-project-store.js", () => ({
-  createPgS3Backend: (options: Record<string, unknown>) => {
+vi.mock("../../src/store/pg-connector.js", () => ({
+  createPgConnectorBackend: (options: Record<string, unknown>) => {
     captured.backendOptions = options;
     return { close: async () => {}, checkReady: async () => ({ ok: true, checks: {} }) };
   },
-  PgS3ProjectStore: class {},
-  authorizeAttempt: async () => ({ ok: false, reason: "no_match" }),
+  lookupConnectorToken: async () => null,
   readyLabel: () => "Error",
 }));
 
 const STORE_ENV: Record<string, string> = {
   GENEALOGY_PG_SAS_OBJECT: "pgobj",
-  GENEALOGY_S3_BUCKET: "bucket",
-  GENEALOGY_ORPHAN_SWEEP_INTERVAL_S: "0",
 };
 
 const savedArgv = process.argv;

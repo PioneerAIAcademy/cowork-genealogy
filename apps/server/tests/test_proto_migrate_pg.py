@@ -5,9 +5,8 @@ runners, ``SET LOCAL`` that ends with the transaction, DDL that queues behind li
 readers -- so no fake proves them. Each test gets a database of its own from
 ``_proto_pg.database`` (created from ``PROTO_TEST_PG_DSN``, dropped ``WITH (FORCE)``);
 a wait is seen in ``pg_stat_activity`` / ``pg_locks``, never inferred from a sleep. The
-service halves drive the real web lifespan (``PgStore.verify_schema``) and the real
-worker check (``_verify_schema_once``, ``schema_loop``): a tier reads the ledger and
-never runs DDL.
+service half drives the real web lifespan (``PgStore.verify_schema``): the tier reads the
+ledger and never runs DDL.
 
 Without the DSN the module skips -- except under ``CI``, where it fails.
 ``make proto-grants-test`` runs it against the compose Postgres.
@@ -29,7 +28,6 @@ import psycopg
 import pytest
 
 from proto import migrate
-from proto.worker import worker
 from tests._proto_pg import PROTO, database, dml_role, require_base_dsn, sql
 
 sys.path.insert(0, str(PROTO))
@@ -59,7 +57,6 @@ def _env(monkeypatch):
     require_base_dsn()
     for name in (*AUTH_ENV, "MIGRATE_PG_DSN"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(worker, "log", lambda **f: None)
 
 
 def raw_apply(dsn: str, names: list[str]) -> None:
@@ -142,17 +139,6 @@ def run_threads(n: int, target) -> list[Any]:
     return out
 
 
-def worker_loop(monkeypatch, dsn: str) -> threading.Thread:
-    """``worker.schema_loop(dsn)`` on a thread, backing off 0.05 s, from ``pending``."""
-    monkeypatch.setattr(worker, "_SCHEMA_ERROR", "pending")
-    monkeypatch.setattr(worker, "SCHEMA_BACKOFF_FIRST_S", 0.05)
-    monkeypatch.setattr(worker, "SCHEMA_BACKOFF_MAX_S", 0.05)
-    monkeypatch.setattr(worker, "SHUTDOWN", threading.Event())
-    thread = threading.Thread(target=worker.schema_loop, args=(dsn,), daemon=True, name="u9-schema")
-    thread.start()
-    return thread
-
-
 def wait_for(predicate, timeout_s: float = 5.0, what: str = "the condition") -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
@@ -171,7 +157,6 @@ def test_an_empty_database_reaches_the_latest_file(monkeypatch, capsys):
         assert NAMES == sorted(NAMES) and NAMES[-1] == LATEST
         assert ledger(dsn) == {m.name: migrate.digest(m.text) for m in FILES}
         assert sql(dsn, app.READY_SQL, (list(app.WEB_TABLES), list(app.WEB_FUNCTIONS))) == []
-        assert sql(dsn, worker.READY_SQL, (list(worker.WORKER_TABLES), list(worker.WORKER_FUNCTIONS))) == []
         assert {"session_started_at", "refresh_started_at", "refresh_refused_at",
                 "refresh_refused_reason"} <= columns(dsn, "familysearch_tokens")
         assert exists(dsn, "turns_open_project_idx")
@@ -304,7 +289,7 @@ def test_concurrent_runners_on_an_applied_database_take_the_fast_path(monkeypatc
 
 
 def _old_style_apply(dsn: str, application_name: str, out: list) -> None:
-    """The pre-U9 start-time apply (worker.py's _apply_schema_once): every file, one transaction."""
+    """The pre-U9 start-time apply: every file, one transaction."""
     try:
         with psycopg.connect(dsn, connect_timeout=5, application_name=application_name) as conn:
             for m in FILES:
@@ -327,7 +312,6 @@ async def test_a_service_start_takes_no_table_lock(monkeypatch):
             async with web_tier(monkeypatch, dsn) as (application, _client):
                 assert application.state.startup["schema"] == "ok", application.state.startup
             assert time.monotonic() - started < 5
-            await asyncio.wait_for(asyncio.to_thread(worker._verify_schema_once, dsn, connect_timeout=5), 5)
             # The control: the same reader stalls the pre-U9 all-files apply at 004's ALTER TABLE turns.
             thread = threading.Thread(target=_old_style_apply, args=(dsn, old_name, old), daemon=True)
             thread.start()
@@ -471,12 +455,6 @@ async def test_a_dml_only_role_runs_the_services_but_not_the_migration(monkeypat
             status, body = await health(client)
             assert application.state.startup["schema"] == "ok", application.state.startup
         assert body["checks"]["schema"] == {"ok": True}, body
-        thread = worker_loop(monkeypatch, role_dsn)
-        try:
-            thread.join(10)
-            assert not thread.is_alive() and worker._SCHEMA_ERROR is None, worker._SCHEMA_ERROR
-        finally:
-            worker.SHUTDOWN.set()
         assert await asyncio.to_thread(migrate.migrate, role_dsn) == []
         before = ledger_rows(dsn)
         pending = sql_dir(tmp_path, {f"{NEXT}_owner_only.sql": "ALTER TABLE turns ADD COLUMN u9_dml int;\n"})
@@ -484,20 +462,6 @@ async def test_a_dml_only_role_runs_the_services_but_not_the_migration(monkeypat
             await asyncio.to_thread(migrate.migrate, role_dsn, sql_dir=pending)
         assert raised.value.sqlstate == "42501"
         assert ledger_rows(dsn) == before and "u9_dml" not in columns(dsn, "turns")
-
-
-def test_the_worker_keeps_checking_until_the_migration_lands(monkeypatch):
-    with database(apply=False) as dsn:
-        thread = worker_loop(monkeypatch, dsn)
-        try:
-            wait_for(lambda: worker._SCHEMA_ERROR == "schema: unmigrated", what="schema: unmigrated")
-            assert thread.is_alive(), "the loop keeps checking"
-            assert not exists(dsn, "projects"), "the worker ran no DDL"
-            migrate.migrate(dsn)
-            thread.join(10)
-            assert not thread.is_alive() and worker._SCHEMA_ERROR is None, worker._SCHEMA_ERROR
-        finally:
-            worker.SHUTDOWN.set()
 
 
 # ── the baseline ─────────────────────────────────────────────────────────────────

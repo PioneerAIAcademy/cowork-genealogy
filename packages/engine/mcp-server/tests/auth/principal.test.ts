@@ -65,9 +65,8 @@ describe("bearer principal", () => {
     expect(await rejectedTokenMessage(bearer, own)).toBe(HOSTED_REAUTH_INSTRUCTION);
   });
 
-  it("loadConfig is the carried config, with hosted implied", async () => {
+  it("loadConfig is the carried config, and a bearer is hosted", async () => {
     const config = await loadConfig(bearer);
-    expect(config.hosted).toBe(true);
     expect(config.wikiApiUrl).toBe("https://wiki.example/");
     expect(await isHostedMode(bearer)).toBe(true);
   });
@@ -125,7 +124,6 @@ describe("surface", () => {
     // nothing to FamilySearch. getValidToken reads this field for the bearer
     // kind, so putting the wrong one here sends it upstream.
     expect(p.accessToken).toBe("fs-access-token");
-    expect(p.config.hosted).toBe(true);
   });
 
   it("a connector principal is the BEARER kind, so the no-refresh rule binds it", async () => {
@@ -137,9 +135,9 @@ describe("surface", () => {
     expect(p.kind).toBe("bearer");
     if (p.kind !== "bearer") return;
     expect(p.surface).toBe("connector");
-    // `hosted` is what makes the auth errors point at the web app rather than
-    // the desktop `login` tool.
-    expect(p.config.hosted).toBe(true);
+    // Hosted mode is what makes the auth errors point at the web app rather
+    // than the desktop `login` tool, and every bearer is in it.
+    expect(await isHostedMode(p)).toBe(true);
     // No overlay field exists on a bearer: that is the local kind's.
     expect("overlay" in p).toBe(false);
   });

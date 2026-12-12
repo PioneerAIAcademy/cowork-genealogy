@@ -3,7 +3,7 @@ import { getWikiApiUrl } from "../auth/config.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { populationTool } from "./place-population.js";
 import { collectionsSearchTool } from "./collections-search.js";
-import { volumeSearchTool } from "./volume-search.js";
+import { volumeSearch } from "./volume-search.js";
 import { catalogSearchTool } from "./catalog-search.js";
 import { externalLinkRows } from "./external-links-search.js";
 import { wikiSearch } from "./wiki-search.js";
@@ -632,6 +632,7 @@ export async function runLocalitySurvey(
     return {
       place: levels[i],
       totalResults: v.totalResults,
+      ...(v.alsoSearched ? { alsoSearched: v.alsoSearched } : {}),
       ...(v.summary ? { summary: v.summary } : {}),
       ...(v.summaryError ? { summaryError: v.summaryError } : {}),
       results,
@@ -817,7 +818,8 @@ export function liveSurveyDeps(principal: Principal): SurveyDeps {
   return {
     population: (args) => populationTool(args, principal),
     collections: (args) => collectionsSearchTool(args, principal),
-    volumes: (args) => volumeSearchTool(args, principal),
+    // The survey reads the volumes and their summary, not a film's other items.
+    volumes: (args) => volumeSearch(args, { otherItems: false }, principal),
     catalog: (args) => catalogSearchTool(args, principal),
     linkRows: (place) => externalLinkRows(place),
     search: (query) => wikiSearch({ query, includeText: true }, principal),

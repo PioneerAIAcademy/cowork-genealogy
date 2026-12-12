@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Refuse, in plain words, a Node or npm that the installs would refuse, before a
-// reinstall (Reinstall.bat, scripts\windows\reinstall.bat, `make reinstall`)
-// deletes every node_modules or eval\Setup.bat installs anything. pnpm
-// (`.npmrc` engine-strict) and the engine's npm (its own `.npmrc`) refuse the
-// same versions, but only once the launcher is under way, and they name a
-// transitive package, not the fix.
+// Refuse, in plain words, a Node or npm that the engine install would refuse,
+// before a reinstall (scripts\windows\reinstall.bat, `make reinstall`) deletes
+// every node_modules or eval\Setup.bat installs anything. The engine's npm (its
+// own `.npmrc`, engine-strict) refuses the same versions, but only once the
+// launcher is under way, and it names a transitive package, not the fix.
 //
-// The ranges are copied from the packages that declare them, and
-// packages/viewer-ui/src/__tests__/check-node-floor.test.ts fails when either
-// side moves without the other. No dependencies: it runs before any install.
+// NODE_RANGES is every distinct engines.node range in
+// packages/engine/mcp-server/package-lock.json that a non-optional package
+// declares and that names Node 20 or later (every other range there admits any
+// Node from 20 up). packages/engine/mcp-server/tests/packaging/check-node-floor.test.ts
+// fails when either side moves without the other. No dependencies: it runs
+// before any install.
 //
 // Usage: node scripts/check-node-floor.mjs [--node <version>] [--npm <version>]
 //        node scripts/check-node-floor.mjs --ranges
@@ -18,13 +20,15 @@
 import { execSync } from 'node:child_process'
 
 const NODE_RANGES = [
-  '^22.22.2 || ^24.15.0 || >=26.0.0', // jsdom 30, the floor
-  '^22.12.0 || ^24.0.0 || >=26.0.0', // vitest 5
+  '>=22', // the engine's own engines.node
+  '>=20', // @hono/node-server, open and others
+  '^20.0.0 || ^22.0.0 || >=24.0.0', // vitest
+  '^20.19.0 || >=22.12.0', // vite and rolldown, the floor on 22
 ]
 const NPM_RANGE = '>=11.12 <12' // packages/engine/mcp-server/package.json engines.npm
 
 const NODE_FIX =
-  'It needs Node 22.22.2 or later on 22, 24.15 or later on 24, or 26 or later (23 and 25 are refused).\n' +
+  'It needs Node 22.12 or later on 22, or 24 or later (23 is refused).\n' +
   'Install Node 26 LTS from https://nodejs.org, or switch with nvm-windows or fnm, then run this again.'
 const NPM_FIX =
   'It needs npm 11.12 or a later 11.x (not 12), which Node 24.15+ and 26 ship.\n' +
@@ -79,7 +83,7 @@ for (let i = 0; i < args.length; i += 2) {
 const nodeText = given.node ?? process.versions.node
 const node = parseVersion(nodeText, 'Node')
 if (!NODE_RANGES.every((range) => satisfies(node, range))) {
-  process.stderr.write(`\nERROR: Node ${nodeText} cannot install this workspace.\n${NODE_FIX}\n`)
+  process.stderr.write(`\nERROR: Node ${nodeText} cannot install the MCP server.\n${NODE_FIX}\n`)
   process.exit(1)
 }
 

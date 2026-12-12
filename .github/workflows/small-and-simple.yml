@@ -1,7 +1,7 @@
 name: small-and-simple
 
 # Typecheck and offline tests for small-and-simple/, which has its own
-# package.json and lockfile and is not part of the pnpm workspace or the engine.
+# package.json and lockfile and is not part of the engine.
 # The live evals call FamilySearch and OpenRouter and are run by hand.
 #
 # No `paths:` filter, so the job always reports and can be a required check

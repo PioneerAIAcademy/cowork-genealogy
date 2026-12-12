@@ -304,8 +304,8 @@ export function memoryPageId(url: string): string | null {
 }
 
 /** Appended to a failed Memories lookup. It must not send the agent to login:
- *  the bearer was already tried, and the text would match REAUTH_HITS
- *  (apps/server/proto/turn.py), which counts as an auth failure. */
+ *  the bearer was already tried. It must not read as a sign-in failure either
+ *  (the REAUTH_HITS anchors pinned in tests/utils/fs-image-fetch.test.ts). */
 export const MEMORY_LOOKUP_FAILED_GUIDANCE =
   "Ask the user to open the page URL in their own browser to confirm the memory " +
   "exists and is visible to them. This tool cannot read a private memory, and " +

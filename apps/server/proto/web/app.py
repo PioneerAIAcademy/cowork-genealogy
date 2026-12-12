@@ -5,8 +5,7 @@ sees the model stream: the worker (D9-10) writes ``map_message`` output into
 ``session_events`` / ``session_activity`` and this tier only *reads* those rows, so a
 turn's evidence reaches Postgres without a hop that dies with the worker.
 
-Routes are on the same paths ``apps/web`` already calls (``api.ts``), so the SPA is
-reused verbatim with ``VITE_SESSION_TRANSPORT=sse``. Every ``/api/sessions`` route exists only
+Every ``/api/sessions`` route exists only
 with the chat on (#3985, ``GENEALOGY_CHAT``):
 
   POST /api/sessions/{id}/messages {text}      mint turn_id, record it, enqueue it   -> 202
@@ -98,7 +97,7 @@ GENEALOGY_S3_BUCKET / _ENDPOINT / _ACCESS_KEY / _SECRET_KEY / _REGION (web/blobs
 the engine's semantics): the feedback bucket. Unset bucket: POST /api/feedback answers 503;
 a half key pair refuses to start, as a half SQS pair does.
 
-WEB_DIST_DIR (unset: no SPA) names the ``apps/web`` SSE build to serve at ``/``; a
+WEB_DIST_DIR (unset: no SPA) names an SPA build to serve at ``/``; a
 relative value resolves against the tier root, and a missing dist refuses to start
 (``web/spa.py``).
 
@@ -400,8 +399,8 @@ class GrantBusy(Exception):
 
 class IdentityMismatch(Exception):
     """A FamilySearch sign-in presented an email already pinned to a DIFFERENT
-    FamilySearch account. The alpha's upsert never compared the two
-    (apps/server/app/auth.py _upsert_user), so any account carrying an allowlisted email
+    FamilySearch account. The hosted alpha's upsert never compared the two
+    (its app/auth.py _upsert_user, at the old-server tag), so any account carrying an allowlisted email
     signed in as the existing user."""
 
 
@@ -1145,9 +1144,7 @@ class PgStore:
 
         No project_id: a fresh project, owned by the caller. A supplied one opens only
         if the caller already owns it -- or, under dev-login only
-        (``may_create_or_claim``), if it does not exist yet or nobody owns it, which is
-        how ``proto/seed.py`` hands a project the engine created to the signed-in
-        developer. Anything else raises ProjectNotOwned. Production therefore never
+        (``may_create_or_claim``), if it does not exist yet or nobody owns it. Anything else raises ProjectNotOwned. Production therefore never
         creates or claims a client-chosen id."""
         session_id = "sess_" + uuid.uuid4().hex[:16]
         async with await self._connect() as conn:
@@ -1899,7 +1896,7 @@ class SqsQueue:
 class CreateSessionBody(BaseModel):
     title: str | None = None
     model: str | None = None
-    # A project already in the store (proto/seed.py); absent -> a fresh empty one. The
+    # A project already in the store; absent -> a fresh empty one. The
     # pattern is the store's own project-id rule (an S3 key prefix on its own).
     project_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     sample: bool = False  # accepted for api.ts compatibility; no seed project on this backend
@@ -2993,8 +2990,8 @@ def create_app(
         browser's text layer, a plain field). The file and its text together fit in 25 MB.
         Response 200: ``{path: "uploads/<name>", sizeBytes, textPath: "uploads/<name>.txt" |
         null, contentType}`` -- ``contentType`` is sniffed from the bytes, never the
-        client's. The text is stored at ``uploads/<name>.txt``, the name ``project_context``
-        reads; uploading a name again with no ``text`` drops the old one, so the agent
+        client's. The text is stored at ``uploads/<name>.txt``, beside the
+        upload; uploading a name again with no ``text`` drops the old one, so the agent
         never reads the previous file's text.
 
         Refusals: 404 for a missing or foreign project (before the body is read), and for

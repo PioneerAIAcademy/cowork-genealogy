@@ -39,8 +39,8 @@ Identical to `place_search`.
 `placeSearchAllTool({ placeName, contextName? })`:
 
 1. **Base search** — run the internal `placeSearch(placeName, contextName)` (same
-   search → context filter → describe → enrich → cache flow as `place_search`,
-   **including the fuzzy fallback** — see the sibling spec's step 1).
+   search → context filter → describe → enrich → cache flow as `place_search`;
+   there is no fuzzy fallback — see the sibling spec's step 1).
 2. **Collect Primary IDs** — gather the distinct `placeId` (Primary) values from
    the base results.
 3. **Expand** — for each Primary ID, take its Place_resource listing (`GET
@@ -54,15 +54,14 @@ Identical to `place_search`.
    attribute for `wikipediaUrl` (see the place_search spec's
    [Wikipedia link source](./place-search-tool-spec.md#wikipedia-link-source)),
    then project to `SimplifiedPlaceResult`. Rep IDs whose description lookup
-   404s are dropped. On an exact base outcome, each result carries
+   404s are dropped. Each result carries
    `matchedName` by the sibling spec's step 5 rule, read from its Primary ID's
    listing names: the query leaf equals one of the place's names (folded) that
    is not the representation's own. Every listing is in hand, so this costs no
    request, and it reaches representations whose base result was named after
    the leaf.
-6. Return `{ results: SimplifiedPlaceResult[], matchType: "exact" | "fuzzy" }`,
-   carrying the base search's `matchType` unchanged — unflagged fuzzy results
-   from this tool are exactly the failure the flag exists to prevent.
+6. Return `{ results: SimplifiedPlaceResult[], matchType: "exact" }`. There is
+   no `verdict`, so no qualifier-only reason: that belongs to `place_search`.
 
 The result set is broader than `place_search`: it includes the temporal/parent
 variants of each matched place, not just the place itself.
@@ -71,11 +70,11 @@ variants of each matched place, not just the place itself.
 
 ## Output
 
-`{ results: SimplifiedPlaceResult[], matchType: "exact" | "fuzzy" }`, same shape as
-`place_search` (see the sibling spec) — including `wikipediaUrl`, `matchedName`
-and the top-level `matchType`, `"fuzzy"` when the base search's results came
-from the fuzzy fallback and `"exact"` otherwise, which means only that the
-exact-name query produced them (see the sibling spec's Output). The internal FamilySearch
+`{ results: SimplifiedPlaceResult[], matchType: "exact" }`, same shape as
+`place_search` (see the sibling spec) less its `verdict` — including
+`wikipediaUrl`, `matchedName` and the top-level `matchType`, always `"exact"`,
+which means only that the exact-name query produced them (see the sibling
+spec's Output). The internal FamilySearch
 identifiers, relevance score, and short `name` are not exposed.
 
 ```json
@@ -120,9 +119,7 @@ identifiers, relevance score, and short `name` are not exposed.
     "result includes the standardized place name (standardPlace), place type, " +
     "date range, coordinates, a FamilySearch link, and (when available) a " +
     "Wikipedia link. " +
-    'matchType is "exact" when the exact-name query produced these results, or ' +
-    '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections. A result " +
+    "A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
@@ -175,7 +172,7 @@ token-bound `placeIdToRepIds` in `image-search.ts`).
 
 | Condition | Behavior |
 |-----------|----------|
-| Base search returns no matches (exact and, when eligible, fuzzy — see the sibling spec) | Return `{ results: [], matchType: "exact" }` |
+| Base search returns no matches | Return `{ results: [], matchType: "exact" }` |
 | `GET /places/{pid}` 404s | Treat as no rep IDs for that pid (skip it) |
 | `GET /places/{pid}` fails while the base search names matches | No `matchedName` for that place; the listing is not reused, so step 3 fetches it again |
 | `GET /places/{pid}` other non-OK status in step 3 | Throw `"FamilySearch API error: {status} {statusText}"` |

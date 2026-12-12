@@ -1,5 +1,5 @@
 // Whether FamilySearch still accepts a connector caller's session (self-hosted
-// beta E3, issue #3995): the check behind `project_context`'s and
+// beta E3, issue #3995): the check behind the old project reader's and
 // `auth_status`'s `signInUrl`.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bearerPrincipal, connectorPrincipal, LOCAL } from "../../src/auth/principal.js";

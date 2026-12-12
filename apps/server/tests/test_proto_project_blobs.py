@@ -42,7 +42,7 @@ UPLOAD_NAME_CASES = [
     ("sub/dir/scan 2.jpg", "scan 2.jpg"),         # spaces are allowed
     # Reduced to its basename, and `passwd` is a perfectly safe name to write at
     # `uploads/passwd`. The BASENAME REDUCTION is the defence here, not the `..`
-    # check — which is why the reduction happens first. Matches the alpha exactly.
+    # check — which is why the reduction happens first.
     ("../../etc/passwd", "passwd"),
     ("..", None),                                 # nothing left but the traversal
     ("a/../../b.pdf", "b.pdf"),
@@ -183,13 +183,6 @@ def test_a_client_filename_cannot_steer_the_write(raw, expected):
     assert safe_upload_name(raw) == expected
 
 
-@pytest.mark.parametrize("raw, expected", UPLOAD_NAME_CASES)
-def test_alpha_cleans_upload_names_the_same_way(raw, expected):
-    from app.sessions import _clean_upload_name
-
-    assert _clean_upload_name(raw) == expected
-
-
 def test_the_image_reference_shape_is_pinned():
     assert IMAGE_REF_RE.match("images/abc-1.jpg")
     assert not IMAGE_REF_RE.match("images/abc.png")
@@ -200,7 +193,7 @@ def test_the_image_reference_shape_is_pinned():
 # -- #3987: project uploads ---------------------------------------------------------
 
 
-def test_the_text_layer_sits_beside_the_upload_under_the_name_project_context_reads():
+def test_the_text_layer_sits_beside_the_upload():
     assert text_key("deed.pdf") == "uploads/deed.pdf.txt"
 
 

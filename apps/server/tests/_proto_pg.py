@@ -1,5 +1,5 @@
 """What the real-Postgres prototype suites share (test_proto_grants_pg.py, test_proto_migrate_pg.py,
-test_proto_queue_pg.py, test_proto_fencing_pg.py, test_proto_session_store_pg.py).
+test_proto_queue_pg.py and the other ``*_pg.py`` suites).
 
 Each test or module gets a database of its own, created from ``PROTO_TEST_PG_DSN`` and
 dropped ``WITH (FORCE)`` at teardown, with the schema applied the way every deploy applies
@@ -93,8 +93,8 @@ def turn(dsn: str, sid: str, pid: str, text: str, *, completed: bool = False, ou
     return turn_id
 
 
-# A session's transcript paths as the worker writes them: the main thread, a subagent, and
-# a workflow's nested agent (claude_agent_sdk's file_path_to_session_key).
+# A session's transcript paths: the main thread, a subagent, and a workflow's nested agent
+# (claude_agent_sdk's file_path_to_session_key).
 SUBPATHS = ("", "subagents/agent-x", "subagents/workflows/r1/agent-y")
 
 
@@ -107,10 +107,9 @@ def assistant(tokens: int) -> dict:
 
 async def populated(dsn: str, *, project_id: str | None = None):
     """``session()`` plus everything a purge must reach: an SDK session id and a transcript
-    at every SUBPATH, written through the worker's own PgSessionStore; an event, the seq
-    and activity rows and a tool call; and the project's document, blob, staging and
-    projects rows. On ``project_id`` when given, else a fresh project. ``(row, sdk_id)``."""
-    from proto.worker.session_store import PgSessionStore
+    row at every SUBPATH in ``session_entries``; an event, the seq and activity rows and a
+    tool call; and the project's document, blob, staging and projects rows. On
+    ``project_id`` when given, else a fresh project. ``(row, sdk_id)``."""
     from web.app import SessionRow
 
     row = session(dsn)
@@ -120,10 +119,9 @@ async def populated(dsn: str, *, project_id: str | None = None):
         row = SessionRow(row.session_id, project_id, row.title, row.model, row.created_at, row.updated_at)
     sdk = str(uuid.uuid4())
     sql(dsn, "UPDATE sessions SET sdk_session_id = %s WHERE session_id = %s", (sdk, row.session_id))
-    store = PgSessionStore(dsn, row.project_id)
     for subpath in SUBPATHS:
-        key = {"project_key": "-project", "session_id": sdk, **({"subpath": subpath} if subpath else {})}
-        await store.append(key, [assistant(1000)])
+        sql(dsn, "INSERT INTO session_entries (project_key, session_id, subpath, entry) VALUES (%s, %s, %s, %s)",
+            (row.project_id, sdk, subpath, Jsonb(assistant(1000))))
     for statement in (
         "INSERT INTO session_events (session_id, seq, kind) VALUES (%s, 1, 'turn_done')",
         "INSERT INTO session_seq (session_id, last) VALUES (%s, 1)",
@@ -202,19 +200,24 @@ class AsyncPausingConn:
         return getattr(self._conn, name)
 
 
+# The session and project tables a turn's run reads and writes, beyond the web tier's own.
+SESSION_PROJECT_TABLES = ("sessions", "turns", "session_events", "session_seq", "session_activity",
+                          "session_entries", "tool_calls", "documents", "projects", "familysearch_tokens")
+
+
 @contextlib.contextmanager
 def dml_role(dsn: str) -> Iterator[tuple[str, str]]:
-    """A LOGIN role holding only what the services need -- DML on every table either tier
-    queries, sequences, the seq function -- and nothing on the ledger beyond PUBLIC's
-    SELECT. ``(role, dsn)``. Roles are cluster-wide, so teardown drops it."""
+    """A LOGIN role holding only what the services need -- DML on every table the web tier
+    queries and on the session and project tables, sequences, the seq function -- and
+    nothing on the ledger beyond PUBLIC's SELECT. ``(role, dsn)``. Roles are cluster-wide,
+    so teardown drops it."""
     if str(PROTO) not in sys.path:
         sys.path.insert(0, str(PROTO))
-    from proto.worker import worker
     from web import app
 
     role = "u9_dml_" + uuid.uuid4().hex[:10]
     password = secrets.token_hex(16)
-    tables = sorted(set(app.WEB_TABLES) | set(worker.WORKER_TABLES))
+    tables = sorted(set(app.WEB_TABLES) | set(SESSION_PROJECT_TABLES))
     with psycopg.connect(dsn, autocommit=True) as owner:
         # Never ON ALL TABLES: that would cover the ledger too.
         owner.execute(pgsql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(

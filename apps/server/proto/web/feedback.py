@@ -1,14 +1,13 @@
 """Prototype feedback intake (U20): ``POST /api/feedback`` and ``GET /api/feedback/context``.
 
-The alpha (``apps/server/app/feedback.py``) walked the sandbox's ``/project`` and the
+The hosted alpha (its ``app/feedback.py``, at the ``old-server`` tag) walked the sandbox's ``/project`` and the
 SDK's ``~/.claude/projects/-project/`` and POSTed the zip to an Apps Script. The
 prototype has neither folder: the project is ``documents`` + ``blobs`` rows (blob bytes in
 S3) and the transcript is ``session_entries`` rows. So this module is two halves:
 
 - **Vendored, pure** -- the alpha's redaction, selection, filtering and FEEDBACK.md code,
-  copied verbatim, because the web bundle ships ``web/*.py`` only and cannot import
-  ``app.*``. ``tests/test_proto_feedback.py``'s parity test runs both copies over one
-  corpus; edit ``apps/server/app/feedback.py`` and this copy together.
+  copied verbatim when the web bundle could not import the alpha. The alpha is gone, so
+  this copy is now the only one.
 - **Proto-only** -- reading the project from the store and S3, streaming the transcript
   in keyset batches, the bearer/literal token redaction (the alpha never had a token in a
   transcript; the worker's ``mcp.json`` carries the owner's FamilySearch token), the S3
@@ -34,11 +33,11 @@ from typing import Any
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-# The worker's cwd (proto/worker/Dockerfile, WORKER_CWD): every parent transcript entry
-# is stamped with it, as the alpha's sandbox stamped /project.
+# The project cwd every parent transcript entry is stamped with, as the alpha's
+# sandbox stamped /project.
 PROJECT_DIR = "/project"
 
-# ══ vendored from apps/server/app/feedback.py (parity: tests/test_proto_feedback.py) ══
+# ══ vendored from the hosted alpha's app/feedback.py (at the old-server tag) ══
 
 FEEDBACK_SCHEMA_VERSION = 1
 _MAX_FIELD_CHARS = 10_000
@@ -86,8 +85,8 @@ def _redact_api_keys_str(text: str) -> str:
     return text
 
 
-# Mirrors apps/electron/src/main/feedback.ts so a web case and a desktop case
-# unzip to the same shape and the triage workflow consumes them identically.
+# The bundle shape is docs/specs/feedback-json-spec.md, so every case unzips to the
+# same shape and the triage workflow consumes them identically.
 _MEDIA_EXTS = frozenset(
     {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp",
      ".mp3", ".wav", ".m4a", ".ogg", ".mp4", ".mov", ".avi"}
@@ -115,7 +114,6 @@ def _is_stale_copy(name: str) -> bool:
 
     Dropped rather than merely redacted, because nothing reads them and a
     bundle full of duplicate trees is noise a triager has to wade through.
-    Mirror of apps/electron/src/main/feedback.ts::isStaleCopy.
     """
     # Lowercased because the genealogist team is on Windows, where a shell or
     # an editor readily produces `.BAK`; the neighbouring _ext() does the same.
@@ -216,14 +214,12 @@ def _last_seen_year(facts: list[dict]) -> int | None:
 def _is_living(person: dict, now_year: int) -> bool:
     """Whether a tree person must be treated as living.
 
-    Mirrors apps/electron/src/main/feedback.ts::isLiving.
-
     When `living` is **present** this is the pre-#2988 rule verbatim — living
     unless exactly `False` — so no present value changes behaviour, including
     the non-boolean ones (`None`, `0`, `"true"`).
 
     When the key is **absent** the old rule blanked everyone: a tree built by
-    `tree_edit` carries no flag at all, so one reported bundle shipped all 11
+    the old tree-writing tool carries no flag at all, so one reported bundle shipped all 11
     of its 19th-century ancestors as `Living <Surname>` with no facts. An
     absent flag now means deceased on any of:
       - a death-type fact;
@@ -529,7 +525,6 @@ def _norm(v: str) -> str:
 # (issue #1919), so any of the three can arrive empty. Say so rather than printing
 # a heading or a bullet with nothing after it — a triager cannot otherwise tell
 # "the reporter left it blank" from "the bundler lost it".
-# Mirrored verbatim in apps/electron/src/main/feedback.ts.
 NOT_PROVIDED = "_(not provided)_"
 
 
@@ -1016,8 +1011,8 @@ async def transcript_set(
 
 
 def build_info(tier_root: Path) -> tuple[str, str]:
-    """``(built_at, git_sha)`` from the tier root's ``BUILD-INFO.json`` (the Beanstalk
-    bundle ships it; scripts/eb_bundles/layout.py), else ``("dev", "dev")``."""
+    """``(built_at, git_sha)`` from the tier root's ``BUILD-INFO.json`` when one is
+    there, else ``("dev", "dev")``."""
     try:
         info = json.loads((tier_root / "BUILD-INFO.json").read_text(encoding="utf-8"))
         return str(info.get("built_at") or "dev"), str(info.get("git_sha") or "dev")

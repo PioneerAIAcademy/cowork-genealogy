@@ -29,8 +29,8 @@ from dataclasses import dataclass
 from typing import Any
 
 #: The image rule, upload limit and filename cleaner are copied from `app/sessions.py`,
-#: not imported. The web bundle ships `proto/web/*.py` at `web/` with no `app` package
-#: (`scripts/eb_bundles/build.py`), so an import would be a ModuleNotFoundError in the
+#: not imported. The web image ships `proto/web/` at `web/` with no `app` package
+#: (`web/Dockerfile`), so an import would be a ModuleNotFoundError in the
 #: image and nowhere else — this branch has already shipped that mistake once.
 IMAGE_REF_RE = re.compile(r"^images/[A-Za-z0-9._-]+\.jpg$")
 UPLOAD_MAX_BYTES = 25 * 1024 * 1024
@@ -48,8 +48,7 @@ def upload_key(name: str) -> str:
 
 
 def text_key(name: str) -> str:
-    """Where an upload's text layer lives: `uploads/<name>.txt`, the name `project_context`
-    reads as the text layer (`project-context.ts`, `projectUploads`)."""
+    """Where an upload's text layer lives: `uploads/<name>.txt`, beside the upload."""
     return upload_key(name) + ".txt"
 
 

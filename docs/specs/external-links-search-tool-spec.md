@@ -448,8 +448,8 @@ CallTool).
 Vitest cases covering the happy path, the one-request fetch, the partial-list
 and oversize errors, the inline cap, error modes and handler-level guards. All use
 a stubbed global `fetch` — no real network. `tests/tools/external-links-search-list.test.ts`
-covers the dedupe, the inline order and cap, and that the tool never calls the
-project store (`unboundProjectStore` installed, a stray `projectPath` ignored).
+covers the dedupe, the inline order and cap, and that a stray `projectPath` is
+ignored.
 
 ### `packages/engine/mcp-server/dev/try-external-links-search.ts`
 

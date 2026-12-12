@@ -26,6 +26,7 @@ import {
   getPlaceListing,
   type PlaceRep,
 } from "./place-api.js";
+import { haversineKm } from "./geo.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
 import { stdDate } from "./date-standardize.js";
 import { earliestIsUnbounded, earliestYear, latestIsUnbounded, latestYear } from "./date-helpers.js";
@@ -432,8 +433,8 @@ async function getSearchEntries(
 }
 
 // ─── Place/standard_place country-consistency guard ─────────────────────────
-// Shared between research_append/extraction_append (assertions) and
-// tree_edit/tree_correct (tree facts) — moved here from research-append.ts so
+// Shared between the old research and extraction writers (assertions) and the old
+// tree editor and tree_correct (tree facts) — moved here from research-append.ts so
 // both write paths use one check instead of two independently-maintained
 // copies. Small, conservative alias map: only when the place TEXT's own
 // trailing token names a recognized country can a contradiction be declared.
@@ -578,7 +579,7 @@ export function countryConsistency(place: string, standardPlace: string): "ok" |
   // the difference matters: a Bohemian place recorded as "…, Rakousko"
   // (Czech for Austria) standardises to "…, Bohemia" — the same territory,
   // not a different country — and reporting a contradiction there rejects the
-  // whole research_append. Same reason an input naming no country returns
+  // whole old research-writer call. Same reason an input naming no country returns
   // unverifiable above.
   if (stdCountries.length === 0) return "unverifiable";
   if (stdCountries.includes(inputCountry)) return "ok";
@@ -902,10 +903,10 @@ function topScored(entries: SearchEntry[]): SearchEntry[] {
  * inside the jurisdiction the siblings share. Measured on the 3,643 one-word
  * facts of matcher-lab m13's HOLDOUT records, scored against FamilySearch's own
  * standardization: the old routes were right on 2,413 and wrong on 168. With
- * the record country research_append derives, these routes are right on 2,555
+ * the record country the old research writer derives, these routes are right on 2,555
  * and wrong on 32, and the top hit answers 330 of them (297 right, 14 coarser
  * or finer, 19 wrong); 15 of the 32 wrong answers are on facts the old routes
- * left blank. With none (tree_edit, tree_correct, the read paths) the list then
+ * left blank. With none (the old tree editor, tree_correct, the read paths) the list then
  * the sibling is right on 2,053 and wrong on 13, each of the 13 also wrong
  * before.
  */
@@ -1340,6 +1341,37 @@ export async function placeIdToRepIds(placeId: string): Promise<string[]> {
  *  #4067), has 6 representations, plus the modern parent under `*PlaceExact`. */
 export const MAX_PLACE_SEARCH_NAMES = 8;
 
+/** The standard name of a representation's parent, or null when it has none
+ *  or the parent is a country: a country parent would turn an exact search of
+ *  a state into one of the whole country. */
+async function modernRepParent(placeRepId: string): Promise<string | null> {
+  const parentRepId = (await getRepInfo(placeRepId))?.parentRepId;
+  const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
+  return parent && placeSegments(parent).length > 1 ? parent : null;
+}
+
+/**
+ * The parent jurisdiction `placeSearchNames(place, true)` adds to an exact
+ * search, or null when it adds none. `record_search` marks the search of this
+ * name, because its rows are not all from the typed place. Every lookup is
+ * cached, so after `placeSearchNames` this costs no request.
+ */
+export async function placeSearchParent(place: string): Promise<string | null> {
+  const names = await placeSearchNames(place, true);
+  if (names === null) return null;
+  const resolution = await resolveStandardPlaceToPlaceId(place);
+  if (resolution.kind !== "resolved") return null;
+  const modern = (await placeReps(resolution.placeId))
+    .map((rep) => ({ rep, years: repYears(rep.dateRange) }))
+    .filter((d) => d.years !== null && d.years.to === Infinity)
+    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+  if (!modern) return null;
+  const parent = await modernRepParent(modern.placeRepId);
+  if (!parent) return null;
+  const key = normalizeKey(parent);
+  return names.some((n) => normalizeKey(n) === key) ? parent : null;
+}
+
 /**
  * The names `record_search` searches a typed place under: the typed text, then
  * every full name the resolved place has had (issue #4067,
@@ -1385,11 +1417,8 @@ export async function placeSearchNames(
   const names: string[] = [place];
   if (modern?.fullName) names.push(modern.fullName);
   if (exact && modern) {
-    const parentRepId = (await getRepInfo(modern.placeRepId))?.parentRepId;
-    const parent = parentRepId ? await repIdToStandardPlace(parentRepId) : null;
-    // A country parent would turn an exact search of a state into one of the
-    // whole country.
-    if (parent && placeSegments(parent).length > 1) names.push(parent);
+    const parent = await modernRepParent(modern.placeRepId);
+    if (parent) names.push(parent);
   }
   const rest = dated
     .filter((d) => d.rep !== modern)
@@ -1422,6 +1451,120 @@ export async function placeReps(placeId: string): Promise<PlaceRep[]> {
   }
   placeRepsCache.set(placeId, reps);
   return reps;
+}
+
+/** Every name a place's representations give, once each by folded form. */
+function repNames(reps: PlaceRep[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of reps.flatMap((rep) => rep.names)) {
+    const key = foldPlaceName(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+/** True when no representation is valid today: every one has an end date. */
+function onlyHistorical(reps: PlaceRep[]): boolean {
+  return reps.every((rep) => {
+    const years = repYears(rep.dateRange);
+    return years !== null && years.to !== Infinity;
+  });
+}
+
+/** Place types that are one town: a settlement, or a municipality. */
+const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
+/** Farthest apart, in kilometres, two places can be and still be one town. */
+export const SAME_SITE_MAX_KM = 2;
+/** Most of a place's names searched for its other places. */
+const SAME_SITE_MAX_NAMES = 6;
+/** Most other places returned. */
+export const SAME_SITE_MAX_PLACES = 3;
+
+/** Another FamilySearch place for the same town: its full names and representation ids. */
+export interface SameSitePlace {
+  placeId: string;
+  fullNames: string[];
+  repIds: string[];
+}
+
+/**
+ * The other FamilySearch places that stand for the same town as `placeId`: a
+ * town filed once under its present jurisdiction and again under an earlier
+ * one is two placeIds, and records are filed under either. Found by searching
+ * the names of the place's representations (at most SAME_SITE_MAX_NAMES). A hit
+ * is kept when it is another placeId, both it and the place are town-level
+ * (TOWN_TYPES), it lies within SAME_SITE_MAX_KM of the place, it is neither
+ * inside nor above the place by full name, its representations share one of the
+ * place's names, and none of them is valid today, so a neighbouring town that
+ * still exists (twin towns across a border) is never merged in. Of those, the
+ * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not
+ * depend on search order.
+ *
+ * Empty when there is nothing to add or a lookup failed. Throws only the FS
+ * budget refusal. Every lookup is cached.
+ */
+export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> {
+  const own = await placeReps(placeId);
+  const names = repNames(own);
+  if (names.length === 0) return [];
+  const ownKeys = new Set(names.map(foldPlaceName));
+
+  const searched = await Promise.all(
+    names.slice(0, SAME_SITE_MAX_NAMES).map((name) =>
+      getSearchEntries(name).catch((err: unknown): SearchEntry[] => {
+        if (isFsBudgetExhausted(err)) throw err;
+        return [];
+      }),
+    ),
+  );
+  const hits = searched.flat();
+
+  let latitude: number | undefined;
+  let longitude: number | undefined;
+  let type: string | undefined;
+  const self = hits.find((h) => h.placeId === placeId && h.latitude != null && h.longitude != null);
+  if (self) {
+    ({ latitude, longitude, type } = self);
+  } else {
+    const info = await getRepInfo(own[0].placeRepId);
+    if (info) ({ latitude, longitude, type } = info);
+  }
+  if (latitude == null || longitude == null || !TOWN_TYPES.has(placeTypeKey(type))) return [];
+
+  const ownFullNames = own.flatMap((rep) => (rep.fullName ? [foldPlaceName(rep.fullName)] : []));
+  const related = (fullName: string): boolean => {
+    const name = foldPlaceName(fullName);
+    return ownFullNames.some((o) => name.endsWith(`, ${o}`) || o.endsWith(`, ${name}`));
+  };
+
+  const candidates: string[] = [];
+  for (const hit of hits) {
+    const id = hit.placeId;
+    if (!id || id === placeId || candidates.includes(id)) continue;
+    if (hit.latitude == null || hit.longitude == null) continue;
+    if (!TOWN_TYPES.has(placeTypeKey(hit.type))) continue;
+    if (related(hit.fullName)) continue;
+    if (haversineKm(latitude, longitude, hit.latitude, hit.longitude) > SAME_SITE_MAX_KM) continue;
+    candidates.push(id);
+  }
+
+  const kept: SameSitePlace[] = [];
+  for (const id of candidates) {
+    const reps = await placeReps(id);
+    if (reps.length === 0 || !onlyHistorical(reps)) continue;
+    if (!repNames(reps).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
+    kept.push({
+      placeId: id,
+      fullNames: reps.flatMap((rep) => (rep.fullName ? [rep.fullName] : [])),
+      repIds: reps.map((rep) => rep.placeRepId),
+    });
+  }
+  return kept
+    .sort((a, b) => Number(a.placeId) - Number(b.placeId) || a.placeId.localeCompare(b.placeId))
+    .slice(0, SAME_SITE_MAX_PLACES);
 }
 
 /** A place's coordinates, with the Places type of the entry they came from

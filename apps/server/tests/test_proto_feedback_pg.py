@@ -1,7 +1,6 @@
 """U20: the feedback reads of ``PgStore`` against REAL Postgres.
 
-``transcript_groups`` and ``transcript_rows`` read ``session_entries`` rows written through the
-worker's own ``PgSessionStore``, so they cannot drift from what the worker stores: a parent and
+``transcript_groups`` and ``transcript_rows`` read ``session_entries`` rows: a parent and
 a ``subagents/agent-x`` subpath on two SDK sessions, plus a foreign project that reuses one of
 the SDK session ids, whose rows must never appear. Every read runs as a role holding only the
 services' grants (``dml_role``). The offline route tests are ``test_proto_feedback.py``.
@@ -18,7 +17,8 @@ import uuid
 
 import pytest
 
-from proto.worker.session_store import PgSessionStore
+from psycopg.types.json import Jsonb
+
 from tests._proto_pg import PROTO, database, dml_role, sql
 
 sys.path.insert(0, str(PROTO))
@@ -44,8 +44,10 @@ def entry(kind: str, text: str, **kw) -> dict:
 
 
 async def append(dsn: str, project_id: str, sdk: str, entries: list[dict], subpath: str = "") -> None:
-    key = {"project_key": "-project", "session_id": sdk, **({"subpath": subpath} if subpath else {})}
-    await PgSessionStore(dsn, project_id).append(key, entries)
+    """One ``session_entries`` row per entry, in order, keyed by the project."""
+    for e in entries:
+        sql(dsn, "INSERT INTO session_entries (project_key, session_id, subpath, entry) VALUES (%s, %s, %s, %s)",
+            (project_id, sdk, subpath, Jsonb(e)))
 
 
 @pytest.fixture(scope="module")

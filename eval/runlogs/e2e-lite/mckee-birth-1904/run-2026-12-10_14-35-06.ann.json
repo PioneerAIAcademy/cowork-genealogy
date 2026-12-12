@@ -1,0 +1,10 @@
+{
+  "per_finding": {
+    "f1": "partial"
+  },
+  "notes": {
+    "f1": "Right date with cited records; place given as in or near Newry (an inference), with Banbridge only as the registration district."
+  },
+  "findings_hash": "8caaf166ccc69804b836dc9d2d6370074ab7ad4ad8cafd243c60977042ae1e37",
+  "blind_bundle_digest": "57810be5b6111cc837b450a463685a0028fdbaf600476285a5c647438f0252cc"
+}

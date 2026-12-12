@@ -1,9 +1,6 @@
 """The privacy and terms pages the chat-off tier serves (#3993).
 
-Two string constants in a top-level module on purpose: the Beanstalk web bundle copies only
-the top-level ``*.py`` files of ``proto/web/`` (``scripts/eb_bundles/build.py``), so an
-``.html`` file or a ``policies/`` folder would pass on compose and 404 there. No absolute
-links: the edge strips a path prefix (``auth.base_path()``).
+Two string constants in a top-level module. No absolute links: the edge strips a path prefix (``auth.base_path()``).
 
 Both begin with the word "Placeholder" until the lead supplies GeneFun's text (L1).
 """

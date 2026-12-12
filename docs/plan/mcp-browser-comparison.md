@@ -28,7 +28,7 @@ Each genealogist runs the same e2e test twice, once in each arm. Both runs use C
 | FamilySearch | The website, with the genealogist's own login | The server's tools. The website is not blocked, and each visit is recorded |
 | Other sites (Find a Grave, Ancestry, newspapers) | Claude in Chrome | Claude in Chrome |
 | Model | Opus 5.5 at high effort | Opus 5.5 at high effort |
-| Approval mode | Automatically approve | Automatically approve |
+| Permission mode | Auto | Auto |
 | Opening prompt | Shared prompt + "Use the browser for all research." | Shared prompt + "Use the Genealogy Research tools for FamilySearch and the browser only for other websites." |
 
 Rules that keep the comparison fair:
@@ -36,13 +36,13 @@ Rules that keep the comparison fair:
 - **Same question in both arms.** Claude does the research, so what matters is what Claude can see. One question per genealogist removes any difference in difficulty between two questions.
 - **Each arm is told its tools.** The prompts share everything but one line. A visit to FamilySearch.org in the MCP arm then means the tools did not serve, not that Claude preferred the website.
 - **The website is not blocked in the MCP arm.** A researcher who adds the server still has the browser. Each time Claude opens FamilySearch.org with the server on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
-- **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
+- **The browser arm has none of our skills.** The tester removes the plugin and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
 - **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06 (`packages/engine/mcp-server/dev/measure-comparison-hints.ts`), 19 of the 103 tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
-- **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
+- **Nothing changes on FamilySearch.** The prompt says so. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
 - **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
 
@@ -211,6 +211,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **Read which tests flipped,** in both directions, not the total. A change that fixes three tests and breaks one that was passing has broken something.
 - **Keep it only if it holds up.** The same goes for a tool the server already has: `DENY=<tool>` runs a test without it.
 - **Check that the skill loaded.** A pass in a run where the skill never loaded says nothing about the skill.
+- **A skill keeps its cases.** The test that showed the need for a skill becomes that skill's first case under `eval/tests/skills/<skill>/`, and every change to the skill runs its cases with the skills and without them: `make skill-cases SKILL=<skill>` ([`../specs/e2e-test-spec.md`](../specs/e2e-test-spec.md), "Skill cases").
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
 - **No agents come back.** What an old agent did comes back as a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
@@ -227,6 +228,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - [ ] Adds a fast unit test that pins the tool's new behavior.
 - [ ] Contains no test-specific strings. A CI check fails any PR that adds a test's surname, place name, PID or collection ID to tool code or descriptions.
 - [ ] Runs the 2 or 3 e2e tests that call the changed tool, plus 1 picked at random, on the lite runner. The first full run of the suite gives the map from tool to tests; build it once and reuse it.
+- [ ] A change to a skill runs that skill's cases instead, and carries the table they print.
 - [ ] The author reruns the MCP arm on a question outside the suite, such as one of their own ancestors, and notes the result in the PR.
 
 ### Reviewers
@@ -243,7 +245,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 
 ## Reusing the agent-specific tests
 
-Most of the agent-specific tests can be kept: they become the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays. The 247 shared scenarios in eval/fixtures/scenarios are reusable as they are.
+The agent-specific tests, their harness and their 247 shared scenarios were deleted from main; they are at the `old-server` tag (`docs/old-server.md`). Most of them can come back as the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays.
 
 Sort each test into one of three groups:
 
@@ -258,11 +260,11 @@ The judgment group does two jobs:
 - **A fast check for PRs.** A judgment test runs in minutes, so a PR can run every judgment test that touches the changed tool.
 - **The tests a restored skill ships with.** A judgment test that passed with its old agent and fails with the lite stack names the skill worth restoring, and then stays with that skill as its own check.
 
-Two things need work first. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
+Three things need work first. A test is restored from the `old-server` tag with a runner of its own, since the unit harness is gone. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
 
 ## Still to check
 
-- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a disabled plugin's skills leave that list, and that the plugin's More actions button turns it back on.
+- [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a removed plugin's skills leave that list, and whether a disabled plugin's skills leave it too.
 
 ## Later
 
