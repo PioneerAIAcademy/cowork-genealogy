@@ -54,7 +54,7 @@ were.
 
 **The reference tier is closing as a home for it.** An agent reading its own
 `references/` measured 6/19 against a 12–14/19 baseline and failed silently
-(CLAUDE.md, "Agent bodies are self-contained"). Every skill-agent pair
+(CLAUDE.md at the `old-server` tag, "Agent bodies are self-contained"). Every skill-agent pair
 conversion deletes `references/`. `search-records` cannot be paired at all
 because 87,313 of its 143,557 folded bytes are reference files (issue #2123).
 
@@ -104,8 +104,8 @@ evidence classification, citation form: none of it is on the wiki.
 at five sites in its body and called neither across 91 invocations (ADR-0009,
 deleted from main and listed in `docs/old-server.md`, "Deleted ADRs"; issue #1344). `locality-guide`'s pre-work block names its wiki calls as
 unconditional members of a labelled list and they run at 96–97% across 73 e2e
-segments (`docs/architecture.md` §3.3, "`references/` — the fourth artifact,
-duplicated on purpose"). Placement decides whether the call happens.
+segments (`docs/architecture.md` §3.3 at the `old-server` tag, "`references/` — the
+fourth artifact, duplicated on purpose"). Placement decides whether the call happens.
 
 ## Decision
 
@@ -137,7 +137,7 @@ Concretely:
   residue may also stay inline when fetching the page would be out of all
   proportion to the residue it would replace (issue #2259). A single,
   already-documented record-survival fact — "the US 1890 federal census does
-  not survive" — may be enforced as a `research_append` write-boundary
+  not survive" — may be enforced as a write-boundary
   precondition rather than left to prose, since a harness check already
   encodes it (`test_us_1890_never_expected`) (issue #3255). A per-country
   census table is licensed in exactly one place, below.
@@ -168,9 +168,8 @@ Concretely:
   to it. The plugin does not keep a corrected local copy.
 - **Name the fetch so it runs.** A wiki call is an unconditional member of a
   labelled pre-work block, and the acceptance check for any move observes the
-  call in the run log. A unit test exercising the lookup declares a fixture for
-  the page under `eval/fixtures/mcp/` (`wiki-read-*.json`,
-  `wiki-place-page-*.json`). The agent that will make the call grants the tool
+  call in the run log. A test exercising the lookup records the page it reads
+  as a fixture (`wiki-read-*.json`, `wiki-place-page-*.json`). The agent that will make the call grants the tool
   under all three spellings (ADR-0004).
 
 The order for a skill on its way to becoming a pair is: reliable unit suite,
@@ -189,7 +188,8 @@ then the model and effort floor search.
 | Persist the facts once in `research.json`'s `localities` and read them there | Holds place-scoped record availability, not record-type craft, and `search-records` does not read that section | the research schema spec (deleted from main; `docs/old-server.md` says where it is); issue #2123's comment |
 | Keep a corrected local copy where the wiki is measured wrong | Re-creates the tier this decision closes, one exception at a time; the correction belongs on the wiki page | argued, not measured |
 
-The `craftNotes` payload on `project_context` (issue #2153) is not an
+The `craftNotes` payload on the old project reader (issue #2153; at the
+`old-server` tag) is not an
 alternative but the complement: it carries the residue the wiki lacks, and its
 field-inventory half still comes from the wiki.
 

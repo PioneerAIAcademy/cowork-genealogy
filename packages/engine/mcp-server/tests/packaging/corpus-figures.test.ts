@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
  *      tell what the number was true of.
  *
  * The plans-rule arms (the documented `plans` call shape and the misroute
- * absence claim) left with `research_append`, the tool whose rule they held, and
+ * absence claim) left with the old research writer, the tool whose rule they held, and
  * with the unit run logs their scenario lookup read.
  *
  * `e2e-test-spec.md` holds one guarded figure today (its `over the N committed
@@ -46,38 +46,53 @@ const SPECS = [
   "docs/specs/build-external-search-url-tool-spec.md",
 ] as const;
 
-/** Tools a subagent may call but the main thread may not. The harness gates
- *  these through `blocked_context_calls` (SUBAGENT_ONLY_TOOLS in
- *  `eval/harness/harness/context_policy.py`); a `blocked_context_calls` entry
- *  naming one is a subagent-only fire, the arm the guardrail-enforcement spec
- *  (deleted from main; see docs/old-server.md) claimed was at zero.
+/** Tools a subagent could call but the main thread could not, in the old stack.
+ *  Its e2e harness gated these through `blocked_context_calls`; an entry naming
+ *  one is a subagent-only fire, the arm the guardrail-enforcement spec (deleted
+ *  from main; see docs/old-server.md) claimed was at zero.
  *
- *  `extraction_append` left the policy in issue #2937, which routes
- *  indexed-record extraction through a main-thread call. Historical run logs
- *  still carry `blocked_context_calls` entries naming it, and those were real
- *  fires when they were recorded — but the arm below counts CURRENT
- *  subagent-only fires, so it tracks the live policy rather than the corpus's
- *  history, and the test at the bottom binds the two.
- *
- *  Since 2026-10-29 the policy is `image_read` plus the plugin hook's
- *  AGENT_ONLY_TOOLS, which context_policy imports rather than copies — so the
- *  keys are read from the hook here too. The hook left with the plugin; the
- *  copy the worker and the harness still load is in `old-stack-runtime/`. */
-const GUARD_HOOK = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..", "..", "..", "old-stack-runtime", "hooks", "guard_project_files.py",
-);
-
-/** The keys of the hook's AGENT_ONLY_TOOLS map; throws on a miss rather than
- *  returning empty, which would shrink the set this file counts silently. */
-function agentOnlyToolKeys(): string[] {
-  const body = readFileSync(GUARD_HOOK, "utf8").match(/^AGENT_ONLY_TOOLS\s*=\s*\{([\s\S]*?)^\}/m)?.[1];
-  const keys = [...(body ?? "").matchAll(/^ {4}"([a-z_]+)":/gm)].map((m) => m[1]);
-  if (keys.length === 0) throw new Error(`AGENT_ONLY_TOOLS not found or empty in ${GUARD_HOOK}`);
-  return keys;
-}
-
-const SUBAGENT_ONLY_TOOLS = new Set(["image_read", ...agentOnlyToolKeys()]);
+ *  The set is the old harness policy as it stood when that stack left main:
+ *  `image_read` plus the plugin hook's AGENT_ONLY_TOOLS (both at the old-server
+ *  tag). Nothing on main moves it any more, and the run logs it counts are the
+ *  old stack's. */
+const SUBAGENT_ONLY_TOOLS = new Set([
+  "image_read",
+  "build_external_search_url",
+  "catalog_search",
+  "census_children_gap",
+  "collections_search",
+  "convert_calendar",
+  "evaluation_append",
+  "external_links_search",
+  "fulltext_search",
+  "get_name_variants",
+  "image_index",
+  "image_search",
+  "materialize_facts",
+  "merge_tree_persons",
+  "merge_warnings",
+  "person_person_matches",
+  "person_quality",
+  "person_record_matches",
+  "person_warnings",
+  "place_distance",
+  "locality_survey",
+  "place_population",
+  "place_search",
+  "place_search_all",
+  "record_search",
+  "same_person",
+  "source_screen",
+  "tree_correct",
+  "tree_edit",
+  "tree_gaps",
+  "volume_bisect",
+  "volume_search",
+  "wiki_place_page",
+  "wiki_read",
+  "wiki_search",
+  "wikipedia_search",
+]);
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: projectRoot, encoding: "utf8", maxBuffer: 1 << 28 });
@@ -157,36 +172,6 @@ describe("the specs' corpus claims survive main moving", () => {
       "no run log carries a `blocked_context_calls` array — the traversal is " +
         "broken or the key was renamed, so subagentOnlyFires is 0 for the wrong reason",
     ).toBeGreaterThan(15);
-  });
-
-  it("the subagent-only tool set still matches the harness policy it mirrors", () => {
-    // SUBAGENT_ONLY_TOOLS is hand-copied from context_policy.py; bind the two so a
-    // tool added to the policy without updating this file reds here rather than
-    // letting the arm above under-count a new subagent-only fire silently.
-    const policy = readFileSync(
-      join(projectRoot, "eval", "harness", "harness", "context_policy.py"),
-      "utf8",
-    );
-    const m = policy.match(/_HARNESS_ONLY_SUBAGENT_TOOLS\s*=\s*frozenset\(\{([^}]*)\}\)/);
-    expect(
-      m,
-      "_HARNESS_ONLY_SUBAGENT_TOOLS = frozenset({...}) not found in context_policy.py — it " +
-        "moved or changed shape, so this file no longer tracks the policy it mirrors",
-    ).not.toBeNull();
-    expect(
-      policy,
-      "context_policy.py no longer composes SUBAGENT_ONLY_TOOLS from the hook's " +
-        "AGENT_ONLY_TOOLS, so the keys this file reads from the hook are not the policy",
-    ).toMatch(/^SUBAGENT_ONLY_TOOLS\s*=\s*_HARNESS_ONLY_SUBAGENT_TOOLS\s*\|\s*frozenset\(AGENT_ONLY_TOOLS\)/m);
-    const policyTools = [
-      ...[...m![1].matchAll(/"([^"]+)"/g)].map((x) => x[1]),
-      ...agentOnlyToolKeys(),
-    ].sort();
-    expect(
-      policyTools,
-      "the subagent-only tool set here has drifted from context_policy.py; the " +
-        "`blocked_context_calls` arm counts fires for the tools listed here only",
-    ).toEqual([...SUBAGENT_ONLY_TOOLS].sort());
   });
 
   it("no spec claims the subagent-only context arm never fires while the corpus says it does", () => {

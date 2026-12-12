@@ -405,6 +405,8 @@ equivalent.
 
 `date` is `fact.date.original` verbatim — whatever a contributor typed. `standard_date` is the GEDCOM-canonical form produced by `stdDate(date.original)`; it is omitted when the standardizer cannot parse the input.
 
+**A record read's fuller date** (`toSimplifiedRecordRead` only). Some collections index only the year as written while FamilySearch's `Interpreted` value of the fact's `Date` field gives the day and month (VJRW-GQY: `date.original` `1881`, interpreted `22 Oct 1881`, the baptism day on the register). There `standard_date` is that interpreted date, standardized, when all of these hold: `stdDate(date.original)` gives no day; every `Interpreted` value of the `Date` field that standardizes to a day, month and year standardizes to the same one; its year is the only 3- or 4-digit number in `date.original`; and when `stdDate(date.original)` gives a month and year, the months agree. Otherwise `standard_date` is `stdDate(date.original)` as above. `date` is always `date.original`. Search and tree responses (`toSimplified`) never take it.
+
 `date.formal` is dropped — the standardized sidecar replaces its role. `toGedcomX` writes only `{ original: dateString }` from `date`; `standard_date` is ignored on the reverse path (it is a simplified-format-only sidecar).
 
 ### 7. Places on facts

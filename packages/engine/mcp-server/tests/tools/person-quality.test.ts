@@ -385,7 +385,7 @@ describe("personQualityTool detail flag", () => {
   it("keeps the Tallman detail answer under 5,500 characters (issue #4420)", () => {
     const f = JSON.parse(
       readFileSync(
-        join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/mcp/person-quality-tallman-detail.json"),
+        join(dirname(fileURLToPath(import.meta.url)), "../fixtures/mcp/person-quality-tallman-detail.json"),
         "utf8",
       ),
     );

@@ -117,16 +117,22 @@ The issue says which arm runs first. Keep Chrome open.
    Add folder, and choose that folder.
 2. Pick Opus 5.5, the model every issue names, and check that its effort is set
    to high.
-3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
+3. Set the permission mode, in the menu under the message box, to **Auto**, not
+   Manual. Auto lets Claude act on its own but pauses to ask if anything looks
+   unsafe. If the menu offers **Bypass permissions** instead of Auto, you are
+   probably in another part of Claude Desktop, such as Code: start a new chat
+   conversation instead. Never run a test with Bypass permissions. It asks
+   nothing, so nothing stops Claude before it changes FamilySearch.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
-   - **Browser arm:** turn the Genealogy Skills plugin **off**: click the More
-     actions button at the right end of the plugin's row, then Disable. Back in
-     the new conversation, type `/` in the message box and read the list. It
-     must show no genealogy skill. Do not start until it shows none.
-   - **MCP arm:** turn your Genealogy Skills plugin **on**, if step 3 installed one.
+   - **Browser arm:** **remove** the Genealogy Skills plugin: click the More
+     actions button at the right end of its row, then Delete. Back in the new
+     conversation, type `/` in the message box and read the list. It must show no genealogy skill. Do not start until it
+     shows none.
+   - **MCP arm:** if step 3 of the one-time setup installed a Genealogy Skills
+     plugin and it is not listed, install it again as item 4 there says.
 6. Write down the time and the usage figure. Open Settings, then Usage. The
    figure is the percent used for the week, under Your usage.
 
@@ -162,7 +168,7 @@ this arm.
    research question: give each ID and how you found that person, or say none.
    Write these answers to closing.md in this folder.` Open `closing.md`.
    Claude's own browser skill, `chrome-browser`, is expected there. If it names
-   a genealogy skill, the run does not count: turn the plugin off and run the
+   a genealogy skill, the run does not count: remove the plugin and run the
    browser arm again in a new conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time a
    Genealogy Research tool failed, timed out or left out something you needed,
@@ -186,7 +192,8 @@ Keep both conversations. You need them in step 8.
 ### 6. Run the second arm
 
 Do steps 2 to 5 again in a new conversation with a new, empty folder, with the
-Genealogy Research and the plugin switched. Use nothing you learned in the first run.
+Genealogy Research switched, and the plugin removed or installed as step 2 says
+for that arm. Use nothing you learned in the first run.
 
 ### 7. Score both runs
 
@@ -350,9 +357,56 @@ The instructions.
    earlier agent's file is a good start:
    `git show old-server:packages/engine/plugin/agents/<name>.md`. Take only the
    genealogy method, and leave out everything about projects, files, agents and
-   tools that no longer exist.
-4. Build and install it from your branch: items 4 and 5 of setup step 3.
-5. Run the MCP arm again in a new conversation with a new folder. End with the
+   tools that no longer exist. Put backticks around a tool, a parameter or a value
+   of the server, spelled as the server spells it, and around nothing else. A test
+   fails on a backticked name the server does not have.
+4. Give the skill a case for this test: a folder
+   `eval/tests/skills/<skill>/<case>/`, named for what the question asks. Copy a
+   case that exists and change it.
+
+```text
+eval/tests/skills/<skill>/<case>/
+  prompt.md            the limits of a run, then the issue's opening prompt
+  graders/<check>.md   one file for each thing a run must do
+
+prompt.md:
+---
+max_turns: 60
+timeout_seconds: 1500
+---
+
+Research question: ...
+```
+
+   Each check is one of these:
+
+| The check passes when | Its file holds |
+|---|---|
+| Claude called a tool with an input that matches a pattern | `type: tool_used`, `tool: mcp__plugin_genealogy-skills_genealogy__<tool>`, `input_match: '<pattern>'` |
+| A pattern is in Claude's reply (`last_message`), or anywhere in the run's tool calls and results (`trace`) | `type: regex`, `pattern: '<pattern>'`, `target: last_message` or `target: trace` |
+| Claude's reply meets a rubric | `type: llm`, with the rubric under the second `---` |
+
+   Check what the skill should make Claude do, such as the search it runs or the
+   record it opens, and check the answer. The runner adds one check to every
+   case: that Claude loaded the skill. Give a check a file name starting with
+   `target-` when the skill cannot pass it yet: it is run and shown, and does not
+   decide the case.
+5. Run the skill's cases: `eval\RunSkillCases.bat` (macOS and Linux:
+   `make skill-cases SKILL=<skill>`). It needs no install. It runs each case three
+   times with the skills and three times without them, on live FamilySearch, at
+   about a dollar a run, and prints a table. Every case must end in `PASS`:
+
+| A case ends in | It means | Do this |
+|---|---|---|
+| `PASS` | Two or three of the runs with the skills loaded the skill and passed every check, and the runs without the skills did not. | Go on. |
+| `FAIL` | Fewer than two of the runs with the skills did. | Read what Claude did, in `eval/runlogs/skill-cases/<skill>/<time>/traces/`, then change the skill and run again. |
+| `NO LIFT` | The runs without the skills passed too, so the case does not test the skill. | Change the checks to something only the skill makes Claude do. |
+| `NO BASELINE` | Runs without the skills ended in an error, so nothing was compared. | Run the cases again. |
+
+   The contract is [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Skill
+   cases".
+6. Build and install it from your branch: items 4 and 5 of setup step 3.
+7. Run the MCP arm again in a new conversation with a new folder. End with the
    MCP arm's closing message from step 5: `closing.md` names the skills Claude
    loaded. A pass without your skill loading says nothing about the skill.
 
@@ -362,15 +416,19 @@ The instructions.
    never "Closes" or "Fixes": those close the issue when the PR merges. Say which
    test failed before and passes now, and name one question outside the tests that
    you tried it on.
-2. Before it merges, run the e2e tests that use the tool or skill you changed (two
-   or three), plus one picked at random, on the lite runner (`make e2e-lite-run`,
-   [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"). Put a table
-   in the PR of which tests passed and failed. A change that fixes your test and
+2. Before it merges, show that it broke nothing. A change that fixes your test and
    breaks another does not merge as it is.
-   - **A fix to a tool:** run each test once, on your branch. If one fails, run
-     that test on `main` too. If it fails there as well, your fix did not break it.
-   - **A new tool, or any change to a skill:** run each test twice on your branch
-     and twice on `main`.
+   - **Any change to a skill:** run that skill's cases (item 5 of "Adding or
+     improving a skill") and put the table it prints in the PR. If you changed the
+     skill's `description`, run every skill's cases: the description decides which
+     skill Claude loads.
+   - **A change to a tool:** run the e2e tests that use the tool (two or three),
+     plus one picked at random, on the lite runner (`make e2e-lite-run`,
+     [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"), and put a
+     table in the PR of which tests passed and failed. For a fix, run each test
+     once, on your branch; if one fails, run that test on `main` too, and if it
+     fails there as well, your fix did not break it. For a new tool, run each test
+     twice on your branch and twice on `main`.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the

@@ -1,17 +1,17 @@
 # Prototype tool server (apps/server/proto/tools): the genealogy engine on Streamable
 # HTTP (build/http.js) for the search-agent prototype, D16. Build context is the REPO
 # ROOT (the root .dockerignore drops node_modules/.claude/eval/releases; the engine dir
-# has no .dockerignore of its own), mirroring apps/server/sandbox/e2b.Dockerfile.
+# has no .dockerignore of its own).
 #
-# src/ is compiled here, never the host's build/ -- that stays in the context on
-# purpose for the E2B image, but a laptop's stale build must not become the service.
+# src/ is compiled here, never the host's build/: a laptop's stale build must not
+# become the service.
 FROM node:24-slim AS build
 
 WORKDIR /app
 COPY packages/engine/mcp-server/package.json packages/engine/mcp-server/package-lock.json packages/engine/mcp-server/tsconfig.json ./
 COPY packages/engine/mcp-server/src ./src
 RUN npm ci --ignore-scripts && npx tsc
-# The build id `auth_status` and `project_context` report. The context has no .git, so the
+# The build id `auth_status` reports. The context has no .git, so the
 # commit arrives as a build argument; with none, the id stays `<version>+dev`. After tsc,
 # so a new commit rebuilds this layer and not the compile.
 COPY scripts/build-stamp.mjs scripts/write-build-info.mjs /stamp/

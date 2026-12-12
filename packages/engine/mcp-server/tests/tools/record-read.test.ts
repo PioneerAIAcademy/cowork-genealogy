@@ -35,6 +35,7 @@ import {
   recordReadDocument,
   extractEntityId,
   extractImageArk,
+  filmCitationOf,
   recordReadSchema,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
@@ -690,9 +691,9 @@ describe("record_read names FamilySearch's standards in English for each fact's 
   });
 
   it("drops a name that contradicts the fact's place as written (an 1820 Olne record written as Belgium)", async () => {
-    // Olne was in the Netherlands 1815-1830. research_append refuses a
+    // Olne was in the Netherlands 1815-1830. The old research writer refuses a
     // standard_place naming another country than its place text, and
-    // extraction_append then refuses the whole record.
+    // the old extraction writer then refuses the whole record.
     mockedRepIdToStandardPlaceAt.mockResolvedValue("Olne, Liège, Netherlands");
     mockOk(onePerson(fact("Death", { original: "1820", formal: "+1820" }, placeField("Olne, Liège, Belgique", "Olne, Liège", "418460"))));
     const out = await recordReadTool({ recordId: "TEST-OLNE" }, LOCAL);
@@ -1156,7 +1157,7 @@ describe("extractImageArk", () => {
   // (gedcomx-convert.ts) sets `resource_type` only when the upstream carries
   // `resourceType`, and a search-response source description does not — every
   // sd_da1 in eval/runlogs/e2e/pedro-chaves-spouse and in
-  // eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
+  // the old-server tag's eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
   // `{ id, url }`. All 8 record_read calls in that run went through the
   // sidecar, so requiring the label dropped the ark on the one path the
   // motivating failure used.
@@ -1502,7 +1503,7 @@ describe("record_read compacts its answer at the MCP boundary only (#4415)", () 
     expect(answer.persons[0].facts[0].id).toBeUndefined();
   });
 
-  it("only the record_read tool call compacts, so extraction_append and same_person keep the full document", () => {
+  it("only the record_read tool call compacts, so same_person keeps the full document", () => {
     const srcDir = join(dirname(fileURLToPath(import.meta.url)), "../../src");
     const importers = (symbol: string) =>
       readdirSync(srcDir, { recursive: true, encoding: "utf-8" })
@@ -1624,6 +1625,100 @@ describe("recordReadTool — film number and external image url of a record with
   });
 });
 
+describe("recordReadTool — filmCitation: the film, item and image of a record with a page image", () => {
+  // The Peru body recorded live 2026-11-17: root FS_DIGITAL_FILM_NBR 005155907,
+  // FS_IMAGE_NBR 688, persona FS_FILM_NBR 0017145, and a 3:1: page-image source.
+  const PERU = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../fixtures/image-index/peru-records.json"),
+      { encoding: "utf-8" },
+    ),
+  )["1TVW-1PV"] as GedcomX & { fields?: Array<{ type?: string; values?: Array<{ labelId?: string; text?: string }> }> };
+  const PERSONA = "XHPP-F3V";
+  const peru = (root: { film?: string | null; image?: string | null } = {}, image = true): GedcomX => {
+    const body = structuredClone(PERU);
+    for (const [label, text] of [["FS_DIGITAL_FILM_NBR", root.film], ["FS_IMAGE_NBR", root.image]] as const) {
+      if (text === undefined) continue;
+      body.fields = body.fields?.flatMap((f) => {
+        if (!f.values?.some((v) => v.labelId === label)) return [f];
+        return text === null ? [] : [{ ...f, values: f.values.map((v) => ({ ...v, text })) }];
+      });
+    }
+    if (!image) body.sourceDescriptions = body.sourceDescriptions?.filter((sd) => sd.id !== "sd_da1");
+    return body;
+  };
+
+  it("gives the film and image of an unsplit film beside imageArk, and no imageGroupNumber", async () => {
+    mockOk(peru());
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBe("ark:/61903/3:1:33SQ-GYY1-B2G");
+    expect(result.filmCitation).toEqual({ film: "005155907", image: 688 });
+    expect(result.imageGroupNumber).toBeUndefined();
+  });
+
+  it("splits a film's item off its digital film number", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("gives no filmCitation without a page image, where imageGroupNumber stays", async () => {
+    mockOk(peru({}, false));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toBeUndefined();
+    expect(result.imageGroupNumber).toBe("005155907");
+  });
+
+  it("never takes the persona's FS_FILM_NBR as the film", async () => {
+    mockOk(peru({ film: null }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBeDefined();
+    expect(result.filmCitation).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("0017145");
+  });
+
+  it.each([
+    ["a film number that is not digits", { film: "M9S4-498", image: "43" }, undefined],
+    ["no image number", { film: "004518800_004_M9S4-498", image: null }, { film: "004518800", item: 4 }],
+    ["an image number that is not a whole number", { film: "004518800", image: "43a" }, { film: "004518800" }],
+    ["an image number of 0", { film: "004518800", image: "0" }, { film: "004518800" }],
+    ["an image number with a decimal point", { film: "004518800", image: "43.5" }, { film: "004518800" }],
+    ["an item that is not digits", { film: "004518800_X_M9S4-498", image: "43" }, { film: "004518800", image: 43 }],
+    ["spaces around the values", { film: " 004518800_004_M9S4-498 ", image: " 43 " }, { film: "004518800", item: 4, image: 43 }],
+  ])("reads %s", (_label, root, expected) => {
+    expect(filmCitationOf(peru(root), 1)).toEqual(expected);
+  });
+
+  it("leaves the image out when the record has more than one page image", async () => {
+    const twoScans = (url: string): GedcomX => {
+      const body = peru({ film: "004518800_004_M9S4-498", image: "43" });
+      body.sourceDescriptions!.push({
+        id: "sd_da2",
+        resourceType: "http://gedcomx.org/DigitalArtifact",
+        about: url,
+      });
+      return body;
+    };
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-G7Y"));
+    const two = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(two.imageArk).toBeDefined();
+    expect(two.filmCitation).toEqual({ film: "004518800", item: 4 });
+
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:33SQ-GYY1-B2G"));
+    const sameScanTwice = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(sameScanTwice.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("the compacted record_read answer keeps filmCitation, and the description says it is for a citation only", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const answer = await callTool("record_read", { recordId: PERSONA });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(answer.text).filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+    expect(recordReadSchema.description).toMatch(/filmCitation[^.]*for a citation only/);
+    expect(recordReadSchema.description).toContain("do not browse the film");
+  });
+});
+
 // Issue #4815: a record the project already cites carries `inProject`, in both
 // read modes, and never in a staged sidecar.
 describe("record_read holds no project state at the MCP boundary (#4961)", () => {
@@ -1668,5 +1763,57 @@ describe("readRecordLive (#4961, for in-process callers)", () => {
 
   it("refuses an empty record id", async () => {
     await expect(readRecordLive("  ", LOCAL)).rejects.toThrow(/non-empty recordId/);
+  });
+});
+
+// ─── lineNumber (#5126) ───────────────────────────────────────────────────
+
+describe("recordReadTool — the entry's line number (#5126)", () => {
+  // VJRW-GQY (recorded live 2026-12-10) carries SOURCE_LINE_NBR_ORIG 44 and
+  // FS_IMAGE_NBR 113 on its ROOT fields: entry #44 of a Bikács baptism
+  // register. The comparison-test MCP arm reached the entry only by reading the
+  // page image. The image number is not given here: it belongs with the film
+  // and item of a citation (PR #5363).
+  const rootField = (labelId: string, text: string) => ({
+    type: `http://familysearch.org/types/fields/${labelId}`,
+    values: [{ type: "http://gedcomx.org/Original", labelId, text }],
+  });
+  const withRootFields = (...fields: ReturnType<typeof rootField>[]): GedcomX =>
+    ({ ...structuredClone(MINIMAL_RECORD), fields } as GedcomX);
+
+  it("gives SOURCE_LINE_NBR_ORIG as lineNumber, and no top-level image number", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("44");
+    expect(result).not.toHaveProperty("imageNumber");
+  });
+
+  it("gives none when the record carries none", async () => {
+    mockOk(structuredClone(MINIMAL_RECORD));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("reads them from the root, never from a persona's fields", async () => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    body.persons[0].fields = [rootField("SOURCE_LINE_NBR_ORIG", "7")];
+    mockOk(body);
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBeUndefined();
+  });
+
+  it("gives no blank value", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "  ")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("the compacted record_read answer keeps lineNumber", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const answer = await callTool("record_read", { recordId: "QVS9-DHDB" });
+    expect(answer.isError).toBe(false);
+    const parsed = JSON.parse(answer.text);
+    expect(parsed).toMatchObject({ lineNumber: "44" });
+    expect(parsed).not.toHaveProperty("imageNumber");
   });
 });

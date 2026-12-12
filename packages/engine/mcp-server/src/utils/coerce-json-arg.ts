@@ -3,7 +3,7 @@
 //
 // LLMs occasionally emit a structured tool argument as an opaque JSON string,
 // most often when the argument is large or deeply nested — a record's full
-// `research_append` / `tree_edit` `ops` batch can be ~25 KB, which is exactly
+// an `ops` batch to the old research writer or tree editor can be ~25 KB, which is exactly
 // the size that pushes the model toward stringifying. The MCP input schema
 // declares these fields as `array`/`object`, so a string value is
 // unambiguously a mis-serialization of the intended structure, not a legal

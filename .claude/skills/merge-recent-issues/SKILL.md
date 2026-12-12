@@ -1,6 +1,6 @@
 ---
 name: merge-recent-issues
-description: Use when the lead wants the last couple of days' new issues checked against the open pool for merges — "merge recent issues", "did we file any duplicates", "check the new issues against the backlog", "anything filed today that belongs on an existing issue", or a bare "/merge-recent-issues". Takes an optional day count (`/merge-recent-issues 5`); defaults to 2 days. Reads every issue filed in the window and asks one question each — does this belong on an issue that already exists? Compares only against Backlog, unassigned Ready, and icebox, so it never steals a card someone has started. Run it daily, right after /triage-standup files the day's inflow. Verdicts and merge doctrine come from /merge-issues, which owns them; this is the cheap daily catcher, not a second opinion. Proposes first and applies only what the lead approves; never starts the work, and never writes the project board.
+description: Use when the lead wants the last couple of days' new issues checked against the open pool for merges — "merge recent issues", "did we file any duplicates", "check the new issues against the backlog", "anything filed today that belongs on an existing issue", or a bare "/merge-recent-issues". Takes an optional day count (`/merge-recent-issues 5`); defaults to 2 days. Reads every issue filed in the window and asks one question each — does this belong on an issue that already exists? Compares only against Backlog, unassigned Ready, and icebox, so it never steals a card someone has started. Run it daily, right after /triage-standup files the day's inflow. Owns the repo's merge doctrine: the four verdicts and the one-sitting test. Proposes first and applies only what the lead approves; never starts the work, and never writes the project board.
 allowed-tools:
   - Read
   - Bash
@@ -10,20 +10,11 @@ allowed-tools:
 
 # Merge recent issues
 
-`/merge-issues` **owns merge doctrine**. This skill owns *selection and cadence*:
-it looks only at what was filed in the last couple of days, while the reason for
-each filing is still recoverable and before a duplicate gets ranked, promoted and
-assigned.
+This skill **owns merge doctrine** (§2) and looks only at what was filed in the
+last couple of days, while the reason for each filing is still recoverable and
+before a duplicate gets ranked, promoted and assigned.
 
-**Run this daily; do not run `/merge-issues` daily instead.** A new issue landing
-on top of an existing one is the case that decays fastest and the cheapest to
-check. N *old* issues queued on one eval slot is what `/merge-issues` is for, and
-obsolescence, clusters and board hygiene are `/audit-board`'s.
-
-**Read `.claude/skills/merge-issues/SKILL.md` before proposing anything, and use
-its verdicts verbatim.** Do not invent a verdict here and do not restate its
-rules in your own words. If this file and that one ever disagree, that one wins
-and the disagreement is a finding to report.
+**Use the verdicts in §2 verbatim.** Do not invent another.
 
 **You propose, then apply what is approved.** No branches, no PRs, no code edits.
 You have no `Edit` or `Write` tool on purpose.
@@ -72,19 +63,44 @@ is a different action from a merge and should never be reported as one.
 
 ## 2. The verdicts
 
-Read `/merge-issues` and use its four verdicts — duplicate, absorb, batch, and
-the lane split — plus the close-as-duplicate-of-active-work above. Everything it
-says about **which** verdict applies binds here unchanged; do not re-derive it
-from this file.
+Four verdicts, plus the close-as-duplicate-of-active-work above.
 
-Three of its rules decide most of what this pass sees:
+**Duplicate — close one into the other.** Two issues whose fix is the same edit
+to the same lines. Prove it by opening the file both cite, not by comparing
+titles. Keep the one further along and carry any detail the loser adds.
+
+**Absorb — one is a strict subset.** The larger body usually says so already.
+Verify the claim, then either close the subset or narrow the superset so exactly
+one owns the scope.
+
+**Batch — small edits to one file set, one card.** Two or more small edits that
+one person finishes in one sitting, under one review.
+
+**Split the lanes — only when each half finishes without the other.** Can each
+half be finished, reviewed and merged without waiting on the other? If yes, split
+at the lane boundary and move the content so neither issue points at the other
+for something it needs. If no, merge and let the card carry both labels.
+
+**Reasons that keep two issues apart:**
+
+1. **A blocker on one side.** Never park an unblocked issue behind a blocked one.
+2. **One person cannot finish all of it in one sitting** (below).
+3. **A `needs-decision` label with no ruling yet**, where the other issue is
+   startable today. `senior` is not a reason to split a card.
+
+**The one-sitting test.** Does one person, doing this once, finish all of it? If
+no, they are separate issues no matter how alike the bodies read. Template-filled
+bodies are the trap: twenty `test <slug>` record-hint adjudications share
+boilerplate and are twenty pieces of work.
+
+Three more rules decide most of what this pass sees:
 
 - **Search by fix site, not by topic.** Read the `**Touches:**` line first.
   Issues that collide almost never share a title — they want different lines in
   one file. A body with no such line is not "touches nothing"; read it by hand.
 - **Never replace N issues with one issue holding N rows.** No trackers, no
   umbrellas, no index issues.
-- **The default is merge.** Same decision, same files, same paid eval run, same
+- **The default is merge.** Same decision, same files, same
   reviewer, or one is the class and the other its instance — all merge.
   "Cross-reference and note it", "schedule together" and "decide together but
   keep separate" are not verdicts. Splitting on *mechanism purity* — two tools,
@@ -94,8 +110,7 @@ Two instructions this pass owes on top of that:
 
 **Never report "different lanes" as the reason for an independent verdict.** A
 lane difference is never on its own a reason to keep two issues apart. If it is
-the only thing separating two issues on the same skill, they merge — and the paid
-eval run they would otherwise each need is the reason.
+the only thing separating two issues on the same skill, they merge.
 
 **A one-way mechanical dependency is a body edit, not a merge.** When issue B
 only needs to *apply* something issue A defines — a convention, a constant, a
@@ -118,10 +133,7 @@ Three checks, every proposed merge:
    one** — that parks ready-to-start work behind an adjudication it does not
    need. Check both bodies for a stated blocker and resolve it
    (`gh issue view <N> --json state`).
-3. **Does it add a paid eval run?** If the absorbed issue's skill is already in
-   the target's touch list, merging is free — say so. If it is not, the merge adds
-   an `eval-skill` run (at the `old-server` tag) plus an annotation pass, which is a real cost the lead
-   should see stated, not discovered later.
+3. **Does one person finish the merged card in one sitting?** Say why.
 
 An issue body is **a claim written on a particular day**. Verify any factual
 claim — a path, a line number, a measurement, a tool's behaviour — before
@@ -163,8 +175,8 @@ merge is worse than no note.
 ## 5. Output shape
 
 1. **Merges** — one block each: the pair, the shared fix site with the lines you
-   read, the verdict from `/merge-issues`, which issue survives and why, whether it
-   costs an eval run, and any assignee being moved.
+   read, the verdict from §2, which issue survives and why, and any assignee being
+   moved.
 2. **Close as duplicate of active work** — separately, with who holds the card.
 3. **Body edits** — one-way mechanical dependencies, with the exact replacement
    sentence.

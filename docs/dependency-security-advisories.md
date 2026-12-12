@@ -222,10 +222,9 @@ Three `ignore` rules protect load-bearing Python pins. Both uv trees cap mcp bel
 (`mcp>=1.29,<2` in `eval/harness/pyproject.toml`, `mcp>=1.28.1,<2` in
 `apps/server/pyproject.toml`; PR #932: mcp 2.0.0 removed `Server.list_tools`, which
 `claude_agent_sdk.create_sdk_mcp_server` calls), and each tree's entry ignores mcp
-majors. The third is the exact `claude-agent-sdk==` pin in `eval/harness`, which moves
-only with apps/server's `sandbox` group
-(`eval/harness/tests/unit/test_sdk_pin_matches_hosted.py`), so every version update to
-it is ignored. All three are scoped to `version-update:*`, so a genuine security
+majors. The third is the exact `claude-agent-sdk==` pin in `eval/harness`, whose wheel
+bundles the Claude Code CLI the lite runner drives; it is moved by hand, so every
+version update to it is ignored. All three are scoped to `version-update:*`, so a genuine security
 advisory on either package still opens a PR.
 
 One known rough edge: `packages/engine/mcp-server` pins `npm@11.12.1` and

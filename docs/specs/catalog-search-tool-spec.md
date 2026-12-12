@@ -708,18 +708,12 @@ says what was cut either way, so nothing is cut without saying so.
 - At a large `count` the hits that are left off the end are not listed at all. The
   answer says how many, and a smaller `count` or a narrower query brings them back.
 
-### Recorded answers
+### Shaping a shaped answer
 
-The recorded answers in `eval/fixtures/mcp/catalog-search-*.json` stand in for
-the tool in tests, so they are held in the shape the tool returns. A
-test fails if shaping any of them would change it, if one carries a field the
-tool no longer returns (`shelf`, `imageStartNumber`, `url`, `authors`,
-`indexed`, `filmNotesHint`, `hitsOmittedHint`), or if one carries a total that
-is not more than the entries it lists, or a count of left-off hits that is not a
-count or does not match `returned`. An `{ error }`
-envelope has no hits and is left as it is. Shaping a shaped answer changes
-nothing: a hit that carries `filmNotesTotal` is counted as it stands and is not
-merged again, and an answer that carries `hitsOmitted` keeps it.
+An `{ error }` envelope has no hits and is left as it is. Shaping a shaped
+answer changes nothing: a hit that carries `filmNotesTotal` is counted as it
+stands and is not merged again, and an answer that carries `hitsOmitted` keeps
+it.
 
 ## Paging
 
@@ -895,7 +889,6 @@ readers and every access uses one of them:
 | hits are left off the end until the answer fits and exactly as many as it takes; an answer that fits loses none and carries no `hitsOmitted`; an answer shaped again into a smaller budget adds to its count; one hit is kept however small the budget; a count of 1 for one | the bound on the hit list |
 | a hit beside a 39,000-character hit is listed whole once that hit is left off, not held at its floor | a fit made before hits are left off cuts the hits that stay for room nobody then uses |
 | an `{ error }` envelope comes back from `shapeAnswer` as it came | it has no hits, and a tool can return that envelope |
-| every `catalog-search-*.json` under `eval/fixtures/mcp/` is unchanged by shaping, carries none of `shelf`, `imageStartNumber`, `url`, `authors`, `indexed`, `filmNotesHint` and `hitsOmittedHint`, and has no cut field with a bad value, and the glob finds the files it guards; the guard on the cut fields rejects a total that is not more than the entries listed, a count of left-off hits that is not a count and a `returned` that is not the hits listed, and passes a cut answer, an uncut one and an error envelope | the recorded evals are graded on an answer the tool still gives. `mcp-fixture-shape.test.ts` reads keys one level below the response and does not see film notes |
 
 ## Live check
 

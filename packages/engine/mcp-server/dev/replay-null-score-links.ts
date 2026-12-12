@@ -21,7 +21,7 @@ type ExactScore = { score: number };
  *  `assertionId|treePersonId`. A later call for the same pairing replaces an
  *  earlier one, matching `recordMatchScore`'s own "newest wins" rule.
  *  `bareName` strips whatever server prefix the run exposed the tool under
- *  (CLAUDE.md "Dual-spelled tool names") -- unexercised on today's corpus,
+ *  (CLAUDE.md at the old-server tag, "Dual-spelled tool names") -- unexercised on today's corpus,
  *  which carries only the bare `mcp__genealogy__` form, but a run recorded
  *  through a different transport must not silently drop out of this count. */
 function exactScoresFrom(runLog: unknown): Map<string, ExactScore> {

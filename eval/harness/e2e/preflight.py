@@ -317,7 +317,7 @@ def _live_mcp_status(entry: Path | str | None = None) -> Any:
     here would instead crash `python -m e2e.preflight` with a traceback.
 
     The client is built from the same `genealogy_mcp_config()` **and the same
-    `env_for_sdk(resolve_auth())`** the run uses (orchestrator.py). Both halves
+    `env_for_sdk(resolve_auth())`** the run uses (run_lite.py). Both halves
     matter: preflight is standalone and never loads `eval/.env` into the
     environment, so without the env the CLI would be spawned with credentials
     the run would not have used — and a failure caused by that would be
@@ -743,7 +743,7 @@ def _read_stderr_for() -> Callable[[float], tuple[list[str], str]]:
 
     `read_mcp_stderr_lines` keys its lookup on `cwd` and `server_name`, not on
     which server script was spawned, so this factory takes no arguments —
-    preflight has no "workspace" concept the way the orchestrator does; the
+    preflight has no "workspace" concept the way a run does; the
     CLI's cwd-slug is derived from the invoking process's own cwd (confirmed
     live, issue #1301 §0).
     """

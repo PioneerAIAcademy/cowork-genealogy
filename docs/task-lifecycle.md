@@ -143,7 +143,15 @@ to do any of these:
   `person_read` return): a required field, a new value on a closed enum, or a
   renamed or removed field. A new optional field doesn't stop: a senior reviewer
   approves it after checking every site on the list. Site list:
-  [`CLAUDE.md`](../CLAUDE.md), "Tree-schema (simplified-GedcomX) change".
+  `docs/specs/simplified-gedcomx-spec.md`,
+  `docs/specs/schemas/tree-gedcomx.schema.json` (`enums.schema.json` for an
+  enum value, and `GENDERS` in
+  `packages/engine/mcp-server/src/tools/user-tree-save.ts` for a `gender`
+  value), the closed field allow-lists in
+  `packages/engine/mcp-server/src/validation/tree-shape.ts`
+  (`tree-shape-drift.test.ts` compares their field names with the schema), and
+  the matching `Simplified*` interface in
+  `packages/engine/mcp-server/src/types/gedcomx.ts`.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
 - Reverses something in [`docs/adrs/`](./adrs/) or contradicts a `CLAUDE.md` rule.
 - Is hard to undo: a data migration, a write to user state, anything
@@ -166,7 +174,7 @@ Plus whatever you actually touched:
 |---|---|
 | An MCP tool | `npx tsx dev/try-<tool>.ts` from `packages/engine/mcp-server/` against the live API — write one if it doesn't exist, and run `dev/try-login.ts` first for an authenticated tool. Then read your implementation against `docs/specs/<tool>-tool-spec.md`, quoting both sides. |
 | An e2e fixture | `make e2e-validate TEST=<slug>` |
-| Anything user-facing | Run it. `make server`, or in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
+| Anything user-facing | Run it in Claude in your own account, as [`DEVELOPMENT.md`](../DEVELOPMENT.md) § "Testing a change before it reaches anyone" says. |
 | An HTTP route or `apps/server/` auth/allowlist code, or anything that reads a token or writes to `~/.familysearch-mcp/` | `/security-review` |
 
 Then exercise the thing you built, once, by hand.

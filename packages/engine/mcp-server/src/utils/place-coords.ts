@@ -1,5 +1,5 @@
 // Coordinates and the era-banded birthplace distance, shared by person_warnings
-// (birth far from the parents' residence), research_append (the
+// (birth far from the parents' residence), the old research writer (the
 // contradicted-birthplace cap) and timeline_build.
 import { mapWithConcurrency, type PlaceCoords } from "./place-resolver.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";

@@ -170,7 +170,8 @@ locality-guide and research-plan. A per-row opt-in for the counts was weighed
 and not taken: it leaves locality-guide's Italy answer at about 45.7k. The
 `/Record` count is still derived, by the exported `collectionCountsById`, which
 `collectionCatalogLoader` wraps; no tool calls that loader today, only
-`dev/probe-browse-only-collections.ts`.
+`dev/probe-browse-only-collections.ts`. It was derived for the old research
+writer's locality count stamp (at the `old-server` tag).
 
 Example:
 ```json
@@ -422,7 +423,7 @@ and output types (`Collection`, `CollectionsSearchResult`).
 
 - `collectionsSearchToolSchema` — MCP tool schema
 - `collectionsSearchTool(input)` — main function
-- `standardPlaceToCollectionsQuery(value)`: derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search`, `collectionCoverage`).
+- `standardPlaceToCollectionsQuery(value)`: derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search` and `collectionCoverage`).
 - `fetchAllCollections(token)` — cached API call
 - `configureCollectionsCache({ shared })` — the cache's mode, set once by the
   hosted entrypoint (`src/http.ts`); per token when never called
@@ -433,7 +434,8 @@ and output types (`Collection`, `CollectionsSearchResult`).
 - `subPlaceTerms(standardPlace)` — the parts of `standardPlace` below its scope
 - `collectionCountsById(data)` — every collection's `personCount`, `/Record`
   count and image count by id, which `collectionCatalogLoader` wraps (called today
-  only by `dev/probe-browse-only-collections.ts`)
+  only by `dev/probe-browse-only-collections.ts`; the old research writer's stamp
+  and its `availability` used it, at the `old-server` tag)
 - `clearCollectionsCache()` — empties the cache, for testing
 
 ### `packages/engine/mcp-server/src/index.ts`

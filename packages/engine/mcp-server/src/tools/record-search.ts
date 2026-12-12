@@ -52,7 +52,7 @@ import {
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
-import { familySearchCountryName, mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import { familySearchCountryName, mapWithConcurrency, placeSearchNames, placeSearchParent } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
@@ -1207,6 +1207,8 @@ const EXPANSION_CONCURRENCY = 3;
 
 const PLACE_EXPANSION_NOTE =
   "The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.";
+const PLACE_EXPANSION_PARENT_NOTE =
+  " The search marked parentJurisdiction ran on the place's parent jurisdiction, because an exact search of a place misses records indexed only to its parent; its rows come from anywhere in that parent, not only the typed place, so read its count and rows apart from the others.";
 
 type PlaceCombo = Partial<Record<PlaceField, string>>;
 
@@ -1218,12 +1220,18 @@ type PlaceCombo = Partial<Record<PlaceField, string>>;
  */
 async function planPlaceSearches(
   input: RecordSearchInput,
-): Promise<{ combos: PlaceCombo[]; truncated: boolean } | null> {
+): Promise<{ combos: PlaceCombo[]; truncated: boolean; parents: PlaceCombo } | null> {
+  const parents: PlaceCombo = {};
   const lists: Array<[PlaceField, string[]]> = await Promise.all(
     PLACE_FIELDS.filter((field) => input[field]).map(async (field): Promise<[PlaceField, string[]]> => {
       const place = input[field] as string;
       const exact = input[`${field}Exact` as keyof RecordSearchInput] === true;
-      return [field, (await placeSearchNames(place, exact)) ?? [place]];
+      const names = (await placeSearchNames(place, exact)) ?? [place];
+      if (exact && names.length > 1) {
+        const parent = await placeSearchParent(place);
+        if (parent) parents[field] = parent;
+      }
+      return [field, names];
     }),
   );
   if (!lists.some(([, names]) => names.length > 1)) return null;
@@ -1240,7 +1248,12 @@ async function planPlaceSearches(
   for (const [field, names] of lists) {
     combos = combos.flatMap((combo) => names.map((name) => ({ ...combo, [field]: name })));
   }
-  return { combos, truncated };
+  return { combos, truncated, parents };
+}
+
+/** Whether a search ran any place field under that field's parent jurisdiction. */
+function isParentSearch(places: PlaceCombo, parents: PlaceCombo): boolean {
+  return (Object.keys(parents) as PlaceField[]).some((field) => places[field] === parents[field]);
 }
 
 interface ExpandedSearch {
@@ -1471,16 +1484,18 @@ async function searchOnce(
     searchesHaveMore = settled.some((s) => s.more);
     hasMore = searchesHaveMore;
     expandedPool = true;
+    const searches = settled.map((s) => ({
+      places: s.places,
+      totalMatches: s.totalMatches,
+      returned: s.entries.length,
+      ...(isParentSearch(s.places, plan.parents) ? { parentJurisdiction: true as const } : {}),
+      ...(s.error !== undefined ? { error: s.error } : {}),
+    }));
     placeExpansion = {
-      searches: settled.map((s) => ({
-        places: s.places,
-        totalMatches: s.totalMatches,
-        returned: s.entries.length,
-        ...(s.error !== undefined ? { error: s.error } : {}),
-      })),
+      searches,
       mergedCount: entries.length,
       ...(plan.truncated ? { truncated: true } : {}),
-      note: PLACE_EXPANSION_NOTE,
+      note: searches.some((s) => s.parentJurisdiction) ? PLACE_EXPANSION_NOTE + PLACE_EXPANSION_PARENT_NOTE : PLACE_EXPANSION_NOTE,
     };
   }
   // Not point-free: `.map(mapEntry)` would pass the array index as `terms`.
@@ -1627,7 +1642,7 @@ export const recordSearchToolSchema = {
       birthYearTo: { type: "number", description: "Upper bound of the birth-year range. 4-digit year (e.g., 1859). Must be paired with `birthYearFrom`." },
       birthYearExact: { type: "boolean", description: "With `true`, only records whose indexed date is inside the range survive. Unqualified, a range also admits records whose estimated date range overlaps it. Records with no indexed date at all are reached by neither." },
       birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`)." },
-      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count. Ordering effect measured on one target only." },
+      birthPlaceExact: { type: "boolean", description: "FamilySearch stops widening the place to parent jurisdictions (expansion, not fuzz). Large effect on the count. The tool still searches the parent once more, marked `parentJurisdiction` in `placeExpansion`." },
 
       deathYearFrom: { type: "number", description: "Lower bound of the death-year range. 4-digit year (e.g., 1900). Must be paired with `deathYearTo`." },
       deathYearTo: { type: "number", description: "Upper bound of the death-year range. 4-digit year (e.g., 1920). Must be paired with `deathYearFrom`." },

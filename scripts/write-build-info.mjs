@@ -3,10 +3,9 @@
 //
 // Run by the engine's `npm run build` (package.json: `tsc && node
 // ../../../scripts/write-build-info.mjs`), which is the one step every artifact
-// path already takes — scripts/build-mcpb.mjs, apps/server/sandbox/build-image.sh,
-// the Makefile's $(ENGINE_BUILD) rule and the engine's own `pretest`. build/ is
-// gitignored, cpSync'd into the .mcpb stage and COPY'd into the E2B image, so
-// the stamp reaches every artifact from this single write. The running server
+// path already takes — scripts/build-mcpb.mjs, the Makefile's $(ENGINE_BUILD) rule
+// and the engine's own `pretest`. build/ is gitignored and cpSync'd into the .mcpb
+// stage, so the stamp reaches every artifact from this single write. The running server
 // reads it back through src/utils/build-info.ts (`dev` fallback when absent).
 //
 // `--engine <dir>` names an engine folder that is not this repo's: the tool server's

@@ -286,5 +286,4 @@ holes); a failed read of the root's own descendancy fails the call.
 `src/tools/tree-gaps.ts` (fetch, budget, coverage), `src/utils/tree-gap-detect.ts`
 (pure detection), `src/types/tree-gaps.ts`, `src/tools/collections-search.ts`
 (`collectionCoverage`), `src/tools/match-by-id.ts` (the per-read window), `dev/probe-descendancy.ts`, `dev/try-tree-gaps.ts`,
-`tests/utils/tree-gap-detect.test.ts`, `tests/tools/tree-gaps.test.ts`,
-`eval/fixtures/mcp/tree-gaps-*.json`.
+`tests/utils/tree-gap-detect.test.ts`, `tests/tools/tree-gaps.test.ts`.
