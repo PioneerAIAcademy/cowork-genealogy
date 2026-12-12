@@ -9,7 +9,7 @@ wins.
 
 ## What this project is
 
-**The MCP-lite server.** One TypeScript MCP server of 41 stateless genealogy tools, used on
+**The MCP-lite server.** One TypeScript MCP server of 37 stateless genealogy tools, used on
 its own in Claude: the model holds the tools, and there are no agents, no hooks, no project
 and no project files (`docs/specs/e2e-test-spec.md` §17). The server writes no research
 state and holds no research logic. A tool reads FamilySearch, the FamilySearch wiki or
@@ -189,9 +189,10 @@ mechanics.
 change them.
 
 Tool implementations live in `packages/engine/mcp-server/src/tools/`. Their schemas are
-listed in `src/tool-schemas.ts` (`allToolSchemas`, the list every surface advertises and
-`manifest.json` must equal). `src/server.ts` (`createServer(principal)`) imports that list
-and dispatches every call. The entrypoints only connect a transport:
+listed in `src/tool-schemas.ts`: `everyToolSchema` holds every tool, and `allToolSchemas`
+is it minus `HIDDEN_TOOLS`, the list every surface advertises and `manifest.json` must
+equal. `src/server.ts` (`createServer(principal)`) imports that list, refuses a hidden
+tool as unknown, and dispatches every other call. The entrypoints only connect a transport:
 
 - `src/index.ts` — stdio, the `.mcpb`. Binds the `LOCAL` principal.
 - `src/http.ts` — Streamable HTTP, the connector. Each request's bearer token is looked up
@@ -203,12 +204,17 @@ one or writes one.
 
 ### MCP server tools
 
-To add a tool: write it in `src/tools/`, add its schema to `allToolSchemas`, its dispatch
+To add a tool: write it in `src/tools/`, add its schema to `everyToolSchema`, its dispatch
 to `src/server.ts`, its name to `manifest.json`'s `tools`, and a row to
 `dev/smoke-calls.ts`. `tests/packaging/manifest.test.ts` fails when the manifest and the
 registry drift, and `smoke-plan-coverage.test.ts` when a tool has no smoke row. A new
 tool's dispatch goes in `server.ts`, never in an entrypoint. The full site list:
 [DEVELOPMENT.md](./DEVELOPMENT.md), "How to add a new feature".
+
+To hide a tool without deleting it, add its name to `HIDDEN_TOOLS` and take it out of
+`manifest.json`, `docs/catalog.md`'s tables and count, and the lists pinned in
+`manifest.test.ts` and `read-only-tools.test.ts`. Its code, tests, spec, dispatch arm,
+`READ_ONLY` entry and smoke row stay. Restoring it is the same edits in reverse.
 
 Use generic tool names with provider parameters when scaling, not one tool per provider:
 `search({ provider: "familysearch", ... })`, not `familysearch_search`. This keeps the tool

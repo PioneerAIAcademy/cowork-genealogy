@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allToolSchemas } from "../../src/tool-schemas.js";
+import { everyToolSchema } from "../../src/tool-schemas.js";
 
 /**
  * Keeps the qualifier documentation honest about `dev/measured-figures.json`.
@@ -120,8 +120,8 @@ function descriptionsOf(node: unknown, out: string[] = []): string[] {
 }
 
 /**
- * Every advertised tool description, the nested parameter descriptions
- * included — the text the model pays for, read from `allToolSchemas` rather
+ * Every tool description, hidden tools' included, with the nested parameter
+ * descriptions — the text the model pays for, read from `everyToolSchema` rather
  * than by a regex over the source, which misses concatenated literals and breaks
  * under a reflow. `record_search` is skipped: its file is an EVIDENCE surface.
  * Comments in a tool file are not scanned; only what is advertised.
@@ -140,7 +140,7 @@ function toolFileOf(name: string): string {
   return `${TOOLS_DIR}/${hits[0].f}`;
 }
 
-const TOOL_DESCRIPTION_SURFACES = allToolSchemas
+const TOOL_DESCRIPTION_SURFACES = everyToolSchema
   .filter((s) => s.name !== "record_search")
   .map((s) => ({
     rel: toolFileOf(s.name),

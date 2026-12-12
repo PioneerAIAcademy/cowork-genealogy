@@ -190,9 +190,9 @@ def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path
 
 
 def test_deny_adds_to_the_answer_hiding_set_once_each_in_order():
-    denied = lite.denied_tools(lite.parse_deny("wiki_search, census_children_gap,wiki_search"))
+    denied = lite.denied_tools(lite.parse_deny("wikipedia_search, census_children_gap,wikipedia_search"))
     assert denied[: len(lite.ANSWER_HIDING_DENIALS)] == lite.ANSWER_HIDING_DENIALS
-    assert denied[-2:] == ("wiki_search", "census_children_gap")
+    assert denied[-2:] == ("wikipedia_search", "census_children_gap")
     assert lite.denied_tools(lite.parse_deny("tree_gaps")) == lite.denied_tools()
 
 
@@ -325,9 +325,9 @@ def test_every_denied_tool_is_refused_and_recorded(tmp_path, monkeypatch, tool):
 
 
 def test_a_deny_flag_tool_is_refused(tmp_path, monkeypatch):
-    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wiki_search"))], deny=("wiki_search",))
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wikipedia_search"))], deny=("wikipedia_search",))
     assert sink["w"]["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert record["blocked_tree_reads"][0]["tool"] == "wiki_search"
+    assert record["blocked_tree_reads"][0]["tool"] == "wikipedia_search"
 
 
 @pytest.mark.parametrize("tool", ["Bash", "WebFetch", "mcp__other__x"])
@@ -348,7 +348,7 @@ def test_an_allowed_tool_runs_and_counts_toward_the_cap(tmp_path, monkeypatch):
 
 
 def test_the_fixtures_own_blocked_tools_still_bind(tmp_path, monkeypatch):
-    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wiki_search"))], blocked=["wiki_search"])
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wikipedia_search"))], blocked=["wikipedia_search"])
     assert sink["w"]["hookSpecificOutput"]["permissionDecision"] == "deny"
     assert record["blocked_tree_reads"][0]["blocked_by"] == "fixture"
 
@@ -406,7 +406,7 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
 
     monkeypatch.setattr(run_lite, "open_query", must_not_open)
     fixtures = _fixture_dir(tmp_path).parent
-    code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wiki_search"])
+    code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wikipedia_search"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
     skills = list(run_lite.run_skills(True))
@@ -417,7 +417,7 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
     assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
     assert report["fixture_blocked_tools"] == []
-    assert report["denied_tools"][-1] == "wiki_search"
+    assert report["denied_tools"][-1] == "wikipedia_search"
     assert report["prompt"].endswith("The subject's FamilySearch ID is KNS4-P6W.")
     assert "api_key" not in json.dumps(report).lower()
 
@@ -470,12 +470,12 @@ def test_a_run_is_graded_from_its_reply_and_written_under_e2e_lite(tmp_path, mon
 
     monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", fake_judge)
     root = tmp_path / "runlogs" / "e2e-lite"
-    path, ungraded = _run_one(tmp_path, root, deny=("wiki_search",))
+    path, ungraded = _run_one(tmp_path, root, deny=("wikipedia_search",))
     assert ungraded is None
     assert path.parent == root / "fx" and lite.is_lite_log(path)
     log = json.loads(path.read_text(encoding="utf-8"))
     assert log["mode"] == "lite" and log["agent_model"] == "claude-opus-5-5"
-    assert log["denied_tools"][-1] == "wiki_search"
+    assert log["denied_tools"][-1] == "wikipedia_search"
     assert log["final_reply"] == "Father: Ralph."
     assert log["judge"] == {"verdict": "pass", "per_finding": []}
     assert log["usage"]["duration_ms"] == 61000 and len(log["tool_calls"]) == 1
@@ -605,10 +605,10 @@ def test_an_error_with_no_turn_cap_signal_stays_an_error(tmp_path, monkeypatch):
 
 
 def test_a_misspelt_deny_name_is_refused_and_a_served_one_is_not():
-    served = frozenset({"wiki_search", "record_read"})
+    served = frozenset({"wikipedia_search", "record_read"})
     assert lite.unknown_tools(("wiki_serch", "record_read"), served) == ["wiki_serch"]
-    assert lite.unknown_tools(("wiki_search",), served) == []
-    assert lite.unknown_tools(("wiki_search",)) == []  # the real manifest serves it
+    assert lite.unknown_tools(("wikipedia_search",), served) == []
+    assert lite.unknown_tools(("wikipedia_search",)) == []  # the real manifest serves it
 
 
 def test_the_runner_stops_on_a_misspelt_deny_name(tmp_path):
@@ -620,17 +620,17 @@ def test_the_runner_stops_on_a_misspelt_deny_name(tmp_path):
 
 def test_a_fixture_blocked_call_is_a_denial_not_a_failed_call(tmp_path, monkeypatch):
     monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record(
-        tool_calls=[{"tool": "mcp__genealogy__wiki_search", "args": {}, "is_error": True}],
+        tool_calls=[{"tool": "mcp__genealogy__wikipedia_search", "args": {}, "is_error": True}],
     )))
     monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"verdict": "fail", "per_finding": []})
     out = tmp_path / "out"
     path, _ = asyncio.run(run_lite.run_one(
-        _fixture_dir(tmp_path, blocked=["wiki_search"]), runlog_root=out, mcp_server_entry=Path("dummy"),
+        _fixture_dir(tmp_path, blocked=["wikipedia_search"]), runlog_root=out, mcp_server_entry=Path("dummy"),
         agent_model="m", effort=None, max_budget_usd=1.0, judge_model=None,
     ))
     assert path.exists()
     # The log lists the fixture's own refusals beside the lite ones (§17.3).
-    assert json.loads(path.read_text(encoding="utf-8"))["fixture_blocked_tools"] == ["wiki_search"]
+    assert json.loads(path.read_text(encoding="utf-8"))["fixture_blocked_tools"] == ["wikipedia_search"]
 
 
 @pytest.mark.parametrize(
@@ -710,8 +710,8 @@ def test_a_working_sign_in_call_does_not_make_a_failed_run_research(tool):
 
 
 def test_a_deny_flag_tool_gets_a_neutral_reason(tmp_path, monkeypatch):
-    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wiki_search"))], deny=("wiki_search",))
-    assert sink["w"]["hookSpecificOutput"]["permissionDecisionReason"] == "wiki_search is not available in this run."
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wikipedia_search"))], deny=("wikipedia_search",))
+    assert sink["w"]["hookSpecificOutput"]["permissionDecisionReason"] == "wikipedia_search is not available in this run."
     assert record["blocked_tree_reads"][0]["blocked_by"] == "deny"
 
 
@@ -953,7 +953,7 @@ def test_broyles_siblings_asks_about_the_son_not_the_snapshotted_father():
     assert run_lite.fixture_pid(REPO / "eval" / "tests" / "e2e" / "broyles-siblings") == "MJ7L-SL9"
 
 
-_LITE_LIST = frozenset({"record_search", "record_read", "wiki_search", *lite.denied_tools()})
+_LITE_LIST = frozenset({"record_search", "record_read", "wikipedia_search", *lite.denied_tools()})
 
 
 def test_a_tool_off_the_lite_list_ends_the_run_as_never_happened(tmp_path, monkeypatch):
@@ -1148,7 +1148,7 @@ def test_main_grades_an_old_run_and_exits_0(tmp_path, monkeypatch, capsys):
         ([], {"key": None}, 2),
         ([], {"rejected": 401}, 2),
         (["--dry-run"], {}, 2),
-        (["--deny", "wiki_search"], {}, 2),
+        (["--deny", "wikipedia_search"], {}, 2),
     ],
     ids=["no-judge-key", "rejected-key", "with-dry-run", "with-deny"],
 )

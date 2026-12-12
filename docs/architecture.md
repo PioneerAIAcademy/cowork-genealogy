@@ -110,7 +110,7 @@ installs packages in the sandbox.
 
 | Component | Where | What it is for |
 |---|---|---|
-| **MCP tools**: `src/tools/`, listed in `allToolSchemas` (`src/tool-schemas.ts`), dispatched by `src/server.ts` | the host, as the `.mcpb` or the connector's tool server | Network access, and every rule that must hold whatever the model does. A tool contract cannot be argued past. |
+| **MCP tools**: `src/tools/`, listed in `everyToolSchema` (`src/tool-schemas.ts`; `allToolSchemas`, the advertised list, leaves out `HIDDEN_TOOLS`), dispatched by `src/server.ts` | the host, as the `.mcpb` or the connector's tool server | Network access, and every rule that must hold whatever the model does. A tool contract cannot be argued past. |
 | **Skills**: `packages/engine/plugin/skills/<name>/SKILL.md` | wherever Claude runs the skill | Method: how to search thoroughly, how to judge a match. Instructions only. |
 
 Paths in this section are relative to `packages/engine/mcp-server/` unless shown
@@ -168,7 +168,7 @@ Sites, each checked:
 
 | Site | Checked by |
 |---|---|
-| `src/tools/<tool>.ts`, its schema in `allToolSchemas` | `tests/packaging/manifest.test.ts` |
+| `src/tools/<tool>.ts`, its schema in `everyToolSchema` | `tests/packaging/manifest.test.ts` |
 | the dispatch case in `src/server.ts` | `manifest.test.ts` (none missing, orphaned or duplicated) |
 | the name in `manifest.json`'s `tools` | `manifest.test.ts` |
 | a row in `dev/smoke-calls.ts` | `tests/packaging/smoke-plan-coverage.test.ts` |
@@ -325,7 +325,7 @@ Drift is CI-enforced. In `packages/engine/mcp-server/tests/packaging/`, among ot
 
 | Test | Asserts |
 |---|---|
-| `manifest.test.ts` | `manifest.json`'s `tools` equals `allToolSchemas`, and every tool has one dispatch case in `src/server.ts` |
+| `manifest.test.ts` | `manifest.json`'s `tools` equals `allToolSchemas`, every tool in `everyToolSchema` has one dispatch case in `src/server.ts`, and every surface refuses a call to a hidden tool |
 | `smoke-plan-coverage.test.ts` | every advertised tool is smoked or a named exclusion |
 | `catalog.test.ts` | `docs/catalog.md` names every tool, and any tool count it states is right |
 | `skills-plugin.test.ts` | the plugin holds skills only; every skill has a case under `eval/tests/skills/<skill>/`, and every folder there is named for a skill |

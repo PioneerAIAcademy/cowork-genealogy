@@ -582,8 +582,8 @@ def _check_wiki_pop_services(
         return (
             "WARN",
             "The wiki and population services are not reachable from this "
-            "machine, so wiki_search / wiki_read / wiki_place_page / "
-            "place_population will fail for the whole run and the locality half "
+            "machine, so place_population (and the wiki tools, when not "
+            "hidden) will fail for the whole run and the locality half "
             "of the answer will be empty. This is expected to work — report it "
             f"before spending an hour on this run. ({'; '.join(details)})",
         )

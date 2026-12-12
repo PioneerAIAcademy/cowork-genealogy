@@ -55,9 +55,6 @@
       "name": "collections_search"
     },
     {
-      "name": "wiki_search"
-    },
-    {
       "name": "place_distance"
     },
     {
@@ -65,9 +62,6 @@
     },
     {
       "name": "external_links_search"
-    },
-    {
-      "name": "locality_survey"
     },
     {
       "name": "image_read"
@@ -107,12 +101,6 @@
     },
     {
       "name": "fulltext_search"
-    },
-    {
-      "name": "wiki_read"
-    },
-    {
-      "name": "wiki_place_page"
     },
     {
       "name": "source_attachments"

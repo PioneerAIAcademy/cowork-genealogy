@@ -16,7 +16,8 @@ Agents sections below describe that old stack.
 
 ## MCP tools
 
-The MCP server exposes 41 tools, the same list on every surface.
+The MCP server exposes 37 tools, the same list on every surface. Four more are
+built and tested but hidden (below).
 
 ### FamilySearch records and places
 
@@ -45,15 +46,6 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `user_tree_read` | Read 1 to 5 people of the researcher's own `AI Research` tree in full, by their id or the Family Tree id they were copied from: the id of every fact, name and note, the sources that support each fact and name, the person's notes, and `family_tree_id`; a couple's facts include those saved as notes on it; relatives carry names and vital facts. Writes nothing | OAuth |
 | `volume_search` | Search FamilySearch's Records Management Service for digitized volumes (image groups) by place and year range, optionally filtered to one or more `recordTypeGroups` (selecting a group also returns the groups nested beneath it) — returns coverage metadata, `recordSearchablePercent`, and `fulltextSearchable` per volume, 50 volumes a page by default (`pageSize` 1–50). With `summary: true` on the first page it also counts every matching volume by record-type group (browse-only and full-text-only included), and the page defaults to 10 volumes. With `omitSearchable: true` it drops already-searchable volumes out of `results` into one-line entries in `searchableOmitted`, for a caller planning a browse. It also searches the same town filed under another FamilySearch place (an earlier jurisdiction within about 2 km that shares a name), named in `alsoSearched`, and lists up to 10 items of the page's films that the page did not return (`otherItemsOnFilm`). A volume's places, dates and record types are FamilySearch's and can be wrong: check its first images | OAuth |
 | `external_links_search` | FS-curated third-party genealogy URLs by place; optional year filter | None |
-| `locality_survey` | One call runs locality-guide's whole records survey for a place and period: population, collections, volumes and outside links (the place and its parent below county level), the Catalog, the four wiki place pages and the vital-records page, chosen to fit one answer; with a project, stages it for `research_append`'s `surveyRef` | OAuth |
-
-### FamilySearch Wiki content
-
-| Tool | Purpose | Auth |
-|------|---------|------|
-| `wiki_search` | Natural-language RAG search of the FS Wiki via a separate `wiki-query-api` server; returns references (page, section, URL) by default, section text with `includeText` | None |
-| `wiki_read` | Fetch a specific pre-crawled wiki markdown page | None |
-| `wiki_place_page` | A FamilySearch Research Wiki page for a place — `section` is one of `home`, `getting_started`, `online_records`, `research_tips`. `home` resolves the place's own page at any level the wiki has one (country, state or province, county, parish, independent city); the other three exist only for a country or a state/province | None |
 
 ### Person checks and utilities
 
@@ -76,6 +68,20 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `source_screen` | One verdict per source attached to a FamilySearch person — misattributed, indexing error, contradicts another attachment, weak, fine, or not scored with its reason — Takes a FamilySearch person ID and reads the person, their family and each attached record live. Scores each record against the person minus what only that record supports, and reads the page image only for an attachment the rules already flagged. Read-only: removes nothing | OAuth |
 | `get_name_variants` | Look up a given name's alternate forms (nicknames, diminutives, formal forms) from a bundled bidirectional table. Given names only, no caller yet | None |
 
+### Hidden tools
+
+Built, unit-tested and specced, but in `HIDDEN_TOOLS` (`src/tool-schemas.ts`), so no
+surface lists them and a call to one is refused as an unknown tool. None was called
+in any lite run. Taking a name out of `HIDDEN_TOOLS` and putting its entry back in
+`manifest.json` restores it.
+
+| Tool | Purpose | Auth |
+|------|---------|------|
+| `locality_survey` | One call runs locality-guide's whole records survey for a place and period: population, collections, volumes and outside links (the place and its parent below county level), the Catalog, the four wiki place pages and the vital-records page, chosen to fit one answer; with a project, stages it for `research_append`'s `surveyRef` | OAuth |
+| `wiki_search` | Natural-language RAG search of the FS Wiki via a separate `wiki-query-api` server; returns references (page, section, URL) by default, section text with `includeText` | None |
+| `wiki_read` | Fetch a specific pre-crawled wiki markdown page | None |
+| `wiki_place_page` | A FamilySearch Research Wiki page for a place — `section` is one of `home`, `getting_started`, `online_records`, `research_tips`. `home` resolves the place's own page at any level the wiki has one (country, state or province, county, parish, independent city); the other three exist only for a country or a state/province | None |
+
 ### Auth (FamilySearch OAuth 2.0 + PKCE)
 
 | Tool | Purpose |
@@ -91,7 +97,7 @@ response to the user. No agent holds it: `search-records` tells the user to
 ask for a login when a search fails on authentication.
 
 The `place_population` tool combines data from populstat (234 countries),
-gapminder, and FamilySearch indexed birth records. The `wiki_search`
+gapminder, and FamilySearch indexed birth records. The hidden `wiki_search`
 tool runs RAG retrieval over the FamilySearch Wiki. Both call hosted
 sidecar APIs (Pop Stats and `wiki-query-api`); the compiled-in defaults point at
 a developer's host, publicly reachable through Tailscale Funnel, so every install

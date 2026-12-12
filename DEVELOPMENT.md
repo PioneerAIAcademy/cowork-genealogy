@@ -156,7 +156,7 @@ no tool can supply. Example: adding a "list providers" tool.
    `docs/specs/wikipedia-search-tool-spec.md` (paths under
    `packages/engine/mcp-server/` but the spec).
    - Create `packages/engine/mcp-server/src/tools/list-providers.ts`.
-   - Add its schema to `allToolSchemas` in
+   - Add its schema to `everyToolSchema` in
      `packages/engine/mcp-server/src/tool-schemas.ts` and its dispatch case to
      `createServer` in `packages/engine/mcp-server/src/server.ts`. The entrypoints
      `src/index.ts` and `src/http.ts` only bind a principal; never dispatch there.
