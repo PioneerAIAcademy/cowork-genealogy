@@ -101,7 +101,14 @@ Tool specs live in `docs/specs/<tool>-tool-spec.md`.
 
 ## Skills
 
-`packages/engine/plugin/` is a skills-only plugin (`make plugin`). A skill is
-added or improved by the steps in
+`packages/engine/plugin/` is a skills-only plugin (`make plugin`). It ships two
+skills, each in `packages/engine/plugin/skills/<skill>/SKILL.md`:
+
+| Skill | What it does |
+|-------|--------------|
+| **judge-a-match** | Decides whether a person or record a search, hint or tree turns up is really the research subject, or really belongs to the family, before it is accepted, dismissed or cited. |
+| **search-records** | How to search FamilySearch's indexed records for a person thoroughly, as the principal and as a parent or spouse in other people's records, and how far to vary names, places, dates and record types before saying nothing exists. |
+
+A skill is added or improved by the steps in
 [comparison-testing-guide.md](comparison-testing-guide.md), "Adding or improving
 a skill".

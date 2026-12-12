@@ -2,8 +2,8 @@
 
 > **`pick` was removed 2026-10-15.** The response used to carry
 > `{ decisive, tiedAtTop, reason }` saying whether the results chose one person or
-> needed a human to. Its only reader no longer searches by
-> name, so nothing branched on it. The helper, its suite and its probe went with it. The probe scripts and their
+> needed a human to. Its only reader was `init-project`, which had stopped searching by
+> name (a project started from a FamilySearch PID) and is now only at the `old-server` tag, so nothing branched on it. The helper, its suite and its probe went with it. The probe scripts and their
 > recorded responses stay reachable at tag `phase2-final` (`1ced02ac4`,
 > `3551593027`) as the evidence behind the sizing the research-as-a-job phase 4
 > cold-start plan cited (deleted from main; see `docs/old-server.md`); they are deliberately
