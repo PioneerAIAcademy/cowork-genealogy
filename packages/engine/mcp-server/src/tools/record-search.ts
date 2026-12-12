@@ -30,6 +30,8 @@ import type {
   TreeMatch,
   RecordSearchToolResponse,
   PlaceField,
+  RelativeNamedScan,
+  RelativeNamedStop,
 } from "../types/record-search.js";
 import {
   isFourDigitYear,
@@ -163,6 +165,15 @@ const KIN_GROUPS: KinGroup[] = [
 /** Results per page when the caller doesn't say. */
 export const DEFAULT_COUNT = 20;
 
+/** `count` when the caller doesn't say: under `relativeNamed`, which drops
+ * most rows of a relative search and would need many calls at 20, a full page,
+ * or what is left above the depth limit so a deep resume is not refused. */
+export function defaultCount(input: RecordSearchInput): number {
+  if (input.count !== undefined) return input.count;
+  if (input.relativeNamed !== true) return DEFAULT_COUNT;
+  return Math.max(1, Math.min(100, PAGINATION_CAP - (input.offset ?? 0)));
+}
+
 export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInput {
   const out = { ...input };
   if (out.surnameAlt && !out.givenNameAlt && out.givenName) {
@@ -213,7 +224,7 @@ export function validateInput(input: RecordSearchInput): void {
       throw new Error("offset must be non-negative.");
     }
   }
-  const count = input.count ?? DEFAULT_COUNT;
+  const count = defaultCount(input);
   const offset = input.offset ?? 0;
   if (offset + count > PAGINATION_CAP) {
     throw new Error(
@@ -250,6 +261,13 @@ export function validateInput(input: RecordSearchInput): void {
 
   if (input.recordSubdivision && !input.recordCountry) {
     throw new Error("recordSubdivision requires recordCountry.");
+  }
+
+  if (input.relativeNamed === true && suppliedKinTerms(input).length === 0) {
+    throw new Error(
+      "relativeNamed keeps only records that name the relatives searched for, so it needs at least one: " +
+        "a father's, mother's, parent's, spouse's or other person's given name or surname."
+    );
   }
 
   if (input.sex !== undefined) {
@@ -375,7 +393,7 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   if (input.maritalStatus) add("f.maritalStatus", input.maritalStatus);
   if (input.isPrincipal !== undefined) add("q.isPrincipal", input.isPrincipal);
 
-  add("count", input.count ?? DEFAULT_COUNT);
+  add("count", defaultCount(input));
   add("offset", input.offset ?? 0);
 
   add("m.queryRequireDefault", "on");
@@ -1323,6 +1341,152 @@ function interleaveEntries(searches: ExpandedSearch[]): FSSearchEntry[] {
   return out;
 }
 
+/** Most pages one `relativeNamed` call reads to fill its page (issue #5160):
+ *  500 rows, at most 5 of the user's record-search minute (`user-limits.ts`). */
+export const RELATIVE_NAMED_MAX_PAGES = 5;
+
+/** Whether a row names every relative the search named: `kept` when each is
+ *  `present`, `absent` when any is provably not on the record, else `unknown`. */
+function relativeNamedVerdict(
+  row: RecordSearchResult | null,
+  terms: readonly KinTerm[],
+): "kept" | "absent" | "unknown" {
+  if (row === null) return "unknown";
+  const statuses = terms.map((t) => row.relativeTerms?.[t.prefix]?.status);
+  if (statuses.includes("absent")) return "absent";
+  return statuses.every((s) => s === "present") ? "kept" : "unknown";
+}
+
+function relativeNamedNote(stop: RelativeNamedStop, scan: Omit<RelativeNamedScan, "note">): string {
+  const resume = `send the same search with offset ${scan.nextOffset} and relativeNamed`;
+  const tally =
+    `Read ${scan.scanned} rows of FamilySearch's pool and kept the ${scan.kept} that name every relative searched for ` +
+    `(dropped ${scan.droppedAbsent} that name none, and ${scan.droppedUnknown} whose record could not show it). ` +
+    "Spelling variants are kept, as in any search. totalMatches is the whole pool, not the rows kept.";
+  switch (stop) {
+    case "count":
+      return `${tally} The page is full; for more, ${resume}.`;
+    case "end":
+      return `${tally} That is the end of the pool: no other record in it names every relative searched for.`;
+    case "depthLimit":
+      return `${tally} FamilySearch serves no row past offset ${PAGINATION_CAP}; narrow the search to read the rest.`;
+    case "pageLimit":
+      return `${tally} That is the most one call reads (${RELATIVE_NAMED_MAX_PAGES} pages); to read on, ${resume}.`;
+    case "throttled":
+      return (
+        `${tally} Stopped: FamilySearch sent back rows it had already sent, which it does while this account ` +
+        `is over its record-search limit. The rows past offset ${scan.nextOffset} are unread, NOT empty; ` +
+        `in about a minute, ${resume}.`
+      );
+    case "budget":
+      return (
+        `${tally} Stopped: this account's record-search budget ran out. The rows past offset ` +
+        `${scan.nextOffset} are unread, NOT empty; in about a minute, ${resume}.`
+      );
+    case "placeExpansion":
+      return (
+        `${tally} The place was searched under several names, so only this page's rows were filtered, ` +
+        `with no further reading; for the next page, ${resume}.`
+      );
+  }
+}
+
+/**
+ * Reads the pool from `offset` in pages of `UPSTREAM_PAGE_MAX` and keeps only
+ * the rows that name every relative searched for, until `count` are kept, the
+ * pool ends, or `RELATIVE_NAMED_MAX_PAGES` pages are read. FamilySearch cannot
+ * do this itself: a relative's name is matched as "must not contradict", so a
+ * record that names no such relative is kept, and `q.<field>.require=on`
+ * changes nothing (`dev/probe-record-search-require-relative.ts`). The request
+ * is the ordinary one, so fuzzy name matching is unchanged.
+ *
+ * A page that repeats rows already read, or comes back from another offset,
+ * stops the scan as throttled (issue #5330), so no row is counted twice and no
+ * row past the stop is reported as read.
+ */
+async function scanForNamedRelatives(
+  input: RecordSearchInput,
+  terms: readonly KinTerm[],
+  principal: Principal,
+): Promise<{ entries: FSSearchEntry[]; totalMatches: number; scan: RelativeNamedScan }> {
+  const want = defaultCount(input);
+  const kept: FSSearchEntry[] = [];
+  const seen = new Set<string>();
+  let at = input.offset ?? 0;
+  let scanned = 0;
+  let droppedAbsent = 0;
+  let droppedUnknown = 0;
+  let totalMatches = 0;
+  let poolExhausted = false;
+  let stop: RelativeNamedStop = "pageLimit";
+
+  pages: for (let page = 0; page < RELATIVE_NAMED_MAX_PAGES; page++) {
+    const size = Math.min(UPSTREAM_PAGE_MAX, PAGINATION_CAP - at);
+    if (size <= 0) {
+      stop = "depthLimit";
+      break;
+    }
+    let data: FSSearchResponse;
+    try {
+      data = await fetchSearchPage(buildSearchUrl({ ...input, offset: at, count: size }), principal);
+    } catch (err) {
+      // The first page fails the call as any search does; a later one returns
+      // what was read, since those rows were paid for.
+      if (page > 0 && isFsBudgetExhausted(err)) {
+        stop = "budget";
+        break;
+      }
+      throw err;
+    }
+    const rows = data.entries ?? [];
+    const movedOffset = typeof data.index === "number" && data.index !== at && rows.length > 0;
+    if (movedOffset || rows.some((e) => e.id !== undefined && seen.has(e.id))) {
+      if (page === 0) {
+        throw new Error(
+          `FamilySearch returned the rows of another offset (index ${data.index ?? "missing"}) instead of offset ${at}, ` +
+            "which it does while this account is over its record-search limit. Try again in a minute. " +
+            "This is a transient failure, NOT an empty result — coverage is unknown.",
+        );
+      }
+      stop = "throttled";
+      break;
+    }
+    totalMatches = data.results ?? 0;
+    for (let i = 0; i < rows.length; i++) {
+      const entry = rows[i]!;
+      if (entry.id !== undefined) seen.add(entry.id);
+      scanned++;
+      const verdict = relativeNamedVerdict(mapEntry(entry, terms), terms);
+      if (verdict === "kept") kept.push(entry);
+      else if (verdict === "absent") droppedAbsent++;
+      else droppedUnknown++;
+      if (kept.length === want) {
+        at += i + 1;
+        poolExhausted = i + 1 === rows.length && data.links?.next?.href == null;
+        stop = "count";
+        break pages;
+      }
+    }
+    at += rows.length;
+    if (data.links?.next?.href == null || rows.length < size) {
+      poolExhausted = true;
+      stop = "end";
+      break;
+    }
+  }
+
+  const counts = {
+    scanned,
+    kept: kept.length,
+    droppedAbsent,
+    droppedUnknown,
+    nextOffset: at,
+    poolExhausted,
+    stoppedBy: stop,
+  };
+  return { entries: kept, totalMatches, scan: { ...counts, note: relativeNamedNote(stop, counts) } };
+}
+
 /**
  * A search that found nothing under a `recordCountry` FamilySearch's index does
  * not use: the index files records under FamilySearch's own name for a country,
@@ -1380,7 +1544,7 @@ async function searchOnce(
   }
   const paired = applyAltNameAutoPair(normalizedInput);
 
-  const count = paired.count ?? DEFAULT_COUNT;
+  const count = defaultCount(paired);
   const offset = paired.offset ?? 0;
 
   // Issue #4067: search every name the typed place has had and merge them.
@@ -1428,7 +1592,17 @@ async function searchOnce(
   let placeExpansion: RecordSearchToolResponse["placeExpansion"];
   let expandedPool = false;
   let searchesHaveMore = false;
-  if (plan === null) {
+  let relativeScan: RelativeNamedScan | undefined;
+  // Not point-free: `.map(mapEntry)` would pass the array index as `terms`.
+  const kinTerms = suppliedKinTerms(input);
+  if (plan === null && paired.relativeNamed === true) {
+    const scanned = await scanForNamedRelatives(paired, kinTerms, principal);
+    entries = scanned.entries;
+    totalMatches = scanned.totalMatches;
+    responseOffset = offset;
+    hasMore = !scanned.scan.poolExhausted;
+    relativeScan = scanned.scan;
+  } else if (plan === null) {
     const data = await fetchSearchPage(buildSearchUrl(paired), principal);
     entries = data.entries ?? [];
     totalMatches = data.results ?? 0;
@@ -1498,8 +1672,6 @@ async function searchOnce(
       note: searches.some((s) => s.parentJurisdiction) ? PLACE_EXPANSION_NOTE + PLACE_EXPANSION_PARENT_NOTE : PLACE_EXPANSION_NOTE,
     };
   }
-  // Not point-free: `.map(mapEntry)` would pass the array index as `terms`.
-  const kinTerms = suppliedKinTerms(input);
   const results = entries
     .map((entry) => mapEntry(entry, kinTerms))
     .filter((r): r is RecordSearchResult => r !== null);
@@ -1512,7 +1684,23 @@ async function searchOnce(
   // Under an expansion only the page is shown, and the standardizer resolves a
   // capped number of distinct places, so it must not spend them on merged rows
   // nobody sees.
-  const shownRows = expandedPool ? results.slice(offset, offset + count) : results;
+  let shownRows = expandedPool ? results.slice(offset, offset + count) : results;
+  // Under an expansion `relativeNamed` filters this page's rows only: reading
+  // further would multiply requests past MAX_EXPANSION_REQUESTS.
+  if (expandedPool && paired.relativeNamed === true) {
+    const verdicts = shownRows.map((row) => relativeNamedVerdict(row, kinTerms));
+    const counts = {
+      scanned: shownRows.length,
+      kept: verdicts.filter((v) => v === "kept").length,
+      droppedAbsent: verdicts.filter((v) => v === "absent").length,
+      droppedUnknown: verdicts.filter((v) => v === "unknown").length,
+      nextOffset: offset + shownRows.length,
+      poolExhausted: !hasMore && results.length <= offset + count,
+      stoppedBy: "placeExpansion" as const,
+    };
+    relativeScan = { ...counts, note: relativeNamedNote("placeExpansion", counts) };
+    shownRows = shownRows.filter((_, i) => verdicts[i] === "kept");
+  }
   await standardizePlaces(
     shownRows.flatMap((r) => (r.gedcomx ? collectFacts(r.gedcomx) : [])),
   );
@@ -1521,7 +1709,9 @@ async function searchOnce(
     query: echoQuery(input),
     totalMatches,
     paginationCappedAt: PAGINATION_CAP,
-    returned: expandedPool ? Math.min(count, Math.max(0, results.length - offset)) : results.length,
+    returned: relativeScan !== undefined
+      ? shownRows.length
+      : expandedPool ? Math.min(count, Math.max(0, results.length - offset)) : results.length,
     offset: responseOffset,
     hasMore,
     ...(placeExpansion !== undefined ? { placeExpansion } : {}),
@@ -1542,6 +1732,7 @@ async function searchOnce(
     if (advice[key]) answer = withKeyBeforeResults(answer, key, advice[key]);
   }
   if (surnameHints) answer = withKeyBeforeResults(answer, "surnameVariantHints", surnameHints);
+  if (relativeScan !== undefined) answer = withKeyBeforeResults(answer, "relativeNamed", relativeScan);
   return answer;
 }
 
@@ -1688,6 +1879,7 @@ export const recordSearchToolSchema = {
       otherSurname: { type: "string", description: "Family name of a person who appears on the record alongside the searched person, of unknown relationship. `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherGivenNameExact: { type: "boolean", description: "Require the co-occurring given name to be present and match exactly. Not measured." },
       otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Not measured." },
+      relativeNamed: { type: "boolean", description: "Keep only records naming every relative searched for, spelling variants kept. Reads up to 5 pages to fill `count` (default 100 here); resume at `relativeNamed.nextOffset`. For a relative search too big to read." },
 
       collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
       batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection). A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },

@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false",
+    "f6": "false"
+  },
+  "findings_hash": "2980b5c109244442456bc3263be62918a1214b40bb648d49afcd8cd2aaa05bc4",
+  "blind_bundle_digest": "7bf8fa454b6bd1a8124fc05a29219de054e9c561c7462aa5dcc10f22e808bf2f"
+}
