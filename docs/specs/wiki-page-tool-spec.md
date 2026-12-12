@@ -13,11 +13,11 @@ and MCP server (this repo), see `docs/specs/wiki-search-tool-spec.md`.
 
 ## Motivation
 
-`wiki_read` and `wiki_place_page` currently read pre-crawled markdown
+`wiki_read` and `wiki_place_page` used to read pre-crawled markdown
 files off the developer's local filesystem via `getWikiMarkdownDir()` +
-`readFile()`. That makes every developer carry a multi-gigabyte
-markdown corpus, keeps them in sync by hand, and rules out running the
-tools inside the Cowork VM (no path to local laptop disk). The fix is
+`readFile()`. That made every developer carry a multi-gigabyte
+markdown corpus, kept them in sync by hand, and ruled out running the
+tools anywhere without that disk. The fix is
 to ask the same `wiki-query-api` server that already powers
 `wiki_search` for the page content. One server, one canonical corpus.
 
@@ -100,7 +100,7 @@ FamilySearch's wiki has one page per historical-record collection, titled
 to Use this Collection"). When a collection is a partial index that is no longer added to
 or corrected, its page opens with the wiki's standard notice, which begins
 `**This is a Legacy Collection**`. A record-type page (`England_Church_Records`) can link
-that page while saying nothing of the notice, so an agent reading the record-type page
+that page while saying nothing of the notice, so a caller reading the record-type page
 never sees it.
 
 The first part of a `wiki_read` answer (no `offset`, or `0`) carries
@@ -118,7 +118,7 @@ whose own text carries the notice:
 - a page that is missing, fails or carries no notice adds nothing, and the read still
   returns; with none found the key is absent;
 - the lookups share `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-  Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+  60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
   deadline the notices found so far are returned and a lookup still running adds nothing.
 
 Nothing in the code names a country or a collection: the link pattern and the notice
@@ -217,7 +217,7 @@ so `Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not
 country's own page is listed without this check. The list is in suffix order and may be
 empty. A lookup that fails omits that topic and never fails the place page. The lookups
 share a deadline, `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
 deadline the topics found so far are returned, a topic still being looked up is omitted,
 and no lookup for a later candidate starts. A list built with no failure and before the
 deadline is memoised per wiki URL and place; one cut short by a failure or the deadline is
@@ -275,11 +275,7 @@ text.
    heading, so cutting everything above that heading would take it too. A page with no
    sidebar comes back unchanged.
 
-Agents lose the topic links with the box. That is accepted, and no link list is put back.
-
-The skill unit evals do not see this rule: the harness serves the answers recorded under
-`eval/fixtures/mcp/` without calling the tool, and a fixture recorded with a sidebar keeps it,
-since editing one marks a skill's run logs stale and needs a paid run.
+Callers lose the topic links with the box. That is accepted, and no link list is put back.
 
 **Only the live check sees a renamed box.** If the wiki renamed the box, or changed its
 template, so that its row no longer says `Wiki Topics`, the rule would match nothing and both
@@ -291,9 +287,8 @@ fails in that case for its sample pages, one per shape (see **Live check**).
 ## Pagination
 
 A few pages are longer than one tool answer can be. Claude Code saves any tool result over
-50,000 characters to a file and hands the agent a preview. `locality-guide` has `Read` but no
-`Bash`, and `Read` refuses a file over 25,000 tokens, so what lies past the preview is lost to
-the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
+50,000 characters to a file and hands the model a preview. `Read` refuses a file over 25,000
+tokens, so without a shell what lies past the preview is lost to the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
 removed (see **The sidebar**; lengths in UTF-16 code units, the unit `content.length` and
 `offset` use; `#` lines are lines that start with `#`):
 
@@ -310,29 +305,23 @@ A page edited on the wiki moves these. Re-fetch a page rather than trusting a fi
 looks stale.
 
 **The input is `offset`**, optional on both tools: a whole number ≥ 0, a UTF-16 code-unit
-offset, with the same name, unit and validation as `sidecar_read`'s. (`research_query`'s
-`offset` shares the name and the refusal of a non-number, but counts matches, not characters.) A
-string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
+offset. A string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
 before any request. It is not called `section`: `wiki_place_page` already takes a required
-`section`, which says which page, not which part of it. Both tools take it because an agent
-may hold `wiki_place_page` without `wiki_read` (`gps-mentor` does), and "continue with
-`wiki_read`" would strand it. As in `sidecar_read` (`sidecar-read-tool-spec.md` §4), the tool does
+`section`, which says which page, not which part of it. Both tools take it, so a caller reads
+a long place page to its end with the tool that returned it, not by switching to `wiki_read`.
+The tool does
 not adjust the start of a part: an `offset` a caller invents that lands on the low half of a
 surrogate pair returns that stray unit as the first character, and a caller that only passes back
 `nextOffset` never does.
 
-**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured as
-`sidecar_read` measures its pages: on the JSON-escaped body of `content`,
+**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured on the JSON-escaped body of `content`,
 `JSON.stringify(content).length - 2`, because the server serializes a result and escapes every
-quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, shared with
-`sidecar_read`) takes the first characters that fit, shrinks them until the escaped body is
-within the cap, and never splits a surrogate pair; the reasoning for the escape bound is
-`sidecar-read-tool-spec.md` §4 and holds here unchanged. The URL, the place and the paging
+quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, which `wiki_read` and `wiki_place_page` reach through `pageText`) takes the first characters that fit, shrinks them until the escaped body is
+within the cap, and never splits a surrogate pair. The URL, the place and the paging
 members add a few hundred characters around `content`, so a whole result stays near 41,000, under
 the 50,000 line. A page whose escaped body lies between the cap and that line comes back in two
 parts though it would fit under the line whole, such as `Ireland_Online_Genealogy_Records` without
-its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it is the bound `sidecar_read`
-already holds, and it leaves the margin under the line that the members around `content` need.
+its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it leaves the margin under the line that the members around `content` need.
 
 **Where the cut falls.** `fitPage`'s cut is then moved back to a boundary a reader can use
 (`cutAtBoundary`):
@@ -354,12 +343,11 @@ never ends inside a surrogate pair (it falls beside a `\n` or a `#`).
 `content` is the whole page less its sidebar (**The sidebar**). Only a truncated answer, or any call
 that passes `offset`, adds `totalChars` (the length of the whole page less its sidebar), `offset`
 (where this part starts) and `truncated`, and, when `truncated`, `nextOffset` (`offset`
-plus `content.length`). They are optional members of `WikiPageResult`, so the fixtures under
-`eval/fixtures/mcp/` stay valid. An `offset` at or past the end returns an empty part with
+plus `content.length`). They are optional members of `WikiPageResult`. An `offset` at or past the end returns an empty part with
 `truncated: false`.
 
 **How a caller continues.** It passes `nextOffset` back as `offset` until `truncated` is false. That
-instruction is in both tool descriptions (`WIKI_PAGING_NOTE`): an agent body is not edited for it. Each
+instruction is in both tool descriptions (`WIKI_PAGING_NOTE`). Each
 call fetches the page from the wiki server again. A `wiki_place_page` call from the start resolves the place
 again too; a continuation does not (next paragraph).
 
@@ -377,9 +365,9 @@ failure or a 5xx on that `GET` is thrown as it always is, and the entry stays. A
 resolves in full. Wiki pages are public and the key carries the per-user server URL, so the map holds
 nothing user-scoped; it has no TTL, like the caches in `place-resolver.ts`.
 
-**What nothing checks.** Whether an agent follows `nextOffset` to the end. That depends on the model
+**What nothing checks.** Whether a model follows `nextOffset` to the end. That depends on the model
 reading the tool description. The tests prove the parts join back to the page and that each stays under
-the line; they cannot prove an agent reads them all.
+the line; they cannot prove a model reads them all.
 
 ---
 
@@ -393,8 +381,8 @@ the line; they cannot prove an agent reads them all.
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
 | 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".` |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
-| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.` — `requireWholeNumber`, the same check and message as `sidecar_read` |
-| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.` — the values come from `VALIDATOR_ENUMS.locality_page_section`, the same set the input schema advertises and `validate_research_schema` enforces on `pages_read[].section` |
+| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
+| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.`; the same set the input schema advertises |
 
 ---
 
@@ -448,18 +436,6 @@ the line; they cannot prove an agent reads them all.
   unchanged. Both tool suites serve the England page and check that the answer carries no
   sidebar, that a long page's parts join to the page without it, and that `totalChars` and a
   continuation's `offset` count that page.
-
-### Skill unit tests (`old-server:eval/tests/unit/<skill>/`)
-
-Three skills call these tools: `locality-guide`, `research-plan`,
-`historical-context`. The harness mocks the MCP-tool call itself (not
-the HTTP layer underneath), so existing `eval/fixtures/mcp/wiki-read-*.json`
-and `eval/fixtures/mcp/wiki-place-page-*.json` fixtures continue to
-match unchanged.
-
-Add new tests covering the explicit "skill calls `wiki_read` / `wiki_place_page`
-and uses the returned page content" path. Detailed coverage in each
-skill's test directory; see the test cases shipped with this change.
 
 ---
 

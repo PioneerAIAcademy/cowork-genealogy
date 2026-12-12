@@ -1,7 +1,10 @@
 # OAuth Login Testing Guide
 
 This guide walks you through testing the `login`, `logout`, and
-`auth_status` tools after they're built. Follow each layer in order.
+`auth_status` tools after they're built, on your own computer: the
+desktop extension, or the server run locally. On the hosted connector,
+`login` does not sign anyone in; it answers with the connector's sign-in
+link. Follow each layer in order.
 Don't skip ahead — each layer catches different problems.
 
 ## What OAuth is (30 seconds)
@@ -14,12 +17,15 @@ the tool act on your behalf later — without ever seeing your password.
 
 Three files are involved:
 
-- `~/.familysearch-mcp/config.json` — stores your FamilySearch "app
-  key" (called a **client ID**) so you don't have to type it every
-  time.
+- `packages/engine/mcp-server/config/familysearch.json` ships with the
+  server and holds the FamilySearch "app key" (called a **client
+  ID**). You never type it. The tool reads it from this file.
 - `~/.familysearch-mcp/tokens.json` — stores the login token after you
   sign in, so you stay logged in between runs.
-- Both files are saved with permission `600` (only you can read them).
+- `~/.familysearch-mcp/config.json` is optional and holds per-user
+  settings such as `wikiApiUrl`. It does not hold the client ID.
+- The files under `~/.familysearch-mcp/` are saved with permission
+  `600` (only you can read them).
 
 ## Before You Start
 
@@ -31,7 +37,7 @@ npm run build
 npm test
 ```
 
-All 57 tests should pass. If anything is red, fix it first — manual
+Every test should pass. If anything is red, fix it first — manual
 testing on a broken build just wastes time.
 
 ### 2. Get a FamilySearch developer account
@@ -41,8 +47,10 @@ You need:
 - A FamilySearch developer app registered at
   https://www.familysearch.org/developers/
 - The app's **client ID** (also called "app key"). For this project
-  the dev key is stored separately — ask the project owner if you
-  don't have it.
+  it lives in the bundled
+  `packages/engine/mcp-server/config/familysearch.json`. No argument,
+  environment variable or per-user file overrides it. Ask the project
+  owner if you need a different key.
 - The redirect URI `http://127.0.0.1:1837/callback` registered on your
   FS app. It must match **exactly** — one wrong character and FS will
   reject the login.
@@ -107,7 +115,7 @@ echo $HOME            # your Windows home, e.g. C:\Users\yourname
 ## Layer 1: MCP Inspector
 
 **What this tests:** Do the three tools show up? Do they behave
-correctly at each stage — no config, dummy config, real config?
+correctly at each stage: not logged in, dummy client ID, real client ID?
 
 **Time needed:** 20 minutes
 
@@ -124,22 +132,21 @@ correctly at each stage — no config, dummy config, real config?
 
 3. A browser window opens showing MCP Inspector.
 
-4. Look at the tools list on the left. You should see **five** tools:
-   - `wikipedia_search`
-   - `place_search`
-   - `login`
-   - `logout`
-   - `auth_status`
+4. Look at the tools list on the left. You should see the server's whole
+   tool list (`docs/catalog.md`), including `login`, `logout` and
+   `auth_status`.
 
-   If any of the three new ones (`login`, `logout`, `auth_status`) are
+   If any of those three are
    missing, check that `src/tool-schemas.ts` lists them in `allToolSchemas` and `src/server.ts` has their dispatch arms.
 
-### Part A — No config yet (error messages)
+### Part A: Not logged in yet
 
-First, make sure you have no leftover config from a previous run:
+First, make sure you have no leftover tokens from a previous run. Remove
+only the tokens file: the same folder's `config.json` may hold settings
+you want to keep, such as a matcher key.
 
 ```bash
-rm -rf ~/.familysearch-mcp
+rm -f ~/.familysearch-mcp/tokens.json
 ```
 
 Now in the Inspector:
@@ -148,7 +155,7 @@ Now in the Inspector:
 
    Expected response:
    ```json
-   { "loggedIn": false }
+   { "loggedIn": false, "buildId": "<engine build>" }
    ```
 
 2. Click **`logout`** → **Call Tool**. No arguments needed.
@@ -161,15 +168,12 @@ Now in the Inspector:
    This should succeed even though you were never logged in — it's
    safe to call `logout` any time.
 
-3. Click **`login`** → **Call Tool** with **no arguments**.
+3. Call a tool that needs FamilySearch, such as **`person_read`**,
+   with a `personId` such as `KWCJ-RN4`.
 
-   Expected response: a failure with a message that tells you exactly
-   what to do:
+   Expected response: an error that tells you what to do:
    ```
-   FamilySearch client ID is not configured. Create the file
-   ~/.familysearch-mcp/config.json with shape
-   { "clientId": "<your-FamilySearch-dev-key>" }
-   or pass `clientId` to the login tool to have it written automatically.
+   User is not logged in to FamilySearch. Call the login tool to authenticate.
    ```
 
    If you see this, the error handling is working. Move on.
@@ -177,66 +181,77 @@ Now in the Inspector:
 ### Part B — Dummy client ID (test the browser launch)
 
 Here we prove that the browser opens and the local server is listening
-on port 1837, **without needing a real FS key yet**.
+on port 1837, **without needing a real FS key yet**. `login` takes no
+arguments, so the dummy key goes into the bundled file, on your machine
+only.
 
-1. In the Inspector, call **`login`** with this argument:
+1. Edit `packages/engine/mcp-server/config/familysearch.json` so it
+   reads:
 
    ```json
    { "clientId": "test-dummy" }
    ```
 
-2. What you should see:
+   The server reads this file each time `login` runs, so you don't
+   need to rebuild.
+
+2. In the Inspector, call **`login`** with **no arguments**.
+
+3. What you should see:
+   - The call returns at once with `success: true` and a message that
+     starts "FamilySearch login started. A browser tab should have
+     opened for you to sign in." followed by the sign-in URL.
    - Your default browser opens a FamilySearch login page.
    - FamilySearch shows an **error** saying the client is invalid —
      **this is the success signal for this layer**. It proves the URL
      was built correctly and the browser launched.
    - Close the browser tab.
-   - Back in the Inspector, the login call will eventually return a
-     failure (or you can wait up to 5 minutes for it to time out).
+   - Calling `login` again within 5 minutes returns "A FamilySearch
+     login is already in progress. Open this URL in a browser to sign
+     in:" with the same URL. After the 5 minutes, or after you restart
+     the Inspector, it starts a fresh login.
 
-3. Check that the config file was written correctly:
+4. Restore the bundled file. Do this before anything else, and never
+   commit the dummy key:
 
    ```bash
-   ls -la ~/.familysearch-mcp/
-   cat ~/.familysearch-mcp/config.json
-   stat -c '%a %n' ~/.familysearch-mcp/config.json
+   cd ~/cowork-genealogy
+   git checkout -- packages/engine/mcp-server/config/familysearch.json
    ```
-
-   You should see:
-   - `config.json` exists.
-   - It contains `{"clientId":"test-dummy"}`.
-   - Permissions are `600` (only you can read/write).
 
 ### Part C — Real dev key (full end-to-end)
 
-Wipe the dummy config so we start from a clean first-time flow:
+Make sure the bundled `config/familysearch.json` is the real one again
+(Part B step 4 restored it). Wipe any tokens so we start from a clean
+first-time flow:
 
 ```bash
-rm -rf ~/.familysearch-mcp
+rm -f ~/.familysearch-mcp/tokens.json
 ```
 
 Restart the Inspector (stop with Ctrl+C, then re-run the command from
 step 1).
 
-1. Call **`login`** with your **real** FamilySearch client ID:
+1. Call **`login`** with **no arguments**.
+
+   It returns at once, before you have signed in:
 
    ```json
-   { "clientId": "YOUR-FAMILYSEARCH-DEV-KEY" }
+   { "success": true, "message": "FamilySearch login started. A browser tab should have opened for you to sign in.\n\nIf no tab appeared, open this URL yourself:\n\n<authUrl>\n\nSign in, approve the authorization, then ask me to check your login status to confirm." }
    ```
 
-   (Replace `YOUR-FAMILYSEARCH-DEV-KEY` with the actual key.)
-
 2. Follow the flow:
-   - Browser opens the real FamilySearch login page.
+   - Browser opens the real FamilySearch login page. If it doesn't,
+     open the URL from the message yourself.
    - Sign in with your FamilySearch account.
    - FamilySearch redirects you to `http://127.0.0.1:1837/callback…`.
-   - Our page shows "Login successful — you can close this tab".
-   - Back in the Inspector, the `login` call returns:
-     ```json
-     { "success": true, "message": "Login successful." }
-     ```
+   - Our page shows "Login successful" and "You can close this tab
+     and return to Claude."
+   - The Inspector shows nothing more. The tokens are saved in the
+     background.
 
-3. Verify the session exists:
+3. Verify the session exists. This is how you confirm that the login
+   worked:
 
    ```json
    auth_status()   // no arguments
@@ -248,7 +263,8 @@ step 1).
      "loggedIn": true,
      "expiresAt": "2026-04-25T…Z",
      "expiresInMinutes": 60,
-     "hasRefreshToken": true
+     "hasRefreshToken": true,
+     "buildId": "<engine build>"
    }
    ```
 
@@ -257,6 +273,9 @@ step 1).
      absolute) is what extends the effective session.
    - `hasRefreshToken: true` means refresh is enabled on your app.
      If it comes back `false`, see "What failure looks like" below.
+   - If it says `loggedIn: false`, the sign-in did not finish. A token
+     exchange failure is only logged to the server's stderr
+     ("FamilySearch token exchange failed:"). `login` never returns it.
 
 4. Check that tokens were saved:
 
@@ -282,37 +301,40 @@ step 1).
 6. Confirm the session is cleared:
 
    ```json
-   auth_status()   // → { "loggedIn": false }
+   auth_status()   // → { "loggedIn": false, "buildId": "<engine build>" }
    ```
 
-7. Log back in **without passing the clientId** — the tool should
-   remember it from the config file:
+7. Log back in:
 
    ```json
    login()
    ```
 
-   Expected: same flow as step 2, but you never had to re-type the key.
+   Expected: same flow as steps 1 and 2. You never type the key,
+   because it comes from the bundled file.
 
 ### What success looks like (Layer 1)
 
 - All three tools show up in the Inspector.
-- `login` with no config gives a clear, helpful error.
-- `login` with a dummy key opens a browser.
-- `login` with the real key completes the whole round-trip, writes
-  `tokens.json`, and `auth_status` shows `loggedIn: true`.
+- A FamilySearch tool with no session says "User is not logged in to
+  FamilySearch. Call the login tool to authenticate."
+- `login` with a dummy key in the bundled file opens a browser.
+- `login` with the real key answers "login started" at once. After you
+  sign in, it writes `tokens.json` and `auth_status` shows
+  `loggedIn: true`.
 - `logout` wipes the session.
-- Re-running `login()` with no args uses the stored clientId.
+- Re-running `login()` with no args signs in again with the bundled
+  client ID.
 
 ### What failure looks like
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
 | Tools missing from Inspector | the tool is missing from `allToolSchemas` (`src/tool-schemas.ts`) or has no arm in `src/server.ts` | Check both; `tests/packaging/manifest.test.ts` fails on either |
-| `EADDRINUSE` error on login | Port 1837 already in use (maybe a previous stuck login) | `lsof -i :1837`, stop the offender, retry |
+| `login` returns "Could not start the local login listener on port 1837." | Port 1837 already in use (maybe a previous stuck login) | `lsof -i :1837`, stop the offender, retry |
 | Browser doesn't open | Running in a headless env; or no default browser set | The error message will give you the URL — open it manually |
 | FS shows error page even with real key | Redirect URI not registered in your FS app config | Confirm `http://127.0.0.1:1837/callback` is registered *exactly* |
-| `state mismatch` error | Two browser tabs were racing, or you reused an old URL | Close extra tabs, call `login` again |
+| `auth_status` stays `loggedIn: false` after you signed in (server stderr says "state mismatch") | Two browser tabs were racing, or you reused an old URL | Close extra tabs, call `login` again |
 | `hasRefreshToken: false` | FS hasn't enabled `offline_access` on your app | Email `devsupport@familysearch.org` |
 
 ### When to move on
@@ -325,7 +347,7 @@ Move to Layer 2 when Part C works end-to-end: you can log in, see
 ## Layer 2: Claude Code as Client
 
 **What this tests:** Does Claude understand *when* to call `login` and
-*how* to pass the clientId?
+that it needs no client ID from you?
 
 **Time needed:** 10 minutes
 
@@ -352,23 +374,24 @@ Move to Layer 2 when Part C works end-to-end: you can log in, see
    claude
    ```
 
-5. Wipe any stored config first so you test the first-time setup path:
+5. Wipe any stored tokens first so you test the first-time sign-in path:
 
    ```bash
-   rm -rf ~/.familysearch-mcp
+   rm -f ~/.familysearch-mcp/tokens.json
    ```
 
-6. Ask Claude to log you in — give it the key in natural English:
+6. Ask Claude to log you in:
 
-   > "Use genealogy-dev to log me in to FamilySearch. My client ID is
-   > YOUR-FAMILYSEARCH-DEV-KEY."
+   > "Use genealogy-dev to log me in to FamilySearch."
 
 7. Watch for:
    - Claude picks the `login` tool (not `wikipedia_search` or
      anything else).
-   - Claude passes `clientId` correctly (check the tool-call panel).
+   - Claude passes no arguments (check the tool-call panel) and does
+     not ask you for a client ID.
    - Your browser opens to FamilySearch.
-   - After you sign in, Claude reports success.
+   - Claude says the login has started. After you sign in, Claude
+     calls `auth_status` and reports `loggedIn: true`.
 
 8. Test status + logout in conversation:
 
@@ -381,13 +404,14 @@ Move to Layer 2 when Part C works end-to-end: you can log in, see
 
 ### What success looks like
 
-Claude uses the right tool at the right time, passes the right
-arguments, and explains the results in plain language.
+Claude uses the right tool at the right time, passes no arguments to
+`login`, and explains the results in plain language.
 
 ### What failure looks like
 
-- Claude asks you for the key again after you already logged in → the
-  tool's description isn't clear about stored config. Tweak the
+- Claude asks you for a client ID, or says you are logged in before you
+  have signed in: the tool's description isn't clear that `login` takes
+  no arguments and returns before sign-in finishes. Tweak the
   description in `src/tools/login.ts`.
 - Claude calls `login` instead of `auth_status` when you ask for
   status → `auth_status`'s description is too weak.
@@ -412,7 +436,7 @@ natural-language prompts.
 ## Choose Your Layer 3 Order
 
 Layers 1 and 2 are platform-agnostic — everyone runs them. Layer 3
-splits by where Cowork's MCP server runs, and **both sub-layers are
+splits by where Claude Desktop's MCP server runs, and **both sub-layers are
 required**: the server has to work in WSL2 (where many devs run it)
 and on native Windows (where end users install it). The only thing
 that changes based on your dev environment is the order:
@@ -428,9 +452,9 @@ can't see.
 
 ---
 
-## Layer 3a: Cowork via WSL2
+## Layer 3a: Claude Desktop via WSL2
 
-**What this tests:** Does the full pipeline work in Cowork, talking
+**What this tests:** Does the full pipeline work in Claude Desktop, talking
 through the WSL2 bridge?
 
 **Time needed:** 15 minutes
@@ -509,17 +533,17 @@ see the troubleshooting note below.
    - Right-click → **Exit**.
    - Reopen Claude Desktop from the Start menu.
 
-5. Open a Cowork session pointed at any folder.
+5. Open a new chat in Claude Desktop.
 
-6. Wipe any stored config so you test the first-time setup path:
+6. Wipe any stored tokens so you test the first-time sign-in path:
 
    ```bash
-   rm -rf ~/.familysearch-mcp
+   rm -f ~/.familysearch-mcp/tokens.json
    ```
 
 7. Test in chat:
 
-   > "Log me in to FamilySearch. My client ID is YOUR-FAMILYSEARCH-DEV-KEY."
+   > "Log me in to FamilySearch."
 
    Follow the browser flow. Then ask:
 
@@ -556,9 +580,9 @@ logout round-trip.
 
 ---
 
-## Layer 3b: Cowork via Native Windows
+## Layer 3b: Claude Desktop via Native Windows
 
-**What this tests:** Does the full pipeline work in Cowork running
+**What this tests:** Does the full pipeline work in Claude Desktop running
 on native Windows — no WSL2 in the picture?
 
 **Time needed:** 20–30 minutes (includes installing Node.js on
@@ -658,16 +682,16 @@ Install Node.js on Windows (not WSL2):
 
 5. FULLY restart Claude Desktop.
 
-6. On Windows, the config and tokens files live at
-   `C:\Users\<you>\.familysearch-mcp\`. Wipe any existing:
+6. On Windows, the tokens file lives at
+   `C:\Users\<you>\.familysearch-mcp\tokens.json`. Wipe any existing:
 
    ```powershell
-   Remove-Item -Recurse -Force $HOME\.familysearch-mcp -ErrorAction SilentlyContinue
+   Remove-Item -Force $HOME\.familysearch-mcp\tokens.json -ErrorAction SilentlyContinue
    ```
 
-7. Open Cowork and test:
+7. Open a new chat in Claude Desktop and test:
 
-   > "Log me in to FamilySearch. My client ID is YOUR-FAMILYSEARCH-DEV-KEY."
+   > "Log me in to FamilySearch."
 
    Browser opens on Windows → sign in → success.
 
@@ -677,8 +701,7 @@ Install Node.js on Windows (not WSL2):
    ls $HOME\.familysearch-mcp\
    ```
 
-   You should see `config.json` (and `tokens.json` after a successful
-   login).
+   You should see `tokens.json` after a successful login.
 
 ### What success looks like
 
@@ -689,7 +712,7 @@ natively on Windows with no WSL2 in the path.
 
 - `npm install` or `npm run build` errors → cross-platform code
   issues. Check for hardcoded Linux paths or shell syntax.
-- File permissions error on saving `config.json`/`tokens.json` →
+- File permissions error on saving `tokens.json` →
   Windows handles `mode: 0o600` differently but `fs.writeFile` should
   still succeed. If it doesn't, file an issue.
 - Browser opens but FamilySearch redirects to `localhost:1837` instead
@@ -707,8 +730,8 @@ natively on Windows with no WSL2 in the path.
 
 ### You're done when
 
-Login, status, and logout all work in Cowork on **native Windows**,
-and the config + tokens files show up in
+Login, status, and logout all work in Claude Desktop on **native Windows**,
+and the tokens file shows up in
 `C:\Users\<you>\.familysearch-mcp\`.
 
 ---
@@ -726,14 +749,14 @@ end-to-end against the live FamilySearch token endpoint:
    token to be treated as expired; the refresh token stays intact):
 
    ```bash
-   python3 -c "import json, pathlib; p = pathlib.Path.home() / '.familysearch-mcp' / 'tokens.json'; d = json.loads(p.read_text()); d['expiresAt'] = 0; p.write_text(json.dumps(d))"
+   python3 -c "import json, pathlib; p = pathlib.Path.home() / '.familysearch-mcp' / 'tokens.json'; d = json.loads(p.read_text(encoding='utf-8')); d['expiresAt'] = 0; p.write_text(json.dumps(d), encoding='utf-8')"
    ```
 
 3. Run a one-shot call to `getValidToken`:
 
    ```bash
    cd ~/cowork-genealogy/packages/engine/mcp-server
-   npx tsx -e 'import("./src/auth/refresh.js").then(m => m.getValidToken(principal).then(t => console.log("got:", t.slice(0,8)+"…"), e => console.error("err:", e.message)))'
+   npx tsx -e 'Promise.all([import("./src/auth/refresh.js"), import("./src/auth/principal.js")]).then(([m, p]) => m.getValidToken(p.LOCAL).then(t => console.log("got:", t.slice(0,8)+"…"), e => console.error("err:", e.message)))'
    ```
 
 4. Check `tokens.json` — `expiresAt` should now be in the future
@@ -758,7 +781,7 @@ If the refresh call fails with a "re-authenticate" message or
 | Run tests | `cd packages/engine/mcp-server && npm test` |
 | Run Inspector | `npx @modelcontextprotocol/inspector node build/index.js` |
 | Check port 1837 | `lsof -i :1837` |
-| Wipe stored config + tokens | `rm -rf ~/.familysearch-mcp` |
+| Wipe stored tokens | `rm -f ~/.familysearch-mcp/tokens.json` |
 | Inspect config | `cat ~/.familysearch-mcp/config.json` |
 | Check file perms | `stat -c '%a %n' ~/.familysearch-mcp/*` |
 | Reconnect in Claude Code | `/mcp` |
@@ -771,11 +794,11 @@ If the refresh call fails with a "re-authenticate" message or
 
 | Layer | What it tests | Bugs it catches |
 |-------|---------------|-----------------|
-| 1 - Inspector (no creds) | Tool registration + error UX | Missing tools, unhelpful error messages |
-| 1 - Inspector (dummy key) | Browser launch + local server | Port conflicts, browser-open failure |
+| 1 - Inspector (not logged in) | Tool registration + error UX | Missing tools, unhelpful error messages |
+| 1 - Inspector (dummy key in bundled file) | Browser launch + local server | Port conflicts, browser-open failure |
 | 1 - Inspector (real key) | Full OAuth round-trip | URL building, state check, token save |
 | 2 - Claude Code | LLM understands the tools | Bad tool descriptions, confusing params |
-| 3a - Cowork WSL2 | Full path through WSL2 | WSL2 bridge + port forwarding |
-| 3b - Cowork Native | Full path on native Windows | Windows path + permission issues |
+| 3a - Desktop WSL2 | Full path through WSL2 | WSL2 bridge + port forwarding |
+| 3b - Desktop Native | Full path on native Windows | Windows path + permission issues |
 
 **Don't skip layers.** Each one catches bugs the others miss.

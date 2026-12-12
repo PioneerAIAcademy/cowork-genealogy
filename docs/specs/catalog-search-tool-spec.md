@@ -10,10 +10,8 @@ see them.*
 
 This is a different index from `collections_search`, which covers the
 **indexed record collections**. A parish register that was filmed but never
-indexed is invisible to `collections_search` and present here. That gap is why
-shipped skill docs name the Catalog as a manual step: without this tool the
-agent is told to use a capability it does not have, and in one alpha-feedback
-case it filled the hole with a guess — asserting that a Slovenian village was a
+indexed is invisible to `collections_search` and present here. That gap matters: without this tool a model asked about unindexed holdings has
+no way to look them up, and in one alpha-feedback case it filled the hole with a guess, asserting that a Slovenian village was a
 filial of a mother parish, and sending the user to the wrong registers.
 
 Every figure below is measured, from `packages/engine/mcp-server/dev/probe-catalog.ts`
@@ -31,7 +29,7 @@ search hit is thin: `title`, `creator`, `repositoryCalls`, `identifier`, and a
 `coverage.temporal` that was empty on all 1,697 hits sampled — no dates, no
 format, no film, no online status (probe F). So the question the Catalog is
 reached for cannot be answered from a search alone, and a `catalog_read`
-sibling would cost a second agent turn before any answer existed. This tool
+sibling would cost a second turn before any answer existed. This tool
 fetches the item detail itself and answers in one turn.
 
 **The item calls run in parallel, and `N` is deliberately small.** The service
@@ -57,7 +55,7 @@ volume that degraded the service, and at the degraded 11 s with all ten in
 flight the hydration still finishes in ~11 s — well inside the budget below.
 At the cap of 25 it is 26 requests per call and roughly six searches, which is
 the number that decides whether 25 is safe. Raising the cap is additive;
-lowering it after agents depend on it is not.
+lowering it after callers depend on it is not.
 
 **The budget is anchored at tool entry, and it must cut off rather than wait.**
 `mapWithConcurrency` (`src/utils/place-resolver.ts`) has no deadline: called
@@ -84,7 +82,8 @@ itself.
 
 It does **not** abort them, and that limit is worth stating rather than
 implying. `standardPlaceToRepId` exposes no budget parameter, so a pathological
-place resolution still exceeds the Cowork cap with nothing this tool can do.
+place resolution still exceeds the 60 s cap (Cowork's bridge imposed it; it is kept as the
+budget) with nothing this tool can do.
 What it must not do is carry on: the deadline is re-checked **after**
 resolution, because `Math.max(0, deadline - Date.now())` is then `0` and
 `AbortSignal.timeout(0)` turns the search into `Request to <whole query URL>
@@ -225,8 +224,7 @@ them: they ask for microfilmed and image-only holdings, which `filmNotes[]` and
 unknown-argument guard (`rejectUnknownArgs`, `src/utils/unknown-args.ts`),
 with a message that says to drop the key and search by place, and points to
 `volume_search`'s `recordTypeGroups` with its valid groups. It does not offer
-`subject` or `keywords` as a record-type filter: the two agents that call this
-tool search by place only, and `subject` was never measured narrowing by
+`subject` or `keywords` as a record-type filter: callers search by place only, and `subject` was never measured narrowing by
 record type.
 
 **Always sent:** `m.queryRequireDefault=on`. Without it the query term
@@ -294,10 +292,9 @@ an error; the flag tells the agent its place filter is looser than it asked for.
 the Catalog had fewer or when some were left off the end (`hitsOmitted`).
 
 A hit carries no item URL. The URL is the Catalog's item record, which answered
-401 without a sign-in token when probed on 2026-10-22, so neither an agent nor a
+401 without a sign-in token when probed on 2026-10-22, so neither a model nor a
 person can open it. The tool uses it only to hydrate the hit, and `id` is its
-item segment. The item's `author` list is not carried either: no plugin body,
-validator or recorded fixture reads it. Nor is a film note's `copy_location`:
+item segment. The item's `author` list is not carried either: nothing reads it. Nor is a film note's `copy_location`:
 the hit's `repositoryCalls` names the same places ("Online", "FamilySearch
 Library", "Granite Mountain Record Vault"), so it only repeated them on every
 reel. A `catalogId` hit is the exception: it has no search hit to take
@@ -337,7 +334,7 @@ note that lacks a field another has. The same reel held in two places (the
 vault and the library) is one entry, since the copy location is no longer
 carried; its two copies carry the same notes, so without that rule each text
 would appear twice. Keeping reels apart
-matters because the plugin reads `filmNumber` and `imageGroupNumber` off each
+matters because callers read `filmNumber` and `imageGroupNumber` off each
 entry as a fact about one reel, and a merge across a difference would give an entry that says
 something no note said. Splitting the joined `text` of the entries of a reel
 back into its notes is exact while no note text contains the separator. None did
@@ -348,7 +345,7 @@ on 2026-10-22.
 format or shelving area (for example `Digital`, `Film`, `Fiche`, `B1 Floor Film`),
 not which reel it is. `imageStartNumber`, the Catalog's `item_image_start_no`, was
 absent from every film note in those same answers. `indexed` is the Catalog's
-`fs_indexed`. No plugin body, validator or recorded fixture reads any of the
+`fs_indexed`. Nothing reads any of the
 three, so notes that differ only in one of them are one reel.
 
 ### `filmForYear`
@@ -362,8 +359,7 @@ covering `filmYear`. `line` is the finished sentence a caller relays word for wo
 true. The tool writes it so the film number reaches the researcher as the Catalog
 gives it: search-external-sites, told to compose that sentence itself, dropped the
 number in 2 of 2 runs of `ut_search_external_sites_mcc`. A hit with no covering note
-gets no field. Computed in the pure, exported `attachFilmForYear`, which the eval mock
-runs over its canned answers.
+gets no field. Computed in the pure, exported `attachFilmForYear`.
 
 ### `filmNotesTotal`
 
@@ -513,7 +509,7 @@ are each tested.
 service `image_search` uses — DGS 5157135 → apid `TH-1942-25137-31341-10`
 (probe G). It is surfaced as `imageGroupNumber` **because that is the parameter
 name `image_search` and `fulltext_search` take**, so a Catalog item hands them
-their input directly rather than leaving the agent at a film number with
+their input directly rather than leaving the caller at a film number with
 nowhere to go.
 
 The tool description says this in words a researcher's question uses: a film
@@ -541,9 +537,8 @@ left off the end.
 ### Why
 
 Claude Code saves any tool result longer than 50,000 characters to a file and
-hands the agent a preview. The agent has to read that file back to see the rest,
-and the plugin cannot count on that (see `old-server:docs/specs/sidecar-read-tool-spec.md`,
-section 4). `locality-guide` has `Read` but no `Bash`. So an answer over the line
+hands the model a preview. The model has to read that file back to see the rest,
+and a caller cannot count on that. So an answer over the line
 loses the hits past the preview, and this tool has to stay under it.
 
 A default call could go over. On 2026-10-22, Ireland with `Catholic parish
@@ -602,8 +597,8 @@ over, leaves hits off the end. The fit:
    order the item has them. The field a cut adds is paid for out of the
    same offer, and what the hit leaves unused stays in the surplus.
 
-The first entry of every reel goes first because those carry the numbers the
-plugin reads (`filmNumber`, `imageGroupNumber`), where a later entry of a dense
+The first entry of every reel goes first because those carry the numbers
+callers read (`filmNumber`, `imageGroupNumber`), where a later entry of a dense
 reel adds only text. Without that rule the early entries of one dense reel can use
 the room that the numbers of a reel later in the item need: on the saved Ireland
 answer, listing the entries in order loses one of the item's seven reels
@@ -708,23 +703,17 @@ says what was cut either way, so nothing is cut without saying so.
   through this tool, even as the only hydrated hit. The largest item measured on
   2026-10-22, a `Norway, kirkebøker` volume of 1,804 entries, is more than four
   times the budget by itself, after merging and without `shelf`. The tool has no
-  input for paging through an item's entries. For that item an agent cannot reach
+  input for paging through an item's entries. For that item a caller cannot reach
   the rest; a person can read it in the FamilySearch Catalog.
 - At a large `count` the hits that are left off the end are not listed at all. The
   answer says how many, and a smaller `count` or a narrower query brings them back.
 
-### Recorded answers
+### Shaping a shaped answer
 
-The recorded answers in `eval/fixtures/mcp/catalog-search-*.json` stand in for
-the tool in the eval runs, so they are held in the shape the tool returns. A
-test fails if shaping any of them would change it, if one carries a field the
-tool no longer returns (`shelf`, `imageStartNumber`, `url`, `authors`,
-`indexed`, `filmNotesHint`, `hitsOmittedHint`), or if one carries a total that
-is not more than the entries it lists, or a count of left-off hits that is not a
-count or does not match `returned`. An `{ error }`
-envelope has no hits and is left as it is. Shaping a shaped answer changes
-nothing: a hit that carries `filmNotesTotal` is counted as it stands and is not
-merged again, and an answer that carries `hitsOmitted` keeps it.
+An `{ error }` envelope has no hits and is left as it is. Shaping a shaped
+answer changes nothing: a hit that carries `filmNotesTotal` is counted as it
+stands and is not merged again, and an answer that carries `hitsOmitted` keeps
+it.
 
 ## Paging
 
@@ -810,7 +799,7 @@ readers and every access uses one of them:
 | the **rep** id reaches `q.placeId` | the Maine → Timor-Leste substitution (probe C) |
 | `m.queryRequireDefault=on` is always sent | 12,344 vs 2,046,826 (probe B) |
 | `note`/`subject`/`film_note` normalize from object, array and absent | XML collapse (probe F) |
-| a hydrated hit carries neither the item URL nor `authors`, and its film notes no `indexed`; the item call is still made to that URL; every other field is as before | the URL answers 401 without a sign-in token, and no plugin body reads `authors` or `indexed` |
+| a hydrated hit carries neither the item URL nor `authors`, and its film notes no `indexed`; the item call is still made to that URL; every other field is as before | the URL answers 401 without a sign-in token, and nothing reads `authors` or `indexed` |
 | hydration deadline abandons in-flight calls | fake timers, one item resolving at 90 s, `advanceTimersByTimeAsync(120_000)`; asserts `hydrationTimedOut: true` and `hydrated: false`. **Not** a never-resolving mock — with the deadline removed that hangs to the vitest timeout instead of failing an assertion. This departs from the issue's trap wording, which predates the break table |
 | `offset` is never sent | the silent-ignore trap (probe E) |
 | `BROWSER_USER_AGENT` and the bearer are both sent | probe A |
@@ -900,7 +889,6 @@ readers and every access uses one of them:
 | hits are left off the end until the answer fits and exactly as many as it takes; an answer that fits loses none and carries no `hitsOmitted`; an answer shaped again into a smaller budget adds to its count; one hit is kept however small the budget; a count of 1 for one | the bound on the hit list |
 | a hit beside a 39,000-character hit is listed whole once that hit is left off, not held at its floor | a fit made before hits are left off cuts the hits that stay for room nobody then uses |
 | an `{ error }` envelope comes back from `shapeAnswer` as it came | it has no hits, and a tool can return that envelope |
-| every `catalog-search-*.json` under `eval/fixtures/mcp/` is unchanged by shaping, carries none of `shelf`, `imageStartNumber`, `url`, `authors`, `indexed`, `filmNotesHint` and `hitsOmittedHint`, and has no cut field with a bad value, and the glob finds the files it guards; the guard on the cut fields rejects a total that is not more than the entries listed, a count of left-off hits that is not a count and a `returned` that is not the hits listed, and passes a cut answer, an uncut one and an error envelope | the recorded evals are graded on an answer the tool still gives. `mcp-fixture-shape.test.ts` reads keys one level below the response and does not see film notes |
 
 ## Live check
 
@@ -916,7 +904,7 @@ npx tsx dev/try-catalog-search.ts "Ireland" "Catholic parish registers baptism m
 ```
 
 The second is the alpha-feedback case: a place with unindexed holdings where
-the agent previously guessed a mother parish.
+a model previously guessed a mother parish.
 
 The last five are the answer-size check: the four calls measured on 2026-10-22,
 and the Ireland call at `--count 120`, which is the check of the bound on the hit
@@ -948,14 +936,3 @@ can be regenerated from the saved answers.
 
 No CI job sees the size of a live answer. The tests pin the fixtures they build,
 so this run is the check that the bound holds on the Catalog as it is today.
-
-## Not in this spec
-
-`research-plan`'s `planning-standards.md` line is being routed elsewhere and
-may not survive. Editing it here would buy a paid eval run for a file about to
-move. The `locality-guide` grant and Javorje acceptance test shipped separately.
-
-`search-records` grants the tool and names it in its 0-hit lever and its
-exhaustive-exit checklist (`references/search-strategy-levers.md`); its unit
-tests register two empty catch-all fixtures (`catalog-search-empty*.json`) so a
-call never aborts the run.

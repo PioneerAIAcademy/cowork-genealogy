@@ -241,9 +241,8 @@ concept id — not an enumeration of the types beneath it.
 ### The group vocabulary
 
 `recordTypeGroups` is a **closed** vocabulary declared as an `enum` on the tool's
-input schema, following the `enum: [...CONST_LIST]` precedent in
-`extraction-append.ts` and `research-log-append.ts`. The names live in the schema
-rather than in any `SKILL.md`, so they cost no tokens per skill invocation.
+input schema, following the `enum: [...CONST_LIST]` pattern. The names live in the schema
+rather than in a prompt, so they cost no tokens per call.
 
 **The enum literals are exactly the values in the *Group* column below**, verbatim
 and case-sensitive — `"ID documents"`, `"Poor Law"`, `"Government Pensions"`.
@@ -399,26 +398,23 @@ Nothing is lost by omitting them.
 
 **Three sibling tools already accept a `recordType`, and none of their
 vocabularies is this one.** The differences are deliberate, but they are a trap
-for an agent transferring a value between tools, so they are spelled out here
+for a caller transferring a value between tools, so they are spelled out here
 rather than discovered.
 
 | Where | Field | Type | Vocabulary |
 |---|---|---|---|
 | `record_search` | `recordType` | string | **closed, 8**, lowercase: `birth`, `marriage`, `death`, `census`, `immigration`, `military`, `probate`, `other` — mapped to the upstream integer encoding (`RECORD_TYPE_TO_INT`, `src/tools/record-search.ts`) |
 | `fulltext_search` | `recordType` | string | **open**, free text, forwarded as `f.recordType0` |
-| `research.json` | `record_type` | string | **open enum, snake_case** — `record_type_recommended` in `enums.schema.json`, e.g. `census`, `vital_record`, `probate`, `church` |
+| `external_links_search` | `recordType` | string | **open**, free text, trimmed and lowercased; only orders `results[]` (`military` is the one ranked value), filters nothing |
 | **`volume_search`** | **`recordTypeGroups`** | **string[]** | **closed, 47**, Title Case — this document |
 
 **They filter different objects, which is why one vocabulary cannot serve all
-four.** `record_search`'s `recordType` narrows indexed *records* by the event the
+of them.** `record_search`'s `recordType` narrows indexed *records* by the event the
 record attests. `volume_search`'s `recordTypeGroups` narrows *volumes* by the kind
 of book. A single volume of `Religious` records contains birth, marriage and death
 records at once, so "this volume is a church register" and "this record is a
 birth" are orthogonal statements — not coarse and fine versions of one statement.
-`research.json`'s `record_type` is a third thing again: what a human wrote down
-about a source in the research log.
-
-Approximate correspondences, for an agent moving from a record search to a volume
+Approximate correspondences, for a caller moving from a record search to a volume
 search. **Approximate is the operative word** — each row is a widening, not an
 equivalence, because a volume carrying one event type generally carries others:
 
@@ -468,7 +464,7 @@ The concept id is the only stable key.
 
 `recordTypeConceptId` is surfaced in the [Output](#output) on a coverage row whose
 display name is missing, so a consumer can still identify that type. Where the
-name is present the id is left off: no agent reads it, and repeated on every row it
+name is present the id is left off: nothing reads it, and repeated on every row it
 was part of what overflowed the answer (see [Answer size](#answer-size)).
 
 ### What the filter excludes, and what it does not
@@ -710,8 +706,8 @@ So `dateRange` keeps the archival display string when there is one, and is
 when only the start year is present, and `"until 1812"` when only the end year is.
 
 **The pair itself is not emitted.** `startYear`/`endYear` were once returned on every
-row, alongside a `dateRange` that already carried the span; no
-agent read them, and on the oversized pages they were a third of the answer.
+row, alongside a `dateRange` that already carried the span; nothing
+read them, and on the oversized pages they were a third of the answer.
 `dateRange` is the only date on a row, which is why a one-sided span names its
 open side: a bare `"1870"` would read as that one year.
 
@@ -936,7 +932,7 @@ all other authenticated tools. Do not re-implement token plumbing.
 | Resolved place has no placeRepIds | Throw: `"No place representations found for \"{standardPlace}\"."` |
 | `recordTypeGroups` contains an unrecognised name | Throw: `"Unknown record-type group(s): <names>. Valid groups: <list>."` — plural, because the input is an array and several entries can be wrong at once, so one error should let the caller fix them all. Never fall through to an unfiltered or empty search, since the API answers an unrecognised concept id with `totalCount: 0` and status `200`, which is indistinguishable from a genuine absence of records |
 | `recordTypeGroups` is not an array | Throw: `"recordTypeGroups must be an array of group names."` The schema's `enum` is advisory — the server checks argument names, not types — so a bare string (`"Tax"`) reaches the handler and would otherwise fail deep inside id expansion with an error naming neither the field nor the fix |
-| `recordType`, `record_type` or `recordTypes` supplied instead of `recordTypeGroups` | Refused by the server's unknown-argument guard before the handler runs, naming the offending field and the valid groups. Three sibling tools take a singular `recordType` and `research.json` uses snake_case, so these are the names an LLM reaches for here, and the endpoint ignores unknown request fields silently — see [the warning box](#relationship-to-the-other-record-type-filters--read-before-naming-anything) for the reasoning and the exact guard. Scoped to this field's own spellings: the year inputs have live aliases elsewhere too (`yearFrom`/`yearTo`, `fromYear`/`toYear`), and those, like any other unknown key, get the guard's generic message naming the nearest parameters |
+| `recordType`, `record_type` or `recordTypes` supplied instead of `recordTypeGroups` | Refused by the server's unknown-argument guard before the handler runs, naming the offending field and the valid groups. Three sibling tools take a singular `recordType`, so these are the names an LLM reaches for here, and the endpoint ignores unknown request fields silently — see [the warning box](#relationship-to-the-other-record-type-filters--read-before-naming-anything) for the reasoning and the exact guard. Scoped to this field's own spellings: the year inputs have live aliases elsewhere too (`yearFrom`/`yearTo`, `fromYear`/`toYear`), and those, like any other unknown key, get the guard's generic message naming the nearest parameters |
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | Group-search API returns 401 | Throw: `"FamilySearch session not accepted; call the login tool to re-authenticate."` |
 | Group-search API returns 403 | Throw: `"FamilySearch volume search API error: 403 Forbidden."` |
@@ -1044,8 +1040,7 @@ past them, so a dropped volume could not be reached by any later page. If even a
 cap of 1 does not fit, that most-shortened answer is returned.
 
 Why 40,000: over 50,000 characters Claude Code saves a tool result to a file and
-hands the agent a preview, and the agents that call this tool (`locality-guide`,
-`research-plan`, `search-images`) cannot `Read` a file that large, so the volumes
+hands the model a preview, and a file that large cannot be `Read`, so the volumes
 past the preview are silently lost. The margin absorbs the envelope
 the server wraps the answer in.
 

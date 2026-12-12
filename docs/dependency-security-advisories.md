@@ -2,9 +2,7 @@
 
 Tracking note for `npm audit` findings in the repo's JS dependency tree
 (`packages/engine/mcp-server`, npm) and for the Dependabot alerts on the Python trees.
-Re-run the audits after any dependency bump and update this file. The root pnpm
-workspace (the Research Viewer, the web workbench and the Eval CRUD UI) was deleted by
-issue #4984, and its entries went with it; they stay in git history.
+Re-run the audits after any dependency bump and update this file.
 
 Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree reported 0.
 
@@ -213,8 +211,7 @@ propose a major that typechecks and still breaks behavior (`mcp` 2.0.0 removing
 **major arrives as its own individual PR**, never buried in a batch. Read those,
 especially for the engine's production dependencies, which ship inside the
 `.mcpb`, and hardest of all for `@modelcontextprotocol/sdk` — same failure class
-as the mcp break, and it ships. Note also that no CI job exercises the Cowork
-plugin path; run `agent-smoke` (at the `old-server` tag) before merging an Agent-SDK-chain major.
+as the mcp break, and it ships.
 
 The `docker` entry is deliberately narrow. Both Dockerfiles pin *floating* tags,
 not digests, so it catches tag moves (`python:3.12` → `3.13`) and nothing else —
@@ -225,10 +222,9 @@ Three `ignore` rules protect load-bearing Python pins. Both uv trees cap mcp bel
 (`mcp>=1.29,<2` in `eval/harness/pyproject.toml`, `mcp>=1.28.1,<2` in
 `apps/server/pyproject.toml`; PR #932: mcp 2.0.0 removed `Server.list_tools`, which
 `claude_agent_sdk.create_sdk_mcp_server` calls), and each tree's entry ignores mcp
-majors. The third is the exact `claude-agent-sdk==` pin in `eval/harness`, which moves
-only with apps/server's `sandbox` group
-(`eval/harness/tests/unit/test_sdk_pin_matches_hosted.py`), so every version update to
-it is ignored. All three are scoped to `version-update:*`, so a genuine security
+majors. The third is the exact `claude-agent-sdk==` pin in `eval/harness`, whose wheel
+bundles the Claude Code CLI the lite runner drives; it is moved by hand, so every
+version update to it is ignored. All three are scoped to `version-update:*`, so a genuine security
 advisory on either package still opens a PR.
 
 One known rough edge: `packages/engine/mcp-server` pins `npm@11.12.1` and

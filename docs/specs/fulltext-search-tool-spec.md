@@ -233,7 +233,7 @@ interface FulltextResult {
   recordDate?: string;
   recordType?: string;
   recordPlace?: string;
-  /** The full AI-transcribed page. In the sidecar only: it never reaches the
+  /** The full AI-transcribed page. Upstream only: it never reaches the
    *  answer (see Answer compaction). */
   textDocument?: string;
   /** Names / places / dates extracted from the transcript (upstream
@@ -304,9 +304,7 @@ interface FulltextSearchResponse {
 
 Three notes state a fact about the search; none says what to do next. All are computed by one pure function,
 `fulltextAdvice(input, totalResults)` in `src/utils/fulltext-advice.ts`, from the
-call's own arguments and the upstream total. The eval mock runs the same compiled
-function (`eval/harness/harness/mock_mcp.py`), so the tool and the mock cannot
-disagree.
+call's own arguments and the upstream total.
 
 | Field | Fires when | Says |
 |---|---|---|
@@ -338,16 +336,14 @@ rewriting), so variants never go in the same `name`.
 
 ## No project state
 
-The tool takes no `projectPath`. It stages nothing, reads no staged backlog and
-adds no note asking for a log entry. The behaviour it had before lives at the
-`old-server` tag. Transcripts are therefore returned nowhere: every answer is
+The tool reads and writes no project state: it stages nothing and adds no note
+asking for a log entry. Transcripts are therefore returned nowhere: every answer is
 compacted (below) and `textDocument` is dropped from every row.
 
 ## Answer compaction
 
 Every answer goes through `compactStagedFulltextSearch`
-(`src/utils/staged-compaction.ts`). The eval mock runs the same compiled
-function on its canned responses. It is idempotent: a second pass changes nothing.
+(`src/utils/staged-compaction.ts`). It is idempotent: a second pass changes nothing.
 
 1. **`textDocument` is dropped from every result.** One deed transcript alone
    ran to 36.7k characters, and a count-2 page came to 51k.
@@ -450,9 +446,7 @@ query shape.
    `tests/packaging/measured-figures.test.ts` (`FORBIDDEN_WHEN` rules
    for `J.verdict:q.recordPlace searches` and
    `J.verdict:f.recordPlace searches`; the tool description is also
-   guarded via `AGENT_SURFACES`). The skill-reference surface is
-   still unguarded; it is the fulltext collection-scoping decision's
-   to land.
+   guarded via `AGENT_SURFACES`).
 
 6. **Name parameter behaviour** (measured 2026-09-14,
    `dev/probe-search-qualifiers.ts` section J, artifact
@@ -476,16 +470,16 @@ query shape.
 |------|--------|
 | `src/types/fulltext-search.ts` | Create — input/output types |
 | `src/tools/fulltext-search.ts` | Create — tool implementation |
-| `src/index.ts` | Modify — register tool |
+| `src/tool-schemas.ts`, `src/server.ts` | Modify: advertise and dispatch the tool |
 | `dev/try-fulltext-search.ts` | Create — smoke test |
 | `tests/tools/fulltext-search.test.ts` | Create — unit tests |
 | `src/utils/fulltext-searchable.ts` | Create — the group searchability lookup, shared with `volume_search` |
 | `src/utils/fulltext-searchable.ts` | Modify — `NOT_FULLTEXT_SEARCHABLE_NOTE`, beside the searchability lookup that sets it |
 | `src/utils/staged-compaction.ts` | Modify — `compactStagedFulltextSearch`, the Answer compaction steps |
-| `src/utils/fulltext-advice.ts` | Create — `fulltextAdvice`, the three search-advice notes, shared with the eval mock |
+| `src/utils/fulltext-advice.ts` | Create: `fulltextAdvice`, the three search-advice notes |
 
 ## Testing
 
 1. **Smoke test**: `npx tsx dev/try-fulltext-search.ts "+Patrick +Flynn"`
 2. **MCP Inspector**: Verify tool registers, test with sample queries
-3. **Cowork**: Trigger via the `search-full-text` agent
+3. **Claude Desktop**: Install the branch's `.mcpb` and ask a full-text question

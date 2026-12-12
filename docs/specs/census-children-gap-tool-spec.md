@@ -16,19 +16,12 @@ caller only reports it.
 
 It is offline: no FamilySearch read, and the same input always gives the same
 answer. It writes nothing. It takes the known children as input and is pure.
-It reads no project: the tree mode (`projectPath` + `motherId`), which read the
-mother's children from a project's `tree.gedcomx.json`, is gone and lives at the
-`old-server` tag.
+It reads no project: the known children come in as input.
 
 ## 2. Callers
 
-- `check-warnings` — the stand-alone tree check: reports the
-  missing children next to `person_warnings`' errors whenever counts are
-  available.
-- `question-selection` — turns a result into a research question.
-
-`record-extractor` (since retired) was deliberately not a caller (lead, 2026-10-08:
-check-warnings owns errors, question-selection owns gaps).
+The caller reports the missing children next to `person_warnings`' errors
+whenever counts are available, and may turn a result into a research question.
 
 ## 3. Inputs
 
@@ -52,13 +45,9 @@ census_children_gap({
 
 **Where the counts come from.** Decided 2026-10-08 (review-ready): the tool takes the counts as parameters only. The caller supplies
 them from the user's message or from a 1900/1910 census record it has read.
-There is no new `research.json` or tree field. Two alternatives were considered
+There is no new tree field. An alternative was considered
 and rejected:
 
-- *Census assertions in `research.json`* — no schema field holds
-  children-born/living today (`grep -niE "children.?(born|living)"
-  docs/specs/schemas/*.json` finds nothing), so this would be a schema change,
-  which belongs on a separate senior card.
 - *Sources attached to the mother* — those are FamilySearch reads, which would
   turn a pure, offline tool into a network tool.
 
@@ -73,8 +62,8 @@ An unknown top-level key is refused by `server.ts`'s unknown-argument guard
 
 ## 4. The rules
 
-Source: init-project's "Census fertility gap" paragraph (removed when init-project became an agent;
-`git show 63ed17b57:packages/engine/plugin/skills/init-project/SKILL.md`, line 228):
+Source: the "Census fertility gap" paragraph, as it was first written in prose
+(`git show 63ed17b57:packages/engine/plugin/skills/init-project/SKILL.md`, line 228):
 
 > when a 1900 or 1910 US census gives the mother's children-born and
 > children-living counts, born minus living is the number of her children dead

@@ -164,11 +164,11 @@ edge that names anyone else is discarded and reported in `notes[]`.
 
 FamilySearch's relationship array reaches one hop further than its `persons[]`,
 so a `Couple` can name a spouse the response never returned.
-`validate_research_schema` makes an unresolvable endpoint a hard error on all
-four spellings, and `project_create` — alone among the tree writers in never
-calling `sanitizeTree` — refuses the **entire** write on any error. So the
-alternative to dropping the edge is the user losing their whole project write,
-not keeping the edge.
+A relationship endpoint must name a person in the document (the e2e fixture
+gate `tree_integrity_errors` in `eval/harness/e2e/validate_fixture.py`
+enforces it, on all four spellings), so an edge to a person not in
+`persons[]` cannot be resolved by any reader. Dropping the edge is the
+only way to keep every endpoint resolvable.
 
 **Measured, 2026-09-23**, live FamilySearch at 4 generations with
 `marriageDetails`, comparing every relationship endpoint against both the raw
@@ -227,8 +227,8 @@ other callers keep their sources. (Same rationale as `person_search`.)
 **ID note (don't "fix" this):** `toSimplified` preserves the source
 person's FamilySearch ID, so `persons[*].id` are real tree IDs (e.g.
 `"9VMF-H1F"`), **not** the abstract `I1`/`N1`/`F1` IDs that
-`simplified-gedcomx-spec.md` §3 assigns only when curating the
-`tree.gedcomx.json` deliverable. Emitting FS IDs here is correct and
+`simplified-gedcomx-spec.md` §3 assigns only when curating a
+tree document. Emitting FS IDs here is correct and
 matches `person_read` / `person_search`.
 
 ### Example — `person_ancestors({ personId: "LZJW-C31", generations: 2 })`
@@ -638,7 +638,7 @@ npx @modelcontextprotocol/inspector node build/index.js
 - *"…include their birth and death dates."* — Claude re-calls with
   `personDetails: true`.
 
-### Manual Layers 0–3 (smoke → Inspector → Claude Code → Cowork)
+### Manual Layers 0–3 (smoke → Inspector → Claude Code → Claude Desktop)
 Run `dev/try-person-ancestors.ts` for the smoke layer; OAuth setup per
 `docs/testing-guides/oauth-tool-testing-guide.md`.
 

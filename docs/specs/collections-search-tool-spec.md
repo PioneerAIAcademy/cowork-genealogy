@@ -168,8 +168,10 @@ Rows used to carry `recordCount`, `imageCount` and their own
 56–62k characters, past the budget; they spilled three times on 2026-10-30, in
 locality-guide and research-plan. A per-row opt-in for the counts was weighed
 and not taken: it leaves locality-guide's Italy answer at about 45.7k. The
-`/Record` count is still derived, by the exported `collectionCountsById`, for
-the old research writer's locality count stamp (at the `old-server` tag).
+`/Record` count is still derived, by the exported `collectionCountsById`, which
+`collectionCatalogLoader` wraps; no tool calls that loader today, only
+`dev/probe-browse-only-collections.ts`. It was derived for the old research
+writer's locality count stamp (at the `old-server` tag).
 
 Example:
 ```json
@@ -421,7 +423,7 @@ and output types (`Collection`, `CollectionsSearchResult`).
 
 - `collectionsSearchToolSchema` — MCP tool schema
 - `collectionsSearchTool(input)` — main function
-- `standardPlaceToCollectionsQuery(value)` — derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search` and `collectionCoverage`).
+- `standardPlaceToCollectionsQuery(value)`: derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search` and `collectionCoverage`).
 - `fetchAllCollections(token)` — cached API call
 - `configureCollectionsCache({ shared })` — the cache's mode, set once by the
   hosted entrypoint (`src/http.ts`); per token when never called
@@ -431,7 +433,9 @@ and output types (`Collection`, `CollectionsSearchResult`).
 - `fitToBudget(result, standardPlace, budget?)` — the answer budget above
 - `subPlaceTerms(standardPlace)` — the parts of `standardPlace` below its scope
 - `collectionCountsById(data)` — every collection's `personCount`, `/Record`
-  count and image count by id, for the old research writer's stamp and its `availability`
+  count and image count by id, which `collectionCatalogLoader` wraps (called today
+  only by `dev/probe-browse-only-collections.ts`; the old research writer's stamp
+  and its `availability` used it, at the `old-server` tag)
 - `clearCollectionsCache()` — empties the cache, for testing
 
 ### `packages/engine/mcp-server/src/index.ts`
@@ -531,13 +535,13 @@ npx @modelcontextprotocol/inspector node build/index.js
 - `collections_search({ standardPlace: "Nowhere" })` — `totalForPlace: 0`, empty `results`
 - `collections_search` without logging in — returns auth error message
 
-### Manual Layer 2 (Claude Code / Cowork)
+### Manual Layer 2 (Claude Code / Claude Desktop)
 
 - "What FamilySearch collections cover Alabama?" — Claude should call `collections_search` with the `standardPlace` for Alabama (e.g. from `place_search`) and present the `results`, noting the `scope` and `totalForPlace`.
 - "What collections cover Alabama for the 1800s?" — Claude should call `collections_search` with `standardPlace` plus `startYear`/`endYear` and present the filtered `results`.
 
 Layer 2 testing inside this dev repo is unreliable — Claude may find and
-run a `dev/try-*.ts` script via Bash. Run Layer 2 in Cowork.
+run a `dev/try-*.ts` script via Bash. Run Layer 2 in Claude Desktop with the branch's `.mcpb`.
 
 ---
 

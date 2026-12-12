@@ -4,11 +4,9 @@
 
 An MCP tool that surveys a person's FamilySearch tree for **holes** — places
 where the tree is thin and FamilySearch probably holds records that would fill
-it. It runs **before** any research project exists, so it takes no
-`projectPath` and writes nothing. The `tree-survey` agent (a separate agent)
-calls it, checks what FamilySearch holds for the strongest holes, and suggests
-3–5 people and research questions; the user picks one and `init-project` takes
-that person and question as its objective.
+it. It holds no project, so it writes nothing. A caller
+can check what FamilySearch holds for the strongest holes and suggest
+3–5 people and research questions for the user to pick from.
 
 Requires authentication (OAuth tokens from the `login` tool). Reads
 `GET /platform/tree/ancestry` and `GET /platform/tree/descendancy`, plus the
@@ -72,7 +70,7 @@ The tool does not use `person_read` (too heavy to walk a tree) and does not use
 
 ### Reads, time and early exit
 
-Cowork cuts every MCP call at 60 s. The tool stays inside it by design, not by
+The 60 s per-call cap Cowork's bridge imposed is kept as the budget. The tool stays inside it by design, not by
 raising the timeout:
 
 - At most **60** descendancy reads, run with `mapWithConcurrency` (6 at a time).
@@ -186,8 +184,7 @@ X carries the hole's `lifespan` in brackets only when it gives both years
 is left out, with the word that introduced it, so a hole with no place and no
 years asks "Who were the parents of X?". Which parent, and which part of the
 birth, are read from `detail`, whose strings `tree-gap-detect.ts` exports for
-that reason. The eval mock adds `question` to every canned hole with the
-same compiled `withQuestions`, so no fixture carries one.
+that reason.
 
 ## Coverage
 
@@ -219,7 +216,7 @@ Two more fields say how likely a search is to land:
 `coverage` is `null` when the hole has no place or no year range, or when the
 catalog was unavailable. **It is a floor, not a verdict:** the catalog counts
 collections that exist for the jurisdiction, not records indexed for this
-person. The agent confirms with per-person checks (hints, `record_search`).
+person. The caller confirms with per-person checks (hints, `record_search`).
 
 ## Pending hints
 
@@ -260,7 +257,7 @@ as soon as the holes are selected and do not wait for the catalog. Unread people
 are counted in `notes`. Each read asks for the API maximum of 50 matches, so
 `total` stops at 50 per person.
 
-The agent ranks on `fitting`; it does not call `person_record_matches` itself.
+The caller ranks on `fitting`; it does not call `person_record_matches` itself.
 
 **Not done:** the lead's example URL filters by `placeId`. The catalog carries
 `searchMetadata.placeIds`, but matching them needs the place's ancestry chain
@@ -278,8 +275,8 @@ holes); a failed read of the root's own descendancy fails the call.
 
 ## Not in scope
 
-- Reading a project, writing `research.json` or the tree.
-- Ranking by record availability across the person (the `tree-survey` agent's
+- Reading a project or writing the tree.
+- Ranking by record availability across the person (the caller's
   job).
 - Holes on living people.
 - Merged-person redirects (a 301 on ancestry is surfaced as an error).
@@ -289,5 +286,4 @@ holes); a failed read of the root's own descendancy fails the call.
 `src/tools/tree-gaps.ts` (fetch, budget, coverage), `src/utils/tree-gap-detect.ts`
 (pure detection), `src/types/tree-gaps.ts`, `src/tools/collections-search.ts`
 (`collectionCoverage`), `src/tools/match-by-id.ts` (the per-read window), `dev/probe-descendancy.ts`, `dev/try-tree-gaps.ts`,
-`tests/utils/tree-gap-detect.test.ts`, `tests/tools/tree-gaps.test.ts`,
-`eval/fixtures/mcp/tree-gaps-*.json`.
+`tests/utils/tree-gap-detect.test.ts`, `tests/tools/tree-gaps.test.ts`.

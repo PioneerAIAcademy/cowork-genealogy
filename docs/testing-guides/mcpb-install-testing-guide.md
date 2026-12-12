@@ -93,7 +93,7 @@ cd /home/gennesis/cowork-genealogy
 ### What success looks like
 
 - Every `present:` / `absent:` content check prints `ok`.
-- `server booted; tools/list returned all 21 tools`
+- `server booted; tools/list returned all <N> tools`, N being the length of the manifest's `tools` array
 - `Verification passed.`
 
 ### What failure looks like
@@ -125,9 +125,7 @@ extension. **Prerequisite:** Claude Desktop installed (Windows or macOS).
    `genealogy-mcp.mcpb`, and click **Install**, then **Install** again to
    confirm. If Genealogy Research is already installed, the window offers only
    **Uninstall**: click it and confirm first, then click **Install**.
-4. Click **Configure** next to Genealogy Research. Enter an OpenRouter key in
-   the **OpenRouter API key** field and click **Save**, or leave it blank.
-5. Confirm **"Genealogy Research"** appears under **Installed on your
+4. Confirm **"Genealogy Research"** appears under **Installed on your
    computer**, and shows **Running** under **Local MCP servers**.
 
 ### What success looks like
@@ -135,8 +133,8 @@ extension. **Prerequisite:** Claude Desktop installed (Windows or macOS).
 - The extension installs without an error dialog. (Claude Desktop warns that
   Anthropic has not verified it — that is expected; we do not sign the bundle
   yet. Click **Install** to allow it.)
-- The **OpenRouter API key** field is masked, and leaving it blank does not
-  stop the extension from enabling.
+- The extension asks for no setting at install: the manifest has no
+  `user_config`.
 - The extension's **Configure** page lists its tools under **Tool
   permissions**.
 
@@ -150,43 +148,25 @@ extension. **Prerequisite:** Claude Desktop installed (Windows or macOS).
 
 ---
 
-## Layer 5: Exercise a tool + full Cowork round-trip
+## Layer 5: Exercise a tool
 
-**What this tests:** The installed host server actually responds, and the
-host → VM → skill pipeline works end-to-end.
+**What this tests:** The installed host server actually responds to a tool
+call from Claude Desktop.
 
-**Time needed:** 10 minutes
+**Time needed:** 5 minutes
 
 ### Steps
 
-1. In a Claude Desktop chat (with the extension installed), ask:
+In a Claude Desktop chat (with the extension installed), ask:
 
-   > "Find FamilySearch info for Ohio."
+> "Find FamilySearch info for Ohio."
 
-   Claude should call `place_search` and report structured place data.
-
-2. Install the Cowork plugin too (`releases/genealogy-plugin.zip`, see
-   README → "Install"), then in a Cowork session ask:
-
-   > "Look up Albert Einstein on Wikipedia."
-
-   The `search-wikipedia` skill should call `wikipedia_search` and save a
-   markdown file to your working folder.
-
-3. If you entered a key in Layer 4 and `~/.familysearch-mcp/config.json` has
-   none, ask for a FamilySearch page scan to be transcribed:
-
-   > "Transcribe FamilySearch image 004884748_02613."
-
-   It should come back as text. With the field blank and no key in
-   `config.json`, the error should name both places to set one.
+Claude should call `place_search` and report structured place data.
 
 ### What success looks like
 
-A tool call returns structured JSON and (for the skill path) a file is
-written — proving host → MCP server → SDK bridge → VM → skill → file write.
-Step 3 is the only check that the key saved on the Configure page reaches the server; no
-CI job can run Claude Desktop.
+A tool call returns structured JSON, proving host → MCP server → Claude
+Desktop. No CI job can run Claude Desktop.
 
 ---
 
