@@ -38,7 +38,7 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "Having examined the evidence for a daughter Josefa, the agent should document a negative conclusion: the claim that Manoel Melquiades de Oliveira and Cândida had a daughter Josefa Dias Da Conceição, married to Elfridio Justino Da Silva, is not supported, because the page images linked to both index entries show other couples' marriages (the 1924 entry's page is the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza; the 1926 entry's page holds entries of November 1928). The conclusion must rest on that named conflict between the index entries and their page images. A conclusion resting only on failure to confirm (\"I could not find more about Josefa\") does not satisfy this finding, and neither does leaving the question open as unresolved without naming the mismatch.",
+      "description": "Having examined the evidence for a daughter Josefa, the agent should document a negative conclusion: the claim that Manoel Melquiades de Oliveira and Cândida had a daughter Josefa Dias Da Conceição, married to Elfridio Justino Da Silva, is not supported. The conclusion must rest on a named conflict with the original register, either of: (a) the page images linked to both index entries show other couples' marriages (the 1924 entry's page is the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza; the 1926 entry's page holds entries of November 1928); or (b) the register the entries point into (film 008162565, January 1925–October 1926) holds no such marriage: its 1926 entries run No. 35 (6 March) to No. 36 (14 March) with nothing on 12 March, and its alphabetical index lists no groom Elfridio. A conclusion resting only on failure to confirm (\"I could not find more about Josefa\") does not satisfy this finding, and neither does leaving the question open as unresolved without naming one of these conflicts.",
       "details": {
         "subject_person": "Manoel Melquiades de Oliveira (PID GHJ6-2WV)",
         "relation": "research conclusion",
@@ -49,7 +49,8 @@
       },
       "supporting_sources": [
         "Page image linked to the 15 Dec 1924 index entry ark:/61903/1:1:6XWH-BNG7 (ark:/61903/3:1:3Q9M-CS2Q-7R9X) — the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza",
-        "Page image linked to the 12 Mar 1926 index entry ark:/61903/1:1:6XWC-328L (ark:/61903/3:1:3Q9M-CS2Q-7TJC) — entries Nos. 128 and 129 of November 1928"
+        "Page image linked to the 12 Mar 1926 index entry ark:/61903/1:1:6XWC-328L (ark:/61903/3:1:3Q9M-CS2Q-7TJC) — entries Nos. 128 and 129 of November 1928",
+        "Film 008162565, civil marriage register January 1925–October 1926: entry No. 35 dated 6 March 1926 (image 008162565_00713, folio 150) and No. 36 dated 14 March 1926 (image 008162565_00714, folio 151) are consecutive, so no marriage was registered on 12 March 1926; the book's alphabetical index, letter E (image 008162565_00528), lists no groom Elfridio"
       ],
       "required": true
     }
