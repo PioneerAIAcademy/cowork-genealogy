@@ -81,10 +81,12 @@ Accepted forms:
 
 - A canonical document-image ARK (`ark:/61903/3:1:...` / `3:2:...`) or
   a bare type-prefixed id (`3:1:...` / `3:2:...`) — normalized via
-  `src/utils/ark.ts`'s `toArk`/`arkToUrl` and expanded to the full
-  resolver URL (`https://www.familysearch.org/ark:/61903/...`), which
-  is then fetched directly.
-- A full resolver URL for one of the above, passed through unchanged.
+  `src/utils/ark.ts`'s `toArk` and expanded to the full resolver URL on
+  `familysearch.org` (`https://familysearch.org/ark:/61903/...`), which is
+  then fetched directly.
+- A full resolver URL for one of the above. It is fetched from
+  `familysearch.org` whichever host it names, with its `i`/`cc`/`groupId`
+  forwarded (below).
 - An **unprefixed** id of exactly the shape `XXXX-XXXX-XXXX-X` (uppercase
   letters and digits, trimmed), treated as `3:1:` and resolved like any other
   `3:1:` ARK. It exists because a delegating agent dropped the prefix from a
@@ -125,7 +127,18 @@ spelling that was already accepted is never rewritten, so its saved-image key
 **Verified against a live session (2026-07-07):** fetching a `3:1:`/
 `3:2:` ARK's resolver URL redirects straight to the image bytes
 (confirmed: `image_read({ ark: "ark:/61903/3:1:3Q9M-CSBN-T9CV-F" })`
-returned a 418,782-byte `image/jpeg`). Other FamilySearch ARK types
+returned a 418,782-byte `image/jpeg`).
+
+**The fetch host is `familysearch.org`, never `www.familysearch.org`.**
+Measured 2026-12-12 on four ARKs (three `3:1:`, one `3:2:`): on
+`www.familysearch.org` the resolver answered 200 with a 6,421-byte
+`text/html` bot check ("Pardon Our Interruption") in place of the image, with
+or without a `Range` header, and its JSON form answered 403. On
+`familysearch.org` the same ARKs redirected to the image (206 to a range
+request), and with `i`/`cc`/`groupId` too. One `www` request in that session
+did return the image, so the failure is intermittent. `imageId` already
+fetched from `familysearch.org`. The viewer link a person opens
+(`viewerUrl`) stays on `www`. Other FamilySearch ARK types
 (e.g. a `1:2:` record ARK) do not resolve this way — their resolver
 returns an HTML shell, not the image — so `ark` only accepts `3:1:`/
 `3:2:` document-image ARKs; other ARK types are rejected with
