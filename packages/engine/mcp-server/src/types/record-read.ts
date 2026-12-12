@@ -114,8 +114,9 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   /** The collection's title, present only when `citation` does not contain it. */
   collectionTitle?: string;
   /** The register volume the page image is in, as FamilySearch catalogs it:
-   *  often the town of the register when the index gives only a province or
-   *  county. From the page image's source coverage. */
+   *  where the register was kept, often a town when the index gives only a
+   *  province or county, not where the event happened. From the page image's
+   *  source coverage. */
   volume?: RecordReadVolume;
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;

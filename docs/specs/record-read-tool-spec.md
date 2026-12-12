@@ -151,9 +151,9 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
     recordType? }` from a `DigitalArtifact` source's `coverage`
     (`standard_place`, `date_range`, `record_type`). The source whose `url`
     reduces to `imageArk`'s bare id is used, else the first `DigitalArtifact`
-    source that has a coverage. Absent when none has one. Its place is often the
-    register's town where the index's own place is only the province or
-    county.
+    source that has a coverage. Absent when none has one. Its place is where the
+    register was kept, often a town where the index's own place is only the
+    province or county, not where the event happened.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.
