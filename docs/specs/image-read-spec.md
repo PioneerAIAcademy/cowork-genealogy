@@ -290,6 +290,15 @@ breaks off in. `004995614_09999` and `004995614_00000` both answered 404. A
 malformed ARK answered 400 and a `3:2:` ARK that does not exist 404, neither
 with a `name`.
 
+Those six were asked on `www`. **Measured again 2026-12-12 on
+`familysearch.org`**, the host the bytes now come from: the JSON form of
+`ark:/61903/3:1:9392-9ZVZ-X` answered 200 `application/json` with `name`
+`004707850_00113`, while `www` answered the same request 403. Through
+`dev/try-image-read.ts` on the built tool, four ARKs each came back with their
+id: `3:1:9392-9ZVZ-X` as `004707850_00113`, `3:1:9392-9ZVH-Q` as
+`004707850_00124`, `3:1:33S7-9THX-39` as `005036481_00081` and
+`3:2:77TJ-PXCN` as `004768004_00286`.
+
 Before this, a route existed only by accident: `image_index` returns a
 `sortKey` per indexed persona that contains the film and image number
 (`000000000_004995614_02061_…`). It is not documented as the page's number, it

@@ -143,18 +143,20 @@ describe("resolveFsImageInput — ark URL query-param forwarding", () => {
 // fallback, while the viewer link stays on www.
 describe("resolveFsImageInput — image ARKs are fetched from familysearch.org", () => {
   it.each([
-    ["a canonical 3:1: ARK", "ark:/61903/3:1:9392-9ZVZ-X"],
-    ["a canonical 3:2: ARK", "ark:/61903/3:2:77TJ-PXCN"],
-    ["a bare 3:1: id", "3:1:9392-9ZVZ-X"],
-    ["an unprefixed id", "3QS7-89Q6-89S6-Y"],
-    ["a www resolver URL", "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"],
-    ["a www resolver URL with a page query", "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=112&cc=1858355"],
-    ["an http www resolver URL", "http://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"],
-  ])("%s", (_label, ark) => {
+    ["a canonical 3:1: ARK", "ark:/61903/3:1:9392-9ZVZ-X", false],
+    ["a canonical 3:2: ARK", "ark:/61903/3:2:77TJ-PXCN", false],
+    ["a bare 3:1: id", "3:1:9392-9ZVZ-X", false],
+    ["an unprefixed id", "3QS7-89Q6-89S6-Y", false],
+    ["a www resolver URL", "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X", false],
+    ["a www resolver URL with a page query", "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=112&cc=1858355", true],
+    ["an http www resolver URL", "http://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X", false],
+  ])("%s", (_label, ark, hasFallback) => {
     const result = resolveFsImageInput({ ark }, "test");
     expect(result.url).toMatch(/^https:\/\/familysearch\.org\/ark:\/61903\/3:[12]:/);
-    if (result.fallbackUrl !== undefined) {
+    if (hasFallback) {
       expect(result.fallbackUrl).toMatch(/^https:\/\/familysearch\.org\/ark:\/61903\/3:[12]:[^?]+$/);
+    } else {
+      expect(result.fallbackUrl).toBeUndefined();
     }
   });
 });
