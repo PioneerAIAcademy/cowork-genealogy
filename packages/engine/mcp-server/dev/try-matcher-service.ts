@@ -4,7 +4,8 @@
  * (docs/specs/matcher-shim-spec.md). It starts no service: run one first, e.g.
  * `MATCHER_API_KEYS="$(cat <key file>)" MATCHER_PORT=8765 make -C <matcher-lab>/matcher serve`.
  *
- * Scores two records of the committed `flynn-record-matching` scenario with
+ * Scores two records of the `flynn-record-matching` sidecars in
+ * tests/fixtures/matcher (copied from the old unit-eval scenario) with
  * same_person. It prints the score, the duration, each POST's size, and the
  * model, floors and Jev's status the service answered with. Every request to
  * FamilySearch is counted, and the run fails unless there were none.
@@ -26,7 +27,7 @@ import { samePerson } from "../src/tools/same-person.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "..", "..", "..", "..");
-const SCENARIO = join(REPO_ROOT, "eval", "fixtures", "scenarios", "flynn-record-matching");
+const SCENARIO = join(REPO_ROOT, "packages", "engine", "mcp-server", "tests", "fixtures", "matcher", "flynn-record-matching");
 
 interface Post {
   bytes: number;

@@ -520,7 +520,7 @@ function capPersonas(
  *    relationship and `birthRanges` key that names an omitted persona.
  *
  * Applied at the MCP boundary only (`recordReadMcpTool`) and in the eval mock's served
- * path. extraction_append and same_person call `recordReadTool` in-process and
+ * path. The old extraction writer and same_person call `recordReadTool` in-process and
  * keep the full document, and the staged sidecar is written before this runs.
  * merge_warnings' `sanitizeCandidate` accepts the result. An answer with no
  * `persons` array is returned untouched. Idempotent: a second pass finds no

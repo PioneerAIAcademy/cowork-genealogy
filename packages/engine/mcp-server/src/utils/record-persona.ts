@@ -26,13 +26,13 @@ import type {
 // `factsEquivalent` + `value`, never `(type, value)`.
 
 /** Assertion fact_types handled as NON-facts: names, gender, and the ones this
- *  tool deliberately does not materialize (relationship edges are `tree_edit`
+ *  tool deliberately does not materialize (relationship edges are the old tree editor
  *  add_relationship's job, §4.5; `age` is indirect evidence feeding a birth-year
  *  inference, not a standalone tree fact; `marriage` is a Couple-relationship
  *  event — per tree-edit.ts's own convention, "a Marriage/Divorce fact lives
  *  on the Couple, never duplicated onto each spouse" — so it can never be a
  *  correct PERSON-level write, structurally, not just usually. A caller
- *  wanting the marriage's date/place on the tree writes it via `tree_edit`
+ *  wanting the marriage's date/place on the tree writes it via the old tree editor
  *  `add_relationship`'s Couple `facts`, sourced with the same assertion via
  *  `sourceAssertionId`). Guards the exact mistake ut_person_evidence_022
  *  regression-tests: a `marriage` assertion on an already-existing spouse's
@@ -130,7 +130,7 @@ export function toTreeFactType(factType: string): string {
 
 /** The value when it is a string with non-space content, else undefined.
  *  Returns the value UNTRIMMED — the trim decides emptiness, it does not
- *  normalize the result. Exported because `research_append`'s rewrite has to
+ *  normalize the result. Exported because the old research writer's rewrite has to
  *  compare a fact and an assertion the same way this reads them; a second copy
  *  there was a verbatim duplicate. */
 export function factText(v: unknown): string | undefined {

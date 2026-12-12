@@ -1,7 +1,7 @@
 // record-extract — the code extractor for a FamilySearch-indexed record.
 //
 // A PURE function over a sidecar-shaped document: no I/O, no network, no store.
-// `extraction_append` reads the document out of a log entry's sidecar and hands
+// The old extraction writer reads the document out of a log entry's sidecar and hands
 // it here; issue #2939 will add a second entry point that takes the document
 // inline, which is why the shape is a parameter rather than something this
 // module fetches.
@@ -59,7 +59,7 @@ export interface ExtractOptions {
   // default.
 }
 
-/** One assertion entry, ready for `research_append` to assign an id and a
+/** One assertion entry, ready for the old research writer to assign an id and a
  *  `source_id`. snake_case: this is the persisted `research.json` shape. */
 export interface ExtractedAssertion {
   record_id: string;
@@ -1371,11 +1371,11 @@ export function extractRecord(
       extracted_for_question_ids: [...opts.questionIds],
       ...extra,
     };
-    // Set per persona and never auto-filled. `extraction_append`'s auto-fill
+    // Set per persona and never auto-filled. The old extraction writer's auto-fill
     // stamped the SEARCHED persona's id onto assertions about someone else 16
     // times in the e2e corpus (issue #2937).
     // Document mode never sets a persona id: local ids name nothing outside the
-    // document, and research_append verifies a supplied id against a sidecar.
+    // document, and the old research writer verifies a supplied id against a sidecar.
     if (party.person.id && !mode) a.record_persona_id = party.person.id;
     const bias = [cls.bias, extra.informant_bias_notes].filter(Boolean).join("; ");
     if (bias) a.informant_bias_notes = bias;

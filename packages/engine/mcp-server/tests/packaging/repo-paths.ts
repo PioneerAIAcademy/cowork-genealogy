@@ -62,7 +62,7 @@ export function citedPaths(text: string): string[] {
 
 /**
  * Backticked source citations that pin a LINE NUMBER — `validator.ts:417`,
- * `eval/harness/e2e/orchestrator.py:962-980`. Returns the full cited token.
+ * `eval/harness/e2e/lite_support.py:962-980`. Returns the full cited token.
  *
  * `citedPaths` above strips the `:NNN` and resolves the file, so a cite whose
  * line number has drifted still passes that lint while pointing at the wrong
@@ -78,7 +78,7 @@ export function citedPaths(text: string): string[] {
  * number required. A `.md:NNN` cite rots the same way — a skill or spec is
  * edited far more often than it is renamed. A range may use a hyphen or an en
  * dash (`SKILL.md:98–110`), and the whole range is reported. A bare
- * `orchestrator.py` is fine, `docs/foo.md#section` is fine (an anchor moves
+ * `lite_support.py` is fine, `docs/foo.md#section` is fine (an anchor moves
  * with its heading), and `9:30` or `1:1:QL69-GBJC` are not source cites.
  */
 export function citedLineNumbers(text: string): string[] {

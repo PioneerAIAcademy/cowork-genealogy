@@ -257,7 +257,7 @@ export class Mob {
   /** Facts carried by the Couple relationships the anchor is a party to.
    *
    *  A Marriage lives on the Couple edge and is never duplicated onto either
-   *  spouse (`tree_edit`'s own convention), so `getFacts()` cannot see it.
+   *  spouse (the old tree editor's own convention), so `getFacts()` cannot see it.
    *  Measured over the committed corpus: of 675 marriage-like facts in 636
    *  trees, 579 are on a Couple edge and 96 on a person — and those 96 are the
    *  mis-materialized ones the couple-event skip now prevents, so the share a

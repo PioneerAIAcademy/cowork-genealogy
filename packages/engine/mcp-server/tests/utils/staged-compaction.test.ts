@@ -3,9 +3,9 @@
  * only through the tools.
  *
  * The tool suites already pin what each transformation does on a fresh
- * response. What they cannot cover is the property the eval harness newly
- * depends on: **idempotency**. `mock_mcp.py` applies these functions to canned
- * fixture responses. Every fixture is in the full shape today — measured, not
+ * response. What they cannot cover is the property the old eval harness
+ * depended on: **idempotency**. Its `mock_mcp.py` (at the old-server tag)
+ * applied these functions to canned fixture responses. Every fixture is in the full shape today — measured, not
  * assumed — so nothing applies them twice yet. This pins the property before
  * the first fixture re-recorded from a live call arrives already compacted, at
  * which point a destructive second pass would reach the agent damaged with no

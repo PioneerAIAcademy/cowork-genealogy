@@ -1,23 +1,11 @@
-# Build-context hygiene for deploy/Dockerfile (context = repo root) and the E2B
-# sandbox image. The multi-stage builds install deps and compile fresh, so local
-# installs and build outputs are noise — excluding them shrinks the context that
-# gets uploaded to the (remote) builder from ~2.5 GB to a few MB.
-#
-# NOTE: dist/ is built INSIDE the image (stage `web`) and copied via --from=web,
-# so excluding the host's local dist/ is correct — it is never the source.
+# Build-context hygiene for the beta's images (apps/server/proto/{web,tools}/Dockerfile,
+# context = repo root). The multi-stage builds install deps and compile fresh, so
+# local installs and build outputs are noise — excluding them keeps the context small.
 
 **/node_modules
 .git
-# Claude Code local state. .claude/worktrees holds full repo checkouts, which
-# `fly deploy` was uploading on every deploy (906 MB of a 915 MB context — and
-# since **/build is deliberately NOT excluded below, every worktree's engine
-# build/ went too). Nothing in the images comes from here; the plugin skills that
-# DO ship live in packages/engine/plugin, not .claude/skills.
-#
-# This matters for the Fly deploy only. The E2B v2 CLI does NOT upload a
-# whole-directory context — it uploads just the paths e2b.Dockerfile COPYs
-# (verified: it logs one upload line per COPY path), so `make sandbox-image` was
-# never carrying this weight.
+# Claude Code local state. .claude/worktrees holds full repo checkouts, and
+# nothing in the images comes from here.
 .claude
 **/.venv
 **/__pycache__
@@ -33,7 +21,3 @@ eval
 # A stale operator FamilySearch token from before U3 (the worker now reads the patron's
 # grant from Postgres): never part of any image, so never part of the context.
 apps/server/proto/.fs-token
-
-# NB: do NOT add **/build — the E2B sandbox image (apps/server/sandbox/
-# e2b.Dockerfile) shares this context and COPYs packages/engine/mcp-server/build.
-# Excluding it would bake a broken template. The deploy image copies no build/.

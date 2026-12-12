@@ -426,19 +426,18 @@ it was written.
 
 ## Repo-specific costs to respect
 
-**A paid eval run is the hidden price of most eval fixes.** Editing a skill body,
-a rubric, or a test file flips that skill's run log inactive
-(`check_runlogs.py` Rule 2), so landing it needs a fresh `--skill <name>` run plus
-a genealogist annotation — roughly $8–12 and 45–65 minutes of machine time, plus
-real human hours. Consequences for your lists:
+**A paid run is the hidden price of a skill fix.** A skill change is verified by
+lite runs with and without the skill (`make e2e-lite-run TEST=<slug>`, `SKILLS=0`)
+and by the comparison runs (`docs/comparison-testing-guide.md`), each one paid and
+each graded blind by a person. Consequences for your lists:
 
 - **Batch fixes per skill.** Three one-line fixes to the same skill, filed
   separately, cost three runs. Say so.
 - Never propose a standalone one-line eval fix without naming its run cost.
 - If a fix can ride along with a run already being spent, say which.
 - When a re-run is needed, **name the directory it must happen in** — the change
-  usually lives in a worktree, and a run from the wrong directory produces a run
-  log that still fails Rule 2.
+  usually lives in a worktree, and a run from the wrong directory measures a
+  different tree.
 
 **Which findings have no home?** Scan the updates for anything reported only in
 chat — no issue, no PR, no commit. The most consequential finding of the day is

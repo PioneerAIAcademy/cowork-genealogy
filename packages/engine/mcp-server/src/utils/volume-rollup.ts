@@ -105,7 +105,7 @@ function dedupe(pages: MetadataRmsGroup[][]): MetadataRmsGroup[] {
 }
 
 /** Which names are full-text searchable, in parallel batches; null if any batch
- *  failed. The batching moved to `fulltext-searchable.ts` when `research_append`
+ *  failed. The batching moved to `fulltext-searchable.ts` when the old research writer
  *  needed the same thing (#4431); this stays as the local name. */
 async function fulltextFor(names: string[], principal: Principal): Promise<Set<string> | null> {
   return fetchFulltextSearchableBatched(names, principal);

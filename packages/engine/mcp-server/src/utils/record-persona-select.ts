@@ -1,6 +1,6 @@
 // Which persona of a record is a given tree person, read off a source attached
 // to that person or to one of the person's relationships. Shared by
-// `extraction_append`'s person mode, which links relationship-level
+// the old extraction writer's person mode, which links relationship-level
 // attachments, and `dev/source-screen.ts`, which scores them, so both run the
 // same choice.
 

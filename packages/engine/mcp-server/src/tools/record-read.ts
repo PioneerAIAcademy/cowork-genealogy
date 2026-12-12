@@ -384,7 +384,7 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * `Interpreted` value of the place's `Place` field (gedcomx-convert-spec.md,
  * "Places on facts"), whose text is in the record's language ("Piauí, Brasil").
  * The engine compares standard places as English text (materialize_facts'
- * factsEquivalent, research_append's standardPlaceCountry), so each is replaced
+ * factsEquivalent, the old research writer's standardPlaceCountry), so each is replaced
  * by repIdToStandardPlaceAt's English name for that place at the fact's date:
  * the one name every representation of the place valid at that date shares. The
  * id's own name can belong to another era ("Olne, Prince-Bishopric of Liège,
@@ -397,7 +397,7 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * of Aberayron), a date neither can read, no such name, two names, a failed
  * lookup, a place renamed since the name the fact's text gives it ("Bela Vista"
  * in 1980, when that place was Echaporã), or a name that contradicts the
- * fact's place text (countryConsistency, which makes research_append refuse the
+ * fact's place text (countryConsistency, which makes the old research writer refuse the
  * record; divisionContradiction, a US state, Puerto Rico or Canadian province
  * other than the one the text ends with). The fact's own text is the Place
  * field's `Original` value, else `place.original`. A fact whose Place field has

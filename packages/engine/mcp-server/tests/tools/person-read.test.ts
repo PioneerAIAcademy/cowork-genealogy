@@ -2839,7 +2839,7 @@ describe("person_read's answer is trimmed for the model (#4384)", () => {
   describe("the Tallman capture", () => {
     const fixture = JSON.parse(
       readFileSync(
-        join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/mcp/person-read-tallman-attached-sources.json"),
+        join(dirname(fileURLToPath(import.meta.url)), "../fixtures/mcp/person-read-tallman-attached-sources.json"),
         "utf-8",
       ),
     ).response as PersonReadResult;

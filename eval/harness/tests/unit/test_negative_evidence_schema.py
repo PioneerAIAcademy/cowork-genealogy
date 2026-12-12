@@ -2,7 +2,7 @@
 
 `record_basis: "absent"` implies `record_role: "absent"` AND
 `informant_proximity: "researcher"` (#986). The rule lives in three places —
-the runtime validator, the `research_append` write boundary, and the
+the runtime validator, the old research-write boundary (old-server tag), and the
 `$defs/assertion` `allOf` in BOTH schema trees. The first two carry their own
 vitest suites; the schema arm carried none.
 
@@ -134,7 +134,7 @@ def test_a_plain_direct_assertion_is_untouched():
 
 
 def test_the_converse_is_not_enforced_here():
-    """`absent` + a non-negative record_basis is left to research_append.
+    """`absent` + a non-negative record_basis was left to the old write tool.
 
     Forward direction only at this tier: every `absent` assertion in the
     corpus is already negative, so the converse is an unexercised branch.
