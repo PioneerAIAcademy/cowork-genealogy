@@ -303,7 +303,7 @@ try {
         remove: [mainBirth.id, residence.id],
         facts: [
           { type: "Birth", date: "5 May 1801", place: "Boston, Suffolk, Massachusetts, United States" },
-          { id: occupation.id, sources: bible, removeSources: [RECORD] },
+          { id: occupation.id, sources: [{ ref: bibleId! }], removeSources: [RECORD] },
         ],
         names: [{ id: altName.id, preferred: true }],
         notes: [{ id: note.id, title: "Parents", text: "Father confirmed: Jonas, from the 1820 tax list." }, { title: "Next", text: "Find the 1870 probate file." }],
@@ -458,7 +458,7 @@ try {
   // ─── 5. Clean up ──────────────────────────────────────────────────────────
   for (const pid of created) {
     const raw = await rawJson(`/platform/tree/persons/${pid}?sourceDescriptions=true`).catch(() => ({}));
-    for (const d of raw.sourceDescriptions ?? []) madeDescriptions.add(d.id);
+    for (const d of raw.sourceDescriptions ?? []) if (!String(d.id).startsWith("sd_")) madeDescriptions.add(d.id);
   }
   for (let i = 0; i < created.length; i += 5) {
     const batch = created.slice(i, i + 5);
@@ -504,5 +504,11 @@ console.log(
     `Retry-After seen: ${log.filter((r) => r.retryAfter).length}; network errors: ${log.filter((r) => r.status === "error").length}; ` +
     `median write ${median(writes.map((r) => r.ms))} ms; median read ${median(log.filter((r) => r.method === "GET").map((r) => r.ms))} ms`,
 );
-console.log(problems.length ? `\n${problems.length} check(s) failed:\n- ${problems.join("\n- ")}` : "\nEvery check passed.");
+console.log(
+  problems.length
+    ? `\n${problems.length} check(s) failed:\n- ${problems.join("\n- ")}`
+    : exitCode
+      ? "\nThe run stopped before its last check: the checks above passed, the rest did not run."
+      : "\nEvery check passed.",
+);
 process.exit(exitCode || (problems.length ? 1 : 0));
