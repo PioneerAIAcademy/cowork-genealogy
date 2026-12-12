@@ -29,7 +29,8 @@ export interface ChildSurnameNote {
 }
 
 export interface ExactRelativeNameNote {
-  /** The `*GivenNameExact` arguments the search set with that given name. */
+  /** The `*GivenNameExact` arguments the search set with that given name, then the
+   *  parents' `*SurnameExact` arguments the tool left off. */
   flags: string[];
   /** Those of `flags` the tool did not send, because the search looks for a parent's children. */
   leftOff?: string[];
@@ -117,42 +118,55 @@ export const EXACT_PARENT_NAME_LEFT_OFF_NOTE =
   "often gives a middle name or initial as well (`Mary A.` for `Mary`), so this answer holds the " +
   "records that give the name with or without one.";
 
-const exactFlagsSet = (input: SearchAdviceInput, roles: readonly string[]): string[] =>
+export const EXACT_PARENT_SURNAME_LEFT_OFF_NOTE =
+  "Exact would keep only records that spell the parent's family name exactly so, and a child's record " +
+  "often spells it another way (a misspelling, or a patronymic indexed another way), so this answer " +
+  "holds the records that spell it either way.";
+
+const exactFlagsSet = (
+  input: SearchAdviceInput,
+  roles: readonly string[],
+  part: "GivenName" | "Surname" = "GivenName",
+): string[] =>
   roles
-    .filter((r) => input[`${r}GivenNameExact`] === true && text(input[`${r}GivenName`]) !== undefined)
-    .map((r) => `${r}GivenNameExact`);
+    .filter((r) => input[`${r}${part}Exact`] === true && text(input[`${r}${part}`]) !== undefined)
+    .map((r) => `${r}${part}Exact`);
 
 /** The search names a parent and no child: it looks for that parent's children. */
 const looksForChildren = (input: SearchAdviceInput): boolean =>
   namesAny(input, PARENTS) && text(input.givenName) === undefined;
 
 /**
- * The `fatherGivenNameExact`, `motherGivenNameExact` and `parentGivenNameExact`
+ * The father's, mother's and parent's `*GivenNameExact` and `*SurnameExact`
  * arguments `record_search` does not send, because the search names a parent and
  * no child; empty otherwise.
  */
 export function exactFlagsLeftOff(input: SearchAdviceInput): string[] {
-  return looksForChildren(input) ? exactFlagsSet(input, PARENTS) : [];
+  return looksForChildren(input)
+    ? [...exactFlagsSet(input, PARENTS), ...exactFlagsSet(input, PARENTS, "Surname")]
+    : [];
 }
 
 const quoted = (flags: string[]): string => flags.map((f) => `\`${f}\``).join(", ");
 
 /**
  * The note on a search that sets `fatherGivenNameExact`, `motherGivenNameExact`,
- * `parentGivenNameExact` or `spouseGivenNameExact` with that given name, or
- * `undefined`: which of them the tool left off and which it sent, and what each
- * means for the answer. It fires whatever the search returned.
+ * `parentGivenNameExact` or `spouseGivenNameExact` with that given name, or a
+ * parent's `*SurnameExact` the tool left off, or `undefined`: which of them the
+ * tool left off and which it sent, and what each means for the answer. It fires
+ * whatever the search returned.
  */
 export function exactRelativeNameNote(input: SearchAdviceInput): ExactRelativeNameNote | undefined {
-  const flags = exactFlagsSet(input, RELATIVES);
-  if (flags.length === 0) return undefined;
   const leftOff = exactFlagsLeftOff(input);
+  const surnamesLeftOff = leftOff.filter((f) => f.endsWith("SurnameExact"));
+  const flags = [...exactFlagsSet(input, RELATIVES), ...surnamesLeftOff];
+  if (flags.length === 0) return undefined;
   const sent = flags.filter((f) => !leftOff.includes(f));
   const parts: string[] = [];
   if (leftOff.length > 0) {
-    parts.push(
-      `This search names a parent and no child, so ${quoted(leftOff)} was not sent. ${EXACT_PARENT_NAME_LEFT_OFF_NOTE}`,
-    );
+    parts.push(`This search names a parent and no child, so ${quoted(leftOff)} was not sent.`);
+    if (leftOff.length > surnamesLeftOff.length) parts.push(EXACT_PARENT_NAME_LEFT_OFF_NOTE);
+    if (surnamesLeftOff.length > 0) parts.push(EXACT_PARENT_SURNAME_LEFT_OFF_NOTE);
   }
   if (sent.length > 0) parts.push(`This search sets ${quoted(sent)}. ${EXACT_RELATIVE_NAME_NOTE}`);
   return { flags, ...(leftOff.length > 0 ? { leftOff } : {}), note: parts.join(" ") };
