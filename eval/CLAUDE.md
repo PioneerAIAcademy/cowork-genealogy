@@ -1,17 +1,15 @@
 # Eval Framework
 
 How the MCP-lite server is measured: the **lite e2e runner**, the blind grading of its
-runs, the fixtures it runs, and the **comparison round** (MCP versus browser). This
-file is the agent-facing conventions doc for working inside `eval/`. The human
-quick-start is `eval/README.md`.
+runs, the fixtures it runs, the **skill cases** that guard each skill, and the
+**comparison round** (MCP versus browser). This file is the agent-facing conventions doc
+for working inside `eval/`. The human quick-start is `eval/README.md`.
 
 What is not here any more: the unit eval harness (`run_tests.py`, unit tests and their
 run logs), the old-stack e2e runner and its reports, the description optimizer, the
 single-ask runs and the feedback-case tooling. They are at the `old-server` tag
-(`docs/old-server.md`). Some of the unit harness is still in the tree —
-`eval/harness/harness/`, `eval/harness/validators/`, `eval/fixtures/`, `eval/app/` and
-`eval/harness/scripts/check_runlogs.py` — until issue #4984 removes it. Do not build on
-any of it, and do not file or recommend work for it.
+(`docs/old-server.md`). `eval/harness/harness/` keeps only the modules the lite runner
+uses: `auth`, `dates`, `redact`, `schema_validator`, `sdk_query` and `snapshot`.
 
 ## Directory layout
 
@@ -24,7 +22,9 @@ eval/
     scripts/             CI and comparison helpers (check_e2e_fixtures.py, import_comparison_issue.py, …)
     tests/               The harness's own pytest suite (make harness-test)
   tests/e2e/<slug>/      E2e fixtures: the question, the starting tree, the expected findings
+  tests/skills/<skill>/<case>/   Skill cases: prompt.md and graders/<check>.md
   runlogs/
+    skill-cases/<skill>/<ts>/    Skill-case results: gitignored, never committed
     e2e-lite/<slug>/     Lite runs: run-<ts>.json, run-<ts>.final-reply.md, run-<ts>.ann.json
     e2e/<slug>/          Old-stack runs: the baseline, read only
     comparison/          Comparison rounds: <test>/<date closed>/, written by make comparison-import
@@ -35,7 +35,7 @@ eval/
 `make e2e-lite-run TEST=<slug>` (Windows: `RunE2E.bat`) asks one fixture's question of
 Opus 5.5 holding the genealogy server's tools and the skills-only plugin's skills, in
 one turn, with no project, and grades the final reply. `SKILLS=0` runs the same test
-without the skills, which is how a skill is measured with and without.
+without the skills.
 `DRY_RUN=1` prints what the run would send and starts no session. The full contract
 (prompt, session options, caps, the hidden-answer rule, the log's fields) is
 `docs/specs/e2e-test-spec.md` §17. Read it before changing `e2e/run_lite.py` or
@@ -66,6 +66,42 @@ main writes there any more. An old-stack run is made from a worktree at the
 its final reply, so the two compare on the same footing; it writes
 `old-stack-run-<ts>.reply-grade.json` under `runlogs/e2e-lite/<slug>/` and never touches
 the old run's files.
+
+## Skill cases
+
+A skill's regression set. A case is one research question with checks on what the run
+did: `eval/tests/skills/<skill>/<case>/` holds `prompt.md` (frontmatter with `max_turns`
+and `timeout_seconds`, then the prompt) and `graders/<check>.md`, one check a file.
+`make skill-cases SKILL=<skill>` (Windows: `RunSkillCases.bat`) runs each case three
+times on a copy of the plugin and three times on the same copy without its skills,
+through the pinned Claude Code CLI's plugin case runner. Both copies hold the genealogy
+server and the same tools. It is live and billed, at about a dollar a run. `CASE=<case>`
+runs one case, `RUNS=<n>` changes the count, `BASELINE=0` skips the arm without the
+skills, and `MAX_COST_USD=<n>` stops an arm from starting another run past that spend.
+The contract is `docs/specs/e2e-test-spec.md` §18. Read it before changing
+`e2e/skill_cases.py`.
+
+- **Run them on any change to a skill**, and run every skill's when a `description`
+  changed. Put the table the run prints in the PR body.
+- **A run passes** when it loaded the skill, a check the runner adds to every case, and
+  passed every check of the case's own. A check whose file name starts with `target-`
+  is shown and never decides. A case passes at two runs of three.
+- **A case must fail without the skills.** One that passes there too ends in `NO LIFT`:
+  it does not measure the skill, so change its checks or delete it.
+- **Check the method, then the answer:** the search the skill should make Claude run
+  (`tool_used`), the record it should reach (`regex` over `trace`), the conclusion
+  (`llm`). The prompt names no method.
+- **A new skill ships with a case**, made from the comparison test that showed the need
+  for it.
+
+| Exit | Meaning |
+|---|---|
+| 0 | every case passed |
+| 1 | a case failed with the skills, or passed without them too |
+| 2 | the cases never ran or stopped early, or runs without the skills ended in an error (`NO BASELINE`): run again |
+
+**Nothing a run writes is committed.** `eval/runlogs/skill-cases/` is gitignored, and
+its traces hold raw FamilySearch responses.
 
 ## Grading
 
@@ -112,9 +148,8 @@ test: `docs/comparison-testing-guide.md`. When an issue closes,
 `conclusion.md` and `closing.md`). That script writes those folders; nobody edits one by
 hand. `harness/scripts/build_comparison_issues.py` writes the issue bodies it reads back.
 
-**A skill change is verified by the comparison runs and by lite runs with and without
-the skill** (`SKILLS=0`), the steps in that guide's "Adding or improving a skill". There
-is no unit suite to re-run.
+**A skill change is verified by that skill's cases** ("Skill cases" above) and by the
+comparison rerun, the steps in that guide's "Adding or improving a skill".
 
 ## CI
 
@@ -132,6 +167,12 @@ on every PR. It reads committed files only and never runs a test.
 
 The harness's own tests are `make harness-test` (pytest) and `make harness-lint` (ruff,
 undefined names only), run in CI by `eval-harness-tests.yml`.
+
+No CI job runs a skill case: each is live and billed. CI checks three things, the last
+two in `packages/engine/mcp-server/tests/packaging/`: every case in the repo can run
+(`harness/tests/unit/test_skill_cases.py`); every skill has a case, and every case
+folder a skill (`skills-plugin.test.ts`); and every backticked name in a skill is one
+the server has (`skill-names.test.ts`).
 
 ## Conventions
 

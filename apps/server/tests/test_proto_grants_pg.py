@@ -1,4 +1,4 @@
-"""U3: the grant locks against REAL Postgres (docs/plan/familysearch-handoff.md, U3; list 3
+"""U3: the grant locks against REAL Postgres (docs/plan/familysearch-handoff.md at the old-server tag, U3; list 3
 step 19).
 
 The lock semantics are the whole point -- a shared attempt lock that a refresher can only

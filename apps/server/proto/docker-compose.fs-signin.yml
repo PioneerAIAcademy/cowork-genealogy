@@ -1,4 +1,4 @@
-# U2: the FamilySearch sign-in round-trip on compose (docs/plan/familysearch-handoff.md, U2).
+# U2: the FamilySearch sign-in round-trip on compose (docs/plan/familysearch-handoff.md at the old-server tag, U2).
 #
 #   export SESSION_SECRET="$(openssl rand -hex 32)" FS_TOKEN_ENC_KEY="$(openssl rand -hex 32)"
 #   docker-compose -f docker-compose.yml -f docker-compose.fs-signin.yml up -d web

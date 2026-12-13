@@ -10,19 +10,27 @@ import { ENTRYPOINTS, relativeSpecifiers, unreachable } from "./src-reachability
 // once its file is gone or reachable, so it is removed with the file.
 const DELETED_BY: Record<string, string> = {};
 
+// Unreachable files another open issue wires up, with that issue. An entry fails
+// once its file is reachable, so that issue removes it when it imports the file.
+const WIRED_BY: Record<string, string> = {
+  "tools/user-tree-save.ts":
+    "issue #5176 advertises user_tree_save with user_tree_copy and user_tree_merge (user-tree-tools-spec.md, rule 4); until then the tests and dev/try-user-tree.ts call it directly",
+};
+const EXEMPT = { ...DELETED_BY, ...WIRED_BY };
+
 describe("every src file is reachable from an entrypoint", () => {
   const sources = Object.fromEntries(srcFiles().map(({ rel, source }) => [rel, source]));
 
   it("src/index.ts and src/http.ts reach every .ts file under src/", () => {
     for (const entry of ENTRYPOINTS) expect(Object.keys(sources)).toContain(entry);
-    const dead = unreachable(sources).filter((f) => !(f in DELETED_BY));
+    const dead = unreachable(sources).filter((f) => !(f in EXEMPT));
     expect(dead, `unreachable from ${ENTRYPOINTS.join(" and ")}:\n  src/${dead.join("\n  src/")}`).toEqual([]);
   });
 
-  it("every DELETED_BY entry is still a file under src/ that nothing reaches", () => {
+  it("every DELETED_BY and WIRED_BY entry is still a file under src/ that nothing reaches", () => {
     const dead = new Set(unreachable(sources));
-    const stale = Object.keys(DELETED_BY).filter((f) => !dead.has(f));
-    expect(stale, `drop these from DELETED_BY: ${stale.join(", ")}`).toEqual([]);
+    const stale = Object.keys(EXEMPT).filter((f) => !dead.has(f));
+    expect(stale, `drop these from DELETED_BY or WIRED_BY: ${stale.join(", ")}`).toEqual([]);
   });
 });
 

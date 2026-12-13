@@ -112,13 +112,13 @@ export interface SimplifiedPlaceResult {
 
 export interface PlaceSearchToolResponse {
   results: SimplifiedPlaceResult[];
-  // "exact" when the exact-name query produced the results, "fuzzy" when they
-  // came from the "sounds like" fallback. Every response from both tools
-  // carries it. Top-level rather than per-result because every result in one
-  // response comes from one query. Must stay OPTIONAL: mcp-fixture-shape.test.ts
-  // fails a new required field across the eval/fixtures/mcp files.
-  matchType?: "exact" | "fuzzy";
+  // Always "exact": the Places API no longer does fuzzy matching, so every
+  // result comes from the exact-name query. Kept so the response shape does not
+  // change. Must stay OPTIONAL: mcp-fixture-shape.test.ts fails a new required
+  // field across the tests/fixtures/mcp files.
+  matchType?: "exact";
   // `place_search` only: the standard place for the query text, or null with
-  // the reason. Optional for the same reason.
+  // the reason. A standard place carries a reason too when the query matched
+  // only a qualifier. Optional for the same reason.
   verdict?: { standardPlace: string | null; reason?: string };
 }

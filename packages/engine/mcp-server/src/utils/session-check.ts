@@ -1,5 +1,5 @@
 // Whether FamilySearch still accepts a CONNECTOR caller's session (self-hosted
-// beta E3). `project_context` and `auth_status` ask, so the sign-in link reaches
+// beta E3). The old project reader and `auth_status` ask, so the sign-in link reaches
 // the user at the start of the next turn even when an agent's summary dropped
 // the tool error that first carried it.
 //
