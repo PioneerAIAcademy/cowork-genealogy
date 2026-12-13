@@ -78,9 +78,8 @@ from e2e.lite import DEFAULT_LITE_RUNLOGS, lite_log_paths
 from e2e.provenance import findings_hash
 
 
-# NOTE: these mirror e2e.orchestrator's DEFAULT_RUNLOG_ROOT / DEFAULT_FIXTURES_ROOT
-# but we deliberately do NOT import them from there — orchestrator pulls in
-# claude_agent_sdk at import time, and calibration must stay importable and
+# NOTE: defined here rather than imported from a runner module, which pulls in
+# claude_agent_sdk at import time; calibration must stay importable and
 # runnable offline (no agent SDK; --dry-run does zero API work).
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_RUNLOG_ROOT = REPO_ROOT / "eval" / "runlogs" / "e2e"

@@ -59,8 +59,8 @@ from typing import Any
 
 from cryptography.fernet import Fernet, InvalidToken
 
-# The alpha's development default (apps/server/app/config.py), kept identical so a grant
-# either tier wrote under it decrypts in the other. web/auth.py's preflight refuses it on
+# The hosted alpha's development default (its app/config.py, at the old-server tag), kept
+# identical so a grant either tier wrote under it decrypted in the other. web/auth.py's preflight refuses it on
 # an https PUBLIC_URL or with FamilySearch sign-in on.
 DEV_FS_TOKEN_ENC_KEY = "dev-insecure-fs-token-key-change-me"
 
@@ -201,7 +201,7 @@ def key_mode(env: Mapping[str, str] | None = None) -> str:
 
 
 def fernet(key: str) -> Fernet:
-    """The alpha's derivation (apps/server/app/crypto.py): SHA-256 of the configured
+    """The hosted alpha's derivation (its app/crypto.py, at the old-server tag): SHA-256 of the configured
     string, urlsafe-base64 -- so any strong random value works as the key."""
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(key.encode("utf-8")).digest()))
 

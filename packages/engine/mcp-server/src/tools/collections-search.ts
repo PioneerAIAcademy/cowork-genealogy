@@ -182,7 +182,7 @@ export function collectionCountsById(data: FSCollectionsResponse): Map<string, C
 }
 
 /** The catalog through `principal`'s own FamilySearch session, for
- *  `research_append`'s locality count stamp. Bound at dispatch (`server.ts`), so
+ *  the old research writer's locality count stamp. Bound at dispatch (`server.ts`), so
  *  `research-append.ts` imports no token code. */
 export function collectionCatalogLoader(principal: Principal): CollectionCatalogLoader {
   return async () => collectionCountsById(await fetchAllCollections(await getValidToken(principal), principal));

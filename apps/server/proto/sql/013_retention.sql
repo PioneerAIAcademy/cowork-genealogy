@@ -1,4 +1,4 @@
--- U19: retention keyed on session inactivity (docs/plan/familysearch-handoff.md, U19).
+-- U19: retention keyed on session inactivity (docs/plan/familysearch-handoff.md at the old-server tag, U19).
 -- A session idle past RETENTION_SESSION_IDLE_S, with no open turn, has its transcript,
 -- events and tool calls purged by the worker's retention thread and is marked here, so
 -- the web tier refuses a new message (410) rather than resume a transcript that is gone

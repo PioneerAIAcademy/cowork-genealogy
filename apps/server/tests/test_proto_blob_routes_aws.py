@@ -3,7 +3,7 @@
 Blocker 5 of the #3262 self-review. The three routes each built their own client via
 `_s3_client`, which returned None unless `GENEALOGY_S3_ENDPOINT` was set — and the
 handoff says to leave that unset on AWS, where the regional endpoint is correct and the
-instance profile signs (`docs/plan/familysearch-handoff.md`, step 15). So on every
+instance profile signs (`old-server:docs/plan/familysearch-handoff.md`, step 15). So on every
 deployed tier the sidecar and image routes 404'd, the viewer read that as "no scan", and
 uploads 503'd. It also passed `""` for the key pair, which overrides the instance role
 rather than falling through to the default chain.

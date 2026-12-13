@@ -734,6 +734,7 @@ from that folder; each prompts for what it needs instead of taking
 | `make e2e-validate TEST=<slug>` | `eval\ValidateFixture.bat` |
 | `e2e-project` (at the `old-server` tag) | `eval\SeedProject.bat` |
 | `make e2e-lite-run` | `eval\RunE2E.bat` |
+| `make skill-cases SKILL=<skill>` | `eval\RunSkillCases.bat` |
 | `e2e-view` (at the `old-server` tag) | `eval\ViewE2E.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 

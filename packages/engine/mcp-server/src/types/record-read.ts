@@ -15,6 +15,13 @@ export interface RecordReadInput {
 // The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
 
+/** The film, item and image a record's page is; see `filmCitation` below. */
+export interface FilmCitation {
+  film: string;
+  item?: number;
+  image?: number;
+}
+
 /** What `record_read` adds beside the document, on the full and the compacted
  *  answer alike. */
 export interface RecordReadAnswerFields {
@@ -37,9 +44,24 @@ export interface RecordReadAnswerFields {
    *  image group number `image_search` takes. Never the persona's
    *  `FS_FILM_NBR`, the old microfilm number, which `image_search` cannot take.
    *  Live reads only, and only when `imageArk` is absent: with a page image the
-   *  page itself is readable, and a film number beside it invites a browse.
+   *  page itself is readable, and a bare film number beside it invites a
+   *  browse; the film goes out only as `filmCitation`, for a citation.
    *  Absent on a sidecar read and never staged (issue #4678). */
   imageGroupNumber?: string;
+  /** Where the record's page is on its film, for a citation only: `film`, the
+   *  digital film number from the raw record's ROOT `FS_DIGITAL_FILM_NBR` (its
+   *  first `_` part when the value is `<film>_<item>_<group>`); `item`, that
+   *  value's second part, on a film split into items; `image`, the root
+   *  `FS_IMAGE_NBR`, the page's image number within the item (within the film
+   *  when it is not split), only when the record has one page image, since the
+   *  root number is the record's and `imageArk` may be a co-resident's later
+   *  scan. Live reads only, and only WITH `imageArk`: the page is read through
+   *  `imageArk`, never by browsing the film. */
+  filmCitation?: FilmCitation;
+  /** The entry's line (entry) number on its page: the text of the raw record's
+   *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` for entry
+   *  #44 on a register page). Absent when FamilySearch indexed none. */
+  lineNumber?: string;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No
@@ -67,6 +89,16 @@ export interface RecordReadStubPersona {
   names?: import("./gedcomx.js").SimplifiedName[];
 }
 
+/** The page image's register volume (record-read-tool-spec.md §6.1). */
+export interface RecordReadVolume {
+  /** The volume's standardized place, e.g. the register's town. */
+  place?: string;
+  /** The volume's date range as FamilySearch writes it. */
+  dateRange?: string;
+  /** The volume's record type, e.g. "Death". */
+  recordType?: string;
+}
+
 /** What `record_read` returns at the MCP boundary: the handler's
  *  `RecordReadResult` after `compactRecordReadAnswer` (record-read-tool-spec.md,
  *  "The answer"). In-process readers keep the full `RecordReadResult`. */
@@ -81,6 +113,11 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   recordUrl?: string;
   /** The collection's title, present only when `citation` does not contain it. */
   collectionTitle?: string;
+  /** The register volume the page image is in, as FamilySearch catalogs it:
+   *  where the register was kept, often a town when the index gives only a
+   *  province or county, not where the event happened. From the page image's
+   *  source coverage. */
+  volume?: RecordReadVolume;
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;
 };

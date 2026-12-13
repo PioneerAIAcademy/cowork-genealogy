@@ -37,7 +37,7 @@ carries `Cache-Control: private, no-store` and `Vary: Cookie` (merged with exist
 
 `web/auth.py` is a vendored port of the alpha's FamilySearch front door (PKCE, a signed
 `wb_session` cookie, the email allowlist, Fernet encryption of the grant). Handoff:
-U2 in `docs/plan/familysearch-handoff.md`.
+U2 in `old-server:docs/plan/familysearch-handoff.md`.
 
 - **Dev-login** (`POST /auth/dev-login {email}`) is opt-in: on only with `DEV_LOGIN=true`,
   FamilySearch sign-in off and `PUBLIC_URL` http, which is the default compose stack. Any
@@ -98,9 +98,9 @@ grant once per stack.
 
 ## Feedback (U20)
 
-`web/feedback.py` is the alpha's feedback bundle (`apps/server/app/feedback.py`) over this
-tier's stores; `web/blobstore.py` is the S3 client, with the engine's `GENEALOGY_S3_*`
-semantics. Handoff: U20 in `docs/plan/familysearch-handoff.md`; bundle contract:
+`web/feedback.py` is the hosted alpha's feedback bundle (its `app/feedback.py`, at the
+`old-server` tag) over this tier's stores; `web/blobstore.py` is the S3 client, with the engine's `GENEALOGY_S3_*`
+semantics. Handoff: U20 in `old-server:docs/plan/familysearch-handoff.md`; bundle contract:
 `docs/specs/feedback-case-spec.md`.
 
 - **Owner first.** Both routes answer 404 for a session the caller does not own, a

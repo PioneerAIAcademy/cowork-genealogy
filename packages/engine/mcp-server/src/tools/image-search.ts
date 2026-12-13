@@ -1,8 +1,7 @@
 import type { Principal } from "../auth/principal.js";
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import {
-  GROUP_SERVICE_BASE,
-  fetchApid,
+  fetchFilmGroupIds,
   fetchGroupMetadata,
   fsGet,
   resolveGroupId,
@@ -189,31 +188,7 @@ async function resolveItem(
     );
   let childIds: string[];
   try {
-    const apid = await fetchApid(imageGroupNumber, principal, timing());
-    const response = await fsGet(
-      `${GROUP_SERVICE_BASE}/group/${encodeURIComponent(apid)}/children`,
-      principal,
-      timing(),
-    );
-    if (response.status === 401) {
-      throw new Error(await rejectedTokenMessage(principal, "FamilySearch session not accepted; call the login tool to re-authenticate."));
-    }
-    if (!response.ok) {
-      throw new Error(
-        `Could not list the items of film ${imageGroupNumber}: ${response.status} ${response.statusText}.`,
-      );
-    }
-    let children: unknown;
-    try {
-      children = await response.json();
-    } catch {
-      throw new Error(
-        `Could not list the items of film ${imageGroupNumber}: the response was not JSON.`,
-      );
-    }
-    childIds = Array.isArray(children)
-      ? children.filter((c): c is string => typeof c === "string" && c.length > 0)
-      : [];
+    childIds = await fetchFilmGroupIds(imageGroupNumber, principal, timing);
   } catch (error) {
     if (error instanceof ItemDeadlineError || clock.expired()) throw gaveUpBeforeListing();
     throw error;

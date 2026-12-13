@@ -8,7 +8,7 @@ import type { RecordReadResult } from "../../src/types/record-read.js";
 
 const FIXTURE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../../../eval/fixtures/mcp",
+  "../fixtures/mcp",
 );
 
 export interface RecordReadFixture {

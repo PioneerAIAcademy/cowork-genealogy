@@ -54,9 +54,10 @@ def _is_excluded(parts: tuple[str, ...]) -> bool:
 
 def staged_file_hashes(skills_dir: Path, agents_dir: Path) -> dict[str, str]:
     """`{staging-relative path: sha256(normalized content)}` for exactly the
-    prompt files `orchestrator.build_workspace` stages, minus dotfiles/__pycache__.
+    prompt files the old e2e orchestrator's `build_workspace` staged (old-server
+    tag), minus dotfiles/__pycache__.
 
-    Mirrors `build_workspace` (`orchestrator.py`): every **non-dot subdirectory**
+    Mirrors that `build_workspace`: every **non-dot subdirectory**
     of `skills_dir`, recursively, plus `agents_dir.glob("*.md")` top level only.
     Loose files directly in `skills_dir` are not staged, so they are not hashed.
 
@@ -127,7 +128,7 @@ def git_sha(repo_root: Path) -> str | None:
 
     Best-effort — never raises, so a run outside a git checkout (or with no git on
     PATH) still logs; the field is simply absent. Matches the capture helpers'
-    posture (`subagent_capture`, the session-transcript copy): provenance must
+    posture (the session-transcript copy): provenance must
     never fail an otherwise-loggable run.
     """
     try:

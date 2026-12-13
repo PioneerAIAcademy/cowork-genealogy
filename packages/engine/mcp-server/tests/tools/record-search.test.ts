@@ -1122,7 +1122,7 @@ describe("recordSearchTool — inline compaction", () => {
 // raw entry shape so the page runs the tool end to end.
 describe("recordSearchTool — the Dixon 100-row page", () => {
   const DIXON = new URL(
-    "../../../../../eval/fixtures/mcp/record-search-dixon-virginia-1840-census.json",
+    "../fixtures/mcp/record-search-dixon-virginia-1840-census.json",
     import.meta.url,
   );
 
@@ -1818,6 +1818,28 @@ describe("recordSearchTool — a parent's exact given name on a children search"
     expect(out.exactRelativeName?.leftOff).toBeUndefined();
   });
 
+  it("does not send a parent's exact surname when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { recordCountry: "Sweden", fatherGivenName: "Erik", motherGivenName: "Karin", motherSurname: "Larsdotter", motherSurnameExact: true },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.motherSurname=Larsdotter");
+    expect(url).not.toContain("q.motherSurname.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["motherSurnameExact"]);
+  });
+
+  it("sends a parent's exact surname when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherSurname.exact=on");
+    expect(out.exactRelativeName).toBeUndefined();
+  });
+
   it("leaves a spouse's exact given name as it is", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
@@ -2403,6 +2425,16 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(searchUrls.map((u) => u.searchParams.get("q.deathLikePlace"))).toContain(PARENT);
     expect(searchUrls.every((u) => u.searchParams.get("q.deathLikePlace.exact") === "on")).toBe(true);
     expect(out.results.map((r) => r.recordId)).toContain(`ark:/61903/1:1:${TARGET}`);
+    const marked = out.placeExpansion!.searches.filter((s) => s.parentJurisdiction);
+    expect(marked.map((s) => s.places.deathPlace)).toEqual([PARENT]);
+    expect(out.placeExpansion!.note).toMatch(/marked parentJurisdiction ran on the place's parent jurisdiction/);
+  });
+
+  it("marks no search parentJurisdiction, and says nothing of a parent, without *PlaceExact", async () => {
+    byPlace[MODERN] = [TARGET];
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(out.placeExpansion!.searches.some((s) => s.parentJurisdiction)).toBe(false);
+    expect(out.placeExpansion!.note).not.toMatch(/parentJurisdiction/);
   });
 
   it("keeps the merge when a further name's search fails, and reports it", async () => {

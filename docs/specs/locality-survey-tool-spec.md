@@ -34,7 +34,7 @@ depends only on the input. The survey stops each ladder at its first hit.
 |---|---|---|
 | `population` | `populationTool` | the place, then each parent; first with data |
 | `collections` | `collectionsSearchTool` (with the years) | the place name |
-| `volumes` | `volumeSearchTool({ summary: true })` | the place, and its parent (below) |
+| `volumes` | `volumeSearch({ summary: true }, { otherItems: false })`: no film's other items, which the survey would not show | the place, and its parent (below) |
 | `catalog` | `catalogSearchTool` | the place; on `totalHits: 0`, once, the text after its first comma |
 | `externalLinks` | `externalLinkRows` (factored out of `external_links_search`) | the place, and its parent (below) |
 | `wikiPages.home` | `findPlacePage(home)` | the place, then each parent; first found |
@@ -93,7 +93,8 @@ vital-records page 25,000, outside links 32,000, the rest 20,000).
   (the call already keeps only those overlapping the years); outside links by how many of the
   template's record types they cover, then whether they overlap the years, then the most specific
   place; catalog hits as the tool returns them, each keeping its first two subjects, its first two film notes, and its notes in order (each cut at 300 characters, up to 600 in all, so a later note naming where the originals are survives); volumes as each level's summary and first page,
-  deduplicated across levels by `imageGroupNumber`, the place's own level first.
+  deduplicated across levels by `imageGroupNumber`, the place's own level first. A level whose
+  search also covered the town's other places carries their names in `alsoSearched`.
 - **Wiki text**, the rest: `40,000 − JSON.stringify(answer with every page's content empty)`, less
   the names of every heading a page could leave out. The vital-records page goes first, up to 6,000,
   then the church-records and naming-customs pages, up to 3,000 each.
@@ -123,12 +124,3 @@ instruction, and stores no outside links. The behaviour it had before lives at t
 every part it computes. `observeFull` (a dependency, not an input) lets
 `dev/try-locality-survey-capture.ts` see the whole answer before the budget cut; it stores
 nothing.
-
-## 7. The eval mock
-
-`locality_survey` is live in every suite (`LIVE_TOOLS`). `_make_locality_survey_handler`
-(`eval/harness/harness/mock_mcp.py`) asks the compiled `surveyCallPlan` for the calls, answers each
-from the test's own per-tool fixtures, and runs the compiled `runLocalitySurvey` over them; a wiki
-read matched only by the bare `"~"` catch-all is a missing page, so the vital-records ladder reaches
-a test's own `_Civil_Registration` fixture. One call is logged, with `survey_parts` naming the
-fixture that answered each sub-call.
