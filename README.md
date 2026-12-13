@@ -80,17 +80,18 @@ same tools under the same names.
   The tools run on your computer, where they can reach the internet.
 
 Both carry the same stateless tools, listed in [docs/catalog.md](docs/catalog.md).
+A small skills plugin goes with either one: it teaches Claude how to search records
+thoroughly and how to judge whether a person or record it finds is really yours.
 If you installed the earlier Genealogy Research plugin, remove it first
 (Settings → Plugins, then open the plugin and remove it): it calls tools the
 server no longer has.
 
 ### The connector
 
-1. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
-   keep the name exactly `Genealogy Research`, then connect and sign in with
-   FamilySearch.
-2. In Settings → Plugins → Genealogy Research, set each of its tool groups to
-   "Always allow".
+Follow [docs/alpha-testing-guide.md](docs/alpha-testing-guide.md). In about ten
+minutes it adds the connector, whose address is
+`https://malachi.taild68f1b.ts.net/mcp`, and the skills plugin. You need no
+invitation: any FamilySearch account can connect.
 
 ### The desktop extension
 
@@ -113,23 +114,28 @@ server no longer has.
 If you also added the connector, switch it off while you use the extension.
 The switch stays off in every new conversation until you turn it back on.
 
+### The skills plugin
+
+Download
+[genealogy-plugin.zip](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/plugin-latest/genealogy-plugin.zip),
+which is rebuilt from main on every merge. Leave it zipped. In Claude Desktop,
+remove any older copy of the plugin, upload the zip at Settings → Plugins →
+Browse plugins → Add → Upload plugin, then quit Claude Desktop completely and
+reopen it.
+
+To try a branch's skills, build the zip yourself: `make plugin` (Windows:
+`eval\BuildPlugin.bat`) writes `releases/genealogy-plugin.zip`.
+
 ### Updating
 
 The connector is updated on the server; start a new chat to get the new tools.
+For the skills plugin, download it again and upload it as in "The skills plugin"
+above.
 
 For the desktop extension, build it again and install it as in step 2 of "The
 desktop extension". While the old copy is installed, Claude Desktop offers only
 **Uninstall**: click it, confirm, then click **Install**. Then restart Claude
 Desktop and allow the tools again (step 4).
-
-### Skills (optional)
-
-The repository also builds a small skills plugin, separate from the tools:
-`make plugin` (Windows: `eval\BuildPlugin.bat`) writes
-`releases/genealogy-plugin.zip`. When the build lists skills (`Skills (N): …`),
-remove any older copy of the plugin, upload the zip in Claude Desktop at
-Settings → Plugins → Browse plugins → Add → Upload plugin, then quit Claude
-Desktop completely and reopen it.
 
 ### Building from source
 

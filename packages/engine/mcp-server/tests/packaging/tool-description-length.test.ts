@@ -241,7 +241,11 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // tool-level + 11480 params, measured independently).
   // 14016 -> 14039: `birthPlaceExact` says the tool still searches an exact
   // place's parent jurisdiction once more, marked `parentJurisdiction`.
-  ["record_search", 14039],
+  // 14039 -> 14397: the father's, mother's and parent's `*SurnameExact` say
+  // they drop the spellings fuzzy keeps and are not sent when no child is named;
+  // the spouse's and other's say they drop those spellings (2536 tool-level +
+  // 11861 params, measured independently).
+  ["record_search", 14397],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

@@ -479,6 +479,55 @@ describe("compactRecordReadAnswer", () => {
     expect(titleOnly.collectionTitle).toBe("United States Census, 1850");
   });
 
+  it("keeps the register volume from the page image's coverage, the imageArk's page first", () => {
+    const page = (id: string, place: string) => ({
+      id,
+      resource_type: "DigitalArtifact",
+      url: `https://www.familysearch.org/ark:/61903/3:1:${id}`,
+      coverage: { place_rep_id: "1", date_range: "Jan 1981–May 1984", record_type: "Death", standard_place: place },
+    });
+    const out = compactRecordReadAnswer(
+      {
+        persons: [{ id: "p1", names: [{ given: "A", surname: "B" }] }],
+        imageArk: "ark:/61903/3:1:PAGE-TWO",
+        sources: [
+          {
+            id: "s1",
+            resource_type: "Record",
+            citation: "Entry for A B.",
+            coverage: { date_range: "30 Jun 1981", record_type: "Death", standard_place: "Province, Country" },
+          },
+          { id: "s2", resource_type: "Collection", title: "C", coverage: { standard_place: "Country" } },
+          page("PAGE-ONE", "Other Town, Province, Country"),
+          page("PAGE-TWO", "Town, Province, Country"),
+        ],
+      } as RecordReadResult,
+      "p1",
+    );
+    expect(out.volume).toEqual({ place: "Town, Province, Country", dateRange: "Jan 1981–May 1984", recordType: "Death" });
+    expect(compactRecordReadAnswer(structuredClone(out) as RecordReadResult, "p1")).toEqual(out);
+
+    const noImageArk = compactRecordReadAnswer(
+      { persons: [{ id: "p1" }], sources: [page("PAGE-ONE", "Other Town, Province, Country")] } as RecordReadResult,
+      "p1",
+    );
+    expect(noImageArk.volume?.place).toBe("Other Town, Province, Country");
+  });
+
+  it("adds no volume when no page-image source has a coverage", () => {
+    const out = compactRecordReadAnswer(
+      {
+        persons: [{ id: "p1" }],
+        sources: [
+          { id: "s1", resource_type: "Record", citation: "Entry.", coverage: { standard_place: "Province, Country" } },
+          { id: "s2", resource_type: "DigitalArtifact", url: "https://x/ark:/61903/3:1:P" },
+        ],
+      } as RecordReadResult,
+      "p1",
+    );
+    expect(out.volume).toBeUndefined();
+  });
+
   it("strips FamilySearch's relationship-type prefix", () => {
     const out = compactRecordReadAnswer(
       {
