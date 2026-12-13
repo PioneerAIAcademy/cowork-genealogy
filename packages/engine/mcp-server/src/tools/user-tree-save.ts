@@ -631,7 +631,7 @@ class Save {
         else s.early.push({ kind: "removeName", name });
         continue;
       }
-      bad.push(`${id} is not a fact or name on ${pid}`);
+      bad.push(`${id} is not a fact or name on ${pid} (a note is deleted with user_tree_note)`);
     }
 
     // One of each vital: what the person holds after the save.

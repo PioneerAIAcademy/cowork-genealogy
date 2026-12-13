@@ -286,6 +286,12 @@ describe("research note refusals", () => {
     ["an item holding a line break", { personId: "PSAV-JOHN", id: "note-r", add: { searches: ["one\ntwo"] } }, /`add\.searches\[0\]` holds a line break/],
     ["an item that is not text", { personId: "PSAV-JOHN", id: "note-r", add: { searches: [3] } }, /`add\.searches\[0\]` must be text/],
     ["a conclusion line that is a header", { personId: "PSAV-JOHN", id: "note-r", conclusion: "Probably.\nSearches:" }, /`conclusion` has a line "Searches:"/],
+    ["a header indented on a new note's first line", { personId: "PSAV-JOHN", title: "Q", conclusion: "  Next steps:\nnone yet", add: { searches: ["a"] } }, /`conclusion` has a line "Next steps:"/],
+    ["a header indented with a tab", { personId: "PSAV-JOHN", id: "note-r", conclusion: "\tSearches:\nstill open" }, /`conclusion` has a line "Searches:"/],
+    ["a header after a lone carriage return", { personId: "PSAV-JOHN", id: "note-r", conclusion: "Probably.\rCandidates:\rnone" }, /`conclusion` has a line "Candidates:"/],
+    ["a header after a Unicode line separator", { personId: "PSAV-JOHN", id: "note-r", conclusion: "Probably.\u2028Searches:" }, /`conclusion` has a line "Searches:"/],
+    ["a header behind a byte-order mark", { personId: "PSAV-JOHN", id: "note-r", conclusion: "\uFEFFSearches:\nx" }, /`conclusion` has a line "Searches:"/],
+    ["an item holding a Unicode line separator", { personId: "PSAV-JOHN", id: "note-r", add: { searches: ["one\u2029two"] } }, /`add\.searches\[0\]` holds a line break/],
     ["a change with nothing to change", { personId: "PSAV-JOHN", id: "note-r" }, /nothing to change/],
   ])("%s is refused before anything is read", async (_label, input, message) => {
     install(base());
@@ -296,11 +302,26 @@ describe("research note refusals", () => {
     expect(fake.state.requests).toEqual([]);
   });
 
-  it("an id that is not among the person's notes is refused with nothing sent", async () => {
+  it.each([
+    ["a change", { add: { searches: ["x"] } }],
+    ["a delete", { delete: true }],
+  ])("an id that is not among the person's notes is refused with nothing sent (%s)", async (_label, rest) => {
     install(base());
-    const err = await note({ personId: "PSAV-JOHN", id: "note-zz", add: { searches: ["x"] } }).catch((e) => e);
+    const err = await note({ personId: "PSAV-JOHN", id: "note-zz", ...rest }).catch((e) => e);
     expect(err).toBeInstanceOf(RoutineAnswer);
     expect(err.message).toMatch(/note-zz is not a note on PSAV-JOHN/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it.each([
+    ["the same title", { title: "Who were John's parents?" }],
+    ["the same conclusion", { conclusion: RESEARCH.conclusion }],
+    ["the last item taken off and put back", { remove: { next_steps: RESEARCH.next_steps }, add: { next_steps: RESEARCH.next_steps } }],
+  ])("a change that leaves the note as it was is refused (%s)", async (_label, rest) => {
+    install(base());
+    const err = await note({ personId: "PSAV-JOHN", id: "note-r", ...rest }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/leaves note note-r as it was/);
     expect(fake.writes()).toEqual([]);
   });
 
@@ -319,9 +340,13 @@ describe("research note refusals", () => {
     const length = [...noteText({ searches: items })].length;
     expect(length).toBeGreaterThan(10_000);
     expect(err).toBeInstanceOf(RoutineAnswer);
-    expect(err.message).toContain(`would be ${length} characters written out, and a note holds 10000: condense old searches`);
+    expect(err.message).toContain(`would be ${length} characters written out, and a note holds 10000`);
+    // A new note cannot take `remove`, so it is told to send less, not to condense.
+    expect(err.message).toMatch(/send fewer or shorter items/);
+    expect(err.message).not.toMatch(/remove/);
     const grow = await note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: items } }).catch((e) => e);
     expect(grow).toBeInstanceOf(RoutineAnswer);
+    expect(grow.message).toMatch(/condense old searches into one line/);
     expect(fake.writes()).toEqual([]);
   });
 });
@@ -482,6 +507,23 @@ describe("the search count, the reminders and the server's instructions", () => 
     const off = await serverWith(false);
     expect(await off.instructions()).toBeUndefined();
     for (let i = 0; i < 4; i++) expect(await off.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+  });
+
+  it("each researcher has a count of their own", async () => {
+    install(base());
+    await serverWith(true);
+    const { noteSearchReminder, resetNoteCount } = await import("../../src/utils/note-reminder.js");
+    const { connectorPrincipal } = await import("../../src/auth/principal.js");
+    const ann = connectorPrincipal({ accessToken: "fs-token-a", userId: "user-a" });
+    const bob = connectorPrincipal({ accessToken: "fs-token-b", userId: "user-b" });
+    const found = () => ({ content: [{ type: "text" as const, text: JSON.stringify({ totalMatches: 2 }) }] });
+    const hasReminder = (e: { content: Array<{ text: string }> }) => "reminder" in JSON.parse(e.content[0].text);
+    for (let i = 0; i < 2; i++) noteSearchReminder(ann, "record_search", found());
+    expect(hasReminder(noteSearchReminder(bob, "record_search", found()) as never)).toBe(false);
+    expect(hasReminder(noteSearchReminder(LOCAL, "record_search", found()) as never)).toBe(false);
+    expect(hasReminder(noteSearchReminder(ann, "record_search", found()) as never)).toBe(true);
+    resetNoteCount(bob);
+    expect(hasReminder(noteSearchReminder(ann, "record_search", found()) as never)).toBe(true);
   });
 
   it("an answer that is an error is not counted and gets no reminder", async () => {

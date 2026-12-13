@@ -40,8 +40,6 @@ const SEARCH_TOTALS = {
 
 /** A search's answer begins with `reminder` from this many searches on. */
 const REMIND_AT = 3;
-/** Researchers whose count is kept; the one least recently counted is dropped past it. */
-const MAX_KEPT = 10_000;
 
 interface Count {
   searches: number;
@@ -92,9 +90,7 @@ export function noteSearchReminder<T extends object>(principal: Principal, tool:
   const foundNothing = (body as Record<string, unknown>)[field] === 0;
   c.searches += 1;
   if (foundNothing) c.empty += 1;
-  counts.delete(key);
   counts.set(key, c);
-  if (counts.size > MAX_KEPT) counts.delete(counts.keys().next().value!);
   if (c.searches < REMIND_AT && !foundNothing) return envelope;
   return {
     ...env,

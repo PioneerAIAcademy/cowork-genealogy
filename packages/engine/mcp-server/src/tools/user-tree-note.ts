@@ -15,11 +15,14 @@ import { RoutineAnswer } from "../tool-result.js";
 import type { ResearchNoteFields, UserTreeNoteInput, UserTreeNoteResult } from "../types/user-tree.js";
 import { resetNoteCount } from "../utils/note-reminder.js";
 import {
+  LINE_BREAK,
   NOTE_LISTS,
   USER_TREE_NOTE_MAX_CHARS,
   characters,
   isNoteHeader,
+  normalConclusion,
   noteText,
+  parseNote,
   readNotes,
   type NoteList,
 } from "../utils/research-note.js";
@@ -140,7 +143,7 @@ function parseLists(where: "add" | "remove", raw: unknown): Lists {
     out[k as NoteList] = v.map((item, i) => {
       const at = `${where}.${k}[${i}]`;
       if (typeof item !== "string") refuse(`\`${at}\` must be text.`);
-      if (/[\r\n]/.test(item)) refuse(`\`${at}\` holds a line break: each item is one line. Send it as several items.`);
+      if (LINE_BREAK.test(item)) refuse(`\`${at}\` holds a line break: each item is one line. Send it as several items.`);
       const t = item.trim();
       if (t === "") refuse(`\`${at}\` is empty.`);
       return t;
@@ -183,7 +186,10 @@ function parseInput(input: UserTreeNoteInput): Call {
     return call;
   }
   if (conclusion !== undefined) {
-    const header = conclusion.split(/\r?\n/).find(isNoteHeader);
+    // Checked on each line as written, and on each line less its indent, which reads as a header too.
+    const header = normalConclusion(conclusion)
+      .split("\n")
+      .find((line) => isNoteHeader(line.trim()));
     if (header !== undefined) {
       refuse(`\`conclusion\` has a line "${header.trim()}", which is one of the note's headers: reword that line.`);
     }
@@ -221,7 +227,7 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
   if (!call.id) {
     const title = call.title!.trim();
     const fields: ResearchNoteFields = { ...(call.conclusion !== undefined ? { conclusion: call.conclusion } : {}), ...call.add };
-    const text = checkedText(fields);
+    const text = checkedText(fields, "new");
     const out = await write(w, { method: "POST", path: notesPath, media: GX_MEDIA, body: { persons: [{ notes: [{ subject: title, text }] }] } }, "new");
     return answer(principal, out, "new", { title, characters: characters(text) });
   }
@@ -242,6 +248,7 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
     );
   }
 
+  const { id: _id, title: _title, text: _text, ...asRead } = note;
   const fields: ResearchNoteFields = {};
   if (note.conclusion !== undefined) fields.conclusion = note.conclusion;
   const missing: string[] = [];
@@ -270,20 +277,34 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
     refuse(`this change would leave note ${id} with nothing but its title: send \`delete: true\` with its \`id\` to delete it.`);
   }
   const title = call.title?.trim() || note.title;
-  const text = checkedText(fields);
+  const text = checkedText(fields, "change");
+  // A write sets the search count to zero, so one that changes nothing is not sent.
+  if (title === note.title && text === noteText(asRead)) {
+    refuse(`this change leaves note ${id} as it was: send what changes, or nothing.`);
+  }
   const out = await write(w, { ...byId, body: { persons: [{ notes: [{ id, subject: title, text }] }] } }, "byId");
   return answer(principal, out, "byId", { id, title, characters: characters(text) });
 }
 
-/** The note written out, refused when it is over the limit. */
-function checkedText(fields: ResearchNoteFields): string {
+/**
+ * The note written out, refused when it is over the limit, or when it would not
+ * read back as the fields it was written from: a note that does not is read as the
+ * researcher's own, and no change to it is taken after.
+ */
+function checkedText(fields: ResearchNoteFields, kind: "new" | "change"): string {
   const text = noteText(fields);
   const n = characters(text);
   if (n > USER_TREE_NOTE_MAX_CHARS) {
     refuse(
-      `the note would be ${n} characters written out, and a note holds ${USER_TREE_NOTE_MAX_CHARS}: condense old ` +
-        "searches into one line (remove them and add one item that sums them up), then send the change again.",
+      `the note would be ${n} characters written out, and a note holds ${USER_TREE_NOTE_MAX_CHARS}: ` +
+        (kind === "new"
+          ? "send fewer or shorter items, and keep each search to one line."
+          : "condense old searches into one line (remove them and add one item that sums them up), then send the change again."),
     );
+  }
+  const back = parseNote(text);
+  if (back === null || noteText(back) !== text) {
+    refuse("the note written out would not read back as the fields sent: reword any line of the conclusion that reads as a header.");
   }
   return text;
 }

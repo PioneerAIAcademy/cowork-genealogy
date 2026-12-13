@@ -124,8 +124,9 @@ export interface UserTreeFindResult {
 }
 
 // ─── user_tree_save ───────────────────────────────────────────────────────
-// `family_tree_id` and a person's `notes` are tool types only: no persisted tree
-// holds them (review-ready, 2026-12-08). Notes are written by user_tree_note.
+// `family_tree_id` here, and a person's `notes` on what user_tree_read returns
+// (written by user_tree_note, not the save), are tool types only: no persisted tree
+// holds them (review-ready, 2026-12-08).
 
 export interface UserTreeSaveInput {
   persons?: unknown;

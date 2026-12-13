@@ -31,6 +31,14 @@ export function isNoteHeader(line: string): boolean {
   return HEADER_AT.has(line.trimEnd());
 }
 
+/** Any character a reader could take for a line break. */
+export const LINE_BREAK = /[\r\n\u2028\u2029\u0085]/;
+
+/** A conclusion as it is written: each line break a `\n`, trimmed at both ends. */
+export function normalConclusion(conclusion: string): string {
+  return conclusion.replace(/\r\n?|[\u2028\u2029\u0085]/g, "\n").trim();
+}
+
 /** Length as FamilySearch counts it: code points. */
 export function characters(text: string): number {
   return [...text].length;
@@ -45,7 +53,7 @@ export function noteText(fields: ResearchNoteFields): string {
   const sections: string[] = [];
   for (const [key, header] of HEADERS) {
     if (key === "conclusion") {
-      const c = fields.conclusion?.replace(/\r\n?/g, "\n").trim();
+      const c = fields.conclusion === undefined ? "" : normalConclusion(fields.conclusion);
       if (c) sections.push(`${header}\n${c}`);
       continue;
     }

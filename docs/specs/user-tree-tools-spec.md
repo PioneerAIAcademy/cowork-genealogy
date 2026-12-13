@@ -769,8 +769,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   something in it, in the order `conclusion`, `conflicts`, `candidates`,
   `ruled_out`, `searches`, `next_steps`, as its header on a line of its own
   (`Conclusion:`, `Conflicts:`, `Candidates:`, `Ruled out:`, `Searches:`,
-  `Next steps:`), then the `conclusion` paragraph or one `- ` line per item.
-  One blank line separates two fields and none follows the last, so a stored
+  `Next steps:`), then the `conclusion` paragraph, each of its line breaks
+  written as a line feed, or one `- ` line per item. One blank line separates
+  two fields and none follows the last, so a stored
   text's length is the `characters` counted on the text sent. FamilySearch keeps
   a note in this layout exactly as sent, its line breaks, blank lines and `- `
   lines included (measured, `dev/try-user-tree.ts`, 2026-12-12). Written out, a note is
@@ -796,22 +797,28 @@ The latest possible birth year is the earliest of these that the tree gives:
   an item that is empty or holds a line break; a `conclusion` line that is a
   header; an item in `remove` that is not on the note, named; `delete` with
   anything but `id`; a change that would leave the note nothing but its title
-  (`delete` removes a note); a change that sends nothing to change, since every
-  note write sets the search count to zero and an empty one would silence the
-  reminder; and a note over 10,000 characters written out, with its length, so
-  the model condenses old searches.
+  (`delete` removes a note); a change that sends nothing to change, or that
+  leaves the note as it was, since every note write sets the search count to
+  zero and an empty one would silence the reminder; a note over 10,000
+  characters written out, with its length, so the model condenses old searches
+  (a new note, which takes no `remove`, is told to send less); and, last, a
+  note whose text written out would not read back as the fields sent, which
+  would read as the researcher's own from then on. A line of the conclusion
+  is a header when it is one less its indent.
 - A new note is sent once, and a change or a delete is sent once more on a lost
   answer ("Writes that fail"). A call holds the researcher's lock and the call's
   time budget, as a save does.
 - `user_tree_note` answers with the note's `id`, `title` and `characters`, the
   length of its stored text, and `warnings` when FamilySearch's 2xx carried a
-  `Warning`; a delete answers `id`, `title` and `deleted: true`. Once the write
+  `Warning` or saved a new note without giving its id; a delete answers `id`,
+  `title` and `deleted: true`. Once the write
   is sent, a failure is returned, not thrown: `title`, the `id` when the note has
   one, and `refused`, `unconfirmed` or `notSent` with the reason. An unconfirmed
   new note's reason tells the model to read the person's notes with
   `user_tree_read` before opening the note again, so a lost create does not
-  become a second note. Only a write FamilySearch answered 2xx sets the search
-  count to zero.
+  become a second note. Only a write that was saved sets the search count to
+  zero: a 2xx, or a delete sent once more and answered 404 or 410, which the
+  first send made.
 
 ### Finding and reading
 
