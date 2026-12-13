@@ -57,6 +57,21 @@
  *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
  *   website's Latest Changes shows) gained no entry right after, after the hold,
  *   or after the people were removed. Read through the API, not on the website.
+ *
+ * RESULTS — production, 2026-12-12, a user's own sign-in on an account with no AI
+ * Research tree; the run made the tree and deleted it. No --link, no --hold.
+ * Every check passed.
+ * - user_tree_note opened a note in 0.85 s (3 requests, 1 write) and changed it
+ *   (two items added, one removed, the conclusion replaced) in 1.24 s (4
+ *   requests, 1 write).
+ * - The stored text came back exactly as sent: the conclusion's line break, the
+ *   blank lines between fields and the `- ` lines kept, 337 characters against
+ *   the 337 `characters` the tool counted. user_tree_read gave it back as its
+ *   fields. A note's delete answered 2xx and the note was gone from the read.
+ * - 113 requests: no 429, no 503, no Retry-After. Median write 310 ms, median
+ *   read 268 ms.
+ * - How the website's person page shows a note in the layout is not yet looked
+ *   at (spec, "Not yet measured"): run with --hold and open the note.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";

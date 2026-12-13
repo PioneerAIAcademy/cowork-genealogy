@@ -772,7 +772,8 @@ The latest possible birth year is the earliest of these that the tree gives:
   `Next steps:`), then the `conclusion` paragraph or one `- ` line per item.
   One blank line separates two fields and none follows the last, so a stored
   text's length is the `characters` counted on the text sent. FamilySearch keeps
-  a note's line breaks (measured, for a couple's notes). Written out, a note is
+  a note in this layout exactly as sent, its line breaks, blank lines and `- `
+  lines included (measured, `dev/try-user-tree.ts`, 2026-12-12). Written out, a note is
   at most 10,000 characters.
 - **A read turns a text in that layout back into the fields.** A text is in the
   layout when its first non-blank line is a header, each header comes at most
