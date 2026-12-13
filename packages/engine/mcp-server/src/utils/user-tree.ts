@@ -22,7 +22,7 @@ export const AI_RESEARCH_TREE_NAME = "AI Research";
 /** How the not-found answers name the tree. */
 export const AI_RESEARCH_TREE_LABEL = "the researcher's AI Research tree";
 
-const FS_MEDIA = "application/x-fs-v1+json";
+export const FS_MEDIA = "application/x-fs-v1+json";
 export const GX_MEDIA = "application/x-gedcomx-v1+json";
 
 /**
@@ -50,7 +50,7 @@ export interface ResearchTree {
   treeId: string;
 }
 
-/** A GET with the caller's sign-in, inside the call's deadline. */
+/** A GET with the caller's sign-in, inside the call's deadline, asking for English place names. */
 export async function treeGet(
   principal: Principal,
   url: string,
@@ -62,7 +62,7 @@ export async function treeGet(
   const res = await fsFetch(
     principal,
     url.startsWith("http") ? url : FS_API + url,
-    { headers: { Accept: accept, "User-Agent": BROWSER_USER_AGENT } },
+    { headers: { Accept: accept, "Accept-Language": "en", "User-Agent": BROWSER_USER_AGENT } },
     Math.min(left, REQUEST_TIMEOUT_MS),
   );
   if (res.status === 401) throw new Error(await rejectedTokenMessage(principal));
@@ -84,6 +84,16 @@ async function jsonOf<T>(res: Response, what: string): Promise<T | null> {
  * researcher only belongs to is not told apart (spec, "Not yet measured").
  */
 export async function findResearchTree(principal: Principal, deadline: number): Promise<ResearchTree | null> {
+  const group = await findResearchGroup(principal, deadline);
+  return group?.treeId ? { groupId: group.groupId, treeId: group.treeId } : null;
+}
+
+/** The `AI Research` group, with its tree when it has one ("A group of that name
+ *  with no tree is given one": only a save or a copy does that). */
+export async function findResearchGroup(
+  principal: Principal,
+  deadline: number,
+): Promise<{ groupId: string; treeId?: string } | null> {
   const body = await jsonOf<{ groups?: FSGroup[] }>(
     await treeGet(principal, "/platform/groups", FS_MEDIA, deadline),
     "the researcher's groups",
@@ -92,8 +102,9 @@ export async function findResearchTree(principal: Principal, deadline: number): 
     .filter((g) => g.name === AI_RESEARCH_TREE_NAME && typeof g.id === "string")
     .sort((a, b) => (a.id! < b.id! ? -1 : a.id! > b.id! ? 1 : 0));
   const group = named[0];
-  const treeId = group?.treeIds?.find((t) => typeof t === "string" && t !== "");
-  return group && treeId ? { groupId: group.id!, treeId } : null;
+  if (!group) return null;
+  const treeId = group.treeIds?.find((t) => typeof t === "string" && t !== "");
+  return treeId ? { groupId: group.id!, treeId } : { groupId: group.id! };
 }
 
 /** Every person id in the tree's own person list, every page followed. */
@@ -293,6 +304,72 @@ export function familyTreeIdOf(person: { "tree-person-references"?: FSUserTreePe
     if (typeof id === "string" && id !== "") return id;
   }
   return undefined;
+}
+
+// ─── Matching ─────────────────────────────────────────────────────────────
+// `user_tree_find`'s criteria: a name, a Family Tree link, a birth within
+// `BIRTH_YEAR_SLACK` years, a place.
+
+/** A birth matches this many years either side. */
+export const BIRTH_YEAR_SLACK = 5;
+const GX = "http://gedcomx.org/";
+
+export interface UserTreeCriteria {
+  nameTokens?: string[];
+  familyTreeId?: string;
+  birthYear?: number;
+  place?: string;
+}
+
+/** Lower case, accents off, so "José" finds "jose". */
+export function fold(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+export function matches(p: FSUserTreePerson, c: UserTreeCriteria): boolean {
+  if (c.familyTreeId !== undefined) {
+    const linked = (p["tree-person-references"] ?? []).some(
+      (r) => typeof r.treePerson?.resourceId === "string" && normalizePersonId(r.treePerson.resourceId) === c.familyTreeId,
+    );
+    if (!linked) return false;
+  }
+  if (c.nameTokens !== undefined) {
+    const texts = nameTexts(p).map(fold);
+    if (!texts.some((t) => c.nameTokens!.every((tok) => t.includes(tok)))) return false;
+  }
+  if (c.birthYear !== undefined) {
+    const y = birthYear(p);
+    if (y === undefined || Math.abs(y - c.birthYear) > BIRTH_YEAR_SLACK) return false;
+  }
+  if (c.place !== undefined) {
+    const places = (p.facts ?? []).flatMap((f) => [f.place?.original, ...(f.place?.normalized ?? []).map((n) => n.value)]);
+    if (!places.some((pl) => typeof pl === "string" && fold(pl).includes(c.place!))) return false;
+  }
+  return true;
+}
+
+/** Every name the person carries, each as one text: its full form and its parts. */
+function nameTexts(p: FSUserTreePerson): string[] {
+  const out: string[] = [];
+  for (const n of p.names ?? []) {
+    for (const form of n.nameForms ?? []) {
+      const parts = (form.parts ?? []).map((part) => part.value ?? "").join(" ");
+      out.push(`${form.fullText ?? ""} ${parts}`);
+    }
+  }
+  return out;
+}
+
+function yearOf(date: { original?: string; formal?: string } | undefined): number | undefined {
+  const formal = date?.formal?.match(/[+-](\d{4})/);
+  if (formal) return Number(formal[1]);
+  const original = date?.original?.match(/\b(\d{3,4})\b/);
+  return original ? Number(original[1]) : undefined;
+}
+
+function birthYear(p: FSUserTreePerson): number | undefined {
+  const birth = (p.facts ?? []).find((f) => f.type === `${GX}Birth`);
+  return yearOf(birth?.date) ?? yearOf({ original: p.display?.birthDate });
 }
 
 /** A FamilySearch person id as FamilySearch writes it. */

@@ -124,12 +124,3 @@ instruction, and stores no outside links. The behaviour it had before lives at t
 every part it computes. `observeFull` (a dependency, not an input) lets
 `dev/try-locality-survey-capture.ts` see the whole answer before the budget cut; it stores
 nothing.
-
-## 7. The eval mock
-
-`locality_survey` is live in every suite (`LIVE_TOOLS`). `_make_locality_survey_handler`
-(`eval/harness/harness/mock_mcp.py`) asks the compiled `surveyCallPlan` for the calls, answers each
-from the test's own per-tool fixtures, and runs the compiled `runLocalitySurvey` over them; a wiki
-read matched only by the bare `"~"` catch-all is a missing page, so the vital-records ladder reaches
-a test's own `_Civil_Registration` fixture. One call is logged, with `survey_parts` naming the
-fixture that answered each sub-call.

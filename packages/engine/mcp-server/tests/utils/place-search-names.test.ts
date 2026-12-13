@@ -12,6 +12,7 @@ vi.mock("../../src/utils/place-api.js", () => ({
 import { searchPlace, getPlaceById, getPlaceReps } from "../../src/utils/place-api.js";
 import {
   placeSearchNames,
+  placeSearchParent,
   MAX_PLACE_SEARCH_NAMES,
   __clearPlaceResolverCachesForTests,
 } from "../../src/utils/place-resolver.js";
@@ -127,6 +128,14 @@ describe("placeSearchNames", () => {
     expect(names).toHaveLength(MAX_PLACE_SEARCH_NAMES);
     expect(names?.slice(0, 3)).toEqual([PERIOD, MODERN, PARENT]);
     expect(names).not.toContain("Rieti, Old0, Italy");
+  });
+
+  it("names the parent an exact search adds, and null when it adds none", async () => {
+    rietiResolves();
+    expect(await placeSearchParent(PERIOD)).toBe(PARENT);
+    rietiResolves(RIETI_REPS.slice(1));
+    __clearPlaceResolverCachesForTests();
+    expect(await placeSearchParent(PERIOD)).toBeNull();
   });
 
   it("never adds a country as the exact parent", async () => {

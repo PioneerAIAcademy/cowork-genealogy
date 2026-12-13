@@ -5,8 +5,8 @@
 // returns `{ ok: false, errors }` emitted a normal MCP success: a rejected write
 // read as a successful call to the model in Cowork and the hosted path, and to
 // the eval harness's guardrail detectors. Measured over the committed e2e corpus
-// before the project writers left, roughly one in seven `research_append` calls
-// and one in four `extraction_append` calls were invisible that way.
+// before the project writers left, roughly one in seven calls to the old research
+// writer and one in four to the old extraction writer were invisible that way.
 //
 // This lives in its own module rather than in `server.ts`: tool files import
 // it too, and `server.ts` imports every tool file, so sharing it from there
@@ -82,7 +82,7 @@ export const NOT_A_DOCUMENT_WRITER = [
  * reads a successful result changes shape.
  *
  * ONE `ok: false` is exempt: `reason: "no_project"`, an answer that a folder
- * holds no project rather than a failure. It was `project_context`'s, which left
+ * holds no project rather than a failure. It was the old project reader's, which left
  * with the project tools; no kept tool returns it today.
  *
  * Mirrored by `_tool_envelope` in `eval/harness/harness/mock_mcp.py`, which

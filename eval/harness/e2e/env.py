@@ -7,9 +7,9 @@ surfaces as "agent ran, judge skipped"; in calibrate_judge it surfaced as every
 case erroring and the sweep reporting BELOW target (an auth problem wearing a
 judge-quality problem's clothes). A key already set in the shell wins.
 
-This lives in its own module rather than in run_e2e because calibrate_judge
-needs it too, and importing run_e2e would pull in e2e.orchestrator ->
-claude_agent_sdk at import time. Calibration must stay importable and runnable
+This lives in its own module rather than in a runner because calibrate_judge
+needs it too, and importing a runner would pull in claude_agent_sdk at import
+time. Calibration must stay importable and runnable
 offline (see calibrate_judge's module docstring), so the shared piece has to be
 dependency-light: stdlib + dotenv, nothing else.
 """

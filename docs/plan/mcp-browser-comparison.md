@@ -211,6 +211,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **Read which tests flipped,** in both directions, not the total. A change that fixes three tests and breaks one that was passing has broken something.
 - **Keep it only if it holds up.** The same goes for a tool the server already has: `DENY=<tool>` runs a test without it.
 - **Check that the skill loaded.** A pass in a run where the skill never loaded says nothing about the skill.
+- **A skill keeps its cases.** The test that showed the need for a skill becomes that skill's first case under `eval/tests/skills/<skill>/`, and every change to the skill runs its cases with the skills and without them: `make skill-cases SKILL=<skill>` ([`../specs/e2e-test-spec.md`](../specs/e2e-test-spec.md), "Skill cases").
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
 - **No agents come back.** What an old agent did comes back as a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
@@ -227,6 +228,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 - [ ] Adds a fast unit test that pins the tool's new behavior.
 - [ ] Contains no test-specific strings. A CI check fails any PR that adds a test's surname, place name, PID or collection ID to tool code or descriptions.
 - [ ] Runs the 2 or 3 e2e tests that call the changed tool, plus 1 picked at random, on the lite runner. The first full run of the suite gives the map from tool to tests; build it once and reuse it.
+- [ ] A change to a skill runs that skill's cases instead, and carries the table they print.
 - [ ] The author reruns the MCP arm on a question outside the suite, such as one of their own ancestors, and notes the result in the PR.
 
 ### Reviewers
@@ -243,7 +245,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 
 ## Reusing the agent-specific tests
 
-Most of the agent-specific tests can be kept: they become the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays. The 247 shared scenarios in eval/fixtures/scenarios are reusable as they are.
+The agent-specific tests, their harness and their 247 shared scenarios were deleted from main; they are at the `old-server` tag (`docs/old-server.md`). Most of them can come back as the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays.
 
 Sort each test into one of three groups:
 
@@ -258,7 +260,7 @@ The judgment group does two jobs:
 - **A fast check for PRs.** A judgment test runs in minutes, so a PR can run every judgment test that touches the changed tool.
 - **The tests a restored skill ships with.** A judgment test that passed with its old agent and fails with the lite stack names the skill worth restoring, and then stays with that skill as its own check.
 
-Two things need work first. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
+Three things need work first. A test is restored from the `old-server` tag with a runner of its own, since the unit harness is gone. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
 
 ## Still to check
 

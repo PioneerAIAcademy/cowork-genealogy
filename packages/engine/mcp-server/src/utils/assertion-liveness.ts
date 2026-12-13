@@ -1,7 +1,7 @@
 /**
  * Whether an assertion is still evidence (#3678).
  *
- * `extraction_append({ reextract: true })` retires a record's old assertions
+ * The old extraction writer's re-extraction retires a record's old assertions
  * rather than deleting them: each gets `superseded_by` naming the assertion that
  * replaced it, or the literal "retracted" when the re-extraction wrote no
  * counterpart (Richard, 2026-10-27). Any non-null `superseded_by` means retired.

@@ -14,7 +14,7 @@
  *
  * The engine's own answer for a place text, which also fills a fact with none:
  * 1. FamilySearch's own standardization of the same text on the records the
- *    fact cites (`RecordStandards`, research_append's Lever B copy). Two
+ *    fact cites (`RecordStandards`, the old research writer's Lever B copy). Two
  *    different values are doubt, and doubt is no standard_place;
  * 2. otherwise the writer's own lookup, whatever the text names, unless the
  *    text is prose (`isProse`) and does not confirm it (`unconfirmedByText`).
@@ -51,7 +51,7 @@ export function isProse(place: string): boolean {
 
 /**
  * Why the place text does not confirm `standardPlace`, or null when it does:
- * research_append's check on a place taken from a fact's value, the one a
+ * The old research writer's check on a place taken from a fact's value, the one a
  * lookup standing in for a refused value must pass to store that value
  * silently, and the one a lookup filling a prose text
  * (`isProse`) must pass, which keeps a phrase that names no place ("at

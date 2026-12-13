@@ -4,7 +4,6 @@ faked, so there is no session and no model call."""
 from __future__ import annotations
 
 import asyncio
-import inspect
 import json
 import os
 import tempfile
@@ -22,8 +21,8 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from e2e import lite, orchestrator, run_lite
-from e2e.orchestrator import load_fixture
+from e2e import lite, run_lite
+from e2e.lite_support import load_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -185,13 +184,6 @@ def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path
     record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
     assert sink["c"] == {}
     assert record["blocked_tree_reads"] == []
-
-
-def test_the_runner_adds_no_path_to_the_orchestrator():
-    """A runner of its own (lead, 2026-12-01): the orchestrator's old-stack path is
-    being deleted, so a lite branch in it would go with it."""
-    assert "lite" not in inspect.signature(orchestrator._run_agent).parameters
-    assert not hasattr(orchestrator, "run_lite_turn")
 
 
 # ── DENY= ───────────────────────────────────────────────────────────────────
@@ -1220,6 +1212,18 @@ def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path
         home = Path(env["HOME"])
     assert (_settings_dir / "config.json").read_bytes() == before
     assert sorted(x.name for x in _settings_dir.iterdir()) == ["config.json", "tokens.json"]
+    assert not home.exists()
+
+
+def test_run_settings_with_no_fixture_hold_no_starting_tree(_settings_dir):
+    (_settings_dir / "config.json").write_text(
+        json.dumps({"wikiApiUrl": "http://w", "treeFixture": {"persons": []}}), encoding="utf-8"
+    )
+    with run_lite.run_settings(None) as env:
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        assert config == {"wikiApiUrl": "http://w"}
+        assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
+        home = Path(env["HOME"])
     assert not home.exists()
 
 

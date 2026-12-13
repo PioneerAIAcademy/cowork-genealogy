@@ -1,7 +1,7 @@
 """Unit tests for e2e.mcp_health — the #941 absent-tool-surface detector.
 
 Every arm of the decision lives here because the async message loop that calls
-it cannot be unit-tested (see test_e2e_orchestrator.py's module docstring). The
+it cannot be unit-tested. The
 last two tests replay the actual incident: the recorded `tool_calls` of the
 three runs lost on 2026-07-29 and of the healthy control run from the same
 night, so the backstop threshold is regression-tested against the corpus rather
@@ -150,8 +150,8 @@ def test_abort_at_init_never_fires_on_a_healthy_or_unsettled_reading():
 def test_backstop_message_names_the_queries_it_searched():
     # This arm writes no run log, so the console is the only artifact: without
     # the queries a false positive is indistinguishable from a dead server.
-    cause = unavailable_cause(None, backstop=True, queries=["+record_search", "+tree_edit"])
-    assert "+record_search" in cause and "+tree_edit" in cause
+    cause = unavailable_cause(None, backstop=True, queries=["+record_search", "+person_read"])
+    assert "+record_search" in cause and "+person_read" in cause
     # And it must still read cleanly with none supplied.
     assert "searched:" not in unavailable_cause(None, backstop=True)
 
@@ -335,7 +335,7 @@ def _replay(runlog: Path) -> tuple[int | None, int, int]:
     """Fold a run's recorded tool_calls through the detector.
 
     Returns (1-based call number the backstop fired at or None, total calls,
-    successful `mcp__` calls) — mirroring the orchestrator's loop, which folds
+    successful `mcp__` calls) — mirroring the old orchestrator's loop, which folds
     each ToolResultBlock in arrival order and tracks its own `mcp__`-only count.
     """
     return _fold(json.loads(runlog.read_text(encoding="utf-8")).get("tool_calls", []))
