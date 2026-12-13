@@ -18,7 +18,7 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people and is not on the tool list (rule 4); a name's `prefix` and `suffix`, its relationships and sources, `user_tree_note`, `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
+`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people, and `user_tree_note` is built; neither is on the tool list (rule 4), and the server's instructions and the note reminders wait for `user_tree_note` to be on it ("Keeping research notes"). A name's `prefix` and `suffix`, its relationships and sources, `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
 (FamilySearch's developer documentation), **beta** (measured on beta by another
@@ -325,8 +325,7 @@ call with nothing sent, naming the key.
 **Built so far:** `persons` with no `sources` or `removeSources` and no name
 `prefix` or `suffix`, and `removePersonIds`. The schema takes only those, and its
 description leaves out the sentences about relationships and sources until those
-are built. Until `user_tree_note` is built, the save also takes a person's `notes`
-as `{id?, title, text}`, and answers with each by `id` and `title`.
+are built.
 
 **The answer.** Top-level fields are camelCase; a person's fields are those of
 `user_tree_read`, snake_case.
@@ -770,9 +769,11 @@ The latest possible birth year is the earliest of these that the tree gives:
   something in it, in the order `conclusion`, `conflicts`, `candidates`,
   `ruled_out`, `searches`, `next_steps`, as its header on a line of its own
   (`Conclusion:`, `Conflicts:`, `Candidates:`, `Ruled out:`, `Searches:`,
-  `Next steps:`), then the `conclusion` paragraph or one `- ` line per item,
-  then a blank line. FamilySearch keeps a note's line breaks (measured, for a
-  couple's notes). Written out, a note is at most 10,000 characters.
+  `Next steps:`), then the `conclusion` paragraph or one `- ` line per item.
+  One blank line separates two fields and none follows the last, so a stored
+  text's length is the `characters` counted on the text sent. FamilySearch keeps
+  a note's line breaks (measured, for a couple's notes). Written out, a note is
+  at most 10,000 characters.
 - **A read turns a text in that layout back into the fields.** A text is in the
   layout when its first non-blank line is a header, each header comes at most
   once and in the order above, and every non-blank line under a header other
@@ -780,8 +781,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   wrote on the website, is read as `text`.
 - **A change is read, made and written whole.** `user_tree_note` reads the
   person (rule 1) and their notes (`GET .../persons/{pid}/notes`, as
-  `user_tree_read` does), and finds the note by its `id`. It takes off each item
-  in `remove`, puts each item in `add` at the end of its list, replaces
+  `user_tree_read` does), and finds the note by its `id`. For each item in
+  `remove` it takes off one item with that exact text, puts each item in `add`
+  at the end of its list, replaces
   `conclusion` and `title` when they are sent, and writes the note back whole
   under its id. A field the call does not touch is written back as read. An edit
   the researcher makes on the website between that read and the write is lost.
@@ -789,16 +791,26 @@ The latest possible birth year is the earliest of these that the tree gives:
   in the layout is refused for a change, saying it is the researcher's own; a
   new note holds the research. It may be deleted.
 - **Refused, with nothing sent:** a new note with no `title`, or with nothing but
-  `title`; an `id` that is not among the person's notes; an item that is empty
-  or holds a line break; a `conclusion` line that is a header; an item in
-  `remove` that is not on the note, named; `delete` with anything but `id`; and a
-  note over 10,000 characters written out, with its length, so the model
-  condenses old searches.
+  `title`; `remove` on a new note; an `id` that is not among the person's notes;
+  an item that is empty or holds a line break; a `conclusion` line that is a
+  header; an item in `remove` that is not on the note, named; `delete` with
+  anything but `id`; a change that would leave the note nothing but its title
+  (`delete` removes a note); a change that sends nothing to change, since every
+  note write sets the search count to zero and an empty one would silence the
+  reminder; and a note over 10,000 characters written out, with its length, so
+  the model condenses old searches.
 - A new note is sent once, and a change or a delete is sent once more on a lost
   answer ("Writes that fail"). A call holds the researcher's lock and the call's
   time budget, as a save does.
 - `user_tree_note` answers with the note's `id`, `title` and `characters`, the
-  length of its stored text.
+  length of its stored text, and `warnings` when FamilySearch's 2xx carried a
+  `Warning`; a delete answers `id`, `title` and `deleted: true`. Once the write
+  is sent, a failure is returned, not thrown: `title`, the `id` when the note has
+  one, and `refused`, `unconfirmed` or `notSent` with the reason. An unconfirmed
+  new note's reason tells the model to read the person's notes with
+  `user_tree_read` before opening the note again, so a lost create does not
+  become a second note. Only a write FamilySearch answered 2xx sets the search
+  count to zero.
 
 ### Finding and reading
 
