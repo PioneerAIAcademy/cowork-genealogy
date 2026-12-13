@@ -74,7 +74,7 @@ parents?" With these tools it can:
 There are two ways to give Claude the tools. Use one, not both: they offer the
 same tools under the same names.
 
-- **The connector**, for invited testers. The tools run on our server, and
+- **The connector**, for alpha testers. The tools run on our server, and
   nothing is installed on your computer.
 - **The desktop extension** (`genealogy-mcp.mcpb`), which you build from source.
   The tools run on your computer, where they can reach the internet.
@@ -86,12 +86,10 @@ server no longer has.
 
 ### The connector
 
-1. Ask the project lead to put your FamilySearch account's email on the
-   server's allowlist.
-2. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
+1. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
    keep the name exactly `Genealogy Research`, then connect and sign in with
    FamilySearch.
-3. In Settings → Plugins → Genealogy Research, set each of its tool groups to
+2. In Settings → Plugins → Genealogy Research, set each of its tool groups to
    "Always allow".
 
 ### The desktop extension
