@@ -45,7 +45,6 @@ PRM_URL = f"{ISSUER}/.well-known/oauth-protected-resource/mcp"
 @pytest.fixture
 def pg_dsn():
     with database(prefix="ca_") as dsn:
-        sql(dsn, "INSERT INTO allowed_emails (email) VALUES (%s)", (EMAIL,))
         yield dsn
 
 

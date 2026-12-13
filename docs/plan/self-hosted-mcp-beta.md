@@ -37,7 +37,7 @@ These parts of this plan describe the plugin stack the lite connector replaces, 
 | Testing and deploys | One server and no test server. Everyone tests their own branch in their own Claude account first: skills, agents and hooks through their own plugin on the connector, tools through the branch's `.mcpb` in a Cowork task with a folder, cards in `make viewer`'s tab. What exists only on the connector is first tried on this server, so only the lead deploys, backs up first, undoes a bad deploy by redeploying the previous commit, and deploys nothing during the demo or its rehearsals. A test server comes when an hour's breakage would hurt users the lead cannot message. Recipes: `DEVELOPMENT.md`, "Testing a change before it reaches anyone". |
 | UI | MCP App cards and a case file, in one connector named exactly "Genealogy Research". |
 | Surface | claude.ai and Desktop Chat are the primary surfaces, because project data lives on the server and nothing sits on the user's disk. Cowork is no longer tested. An ordinary chat runs the plugin's agents and hook, measured in P0.2 item 12; an Incognito chat runs neither, and what research it should offer is undecided. |
-| Sign-up | An allowlist the lead keeps. Each user needs a FamilySearch account whose email no other user has. Removing an email does not end a connector token; one SQL update does, if it is ever needed. |
+| Sign-up | Open (lead, 2026-12-13): anyone with the connector's address connects, and `GENEALOGY_MAX_USERS` can cap how many. Until then, an allowlist the lead kept. Each user needs a FamilySearch account whose email no other user has. Removing an email does not end a connector token; one SQL update does, if it is ever needed. |
 | Web pages | Plain pages from the web tier. No SPA in the beta. |
 | Uploads | Plain files, on a plain upload page: the original, plus a PDF's own text when the browser finds a text layer. Claude reads or transcribes them with existing tools. |
 | Transcription | On a key the lead seeds per user with `make malachi-openrouter`. `OPENROUTER_LINKING_ENABLED` stays off, so only seeded users can transcribe. Until FamilySearch's approval is in, only the lead's own row is seeded. Users linking their own keys is kept for the open beta. There is no switch: all approvals come before launch. |
@@ -79,7 +79,7 @@ Funnel sends `https://malachi.taild68f1b.ts.net/` to 127.0.0.1:8006, where an ng
 **Signing in.** Adding the connector sends the user through the web tier:
 - the consent page names the client, links the policies and says everything is deleted when the beta ends;
 - FamilySearch's PKCE flow returns to `/callback`;
-- the callback admits the user under the allowlist, stores the FamilySearch token, and issues our code to Claude.
+- the callback admits the user, stores the FamilySearch token, and issues our code to Claude.
 
 **When a FamilySearch session ends.** The connector stays alive:
 - the door checks only our connector token, so tools that need no FamilySearch token keep working, and so do the cards;

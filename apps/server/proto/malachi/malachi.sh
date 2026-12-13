@@ -67,7 +67,7 @@ is_secret() {
   return 1
 }
 
-# What a key gets the one time it is written: a secret is generated, and the three settings
+# What a key gets the one time it is written: a secret is generated, and the two settings
 # a first bring-up names come from the environment.
 new_value() { # key template_value
   if is_secret "$1"; then
@@ -75,7 +75,7 @@ new_value() { # key template_value
     return
   fi
   case $1 in
-    PUBLIC_URL | DATA_DIR | ALLOWED_EMAILS) printf '%s' "${!1:-$2}" ;;
+    PUBLIC_URL | DATA_DIR) printf '%s' "${!1:-$2}" ;;
     *) printf '%s' "$2" ;;
   esac
 }
