@@ -8,7 +8,7 @@ import { parse } from "yaml";
  * Plugin download links ↔ the release workflow.
  *
  * `.github/workflows/plugin-release.yml` uploads `ASSET` to the release tagged `TAG`, and the
- * alpha testing guide and the web tier's setup page link straight to
+ * README, the alpha testing guide and the web tier's setup page link straight to
  * `releases/download/<TAG>/<file>`. Renaming the tag or the file on one side only leaves every
  * new tester's first click on a 404, with the workflow still green.
  */
@@ -20,7 +20,7 @@ const read = (path: string) => readFileSync(join(projectRoot, path), "utf8");
 const workflow = parse(read(".github/workflows/plugin-release.yml")) as {
   env: { TAG: string; ASSET: string };
 };
-const LINKING = ["docs/alpha-testing-guide.md", "apps/server/proto/web/pages.py"];
+const LINKING = ["README.md", "docs/alpha-testing-guide.md", "apps/server/proto/web/pages.py"];
 const DOWNLOAD_RE =
   /https:\/\/github\.com\/PioneerAIAcademy\/cowork-genealogy\/releases\/download\/([^/\s)"]+)\/([^/\s)"]+)/gi;
 

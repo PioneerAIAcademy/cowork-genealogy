@@ -1,7 +1,7 @@
 # Publishes releases/genealogy-plugin.zip, the skills plugin, to one GitHub Release, tag
-# `plugin-latest`, on every push to main. docs/alpha-testing-guide.md and the web tier's
-# setup page link to releases/download/<TAG>/<file>, so the link never changes and always
-# serves main. tests/packaging/release-links.test.ts holds those links to TAG and ASSET.
+# `plugin-latest`, on every push to main. README.md, docs/alpha-testing-guide.md and the web
+# tier's setup page link to releases/download/<TAG>/<file>, so the link never changes and
+# always serves main. tests/packaging/release-links.test.ts holds those links to TAG and ASSET.
 #
 # The release is edited in place, never deleted and recreated, which would notify every
 # watcher on every merge. The tag moves to the built commit so the release's source links
