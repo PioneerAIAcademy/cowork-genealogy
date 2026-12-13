@@ -1074,10 +1074,12 @@ export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
 
 /** One upstream search request, with every error mapped to the message the
  *  agent reads. Shared by the single search and each search of a place
- *  expansion (issue #4067). */
+ *  expansion (issue #4067). `requestedOffset` is the offset the URL asks for:
+ *  a page with rows that comes back from another `index` is refused (#5330). */
 async function fetchSearchPage(
   url: string,
   principal: Principal,
+  requestedOffset: number,
   timeoutMs: number = SEARCH_TIMEOUT_MS,
 ): Promise<FSSearchResponse> {
   // #1316 / #2054: fsFetch wraps fetchWithRetry with automatic retry
@@ -1177,7 +1179,19 @@ async function fetchSearchPage(
     );
   }
 
-  return (await response.json()) as FSSearchResponse;
+  const data = (await response.json()) as FSSearchResponse;
+  // Over its per-user record-search limit, FamilySearch answers a deep offset
+  // with page one: status 200, `index` 0 and page one's rows (#5330). A missing
+  // `index` or an empty page is not that.
+  if (typeof data.index === "number" && data.index !== requestedOffset && (data.entries?.length ?? 0) > 0) {
+    throw new Error(
+      `FamilySearch returned ${data.index === 0 ? "the first page (index 0)" : `the page at index ${data.index}`} ` +
+        `instead of offset ${requestedOffset}, which it does while this account is over its ` +
+        "record-search limit. Try again in a minute. " +
+        "This is a transient failure, NOT an empty result — coverage is unknown.",
+    );
+  }
+  return data;
 }
 
 /** Internal options, never on the MCP schema. */
@@ -1292,7 +1306,7 @@ async function readExpandedSearch(
       }
       timeoutMs = Math.min(SEARCH_TIMEOUT_MS, left);
     }
-    const data = await fetchSearchPage(buildSearchUrl({ ...input, ...places, offset, count }), principal, timeoutMs);
+    const data = await fetchSearchPage(buildSearchUrl({ ...input, ...places, offset, count }), principal, offset, timeoutMs);
     const page = data.entries ?? [];
     entries.push(...page);
     totalMatches = data.results ?? 0;
@@ -1430,7 +1444,7 @@ async function searchOnce(
   let expandedPool = false;
   let searchesHaveMore = false;
   if (plan === null) {
-    const data = await fetchSearchPage(buildSearchUrl(paired), principal);
+    const data = await fetchSearchPage(buildSearchUrl(paired), principal, offset);
     entries = data.entries ?? [];
     totalMatches = data.results ?? 0;
     responseOffset = data.index ?? input.offset ?? 0;

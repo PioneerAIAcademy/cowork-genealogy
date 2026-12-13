@@ -1653,7 +1653,9 @@ For each `entry` in `response.entries`:
 - `totalMatches` ← `response.results`.
 - `paginationCappedAt` ← `4999` (constant). The answer drops it.
 - `returned` ← `entries.length`.
-- `offset` ← `response.index ?? 0`.
+- `offset` ← `response.index ?? 0`. A numeric `index` that differs from the
+  requested offset on a page with rows is not mapped: the call fails (see
+  "Error Handling", the row on a page from another offset).
 - `hasMore` ← `response.links?.next?.href != null`.
 - `results` ← the mapped `RecordSearchResult[]`.
 
@@ -1670,6 +1672,12 @@ and enforces it by **delaying** requests rather than refusing them. Observed
   clears only after a full minute with **no** record search.
 - A deep page (`count` 100 with `offset` over 999) counts as three requests.
 - Full-text search is not under this limit.
+- While over the limit, a request for a deep page can be answered from offset 0
+  instead: a 200 with `index` 0 and page one's rows, and no error.
+  Observed 2026-12-09, from outside the FamilySearch network, as a patron:
+  batch `M01048-5` at offset 1,200 returned index 0 and the same 5 ids as offset
+  0; the same request two minutes later returned index 1,200 and other ids. The
+  tool refuses such a page (see "Error Handling").
 - Separately, record searches with no surname have a site-wide limit of a few
   per second across all users, answered with a 429.
 
@@ -1756,6 +1764,7 @@ processes on one account each get the full budget.
 | API returns 429 or 5xx | Transient. Retried by `fetchWithRetry` (up to 3 attempts, capped by a 10s budget). If 429 persists after retry exhaustion, throw: `"FamilySearch rate limit reached and did not clear within the retry budget. Wait a minute and try again."` For a connector caller (self-hosted beta E4) a 429 also pauses that user, so its retry usually ends in the local refusal below instead. If 5xx persists, throw: `"FamilySearch record search did not complete after retries (FamilySearch search API error: ${status} ${statusText}). This is a transient failure, NOT an empty result — coverage is unknown."` |
 | Request times out (per-attempt `AbortSignal.timeout`, 25s) | Not retried: a 25s attempt outlasts `fetchWithRetry`'s 10s budget (`DEFAULT_RETRY_BUDGET_MS`), so the loop stops after it. Throw: `"FamilySearch record search timed out after 25s and was not retried. This is a transient failure, NOT an empty result — coverage is unknown."` The seconds are the attempt's own timeout (shorter inside a place expansion's shared deadline), and `and was not retried` is said only when that timeout is at least the retry budget. The e2e preflight WARNs on `record search timed out`. |
 | `fetch` rejects (network error) | Transient. Retried by `fetchWithRetry` within its 10s budget. If still failing, throw: `"FamilySearch record search did not complete after retries (network or transient error): ${detail}. This is a transient failure, NOT an empty result — coverage is unknown."` |
+| API returns 200 with rows, but a numeric `index` that is not the requested offset (single search, or any page of a place expansion) | Throw, rows not returned: `"FamilySearch returned the first page (index 0) instead of offset ${offset}, which it does while this account is over its record-search limit. Try again in a minute. This is a transient failure, NOT an empty result — coverage is unknown."` An `index` other than 0 is named as `the page at index ${index}`. A missing `index`, or a page with no rows (an offset past the end), is not this. Under a place expansion it fails like any other search there: the typed search fails the call, and a further name's message goes in its `placeExpansion.searches[].error`. Checked in `fetchSearchPage`. |
 
 For every row above, the distinguishable message is the point: a refused or timed-out search must never look like an exhaustive one that found little.
 | API returns other non-OK status (non-retryable, e.g. 404 or other 4xx) | Throw: `"FamilySearch search API error: ${status} ${statusText}"`. A 429 that outlives the retry budget gets its own message (see above); other non-retryable statuses reach here directly. |
