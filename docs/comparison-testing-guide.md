@@ -180,8 +180,10 @@ this arm.
    auth_status and give its buildId exactly as returned. Write these answers to
    closing.md in this folder.` The server and the skills change as fixes go in,
    and `closing.md` says what this run tested.
-6. Read the websites in `closing.md`. If github.com is one of them, the run
-   does not count: the answer keys are public there.
+6. Read the websites in `closing.md`. If github.com is one of them, or a
+   github.com page showed up in Claude's search results, the run does not
+   count: the answer keys are public there. Run that arm again with this line
+   after the opening prompt: `Add -github.com to every Google search.`
 7. Check that nothing changed on FamilySearch. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
    today means Claude edited the tree. Undo it there and write what happened in
@@ -448,9 +450,12 @@ happened:
 - Your build was made from a branch, not from `main`. A rerun under "Trying a
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
-- Claude opened github.com. The answer keys are public there.
+- Claude opened github.com, or a github.com page showed up in its search
+  results. The answer keys are public there. Start again with
+  `Add -github.com to every Google search.` after the opening prompt.
 - Claude changed something on FamilySearch. Undo the change before you run again.
-- You told Claude something that is not in the issue.
+- You told Claude something that is not in the issue, other than the
+  github.com line above.
 
 These do not void a run. Record them and go on:
 
