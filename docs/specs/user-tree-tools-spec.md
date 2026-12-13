@@ -774,8 +774,10 @@ The latest possible birth year is the earliest of these that the tree gives:
   two fields and none follows the last, so a stored
   text's length is the `characters` counted on the text sent. FamilySearch keeps
   a note in this layout exactly as sent, its line breaks, blank lines and `- `
-  lines included (measured, `dev/try-user-tree.ts`, 2026-12-12). Written out, a note is
-  at most 10,000 characters.
+  lines included (measured, `dev/try-user-tree.ts`, 2026-12-12). The website's
+  person page shows it the same way: each header and each `- ` line on a line of
+  its own, the `- ` as written, and a blank line between two fields (measured
+  2026-12-12, `--hold`). Written out, a note is at most 10,000 characters.
 - **A read turns a text in that layout back into the fields.** A text is in the
   layout when its first non-blank line is a header, each header comes at most
   once and in the order above, and every non-blank line under a header other
@@ -1001,9 +1003,6 @@ scripts as the pattern, and writes the result into the probe's header.
   Tree check treats a person it may not see as living.
 - Whether a note with a subject and no text is stored: a couple fact of a type
   a couple does not store, with no date, place or value.
-- How FamilySearch's website shows a note in the tools' layout ("Notes"):
-  whether the person page shows its line breaks, and how it shows a line
-  beginning `- `.
 - Whether claude.ai and Claude Desktop load a tool marked `anthropic/alwaysLoad`
   up front, as Claude Code does.
 - `GET /platform/trees/{id}/persons` past its first page.

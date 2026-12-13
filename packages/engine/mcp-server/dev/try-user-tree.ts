@@ -70,8 +70,12 @@
  *   fields. A note's delete answered 2xx and the note was gone from the read.
  * - 113 requests: no 429, no 503, no Retry-After. Median write 310 ms, median
  *   read 268 ms.
- * - How the website's person page shows a note in the layout is not yet looked
- *   at (spec, "Not yet measured"): run with --hold and open the note.
+ * - A second run the same day with `--hold 600`, every check passed: the note on
+ *   the website's person page showed each header and each `- ` line on a line
+ *   of its own, the `- ` as written, a blank line between fields. The website
+ *   keeps its own current tree: the person page opened at the plain link said
+ *   "Person Not Found" while the website was on Family Tree, and opened in the
+ *   AI Research tree at the link the hold prints, which adds `?treeId=`.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -448,9 +452,11 @@ try {
     console.log(`${fresh === 0 ? "ok  " : "NOTE"} the link ${fresh === 0 ? "does not show" : "SHOWS"} in ${LINK}'s change history`);
   }
   if (HOLD_S > 0) {
+    const held = await findResearchGroup(LOCAL, Date.now() + 30_000);
     console.log(
       `\n== HOLD: ${b.id} is linked to ${LINK ?? "nothing"}, and ${a.id} has research note ${opened.id}; waiting ${HOLD_S} s ` +
-        "before anything is removed. Read the Latest Changes, and open the note on the person page.",
+        "before anything is removed. Read the Latest Changes, and open the note on the person page:\n" +
+        `https://www.familysearch.org/en/tree/person/details/${a.id}?treeId=${held?.treeId}`,
     );
     await new Promise((r) => setTimeout(r, HOLD_S * 1000));
     console.log("== HOLD over");
