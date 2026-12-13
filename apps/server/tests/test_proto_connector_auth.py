@@ -50,10 +50,8 @@ def connector_on(monkeypatch):
     return monkeypatch
 
 
-def _store(*emails: str) -> FakeStore:
-    store = FakeStore()
-    store.allowed = {USER_A.email, NEW_EMAIL, *emails}
-    return store
+def _store() -> FakeStore:
+    return FakeStore()
 
 
 def _client(store: FakeStore, application=None) -> httpx.AsyncClient:
@@ -330,17 +328,6 @@ async def test_a_replayed_callback_is_refused(connector_on):
         again = await c.get("/callback", params={"code": "fs-code", "state": fs_state})
     assert again.status_code == 400 and "already used" in again.text
     assert len(calls) == 2 and len(store.authorization_codes) == 1, "the replay called nothing and minted nothing"
-
-
-async def test_an_email_off_the_allowlist_is_refused_and_no_user_is_written(connector_on):
-    _fake_fs(connector_on, email="stranger@example.org", fs_id="STR-1")
-    store = _store()
-    users = dict(store.users)
-    async with _client(store) as c:
-        fs_state = await _to_familysearch(c)
-        r = await c.get("/callback", params={"code": "fs-code", "state": fs_state})
-    assert r.status_code == 403 and "not on the allowlist" in r.text and "location" not in r.headers
-    assert store.users == users and store.grants == {} and store.authorization_codes == {} and store.terms_accepted == {}
 
 
 async def test_a_blocked_user_gets_no_code(connector_on):

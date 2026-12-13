@@ -1,10 +1,10 @@
-"""#3985: the web tier's chat switch, admission by user cap or allowlist, and /livez.
+"""#3985: the web tier's chat switch, admission and the user cap, and /livez.
 
 Offline, on ``FakeStore``; the cap's count-and-insert race against real Postgres is
 ``test_proto_admission_pg.py``. Settings (``web/auth.py``): ``GENEALOGY_CHAT`` unset/true is
 today's tier, false drops the queue, the grant refresher and every ``/api/sessions`` route;
-``GENEALOGY_MAX_USERS`` set admits by cap and ignores ``ALLOWED_EMAILS``. A blocked user is
-refused in every mode.
+any FamilySearch account signs in, and ``GENEALOGY_MAX_USERS`` set caps how many users sign-in
+creates. A blocked user is refused in every mode.
 """
 
 from __future__ import annotations
@@ -78,14 +78,13 @@ def test_a_bad_chat_value_refuses_to_build_the_app(monkeypatch):
 # ── admission on every request ───────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("mode", ["dev-login", "allowlist", "cap"])
+@pytest.mark.parametrize("mode", ["dev-login", "familysearch", "cap"])
 async def test_a_blocked_users_existing_cookie_is_refused(monkeypatch, mode):
     if mode != "dev-login":
         monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
     if mode == "cap":
         monkeypatch.setenv("GENEALOGY_MAX_USERS", "5")
     store = FakeStore()
-    store.allowed = {USER_A.email}
     async with make_client(store, FakeQueue()) as c:
         assert (await c.get("/api/projects")).status_code == 200
         store.block(USER_A.id)
@@ -93,41 +92,13 @@ async def test_a_blocked_users_existing_cookie_is_refused(monkeypatch, mode):
     assert r.status_code == 403 and r.json() == {"detail": "Account blocked"}
 
 
-async def test_cap_mode_reads_no_allowlist_and_has_no_allowlist_gate(fs_on):
-    fs_on.setenv("GENEALOGY_MAX_USERS", "1")  # below the fake's two users: an existing one still passes
-    store = FakeStore()
-    store.allowed = set()
-
-    async def is_allowed(email):
-        raise AssertionError("cap mode must not read the allowlist")
-
-    store.is_allowed = is_allowed
-    application = create_app(store, FakeQueue())
-    application.state.startup = {"allowlist": "pending"}
-    async with _app_client(application) as c:
-        r = await c.get("/api/projects")
-    assert r.status_code == 200, r.text
-
-
-async def test_allowlist_mode_still_gates_on_the_allowlist(fs_on):
-    store = FakeStore()
-    store.allowed = set()
-    application = create_app(store, FakeQueue())
-    async with _app_client(application) as c:
-        assert (await c.get("/api/projects")).status_code == 403
-        application.state.startup = {"allowlist": "pending"}
-        assert (await c.get("/api/projects")).status_code == 503
-
-
 # ── admission at sign-in ─────────────────────────────────────────────────────────
 
 
-async def test_cap_mode_admits_a_new_user_with_an_empty_allowlist(fs_on):
-    fs_on.setenv("ALLOWED_EMAILS", "")
+async def test_cap_mode_admits_a_new_user_under_the_cap(fs_on):
     fs_on.setenv("GENEALOGY_MAX_USERS", "5")
     _fake_fs(fs_on, email="new@example.org")
     store = FakeStore()
-    store.allowed = set()
     r = await _callback(store)
     assert r.status_code in (302, 307), r.text
     user = next(u for u in store.users.values() if u.email == "new@example.org")
@@ -159,7 +130,6 @@ async def test_a_blocked_user_is_refused_at_sign_in_and_nothing_is_written(fs_on
     fs_on.setenv("GENEALOGY_MAX_USERS", cap)
     _fake_fs(fs_on, email=USER_A.email)
     store = FakeStore()
-    store.allowed = {USER_A.email}
     store.block(USER_A.id)
     r = await _callback(store)
     assert r.status_code == 403 and "is blocked" in r.text
@@ -189,26 +159,12 @@ async def test_a_busy_admission_lock_answers_503_and_writes_nothing(fs_on):
     assert store.grants == {} and auth.COOKIE_NAME not in r.cookies
 
 
-async def test_the_callback_waits_for_the_allowlist_in_allowlist_mode_only(fs_on):
-    _fake_fs(fs_on, email=USER_A.email)
-    store = FakeStore()
-    store.allowed = {USER_A.email}
-    application = create_app(store, FakeQueue())
-    application.state.startup = {"allowlist": "pending"}
-    r = await _callback_on(application)
-    assert r.status_code == 503 and "the allowlist has not loaded yet" in r.text
-    assert store.grants == {}
-    fs_on.setenv("GENEALOGY_MAX_USERS", "5")
-    r = await _callback_on(application)
-    assert r.status_code in (302, 307), r.text
-
-
-async def test_cap_mode_with_an_empty_allowlist_starts_with_familysearch_on(fs_on):
-    fs_on.setenv("ALLOWED_EMAILS", "")
-    fs_on.setenv("GENEALOGY_MAX_USERS", "5")
+@pytest.mark.parametrize("cap", ["", "5"])
+async def test_familysearch_sign_in_starts_with_no_admission_step(fs_on, cap):
+    fs_on.setenv("GENEALOGY_MAX_USERS", cap)
     application = create_app(store=FakeStore(), queue=FakeQueue())
     async with application.router.lifespan_context(application):
-        assert application.state.startup == {"allowlist": "ok"}
+        assert application.state.startup == {}
 
 
 # ── the chat switch ──────────────────────────────────────────────────────────────
@@ -366,7 +322,7 @@ async def test_livez_answers_without_a_store_or_a_cookie(monkeypatch, chat):
     store = ExplodingStore()
     application = create_app(store=store, queue=None)
     store.armed = True
-    application.state.startup = {"schema": "pending", "allowlist": "pending"}
+    application.state.startup = {"schema": "pending"}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t") as c:
         r = await c.get("/livez")
     assert r.status_code == 200 and r.json() == {"ok": True}
