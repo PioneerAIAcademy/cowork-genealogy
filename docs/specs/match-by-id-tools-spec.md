@@ -181,11 +181,13 @@ researcher to find. Accepted and rejected matches keep the caller's floor: an
 attached record is listed at any confidence.
 
 - Asked for `["pending"]` alone, the tool sends FamilySearch the higher of the
-  caller's floor and 4.
-- Asked for pending beside another status, it sends the caller's floor and drops
+  caller's floor and 4. So does the second request of `["accepted", "pending"]`,
+  which asks for pending alone (see `status`).
+- Asked for pending beside `rejected`, it sends the caller's floor and drops
   the pending matches under 4 from the page it gets back. `returned` can then be
   lower than `count`, and `resultCount` is FamilySearch's total less the matches
   dropped from that page.
+- The accepted request, when there is one, always takes the caller's floor.
 
 ### `status` — optional, `person_record_matches` and `record_record_matches` only
 
@@ -208,6 +210,22 @@ The values are sent lowercase as repeated `status=` query params. The
 upstream API accepts both lowercase (`accepted`) and the URI form
 (`http://familysearch.org/v1/Accepted`); we use the lowercase form.
 
+**Accepted matches are complete up to 50.** When `status` holds `accepted` and
+at least one other status, the tool sends two requests side by side: one for
+`accepted` alone, with the caller's floor and `count=50`, and one for the other
+statuses, with the floor rule above and the caller's `count`. The answer lists
+the accepted matches first, then the others, each in FamilySearch's order. Asked
+in one request, FamilySearch fills the page with every status, so the accepted
+matches ranked past it were cut, and the records attached to the person went
+missing. Measured 2026-12-10 on `LZJW-C31`: the default call returned 20 rows, 18
+pending and 2 rejected, none accepted; `["accepted"]` alone returned 3; the
+default with `count` 50 returned 50 rows with only 2 accepted. Re-measured
+2026-12-13, after the person's matches changed: `["accepted"]` alone returns 1,
+the one-request default (`count` 20) returns 18 pending and 2 rejected and still
+no accepted match, and the split lists that accepted match first. `["accepted"]`
+alone, and any `status` without `accepted`, stays one request. Past 50 accepted
+matches nothing is paged: `resultCount` above `returned` says more exist.
+
 ### `includeSummary` — optional
 
 When `true`, each match includes a summary of the matched entity. Default
@@ -220,7 +238,11 @@ Measured 2026-12-06, fetching the summaries adds under a quarter of a second.
 ### `count` — optional
 
 Result page size. FS API default is 5 — too small for a useful
-LLM-facing tool. We default to **20** and clamp to `[1, 50]`.
+LLM-facing tool. We default to **20** and clamp to `[1, 50]`. On the two
+record-returning tools, when `accepted` is asked for beside another status,
+`count` bounds the pending and rejected matches only: the accepted ones come
+from a request of their own, up to 50 (see `status`). The answer is not cut back
+to `count`, so `returned` can be up to `count` + 50.
 
 The tree-match feeds give no total: their `results` is the number of entries in
 the answer (a person with 50 possible duplicates answers `results: 5` to
@@ -413,8 +435,9 @@ The envelope is the same for all four tools. The two record-returning tools:
 {
   queryArk: string;     // The full ARK we actually sent (after normalization)
   resultCount: number;  // body.results — total matches at this status/confidence,
-                        // less pending matches under 4 dropped from this page
-  returned: number;     // entries.length — what came back in this response
+                        // less pending matches under 4 dropped from this page.
+                        // With accepted read on its own: both requests' totals, summed
+  returned: number;     // matches.length — what came back in this response
   title: string;        // body.title — e.g. "Matches for ark:/61903/4:1:KNDX-MKG"
   updated: string;      // body.updated — ISO timestamp of the last index refresh
   matches: Array<{
@@ -541,46 +564,43 @@ record, returned the same one match with `"title": "Person Match Results"` and
 `"score": 0.999995`; the groom's persona on that record (`Q279-HRRC`) returned
 his tree person, `LZNN-6FY` (verified live, 2026-12-06).
 
-`person_record_matches`, verified live 2026-05-25:
+`person_record_matches({ id: "KNDX-MKG" })` (George Washington, tree person,
+status defaulting to all three), verified live 2026-12-13:
 
-`person_record_matches({ id: "KNDX-MKG" })` (George Washington, tree
-person, status defaulting to all three):
-
-Sent:
+Sent, side by side:
 ```
 GET https://sg30p0.familysearch.org/search/match/resolutions/match/matches?
-  collection=records&
-  id=ark:/61903/4:1:KNDX-MKG&
-  minConfidence=1&
-  status=accepted&status=pending&status=rejected&
-  count=20
+  collection=records&id=ark:/61903/4:1:KNDX-MKG&minConfidence=1&
+  includeSummary=false&count=50&status=accepted
+
+GET https://sg30p0.familysearch.org/search/match/resolutions/match/matches?
+  collection=records&id=ark:/61903/4:1:KNDX-MKG&minConfidence=1&
+  includeSummary=false&count=20&status=pending&status=rejected
 ```
 
-Received (truncated): `{ title: "Matches for ark:/61903/4:1:KNDX-MKG",
-results: 3, entries: [3 entries — 1 accepted, 2 rejected], updated:
-"2025-09-11T..." }`.
-
-Mapped output:
+Mapped output (truncated): 16 matches, the 1 accepted first, then 14 pending
+at confidence 4 or 5 and 1 rejected; the pending matches under 4 on the second
+page were dropped.
 ```jsonc
 {
   "queryArk": "ark:/61903/4:1:KNDX-MKG",
-  "resultCount": 3,
-  "returned": 3,
+  "resultCount": 16,
+  "returned": 16,
   "title": "Matches for ark:/61903/4:1:KNDX-MKG",
-  "updated": "2025-09-11T16:56:42.040Z",
+  "updated": "2026-10-30T21:59:35.867Z",
   "matches": [
     {
       "ark": "ark:/61903/1:1:QPZP-Y6G4",
       "pid": "QPZP-Y6G4",
       "arkType": "1:1:",
       "confidence": 5,
-      "score": 0.97402465,
+      "score": 0.9890887,
       "title": "BillionGraves Index",
       "status": "accepted",
       "collection": "https://familysearch.org/platform/collections/records",
-      "published": "2024-09-19T20:07:47.508Z"
+      "published": "2026-10-06T20:29:27.159Z"
     }
-    // ...two more
+    // ...15 more
   ]
 }
 ```
