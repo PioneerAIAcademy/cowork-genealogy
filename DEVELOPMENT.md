@@ -66,10 +66,9 @@ belongs to your account alone: nobody else sees it.
 
 **Once, on your Claude account,** add the connector:
 
-1. Ask the lead to put your FamilySearch account's email on the server's allowlist.
-2. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
+1. Open [the add-connector page](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Genealogy%20Research&connectorUrl=https%3A%2F%2Fmalachi.taild68f1b.ts.net%2Fmcp),
    keep the name exactly `Genealogy Research`, then connect and sign in with FamilySearch.
-3. In Settings → Plugins → Genealogy Research, set each of its tool groups to "Always allow".
+2. In Settings → Plugins → Genealogy Research, set each of its tool groups to "Always allow".
 
 | You changed | Test it here |
 |---|---|
