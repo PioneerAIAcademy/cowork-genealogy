@@ -22,7 +22,7 @@ const workflow = parse(read(".github/workflows/plugin-release.yml")) as {
 };
 const LINKING = ["README.md", "docs/alpha-testing-guide.md", "apps/server/proto/web/pages.py"];
 const DOWNLOAD_RE =
-  /https:\/\/github\.com\/PioneerAIAcademy\/cowork-genealogy\/releases\/download\/([^/\s)"]+)\/([^/\s)"]+)/gi;
+  /https:\/\/github\.com\/PioneerAIAcademy\/cowork-genealogy\/releases\/download\/([^/\s)"<>]+)\/([^/\s)"<>]+)/gi;
 
 describe("plugin download links", () => {
   it("the workflow publishes the plugin zip", () => {
