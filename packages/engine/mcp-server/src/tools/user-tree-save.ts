@@ -239,11 +239,11 @@ export const userTreeSaveSchema = {
         description:
           "`{type: \"ParentChild\", parent, child, subtype?, sources?}` or `{type: \"Couple\", person1, " +
           "person2, facts?, sources?}`, or `{id, ..., removeSources?, remove?}` to change one. An endpoint is a " +
-          "person id or a `key` from this call. A change takes a Couple's `facts`, `sources` and `remove`, or a " +
+          "person id or a `key` from this call. A change takes a Couple's `facts`, `sources`, `removeSources` and `remove`, or a " +
           "ParentChild's `subtype`, `sources`, `removeSources` and `remove`; a `type`, `person1`, `person2`, " +
           "`parent` or `child` sent with it must be the relationship's own, since a parent is never replaced in " +
           "place: remove the relationship with `removeRelationshipIds` and add a new one. A couple's fact takes " +
-          "`removeSources` as a person's does. `remove` lists ids of the couple's facts to remove and of sources " +
+          "`removeSources` as a person's does; on the couple itself it takes off a source tied to no fact. `remove` lists ids of the couple's facts to remove and of sources " +
           "to take off the relationship. `subtype` is `Adoptive`, `Step`, `Foster` or `Guardian`; `Biological` " +
           "takes one away. A relationship the tree already holds is not added again: the answer gives its id.",
         items: {
@@ -673,14 +673,8 @@ function parseRelationship(where: string, raw: unknown, personKeys: Set<string>)
     refuse(`${where}: ${id} is a ${kind === "Couple" ? "couple's" : "ParentChild's"} id, and \`type\` says ${type}. A ParentChild's id is its record's id, a dot and the parent's id.`);
   }
   const [aKey, bKey] = kind === "Couple" ? (["person1", "person2"] as const) : (["parent", "child"] as const);
-  for (const k of kind === "Couple" ? ["parent", "child", "subtype", "removeSources"] : ["person1", "person2", "facts"]) {
-    if (raw[k] !== undefined && raw[k] !== null) {
-      refuse(
-        k === "removeSources"
-          ? `${where}: a couple's \`removeSources\` goes on the fact it unties a source from; \`remove\` takes a source off the couple.`
-          : `${where} is a ${kind} and takes no \`${k}\`.`,
-      );
-    }
+  for (const k of kind === "Couple" ? ["parent", "child", "subtype"] : ["person1", "person2", "facts"]) {
+    if (raw[k] !== undefined && raw[k] !== null) refuse(`${where} is a ${kind} and takes no \`${k}\`.`);
   }
   const end = (k: string): End | undefined => {
     const v = optString(`${where}.${k}`, raw[k])?.trim();
@@ -910,6 +904,8 @@ interface TagOp {
   tie?: Tie;
   /** What it was and why it was not sent, when `when` does not hold. */
   report?: { what: (ref: string) => string; why: () => string };
+  /** Takes a record's reference off the record when no tag is left. */
+  drop?: boolean;
 }
 
 /** The sources side of a person, a couple or a record: their references, the ids a tag may name, what this call tied. */
@@ -998,6 +994,8 @@ interface CoupleFactPlan {
 /** A couple this save creates or changes. */
 interface CouplePlan {
   entry: RelEntry;
+  /** A removal of this same couple this save makes first: nothing is sent unless it is saved. */
+  dependsOn?: { id: string; outcome?: WriteOutcome };
   id?: string;
   ends: [End, End];
   what: string;
@@ -1013,6 +1011,8 @@ interface CouplePlan {
   removeRefs: Ref[];
   out: UserTreeRelationship;
   wrote: boolean;
+  /** Not sent, because the removal it depends on was not saved. */
+  skipped?: boolean;
 }
 
 /** One parent's removal from a record: `DELETE …/parentN`, or the record's `DELETE` when no parent is left. */
@@ -1060,6 +1060,8 @@ interface LinkPlan {
   isNew: boolean;
   /** A new parent put in the empty slot of an existing record. */
   join: boolean;
+  /** A removal of this same link this save makes first: nothing is sent unless it is saved. */
+  dependsOn?: RemovalPlan;
   /** The removal that empties the slot a join fills. */
   waitsOn?: RemovalPlan;
   /** A marker sent with no id: in the create, in the fill, or on its own. */
@@ -1154,6 +1156,7 @@ class Save {
       await this.removeRelationships();
       await this.sendRelationships();
       await this.sendTags();
+      await this.finishCleanUps();
       await this.sendCoupleNotes();
       await this.removeLast();
       await this.removePeople();
@@ -2240,7 +2243,7 @@ class Save {
       let tags = r.stored.map((t) => ({ ...t }));
       for (const o of live) tags = o.apply(tags);
       const sent = uniqueTags(tags).filter((t) => !t.conclusionId || src.live.has(t.conclusionId));
-      if (holder.record && r.refId && sent.length === 0 && (r.stored.length > 0 || r.drop)) {
+      if (holder.record && r.refId && sent.length === 0 && (r.stored.length > 0 || live.some((o) => o.drop))) {
         // With no tag it would read on every parent the record holds: it comes off.
         holder.record.dropRefs.push(r);
         continue;
@@ -2447,6 +2450,16 @@ class Save {
     if (bad.length > 0) {
       refuse(`${bad.join("; ")}. A parent, child or spouse is never replaced in place: remove the relationship with removeRelationshipIds and add a new one.`);
     }
+    const removed = new Set(this.input.removePersonIds);
+    for (const e of this.input.relationships) {
+      if (!e.id) continue;
+      const ends =
+        e.kind === "Couple"
+          ? [refId((this.relReads.get(`C:${e.id}`) as FSRelationship).person1), refId((this.relReads.get(`C:${e.id}`) as FSRelationship).person2)]
+          : [e.parent, refId((this.relReads.get(`R:${e.record}`) as FSChildAndParentsRelationship).child)];
+      const gone = ends.filter((x): x is string => !!x && removed.has(x));
+      if (gone.length > 0) refuse(`${e.where} changes ${e.id}, which joins ${gone.join(" and ")}, removed in this call.`);
+    }
     return people;
   }
 
@@ -2639,7 +2652,7 @@ class Save {
         if (e.id) {
           const read = this.relReads.get(`C:${e.id}`) as FSRelationship;
           const c = this.couplePlan(e, read, [{ id: refId(read.person1)! }, { id: refId(read.person2)! }]);
-          if (e.facts.some((f) => f.id) || e.remove.length > 0) c.notes = await this.readCoupleNotes(e.id);
+          if (e.facts.some((f) => f.id) || e.remove.length > 0 || e.removeSources.length > 0) c.notes = await this.readCoupleNotes(e.id);
           this.planCoupleEntry(c, bad);
           this.couples.push(c);
           continue;
@@ -2658,6 +2671,8 @@ class Save {
         }
         newPairs.push({ kind: "Couple", a, b, where: e.where });
         const c = this.couplePlan(e, undefined, [a, b]);
+        // One this save removes: the new one is sent only once that removal is saved.
+        if (existing?.id) c.dependsOn = this.coupleRemovals.find((x) => x.id === existing.id);
         this.planCoupleEntry(c, bad);
         this.couples.push(c);
         continue;
@@ -2687,15 +2702,20 @@ class Save {
         this.skipEntry(e, what, `${twin.where} in this call is the same link: send its subtype and sources there`);
         continue;
       }
+      let dependsOn: RemovalPlan | undefined;
       if (parent.id && child.id) {
-        const hit = this.recordsOf(child.id).find((r) => slotOf(r, parent.id!) && r.id && !removingLink(r.id, parent.id!));
+        const held = this.recordsOf(child.id).filter((r) => slotOf(r, parent.id!) && r.id);
+        const hit = held.find((r) => !removingLink(r.id!, parent.id!));
         if (hit?.id) {
           this.skipEntry(e, what, `already in the tree as ${parentChildId(hit.id, parent.id)}: send its subtype and sources by that id`);
           continue;
         }
+        // One this save removes: the new link is sent only once that removal is saved.
+        const removed = held[0]?.id ? parentChildId(held[0].id, parent.id) : undefined;
+        if (removed) dependsOn = [...this.records.values()].flatMap((x) => x.removals).find((x) => x.id === removed);
       }
       newPairs.push({ kind: "ParentChild", a: parent, b: child, where: e.where });
-      const link: LinkPlan = { entry: e, rec: undefined as unknown as RecordPlan, parent, isNew: true, join: false, what, out: { type: "ParentChild" }, wrote: false };
+      const link: LinkPlan = { entry: e, rec: undefined as unknown as RecordPlan, parent, isNew: true, join: false, what, out: { type: "ParentChild" }, wrote: false, ...(dependsOn ? { dependsOn } : {}) };
       pending.push(link);
       this.links.push(link);
     }
@@ -2706,7 +2726,8 @@ class Save {
   /** Whether two ends are a couple: on either one's read, or added in this save. */
   private isCouple(a: End, b: End | undefined): boolean {
     if (!b) return false;
-    if (a.id && b.id && (this.couplesOf(a.id).some((x) => x.other === b.id) || this.couplesOf(b.id).some((x) => x.other === a.id))) return true;
+    const held = (x: { id?: string; other?: string }, other: string) => x.other === other && !(x.id && this.input.removeRelationshipIds.includes(x.id));
+    if (a.id && b.id && (this.couplesOf(a.id).some((x) => held(x, b.id!)) || this.couplesOf(b.id).some((x) => held(x, a.id!)))) return true;
     return this.couples.some((c) => c.isNew && !this.skippedEntries.has(c.entry) && ((this.sameEnd(c.ends[0], a) && this.sameEnd(c.ends[1], b)) || (this.sameEnd(c.ends[0], b) && this.sameEnd(c.ends[1], a))));
   }
 
@@ -2944,6 +2965,18 @@ class Save {
       if (refs.length === 0) bad.push(`${id} is not a fact, note-kept fact or source on couple ${where}`);
       for (const r of refs) if (!c.removeRefs.includes(r)) c.removeRefs.push(r);
     }
+    // `removeSources` on the couple takes off a source that is on the couple itself:
+    // attached with no tag and named on no note's `Sources:` line. With nothing else
+    // it supports there, the reference comes off the couple, as with `remove`.
+    for (const id of c.entry.removeSources) {
+      const refs = this.isKey(id) ? [] : refsNamed(id, c.src.refs);
+      const onNote = c.notes.some((n) => (n.fact.sources ?? []).some((x) => refs.some((r) => x.ref === r.descriptionId || x.ref === r.ark)));
+      if (refs.length === 0 || onNote || refs.some((r) => r.stored.length > 0)) {
+        bad.push(`source ${id} in \`removeSources\` is not on couple ${where} itself: \`removeSources\` on the fact it supports unties it, and \`remove\` takes it off the couple`);
+        continue;
+      }
+      for (const r of refs) if (!c.removeRefs.includes(r)) c.removeRefs.push(r);
+    }
     const removing = new Set(c.removeRefs);
     const coupleTie = (): Tie => ({ kind: "person", what: c.what, tag: () => undefined, id: () => undefined, ok: () => !!c.id, why: `${c.what} was not saved` });
     for (const x of c.entry.sources) {
@@ -2963,21 +2996,28 @@ class Save {
           },
           id: () => f.row?.id ?? f.savedId,
           ok: () => (f.row && !factChanges(f.change) ? !!c.id : f.outcome?.kind === "ok"),
-          why: "the fact it supports was not saved",
+          get why() {
+            return f.outcome?.kind === "ok" && !f.savedId ? "the fact it supports was saved, but the read after it did not give its id" : "the fact it supports was not saved";
+          },
         };
         for (const x of f.change.sources ?? []) {
           const r = this.refToAdd(c.src.refs, x.ref);
           if (removing.has(r)) bad.push(`source ${x.ref} is both named on ${fWhat} and removed from ${where}`);
           else this.addTie(r, tie);
         }
-        // A note becoming a stored fact: what its `Sources:` line named, tied to it.
+        // A note becoming a stored fact: what its `Sources:` line named, tied to it,
+        // less what `removeSources` unties.
+        const untie = new Set(f.change.removeSources ?? []);
         if (f.replaces?.note) {
-          for (const ref of f.replaces.note.fact.sources ?? []) {
-            const on = refsNamed(ref.ref, c.src.refs).concat(c.src.refs.filter((r) => r.ark === ref.ref)).filter((r) => r.refId);
+          const line = (f.replaces.note.fact.sources ?? []).map((x) => x.ref);
+          for (const id of untie) if (!line.includes(id)) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+          for (const ref of line) {
+            if (untie.has(ref)) continue;
+            const on = refsNamed(ref, c.src.refs).concat(c.src.refs.filter((r) => r.ark === ref)).filter((r) => r.refId);
             for (const r of new Set(on)) if (!removing.has(r)) this.addTie(r, tie);
           }
         }
-        for (const id of f.change.removeSources ?? []) {
+        for (const id of f.replaces?.note ? [] : f.change.removeSources ?? []) {
           const refs = this.isKey(id) ? [] : refsNamed(id, c.src.refs);
           if (refs.length === 0 || !f.row) {
             bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
@@ -2996,16 +3036,20 @@ class Save {
         continue;
       }
       // A note: each source is attached to the couple and named on its `Sources:` line.
-      const removed = new Set((f.change.removeSources ?? []).map((x) => x));
-      const was = f.note?.fact.sources?.map((x) => x.ref) ?? [];
-      for (const id of removed) if (!was.includes(id)) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
-      f.keptIds = was.filter((x) => !removed.has(x));
       // A stored fact becoming a note: the references tied to it go on the line.
       if (f.replaces?.row) {
         for (const r of c.src.refs) {
           if (!removing.has(r) && (r.stored ?? []).some((t) => t.conclusionId === f.replaces!.row!.id) && !f.lineRefs.includes(r)) f.lineRefs.push(r);
         }
       }
+      const removed = new Set(f.change.removeSources ?? []);
+      const was = f.note?.fact.sources?.map((x) => x.ref) ?? [];
+      for (const id of removed) {
+        const carried = this.isKey(id) ? [] : refsNamed(id, f.lineRefs);
+        if (!was.includes(id) && carried.length === 0) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+        f.lineRefs = f.lineRefs.filter((r) => !carried.includes(r));
+      }
+      f.keptIds = was.filter((x) => !removed.has(x));
       for (const x of f.change.sources ?? []) {
         const r = this.refToAdd(c.src.refs, x.ref);
         if (removing.has(r)) {
@@ -3061,9 +3105,18 @@ class Save {
         // No tag: it reads on both, so it is tied to the other parent alone, or comes off
         // the record when there is none.
         const other = otherSlot(l.slot!);
-        if (!rec.raw?.[other] || rec.removals.some((x) => x.slot === other)) {
+        const otherRemoval = rec.removals.find((x) => x.slot === other);
+        if (!rec.raw?.[other] || otherRemoval) {
           r.drop = true;
-          r.ops.push({ phase: "tags", order: 4, when: () => true, apply: () => [] });
+          // With the other parent's removal, only once that removal is saved.
+          r.ops.push({
+            phase: "tags",
+            order: 4,
+            drop: true,
+            when: () => !otherRemoval || otherRemoval.outcome?.kind === "ok",
+            apply: () => [],
+            report: { what: (ref) => `the removal of source ${ref} from ${linkWhat}`, why: () => `it depends on the removal of ${otherRemoval!.id}, which was not saved` },
+          });
           continue;
         }
         if (rec.markers[other].length === 0) rec.extraMarkers.set(other, {});
@@ -3147,12 +3200,14 @@ class Save {
    * After a parent's removal, each reference that carries a tag naming that parent's
    * marker loses it: one left with another tag is sent again by its id, and one left
    * with none comes off the record, unless this save ties it to another parent of the
-   * record, which the tags step does in one write.
+   * record, which the tags step does in one write. After the tags step it runs again
+   * (`afterTags`) for a reference whose tie did not land, so no dead tag is left.
    */
-  private async cleanUpRemoval(rec: RecordPlan, r: RemovalPlan): Promise<void> {
-    for (const ref of rec.src.refs) {
+  private async cleanUpRemoval(rec: RecordPlan, r: RemovalPlan, afterTags = false): Promise<void> {
+    for (const ref of [...rec.src.refs]) {
       if (!ref.refId || !ref.stored.some((t) => t.conclusionId && r.markerIds.has(t.conclusionId))) continue;
-      if (ref.ops.some((o) => o.tie?.kind === "link")) continue;
+      if (!afterTags && ref.ops.some((o) => o.tie?.kind === "link")) continue;
+      if (rec.dropRefs.includes(ref)) continue;
       const left = ref.stored.filter((t) => !(t.conclusionId && r.markerIds.has(t.conclusionId)));
       const sent = left.filter((t) => !t.conclusionId || rec.src.live.has(t.conclusionId));
       const name = this.refName(ref);
@@ -3168,6 +3223,14 @@ class Save {
       const description = ref.descriptionUrl ?? `${FS_API}/platform/sources/descriptions/${ref.descriptionId}`;
       const out = await this.write(undefined, `the ties of source ${name} on ${rec.id}, without ${r.id}`, rec.holder.request({ id: ref.refId, description, tags: sent }), "byId");
       if (out?.kind === "ok") ref.stored = sent;
+    }
+  }
+
+  /** The clean-up of each saved parent removal, for a reference the tags step did not rewrite. */
+  private async finishCleanUps(): Promise<void> {
+    for (const rec of this.records.values()) {
+      if (!rec.id || rec.wholeGone()) continue;
+      for (const r of rec.removals) if (r.outcome?.kind === "ok") await this.cleanUpRemoval(rec, r, true);
     }
   }
 
@@ -3188,6 +3251,11 @@ class Save {
   }
 
   private async sendCouple(c: CouplePlan): Promise<void> {
+    if (c.dependsOn && c.dependsOn.outcome?.kind !== "ok") {
+      this.notSent.push({ what: c.what, reason: `it depends on the removal of ${c.dependsOn.id}, which was not saved` });
+      c.skipped = true;
+      return;
+    }
     const missing = c.ends.map((e) => this.endMissing(e)).find(Boolean);
     if (missing) {
       this.notSent.push({ what: c.what, reason: missing });
@@ -3300,7 +3368,15 @@ class Save {
   }
 
   private async sendRecord(rec: RecordPlan): Promise<void> {
-    const live = rec.links.filter((l) => !this.skippedEntries.has(l.entry));
+    const live: LinkPlan[] = [];
+    for (const l of rec.links) {
+      if (this.skippedEntries.has(l.entry)) continue;
+      if (l.dependsOn && l.dependsOn.outcome?.kind !== "ok") {
+        this.notSent.push({ what: l.what, reason: `it depends on the removal of ${l.dependsOn.id}, which was not saved` });
+        continue;
+      }
+      live.push(l);
+    }
     if (live.length === 0 && rec.extraMarkers.size === 0) return;
     if (rec.isNew) {
       const missing = [rec.child, ...live.map((l) => l.parent)].map((e) => this.endMissing(e)).find(Boolean);
@@ -3349,7 +3425,8 @@ class Save {
             path: this.recordPath(rec),
             body: { childAndParentsRelationships: [{ [l.slot!]: { resource: this.endId(l.parent) }, ...(l.newMarker ? { [`${l.slot}Facts`]: [{ type: l.newMarker }] } : {}) }] },
           },
-          "byId",
+          // A new marker in it makes something new: sent again, it would add a second.
+          l.newMarker ? "new" : "byId",
         );
         l.outcome = out;
         if (out?.kind !== "ok") continue;
@@ -3384,6 +3461,7 @@ class Save {
   private async sendCoupleNotes(): Promise<void> {
     for (const c of this.couples) {
       if (this.skippedEntries.has(c.entry)) continue;
+      if (c.skipped) continue;
       for (const f of c.facts) {
         if (f.stored) continue;
         if (!c.id) {
@@ -3447,7 +3525,10 @@ class Save {
         const old = f.replaces.row?.id ?? f.replaces.note!.id;
         const what = `the removal of ${old}, which ${f.label} (${f.savedId ?? "not saved"}) takes the place of on ${c.what}`;
         if (f.outcome?.kind !== "ok" || !f.savedId) {
-          this.notSent.push({ what, reason: "it depends on its new half, which was not saved" });
+          this.notSent.push({
+            what,
+            reason: f.outcome?.kind === "ok" ? "its new half was saved, but the read after it did not give its id: user_tree_read gives both" : "it depends on its new half, which was not saved",
+          });
           continue;
         }
         const path = f.replaces.row ? `${this.couplePath(c)}/conclusions/${encodeURIComponent(old)}` : `${this.couplePath(c)}/notes/${encodeURIComponent(old)}`;

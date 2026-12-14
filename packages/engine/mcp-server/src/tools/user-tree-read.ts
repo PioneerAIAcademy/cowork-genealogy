@@ -15,6 +15,7 @@
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type {
+  FSChildAndParentsRelationship,
   FSTreeResponse,
   PersonReadResult,
   TreeFact,
@@ -38,7 +39,7 @@ import type {
 import { recordArkOf } from "../utils/ark.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { readNotes } from "../utils/research-note.js";
-import { coupleNoteFact, linkSources, parentChildId, slotOf, subtypeOf } from "../utils/user-tree-relationships.js";
+import { coupleNoteFact, linkSources, parentChildId, subtypeOf } from "../utils/user-tree-relationships.js";
 import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
@@ -260,7 +261,15 @@ function convert(
     });
 
   const coupleRefs = new Map<string, Set<string>>();
-  const relationships = result.relationships.map((r) => relationshipOf(r, raw, known, coupleRefs));
+  // A parent in two records of one child has a link in each: ParentChild links come
+  // from the records themselves, one per filled slot.
+  const links = (raw?.childAndParentsRelationships ?? []).flatMap((c) => linksOf(c, known));
+  const relationships = [
+    ...result.relationships
+      .filter((r) => r.type !== "ParentChild" || !links.some((l) => l.parent === r.parent && l.child === r.child))
+      .map((r) => relationshipOf(r, raw, known, coupleRefs)),
+    ...links,
+  ];
   return { subject, relatives, relationships, sources, notes: result.notes ?? [], coupleRefs };
 }
 
@@ -412,14 +421,29 @@ function relationshipOf(
   // A ParentChild is one parent's link in a child-and-parents record: its id names the
   // parent, its subtype is that parent's marker, and its sources are the references
   // tagged to that marker or to no marker (spec, "Relationships").
-  const capr = (raw?.childAndParentsRelationships ?? []).find((c) => refId(c.child) === r.child && slotOf(c, r.parent!) !== undefined);
-  if (capr?.id) out.id = parentChildId(capr.id, r.parent!);
+  // Only an edge no record holds reaches here: the records give every other link.
   out.parent = r.parent;
   out.child = r.child;
-  if (!capr) return out;
-  const subtype = subtypeOf(capr, r.parent!);
+  return out;
+}
+
+/** Each parent's link in one child-and-parents record (spec, "Relationships"). */
+function linksOf(capr: FSChildAndParentsRelationship, known: Map<string, string>): UserTreeRelationship[] {
+  const child = refId(capr.child);
+  if (!capr.id || !child) return [];
+  const out: UserTreeRelationship[] = [];
+  for (const parent of [refId(capr.parent1), refId(capr.parent2)]) {
+    if (!parent) continue;
+    out.push(linkOf(capr, parent, child, known));
+  }
+  return out;
+}
+
+function linkOf(capr: FSChildAndParentsRelationship, parent: string, child: string, known: Map<string, string>): UserTreeRelationship {
+  const out: UserTreeRelationship = { type: "ParentChild", ...(capr.id ? { id: parentChildId(capr.id, parent) } : {}), parent, child };
+  const subtype = subtypeOf(capr, parent);
   if (subtype) out.subtype = subtype;
-  for (const s of linkSources(capr, r.parent!, (capr.sources ?? []) as FSTaggedSourceReference[])) {
+  for (const s of linkSources(capr, parent, (capr.sources ?? []) as FSTaggedSourceReference[])) {
     const ref = knownRef(s, known);
     if (ref) addSource(out, ref);
   }

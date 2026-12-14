@@ -311,7 +311,7 @@ side for one user.
 |---|---|---|
 | `persons` | object[] | At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `prefix`?, `suffix`?, `type`?, `preferred`?, `sources`?, `removeSources`?}]; `facts` [{`id`?, `type`, `date`?, `place`?, `standard_place`?, `value`?, `sources`?, `removeSources`?}]; `family_tree_id`?; `sources`?; `remove`?. A new person needs `gender` and one name, and takes no `family_tree_id`. `preferred: true` on a name makes it the preferred one; with none marked and no name there yet, the first sent is. Two facts of one of the types `Birth`, `Christening`, `Death` and `Burial` for one person refuse the save, with nothing sent. A `date` and a `place` are written as the record gives them; `standard_place` is the standard place the record gives, used when it agrees with `place`. A `value` on a `Birth`, `Christening`, `Death` or `Burial` is at most 2,000 characters. |
 | `persons[].remove` | string[] | Ids of this person's facts and alternate names to remove, and of sources to take off this person. |
-| `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ..., removeSources?, remove?}` to change one. An endpoint is a person id or a `key` from this call. A change takes a Couple's `facts`, `sources` and `remove`, or a ParentChild's `subtype`, `sources`, `removeSources` and `remove`; a `type`, `person1`, `person2`, `parent` or `child` sent with it must be the relationship's own, or the call is refused with nothing sent, since a parent is never replaced in place: the relationship is removed with `removeRelationshipIds` and a new one added. A couple's fact takes `removeSources` as a person's does; a couple itself takes none, and `remove` takes a source off it. `remove` lists ids of the couple's facts to remove and of sources to take off the relationship. `subtype` is `Adoptive`, `Step`, `Foster` or `Guardian`; `Biological` takes one away. A relationship the tree already holds is not added again ("A relationship is never created twice"). A couple of one person with themself, a person their own parent, one relationship id named twice, an id both changed and removed, and a person removed in the same call are refused with nothing sent. |
+| `relationships` | object[] | `{type: "ParentChild", parent, child, subtype?, sources?}` or `{type: "Couple", person1, person2, facts?, sources?}`, or `{id, ..., removeSources?, remove?}` to change one. An endpoint is a person id or a `key` from this call. A change takes a Couple's `facts`, `sources`, `removeSources` and `remove`, or a ParentChild's `subtype`, `sources`, `removeSources` and `remove`; a `type`, `person1`, `person2`, `parent` or `child` sent with it must be the relationship's own, or the call is refused with nothing sent, since a parent is never replaced in place: the relationship is removed with `removeRelationshipIds` and a new one added. A couple's fact takes `removeSources` as a person's does. On the couple itself, `removeSources` takes off a source that is on the couple itself (attached with no tag and named on no note's `Sources:` line), which then supports nothing and comes off the couple; one that supports a couple fact is refused with nothing sent, since `removeSources` on that fact unties it and `remove` takes it off the couple. `remove` lists ids of the couple's facts to remove and of sources to take off the relationship. `subtype` is `Adoptive`, `Step`, `Foster` or `Guardian`; `Biological` takes one away. A relationship the tree already holds is not added again ("A relationship is never created twice"). A couple of one person with themself, a person their own parent, one relationship id named twice, an id both changed and removed, and a new relationship naming, or a change to one joining, a person removed in the same call are refused with nothing sent. |
 | `sources` | object[] | `{key, title, citation?, url?}`: a source that is not a FamilySearch record. A FamilySearch record or image is cited by its ARK in a `ref`, with no entry here. |
 | `removePersonIds` | string[] | People to remove from the tree. |
 | `removeRelationshipIds` | string[] | Relationships to remove. |
@@ -676,11 +676,14 @@ The latest possible birth year is the earliest of these that the tree gives:
   `POST /platform/tree/child-and-parents-relationships/{id}` naming them in the
   empty slot, `parent1` or `parent2`, with their marker, when they have one, in
   the same `POST` (measured, `coupleChange`: it answered 201 and stored both).
+  A fill carrying a new marker makes something new, so it is sent once.
   Any further parent starts a second record. Two new parents of a child with no
   record who are a couple go in one create. A record this save deletes takes no
   one.
-  A read returns one ParentChild per parent, with the record's id, a dot and the
-  parent's person id as its id, so the id does not depend on the parent's slot.
+  A read returns one ParentChild per parent per record, built from the records
+  themselves, with the record's id, a dot and the parent's person id as its id,
+  so the id does not depend on the parent's slot, and a parent in two records of
+  one child has a link in each.
 - **A parent's `subtype`** (measured) is the marker the record keeps for each
   parent, in `parent1Facts` or `parent2Facts`: `AdoptiveParent`, `StepParent`,
   `FosterParent` or `GuardianParent`, and `BiologicalParent` or none for no
@@ -715,7 +718,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   .../source-references/{id}`), since with no tag it would read on the other
   parent's link. A reference with no tag that `removeSources` or `remove` names
   is tagged instead to the record's other parent, given a `BiologicalParent`
-  marker first if they have none; with no other parent, it comes off the record.
+  marker first if they have none; with no other parent, or when this save
+  removes the other parent, it comes off the record, in that last case only
+  once the removal is saved.
   One that `sources` names already supports that parent, so nothing is sent. On a
   ParentChild, `removeSources` and `remove` both do this: the record has no place
   for a source tied to neither parent.
@@ -728,7 +733,9 @@ The latest possible birth year is the earliest of these that the tree gives:
   takes off the record a reference whose last tag it was. A reference with no
   tag stays as it is, on the remaining parent's link. The clean-up is sent only
   when the removal was saved, and a reference this save ties to another parent
-  of the record is rewritten in the tags step instead of taken off. The only
+  of the record is rewritten in the tags step instead of taken off; when that
+  tie is not saved, the clean-up runs after the tags step, so no tag naming the
+  removed marker is left. The only
   parent cannot be removed that way (400), so the record is deleted, once when
   both are removed.
 - **Relationship removals are sent before relationship adds,** so a parent who
@@ -744,7 +751,10 @@ The latest possible birth year is the earliest of these that the tree gives:
   goes in `notSent` with "already in the tree as <id>: send its facts and sources
   by that id" (lead, 2026-12-11), and the rest of the save is sent. Two entries
   in one call naming the same pair are treated the same way, the second naming
-  the first. A relationship not sent adds no relative to the living rule.
+  the first. A relationship not sent adds no relative to the living rule. One
+  that the same save removes first is sent only when that removal was saved;
+  otherwise it goes in `notSent`, "depends on the removal of <id>". A couple the
+  save removes makes no two people spouses for a join.
 - **A relationship named by its id is read first** (`GET
   .../couple-relationships/{id}` or `.../child-and-parents-relationships/{id}`,
   once per record), and the people it joins are read with the people the save

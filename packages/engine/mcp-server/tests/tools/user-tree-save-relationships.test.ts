@@ -538,12 +538,155 @@ describe("user_tree_save relationships", () => {
     expect(fake.state.persons.get(liv.id)!.facts?.map((f) => f.type)).toEqual(["Occupation"]);
   });
 
+  // ─── Review regressions ────────────────────────────────────────────────────
+  it("an untagged source taken off one parent is not deleted when the other parent's removal was refused", async () => {
+    install({
+      caprs: [REC({ ...MARKERS, sources: [{ id: "r-none", descriptionId: "SRC-C" }] })],
+      intercept: async (r, next) => (r.method === "DELETE" && pathOf(r).endsWith("/parent2") ? new Response(null, { status: 400 }) : next()),
+    });
+    const out = await save({ removeRelationshipIds: [`REC-1.${M}`], relationships: [{ id: `REC-1.${F}`, removeSources: ["SRC-C"] }] });
+    expect(at("DELETE", /source-references/)).toHaveLength(0);
+    expect(capr("REC-1")).toMatchObject({ parent2: M, sources: [{ id: "r-none", descriptionId: "SRC-C" }] });
+    expect(out.notSent).toEqual([{ what: `the removal of source SRC-C from the link REC-1.${F}`, reason: `it depends on the removal of REC-1.${M}, which was not saved` }]);
+  });
+
+  it("a couple re-added after its removal is sent only when the removal was saved", async () => {
+    install({
+      couples: [COUPLE_FM()],
+      intercept: async (r, next) => (r.method === "DELETE" && pathOf(r) === "/platform/tree/couple-relationships/CPL-FM" ? new Response(null, { status: 400 }) : next()),
+    });
+    const out = await save({ removeRelationshipIds: ["CPL-FM"], relationships: [{ type: "Couple", person1: F, person2: M, facts: [{ type: "Engagement" }] }] });
+    expect(relCreates()).toHaveLength(0);
+    expect(out.notSent).toEqual([{ what: `the couple of ${F} and ${M}`, reason: "it depends on the removal of CPL-FM, which was not saved" }]);
+
+    install({ couples: [COUPLE_FM()] });
+    const ok = await save({ removeRelationshipIds: ["CPL-FM"], relationships: [{ type: "Couple", person1: F, person2: M }] });
+    expect(relCreates()).toHaveLength(1);
+    expect(ok.removedRelationshipIds).toEqual(["CPL-FM"]);
+  });
+
+  it("a link re-added after its removal is sent only when the removal was saved", async () => {
+    install({
+      caprs: [{ id: "REC-1", child: C, parent1: F }],
+      intercept: async (r, next) => (r.method === "DELETE" && pathOf(r) === "/platform/tree/child-and-parents-relationships/REC-1" ? new Response(null, { status: 400 }) : next()),
+    });
+    const out = await save({ removeRelationshipIds: [`REC-1.${F}`], relationships: [{ type: "ParentChild", parent: F, child: C, subtype: "Adoptive" }] });
+    expect(relCreates()).toHaveLength(0);
+    expect(out.notSent).toEqual([{ what: `the link of parent ${F} to child ${C}`, reason: `it depends on the removal of REC-1.${F}, which was not saved` }]);
+  });
+
+  it("a join carrying a new marker whose answer is lost is not sent again", async () => {
+    let n = 0;
+    install({
+      caprs: [{ id: "REC-1", child: C, parent1: F, parent1Facts: [{ id: "mk-f", type: "BiologicalParent" }] }],
+      intercept: async (r, next) => {
+        if (r.method === "POST" && pathOf(r) === "/platform/tree/child-and-parents-relationships/REC-1" && n++ === 0) {
+          await next();
+          return new Response(null, { status: 502 });
+        }
+        return next();
+      },
+    });
+    const out = await save({ relationships: [{ type: "ParentChild", parent: M, child: C, subtype: "Step" }] });
+    expect(at("POST", "/platform/tree/child-and-parents-relationships/REC-1")).toHaveLength(1);
+    expect(capr("REC-1").parent2Facts).toHaveLength(1);
+    expect(out.unconfirmed?.map((p) => p.what)).toEqual([`the link of parent ${M} to child ${C}`]);
+  });
+
+  it.each([
+    [{ relationships: [{ id: `REC-1.${F}`, subtype: "Step" }], removePersonIds: [F] }],
+    [{ relationships: [{ id: `REC-1.${M}`, subtype: "Step" }], removePersonIds: [C] }],
+    [{ relationships: [{ id: "CPL-FM", facts: [{ type: "Divorce", date: "1840" }] }], removePersonIds: [M] }],
+  ])("a change to a relationship of a person removed in the same call is refused with nothing sent (%#)", async (input) => {
+    install({ couples: [COUPLE_FM()], caprs: [REC(MARKERS)] });
+    await expect(save(input)).rejects.toThrow(/removed in this call.*Nothing was sent/s);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a parent in two records of one child reads with a link in each, each with its own subtype and sources", async () => {
+    install({
+      caprs: [
+        REC({ ...MARKERS }),
+        { id: "REC-2", child: C, parent1: F, parent2: W2, parent1Facts: [{ id: "mk-f2", type: "StepParent" }], sources: [{ id: "r2", descriptionId: "SRC-A", tags: [{ conclusionId: "mk-f2" }] }] },
+      ],
+    });
+    const links = (await read(C)).relationships.filter((x) => x.type === "ParentChild" && x.child === C);
+    expect(links.map((x) => [x.id, x.subtype, x.sources]).sort()).toEqual([
+      [`REC-1.${F}`, undefined, undefined],
+      [`REC-1.${M}`, undefined, undefined],
+      [`REC-2.${F}`, "Step", [{ ref: "SRC-A" }]],
+      [`REC-2.${W2}`, undefined, undefined],
+    ]);
+  });
+
+  it("removeSources on a couple fact that changes kind unties that source, both ways", async () => {
+    install({
+      couples: [COUPLE_FM({ sources: [{ id: "cr1", descriptionId: "SRC-A", tags: [{ conclusionId: "cf-m" }] }, { id: "cr2", descriptionId: "SRC-B", tags: [{ conclusionId: "cf-m" }] }] })],
+    });
+    await save({ relationships: [{ id: "CPL-FM", facts: [{ id: "cf-m", type: "Engagement", removeSources: ["SRC-A"] }] }] });
+    const eng = (await read(F)).relationships.find((r) => r.id === "CPL-FM")!;
+    expect(eng.facts?.map((f) => [f.type, f.sources])).toEqual([["Engagement", [{ ref: "SRC-B" }]]]);
+    expect(eng.sources).toEqual([{ ref: "SRC-A" }]);
+
+    install({
+      couples: [COUPLE_FM({ facts: [], sources: [{ id: "cr1", descriptionId: "SRC-A" }, { id: "cr2", descriptionId: "SRC-B" }] })],
+      notes: { "CPL-FM": [{ id: "cn-1", subject: "Engagement", text: "Date: 1827\nSources: SRC-A, SRC-B" }] },
+    });
+    await save({ relationships: [{ id: "CPL-FM", facts: [{ id: "cn-1", type: "Marriage", removeSources: ["SRC-A"] }] }] });
+    const marr = (await read(F)).relationships.find((r) => r.id === "CPL-FM")!;
+    expect(marr.facts?.map((f) => [f.type, f.sources])).toEqual([["Marriage", [{ ref: "SRC-B" }]]]);
+    expect(marr.sources).toEqual([{ ref: "SRC-A" }]);
+  });
+
+  it("a parent's removal whose joining successor's fill failed still takes the removed parent's tag off", async () => {
+    install({
+      caprs: [REC({ ...MARKERS, sources: [{ id: "r-fonly", descriptionId: "SRC-B", tags: [{ conclusionId: "mk-f" }] }] })],
+      intercept: async (r, next) => (r.method === "POST" && pathOf(r) === "/platform/tree/child-and-parents-relationships/REC-1" ? new Response(null, { status: 400 }) : next()),
+    });
+    await save({ removeRelationshipIds: [`REC-1.${F}`], relationships: [{ type: "ParentChild", parent: NF, child: C, sources: [{ ref: "SRC-B" }] }] });
+    expect(capr("REC-1").sources ?? []).toEqual([]);
+  });
+
+  it("removeSources on a couple takes off a source on the couple itself, and refuses one that supports a fact", async () => {
+    install({ couples: [COUPLE_FM({ sources: [{ id: "cr0", descriptionId: "SRC-C" }, { id: "cr1", descriptionId: "SRC-A", tags: [{ conclusionId: "cf-m" }] }] })] });
+    await save({ relationships: [{ id: "CPL-FM", removeSources: ["SRC-C"] }] });
+    expect(at("DELETE", /./).map(pathOf)).toEqual(["/platform/tree/couple-relationships/CPL-FM/source-references/cr0"]);
+    expect((await read(F)).relationships.find((r) => r.id === "CPL-FM")?.sources).toBeUndefined();
+
+    install({ couples: [COUPLE_FM({ sources: [{ id: "cr1", descriptionId: "SRC-A", tags: [{ conclusionId: "cf-m" }] }] })] });
+    await expect(save({ relationships: [{ id: "CPL-FM", removeSources: ["SRC-A"] }] })).rejects.toThrow(/not on couple CPL-FM itself.*Nothing was sent/s);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a couple this save removes does not make two people spouses for a join", async () => {
+    install({ couples: [COUPLE_FM()], caprs: [{ id: "REC-H", child: C, parent1: F }] });
+    await save({ removeRelationshipIds: ["CPL-FM"], relationships: [{ type: "ParentChild", parent: M, child: C }, { type: "ParentChild", parent: NF, child: C }] });
+    expect(at("POST", "/platform/tree/child-and-parents-relationships/REC-H")).toHaveLength(0);
+    expect(capr("REC-H").parent2).toBeUndefined();
+  });
+
+  it("a note made a stored fact whose id the read after it did not give: the old note is kept, and the reason says so", async () => {
+    install({
+      couples: [COUPLE_FM({ facts: [] })],
+      notes: { "CPL-FM": [{ id: "cn-1", subject: "Engagement", text: "Date: 1827" }] },
+      intercept: async (r, next) => {
+        const res = await next();
+        if (r.method !== "GET" || pathOf(r) !== "/platform/tree/couple-relationships/CPL-FM") return res;
+        const body = await res.json();
+        body.relationships[0].facts = [];
+        return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+      },
+    });
+    const out = await save({ relationships: [{ id: "CPL-FM", facts: [{ id: "cn-1", type: "Marriage" }] }] });
+    expect(at("DELETE", /./)).toHaveLength(0);
+    expect(out.notSent?.map((p) => p.reason)).toEqual(["its new half was saved, but the read after it did not give its id: user_tree_read gives both"]);
+  });
+
   // ─── Parsing ───────────────────────────────────────────────────────────────
   it.each([
     [{ relationships: [{ type: "Couple", person1: F, person2: F }] }, /couple of one person with themself/],
     [{ relationships: [{ type: "ParentChild", parent: C, child: C }] }, /their own parent/],
     [{ relationships: [{ type: "Couple", person1: F }] }, /needs `person1` and `person2`/],
-    [{ relationships: [{ id: "CPL-FM", removeSources: ["SRC-A"] }] }, /`remove` takes a source off the couple/],
     [{ relationships: [{ id: "CPL-FM" }, { id: "CPL-FM" }] }, /named twice/],
     [{ relationships: [{ id: "CPL-FM" }], removeRelationshipIds: ["CPL-FM"] }, /both changed and removed/],
     [{ relationships: [{ type: "Couple", person1: F, person2: M }], removePersonIds: [F] }, /removed in this call/],
