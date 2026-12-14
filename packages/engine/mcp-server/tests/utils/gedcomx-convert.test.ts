@@ -650,10 +650,34 @@ describe("gedcomx-convert — transformation rules", () => {
     });
   });
 
-  // Test 20 — Rule 8: each of the five subtype URIs round-trips
+  // Test 20 — Rule 8: each of the four named subtype URIs round-trips; a
+  // BiologicalParent marker reads as no subtype and leaves no fact behind, and
+  // `Biological` is still written as BiologicalParent (lead, 2026-12-11, #5188)
+  it("reads a BiologicalParent marker as no subtype, lifted out of facts[], and writes Biological as BiologicalParent", () => {
+    const input: GedcomX = {
+      relationships: [
+        {
+          type: "http://gedcomx.org/ParentChild",
+          person1: { resource: "#I2" },
+          person2: { resource: "#I1" },
+          facts: [{ type: "http://gedcomx.org/BiologicalParent" }, { type: "http://gedcomx.org/StepParent" }],
+        },
+      ],
+    };
+    const bioOnly: GedcomX = { relationships: [{ ...input.relationships![0], facts: [{ type: "http://gedcomx.org/BiologicalParent" }] }] };
+    const one = toSimplified(bioOnly).relationships?.[0];
+    expect(one?.subtype).toBeUndefined();
+    expect(one?.facts).toBeUndefined();
+    // The first marker that names a subtype gives it; every marker leaves facts[].
+    const two = toSimplified(input).relationships?.[0];
+    expect(two?.subtype).toBe("Step");
+    expect(two?.facts).toBeUndefined();
+    const written = toGedcomX({ relationships: [{ type: "ParentChild", parent: "I2", child: "I1", subtype: "Biological" }] });
+    expect(written.relationships?.[0].facts?.[0].type).toBe("http://gedcomx.org/BiologicalParent");
+  });
+
   it("round-trips each recognized parent-child subtype", () => {
     const subtypes: { short: string; uri: string }[] = [
-      { short: "Biological", uri: "http://gedcomx.org/BiologicalParent" },
       { short: "Adoptive", uri: "http://gedcomx.org/AdoptiveParent" },
       { short: "Step", uri: "http://gedcomx.org/StepParent" },
       { short: "Foster", uri: "http://gedcomx.org/FosterParent" },

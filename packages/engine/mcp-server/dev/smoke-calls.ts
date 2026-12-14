@@ -20,6 +20,7 @@ import { join } from "node:path";
 import {
   HOSTED_REAUTH_INSTRUCTION,
 } from "../src/auth/config.js";
+import { HIDDEN_TOOLS } from "../src/tool-schemas.js";
 
 export type SmokeMode = "no-bearer" | "bearer";
 
@@ -212,7 +213,8 @@ const matchStep = (tool: string, id: string): SmokeStep => ({
   },
 });
 
-export const CALL_PLAN: readonly SmokeStep[] = [
+// Every row, a hidden tool's (`HIDDEN_TOOLS`) included, so restoring a tool restores its rows.
+const EVERY_STEP: readonly SmokeStep[] = [
   // Offline tools.
   {
     tool: "convert_calendar",
@@ -358,6 +360,8 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     }),
   },
 ];
+
+export const CALL_PLAN: readonly SmokeStep[] = EVERY_STEP.filter((s) => !HIDDEN_TOOLS.has(s.tool));
 
 // ─── Completeness guard ──────────────────────────────────────────────────────
 

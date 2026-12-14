@@ -288,6 +288,8 @@ export interface PersonReadBody {
   persons?: FSUserTreePerson[];
   relationships?: FSRelationship[];
   childAndParentsRelationships?: FSChildAndParentsRelationship[];
+  /** With `?sourceDescriptions=true`: each attached description, with its `about` (measured). */
+  sourceDescriptions?: Array<{ id?: string; about?: string; titles?: Array<{ value?: string }>; citations?: Array<{ value?: string }> }>;
 }
 
 export interface TreePersonRead {
@@ -301,9 +303,18 @@ export function treeIdOf(person: FSUserTreePerson | undefined): string | undefin
   return typeof id === "string" && id !== "" ? id : undefined;
 }
 
-/** A person by id, in whichever tree holds them; null when there is no such person. */
-export async function readTreePerson(principal: Principal, pid: string, deadline: number): Promise<TreePersonRead | null> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}`, FS_MEDIA, deadline);
+/**
+ * A person by id, in whichever tree holds them; null when there is no such person.
+ * `sourceDescriptions` adds each attached description with its `about` (measured).
+ */
+export async function readTreePerson(
+  principal: Principal,
+  pid: string,
+  deadline: number,
+  opts: { sourceDescriptions?: boolean } = {},
+): Promise<TreePersonRead | null> {
+  const query = opts.sourceDescriptions ? "?sourceDescriptions=true" : "";
+  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}${query}`, FS_MEDIA, deadline);
   if (res.status === 204 || res.status === 404 || res.status === 410) return null;
   if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading person ${pid}.`);
   const text = await res.text();
@@ -312,17 +323,53 @@ export async function readTreePerson(principal: Principal, pid: string, deadline
   return person ? { person, body } : null;
 }
 
+/**
+ * A couple (`GET /platform/tree/couple-relationships/{id}`) or a child-and-parents
+ * record (`GET /platform/tree/child-and-parents-relationships/{id}`) by id, in
+ * whichever tree holds it; null when there is none (measured: a deleted one answers
+ * 410). Each carries its facts or markers with ids and its references with their
+ * tags (probe-user-tree-rel.ts `personRead`).
+ */
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "record",
+  id: string,
+  deadline: number,
+): Promise<FSChildAndParentsRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple" | "record",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | FSChildAndParentsRelationship | null> {
+  const path = kind === "couple" ? "couple-relationships" : "child-and-parents-relationships";
+  const res = await treeGet(principal, `/platform/tree/${path}/${encodeURIComponent(id)}`, FS_MEDIA, deadline);
+  if (res.status === 204 || res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading relationship ${id}.`);
+  const text = await res.text();
+  const body = (text ? JSON.parse(text) : {}) as PersonReadBody;
+  const found = kind === "couple" ? body.relationships?.[0] : body.childAndParentsRelationships?.[0];
+  return found ?? null;
+}
+
 // ─── Rule 1: everyone named is read, and must be in the tree ─────────────
 
 /**
  * Reads each person a call names and refuses the call, with nothing sent, unless
  * every read names the `AI Research` tree (rule 1 of "Only the `AI Research` tree is
  * written"). `offerNew`: the tool also makes new people, so the refusal says to send
- * someone new with no id. Returns each person's read.
+ * someone new with no id. `sourceDescriptions`: the people read with their sources'
+ * descriptions. Returns each person's read.
  */
 export async function checkTreePeople(
   principal: Principal,
-  opts: { tool: string; tree: ResearchTree | null | undefined; pids: string[]; deadline: number; offerNew: boolean },
+  opts: { tool: string; tree: ResearchTree | null | undefined; pids: string[]; deadline: number; offerNew: boolean; sourceDescriptions?: Set<string> },
 ): Promise<Map<string, TreePersonRead>> {
   const { tool, tree, pids, deadline, offerNew } = opts;
   const refuse = (message: string): never => {
@@ -340,7 +387,7 @@ export async function checkTreePeople(
   const familyTree: string[] = [];
   const outside: string[] = [];
   for (const pid of pids) {
-    const read = await readTreePerson(principal, pid, deadline);
+    const read = await readTreePerson(principal, pid, deadline, { sourceDescriptions: opts.sourceDescriptions?.has(pid) });
     if (read && read.person.id === pid && treeIdOf(read.person) === tree.treeId) reads.set(pid, read);
     else if (read && treeIdOf(read.person) === undefined) familyTree.push(pid);
     else outside.push(pid);
