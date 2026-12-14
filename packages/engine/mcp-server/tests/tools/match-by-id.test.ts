@@ -170,6 +170,16 @@ describe("Input validation", () => {
     ).rejects.toThrow(/record_person_matches/);
   });
 
+  // record_read reads a 1:2: record ARK (#5332); this tool must not. Its query
+  // is a persona, and a 1:2: suffix names an unrelated one (#2061). normalizeId's
+  // prefix check refuses it before fetchRecordBody's own guard is reached.
+  it("record_person_matches refuses a 1:2: record ARK without fetching", async () => {
+    await expect(
+      recordPersonMatches({ id: "ark:/61903/1:2:M8GR-TJY" }, LOCAL),
+    ).rejects.toThrow(/1:1:/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("record_record_matches rejects a 4:1: ARK with sibling hint", async () => {
     await expect(
       recordRecordMatches({ id: "ark:/61903/4:1:KNDX-MKG" }, LOCAL),

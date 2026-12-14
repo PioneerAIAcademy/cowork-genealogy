@@ -236,6 +236,24 @@ describe("recordSearchTool happy path", () => {
   });
 });
 
+describe("recordSearchTool softDates", () => {
+  it("20d. the search sent upstream carries the soft flag, and a *YearExact pair fetches nothing", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Kelly", givenName: "Patrick", birthYearFrom: 1850, birthYearTo: 1852, softDates: true }, LOCAL);
+    const sent = new URL(mockFetch.mock.calls[0][0] as string).searchParams;
+    expect(sent.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(sent.get("m.queryRequireDefault")).toBeNull();
+
+    mockFetch.mockReset();
+    const err = await recordSearchTool(
+      { surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true, softDates: true },
+      LOCAL,
+    ).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/softDates with birthYearExact/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("recordSearchTool input validation", () => {
   it("5. throws when no anchor is supplied", async () => {
     const routine = await recordSearchTool({ givenName: "John", birthPlace: "Kentucky" }, LOCAL).catch((e: unknown) => e);
@@ -519,6 +537,31 @@ describe("buildSearchUrl param mapping", () => {
     const url = buildSearchUrl({ surname: "Lincoln" });
     expect(url).toContain("m.queryRequireDefault=on");
     expect(url).toContain("m.defaultFacets=off");
+  });
+
+  it("20b. softDates sends m.queryRequireDefaultExceptDate in place of m.queryRequireDefault", () => {
+    const soft = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates: true })).searchParams;
+    expect(soft.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(soft.get("m.queryRequireDefault")).toBeNull();
+    for (const softDates of [undefined, false]) {
+      const hard = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates })).searchParams;
+      expect(hard.get("m.queryRequireDefault")).toBe("on");
+      expect(hard.get("m.queryRequireDefaultExceptDate")).toBeNull();
+    }
+  });
+
+  it("20c. softDates is rejected with any *YearExact, and accepted without one", () => {
+    for (const prefix of ["birth", "death", "marriage", "residence", "any"]) {
+      const input = { surname: "Kelly", softDates: true, [`${prefix}YearFrom`]: 1850, [`${prefix}YearTo`]: 1852, [`${prefix}YearExact`]: true };
+      expect(() => validateInput(input)).toThrow(new RegExp(`softDates with ${prefix}YearExact`));
+    }
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852 })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: false })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: false, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true })).not.toThrow();
+  });
+
+  it("20e. the schema declares softDates as a boolean", () => {
+    expect((recordSearchToolSchema as any).inputSchema.properties.softDates.type).toBe("boolean");
   });
 
   it("21b. imageGroupNumber maps to q.filmNumber", () => {
@@ -2352,6 +2395,17 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(expansion.searches[1]).toMatchObject({ places: { deathPlace: MODERN }, totalMatches: 41 });
     expect(out.totalMatches).toBe(41);
     expect(out.query!.deathPlace).toBe(PERIOD);
+  });
+
+  it("20f. softDates reaches every search of an expanded place", async () => {
+    byPlace[PERIOD] = ids("PER", 3);
+    byPlace[MODERN] = [TARGET];
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, softDates: true }, LOCAL);
+    expect(searchUrls.length).toBeGreaterThan(1);
+    for (const u of searchUrls) {
+      expect(u.searchParams.get("m.queryRequireDefaultExceptDate")).toBe("on");
+      expect(u.searchParams.get("m.queryRequireDefault")).toBeNull();
+    }
   });
 
   it("interleaves by each search's rank, typed first, de-duplicated by record", async () => {
