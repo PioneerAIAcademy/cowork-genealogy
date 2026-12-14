@@ -157,10 +157,11 @@ describe("collectionsSearchTool with standardPlace", () => {
     }, LOCAL);
 
     // The tool derived "Alabama" (the state) from the full standardPlace and
-    // matched the Alabama collection; the derived jurisdiction is in scope.
+    // matched the Alabama collection and the nationwide United States one;
+    // England's is out of scope.
     expect(result.scope).toBe("Alabama");
-    expect(result.totalForPlace).toBe(1);
-    expect(result.results[0].id).toBe("1234");
+    expect(result.totalForPlace).toBe(2);
+    expect(result.results.map((c) => c.id)).toEqual(["1234", "9999"]);
   });
 
   it("query matching is case-insensitive", async () => {
@@ -678,6 +679,173 @@ describe("other places whose titles lead with another name than their standard c
   it("Jersey and Guernsey get the Channel Islands title, and Jersey no New Jersey one", async () => {
     expect(await ids("Jersey")).toEqual(["chan"]);
     expect(await ids("Sark, Guernsey")).toEqual(["chan"]);
+  });
+});
+
+describe("a United States place: the state's titles and the nationwide ones", () => {
+  const e = (id: string, title: string, years?: [number, number], typeFacet?: string) =>
+    makeEntry({
+      id,
+      title,
+      placeIds: [1],
+      ...(years ? { startYear: years[0], endYear: years[1] } : {}),
+      ...(typeFacet ? { typeFacet } : {}),
+    });
+  const US_CATALOG: FSCollectionsResponse = {
+    results: 22,
+    entries: [
+      e("ks65", "Kansas, State Census, 1865", [1865, 1865], "CENSUS"),
+      e("ark", "Arkansas, County Marriages, 1837-1957"),
+      e("va", "Virginia, Births and Christenings, 1853-1917"),
+      e("wva", "West Virginia, Births and Deaths, 1853-1930"),
+      e("uscen1900", "United States, Census, 1900", [1900, 1900], "CENSUS"),
+      e("uscen1910", "United States, Census, 1910", [1910, 1910], "CENSUS"),
+      e("usmort", "United States Census (Mortality Schedule), 1850-1880", [1850, 1880], "CENSUS"),
+      e("kyag", "United States, Kentucky, Agricultural Schedules, 1850-1880"),
+      e("mdde", "United States, Maryland and Delaware, Freedmen's Bureau Field Office Records, 1865-1872"),
+      e("txaz", "United States, Texas and Arizona, Arrivals, 1903-1910"),
+      e("revwar", "United States, Revolutionary War, Virginia Pension Application Files, 1830-1875", [1830, 1875]),
+      e("usvi", "United States Virgin Islands, Census Records, 1841-1911"),
+      e("usdir", "United States City and Business Directories, ca. 1749 - ca. 1990", [1749, 1990]),
+      e("mo", "United States, Missouri, Naturalization Records, 1816-1955"),
+      e("nddk", "North Dakota and South Dakota Naturalization Records, 1900-1950"),
+      e("mnduluth", "Minnesota, Duluth and Wisconsin, Superior Crew Lists, 1922-1958"),
+      e("wi", "Wisconsin, Births and Christenings, 1826-1926"),
+      e("gawash", "Georgia, Washington County, Federal Census, 1890"),
+      e("wash", "Washington, Birth Records, 1869-1950"),
+      e("dc", "District of Columbia, Marriages, 1811-1950"),
+      e("ohcen", "Ohio Census, 1920", [1920, 1920], "CENSUS"),
+      e("fr", "France, Births and Baptisms, 1546-1896"),
+      e("ukcen", "United Kingdom, Census, 1881", [1881, 1881], "CENSUS"),
+    ],
+  };
+  const search = async (standardPlace: string) => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => US_CATALOG });
+    return collectionsSearchTool({ standardPlace }, LOCAL);
+  };
+  const ids = async (standardPlace: string) => (await search(standardPlace)).results.map((c) => c.id);
+  const NATIONWIDE = ["uscen1900", "uscen1910", "usmort", "revwar", "usdir"];
+
+  it("Kansas keeps its own titles, gains the nationwide ones, and loses Arkansas", async () => {
+    expect(await ids("Kansas, United States")).toEqual(["ks65", ...NATIONWIDE]);
+  });
+
+  it("a county or town in Kansas is matched at the state, and scope stays the state", async () => {
+    const r = await search("Wichita, Sedgwick, Kansas, United States");
+    expect(r.scope).toBe("Kansas");
+    expect(r.results.map((c) => c.id)).toEqual(["ks65", ...NATIONWIDE]);
+    expect(r.totalForPlace).toBe(6);
+  });
+
+  it("Virginia loses West Virginia's titles and gains the nationwide Revolutionary War one", async () => {
+    expect(await ids("Virginia, United States")).toEqual(["va", ...NATIONWIDE]);
+  });
+
+  it("a title that names a state after United States stays with that state, not nationwide", async () => {
+    expect(await ids("Kentucky, United States")).toEqual(["uscen1900", "uscen1910", "usmort", "kyag", "revwar", "usdir"]);
+    expect(await ids("Missouri, United States")).toContain("mo");
+    expect(await ids("Kansas, United States")).not.toContain("kyag");
+    expect(await ids("Kansas, United States")).not.toContain("mo");
+  });
+
+  it("a title naming two states, joined by and, is in both states' scope and no other's", async () => {
+    for (const place of ["Maryland, United States", "Delaware, United States"]) expect(await ids(place)).toContain("mdde");
+    for (const place of ["Texas, United States", "Arizona, United States"]) expect(await ids(place)).toContain("txaz");
+    for (const place of ["Kansas, United States", "Ohio, United States", "Virginia, United States"]) {
+      const got = await ids(place);
+      expect(got).not.toContain("mdde");
+      expect(got).not.toContain("txaz");
+    }
+    for (const place of ["North Dakota, United States", "South Dakota, United States"]) expect(await ids(place)).toContain("nddk");
+  });
+
+  it("no state gains United States Virgin Islands titles", async () => {
+    for (const place of ["Kansas, United States", "Virginia, United States", "Ohio, United States", "Kentucky, United States"]) {
+      expect(await ids(place)).not.toContain("usvi");
+    }
+  });
+
+  it("a title is led by its first place, so a later state or a county named like a state does not count", async () => {
+    expect(await ids("Wisconsin, United States")).toEqual([...NATIONWIDE, "wi"]);
+    expect(await ids("Minnesota, United States")).toContain("mnduluth");
+    expect(await ids("Washington, United States")).toEqual([...NATIONWIDE, "wash"]);
+    expect(await ids("Georgia, United States")).toContain("gawash");
+  });
+
+  it("the District of Columbia is a state-level place", async () => {
+    expect(await ids("Washington, District of Columbia, United States")).toEqual([...NATIONWIDE, "dc"]);
+  });
+
+  it("a title that leads with the place's own name and a non-letter stays in scope", async () => {
+    expect(await ids("Dayton, Montgomery, Ohio, United States")).toEqual([...NATIONWIDE, "ohcen"]);
+  });
+
+  it("another country's titles never come in", async () => {
+    for (const place of ["Kansas, United States", "Ohio, United States"]) {
+      const got = await ids(place);
+      expect(got).not.toContain("fr");
+      expect(got).not.toContain("ukcen");
+    }
+  });
+
+  it("the date filter applies to the nationwide titles too, and totalForPlace stays the count before it", async () => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => US_CATALOG });
+    const r = await collectionsSearchTool({ standardPlace: "Kansas, United States", startYear: 1900, endYear: 1910 }, LOCAL);
+    expect(r.results.map((c) => c.id)).toEqual(["uscen1900", "uscen1910", "usdir"]);
+    expect(r.totalForPlace).toBe(6);
+  });
+
+  it("every state, and the District of Columbia, gets its own titles and the nationwide ones, and no other state's", async () => {
+    // Written out here on purpose, not imported: a misspelling in the source list must not be mirrored.
+    const STATES = [
+      "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+      "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+      "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+      "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+      "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+      "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
+      "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
+    ];
+    expect(STATES).toHaveLength(51);
+    const catalog: FSCollectionsResponse = {
+      results: STATES.length + 1,
+      entries: [
+        ...STATES.map((s) => e(`own:${s}`, `${s}, Births and Christenings, 1850-1950`)),
+        e("nation", "United States, Census, 1900", [1900, 1900], "CENSUS"),
+      ],
+    };
+    for (const state of STATES) {
+      mockedGetValidToken.mockResolvedValueOnce("test-token");
+      mockFetch.mockResolvedValueOnce({ ok: true, json: async () => catalog });
+      const r = await collectionsSearchTool({ standardPlace: `${state}, United States` }, LOCAL);
+      expect(r.results.map((c) => c.id), state).toEqual([`own:${state}`, "nation"]);
+    }
+  });
+
+  it("a title that only mentions United States later on, or a non-US place named like a state, is not nationwide", async () => {
+    const catalog: FSCollectionsResponse = {
+      results: 3,
+      entries: [
+        e("lds", "The Church of Jesus Christ of Latter-day Saints, Military Servicemen in World War I Records (United States), 1919"),
+        e("nation", "United States, Census, 1900", [1900, 1900], "CENSUS"),
+        e("mexks", "Mexico, Kansas, Civil Registration, 1900-1950"),
+      ],
+    };
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => catalog });
+    expect((await collectionsSearchTool({ standardPlace: "Kansas, United States" }, LOCAL)).results.map((c) => c.id)).toEqual(["nation"]);
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => catalog });
+    const r = await collectionsSearchTool({ standardPlace: "Kansas, Mexico" }, LOCAL);
+    expect(r.scope).toBe("Mexico, Kansas");
+    expect(r.results.map((c) => c.id)).toEqual(["mexks"]);
+  });
+
+  it("tree_gaps' coverage of a Kansas place counts the federal census years", () => {
+    const c = collectionCoverage(US_CATALOG.entries ?? [], "Wichita, Sedgwick, Kansas, United States", 1890, 1915);
+    expect(c.censusYears).toEqual([1900, 1910]);
   });
 });
 
