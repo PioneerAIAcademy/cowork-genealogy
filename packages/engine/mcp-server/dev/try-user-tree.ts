@@ -10,10 +10,13 @@
  * removed, so the linked Family Tree person's Latest Changes, and the research
  * note on the person page, can be read on the website while they still exist.
  *
- * 1. Saves 5 invented, deceased people with names, facts (a place, a custom
- *    `Will`, a `Birth (alternate)`, a Death with a value) and sources (a `key`
- *    source, the family Bible, and a record cited by its ARK on two people), timed:
- *    "At most 5" rests on it.
+ * 1. Saves a family of 5 invented, deceased people with names, facts (a place, a
+ *    custom `Will`, a `Birth (alternate)`, a Death with a value) and sources (a
+ *    `key` source, the family Bible, and a record cited by its ARK on two people),
+ *    and their relationships: the couple a + b (a Marriage, and an Engagement with
+ *    the Bible as its source), a and b parents of c (a's link sourced from the
+ *    Bible, b's from the record), a step-father and b adoptive mother of e; timed:
+ *    "At most 5" rests on it, and over 35 s fails the run.
  * 2. Reads them back with user_tree_read and compares names, fact types, dates,
  *    places and each fact's and name's sources with what was sent; the record
  *    reads under its ARK on both people, from one description.
@@ -29,12 +32,18 @@
  *    record as its source is sent type change first, the old Death's source re-tied
  *    by id; a later change to the new Death's date keeps its value. The record is
  *    then removed from one person by its ARK.
+ * 4b. Relationships: reads them back (the Engagement a couple fact with its
+ *    source, not on the couple; each link's source on that link alone; the
+ *    subtypes). Removes a as c's parent and adds d, a man, in one save: one record,
+ *    b + d, with none of a's sources on d's link. Changes e's links: b to Foster, a
+ *    to Biological (read back with no subtype). Takes the record off b's link to c.
  * 5. With user_tree_note: opens a research note on one person (a title, a
  *    conclusion, two searches, a next step), then adds a candidate and a search,
  *    removes a search and replaces the conclusion; reads it back with
  *    user_tree_read and compares every field, and the stored text's length with
  *    `characters`. Opens a second note and deletes it.
- * 6. Removes every person it created with user_tree_save's `removePersonIds`, then
+ * 6. Removes every relationship it made with `removeRelationshipIds`, every
+ *    person it created with user_tree_save's `removePersonIds`, then
  *    every source description it made (deleting a person leaves them), and deletes
  *    the group and tree only when this run created them.
  *
@@ -148,11 +157,14 @@ async function rawJson(path: string, accept = "application/x-gedcomx-v1+json"): 
   return text ? JSON.parse(text) : { status: res.status };
 }
 
+/** The last timed call's wall time, in ms. */
+let lastMs = 0;
 async function timed<T>(label: string, f: () => Promise<T>): Promise<T> {
   const from = log.length;
   const started = performance.now();
   const out = await f();
   const ms = Math.round(performance.now() - started);
+  lastMs = ms;
   const mine = log.slice(from);
   const writes = mine.filter((r) => r.method !== "GET");
   console.log(`\n== ${label}: ${ms} ms, ${mine.length} requests (${writes.length} writes), budget ${USER_TREE_BUDGET_MS} ms`);
@@ -237,22 +249,34 @@ const first = {
     },
     { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States", sources: record }] },
     { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831", sources: [{ ref: "letter" }] }] },
-    { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
+    { key: "d", gender: "Male", names: [{ given: "Reuben", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
     { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }] },
+  ],
+  relationships: [
+    { type: "Couple", person1: "a", person2: "b", facts: [{ type: "Marriage", date: "1828", place: "Boston, Suffolk, Massachusetts, United States" }, { type: "Engagement", date: "1827", sources: bible }] },
+    { type: "ParentChild", parent: "a", child: "c", sources: bible },
+    { type: "ParentChild", parent: "b", child: "c", sources: record },
+    { type: "ParentChild", parent: "a", child: "e", subtype: "Step" },
+    { type: "ParentChild", parent: "b", child: "e", subtype: "Adoptive" },
   ],
 };
 
 const created: string[] = [];
+/** Every relationship this run made: removed by id before the people. */
+const madeRelationships = new Set<string>();
 /** Every source description this run made: deleted at the end, as a person's delete leaves them. */
 const madeDescriptions = new Set<string>();
 const refsOf = (x: { sources?: Array<{ ref: string }> } | undefined): string => JSON.stringify((x?.sources ?? []).map((s) => s.ref));
 let exitCode = 0;
 try {
   // ─── 1. Five people ─────────────────────────────────────────────────────
-  const saved = await timed("save 1: 5 new people", () => userTreeSaveTool(first as never, LOCAL));
+  const saved = await timed("save 1: a family of 5 new people and their relationships", () => userTreeSaveTool(first as never, LOCAL));
   show("save 1 answer", saved);
   for (const p of saved.persons) if (p.created) created.push(p.id);
+  for (const r of saved.relationships ?? []) if (r.id) madeRelationships.add(r.id);
+  check(lastMs <= 35_000, `save 1 took ${lastMs} ms, within 35 s (the 40 s budget less the 5 s answer reserve)`);
   check(saved.persons.length === 5 && created.length === 5, "5 people created");
+  check((saved.relationships ?? []).length === 5, `save 1 answers 5 relationships (${JSON.stringify(saved.relationships)})`);
   check(!saved.refused && !saved.unconfirmed && !saved.notSent, "nothing refused, unconfirmed or not sent");
   check(groupBefore?.treeId ? !saved.treeCreated : !!saved.treeCreated, `treeCreated is ${groupBefore?.treeId ? "absent" : "present"}`);
   const bibleId = saved.sources?.find((x) => x.key === "bible")?.id;
@@ -455,6 +479,64 @@ try {
   check(!cites(b6), "b: the record is gone from b");
   check(cites(a6), "a: still has the record");
 
+  // ─── 4b. Relationships ──────────────────────────────────────────────────
+  const [c, d, e] = ["c", "d", "e"].map((k) => byKey.get(k)!);
+  const relRead = await userTreeReadTool({ personIds: [a.id, b.id, c, d, e] }, LOCAL);
+  for (const r of relRead.relationships) if (r.id) madeRelationships.add(r.id);
+  const couple = relRead.relationships.find((r) => r.type === "Couple" && [r.person1, r.person2].sort().join() === [a.id, b.id].sort().join());
+  check(!!couple, `a and b read as a couple (${couple?.id})`);
+  const engagement = couple?.facts?.find((f) => f.type === "Engagement");
+  check(engagement?.date === "1827" && refsOf(engagement) === JSON.stringify([bibleId]), `the Engagement reads as a couple fact with the bible (${JSON.stringify(engagement)})`);
+  check(!(couple?.sources ?? []).some((x) => x.ref === bibleId), `the bible is not on the couple itself (${JSON.stringify(couple?.sources)})`);
+  check(couple?.facts?.some((f) => f.type === "Marriage" && f.date === "1828") === true, "the Marriage reads back");
+  const linkOf = (rels: typeof relRead.relationships, parent: string, child: string) => rels.find((r) => r.type === "ParentChild" && r.parent === parent && r.child === child);
+  const ac = linkOf(relRead.relationships, a.id, c);
+  const bc = linkOf(relRead.relationships, b.id, c);
+  check(!!ac && !!bc && ac.id!.split(".")[0] === bc.id!.split(".")[0], `a and b are c's parents in one record (${ac?.id}, ${bc?.id})`);
+  check(refsOf(ac) === JSON.stringify([bibleId]), `a's link to c has the bible alone (${refsOf(ac)})`);
+  check(refsOf(bc) === JSON.stringify([RECORD]), `b's link to c has the record alone (${refsOf(bc)})`);
+  check(linkOf(relRead.relationships, a.id, e)?.subtype === "Step", "a is e's step-father");
+  check(linkOf(relRead.relationships, b.id, e)?.subtype === "Adoptive", "b is e's adoptive mother");
+
+  const swap = await timed("save 7: a removed as c's parent, d added", () =>
+    userTreeSaveTool({ removeRelationshipIds: [ac!.id], relationships: [{ type: "ParentChild", parent: d, child: c }] } as never, LOCAL),
+  );
+  show("save 7 answer", swap);
+  for (const r of swap.relationships ?? []) if (r.id) madeRelationships.add(r.id);
+  check(!swap.refused && !swap.unconfirmed && !swap.notSent, "save 7: nothing refused, unconfirmed or not sent");
+  check(JSON.stringify(swap.removedRelationshipIds) === JSON.stringify([ac!.id]), `save 7: ${ac!.id} removed`);
+  const read7 = await userTreeReadTool({ personIds: [c] }, LOCAL);
+  const cLinks = read7.relationships.filter((r) => r.type === "ParentChild" && r.child === c);
+  const dc = linkOf(cLinks, d, c);
+  check(cLinks.length === 2 && !!dc && !!linkOf(cLinks, b.id, c) && dc.id!.split(".")[0] === bc!.id!.split(".")[0], `c's parents are b and d, in one record (${JSON.stringify(cLinks.map((r) => r.id))})`);
+  check(refsOf(dc) === "[]", `d's link carries none of a's sources (${refsOf(dc)})`);
+  check(refsOf(linkOf(cLinks, b.id, c)) === JSON.stringify([RECORD]), "b's link to c still has the record");
+
+  const subtypes = await timed("save 8: e's links changed to Foster and Biological", () =>
+    userTreeSaveTool(
+      {
+        relationships: [
+          { id: linkOf(relRead.relationships, b.id, e)!.id, subtype: "Foster" },
+          { id: linkOf(relRead.relationships, a.id, e)!.id, subtype: "Biological" },
+        ],
+      } as never,
+      LOCAL,
+    ),
+  );
+  show("save 8 answer", subtypes);
+  check(!subtypes.refused && !subtypes.unconfirmed && !subtypes.notSent, "save 8: nothing refused, unconfirmed or not sent");
+  const read8 = await userTreeReadTool({ personIds: [e] }, LOCAL);
+  check(linkOf(read8.relationships, b.id, e)?.subtype === "Foster", "b is e's foster mother");
+  check(linkOf(read8.relationships, a.id, e) !== undefined && linkOf(read8.relationships, a.id, e)?.subtype === undefined, "a's link to e reads with no subtype");
+
+  const off = await timed("save 9: the record taken off b's link to c", () =>
+    userTreeSaveTool({ relationships: [{ id: linkOf(cLinks, b.id, c)!.id, removeSources: [RECORD] }] } as never, LOCAL),
+  );
+  show("save 9 answer", off);
+  const read9 = await userTreeReadTool({ personIds: [c] }, LOCAL);
+  check(refsOf(linkOf(read9.relationships, b.id, c)) === "[]", "b's link to c has no source");
+  check(refsOf(linkOf(read9.relationships, d, c)) === "[]", "d's link to c has no source");
+
   const current2 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
@@ -529,6 +611,15 @@ try {
   console.error(`\nThe run stopped: ${(e as Error).stack ?? e}`);
 } finally {
   // ─── 6. Clean up ──────────────────────────────────────────────────────────
+  if (madeRelationships.size > 0) {
+    const live = new Set<string>();
+    const now = await userTreeReadTool({ personIds: created }, LOCAL).catch(() => undefined);
+    for (const r of now?.relationships ?? []) if (r.id && madeRelationships.has(r.id)) live.add(r.id);
+    if (live.size > 0) {
+      const out: UserTreeSaveResult | Error = await userTreeSaveTool({ removeRelationshipIds: [...live] } as never, LOCAL).catch((e: Error) => e);
+      console.log(`\nremoved relationships ${JSON.stringify([...live])}: ${out instanceof Error ? out.message : JSON.stringify(out.removedRelationshipIds)}`);
+    }
+  }
   for (const pid of created) {
     const raw = await rawJson(`/platform/tree/persons/${pid}?sourceDescriptions=true`).catch(() => ({}));
     for (const d of raw.sourceDescriptions ?? []) if (!String(d.id).startsWith("sd_")) madeDescriptions.add(d.id);
