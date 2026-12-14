@@ -141,13 +141,17 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
   - `collectionTitle`: the `Collection` source's `title`, only when `citation`
     does not contain it. With no citation on any source, the first source title
     (persona source, Record source, then document order).
-  - `volume`: the register volume the page image is in, `{ place?, dateRange?,
-    recordType? }` from a `DigitalArtifact` source's `coverage`
-    (`standard_place`, `date_range`, `record_type`). The source whose `url`
-    reduces to `imageArk`'s bare id is used, else the first `DigitalArtifact`
-    source that has a coverage. Absent when none has one. Its place is where the
-    register was kept, often a town where the index's own place is only the
-    province or county, not where the event happened.
+  - `volume`: the register volume the page image is in, `{ place?, dateRange? }`
+    from a `DigitalArtifact` source's `coverage` (`standard_place`,
+    `date_range`). The source whose `url` reduces to `imageArk`'s bare id is
+    used, else the first `DigitalArtifact` source that has a coverage. Absent
+    when none has one. Its place is where the register was kept, often a town
+    where the index's own place is only the province or county, not where the
+    event happened. The coverage's `record_type` is not returned: FamilySearch
+    gives one type for a whole volume, and a parish book holding baptisms,
+    marriages and deaths together is labelled with one of them (an 1850 Lisková
+    baptism, `1:1:KHQN-KC7`, comes back in a `ReligiousDeathRegister`), which
+    contradicts the record's own facts.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.

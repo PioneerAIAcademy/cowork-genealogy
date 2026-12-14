@@ -504,7 +504,7 @@ describe("compactRecordReadAnswer", () => {
       } as RecordReadResult,
       "p1",
     );
-    expect(out.volume).toEqual({ place: "Town, Province, Country", dateRange: "Jan 1981–May 1984", recordType: "Death" });
+    expect(out.volume).toEqual({ place: "Town, Province, Country", dateRange: "Jan 1981–May 1984" });
     expect(compactRecordReadAnswer(structuredClone(out) as RecordReadResult, "p1")).toEqual(out);
 
     const noImageArk = compactRecordReadAnswer(
@@ -526,6 +526,25 @@ describe("compactRecordReadAnswer", () => {
       "p1",
     );
     expect(out.volume).toBeUndefined();
+  });
+
+  it("leaves out the volume's catalog record type, which a mixed parish book gets wrong", () => {
+    const out = compactRecordReadAnswer(
+      {
+        persons: [{ id: "p1", facts: [{ type: "Baptism", date: "05 Mar 1850" }] }],
+        sources: [
+          {
+            id: "s1",
+            resource_type: "DigitalArtifact",
+            url: "https://x/ark:/61903/3:1:P",
+            coverage: { record_type: "ReligiousDeathRegister" },
+          },
+        ],
+      } as RecordReadResult,
+      "p1",
+    );
+    expect(out.volume).toBeUndefined();
+    expect(JSON.stringify(out)).not.toContain("ReligiousDeathRegister");
   });
 
   it("strips FamilySearch's relationship-type prefix", () => {

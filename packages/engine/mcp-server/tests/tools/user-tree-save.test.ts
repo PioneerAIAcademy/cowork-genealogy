@@ -20,7 +20,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { getValidToken } from "../../src/auth/refresh.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { readFileSync } from "node:fs";
-import { userTreeSaveTool, countedYear, isDeceased, GENDERS } from "../../src/tools/user-tree-save.js";
+import { userTreeSaveTool, countedYear, isDeceased, GENDERS, RELATIONSHIP_TYPES } from "../../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
@@ -237,6 +237,11 @@ describe("the advertised schema", () => {
     const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
     expect([...GENDERS].sort()).toEqual([...enums.$defs.gender.enum].sort());
   });
+
+  it("takes the relationship types simplified GedcomX has, and no others", () => {
+    const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
+    expect([...RELATIONSHIP_TYPES].sort()).toEqual([...enums.$defs.relationship_type.enum].sort());
+  });
 });
 
 describe("input that is refused before anything is read", () => {
@@ -254,7 +259,7 @@ describe("input that is refused before anything is read", () => {
     expect(fake.state.requests.filter((r) => r.method !== "GET")).toEqual([]);
   });
 
-  it.each(["relationships", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
+  it.each(["relationshps", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
     install(base());
     await expect(save({ persons: [{ id: "PSAV-JOHN", gender: "Male" }], [k]: [] })).rejects.toThrow(new RegExp(`\`${k}\`: this tool does not take it.*Nothing was sent`, "s"));
     expect(fake.state.requests).toEqual([]);

@@ -262,7 +262,8 @@ describe("user_tree_read", () => {
     expect(couple?.facts?.[0]).toMatchObject({ id: "cf-marr", type: "Marriage", sources: [{ ref: "SRC-MARR" }] });
     expect(couple?.sources).toBeUndefined();
     const pc = out.relationships.filter((r) => r.type === "ParentChild").map((r) => [r.id, r.parent, r.child]);
-    expect(pc).toContainEqual(["SGPX-CAPR.1", father.id, child.id]);
+    expect(pc).toContainEqual([`SGPX-CAPR.${father.id}`, father.id, child.id]);
+    expect(pc).toContainEqual([`SGPX-CAPR.${mother.id}`, mother.id, child.id]);
   });
 
   it("reads each alternate under its own type, in the stored order, and a tag by type names the vital alone", async () => {
@@ -370,12 +371,13 @@ describe("user_tree_read", () => {
         id: "cn-eng",
         type: "Engagement",
         date: "1827",
+        standard_date: "1827",
         place: "Salem",
         standard_place: "Salem, Essex, Massachusetts, United States",
         value: "Announced in church",
       },
       { id: "cn-web", type: "Separation", value: "Lived apart after 1850, per the 1850 census." },
-      { id: "cn-date", type: "MarriageBanns", date: "3 May 1828" },
+      { id: "cn-date", type: "MarriageBanns", date: "3 May 1828", standard_date: "3 May 1828" },
     ]);
     expect(fake.sent("/couple-relationships/98PY-CPL/notes")).toHaveLength(1);
   });
