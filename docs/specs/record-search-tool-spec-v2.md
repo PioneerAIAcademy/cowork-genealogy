@@ -508,7 +508,7 @@ reads the record.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. Default 20. |
+| `count` | number | Results per call. Max 100. Default 20. A page too long for one answer keeps only its first rows; see `resultsCut`. |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
@@ -607,10 +607,11 @@ Strict surname + birth-place match:
 | `query` | object | Echo of the input fields the caller supplied. |
 | `totalMatches` | number | Total records matching the query in the corpus. Under a place expansion, the largest single search's total: a lower bound on the merged set, since the searches overlap and a sum would overcount. With `*PlaceExact` the modern parent's search can make it much wider than the town (Denver: 83 statewide against 26). |
 | `paginationCappedAt` | number \| undefined | The hard limit on how many results are reachable through pagination (4999). Every answer drops it, since it never changes and the `offset` input states the limit (`offset + count` at most 4999). |
-| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
+| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. After a `resultsCut`, the rows kept. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
-| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
+| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. Always `true` after a `resultsCut`. |
 | `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, `parentJurisdiction: true` on the search of an exact place's parent jurisdiction, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a `note`: one sentence, plus a second when a search is marked `parentJurisdiction`. **Serialized before `results`.** See "Life event fields". |
+| `resultsCut` | object \| undefined | Present **only** when the page's rows would carry the answer past `TOOL_RESULT_CHAR_BUDGET` characters as the server serializes it. A larger answer reached Claude Desktop as a short preview with none of its rows (a 100-row marriage search, 2026-12-11). The answer then keeps the page's first rows, as many as fit and never fewer than one: `shown` (rows kept), `of` (rows on the page), `nextOffset` (the `offset` that asks for the first row left out) and a one-sentence `note`. `returned` becomes `shown`, `hasMore` becomes `true`, and `collections` keeps only the kept rows' collections. A page of one row is never cut. **Serialized before `results`.** |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
@@ -618,7 +619,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `resultsCut`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
