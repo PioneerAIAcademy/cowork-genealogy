@@ -78,6 +78,25 @@
  *   3 requests. The whole run: 147 requests (46 writes), no 429 or 503, median
  *   write 302 ms, median read 260 ms. Each description the run made answered its
  *   DELETE 204.
+ *
+ * RESULTS — production, 2026-12-12, a user's own sign-in on an account with no AI
+ * Research tree; the run made the tree and deleted it. No --link, no --hold.
+ * Every check passed.
+ * - user_tree_note opened a note in 0.85 s (3 requests, 1 write) and changed it
+ *   (two items added, one removed, the conclusion replaced) in 1.24 s (4
+ *   requests, 1 write).
+ * - The stored text came back exactly as sent: the conclusion's line break, the
+ *   blank lines between fields and the `- ` lines kept, 337 characters against
+ *   the 337 `characters` the tool counted. user_tree_read gave it back as its
+ *   fields. A note's delete answered 2xx and the note was gone from the read.
+ * - 113 requests: no 429, no 503, no Retry-After. Median write 310 ms, median
+ *   read 268 ms.
+ * - A second run the same day with `--hold 600`, every check passed: the note on
+ *   the website's person page showed each header and each `- ` line on a line
+ *   of its own, the `- ` as written, a blank line between fields. The website
+ *   keeps its own current tree: the person page opened at the plain link said
+ *   "Person Not Found" while the website was on Family Tree, and opened in the
+ *   AI Research tree at the link the hold prints, which adds `?treeId=`.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";

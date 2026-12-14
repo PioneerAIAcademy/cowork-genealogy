@@ -127,10 +127,10 @@ const newPersonPath = /^\/platform\/tree\/persons\/PNEW-[^/]+$/;
 /** A record persona's recapi body: its collection, and the persona with its citation. */
 const recordBody = (ark: string) => ({
   sourceDescriptions: [
+    { id: "q", about: "https://familysearch.org/ark:/61903/1:1:OTHR-111", citations: [{ value: "another persona's citation" }] },
     { id: "r", resourceType: "http://gedcomx.org/Record", citations: [{ value: "the record's citation" }] },
     { id: "c", resourceType: "http://gedcomx.org/Collection", titles: [{ value: "United States Census, 1850" }] },
     { id: "p", about: `https://familysearch.org/${ark}`, titles: [{ value: "John Doe, 1850" }], citations: [{ value: `"United States Census, 1850", John Doe, Boston (${ark}).` }] },
-    { id: "q", about: "https://familysearch.org/ark:/61903/1:1:OTHR-111", citations: [{ value: "another persona's citation" }] },
   ],
 });
 const REC = "ark:/61903/1:1:ABCD-123";
