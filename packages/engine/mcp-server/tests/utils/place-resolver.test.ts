@@ -37,11 +37,14 @@ import {
   __usePlaceTableForTests,
   isNonPlacePhrase,
   familySearchCountryName,
+  familySearchSubdivisionNames,
+  SUBDIVISION_NAMES_MAX,
 } from "../../src/utils/place-resolver.js";
 import {
   configureFsBudget,
   consumeFsBudgetSlot,
   isFsBudgetExhausted,
+  markFsRefusal,
   __resetFsBudgetForTests,
 } from "../../src/utils/fs-budget.js";
 
@@ -1773,5 +1776,63 @@ describe("familySearchCountryName: what FamilySearch calls a country", () => {
     mockSearchPlace.mockResolvedValue(czechSearch);
     mockGetPlaceListing.mockResolvedValue({ reps: [], names: [{ lang: "en", name: "Czech Republic" }] });
     expect(await familySearchCountryName("Czech Republic")).toEqual({ kind: "renamed", name: "Czechia" });
+  });
+});
+
+describe("familySearchSubdivisionNames: the places a subdivision's records may be filed under", () => {
+  // Shaped as the live place search answers "Buenos Aires" (2026-12-11): the
+  // province, the independent city, then places inside them.
+  const buenosAiresSearch = [
+    entry({ placeRepId: "1929509", placeId: "1929509", fullName: "Buenos Aires, Argentina", type: "Province" }),
+    entry({ placeRepId: "1929502", placeId: "1929502", fullName: "Buenos Aires City, Argentina", type: "Independent City" }),
+    entry({ placeRepId: "7", placeId: "7", fullName: "Buenos Aires Norte, Buenos Aires City, Argentina", type: "Neighborhood" }),
+    entry({ placeRepId: "8", placeId: "8", fullName: "Buenos Aires Sur, Buenos Aires, Argentina", type: "Locality" }),
+  ];
+
+  it("is the places directly under the country whose names begin with the subdivision's, and asks once", async () => {
+    mockSearchPlace.mockResolvedValue(buenosAiresSearch);
+    expect(await familySearchSubdivisionNames("Buenos Aires", "Argentina")).toEqual(["Buenos Aires City"]);
+    expect(await familySearchSubdivisionNames("buenos  aires", "ARGENTINA")).toEqual(["Buenos Aires City"]);
+    expect(mockSearchPlace).toHaveBeenCalledTimes(1);
+    expect(mockSearchPlace).toHaveBeenCalledWith("Buenos Aires, Argentina");
+  });
+
+  it("leaves out a place in another country, and a name that only begins with the same letters", async () => {
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "1", placeId: "1", fullName: "Buenos Aires City, Uruguay", type: "City" }),
+      entry({ placeRepId: "2", placeId: "2", fullName: "Buenos Airesville, Argentina", type: "Province" }),
+    ]);
+    expect(await familySearchSubdivisionNames("Buenos Aires", "Argentina")).toEqual([]);
+  });
+
+  it("accepts a place under a country whose own full name carries a parent, and ignores accents", async () => {
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "1", placeId: "1", fullName: "York, England, United Kingdom", type: "County" }),
+      entry({ placeRepId: "2", placeId: "2", fullName: "York East Riding, England, United Kingdom", type: "County" }),
+      entry({ placeRepId: "3", placeId: "3", fullName: "Córdoba Capital, Argentina", type: "Province" }),
+    ]);
+    expect(await familySearchSubdivisionNames("York", "England")).toEqual(["York East Riding"]);
+    expect(await familySearchSubdivisionNames("Cordoba", "Argentina")).toEqual(["Córdoba Capital"]);
+  });
+
+  it(`returns at most ${SUBDIVISION_NAMES_MAX}, in place-search order, without repeats`, async () => {
+    const names = ["A One", "A Two", "A Two", "A Three", "A Four"];
+    mockSearchPlace.mockResolvedValue(
+      names.map((n, i) => entry({ placeRepId: String(i), placeId: String(i), fullName: `${n}, Ruritania`, type: "Province" })),
+    );
+    expect(await familySearchSubdivisionNames("A", "Ruritania")).toEqual(["A One", "A Two", "A Three"]);
+  });
+
+  it("is null when the lookup fails, and asks again next time", async () => {
+    mockSearchPlace.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    expect(await familySearchSubdivisionNames("Buenos Aires", "Argentina")).toBeNull();
+    mockSearchPlace.mockResolvedValue(buenosAiresSearch);
+    expect(await familySearchSubdivisionNames("Buenos Aires", "Argentina")).toEqual(["Buenos Aires City"]);
+  });
+
+  it("rethrows a spent FamilySearch budget", async () => {
+    mockSearchPlace.mockRejectedValueOnce(markFsRefusal(new Error("budget spent")));
+    const err = await familySearchSubdivisionNames("Buenos Aires", "Argentina").catch((e: unknown) => e);
+    expect(isFsBudgetExhausted(err)).toBe(true);
   });
 });
