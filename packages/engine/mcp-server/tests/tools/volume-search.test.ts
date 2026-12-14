@@ -315,8 +315,9 @@ describe("volumeSearchTool", () => {
     setupCalls(
       [2968392],
       makeSearchResponse([
-        makeGroup({ groupName: "refused", childCount: 0, indexedChildCount: 0 }),
-        makeGroup({ groupName: "open" }),
+        makeGroup({ groupName: "refused", childCount: 0, indexedChildCount: 5 }),
+        // Browse-only: images, none indexed. Viewable, so unmarked.
+        makeGroup({ groupName: "open", indexedChildCount: 0 }),
       ]),
       []
     );

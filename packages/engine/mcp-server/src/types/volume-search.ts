@@ -63,7 +63,7 @@ export interface MetadataRmsSearchRequest {
    */
   pageNumber?: number;
   /**
-   * Undocumented; upstream answers 400 to any other value. `IMAGE` drops the
+   * Undocumented; upstream answered 400 to other values (2026-12-14). `IMAGE` drops the
    * volumes whose images this user cannot view. The tool never sends it:
    * `childCount` is 0 on exactly those volumes, so `imagesViewable` reads the
    * same answer from one search. Sent only by `dev/probe-volume-permission.ts`.

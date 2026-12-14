@@ -1353,7 +1353,8 @@ The group search returns those volumes anyway, so without a mark the model plans
 
 **How it is known.** `childCount` counts only the images this user can view.
 The group search also takes an undocumented `permissionCheck` (`RECORD`,
-`IMAGE` or `ANY`; any other value is a 400 naming the enum), and
+`IMAGE` or `ANY`; `"XYZZY"`, `"IMAGES"` and `["IMAGE"]` each drew a 400 naming
+the enum on 2026-12-14), and
 `permissionCheck: "IMAGE"` drops exactly the volumes whose `childCount` is 0.
 So one search answers the question, and the tool never sends `permissionCheck`.
 
@@ -1383,24 +1384,30 @@ npx tsx dev/probe-volume-permission.ts --standardPlace "Cheshire, England, Unite
 **It depends on the account and where it asks from.** Freeborn, Minnesota
 1870–1900 read 163 without the check and 157 with it for one patron account on
 2026-12-09, and 163 both ways for the account above on 2026-12-14. From inside the
-FamilySearch network both searches return every volume, so nothing is marked.
+FamilySearch network both searches returned every volume (164 both ways,
+2026-12-09), so nothing should be marked there; `childCount` itself was not
+measured from inside.
 
 **The check runs wherever the tool server runs.** For the `.mcpb` that is the
 researcher's machine. For the connector it is the beta host, with the
 researcher's own token, so the answer depends on that token and on the host's
-network. If the server ever runs inside the FamilySearch network, no volume is
-marked.
+network. If the server ever runs inside the FamilySearch network, expect no
+volume to be marked.
 
 **What `false` does not prove.** A volume with no images at all would also read
 `childCount` 0; none was seen among the volumes sampled, and upstream's own
 `IMAGE` check treats the two alike. That is why the wording is "possibly viewable
 at a FamilySearch Center or an affiliate library". A volume with some images
-refused would read `imageCount` below its true size and carry no mark.
+refused would, by the same rule, read `imageCount` below its true size and carry
+no mark; none was seen.
 
 **Why `false` only.** Writing `imagesViewable: true` on every other volume added
 about 800 characters to the Freeborn 1870–1900 first page, from 39,176 to 39,951
 of the 40,000 budget, and shortened five volumes' coverages. With the mark on
-refused volumes only, that page is unchanged.
+refused volumes only, that page is unchanged. A page dense with refused volumes
+pays about 23 characters each: the Cheshire 1800–1850 first page, 43 of its 50
+volumes marked, is 18,020 characters with no coverages shortened (2026-12-14,
+`dev/try-volume-search.ts --sizeOnly`).
 
 ---
 
