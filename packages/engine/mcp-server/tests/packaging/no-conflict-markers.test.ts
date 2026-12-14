@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, relative } from "node:path";
 
 // A merge that left `<<<<<<<` in a file reaches main unless something greps for
-// it. Nothing did outside `.ann.json`: check_runlogs.py guards annotations
-// only, and a spec shipped three markers in its error table past a green PR —
-// markdown is not compiled, so vitest and tsc never read it.
+// it. Nothing did outside `.ann.json` annotations, and a spec shipped three
+// markers in its error table past a green PR — markdown is not compiled, so
+// vitest and tsc never read it.
 //
 // The markers are built here rather than written out, so this file is scanned
 // like every other and still passes. A guard that has to exempt its own tree is
@@ -14,10 +14,9 @@ import { dirname, join, relative } from "node:path";
 const OPEN = "<".repeat(7);
 const CLOSE = ">".repeat(7);
 
-// Anchored, and a label (or end of line) must follow. `check_runlogs.py` and
-// its test both hold marker text inside string literals, mid-line, and must
-// keep passing. A bare `=======` line is deliberately not matched: that is a
-// markdown setext H1 underline, and the two bracketing markers already catch
+// Anchored, and a label (or end of line) must follow, so marker text held
+// mid-line inside a string literal keeps passing. A bare `=======` line is
+// deliberately not matched: that is a markdown setext H1 underline, and the two bracketing markers already catch
 // every conflict without it.
 //
 // Seven OR MORE, not exactly seven. A rename/rename conflict writes EIGHT

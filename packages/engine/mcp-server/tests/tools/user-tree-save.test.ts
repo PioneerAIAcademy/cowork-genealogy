@@ -3,6 +3,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
 }));
+vi.mock("../../src/tools/record-read.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/tools/record-read.js")>();
+  return { ...actual, fetchRecordBody: vi.fn() };
+});
 vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
   return {
@@ -16,8 +20,9 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { getValidToken } from "../../src/auth/refresh.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { readFileSync } from "node:fs";
-import { userTreeSaveTool, countedYear, isDeceased, GENDERS } from "../../src/tools/user-tree-save.js";
+import { userTreeSaveTool, countedYear, isDeceased, GENDERS, RELATIONSHIP_TYPES } from "../../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
+import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { repIdToStandardPlace, resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
 import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
@@ -119,12 +124,33 @@ const personReads = (pid: string) => fake.state.requests.filter((r) => r.method 
 const person = (id: string) => fake.state.persons.get(id)!;
 const newPersonPath = /^\/platform\/tree\/persons\/PNEW-[^/]+$/;
 
+/** A record persona's recapi body: its collection, and the persona with its citation. */
+const recordBody = (ark: string) => ({
+  sourceDescriptions: [
+    { id: "q", about: "https://familysearch.org/ark:/61903/1:1:OTHR-111", citations: [{ value: "another persona's citation" }] },
+    { id: "r", resourceType: "http://gedcomx.org/Record", citations: [{ value: "the record's citation" }] },
+    { id: "c", resourceType: "http://gedcomx.org/Collection", titles: [{ value: "United States Census, 1850" }] },
+    { id: "p", about: `https://familysearch.org/${ark}`, titles: [{ value: "John Doe, 1850" }], citations: [{ value: `"United States Census, 1850", John Doe, Boston (${ark}).` }] },
+  ],
+});
+const REC = "ark:/61903/1:1:ABCD-123";
+const WXYZ = "ark:/61903/1:1:WXYZ-999";
+const DESC = (id: string) => `${API}/platform/sources/descriptions/${id}`;
+/** Every write of a person that carries a source reference. */
+const sourcePosts = (pid?: string) =>
+  fake.state.requests.filter((r) => r.method === "POST" && r.body?.persons?.[0]?.sources && (pid === undefined || pathOf(r) === `/platform/tree/persons/${pid}`));
+const descriptionPosts = () => fake.state.requests.filter((r) => r.method === "POST" && pathOf(r) === "/platform/sources/descriptions");
+const refOf = (pid: string, id: string) => person(pid).sources!.find((r) => r.id === id)!;
+const readOne = async (pid: string) => (await userTreeReadTool({ personIds: [pid] } as never, LOCAL)).persons[0];
+const factRefs = (p: { facts?: Array<{ id?: string; type: string; sources?: Array<{ ref: string }> }> }, id: string) => p.facts!.find((f) => f.id === id)!.sources ?? [];
+
 beforeEach(() => {
   vi.mocked(getValidToken).mockReset();
   vi.mocked(getValidToken).mockResolvedValue("test-token");
   vi.mocked(resolveStandardPlace).mockReset().mockResolvedValue(null);
   vi.mocked(standardPlaceToRepId).mockReset().mockResolvedValue(null);
   vi.mocked(repIdToStandardPlace).mockReset().mockResolvedValue(null);
+  vi.mocked(fetchRecordBody).mockReset().mockImplementation(async (ark: string) => ({ kind: "persona" as const, entityId: ark.split(":").pop()!, body: recordBody(ark) }));
 });
 
 afterEach(() => {
@@ -163,7 +189,7 @@ describe("rule 1: every person the call names is read first, and must be in the 
   });
 
   it.each([
-    ["a change to a person of another tree", { persons: [{ id: "POTH-111", notes: [{ title: "A note", text: "Text" }] }] }],
+    ["a change to a person of another tree", { persons: [{ id: "POTH-111", facts: [{ type: "Occupation", value: "Cooper" }] }] }],
     ["a person who does not exist", { persons: [{ id: "PZZZ-000", facts: [{ type: "Occupation", value: "Farmer" }] }] }],
   ])("%s is refused with nothing but GETs sent", async (_label, input) => {
     install(base());
@@ -187,7 +213,6 @@ describe("rule 1: every person the call names is read first, and must be in the 
     ["a preferred-name move beside a change to the preferred name", { id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }, { id: "n-pref", given: "Jon" }] }],
     ["two names sent with preferred: true", { id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }, { given: "Jack", surname: "Doe", preferred: true }] }],
     ["a fact changed and removed at once", { id: "PSAV-JOHN", facts: [{ id: "f-res", date: "1851" }], remove: ["f-res"] }],
-    ["a note changed and removed at once", { id: "PSAV-JOHN", notes: [{ id: "note-1", title: "T", text: "x" }], remove: ["note-1"] }],
     ["a Residence turned into a Birth beside the Birth", { id: "PSAV-JOHN", facts: [{ id: "f-res", type: "Birth" }] }],
   ])("%s is refused with nothing sent", async (_label, p) => {
     install(base());
@@ -197,7 +222,12 @@ describe("rule 1: every person the call names is read first, and must be in the 
 
   it("with no AI Research tree, a save naming any id is refused and no tree is made", async () => {
     install({ persons: [familyTreePerson()] });
-    await expect(save({ persons: [{ id: "KWZZ-999", gender: "Female" }] })).rejects.toBeInstanceOf(RoutineAnswer);
+    const err = await save({ persons: [{ id: "KWZZ-999", gender: "Female" }] }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toBe(
+      "user_tree_save: KWZZ-999: the researcher has no AI Research tree yet, so no saved person has that id. " +
+        "A Family Tree person is brought in with user_tree_copy; send someone new with no id. Nothing was sent.",
+    );
     expect(onlyGets()).toBe(true);
   });
 });
@@ -206,6 +236,11 @@ describe("the advertised schema", () => {
   it("takes the genders simplified GedcomX has, and no others", () => {
     const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
     expect([...GENDERS].sort()).toEqual([...enums.$defs.gender.enum].sort());
+  });
+
+  it("takes the relationship types simplified GedcomX has, and no others", () => {
+    const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
+    expect([...RELATIONSHIP_TYPES].sort()).toEqual([...enums.$defs.relationship_type.enum].sort());
   });
 });
 
@@ -216,14 +251,7 @@ describe("input that is refused before anything is read", () => {
     ["a new person with no gender", { persons: [{ names: [{ given: "A", surname: "B" }] }] }],
     ["a new person with no name", { persons: [{ gender: "Male" }] }],
     ["two names with preferred: true on a new person", { persons: [{ key: "a", gender: "Male", names: [{ given: "A", surname: "B", preferred: true }, { given: "Al", surname: "B", preferred: true }] }] }],
-    ["sources on a person", { persons: [{ id: "PSAV-JOHN", sources: [{ ref: "S1" }] }] }],
-    ["sources on a fact", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "S1" }] }] }] }],
-    ["a name's prefix, not taken yet", { persons: [{ id: "PSAV-JOHN", names: [{ given: "John", surname: "Doe", prefix: "Dr" }] }] }],
     ["a data: fact type", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "data:,Will", value: "x" }] }] }],
-    ["a note over 10,000 characters", { persons: [{ id: "PSAV-JOHN", notes: [{ title: "Long", text: "x".repeat(10_001) }] }] }],
-    ["a new note with no title", { persons: [{ id: "PSAV-JOHN", notes: [{ text: "x" }] }] }],
-    ["a note change with no title", { persons: [{ id: "PSAV-JOHN", notes: [{ id: "note-1", text: "x" }] }] }],
-    ["a note change with no text", { persons: [{ id: "PSAV-JOHN", notes: [{ id: "note-1", title: "Parents" }] }] }],
     ["a person changed and removed", { persons: [{ id: "PSAV-JOHN", gender: "Male" }], removePersonIds: ["PSAV-JOHN"] }],
   ])("%s", async (_label, input) => {
     install(base());
@@ -231,7 +259,7 @@ describe("input that is refused before anything is read", () => {
     expect(fake.state.requests.filter((r) => r.method !== "GET")).toEqual([]);
   });
 
-  it.each(["relationships", "sources", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
+  it.each(["relationshps", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
     install(base());
     await expect(save({ persons: [{ id: "PSAV-JOHN", gender: "Male" }], [k]: [] })).rejects.toThrow(new RegExp(`\`${k}\`: this tool does not take it.*Nothing was sent`, "s"));
     expect(fake.state.requests).toEqual([]);
@@ -296,21 +324,17 @@ describe("rule 2: a new person is read right after their create", () => {
       install({ persons: [familyTreePerson()], intercept: readSays(mode) });
       const out = await save({
         persons: [
-          { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] },
-          { key: "b", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }], notes: [{ title: "M", text: "U" }] },
+          { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] },
+          { key: "b", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] },
         ],
       });
       const first = creates()[0];
       const id = [...fake.state.persons.keys()].find((k) => k.startsWith("PNEW-"))!;
-      // The group, the tree and the first create; no second create, no note, no un-hide, no DELETE.
+      // The group, the tree and the first create; no second create, no un-hide, no DELETE.
       expect(fake.writes().map((w) => `${w.method} ${pathOf(w)}`)).toEqual(["POST /platform/groups", "POST /platform/trees", "POST /platform/tree/persons"]);
       expect(first.body.persons[0].names[0].nameForms[0].parts[0].value).toBe("Zeb");
       expect(out.refused).toEqual([{ person: id, what: 'the new person "a"', reason: expect.stringMatching(new RegExp(`created as ${id}, but .*not known to be in the researcher's AI Research tree`)) }]);
-      expect(out.notSent?.map((x) => [x.person, x.what])).toEqual([
-        ["a", 'the note "N"'],
-        ["b", "the new person"],
-        ["b", 'the note "M"'],
-      ]);
+      expect(out.notSent?.map((x) => [x.person, x.what])).toEqual([["b", "the new person"]]);
       expect(out.persons).toEqual([]);
       expect([...fake.state.trees.values()][0]).toMatchObject({ hidden: true, private: true });
       expect(out.treeCreated).toMatch(/still hidden/);
@@ -325,7 +349,7 @@ describe("a save reads each person once", () => {
   const writesOf = (pid: string) => fake.state.requests.filter((r) => r.method !== "GET" && pathOf(r).startsWith(`/platform/tree/persons/${pid}`));
 
   it("a save that changes a person already in the tree reads that person once, before the write, and a save that creates a person reads them once, after", async () => {
-    install(base({ notes: { "PSAV-JOHN": [{ id: "note-1", subject: "Old", text: "Stale." }] } }));
+    install(base());
     const out = await save({
       persons: [
         {
@@ -333,10 +357,9 @@ describe("a save reads each person once", () => {
           gender: "Male",
           names: [{ id: "n-alt", preferred: true }],
           facts: [{ type: "Occupation", value: "Cooper" }, { id: "f-res", date: "1851" }],
-          notes: [{ title: "Census", text: "In Boston in 1850." }],
           remove: ["f-birth"],
         },
-        { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }, { given: "Zebulon", surname: "Aitest" }], facts: [{ type: "Birth", date: "1820" }], notes: [{ title: "N", text: "T" }] },
+        { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }, { given: "Zebulon", surname: "Aitest" }], facts: [{ type: "Birth", date: "1820" }] },
       ],
     });
     const reqs = fake.state.requests;
@@ -348,10 +371,6 @@ describe("a save reads each person once", () => {
     const zebReads = personReads(zebId);
     expect(zebReads).toHaveLength(1);
     expect(reqs.indexOf(zebReads[0])).toBeGreaterThan(reqs.indexOf(creates()[0]));
-    for (const w of writesOf(zebId)) expect(reqs.indexOf(w)).toBeGreaterThan(reqs.indexOf(zebReads[0]));
-    expect(writesOf(zebId).length).toBeGreaterThan(0);
-    // No notes are read.
-    expect(reqs.filter((r) => r.method === "GET" && pathOf(r).endsWith("/notes"))).toEqual([]);
 
     // A saved person's answer holds only what this call wrote, each with its id.
     const saved = out.persons.find((p) => p.id === "PSAV-JOHN")!;
@@ -364,7 +383,6 @@ describe("a save reads each person once", () => {
       expect.objectContaining({ id: "n-pref", given: "Johnny", preferred: true }),
       expect.objectContaining({ id: "n-alt", given: "John" }),
     ]);
-    expect(saved.notes).toEqual([{ id: expect.any(String), title: "Census" }]);
     expect(saved).not.toHaveProperty("living");
     expect(saved).not.toHaveProperty("gender");
     // A new person is given whole, from the read after the create.
@@ -372,7 +390,6 @@ describe("a save reads each person once", () => {
     expect(zeb).toMatchObject({ created: true, living: false, gender: "Male" });
     expect(zeb.names!.every((n) => n.id)).toBe(true);
     expect(zeb.facts!.map((f) => f.type)).toEqual(["Birth", "Death"]);
-    expect(zeb.notes).toEqual([{ id: expect.any(String), title: "N" }]);
   });
 });
 
@@ -393,17 +410,16 @@ describe("a create whose answer is lost is not sent twice", () => {
   ])("a create whose answer is lost is not sent twice (it %s)", async (_, landed) => {
     install(base({ intercept: loseCreate(landed) }));
     const before = new Set(fake.state.persons.keys());
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] }] });
     expect(creates()).toHaveLength(1);
     expect(out.unconfirmed).toEqual([
       { person: "a", what: "the new person", reason: expect.stringMatching(/user_tree_find.*save the rest onto that id; do not add them again/) },
     ]);
-    expect(out.notSent).toEqual([expect.objectContaining({ person: "a", what: 'the note "N"' })]);
+    expect(out.notSent).toBeUndefined();
     expect(out.persons).toEqual([]);
     expect(fake.writes()).toEqual(creates());
     const made = [...fake.state.persons.keys()].filter((id) => !before.has(id));
     expect(made).toHaveLength(landed ? 1 : 0);
-    for (const id of made) expect(fake.state.notes[id] ?? []).toEqual([]);
   });
 });
 
@@ -425,13 +441,12 @@ describe("the call's time budget", () => {
         }),
       );
       const out = await save({
-        persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Religion", value: "Quaker" }], notes: [{ title: "N", text: "T" }] }],
+        persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Religion", value: "Quaker" }] }],
         removePersonIds: [],
       });
       expect(fake.writes()).toHaveLength(1);
       expect(out.notSent).toEqual([
         { person: "PSAV-JOHN", what: "Religion: Quaker", reason: "the call ran out of time before it was sent" },
-        { person: "PSAV-JOHN", what: 'the note "N"', reason: "the call ran out of time before it was sent" },
       ]);
       expect(out.persons[0].facts!.map((f) => f.type)).toEqual(["Occupation"]);
     } finally {
@@ -449,17 +464,19 @@ describe("one lock for the researcher, held for the whole save", () => {
       base({
         onRequest: async (r: FakeRequest) => {
           if (r.method === "GET") return;
-          order.push(r.url.includes("/notes") ? "notes" : "facts");
+          // Both saves write to the one person's URL, so each write is told apart by the fact it sends.
+          const type = String(r.body?.persons?.[0]?.facts?.[0]?.type ?? "");
+          order.push(/Occupation|Religion/.test(type) ? "first" : /Residence|Cremation/.test(type) ? "second" : `other ${type}`);
           await new Promise((res) => setTimeout(res, 5));
         },
       }),
     );
     await Promise.all([
       save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Religion", value: "Quaker" }] }] }),
-      save({ persons: [{ id: "PSAV-JOHN", notes: [{ title: "One", text: "1" }, { title: "Two", text: "2" }] }] }),
+      save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Residence", date: "1860", place: "Salem" }, { type: "Cremation", date: "1870" }] }] }),
     ]);
     expect(order).toHaveLength(4);
-    expect([order.join(","), order.join(",")]).toContainEqual(expect.stringMatching(/^(facts,facts,notes,notes|notes,notes,facts,facts)$/));
+    expect([order.join(","), order.join(",")]).toContainEqual(expect.stringMatching(/^(first,first,second,second|second,second,first,first)$/));
   });
 
   it("a save releases the lock, so user_tree_find's bulk read runs after it", async () => {
@@ -628,15 +645,6 @@ describe("a new person", () => {
     expect(deletes()).toEqual([]);
     expect(out2.persons[0].facts).toEqual([expect.objectContaining({ id: placeholder.id, type: "Death", date: "1869" })]);
   });
-
-  it("saves notes in the GEDCOM X type and gives each by id and title", async () => {
-    install(base());
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "Parents", text: "Two candidates." }] }] });
-    const post = fake.state.requests.find((r) => r.method === "POST" && r.url.endsWith("/notes"))!;
-    expect(post.headers["content-type"]).toBe("application/x-gedcomx-v1+json");
-    expect(post.body).toEqual({ persons: [{ notes: [{ subject: "Parents", text: "Two candidates." }] }] });
-    expect(out.persons[0].notes).toEqual([{ id: expect.any(String), title: "Parents" }]);
-  });
 });
 
 describe("the tree", () => {
@@ -760,13 +768,22 @@ describe("the tree", () => {
     else expect(out.treeCreated).toMatch(/It may already be public: the change that makes it public got no answer/);
   });
 
-  it("when the tree cannot be made, each new person's notes are listed as not sent", async () => {
+  it("when the tree cannot be made, each new person is listed as not sent", async () => {
     install({
       persons: [familyTreePerson()],
       intercept: async (r, next) => (r.method === "POST" && pathOf(r) === "/platform/trees" ? new Response(null, { status: 400 }) : next()),
     });
-    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], notes: [{ title: "N", text: "T" }] }] });
-    expect(out.notSent?.map((x) => x.what)).toEqual(["the new person", 'the note "N"']);
+    const out = await save({
+      persons: [
+        { key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }] },
+        { key: "b", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] },
+      ],
+    });
+    expect(out.notSent?.map((x) => [x.person, x.what])).toEqual([
+      ["a", "the new person"],
+      ["b", "the new person"],
+    ]);
+    expect(creates()).toEqual([]);
   });
 
   it("gives a group named AI Research with no tree a tree, and makes no second group", async () => {
@@ -883,15 +900,20 @@ describe("a saved person's facts", () => {
   });
 
   // ─── Named test 6 ──────────────────────────────────────────────────────────
-  it("a `Death` with no `id` for a person who has a dated Death sends nothing and names that Death's id; the same save changing that Death's type to `Death (alternate)` by id sends the type change first, then the new Death", async () => {
+  it("a `Death` with no `id` for a person who has a dated Death sends nothing and names that Death's id; the same save changing that Death's type to `Death (alternate)` by id sends the type change first, then the new Death, and the old Death's source is tied to it by its id", async () => {
     install(base());
     await expect(save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Death", date: "1871" }] }] })).rejects.toThrow(
       /PSAV-JOHN has a Death \(f-death, 1870\).*change f-death by its id; change its type to `Death \(alternate\)` by its id.*or `remove` it/s,
     );
     expect(onlyGets()).toBe(true);
 
-    install(base());
-    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Death", date: "1871", place: "Salem" }, { id: "f-death", type: "Death (alternate)" }] }] });
+    install(
+      base({
+        persons: [{ ...john(), sources: [{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Death` }] }] }],
+        descriptions: [{ id: "SD-1", title: "Burial register" }, { id: "SD-2", title: "Death certificate" }],
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Death", date: "1871", place: "Salem", sources: [{ ref: "SD-2" }] }, { id: "f-death", type: "Death (alternate)" }] }] });
     const posts = factPosts("PSAV-JOHN").map((r) => r.body.persons[0].facts);
     expect(posts).toEqual([
       [{ id: "f-death", type: "data:,Death%20(alternate)", date: { original: "1870" } }],
@@ -908,6 +930,18 @@ describe("a saved person's facts", () => {
       [death.id, "Death"],
     ]);
     expect(out.persons[0]).not.toHaveProperty("living");
+    // The old Death's source is re-tied to its id between the type change and the new Death.
+    const at = (pred: (r: FakeRequest) => boolean) => fake.state.requests.findIndex(pred);
+    const typeChange = at((r) => r.body?.persons?.[0]?.facts?.[0]?.id === "f-death");
+    const retie = at((r) => r.body?.persons?.[0]?.sources?.[0]?.id === "sr-1");
+    const newDeath = at((r) => r.body?.persons?.[0]?.facts?.[0]?.type === `${GX}Death`);
+    expect(fake.state.requests[retie].body.persons[0].sources[0].tags).toEqual([{ conclusionId: "f-death" }]);
+    expect(typeChange).toBeLessThan(retie);
+    expect(retie).toBeLessThan(newDeath);
+    expect(person("PSAV-JOHN").sources!.find((r) => r.descriptionId === "SD-2")!.tags).toEqual([{ resource: `${GX}Death` }]);
+    const read = await readOne("PSAV-JOHN");
+    expect(factRefs(read, "f-death")).toEqual([{ ref: "SD-1" }]);
+    expect(factRefs(read, death.id)).toEqual([{ ref: "SD-2" }]);
   });
 
   // ─── Named test 7 ──────────────────────────────────────────────────────────
@@ -1455,24 +1489,23 @@ describe("living", () => {
   });
 });
 
-describe("notes and removals", () => {
-  it("a note change sends its title and text, and reads no notes", async () => {
-    install(base({ notes: { "PSAV-JOHN": [{ id: "note-1", subject: "Parents", text: "Two candidates." }, { id: "note-2", subject: "Old", text: "Stale." }] } }));
-    const out = await save({ persons: [{ id: "PSAV-JOHN", notes: [{ id: "note-1", title: "Parents", text: "Omega confirmed." }], remove: ["note-2"] }] });
-    const post = fake.state.requests.find((r) => r.method === "POST" && pathOf(r).endsWith("/notes/note-1"))!;
-    expect(post.body).toEqual({ persons: [{ notes: [{ id: "note-1", subject: "Parents", text: "Omega confirmed." }] }] });
-    expect(fake.state.notes["PSAV-JOHN"]).toEqual([{ id: "note-1", subject: "Parents", text: "Omega confirmed." }]);
-    expect(deletes().map(pathOf)).toEqual(["/platform/tree/persons/PSAV-JOHN/notes/note-2"]);
-    expect(fake.state.requests.filter((r) => r.method === "GET" && pathOf(r).endsWith("/notes"))).toEqual([]);
-    expect(out.persons[0].notes).toEqual([{ id: "note-1", title: "Parents" }]);
+describe("removals", () => {
+  it("a remove id that is not a fact or name on the read is refused with nothing sent", async () => {
+    install(base({ notes: { "PSAV-JOHN": [{ id: "note-2", subject: "Old", text: "Stale." }] } }));
+    const err = await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-res", "note-2"] }] }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/note-2 is not a fact, name or source on PSAV-JOHN \(a note is deleted with user_tree_note\)/);
+    expect(err.message).toMatch(/Nothing was sent\.$/);
+    expect(fake.writes()).toEqual([]);
+    expect(fake.state.notes["PSAV-JOHN"]).toEqual([{ id: "note-2", subject: "Old", text: "Stale." }]);
   });
 
-  it("a `remove` id that is no fact or name goes as a note delete, and FamilySearch's 404 is reported", async () => {
-    install(base({ notes: { "PSAV-JOHN": [{ id: "note-2", subject: "Old", text: "Stale." }] } }));
-    const out = await save({ persons: [{ id: "PSAV-JOHN", remove: ["note-2", "note-zz"] }] });
-    expect(deletes().map(pathOf)).toEqual(["/platform/tree/persons/PSAV-JOHN/notes/note-2", "/platform/tree/persons/PSAV-JOHN/notes/note-zz"]);
-    expect(fake.state.notes["PSAV-JOHN"]).toEqual([]);
-    expect(out.refused).toEqual([{ person: "PSAV-JOHN", what: "the removal of note note-zz", reason: "note-zz is not a fact, name or note on PSAV-JOHN (FamilySearch answered 404)" }]);
+  it("a person's notes key is refused, naming it", async () => {
+    install(base());
+    const err = await save({ persons: [{ id: "PSAV-JOHN", notes: [{ title: "Parents", text: "Two candidates." }] }] }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toBe("user_tree_save: persons[0] has a field `notes` this tool does not take. Nothing was sent.");
+    expect(fake.state.requests).toEqual([]);
   });
 
   it("removes a person by id, last", async () => {
@@ -1484,22 +1517,504 @@ describe("notes and removals", () => {
     expect(fake.writes().at(-1)?.method).toBe("DELETE");
   });
 
-  it("runs in the order people, fact removals, other facts, notes, note removals", async () => {
-    install(base({ notes: { "PSAV-JOHN": [{ id: "note-2", subject: "Old", text: "Stale." }] } }));
+  it("runs in the order descriptions, people, fact removals and type changes, re-ties, other facts, tags, source removals", async () => {
+    install(
+      base({
+        persons: [
+          {
+            ...john(),
+            sources: [
+              { id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] },
+              { id: "sr-2", descriptionId: "SD-2", tags: [{ resource: `${GX}Birth` }] },
+            ],
+          },
+        ],
+        descriptions: [{ id: "SD-1", title: "Directory" }, { id: "SD-2", title: "Baptism register" }],
+      }),
+    );
     await save({
+      sources: [{ key: "bible", title: "Doe family Bible" }],
       persons: [
-        { id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }], notes: [{ title: "New", text: "x" }], remove: ["f-res", "note-2"] },
+        {
+          id: "PSAV-JOHN",
+          facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "bible" }] }, { id: "f-birth", type: "Christening" }],
+          remove: ["f-res", "SD-1"],
+        },
         { key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] },
       ],
     });
     const kinds = fake.writes().map((w) => {
       const path = pathOf(w);
-      if (w.method === "DELETE") return path.includes("/notes/") ? "note removal" : "fact removal";
+      if (w.method === "DELETE") return path.includes("/source-references/") ? "source removal" : "fact removal";
+      if (path === "/platform/sources/descriptions") return "description";
       if (path === "/platform/tree/persons") return "person";
-      if (path.endsWith("/notes")) return "note";
+      const ref = w.body?.persons?.[0]?.sources?.[0];
+      if (ref) return ref.id ? "re-tie" : "tags";
       return "fact";
     });
-    expect(kinds).toEqual(["person", "fact removal", "fact", "note", "note removal"]);
+    expect(kinds).toEqual(["description", "person", "fact removal", "fact", "re-tie", "fact", "tags", "source removal"]);
+  });
+});
+
+describe("sources", () => {
+  const withRefs = (sources: NonNullable<FakePerson["sources"]>, p: FakePerson = john()): FakePerson => ({ ...p, sources });
+  const DESCS = [
+    { id: "SD-1", title: "Boston directory, 1850" },
+    { id: "SD-2", title: "Baptism register" },
+    { id: "SD-3", title: "Tax list, 1851" },
+    { id: "SD-REC", title: "1850 census, Boston", about: `https://www.familysearch.org/${REC}` },
+  ];
+  const newPerson = (key: string, given: string, facts: unknown[]) => ({ key, gender: "Male", names: [{ given, surname: "Aitest" }], facts });
+
+  // ─── Issue #5188, test 1 ────────────────────────────────────────────────────
+  it("a save that adds one fact with a source leaves that source's other tags, and a tag the tool did not write, in place", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }, { resource: `${GX}Gender` }, { conclusionId: "f-res" }] }])], descriptions: DESCS }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    const tags = [{ resource: `${GX}Birth` }, { resource: `${GX}Gender` }, { conclusionId: "f-res" }, { conclusionId: occ.id }];
+    expect(sourcePosts("PSAV-JOHN").map((r) => r.body.persons[0].sources)).toEqual([[{ id: "sr-1", description: DESC("SD-1"), tags }]]);
+    expect(descriptionPosts()).toEqual([]);
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual(tags);
+    expect(person("PSAV-JOHN").sources).toHaveLength(1);
+    expect(out.persons[0].facts).toEqual([{ id: occ.id, type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }]);
+    const read = await readOne("PSAV-JOHN");
+    for (const id of ["f-birth", "f-res", occ.id]) expect(factRefs(read, id)).toEqual([{ ref: "SD-1" }]);
+  });
+
+  // ─── Issue #5188, test 5 ────────────────────────────────────────────────────
+  it("a ref to a record already attached to the same person makes no description and no second attachment, and the same ref on two people in one save makes one description", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-9", descriptionId: "SD-REC" }])], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: REC }] }] }] });
+    expect(personReads("PSAV-JOHN")[0].url).toContain("sourceDescriptions=true");
+    expect(descriptionPosts()).toEqual([]);
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(person("PSAV-JOHN").sources).toEqual([{ id: "sr-9", descriptionId: "SD-REC", tags: [{ conclusionId: occ.id }] }]);
+    expect(fetchRecordBody).not.toHaveBeenCalled();
+
+    install(base({ descriptions: DESCS }));
+    await save({
+      persons: [
+        newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: WXYZ }] }]),
+        newPerson("b", "Abe", [{ type: "Occupation", value: "Cooper", sources: [{ ref: "https://www.familysearch.org/ark:/61903/1:1:WXYZ-999" }] }]),
+      ],
+    });
+    expect(descriptionPosts().map((r) => r.body.sourceDescriptions[0].about)).toEqual([`https://www.familysearch.org/${WXYZ}`]);
+    expect(fetchRecordBody).toHaveBeenCalledTimes(1);
+    const made = [...fake.state.descriptions.values()].find((d) => d.about?.endsWith(WXYZ))!;
+    const attaches = sourcePosts().map((r) => r.body.persons[0].sources[0]);
+    expect(attaches).toHaveLength(2);
+    for (const a of attaches) expect(a.description).toBe(DESC(made.id));
+  });
+
+  it("a record's description takes the collection's title and the persona's citation", async () => {
+    install(base());
+    await save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: WXYZ }] }])] });
+    expect(descriptionPosts()[0].body.sourceDescriptions[0]).toEqual({
+      titles: [{ value: "United States Census, 1850" }],
+      citations: [{ value: `"United States Census, 1850", John Doe, Boston (${WXYZ}).` }],
+      about: `https://www.familysearch.org/${WXYZ}`,
+    });
+    expect(descriptionPosts()[0].headers["content-type"]).toBe("application/x-gedcomx-v1+json");
+  });
+
+  it("a record ARK that is not a persona's, or a record whose body gives no title, takes the ARK as its title and no citation", async () => {
+    install(base());
+    const image = "ark:/61903/3:1:3Q9M-CSNL-S98H-M";
+    vi.mocked(fetchRecordBody).mockResolvedValue({ kind: "persona", entityId: "X", body: {} });
+    await save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: image }] }, { type: "Occupation", value: "Cooper", sources: [{ ref: WXYZ }] }])] });
+    expect(descriptionPosts().map((r) => r.body.sourceDescriptions[0])).toEqual([
+      { titles: [{ value: image }], about: `https://www.familysearch.org/${image}` },
+      { titles: [{ value: WXYZ }], about: `https://www.familysearch.org/${WXYZ}` },
+    ]);
+    expect(fetchRecordBody).toHaveBeenCalledTimes(1);
+  });
+
+  it("a record found on one saved person's read serves another person in the same save, with no new description", async () => {
+    const mary: FakePerson = { id: "PSAV-MARY", tree: TREE, gender: "Female", living: false, names: [{ id: "m", given: "Mary", surname: "Doe", preferred: true }] };
+    install(base({ persons: [withRefs([{ id: "sr-9", descriptionId: "SD-REC" }]), mary], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", sources: [{ ref: REC }] }, { id: "PSAV-MARY", sources: [{ ref: REC }] }] });
+    expect(descriptionPosts()).toEqual([]);
+    expect(sourcePosts("PSAV-JOHN")).toEqual([]);
+    expect(sourcePosts("PSAV-MARY").map((r) => r.body.persons[0].sources)).toEqual([[{ description: DESC("SD-REC"), tags: [] }]]);
+  });
+
+  // ─── Issue #5188, test 7 ────────────────────────────────────────────────────
+  it("after a change of preferred name, each source still supports the name it supported before", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Name` }] }, { id: "sr-2", descriptionId: "SD-2", tags: [{ conclusionId: "n-alt" }] }])],
+        descriptions: DESCS,
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true }] }] });
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ conclusionId: "n-alt" }]);
+    expect(refOf("PSAV-JOHN", "sr-2").tags).toEqual([{ resource: `${GX}Name` }]);
+    expect(out.refused).toBeUndefined();
+    const read = await readOne("PSAV-JOHN");
+    expect(read.names.find((n) => n.given === "John")!.sources).toEqual([{ ref: "SD-1" }]);
+    expect(read.names.find((n) => n.given === "Johnny")!.sources).toEqual([{ ref: "SD-2" }]);
+  });
+
+  it("a name's own `sources` follow the move: on the name made preferred, a tie by type", async () => {
+    install(base({ descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", preferred: true, sources: [{ ref: "SD-3" }] }] }] });
+    expect(sourcePosts("PSAV-JOHN").map((r) => r.body.persons[0].sources[0].tags)).toEqual([[{ resource: `${GX}Name` }]]);
+    const read = await readOne("PSAV-JOHN");
+    expect(read.names.find((n) => n.given === "Johnny")!.sources).toEqual([{ ref: "SD-3" }]);
+  });
+
+  // ─── Issue #5188, test 9 ────────────────────────────────────────────────────
+  it("a `Birth (alternate)` turned into the `Birth` by its id, on a person with no Birth: its source, tied by id, is re-tied by type", async () => {
+    const onlyAlt = (): FakePerson => ({
+      ...john(),
+      facts: [{ id: "f-alt", type: "data:,Birth%20(alternate)", date: "1802" }, { id: "f-death", type: "Death", date: "1870" }],
+      sources: [{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-alt" }] }],
+    });
+    install(base({ persons: [onlyAlt()], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-alt", type: "Birth" }] }] });
+    const writes = fake.writes().map((w) => (w.body.persons[0].facts ? ["fact", w.body.persons[0].facts[0].type] : ["source", w.body.persons[0].sources[0].tags]));
+    expect(writes).toEqual([
+      ["fact", `${GX}Birth`],
+      ["source", [{ resource: `${GX}Birth` }]],
+    ]);
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Birth` }]);
+    const next = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    expect(next.refused).toBeUndefined();
+    expect(factRefs(await readOne("PSAV-JOHN"), "f-alt")).toEqual([{ ref: "SD-1" }]);
+  });
+
+  it("a Birth changed by id to a Christening takes its source's Birth tie with it", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }] }] });
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }]);
+    expect(factRefs(await readOne("PSAV-JOHN"), "f-birth")).toEqual([{ ref: "SD-1" }]);
+  });
+
+  it("a type change between two other types rewrites no reference, and one that is refused re-ties nothing", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] }])], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", type: "Religion" }] }] });
+    expect(sourcePosts()).toEqual([]);
+
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => (r.body?.persons?.[0]?.facts ? new Response(null, { status: 400 }) : next()),
+      }),
+    );
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }] }] });
+    expect(sourcePosts()).toEqual([]);
+  });
+
+  // ─── Issue #5188, test 10 ───────────────────────────────────────────────────
+  it("`sources` on a changed fact adds a tag and keeps the fact's other sources, and `removeSources` takes one tag off and leaves the source on the person", async () => {
+    install(
+      base({
+        persons: [
+          withRefs([
+            { id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] },
+            { id: "sr-2", descriptionId: "SD-2", tags: [{ conclusionId: "f-res" }, { resource: `${GX}Birth` }] },
+            { id: "sr-3", descriptionId: "SD-3", tags: [{ resource: `${GX}Gender` }] },
+          ]),
+        ],
+        descriptions: DESCS,
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", sources: [{ ref: "SD-3" }], removeSources: ["SD-2"] }] }] });
+    expect(factPosts("PSAV-JOHN")).toEqual([]);
+    expect(deletes()).toEqual([]);
+    expect(refOf("PSAV-JOHN", "sr-2").tags).toEqual([{ resource: `${GX}Birth` }]);
+    expect(refOf("PSAV-JOHN", "sr-3").tags).toEqual([{ resource: `${GX}Gender` }, { conclusionId: "f-res" }]);
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ conclusionId: "f-res" }]);
+    expect(person("PSAV-JOHN").sources!.map((r) => r.descriptionId)).toEqual(["SD-1", "SD-2", "SD-3"]);
+    const read = await readOne("PSAV-JOHN");
+    expect(factRefs(read, "f-res")).toEqual([{ ref: "SD-1" }, { ref: "SD-3" }]);
+    expect(factRefs(read, "f-birth")).toEqual([{ ref: "SD-2" }]);
+    expect(out.persons[0].facts).toEqual([expect.objectContaining({ id: "f-res", type: "Residence", sources: [{ ref: "SD-3" }] })]);
+  });
+
+  // ─── Issue #5188, test 11 ───────────────────────────────────────────────────
+  it("a record cited by its ARK on two people reads back under that ARK on both", async () => {
+    install(base());
+    const out = await save({
+      persons: [
+        newPerson("a", "Zeb", [{ type: "Occupation", value: "Cooper", sources: [{ ref: WXYZ }] }]),
+        newPerson("b", "Abe", [{ type: "Occupation", value: "Weaver", sources: [{ ref: WXYZ }] }]),
+      ],
+    });
+    const ids = out.persons.map((p) => p.id);
+    for (const p of out.persons) expect(p.facts!.find((f) => f.type === "Occupation")!.sources).toEqual([{ ref: WXYZ }]);
+    const read = await userTreeReadTool({ personIds: ids } as never, LOCAL);
+    for (const id of ids) {
+      expect(read.persons.find((p) => p.id === id)!.facts!.find((f) => f.type === "Occupation")!.sources).toEqual([{ ref: WXYZ }]);
+    }
+    expect(read.sources.filter((x) => x.id === WXYZ)).toHaveLength(1);
+  });
+
+  // ─── Issue #5188, test 18 (its fact half) ───────────────────────────────────
+  it("a reference rewritten with a tag naming a deleted fact is sent without that tag", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-gone" }, { resource: `${GX}Birth` }] }])], descriptions: DESCS }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(sourcePosts().map((r) => r.body.persons[0].sources[0].tags)).toEqual([[{ resource: `${GX}Birth` }, { conclusionId: occ.id }]]);
+    expect(out.refused).toBeUndefined();
+  });
+
+  it("a tag naming a fact this save removes is dropped from a reference it rewrites, and the drop alone writes nothing", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] }, { id: "sr-2", descriptionId: "SD-2", tags: [{ conclusionId: "f-res" }, { resource: `${GX}Birth` }] }])], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-res"], facts: [{ id: "f-birth", sources: [{ ref: "SD-1" }] }] }] });
+    expect(sourcePosts().map((r) => [r.body.persons[0].sources[0].id, r.body.persons[0].sources[0].tags])).toEqual([["sr-1", [{ resource: `${GX}Birth` }]]]);
+    expect(refOf("PSAV-JOHN", "sr-2").tags).toEqual([{ conclusionId: "f-res" }, { resource: `${GX}Birth` }]);
+  });
+
+  // ─── Issue #5188, test 19 ───────────────────────────────────────────────────
+  it("an id in `persons[].remove` that is a source on the person, named by its description id and by its ARK, sends `DELETE …/source-references/{reference id}` and no note delete", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1" }, { id: "sr-2", descriptionId: "SD-REC", tags: [{ resource: `${GX}Birth` }] }])], descriptions: DESCS }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", remove: ["SD-1", `https://familysearch.org/${REC}`] }] });
+    expect(deletes().map(pathOf)).toEqual(["/platform/tree/persons/PSAV-JOHN/source-references/sr-1", "/platform/tree/persons/PSAV-JOHN/source-references/sr-2"]);
+    expect(deletes().every((d) => d.headers["x-reason"])).toBe(true);
+    expect(fake.state.requests.some((r) => pathOf(r).includes("/notes/"))).toBe(false);
+    expect(personReads("PSAV-JOHN")[0].url).toContain("sourceDescriptions=true");
+    expect(person("PSAV-JOHN").sources).toEqual([]);
+    expect(out.refused).toBeUndefined();
+  });
+
+  // ─── Issue #5188, test 23 (its sources half) ────────────────────────────────
+  it("a save that adds a `key` source answers with the source's id in `sources`", async () => {
+    install(base());
+    const out = await save({
+      sources: [{ key: "bible", title: "Doe family Bible", citation: "Doe family Bible, in the keeping of Ann Doe, 1990." }],
+      persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "bible" }] }] }],
+    });
+    expect(descriptionPosts().map((r) => r.body.sourceDescriptions)).toEqual([[{ titles: [{ value: "Doe family Bible" }], citations: [{ value: "Doe family Bible, in the keeping of Ann Doe, 1990." }] }]]);
+    const made = [...fake.state.descriptions.values()].find((d) => d.title === "Doe family Bible")!;
+    expect(out.sources).toEqual([{ key: "bible", id: made.id }]);
+    expect(out.persons[0].facts).toEqual([expect.objectContaining({ type: "Occupation", sources: [{ ref: made.id }] })]);
+  });
+
+  it("a key no entry cites is made and answered all the same, and a key `url` goes in `about`", async () => {
+    install(base());
+    const out = await save({ sources: [{ key: "letter", title: "Letter from Ann", url: "https://example.org/letter" }], persons: [{ id: "PSAV-JOHN", gender: "Male" }] });
+    expect(descriptionPosts().map((r) => r.body.sourceDescriptions[0])).toEqual([{ titles: [{ value: "Letter from Ann" }], about: "https://example.org/letter" }]);
+    expect(out.sources).toEqual([{ key: "letter", id: [...fake.state.descriptions.keys()].pop() }]);
+  });
+
+  it("`sources` on a person attaches a new source tied to nothing, and sends nothing for one already attached", async () => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] }])], descriptions: DESCS }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", sources: [{ ref: "SD-1" }, { ref: "SD-3" }] }] });
+    expect(sourcePosts().map((r) => r.body.persons[0].sources)).toEqual([[{ description: DESC("SD-3"), tags: [] }]]);
+    expect(out.persons).toEqual([{ id: "PSAV-JOHN", created: false, sources: [{ ref: "SD-3" }] }]);
+    expect((await readOne("PSAV-JOHN")).sources).toEqual([{ ref: "SD-3" }]);
+  });
+
+  // Guard: a new vital's type tag is untied from older sources.
+  it("a new vital's type tag is untied from older sources, and stays when the new vital is refused", async () => {
+    const tied = () => withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }, { conclusionId: "f-res" }] }]);
+    install(base({ persons: [tied()], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-birth"], facts: [{ type: "Birth", date: "1802", sources: [{ ref: "SD-2" }] }] }] });
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ conclusionId: "f-res" }]);
+    const read = await readOne("PSAV-JOHN");
+    expect(factRefs(read, "f-birth")).toEqual([{ ref: "SD-2" }]);
+
+    install(base({ persons: [tied()], descriptions: DESCS, intercept: async (r, next) => (r.body?.persons?.[0]?.facts ? new Response(null, { status: 400 }) : next()) }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-birth"], facts: [{ type: "Birth", date: "1802" }] }] });
+    expect(sourcePosts()).toEqual([]);
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Birth` }, { conclusionId: "f-res" }]);
+    expect(out.refused).toHaveLength(1);
+  });
+
+  it("a new person's alternate name and non-vital fact, each sourced from a `key`, are tied by the ids their read gives", async () => {
+    install(base());
+    const out = await save({
+      sources: [{ key: "bible", title: "Aitest family Bible" }],
+      persons: [
+        {
+          key: "a",
+          gender: "Male",
+          names: [{ given: "Zeb", surname: "Aitest" }, { given: "Zebulon", surname: "Aitest", type: "AlsoKnownAs", sources: [{ ref: "bible" }] }],
+          facts: [
+            { type: "Residence", date: "1850", place: "Boston" },
+            { type: "Residence", date: "1850", place: "Boston" },
+            { type: "Occupation", value: "Cooper", sources: [{ ref: "bible" }] },
+            { type: "Birth", date: "1820", sources: [{ ref: "bible" }] },
+          ],
+        },
+      ],
+    });
+    const p = person(out.persons[0].id);
+    const occ = p.facts!.find((f) => f.type === "Occupation")!;
+    const alt = p.names.find((n) => n.given === "Zebulon")!;
+    expect(sourcePosts().map((r) => r.body.persons[0].sources[0].tags)).toEqual([[{ conclusionId: occ.id }, { resource: `${GX}Birth` }, { conclusionId: alt.id }]]);
+    expect(out.persons[0].facts!.find((f) => f.id === occ.id)!.sources).toEqual([{ ref: out.sources![0].id }]);
+    expect(out.persons[0].names!.find((n) => n.id === alt.id)!.sources).toEqual([{ ref: out.sources![0].id }]);
+  });
+
+  it.each([
+    ["a `removeSources` ref not on the person", { persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", removeSources: ["SD-3"] }] }] }],
+    ["`removeSources` on a new fact", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "x", removeSources: ["SD-1"] }] }] }],
+    ["`removeSources` on a new name", { persons: [{ id: "PSAV-JOHN", names: [{ given: "Jack", surname: "Doe", removeSources: ["SD-1"] }] }] }],
+    ["a key whose `url` is a FamilySearch record", { sources: [{ key: "k", title: "T", url: `https://www.familysearch.org/${REC}` }], persons: [{ id: "PSAV-JOHN", gender: "Male" }] }],
+    ["a ref naming no source in the tree", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "x", sources: [{ ref: "SD-NONE" }] }] }] }],
+    ["a tree person's ARK as a ref", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "x", sources: [{ ref: "ark:/61903/4:1:KWZZ-999" }] }] }] }],
+    ["one ref in both `sources` and `removeSources`", { persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", sources: [{ ref: "SD-1" }], removeSources: ["SD-1"] }] }] }],
+    ["a source both removed and cited", { persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "x", sources: [{ ref: "SD-1" }] }], remove: ["SD-1"] }] }],
+    ["a record ARK in `remove` that is not on the person", { persons: [{ id: "PSAV-JOHN", remove: [WXYZ] }] }],
+    ["a key with no title", { sources: [{ key: "k" }], persons: [{ id: "PSAV-JOHN", gender: "Male" }] }],
+    ["a key used twice", { sources: [{ key: "k", title: "A" }, { key: "k", title: "B" }], persons: [{ id: "PSAV-JOHN", gender: "Male" }] }],
+  ])("%s is refused with nothing sent", async (_label, input) => {
+    install(base({ persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ conclusionId: "f-res" }] }])], descriptions: DESCS }));
+    await expect(save(input)).rejects.toBeInstanceOf(RoutineAnswer);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a record ARK FamilySearch answers 404 for is refused, naming it, with nothing sent", async () => {
+    install(base());
+    vi.mocked(fetchRecordBody).mockRejectedValue(new RecordUnavailable(404, "Record WXYZ-999 was not found in FamilySearch historical records."));
+    await expect(save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: WXYZ }] }])] })).rejects.toThrow(
+      /ark:\/61903\/1:1:WXYZ-999: Record WXYZ-999 was not found.*Nothing was sent/s,
+    );
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a description create whose answer is lost is unconfirmed, and the attaches that need it are not sent", async () => {
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (pathOf(r) === "/platform/sources/descriptions") {
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await save({
+      sources: [{ key: "bible", title: "Doe family Bible" }],
+      persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "bible" }] }] }],
+    });
+    expect(descriptionPosts()).toHaveLength(1);
+    expect(out.unconfirmed).toEqual([expect.objectContaining({ what: 'the source "bible"' })]);
+    expect(out.unconfirmed![0]).not.toHaveProperty("person");
+    expect(out.notSent).toEqual([{ person: "PSAV-JOHN", what: 'the source "bible" on Occupation: Cooper', reason: "its description was not confirmed saved" }]);
+    expect(sourcePosts()).toEqual([]);
+    expect(out.sources).toBeUndefined();
+  });
+
+  it("a source tied to a fact whose write is refused is not sent, and says why", async () => {
+    install(base({ descriptions: DESCS, intercept: async (r, next) => (r.body?.persons?.[0]?.facts ? new Response(null, { status: 400 }) : next()) }));
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    expect(sourcePosts()).toEqual([]);
+    expect(out.notSent).toEqual([{ person: "PSAV-JOHN", what: "the source SD-1 on Occupation: Cooper", reason: "the fact it supports was not saved" }]);
+  });
+
+  it("a new person who is not created takes their sources with them into `notSent`", async () => {
+    install(base({ intercept: async (r, next) => (pathOf(r) === "/platform/tree/persons" && r.method === "POST" ? new Response(null, { status: 400 }) : next()) }));
+    const out = await save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: WXYZ }] }])] });
+    expect(out.notSent).toEqual([{ person: "a", what: `the source ${WXYZ}`, reason: "the person was not created" }]);
+  });
+});
+
+describe("sources, from code review", () => {
+  const DESCS = [{ id: "SD-1", title: "Directory" }, { id: "SD-2", title: "Register" }];
+  const withRefs = (sources: NonNullable<FakePerson["sources"]>, p: FakePerson = john()): FakePerson => ({ ...p, sources });
+
+  it("a source tied to a living person's fact, with no other change to the fact, does not run the living rule", async () => {
+    install(base({ persons: [{ ...john(), living: true, facts: [{ id: "f-birth", type: "Birth", date: "1801" }, { id: "f-res", type: "Residence", date: "1850" }] }], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", sources: [{ ref: "SD-1" }] }] }] });
+    expect(person("PSAV-JOHN").facts!.some((f) => f.type === "Death")).toBe(false);
+    expect(person("PSAV-JOHN").living).toBe(true);
+    expect(factPosts("PSAV-JOHN")).toEqual([]);
+  });
+
+  it.each([
+    ["Birth", "Birth", "Birth%20(alternate)"],
+    ["Christening", "Christening", "Christening%20(alternate)"],
+  ])("a removed %s's source does not support the alternate promoted into it by id", async (_label, vital, alt) => {
+    const facts = [{ id: "f-v", type: vital, date: "1801" }, { id: "f-alt", type: `data:,${alt}`, date: "1802" }, { id: "f-res", type: "Residence", date: "1850" }];
+    const p = withRefs(
+      [{ id: "sr-v", descriptionId: "SD-1", tags: [{ resource: `${GX}${vital}` }, { conclusionId: "f-res" }] }, { id: "sr-a", descriptionId: "SD-2", tags: [{ conclusionId: "f-alt" }] }],
+      { ...john(), facts },
+    );
+    install(base({ persons: [p], descriptions: DESCS }));
+    await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-v"], facts: [{ id: "f-alt", type: vital }] }] });
+    expect(refOf("PSAV-JOHN", "sr-v").tags).toEqual([{ conclusionId: "f-res" }]);
+    expect(refOf("PSAV-JOHN", "sr-a").tags).toEqual([{ resource: `${GX}${vital}` }]);
+    expect(factRefs(await readOne("PSAV-JOHN"), "f-alt")).toEqual([{ ref: "SD-2" }]);
+  });
+
+  it("a re-tie whose answer is lost is applied again in the tags step, not undone by it", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          if (t.includes("Christening") && !t.includes("conclusionId")) {
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }, { conclusionId: occ.id }]);
+    expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "PSAV-JOHN" })]);
+  });
+
+  it("a re-tie rate-limited until it is not sent is applied again in the tags step", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          return t.includes("Christening") && !t.includes("conclusionId") ? new Response(null, { status: 429, headers: { "retry-after": "0" } }) : next();
+        },
+      }),
+    );
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }, { conclusionId: occ.id }]);
+  });
+
+  it("a re-tie FamilySearch refuses is not sent again in the tags step", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          return t.includes("Christening") ? new Response(null, { status: 400 }) : next();
+        },
+      }),
+    );
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const sent = sourcePosts("PSAV-JOHN").map((r) => JSON.stringify(r.body.persons[0].sources[0].tags));
+    expect(sent.filter((t) => t.includes("Christening"))).toHaveLength(1);
+  });
+});
+
+describe("a name's prefix and suffix", () => {
+  it("a new name with a prefix and suffix round-trips, and a change by id with `prefix: \"\"` sends no Prefix part", async () => {
+    install(base());
+    const out = await save({ persons: [{ key: "a", gender: "Male", names: [{ prefix: "Rev.", given: "Zeb", surname: "Aitest", suffix: "Jr." }] }] });
+    const parts = creates()[0].body.persons[0].names[0].nameForms[0].parts;
+    expect(parts.map((x: any) => [x.type, x.value])).toEqual([
+      [`${GX}Prefix`, "Rev."],
+      [`${GX}Given`, "Zeb"],
+      [`${GX}Surname`, "Aitest"],
+      [`${GX}Suffix`, "Jr."],
+    ]);
+    expect((await readOne(out.persons[0].id)).names[0]).toMatchObject({ prefix: "Rev.", given: "Zeb", surname: "Aitest", suffix: "Jr." });
+
+    install(base({ persons: [{ ...john(), names: [{ id: "n-pref", prefix: "Dr.", given: "John", surname: "Doe", suffix: "Jr.", preferred: true }] }] }));
+    await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-pref", prefix: "", suffix: "Sr." }] }] });
+    const sent = namePosts("PSAV-JOHN")[0].body.persons[0].names[0].nameForms[0].parts;
+    expect(sent.map((x: any) => x.type)).not.toContain(`${GX}Prefix`);
+    expect(person("PSAV-JOHN").names[0]).toMatchObject({ given: "John", suffix: "Sr." });
+    expect(person("PSAV-JOHN").names[0]).not.toHaveProperty("prefix");
   });
 });
 
@@ -1514,9 +2029,11 @@ describe("faults", () => {
   it("a sign-in rejected part-way returns what was saved and what was not sent", async () => {
     let posts = 0;
     install(base({ intercept: async (r, next) => (r.method === "POST" && ++posts === 2 ? new Response(null, { status: 401 }) : next()) }));
-    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Religion", value: "Quaker" }], notes: [{ title: "N", text: "T" }] }] });
+    const out = await save({
+      persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Religion", value: "Quaker" }, { type: "Cremation", date: "1870" }] }],
+    });
     expect(person("PSAV-JOHN").facts!.some((f) => f.type === "Occupation")).toBe(true);
-    expect(out.notSent?.map((x) => x.what)).toEqual(["Religion: Quaker", 'the note "N"']);
+    expect(out.notSent?.map((x) => x.what)).toEqual(["Religion: Quaker", "Cremation, 1870"]);
     expect(out.warnings?.[0]).toMatch(/The save stopped/);
   });
 });

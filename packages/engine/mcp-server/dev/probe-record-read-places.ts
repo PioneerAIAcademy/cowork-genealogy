@@ -32,7 +32,7 @@
  *
  * The 13 ARKs below are part fixture-derived and part mined from committed e2e
  * run logs; none are invented. The original eight come verbatim from committed
- * fixtures under eval/fixtures/mcp/record-read-*.json (only the Richardson pair,
+ * fixtures, now under tests/fixtures/mcp/record-read-*.json (only the Richardson pair,
  * JMF4-CL9 / NFCY-7VM, is marked CAPTURED LIVE; the rest are constructed or carry
  * no live-capture note). The five added for #1908 phase 1b (MPXD-MZC, M9VJ-V1R,
  * QL3R-C5SR, 8YMV-R76Z, Q5SZ-J9LG) are real record ids taken from committed

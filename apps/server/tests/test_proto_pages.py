@@ -57,16 +57,17 @@ async def test_signed_out_is_the_onboarding_and_holds_no_account_data(monkeypatc
     assert r.headers["cache-control"] == "private, no-store" and "cookie" in r.headers["vary"].lower()
 
 
-async def test_the_setup_steps_are_add_then_connect_then_always_allow():
-    """The plan's D4, in order: the connector is added by its address (no plugin to install, no
-    prefilled add-connector link), then connected, and Always allow is set on the connector's page,
-    where it is saved (lead, 2026-11-26)."""
+async def test_the_setup_steps_are_add_connect_always_allow_then_the_plugin():
+    """The plan's D4, in order: the connector is added by its address (no prefilled add-connector
+    link), then connected, and Always allow is set on the connector's page, where it is saved
+    (lead, 2026-11-26). Then the skills plugin is uploaded from its release (lead, 2026-12-13)."""
     text = (await _home(FakeStore(), user=None)).text
     steps = text[text.index("<ol>"):text.index("</ol>")]
-    order = [steps.index("Add custom connector"), steps.index("Connect it"), steps.index("Always allow")]
-    assert order == sorted(order) and steps.count("<li>") == 3
-    assert "upload plugin" not in steps.lower() and "remove" not in steps.lower(), \
-        "the list adds a connector; the plugin to remove is only the note above it"
+    order = [steps.index("Add custom connector"), steps.index("Connect it"), steps.index("Always allow"),
+             steps.index("Upload plugin")]
+    assert order == sorted(order) and steps.count("<li>") == 4
+    assert f'href="{pages.PLUGIN_DOWNLOAD_URL}"' in steps
+    assert "remove" not in steps.lower(), "the plugin to remove is only the note above the list"
     assert "add-custom-connector" not in text and "Add the custom connector" not in text
     assert "auth/" not in steps, "this page's own sign-in is not a setup step: connecting creates the account"
 
@@ -225,36 +226,6 @@ async def test_a_refused_session_gets_no_account_page(how):
         assert r.status_code == 200 and "Get started" in r.text
 
 
-async def test_an_account_off_the_allowlist_is_told_what_to_do(monkeypatch):
-    monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
-    monkeypatch.setenv("WEB_ORIGIN", "http://t")
-    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
-    monkeypatch.setenv("FS_TOKEN_ENC_KEY", "k" * 32)
-    store = FakeStore()
-    store.allowed = set()
-    r = await _home(store)
-    assert r.status_code == 403
-    assert "The FamilySearch account a@example.org is not on the allowlist. Ask the administrator to add this exact address" in r.text
-    assert auth.deletion_code(USER_A.id) not in r.text and "auth/logout" in r.text
-
-
-async def test_not_ready_is_a_wait_not_a_refusal(monkeypatch):
-    """The allowlist has not loaded: a 503 that says to wait, with no Sign out, since
-    signing out revokes every session for a condition that clears in seconds."""
-    monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
-    monkeypatch.setenv("WEB_ORIGIN", "http://t")
-    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
-    monkeypatch.setenv("FS_TOKEN_ENC_KEY", "k" * 32)
-    application = create_app(FakeStore(), None, poll_s=0.0, ping_s=0.0)
-    application.state.startup = {"schema": "ok", "allowlist": "pending"}
-    cookies = {auth.COOKIE_NAME: auth.session_cookie_value(USER_A.id)}
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t",
-                                 cookies=cookies) as c:
-        r = await c.get("/")
-    assert r.status_code == 503 and "isn't ready yet" in r.text and "Reload this page in a minute." in r.text
-    assert "auth/logout" not in r.text and auth.deletion_code(USER_A.id) not in r.text
-
-
 async def test_a_familysearch_user_is_named_as_one():
     store = FakeStore()
     store.users[USER_A.id] = store.users[USER_A.id].__class__(USER_A.id, USER_A.email, familysearch_id="MMSW-0001")
@@ -338,7 +309,6 @@ async def _sign_in(c, next_route: str | None = None):
 async def test_a_sign_in_started_from_an_upload_link_returns_to_it(monkeypatch):
     _fs_on(monkeypatch, "http://spa.test")
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     async with make_client(store, None, user=None) as c:
         r = await _sign_in(c, UPLOAD)
     assert r.status_code in (302, 307), r.text
@@ -349,7 +319,6 @@ async def test_a_sign_in_from_the_landing_page_ends_on_it(monkeypatch):
     """Done-when: with chat off and WEB_DIST_DIR blank, a sign-in lands on the signed-in page."""
     _fs_on(monkeypatch, "http://t")
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     async with make_client(store, None, user=None) as c:
         r = await _sign_in(c)
         assert r.status_code in (302, 307) and urlsplit(r.headers["location"]).path == "/", r.text
@@ -426,7 +395,6 @@ async def test_signed_out_goes_to_familysearch_and_returns_to_the_page(monkeypat
     """Done-when: a signed-out browser on an upload link signs in and returns to it."""
     _fs_on(monkeypatch, "http://t")
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     async with make_client(store, None, user=None) as c:
         first = await c.get(f"/upload/{PID}")
         assert first.status_code == 303

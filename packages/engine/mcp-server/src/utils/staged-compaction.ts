@@ -28,6 +28,7 @@ import type {
   CompactRecordReadAnswer,
   RecordReadResult,
   RecordReadStubPersona,
+  RecordReadVolume,
 } from "../types/record-read.js";
 import type {
   SimplifiedFact,
@@ -383,6 +384,33 @@ function flattenSources(
   if (collectionTitle !== undefined && !(citation ?? "").includes(collectionTitle)) {
     out.collectionTitle = collectionTitle;
   }
+
+  const volume = pageVolume(sources, typeof out.imageArk === "string" ? out.imageArk : undefined);
+  if (volume) out.volume = volume;
+}
+
+/** The register volume the page image is in, from its DigitalArtifact source's
+ *  coverage (record-read-tool-spec.md §6.1). The source of `imageArk` first,
+ *  then the first page-image source that has a coverage. The coverage's record
+ *  type is left out: a parish book of baptisms, marriages and deaths carries one
+ *  catalog type, which contradicts most of the records in it. */
+function pageVolume(
+  sources: SimplifiedSourceDescription[],
+  imageArk: string | undefined,
+): RecordReadVolume | undefined {
+  const pages = sources.filter(
+    (s) => typeof s.resource_type === "string" && s.resource_type.startsWith("DigitalArtifact") && isObject(s.coverage),
+  );
+  const imageId = imageArk ? arkToBareId(imageArk) : undefined;
+  const page =
+    (imageId ? pages.find((s) => typeof s.url === "string" && arkToBareId(s.url) === imageId) : undefined) ??
+    pages[0];
+  const c = page?.coverage;
+  if (!c) return undefined;
+  const volume: RecordReadVolume = {};
+  if (hasText(c.standard_place)) volume.place = c.standard_place;
+  if (hasText(c.date_range)) volume.dateRange = c.date_range;
+  return Object.keys(volume).length > 0 ? volume : undefined;
 }
 
 function compactFact(f: SimplifiedFact): void {
@@ -493,7 +521,7 @@ function capPersonas(
  *    relationship and `birthRanges` key that names an omitted persona.
  *
  * Applied at the MCP boundary only (`recordReadMcpTool`) and in the eval mock's served
- * path. extraction_append and same_person call `recordReadTool` in-process and
+ * path. The old extraction writer and same_person call `recordReadTool` in-process and
  * keep the full document, and the staged sidecar is written before this runs.
  * merge_warnings' `sanitizeCandidate` accepts the result. An answer with no
  * `persons` array is returned untouched. Idempotent: a second pass finds no

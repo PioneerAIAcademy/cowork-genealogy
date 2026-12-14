@@ -25,8 +25,8 @@ corpus — re-measure with `--calibrate-cost`, do not reword.
 
 **Stdlib-only, no `claude_agent_sdk` import**, deliberately: `corpus_report` is
 pure analysis over committed data and must not gain an SDK dependency by
-importing the estimator (it cannot import `e2e.orchestrator` for the same
-reason). `orchestrator` imports this too, so the rates live in one place.
+importing the estimator (it cannot import a runner for the same reason).
+The runners import this too, so the rates live in one place.
 
 Rates are Claude Sonnet standard tier, US dollars per million tokens.
 

@@ -114,6 +114,8 @@ const searchEntriesCache = new Map<string, SearchEntry[]>();
 const familySearchPlacesCache = new Map<string, SearchEntry[]>();
 /** Folded country text -> what FamilySearch calls that country. */
 const countryNameCache = new Map<string, CountryName>();
+/** Folded `subdivision|country` -> the country's first-level places whose names begin with it. */
+const subdivisionNamesCache = new Map<string, string[]>();
 
 /** Test-only: when set, `resolveStandardPlace` answers from this table (keyed
  *  by the place text, normalized) and never reaches the network; a place not in
@@ -136,6 +138,7 @@ export function __clearPlaceResolverCachesForTests(): void {
   searchEntriesCache.clear();
   familySearchPlacesCache.clear();
   countryNameCache.clear();
+  subdivisionNamesCache.clear();
 }
 
 // ─── Generic helpers ─────────────────────────────────────────────────────────
@@ -433,8 +436,8 @@ async function getSearchEntries(
 }
 
 // ─── Place/standard_place country-consistency guard ─────────────────────────
-// Shared between research_append/extraction_append (assertions) and
-// tree_edit/tree_correct (tree facts) — moved here from research-append.ts so
+// Shared between the old research and extraction writers (assertions) and the old
+// tree editor and tree_correct (tree facts) — moved here from research-append.ts so
 // both write paths use one check instead of two independently-maintained
 // copies. Small, conservative alias map: only when the place TEXT's own
 // trailing token names a recognized country can a contradiction be declared.
@@ -579,7 +582,7 @@ export function countryConsistency(place: string, standardPlace: string): "ok" |
   // the difference matters: a Bohemian place recorded as "…, Rakousko"
   // (Czech for Austria) standardises to "…, Bohemia" — the same territory,
   // not a different country — and reporting a contradiction there rejects the
-  // whole research_append. Same reason an input naming no country returns
+  // whole old research-writer call. Same reason an input naming no country returns
   // unverifiable above.
   if (stdCountries.length === 0) return "unverifiable";
   if (stdCountries.includes(inputCountry)) return "ok";
@@ -663,6 +666,44 @@ export async function familySearchCountryName(text: string): Promise<CountryName
   }
   countryNameCache.set(key, verdict);
   return verdict;
+}
+
+/** The most first-level places `familySearchSubdivisionNames` returns. */
+export const SUBDIVISION_NAMES_MAX = 3;
+
+/**
+ * FamilySearch's places directly under `country` (the second part of the full name
+ * is the country: "<name>, <country>" or "<name>, <country>, <its parent>")
+ * whose own name begins with `subdivision` followed by a space, in place-search
+ * order, at most SUBDIVISION_NAMES_MAX, from a place search on "<subdivision>,
+ * <country>". Case and accents aside. Record search
+ * uses them when its index has no records at all under a subdivision's name.
+ * Null when the lookup failed; a spent FamilySearch budget is rethrown.
+ */
+export async function familySearchSubdivisionNames(subdivision: string, country: string): Promise<string[] | null> {
+  const asked = foldPlaceName(subdivision);
+  const countryKey = foldPlaceName(country);
+  const key = `${asked}|${countryKey}`;
+  const cached = subdivisionNamesCache.get(key);
+  if (cached !== undefined) return cached;
+  let entries: Awaited<ReturnType<typeof searchPlace>>;
+  try {
+    entries = await searchPlace(`${subdivision}, ${country}`);
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return null;
+  }
+  const names: string[] = [];
+  for (const entry of entries) {
+    const segments = placeSegments(entry.fullName ?? "");
+    if (segments.length < 2 || foldPlaceName(segments[1]!) !== countryKey) continue;
+    const name = segments[0]!;
+    if (!foldPlaceName(name).startsWith(`${asked} `)) continue;
+    if (!names.includes(name)) names.push(name);
+    if (names.length === SUBDIVISION_NAMES_MAX) break;
+  }
+  subdivisionNamesCache.set(key, names);
+  return names;
 }
 
 /** The US states, the District of Columbia and Puerto Rico, and the Canadian
@@ -903,10 +944,10 @@ function topScored(entries: SearchEntry[]): SearchEntry[] {
  * inside the jurisdiction the siblings share. Measured on the 3,643 one-word
  * facts of matcher-lab m13's HOLDOUT records, scored against FamilySearch's own
  * standardization: the old routes were right on 2,413 and wrong on 168. With
- * the record country research_append derives, these routes are right on 2,555
+ * the record country the old research writer derives, these routes are right on 2,555
  * and wrong on 32, and the top hit answers 330 of them (297 right, 14 coarser
  * or finer, 19 wrong); 15 of the 32 wrong answers are on facts the old routes
- * left blank. With none (tree_edit, tree_correct, the read paths) the list then
+ * left blank. With none (the old tree editor, tree_correct, the read paths) the list then
  * the sibling is right on 2,053 and wrong on 13, each of the 13 also wrong
  * before.
  */

@@ -3,6 +3,7 @@ import {
   childSurnameNote,
   childrenSearchNote,
   EXACT_PARENT_NAME_LEFT_OFF_NOTE,
+  EXACT_PARENT_SURNAME_LEFT_OFF_NOTE,
   EXACT_RELATIVE_NAME_NOTE,
   exactFlagsLeftOff,
   exactRelativeNameNote,
@@ -124,6 +125,53 @@ describe("exactRelativeNameNote", () => {
   it("says what exact drops", () => {
     expect(EXACT_RELATIVE_NAME_NOTE).toContain("middle name or initial");
     expect(EXACT_PARENT_NAME_LEFT_OFF_NOTE).toContain("middle name or initial");
+    expect(EXACT_PARENT_SURNAME_LEFT_OFF_NOTE).toContain("spells it another way");
+  });
+
+  it("leaves a parent's exact surname off a search that names no child, and says so", () => {
+    for (const role of ["father", "mother", "parent"]) {
+      const flag = `${role}SurnameExact`;
+      const input = { surname: "Flynn", [`${role}Surname`]: "Flynn", [flag]: true };
+      expect(exactFlagsLeftOff(input)).toEqual([flag]);
+      const note = exactRelativeNameNote(input);
+      expect(note?.flags).toEqual([flag]);
+      expect(note?.leftOff).toEqual([flag]);
+      expect(note?.note).toBe(
+        `This search names a parent and no child, so \`${flag}\` was not sent. ${EXACT_PARENT_SURNAME_LEFT_OFF_NOTE}`,
+      );
+    }
+  });
+
+  it("leaves a parent's exact given name and surname off together, with both reasons", () => {
+    const input = {
+      recordCountry: "Sweden",
+      fatherGivenName: "Erik",
+      fatherGivenNameExact: true,
+      motherGivenName: "Karin",
+      motherSurname: "Larsdotter",
+      motherSurnameExact: true,
+    };
+    expect(exactFlagsLeftOff(input)).toEqual(["fatherGivenNameExact", "motherSurnameExact"]);
+    const note = exactRelativeNameNote(input);
+    expect(note?.flags).toEqual(["fatherGivenNameExact", "motherSurnameExact"]);
+    expect(note?.note).toBe(
+      "This search names a parent and no child, so `fatherGivenNameExact`, `motherSurnameExact` was not sent. " +
+        `${EXACT_PARENT_NAME_LEFT_OFF_NOTE} ${EXACT_PARENT_SURNAME_LEFT_OFF_NOTE}`,
+    );
+  });
+
+  it("sends a parent's or spouse's exact surname on a search it does not leave off, with no note", () => {
+    const inputs = [
+      { givenName: "Patrick", surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
+      { surname: "Flynn", spouseSurname: "Byrne", spouseSurnameExact: true },
+      { surname: "Flynn", fatherSurnameExact: true },
+      { surname: "Flynn", fatherSurname: "  ", fatherSurnameExact: true },
+      { surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: false },
+    ];
+    for (const input of inputs) {
+      expect(exactFlagsLeftOff(input)).toEqual([]);
+      expect(exactRelativeNameNote(input)).toBeUndefined();
+    }
   });
 
   it("is silent, and leaves nothing off, without the flag, with the flag off, or with no name for it to hold", () => {
@@ -132,7 +180,6 @@ describe("exactRelativeNameNote", () => {
       { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: false },
       { surname: "Flynn", fatherGivenNameExact: true },
       { surname: "Flynn", fatherGivenName: "  ", fatherGivenNameExact: true },
-      { surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
       { givenName: "Patrick", surname: "Flynn", givenNameExact: true },
     ];
     for (const input of inputs) {

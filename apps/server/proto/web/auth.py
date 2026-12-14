@@ -1,11 +1,10 @@
-"""Patron sign-in for the prototype web tier (docs/plan/familysearch-handoff.md, U2).
+"""Patron sign-in for the prototype web tier (docs/plan/familysearch-handoff.md at the old-server tag, U2).
 
 A vendored port of the E2B/Fly/Neon alpha's FamilySearch front door
-(``apps/server/app/{fs_oauth,auth,crypto,config}.py``): PKCE, the signed session cookie,
-the email allowlist and Fernet encryption of the grant at rest. Vendored, not imported:
+(its ``app/{fs_oauth,auth,crypto,config}.py``, at the ``old-server`` tag): PKCE, the signed session cookie
+and Fernet encryption of the grant at rest. Vendored, not imported:
 the web image copies only ``enqueue.py``, ``sql/``, ``web/`` and the client config
-(``proto/web/Dockerfile``), so ``app.*`` is not importable here, and an import would
-pass every test (the suite runs from the repo root) and fail only in the container.
+(``proto/web/Dockerfile``).
 ``test_proto_auth.py`` pins that with an AST check.
 
 The refresh is here too (U3): ``refresh_tokens`` is the one FamilySearch refresh call,
@@ -25,8 +24,6 @@ Settings are read from the environment at call time, so a test can set them per 
   WEB_ORIGIN                 where the callback sends the browser (defaults to PUBLIC_URL)
   SESSION_SECRET             signs the session cookie and the OAuth state cookie
   FS_TOKEN_ENC_KEY           any string; a Fernet key is derived from it
-  ALLOWED_EMAILS             comma- or space-separated (Beanstalk allows no comma in a
-                             value); the FamilySearch sign-in gate
   FAMILYSEARCH_WEB_ENABLED   true to offer FamilySearch sign-in (needs the client config)
   FAMILYSEARCH_CONFIG        path to the engine's familysearch.json
   DEV_LOGIN                  true to offer dev-login (compose sets it; U11's packaging
@@ -34,9 +31,9 @@ Settings are read from the environment at call time, so a test can set them per 
   GENEALOGY_CHAT             unset or true: the chat (turns queue, grant refresher and every
                              /api/sessions route); false: none of the three. Anything else
                              refuses to start
-  GENEALOGY_MAX_USERS        a positive integer: sign-in admits by user cap and ignores
-                             ALLOWED_EMAILS; unset: the allowlist. Anything else refuses to
-                             start
+  GENEALOGY_MAX_USERS        a positive integer: sign-in creates no user past that many;
+                             unset: any FamilySearch account signs in. Anything else refuses
+                             to start
   OPENROUTER_LINKING_ENABLED true: serve the /openrouter routes (#3988) and say so in
                              /auth/config; unset or false: every /openrouter route is a 404.
                              Anything else refuses to start
@@ -240,10 +237,6 @@ def fs_token_enc_key() -> str:
     return grants.enc_key(os.environ)
 
 
-def allowed_emails() -> set[str]:
-    return {e.lower() for e in re.split(r"[,\s]+", _env("ALLOWED_EMAILS")) if e}
-
-
 def _switch(name: str) -> bool | None:
     """A strict switch: None when unset or empty, else ``true``/``false`` in any case. Any
     other value raises, so a typo never silently turns a feature on or off. The tools tier's
@@ -300,7 +293,7 @@ def positive_int_env(name: str) -> int | None:
 
 
 def max_users() -> int | None:
-    """``GENEALOGY_MAX_USERS``: the user cap, or None (unset or empty) for the allowlist."""
+    """``GENEALOGY_MAX_USERS``: the user cap, or None (unset or empty) for no cap."""
     return positive_int_env("GENEALOGY_MAX_USERS")
 
 
@@ -391,7 +384,7 @@ def familysearch_configured() -> bool:
 def dev_login_enabled() -> bool:
     """A local convenience only: offered when ``DEV_LOGIN=true`` AND FamilySearch is off
     AND the tier is not on an https host. Opt-in, so a deploy that forgot both FamilySearch
-    and PUBLIC_URL (http by default) cannot expose an allowlist-free sign-in."""
+    and PUBLIC_URL (http by default) cannot expose a sign-in that takes any email unchecked."""
     dev = (os.environ.get("DEV_LOGIN") or "").strip().lower() == "true"
     return dev and not familysearch_enabled() and not is_https()
 

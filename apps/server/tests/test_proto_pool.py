@@ -146,7 +146,6 @@ async def test_a_pooled_tier_listens_with_postgres_down(monkeypatch, recording_p
     assert entered < bound, f"{entered:.1f}s: the inline startup steps must not wait on the pool"
     checks = r.json()["checks"]
     assert r.status_code == 503 and checks["postgres"]["ok"] is False
-    assert checks["allowlist"]["ok"] is False, "the allowlist sync borrows and cannot pass"
     assert closed_by_shutdown and store._pool is None, "shutdown closes the pool"
 
 

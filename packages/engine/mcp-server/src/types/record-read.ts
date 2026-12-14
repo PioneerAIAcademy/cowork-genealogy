@@ -89,6 +89,14 @@ export interface RecordReadStubPersona {
   names?: import("./gedcomx.js").SimplifiedName[];
 }
 
+/** The page image's register volume (record-read-tool-spec.md §6.1). */
+export interface RecordReadVolume {
+  /** The volume's standardized place, e.g. the register's town. */
+  place?: string;
+  /** The volume's date range as FamilySearch writes it. */
+  dateRange?: string;
+}
+
 /** What `record_read` returns at the MCP boundary: the handler's
  *  `RecordReadResult` after `compactRecordReadAnswer` (record-read-tool-spec.md,
  *  "The answer"). In-process readers keep the full `RecordReadResult`. */
@@ -103,6 +111,11 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   recordUrl?: string;
   /** The collection's title, present only when `citation` does not contain it. */
   collectionTitle?: string;
+  /** The register volume the page image is in, as FamilySearch catalogs it:
+   *  where the register was kept, often a town when the index gives only a
+   *  province or county, not where the event happened. From the page image's
+   *  source coverage. */
+  volume?: RecordReadVolume;
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;
 };
