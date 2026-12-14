@@ -125,7 +125,8 @@ function access(group: MetadataRmsGroup, fulltext: Set<string>): "fulltextOnly" 
  * coverages reach, ancestors included (a Baptism volume is also Religious), so
  * the buckets can sum past `totalVolumes`. `untyped` holds volumes that reach
  * no group. `browseOnly` and `fulltextOnly` are null when the full-text check
- * did not answer.
+ * did not answer. `notViewable` counts volumes whose `childCount` is 0: images
+ * this user cannot view online.
  */
 export function rollup(
   groups: MetadataRmsGroup[],
@@ -136,7 +137,9 @@ export function rollup(
   const buckets = new Map<string, VolumeRollupBucket>();
   const unknown = fulltext ? 0 : null;
   const untyped: VolumeRollup["untyped"] = { volumes: 0, browseOnly: unknown, fulltextOnly: unknown };
+  let notViewable = 0;
   for (const g of groups) {
+    if (g.childCount === 0) notViewable++;
     const kind = fulltext ? access(g, fulltext) : null;
     const names = groupsForVolume(g);
     const targets: VolumeRollup["untyped"][] = names.size === 0 ? [untyped] : [...names].map((name) => {
@@ -159,6 +162,7 @@ export function rollup(
   return {
     totalVolumes: total,
     complete: complete && groups.length >= total,
+    notViewable,
     byRecordType,
     untyped,
   };

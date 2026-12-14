@@ -337,6 +337,10 @@ function mapGroup(
     coverages: mergeCoverages((group.coverages ?? []).map(mapCoverage)),
   };
 
+  // childCount counts only the images this user can view, so 0 is the same set
+  // upstream's `permissionCheck: "IMAGE"` drops (spec, "Which volumes this user
+  // can view").
+  if (imageCount === 0) result.imagesViewable = false;
   if (group.title != null) result.title = group.title;
   if (group.volumes != null) result.volumes = group.volumes;
 
@@ -431,7 +435,10 @@ function searchableOmittedLine(label: string, coverage: SimplifiedCoverage): str
  * least SEARCHABLE_PERCENT_THRESHOLD% recordSearchablePercent) to one line
  * each in `searchableOmitted`, leaving only volumes still worth a browse in
  * `results`. A volume with no known qualifying signal (both null, or neither
- * clears the bar) stays in `results` -- a null never omits on its own. Lines
+ * clears the bar) stays in `results` -- a null never omits on its own. A
+ * volume carrying imagesViewable: false is never omitted: it stays in
+ * `results`, so its mark reaches the caller even when it is full-text
+ * searchable. Lines
  * are deduped by their full text across the whole page; a volume with no
  * coverage rows still contributes one line, so it is not silently dropped.
  * Pure function of its input: called identically by the tool and, on a canned
@@ -442,7 +449,7 @@ export function filterSearchableVolumes(result: VolumeSearchResult): VolumeSearc
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const group of result.results) {
-    if (!isAlreadySearchable(group)) {
+    if (group.imagesViewable === false || !isAlreadySearchable(group)) {
       kept.push(group);
       continue;
     }
@@ -666,6 +673,9 @@ export const volumeSearchSchema = {
     "record types), how much of the volume is indexed for record_search " +
     "(recordSearchablePercent), and whether it is full-text searchable " +
     "(fulltextSearchable). " +
+    "A volume carrying imagesViewable: false (imageCount then reads 0) has no " +
+    "images this user can view online; it is possibly viewable at a FamilySearch " +
+    "Center or an affiliate library, so do not plan image_search or image_read on it. " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
     "A search for a town returns the volumes catalogued at the town, not those " +
@@ -746,7 +756,8 @@ export const volumeSearchSchema = {
         description:
           "Set true to also get `summary`: every matching volume " +
           "(not just this page) counted by record-type group, with how many are " +
-          "browse-only and how many full-text-only, plus an untyped bucket. A volume " +
+          "browse-only and how many full-text-only, plus an untyped bucket and " +
+          "notViewable, how many this user cannot view online. A volume " +
           "counts in every group its " +
           "coverages reach, parents included. First page only — not with pageToken. " +
           "Slower: it reads all matching volumes. If it cannot be computed, the page " +
@@ -760,7 +771,8 @@ export const volumeSearchSchema = {
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
           "this page only, so results can be empty while nextPageToken is set. " +
-          "totalResults is unaffected.",
+          "totalResults is unaffected. A volume carrying imagesViewable: false " +
+          "stays in results.",
       },
     },
     required: ["standardPlace"],
