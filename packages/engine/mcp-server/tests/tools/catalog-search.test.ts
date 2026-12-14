@@ -587,7 +587,7 @@ describe("catalog_search — input types the MCP boundary does not check", () =>
   it("accepts a film number that arrived unquoted", async () => {
     // The emptiness guard checked presence while buildQuery checked type, so
     // this passed the guard, was dropped by buildQuery, and went out as a
-    // query with NO q.* filter — the top 25 of the whole catalogue returned
+    // query with NO q.* filter — the first 25 of the whole catalogue returned
     // as if they answered the question.
     respond({ totalHits: 1, searchHits: [] });
     await catalogSearchTool({ filmNumber: 568142 } as never, LOCAL);
@@ -1040,7 +1040,7 @@ describe("catalog_search — a dropped filter is a wider answer", () => {
   ])("refuses an unusable %s even when another field is usable", async (field, value) => {
     // The emptiness guard passes because standardPlace IS usable, and the
     // unusable field was then dropped from the query. The agent asked
-    // "Maine + parish registers" and got the top 25 of all 3,902 Maine
+    // "Maine + parish registers" and got the first 25 of all 3,902 Maine
     // items, with placeResolved: true and nothing saying so.
     await expect(
       catalogSearchTool(
