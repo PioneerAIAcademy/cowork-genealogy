@@ -280,10 +280,9 @@ export interface RecordSearchResult {
   // The source record/image ARK (the 1:2: entry), e.g.
   // "ark:/61903/1:2:HSJG-CLNF". Canonical ARK form.
   //
-  // NOT accepted by record_read, which takes the 1:1: persona ARK in
-  // `recordId`. The two id suffixes are unrelated — passing this one used to
-  // return a different, unrelated record as a success (#2061) and is now
-  // refused at the tool boundary.
+  // record_read reads it as the whole record. Its suffix is NOT a persona's:
+  // the two id spaces are unrelated, and looking it up as a persona once
+  // returned a different, unrelated record as a success (#2061).
   recordArk?: string;
   treeMatches: TreeMatch[];
   // Simplified-GedcomX document for this entry, derived from the raw
