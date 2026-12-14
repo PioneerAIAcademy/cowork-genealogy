@@ -515,11 +515,11 @@ fixture directory and the run's three files, type a summary, **Commit to
 `<your-branch>`**, then **Push origin** and **Create Pull Request** (it opens GitHub in
 your browser with the branch filled in).
 
-**Commit a passing run, from the branch you're landing.** Stripping proves the answer
+**Commit a run your grade passes, from the branch you're landing.** Stripping proves the answer
 isn't *in* the starting tree; only a run proves it's *recoverable from live
 FamilySearch* (spec §14). If you fixed something in Step 8 and ran again, the earlier
-run is stale: commit the new one. Landing a fixture without a passing run is a judgment
-call you should be able to defend in review.
+run is stale: commit the new one. Landing a fixture without a run your grade passes is
+a judgment call you should be able to defend in review.
 
 > **Resolved a fixture to "the hint is wrong" (Step 1a)?** "Passing" means something
 > different there: there's no fact to recover, so what you're looking for in the run is

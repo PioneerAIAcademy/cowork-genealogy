@@ -50,9 +50,9 @@ DEFAULT_JUDGE_MODEL = "claude-opus-4-8"
 # This judge is NOT temperature-pinned. For DEFAULT_JUDGE_MODEL it cannot be:
 # sampling parameters are removed on the Opus 4.7/4.8 family, and sending
 # `temperature` returns a 400 ("`temperature` is deprecated for this model"), so
-# do not "fix" it by adding temperature=0. Every committed fixture pins
-# claude-haiku-4-5-20251001, which would accept it; that judge is sent none
-# either, and its run-to-run noise is unmeasured (e2e-test-spec.md §7.3).
+# do not "fix" it by adding temperature=0. A fixture's own pin (`model.judge`)
+# may be a model that would accept it; that judge is sent none either
+# (e2e-test-spec.md §7.1, §7.3).
 #
 # Generous cap: on a rich run (large tree, several findings, a long proof), the
 # judge's adaptive thinking + the structured verdict together overflowed the old

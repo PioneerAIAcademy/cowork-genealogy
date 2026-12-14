@@ -747,7 +747,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         help="MCP server script to spawn for checks 5 and 7 (default: the "
-        "built production server). Same flag as run_e2e's, for pointing "
+        "built production server). Same flag as run_lite's, for pointing "
         "preflight at a stub without touching MCP_BUILD.",
     )
     args = parser.parse_args(argv if argv is not None else [])

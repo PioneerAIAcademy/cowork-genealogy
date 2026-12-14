@@ -1027,7 +1027,7 @@ Four integrity rules make the agreement number trustworthy:
 
 The presence of a *complete* annotation is the selection — there is no separate
 calibration-case directory. In its default mode `calibrate_judge` discovers every
-`eval/runlogs/e2e/**/run-*.ann.json` and re-runs the tree judge, with the §3.4.1
+`eval/runlogs/e2e/<slug>/run-*.ann.json` and re-runs the tree judge, with the §3.4.1
 guard, against each graded run; `--lite` does the same over `eval/runlogs/e2e-lite/`
 with the reply judge (§17.5). It reports **per-finding agreement (the ≥80% gate)**,
 proof-quality agreement (advisory, old stack only), and a per-slug breakdown. A drifted annotation is a hard error:
@@ -1178,9 +1178,10 @@ that it is *recoverable from live FamilySearch*. The only thing that proves
 recoverability is a real run that recovered the findings.
 
 **Standard: a fixture is not *validated* until at least one committed run
-passed it**: a lite run log under `eval/runlogs/e2e-lite/<slug>/` whose
-`judge.verdict` is `pass`, or an old-stack run log under `eval/runlogs/e2e/<slug>/`
-whose verdict is `pass`. Validity is a claim about the *fixture* (is this answer
+passed it**: a lite run under `eval/runlogs/e2e-lite/<slug>/` whose committed grade
+(`run-<ts>.ann.json`) derives `pass` by §7.2's rule, or an old-stack run log under
+`eval/runlogs/e2e/<slug>/` whose verdict is `pass`. A lite run keys on the human grade,
+not on `judge.verdict`, because nothing checks the reply judge's labels (§17.4). Validity is a claim about the *fixture* (is this answer
 recoverable from live FamilySearch?), so it keys on recall alone. A lite pass shows
 the answer recoverable with the live tree's copy of it hidden (§17.3). Read an
 old-stack log's verdict through `e2e.result.axes_from_runlog`: in logs written
@@ -1197,8 +1198,8 @@ merge blocker**, so a draft fixture can land with its validity run still
 owed.
 
 It is a **documentation requirement**, not a CI check: the author runs the
-fixture for real and commits the passing run log alongside it (the testing
-guide's Step 9). PID-less fixtures authored without FamilySearch
+fixture for real and commits, alongside it, a run and the grade that passes it (the
+testing guide's Step 9). PID-less fixtures authored without FamilySearch
 access (`author-e2e-fixture`'s PID-less path) can only be validated later on
 an FS-enabled host, and land unvalidated in the meantime. CI does **not**
 flag an unvalidated fixture. An earlier advisory `check-e2e-fixtures`
@@ -1247,10 +1248,10 @@ failed), and 2 when it never happened (§17.2).
   grader's `run-<timestamp>.ann.json`.
 
 The run logs are a **sibling** of `eval/runlogs/e2e/`, never inside it: what reads
-that tree takes every run there for an old-stack run with a final tree. The
-`check-e2e-fixtures` grading gate would demand a tree-based annotation for a lite run
-there, and judge calibration's default mode would hand its grade to the tree judge
-(§7.4). "Beside the last old-stack run" means a comparison table in a PR body, not
+that tree takes every run there for an old-stack run. There the
+`check-e2e-fixtures` grading gate would pass a lite run unread, as a treeless run, and
+CI's annotation validation and calibration's default mode would reject its grade, which
+has no final tree to read (§7.4). "Beside the last old-stack run" means a comparison table in a PR body, not
 the same directory. Old-stack runs are made from a worktree at the
 `old-server` tag; main serves only the lite tool list.
 
@@ -1339,7 +1340,8 @@ the same directory. Old-stack runs are made from a worktree at the
   `skills_loaded` (each of the run's skills a `Skill` call named whose result came back
   without an error). A pass in a run where the skill never loaded says nothing about
   the skill. These sit beside `tool_calls`, `narration`, `usage`, `aborted_reason`,
-  `blocked_tree_reads` and `blocked_context_calls` (their entries are below). Time is
+  `blocked_tree_reads` and `blocked_context_calls` (the first two are below, the refused
+  calls in §17.3). Time is
   `usage.duration_ms` (and `usage.wall_clock_seconds`, with the other clock fields
   below), the tool-call count is `len(tool_calls)`, and cost is
   `usage.total_cost_usd`, the CLI's own figure at the run's model. A comparison uses
@@ -1397,8 +1399,8 @@ shapes. Under the limit it is the raw MCP envelope, where the
 tool's answer is an escaped string; over it, the answer is unwrapped and its keys are real
 JSON keys. A call whose answer crosses the limit between two runs shows a diff that is
 only the shape, and a grep for a quoted key misses the escaped form: grep the bare name.
-Each `narration[]` entry is `{tool_calls_before, kind, text}`, with `thread` on the
-model's own text: `tool_calls_before` counts the calls before it, so the two lists replay as one trace, and `kind` is
+Each `narration[]` entry is `{tool_calls_before, kind, text}`, with `thread` on every
+kind but `blocked`: `tool_calls_before` counts the calls before it, so the two lists replay as one trace, and `kind` is
 `assistant`, `api_error` (an API failure the CLI reports as an assistant message, §17.4)
 or `blocked` (a refused call and the reason the model was shown).
 

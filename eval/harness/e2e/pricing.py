@@ -5,9 +5,10 @@ Issue #1484 (b): every aborted run (`_fallback_usage`) stores
 free and hides real spend, non-randomly, since every `timeout` run is among
 them. The hidden figure is not pinned here because it drifts with the corpus:
 `make e2e-corpus SINCE=all` (a target at the `old-server` tag) printed it live
-(recorded / estimated / unrecoverable), which was this module's first use. `total_cost_usd` itself stays null (a run spans several models, so one
-authoritative price lookup would be wrong; see `_fallback_usage`'s docstring and
-e2e-test-spec.md §17.2). This module produces a *separately-named, clearly-
+(recorded / estimated / unrecoverable), which was this module's first use. `total_cost_usd` itself stays null: only the CLI's final result carries a run's cost
+(`_fallback_usage`'s docstring). e2e-test-spec.md §8.1.2 at the `old-server` tag gives
+the old stack's reason, a run spanning several models; §17.2 says what a lite log
+carries. This module produces a *separately-named, clearly-
 approximate* figure instead: `total_cost_usd_estimated`.
 
 **Lead ruling (2026-08-10, issue #1484 comment):** publish an estimated cost and

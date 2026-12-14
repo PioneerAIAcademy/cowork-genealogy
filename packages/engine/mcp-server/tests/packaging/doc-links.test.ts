@@ -611,18 +611,25 @@ describe("prose does not test shipped-ness with commit ancestry", () => {
  *
  * Not checked: a bare `spec §6.1` in another file, which names no file; a
  * section cited by its title ("Lite runs"); a number that still exists but now
- * heads other text; a file git does not track yet (CI checks the committed tree).
- * Each shape the checks take or refuse is a planted case below.
+ * heads other text; a file git does not track yet (CI checks the committed tree);
+ * a citation split across template literals, a `\` continuation, wrapped `echo`
+ * lines, separate one-line HTML or SQL comments, JSON escapes or table cells; a
+ * line number after a comma (`e2e-test-spec.md, line 313`). Two string literals on
+ * consecutive lines read as one string. A markdown heading, a line that opens
+ * "Section N", and a blank line each start a new sentence. The tag also covers a
+ * reverse citation it opens the sentence of ("At the `old-server` tag, §8 of …"),
+ * and a plural group it follows ("§§8 and 9 at the `old-server` tag"). Each shape
+ * the checks take or refuse is a planted case below.
  */
 const E2E_SPEC = "docs/specs/e2e-test-spec.md";
 const SELF = "packages/engine/mcp-server/tests/packaging/doc-links.test.ts";
 const NUM = String.raw`(\d+(?:\.\d+)*)`;
-const NAME = String.raw`[\`'"“‘]?(?:docs/specs/)?e2e-test-spec(?:\.md)?`;
+const NAME = String.raw`\[?[\`'"“‘]?(?:[\w.-]+/)*e2e-test-spec(?:\.md)?`;
 /** One section of a run: `§N`, `§§N–M`, `§N–§M`, `section N`, `sections N`. A later
  * one may also be a bare number after a plural (`§§6 and 7`, `sections 6 and 7`)
  * that ends there (`BARE_TOKEN`). */
 const TOKEN = new RegExp(String.raw`^(?:§§?|sections? )\s?${NUM}(?:\s?[–-]\s?§?\s?${NUM})?`, "i");
-const BARE_TOKEN = new RegExp(String.raw`^${NUM}(?=$|[).,;:]| and | or | of | in | from | \()`);
+const BARE_TOKEN = new RegExp(String.raw`^${NUM}(?=$|[).,;:]| and | or | of | in | from | at the \`?old-server| \()`);
 /** Between two sections of one run: closing marks, then a list separator. */
 const LIST_SEP = /^[`*)\]_’”]*(?:, and |, or |, | and | or | & |; | ?\/ ?)(?:[(*`_[“‘]\s?)*/;
 /** What may sit between the spec's name and its first section: closing quotes or
@@ -641,9 +648,28 @@ const OTHER_DOC_BEFORE = /(?:\b[\w./-]+\.md|\b[\w-]+-spec|\bADR-\d{4}[\w.-]*|\bt
 /** After a run of sections, the spec's name: "§6.1 of `e2e-test-spec.md`", "§6.1 (e2e-test-spec.md)". */
 const REVERSE_TAIL = new RegExp(String.raw`^[\`*)\]_]* ?(?:(?:of|in|from) (?:the )?|\()${NAME}`, "i");
 const LINE_AFTER_NAME = /^(?::L?|#L|[`'")\]’”]* ?(?:\(?(?:at )?lines? |L))(\d+)/;
-const LINE_BEFORE_NAME = new RegExp(String.raw`\blines? \d+ (?:of|in) (?:the )?${NAME}`, "gi");
+const LINE_BEFORE_NAME = new RegExp(String.raw`\blines? \d+(?:\s?[–-]\s?\d+)? (?:of|in) (?:the )?${NAME}`, "gi");
 
-const flatten = (text: string): string => text.replace(/\s+/g, " ");
+/** One line of prose from any file: a citation may wrap onto a comment line (`#`,
+ * `//`, ` * `, `rem`, `::`, a `>` quote) or across adjacent string literals (`"… spec.md "`
+ * then `"§6 …"`), so those marks go before the whitespace collapses. */
+const LITERAL_PREFIX = String.raw`(?:[rR][bBfF]?|[bBfF][rR]?|[uU])?`;
+const JOIN_ON_LINE = new RegExp(String.raw`["'][ \t]*\+[ \t]*${LITERAL_PREFIX}["']`, "g");
+const JOIN_ACROSS_LINE = new RegExp(String.raw`["'][ \t]*(?:\+[ \t]*)?\r?\n[ \t]*(?:\+[ \t]*)?${LITERAL_PREFIX}["']`, "g");
+const flatten = (text: string): string =>
+  text
+    .replace(JOIN_ON_LINE, "")
+    .replace(JOIN_ACROSS_LINE, "")
+    .split(/\r?\n/)
+    // A markdown heading (`##` and deeper) starts a sentence, whatever it opens with.
+    .map((line) => (/^\s*#{2,6}\s/.test(line) ? ` \u00b6 ${line}` : line))
+    .map((line) => line.replace(/^\s*(?:#+|\/\/+|\*(?=\s|$)|rem\s|::|>)\s?/i, ""))
+    // A line that opens "Section N" (a heading, or a comment's first word) starts a sentence.
+    .map((line) => (/^\s*Sections? \d/.test(line) ? ` \u00b6 ${line}` : line))
+    // A blank line ends a sentence: no citation runs across it.
+    .map((line) => (line.trim() === "" ? " \u00b6 " : line))
+    .join("\n")
+    .replace(/\s+/g, " ");
 
 /** The section numbers the spec's own headings carry: `## 17. Lite runs` gives
  * `17`. A heading inside a fenced code block is an example, not a section. */
@@ -652,25 +678,57 @@ function specHeadings(spec: string): Set<string> {
   return new Set([...prose.matchAll(/^#{2,4} (\d+(?:\.\d+)*)\.?\s/gm)].map((m) => m[1]));
 }
 
-type Token = { nums: string[]; text: string; end: number };
+/** A section in a run. `group` counts the `§`/"section" tokens; a bare number after a
+ * plural one (`§§6 and 7`, `sections 6 and 7`) joins its group. */
+type Token = { nums: string[]; text: string; end: number; group: number; pluralHead: boolean };
 
 /** The run of sections starting at `pos`: `§3.4.1, §14`, `sections 6 and 7`. */
 function sectionRun(flat: string, pos: number): Token[] {
   const first = TOKEN.exec(flat.slice(pos));
   if (!first) return [];
-  const plural = /^(§§|sections )/i.test(first[0]);
+  let tok: RegExpExecArray = first;
+  let group = 0;
+  let plural = /^(§§|sections )/i.test(tok[0]);
   const run: Token[] = [];
-  let tok: RegExpExecArray | null = first;
   for (;;) {
-    const end = pos + tok[0].length;
-    run.push({ nums: [tok[1], tok[2]].filter((n): n is string => /^\d/.test(n ?? "")), text: tok[0], end });
-    const sep = LIST_SEP.exec(flat.slice(end));
+    const end: number = pos + tok[0].length;
+    const nums = [tok[1], tok[2]].filter((n): n is string => /^\d/.test(n ?? ""));
+    run.push({ nums, text: tok[0], end, group, pluralHead: plural });
+    // A list goes on past a tag-qualified item: "§8 at the `old-server` tag, §16".
+    const from: number = end + (TAG_AFTER.exec(flat.slice(end))?.[0].length ?? 0);
+    const sep = LIST_SEP.exec(flat.slice(from));
     if (!sep) break;
-    pos = end + sep[0].length;
-    tok = TOKEN.exec(flat.slice(pos)) ?? (plural ? BARE_TOKEN.exec(flat.slice(pos)) : null);
-    if (!tok) break;
+    pos = from + sep[0].length;
+    const next = TOKEN.exec(flat.slice(pos));
+    if (next) {
+      tok = next;
+      group++;
+      plural = /^(§§|sections )/i.test(next[0]);
+      continue;
+    }
+    const bare: RegExpExecArray | null = plural && from === end ? BARE_TOKEN.exec(flat.slice(pos)) : null;
+    if (!bare) break;
+    tok = bare;
   }
   return run;
+}
+
+/** The tokens a tag covers as a group: every member of a plural group whose last
+ * token the `old-server` tag follows ("§§8 and 9 at the `old-server` tag"). */
+function pluralTagExempt(flat: string, run: Token[]): Set<Token> {
+  const groups = new Map<number, Token[]>();
+  for (const t of run) {
+    const members = groups.get(t.group);
+    if (members) members.push(t);
+    else groups.set(t.group, [t]);
+  }
+  const exempt = new Set<Token>();
+  for (const members of groups.values()) {
+    if (members[0].pluralHead && TAG_AFTER.test(flat.slice(members[members.length - 1].end))) {
+      for (const t of members) exempt.add(t);
+    }
+  }
+  return exempt;
 }
 
 /** Check one token's numbers unless the old-server tag or another document owns it.
@@ -705,7 +763,11 @@ function crossFileSpecCitations(text: string, headings: Set<string>): { checked:
     }
     if (TAG_BEFORE.test(flat.slice(Math.max(0, start - 80), start))) continue;
     pos += AFTER_NAME.exec(flat.slice(pos))![0].length;
-    for (const t of sectionRun(flat, pos)) checked += checkToken(flat, t, headings, `"${m[0]} … ${t.text}"`, problems);
+    const run = sectionRun(flat, pos);
+    const exempt = pluralTagExempt(flat, run);
+    for (const t of run) {
+      if (!exempt.has(t)) checked += checkToken(flat, t, headings, `"${m[0]} … ${t.text}"`, problems);
+    }
   }
   // The reverse order: "§6.1 of `docs/specs/e2e-test-spec.md`", "§§6 and 7 of …".
   let covered = -1;
@@ -716,7 +778,10 @@ function crossFileSpecCitations(text: string, headings: Set<string>): { checked:
     covered = run[run.length - 1].end;
     const tail = REVERSE_TAIL.exec(flat.slice(covered));
     if (!tail || TAG_AFTER.test(flat.slice(covered + tail[0].length))) continue;
+    if (TAG_BEFORE.test(flat.slice(Math.max(0, m.index! - 80), m.index!))) continue;
+    const exempt = pluralTagExempt(flat, run);
     for (const t of run) {
+      if (exempt.has(t) || TAG_AFTER.test(flat.slice(t.end))) continue;
       for (const n of t.nums) {
         checked++;
         if (!headings.has(n)) problems.push(`"${t.text}${tail[0]}" names §${n}, which ${E2E_SPEC} has no heading for`);
@@ -738,7 +803,13 @@ function specSelfCitations(spec: string, headings: Set<string>): { checked: numb
   for (const m of flat.matchAll(new RegExp(String.raw`§§?\s?${NUM}(?:\s?[–-]\s?§?\s?${NUM})?`, "g"))) {
     const start = m.index!;
     if (OTHER_DOC_BEFORE.test(flat.slice(Math.max(0, start - 80), start))) continue;
-    const t: Token = { nums: [m[1], m[2]].filter((n): n is string => n !== undefined), text: m[0], end: start + m[0].length };
+    const t: Token = {
+      nums: [m[1], m[2]].filter((n): n is string => n !== undefined),
+      text: m[0],
+      end: start + m[0].length,
+      group: 0,
+      pluralHead: false,
+    };
     checked += checkToken(flat, t, headings, `"${flat.slice(Math.max(0, start - 40), t.end + 20)}"`, problems);
   }
   return { checked, problems };
@@ -772,6 +843,25 @@ describe("e2e-test-spec.md § citations resolve", () => {
     expect(ok("e2e-test-spec.md §17 and 9.")).toEqual([]);
     expect(ok("e2e-test-spec.md §17 to 5 runs")).toEqual([]);
     expect(ok("§3.4.1 and §17 of `docs/specs/e2e-test-spec.md`")).toEqual([]);
+    expect(ok("# see docs/specs/e2e-test-spec.md\n#   §17.3 for the rule")).toEqual([]);
+    expect(ok("See §6.1 at the `old-server` tag, and §17.3 of `docs/specs/e2e-test-spec.md`")).toEqual([]);
+    // A blank line ends a sentence.
+    expect(ok('the e2e-test-spec.md"\n\n"§6" was the old name')).toEqual([]);
+    expect(ok("see docs/specs/e2e-test-spec.md\n\n## Section 5")).toEqual([]);
+    // A line that opens "Section N" starts a new sentence.
+    expect(ok("# (see e2e-test-spec.md)\n# Section 5 parses the input")).toEqual([]);
+    expect(ok("Format: `docs/specs/e2e-test-spec.md`\n## Section 5: Parsing")).toEqual([]);
+    // The tag before a reverse citation, and after a plural run, covers it.
+    expect(ok("At the `old-server` tag, §8 of e2e-test-spec.md said so")).toEqual([]);
+    expect(ok("e2e-test-spec.md sections 8 and 9 at the `old-server` tag")).toEqual([]);
+    expect(ok("e2e-test-spec.md §§8 and 9 at the `old-server` tag")).toEqual([]);
+    expect(ok("e2e-test-spec.md §§8 and 9 at the `old-server` tag, and §17")).toEqual([]);
+    expect(ok("§§8 and 9 at the `old-server` tag, and §17 of e2e-test-spec.md")).toEqual([]);
+    expect(ok("see docs/specs/e2e-test-spec.md\n\n§6 is the old block")).toEqual([]);
+    expect(ok("/**\n * The rule is in docs/specs/e2e-test-spec.md\n *\n * §6 below: parse the header.\n */")).toEqual([]);
+    expect(ok("e2e-test-spec.md, lines 40-60 of `run_lite.py`")).toEqual([]);
+    expect(ok("Spec: `docs/specs/e2e-test-spec.md`\n## §2 Setup")).toEqual([]);
+    expect(ok("e2e-test-spec.md sections 17 and 9 at most")).toEqual([]);
     expect(crossFileSpecCitations("e2e-test-spec.md §17 and §3.4.1", PLANTED).checked).toBe(2);
   });
 
@@ -807,6 +897,24 @@ describe("e2e-test-spec.md § citations resolve", () => {
     names("§6.1 from e2e-test-spec.md", "6.1");
     names("§6.1 (e2e-test-spec.md)", "6.1");
     names("§§6 and 7 of e2e-test-spec.md", "6", "7");
+    names('see "docs/specs/e2e-test-spec.md "\n    "§9 for the rule"', "9");
+    names("# see docs/specs/e2e-test-spec.md\n#   §6.1 for the block", "6.1");
+    names("// see docs/specs/e2e-test-spec.md\n//   §6.1 for the block", "6.1");
+    names("e2e-test-spec.md §8 at the `old-server` tag, §16", "16");
+    names("§8 at the `old-server` tag, §9 of e2e-test-spec.md", "9");
+    names("/**\n * §9\n * of docs/specs/e2e-test-spec.md\n */", "9");
+    names("REM see docs\\specs\\e2e-test-spec.md\nREM section 6 for it", "6");
+    names(":: see docs/specs/e2e-test-spec.md\n:: §6.1 for it", "6.1");
+    names("> see docs/specs/e2e-test-spec.md\n> §6.1 for it", "6.1");
+    names('msg = "see docs/specs/e2e-test-spec.md " +\n  "§9 for it"', "9");
+    names("msg = ('see docs/specs/e2e-test-spec.md '\n  f'§9 for {x}')", "9");
+    names('msg = "see docs/specs/e2e-test-spec.md " + "§9"', "9");
+    names('msg = (rf"see docs/specs/e2e-test-spec.md "\n  rf"§9")', "9");
+    names("§6.1 of [`e2e-test-spec.md`](specs/e2e-test-spec.md)", "6.1");
+    names("§6.1 of `specs/e2e-test-spec.md`", "6.1");
+    names("e2e-test-spec.md §§99 and 98, §8 at the `old-server` tag", "99", "98");
+    names('msg = ("see docs/specs/e2e-test-spec.md "\n  + "§9 for it")', "9");
+    names("msg = (U'see docs/specs/e2e-test-spec.md '\n  U'§9')", "9");
     for (const line of [
       "(e2e-test-spec.md:313-323)",
       "docs/specs/e2e-test-spec.md#L313-L323",
@@ -816,8 +924,29 @@ describe("e2e-test-spec.md § citations resolve", () => {
       "e2e-test-spec.md:L313",
       "e2e-test-spec.md at line 313",
       "line 313 of e2e-test-spec.md",
+      "lines 313-323 of e2e-test-spec.md",
+      "e2e-test-spec.md:313 in main",
+      "docs/specs/e2e-test-spec.md#L313 of the branch",
+      "`e2e-test-spec.md` line 313 in the lite section",
+      "e2e-test-spec.md at line 313 of the spec",
+      "e2e-test-spec.md L313 of it",
+      "e2e-test-spec.md (line 313 in the table)",
     ]) {
       expect(bad(line), line).toEqual([expect.stringContaining("cites a line")]);
+    }
+  });
+
+  it("flattens a pathological file in linear time", () => {
+    for (const input of [
+      '"' + " \n".repeat(500) + "e2e-test-spec.md §17",
+      '"' + " ".repeat(1500) + "\n" + " ".repeat(1500) + "x",
+      '"' + " ".repeat(128000),
+      " ".repeat(128000) + "x",
+      "e2e-test-spec.md " + "§1, ".repeat(32000),
+    ]) {
+      const started = Date.now();
+      crossFileSpecCitations(input, PLANTED);
+      expect(Date.now() - started, `${input.length} characters`).toBeLessThan(1000);
     }
   });
 

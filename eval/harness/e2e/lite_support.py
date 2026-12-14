@@ -74,8 +74,8 @@ def _summarize_response(
 
     `string_max` overrides the per-string truncation length. The default
     (_RESPONSE_STRING_MAX) suits noisy tool payloads; callers summarizing
-    a graded deliverable written to a file (see orchestrator._summarize_changes)
-    pass a larger value so e.g. a full proof narrative, including its
+    a graded deliverable written to a file (`_summarize_changes` in
+    `eval/harness/harness/orchestrator.py` at the `old-server` tag) passed a larger value so e.g. a full proof narrative, including its
     citations, survives.
 
     `array_sample` overrides the list cap; **None means keep every element.**
@@ -138,8 +138,8 @@ def is_turn_cap_error(detail: str | None) -> bool:
 
     The SDK reports a max-turns stop as an *error result* ("Reached
     maximum number of turns (N)") rather than a clean stop_reason, so the
-    orchestrator reclassifies it to `max_turns` — a known stop condition,
-    not an unexpected error.
+    runner reclassifies it to `max_turns`: a known stop condition, not an
+    unexpected error.
     """
     return "maximum number of turns" in str(detail or "").lower()
 
@@ -646,8 +646,9 @@ def _fallback_usage(acc: dict[str, dict[str, int]], elapsed_ms: int) -> dict[str
 
     Two fields are deliberately left null rather than synthesized:
 
-    `total_cost_usd` — a run spans several models (the parent plus each
-    subagent on its own `.md` pin), so one price lookup would be wrong, and a
+    `total_cost_usd`: only the CLI's final result carries the run's cost, and
+    this run never got one. Pricing the tokens here instead would need a
+    per-model price table (the old stack's runs spanned several models), and a
     plausible-but-wrong dollar figure is worse than a null here: it would be
     silently compared against real costs from clean runs. Token counts are
     exact, so cost stays derivable later from a per-model breakdown.
