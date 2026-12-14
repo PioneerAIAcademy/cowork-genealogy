@@ -20,7 +20,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { getValidToken } from "../../src/auth/refresh.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { readFileSync } from "node:fs";
-import { userTreeSaveTool, countedYear, isDeceased, GENDERS } from "../../src/tools/user-tree-save.js";
+import { userTreeSaveTool, countedYear, isDeceased, GENDERS, RELATIONSHIP_TYPES } from "../../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
@@ -150,7 +150,7 @@ beforeEach(() => {
   vi.mocked(resolveStandardPlace).mockReset().mockResolvedValue(null);
   vi.mocked(standardPlaceToRepId).mockReset().mockResolvedValue(null);
   vi.mocked(repIdToStandardPlace).mockReset().mockResolvedValue(null);
-  vi.mocked(fetchRecordBody).mockReset().mockImplementation(async (ark: string) => ({ entityId: ark.split(":").pop()!, body: recordBody(ark) }));
+  vi.mocked(fetchRecordBody).mockReset().mockImplementation(async (ark: string) => ({ kind: "persona" as const, entityId: ark.split(":").pop()!, body: recordBody(ark) }));
 });
 
 afterEach(() => {
@@ -237,6 +237,11 @@ describe("the advertised schema", () => {
     const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
     expect([...GENDERS].sort()).toEqual([...enums.$defs.gender.enum].sort());
   });
+
+  it("takes the relationship types simplified GedcomX has, and no others", () => {
+    const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
+    expect([...RELATIONSHIP_TYPES].sort()).toEqual([...enums.$defs.relationship_type.enum].sort());
+  });
 });
 
 describe("input that is refused before anything is read", () => {
@@ -254,7 +259,7 @@ describe("input that is refused before anything is read", () => {
     expect(fake.state.requests.filter((r) => r.method !== "GET")).toEqual([]);
   });
 
-  it.each(["relationships", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
+  it.each(["relationshps", "persns"])("an unknown top-level key, `%s`, is refused by name with nothing sent", async (k) => {
     install(base());
     await expect(save({ persons: [{ id: "PSAV-JOHN", gender: "Male" }], [k]: [] })).rejects.toThrow(new RegExp(`\`${k}\`: this tool does not take it.*Nothing was sent`, "s"));
     expect(fake.state.requests).toEqual([]);
@@ -1615,7 +1620,7 @@ describe("sources", () => {
   it("a record ARK that is not a persona's, or a record whose body gives no title, takes the ARK as its title and no citation", async () => {
     install(base());
     const image = "ark:/61903/3:1:3Q9M-CSNL-S98H-M";
-    vi.mocked(fetchRecordBody).mockResolvedValue({ entityId: "X", body: {} });
+    vi.mocked(fetchRecordBody).mockResolvedValue({ kind: "persona", entityId: "X", body: {} });
     await save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: image }] }, { type: "Occupation", value: "Cooper", sources: [{ ref: WXYZ }] }])] });
     expect(descriptionPosts().map((r) => r.body.sourceDescriptions[0])).toEqual([
       { titles: [{ value: image }], about: `https://www.familysearch.org/${image}` },

@@ -999,6 +999,8 @@ being their qualifying child.
 
 A ParentChild edge qualifies only when its `subtype`
 (`gedcomx-convert.ts`'s `uriToSubtype`) is undefined or `"Biological"`. A
+`BiologicalParent` marker now reads as undefined (lead, 2026-12-11);
+`"Biological"` still counts for a fixture or claim that carries it. A
 couple marked as never having children can still have raised an adopted,
 step, or foster child, so under the spec's most-generous-reading principle
 only a biological or unspecified link contradicts the marker — an

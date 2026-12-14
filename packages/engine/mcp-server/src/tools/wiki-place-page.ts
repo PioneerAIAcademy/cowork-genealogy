@@ -319,6 +319,23 @@ export function countryCandidates(standardPlace: string): string[] {
   return standardPlace.split(",").map((p) => p.trim()).filter(Boolean).reverse();
 }
 
+/**
+ * The places that contain `standardPlace`, narrowest first: each comma part dropped in turn
+ * from the front ("Essex, England" then "England" for "Chelmsford, Essex, England").
+ */
+export function broaderPlaces(standardPlace: string): string[] {
+  const parts = standardPlace.split(",").map((p) => p.trim()).filter(Boolean);
+  return parts.slice(1).map((_, i) => parts.slice(i + 1).join(", "));
+}
+
+/** The answer when no wiki page resolves: names the broader places to call with instead. */
+export function noPlacePageMessage(standardPlace: string): string {
+  const broader = broaderPlaces(standardPlace);
+  const base = `No wiki page found for "${standardPlace}".`;
+  if (broader.length === 0) return base;
+  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}. A country's 'home' page lists its record-type pages in topicPages.`;
+}
+
 const HOME_LINK = /\]\(https:\/\/www\.familysearch\.org\/en\/wiki\/([^)\s"]+)_Genealogy[\s")]/;
 const HOME_LINK_SEARCH_CHARS = 2_000;
 
@@ -476,7 +493,7 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new RoutineAnswer(`No wiki page found for "${standardPlace}".`);
+  if (!hit) throw new RoutineAnswer(noPlacePageMessage(standardPlace));
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;

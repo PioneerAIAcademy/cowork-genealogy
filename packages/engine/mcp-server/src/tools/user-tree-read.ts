@@ -15,6 +15,7 @@
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type {
+  FSChildAndParentsRelationship,
   FSTreeResponse,
   PersonReadResult,
   TreeFact,
@@ -38,6 +39,7 @@ import type {
 import { recordArkOf } from "../utils/ark.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { readNotes } from "../utils/research-note.js";
+import { coupleNoteFact, linkSources, parentChildId, subtypeOf } from "../utils/user-tree-relationships.js";
 import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
@@ -205,33 +207,7 @@ async function readCoupleNoteFacts(principal: Principal, coupleId: string, deadl
     .map((n) => coupleNoteFact(n.id!, n.subject ?? "", n.text ?? ""));
 }
 
-const NOTE_LINES: ReadonlyArray<[string, "date" | "place" | "standard_place"]> = [
-  ["Date:", "date"],
-  ["Place:", "place"],
-  ["Standard place:", "standard_place"],
-];
-
-/**
- * One couple note as a fact: `type` from the subject; `date`, `place` and
- * `standard_place` from the leading lines that name them, each once; the rest of the
- * text as `value`. A note written on the website, with no such lines, reads as a
- * fact whose `value` is its text.
- */
-export function coupleNoteFact(id: string, subject: string, text: string): UserTreeFact {
-  const fact: UserTreeFact = { id, type: subject.trim() };
-  const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  let i = 0;
-  for (; i < lines.length; i++) {
-    const line = lines[i];
-    const hit = NOTE_LINES.find(([label, key]) => line.startsWith(label) && fact[key] === undefined);
-    if (!hit) break;
-    const v = line.slice(hit[0].length).trim();
-    if (v) fact[hit[1]] = v;
-  }
-  const value = lines.slice(i).join("\n").trim();
-  if (value) fact.value = value;
-  return fact;
-}
+export { coupleNoteFact };
 
 // ─── Conversion ───────────────────────────────────────────────────────────
 
@@ -241,6 +217,8 @@ interface Converted {
   relationships: UserTreeRelationship[];
   sources: TreeSource[];
   notes: string[];
+  /** Each couple's attached sources, as the read names them: a note fact's `Sources:` line keeps these. */
+  coupleRefs: Map<string, Set<string>>;
 }
 
 function convert(
@@ -282,8 +260,21 @@ function convert(
       return r;
     });
 
-  const relationships = result.relationships.map((r) => relationshipOf(r, raw, known));
-  return { subject, relatives, relationships, sources, notes: result.notes ?? [] };
+  const coupleRefs = new Map<string, Set<string>>();
+  // A parent in two records of one child has a link in each: ParentChild links come
+  // from the records themselves, one per filled slot.
+  // A parent or child the read returned no person for is dropped, as every other edge is.
+  const inRead = new Set(result.persons.map((p) => p.id));
+  const links = (raw?.childAndParentsRelationships ?? [])
+    .flatMap((c) => linksOf(c, known))
+    .filter((l) => inRead.has(l.parent!) && inRead.has(l.child!));
+  const relationships = [
+    ...result.relationships
+      .filter((r) => r.type !== "ParentChild" || !links.some((l) => l.parent === r.parent && l.child === r.child))
+      .map((r) => relationshipOf(r, raw, known, coupleRefs)),
+    ...links,
+  ];
+  return { subject, relatives, relationships, sources, notes: result.notes ?? [], coupleRefs };
 }
 
 function baseOf(p: TreePerson, raw: FSUserTreePerson | undefined): UserTreePerson {
@@ -395,7 +386,18 @@ function invertTags(
 }
 
 
-function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, known: Map<string, string>): UserTreeRelationship {
+/** A reference's id as the read names it: its record's ARK, else its description's id. */
+function knownRef(r: { description?: string; descriptionId?: string }, known: Map<string, string>): string | undefined {
+  const descriptionId = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
+  return descriptionId ? known.get(descriptionId) : undefined;
+}
+
+function relationshipOf(
+  r: TreeRelationship,
+  raw: FSTreeResponse | undefined,
+  known: Map<string, string>,
+  coupleRefs: Map<string, Set<string>>,
+): UserTreeRelationship {
   const out: UserTreeRelationship = { type: r.type };
   if (r.type === "Couple") {
     const rawCouple = (raw?.relationships ?? []).find((x) => {
@@ -411,19 +413,44 @@ function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, kn
     if (facts.length > 0) out.facts = facts;
     if (rawCouple?.sources) {
       if (own.length > 0) out.sources = own;
+      if (rawCouple.id) {
+        const ids = (rawCouple.sources as FSTaggedSourceReference[]).map((x) => knownRef(x, known)).filter((x): x is string => !!x);
+        coupleRefs.set(rawCouple.id, new Set(ids));
+      }
     } else {
       for (const s of r.sources ?? []) addSource(out, known.get(s.ref) ?? s.ref);
     }
     return out;
   }
-  const capr = (raw?.childAndParentsRelationships ?? []).find(
-    (c) => refId(c.child) === r.child && (refId(c.parent1) === r.parent || refId(c.parent2) === r.parent),
-  );
-  if (capr?.id) out.id = `${capr.id}.${refId(capr.parent1) === r.parent ? 1 : 2}`;
+  // A ParentChild is one parent's link in a child-and-parents record: its id names the
+  // parent, its subtype is that parent's marker, and its sources are the references
+  // tagged to that marker or to no marker (spec, "Relationships").
+  // Only an edge no record holds reaches here: the records give every other link.
   out.parent = r.parent;
   out.child = r.child;
-  if (r.subtype) out.subtype = r.subtype;
-  for (const s of r.sources ?? []) addSource(out, known.get(s.ref) ?? s.ref);
+  return out;
+}
+
+/** Each parent's link in one child-and-parents record (spec, "Relationships"). */
+function linksOf(capr: FSChildAndParentsRelationship, known: Map<string, string>): UserTreeRelationship[] {
+  const child = refId(capr.child);
+  if (!capr.id || !child) return [];
+  const out: UserTreeRelationship[] = [];
+  for (const parent of [refId(capr.parent1), refId(capr.parent2)]) {
+    if (!parent) continue;
+    out.push(linkOf(capr, parent, child, known));
+  }
+  return out;
+}
+
+function linkOf(capr: FSChildAndParentsRelationship, parent: string, child: string, known: Map<string, string>): UserTreeRelationship {
+  const out: UserTreeRelationship = { type: "ParentChild", ...(capr.id ? { id: parentChildId(capr.id, parent) } : {}), parent, child };
+  const subtype = subtypeOf(capr, parent);
+  if (subtype) out.subtype = subtype;
+  for (const s of linkSources(capr, parent, (capr.sources ?? []) as FSTaggedSourceReference[])) {
+    const ref = knownRef(s, known);
+    if (ref) addSource(out, ref);
+  }
   return out;
 }
 
@@ -435,6 +462,7 @@ class Merge {
   private relationships = new Map<string, UserTreeRelationship>();
   private sources = new Map<string, TreeSource>();
   private notes: string[] = [];
+  private coupleRefs = new Map<string, Set<string>>();
 
   constructor(private includeCitations: boolean) {}
 
@@ -451,9 +479,14 @@ class Merge {
     }
     for (const s of c.sources) if (!this.sources.has(s.id)) this.sources.set(s.id, s);
     for (const n of c.notes) if (!this.notes.includes(n)) this.notes.push(n);
+    for (const [id, refs] of c.coupleRefs) if (!this.coupleRefs.has(id)) this.coupleRefs.set(id, refs);
   }
 
-  /** Adds each couple's notes, read by `read`, to its `facts`. */
+  /**
+   * Adds each couple's notes, read by `read`, to its `facts`. A note fact's sources
+   * are the ids on its `Sources:` line still attached to the couple; each leaves the
+   * couple's own `sources`. An id no longer attached is ignored.
+   */
   async addCoupleNoteFacts(read: (coupleId: string) => Promise<UserTreeFact[]>, notes: string[]): Promise<void> {
     for (const r of this.relationships.values()) {
       if (r.type !== "Couple" || !r.id) continue;
@@ -465,7 +498,21 @@ class Merge {
         notes.push(`The notes on couple ${r.id} were not read, because the call ran out of time.`);
         continue;
       }
-      if (facts.length > 0) r.facts = [...(r.facts ?? []), ...facts];
+      if (facts.length === 0) continue;
+      const attached = this.coupleRefs.get(r.id) ?? new Set((r.sources ?? []).map((s) => s.ref));
+      const onNotes = new Set<string>();
+      for (const f of facts) {
+        const kept = (f.sources ?? []).filter((s) => attached.has(s.ref));
+        if (kept.length > 0) f.sources = kept;
+        else delete f.sources;
+        for (const s of kept) onNotes.add(s.ref);
+      }
+      r.facts = [...(r.facts ?? []), ...facts];
+      if (r.sources) {
+        const own = r.sources.filter((s) => !onNotes.has(s.ref));
+        if (own.length > 0) r.sources = own;
+        else delete r.sources;
+      }
     }
   }
 

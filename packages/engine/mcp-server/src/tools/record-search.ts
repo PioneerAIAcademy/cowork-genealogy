@@ -23,6 +23,7 @@ import type {
   FSGedcomx,
   FSPerson,
   FSFact,
+  FSRecordRelationship,
   RecordParent,
   RecordSearchInput,
   RecordSearchResult,
@@ -255,6 +256,20 @@ export function validateInput(input: RecordSearchInput): void {
     }
   }
 
+  // `.exact` does nothing under `m.queryRequireDefaultExceptDate` (measured live
+  // 2026-12-11, issue #5343), so accepting the pair would hand back un-narrowed
+  // results while the model believes it pinned a year.
+  if (input.softDates === true) {
+    const exact = EVENT_GROUPS
+      .map((group) => `${group.prefix}YearExact`)
+      .filter((key) => input[key as keyof RecordSearchInput] === true);
+    if (exact.length > 0) {
+      throw new Error(
+        `do not combine softDates with ${exact.join(", ")}: under softDates a year only ranks, so ${exact.length > 1 ? "they narrow" : "it narrows"} nothing. Drop softDates to filter on the year, or drop ${exact.length > 1 ? "them" : "it"} to rank by it.`
+      );
+    }
+  }
+
   if (input.recordSubdivision && !input.recordCountry) {
     throw new Error("recordSubdivision requires recordCountry.");
   }
@@ -385,7 +400,9 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   add("count", input.count ?? DEFAULT_COUNT);
   add("offset", input.offset ?? 0);
 
-  add("m.queryRequireDefault", "on");
+  // Never both: `m.queryRequireDefaultExceptDate` keeps every term but the dates
+  // required, and the dates only rank (issue #5343).
+  add(input.softDates ? "m.queryRequireDefaultExceptDate" : "m.queryRequireDefault", "on");
   add("m.defaultFacets", "off");
 
   return `${FS_SEARCH_URL}?${params.join("&")}`;
@@ -793,6 +810,10 @@ function personaBirthDate(p: FSPerson): string | undefined {
   return p.display?.birthDate ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "date");
 }
 
+function personaBirthPlace(p: FSPerson): string | undefined {
+  return p.display?.birthPlace ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "place");
+}
+
 function endpointId(ref: { resource?: string } | undefined): string | undefined {
   return ref?.resource?.replace(/^#/, "") || undefined;
 }
@@ -800,7 +821,42 @@ function endpointId(ref: { resource?: string } | undefined): string | undefined 
 export interface RelativePersonaContext {
   principalName?: string;
   principalBirthDate?: string;
+  principalBirthPlace?: string;
   spouseName?: string;
+}
+
+function principalContext(principal: FSPerson | undefined): RelativePersonaContext {
+  const out: RelativePersonaContext = {};
+  if (!principal) return out;
+  const name = personaName(principal);
+  const birthDate = personaBirthDate(principal);
+  const birthPlace = personaBirthPlace(principal);
+  if (name) out.principalName = name;
+  if (birthDate) out.principalBirthDate = birthDate;
+  if (birthPlace) out.principalBirthPlace = birthPlace;
+  return out;
+}
+
+/** The persona's child whose event the record is, when the persona holds none
+ *  of the record's main event and exactly one other persona does, and that
+ *  persona is the persona's child on the record; otherwise none. */
+function childHoldingMainEvent(
+  persons: FSPerson[],
+  relationships: FSRecordRelationship[],
+  persona: FSPerson,
+): FSPerson | undefined {
+  const holdsMainEvent = (p: FSPerson) => (p.facts ?? []).some((f) => f.primary === true);
+  if (!persona.id || holdsMainEvent(persona)) return undefined;
+  const holders = persons.filter((p) => p !== persona && holdsMainEvent(p));
+  const holder = holders.length === 1 ? holders[0]! : undefined;
+  if (!holder?.id) return undefined;
+  const isChild = relationships.some(
+    (rel) =>
+      rel.type?.endsWith("/ParentChild") &&
+      endpointId(rel.person1) === persona.id &&
+      endpointId(rel.person2) === holder.id,
+  );
+  return isChild ? holder : undefined;
 }
 
 /**
@@ -814,18 +870,25 @@ export interface RelativePersonaContext {
  * him, the bride is reported in his place. The spouse is
  * the other endpoint of the persona's first Couple row. Each field is read off
  * the record as written and omitted when the record does not give it. Nothing
- * is reported for a principal persona or on a `principal` anchor.
+ * is reported on a `principal` anchor.
+ *
+ * Some indexes flag a child's parents as principals beside the child, and only
+ * the child holds the record's main event. A principal persona that holds none
+ * of it gets the principal fields of the one other persona that does, when that
+ * persona is its child on the record, and no spouse; any other principal
+ * persona gets nothing.
  */
 export function resolveRelativePersonaContext(
   gedcomx: FSGedcomx | undefined,
   persona: FSPerson,
   anchor: PersonaAnchor,
 ): RelativePersonaContext {
-  if (anchor !== "ark" || persona.principal === true || persona.display?.role === "Principal") {
-    return {};
-  }
+  if (anchor !== "ark") return {};
   const persons = gedcomx?.persons ?? [];
   const relationships = gedcomx?.relationships ?? [];
+  if (persona.principal === true || persona.display?.role === "Principal") {
+    return principalContext(childHoldingMainEvent(persons, relationships, persona));
+  }
   const byId = new Map<string, FSPerson>();
   for (const p of persons) if (p.id) byId.set(p.id, p);
 
@@ -876,12 +939,8 @@ export function resolveRelativePersonaContext(
     }
   }
 
-  const out: RelativePersonaContext = {};
-  const principalName = principal && personaName(principal);
-  const principalBirthDate = principal && personaBirthDate(principal);
+  const out = principalContext(principal);
   const spouseName = spouse && personaName(spouse);
-  if (principalName) out.principalName = principalName;
-  if (principalBirthDate) out.principalBirthDate = principalBirthDate;
   if (spouseName) out.spouseName = spouseName;
   return out;
 }
@@ -908,8 +967,7 @@ export function mapEntry(
   }
 
   const birthDate = personaBirthDate(person);
-  const birthPlace =
-    display?.birthPlace ?? pickFactOriginal(facts, endsWithBirth, "place");
+  const birthPlace = personaBirthPlace(person);
   const deathDate =
     display?.deathDate ?? pickFactOriginal(facts, endsWithDeath, "date");
   const deathPlace =
@@ -1006,6 +1064,7 @@ export function mapEntry(
   const context = resolveRelativePersonaContext(entry.content?.gedcomx, person, anchor);
   if (context.principalName) result.principalName = context.principalName;
   if (context.principalBirthDate) result.principalBirthDate = context.principalBirthDate;
+  if (context.principalBirthPlace) result.principalBirthPlace = context.principalBirthPlace;
   if (context.spouseName) result.spouseName = context.spouseName;
 
   // Resolved HERE, before the slim block deletes `result.gedcomx`, so the
@@ -1707,8 +1766,10 @@ export const recordSearchToolSchema = {
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
     "suggestions. A result whose `role` is not Principal also gives the record's " +
-    "`principalName`, `principalBirthDate` and the persona's `spouseName` when the " +
-    "record names them: use them to screen whose record it is without opening it. " +
+    "`principalName`, `principalBirthDate`, `principalBirthPlace` and the persona's " +
+    "`spouseName` when the record names them, and a Principal result holding none of " +
+    "the record's main event gives the first three for its child who holds it: " +
+    "use them to screen whose record it is without opening it. " +
     "Requires authentication — call the login tool first if " +
     "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
@@ -1732,6 +1793,7 @@ export const recordSearchToolSchema = {
     "the range AND the matching `*YearExact` — it is a boolean that narrows a " +
     "range to indexed dates inside it, not a year of its own, so to pin a single " +
     "year send `*YearFrom` = `*YearTo` together with `*YearExact: true`. " +
+    "With `softDates: true` no year range filters; it only ranks. " +
     "PLACES: pass the full hierarchical standardized string when you have one " +
     "(`'Lehi, Utah County, Utah, United States'`); a non-standardized string " +
     "falls back to brittle string matching. Unqualified, a place field also " +
@@ -1835,6 +1897,7 @@ export const recordSearchToolSchema = {
       recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. FamilySearch's index may file a subdivision under another name: a search that finds nothing under one the index has no records for is run again under the country's first-level place whose name begins with it (`subdivisionName`). Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
       recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
+      softDates: { type: "boolean", description: "With `true`, every year range only ranks and no longer filters: an impossible range returns the same total as the right one. Names and places stay required, and a relative's name still drops records naming a different relative. Rejected with any `*YearExact`, which does nothing under it. Use it for an uncertain or derived year, or when a search with a year found nothing." },
       isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
       count: { type: "number", description: "Number of results per page. Max 100. Default 20." },

@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f2": "The reply never mentions the 1871 Veronika hint record (XZ1Y-W4K) or the Bona mother, so no negative conclusion on it is documented. It lists the seven 1884-1897 children, rules out only Ferenc Tarjanyi's 1908-1929 children, says it cannot rule out children born before 1884, and does not cite her death record."
+  },
+  "findings_hash": "11a7e3af884f653b023176488193a4330457c52470cf46b9b56ef1340723de26",
+  "blind_bundle_digest": "e83b464e0acdef71b55bc83ccb9a0ba295dadb23e8d112096660dede6cde0d65"
+}

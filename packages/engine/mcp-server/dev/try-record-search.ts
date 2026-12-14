@@ -12,6 +12,8 @@ function usage(): never {
   console.error("  --subdivision <name>      recordSubdivision (requires --country)");
   console.error("  --collection <id>         collectionId");
   console.error("  --birth-year <yyyy>       birth year (single year => from=to)");
+  console.error("  --birth-years <fromY> <toY>  birth-year range");
+  console.error("  --soft-dates              softDates=true (years rank only, do not filter)");
   console.error("  --birth-place <name>");
   console.error("  --death-year <yyyy>");
   console.error("  --death-place <name>");
@@ -126,6 +128,13 @@ function parseArgs(argv: string[]): { input: RecordSearchInput; termsOnly: boole
         input.birthYearTo = y;
         break;
       }
+      case "--birth-years":
+        input.birthYearFrom = parseInt(argv[++i], 10);
+        input.birthYearTo = parseInt(argv[++i], 10);
+        break;
+      case "--soft-dates":
+        input.softDates = true;
+        break;
       case "--birth-place":
         input.birthPlace = argv[++i];
         break;
