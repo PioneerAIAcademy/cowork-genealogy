@@ -23,6 +23,8 @@ export interface FSFact {
   date?: { original?: string };
   place?: { original?: string };
   value?: string;
+  // The record's main event (the birth on a birth entry).
+  primary?: boolean;
 }
 
 export interface FSNameForm {
@@ -327,8 +329,13 @@ export interface RecordSearchResult {
   // about, and the persona's spouse, as the record names them, so a hit can be
   // screened without opening it. Flat for the same reason as `role`. Each is
   // omitted when the record does not give it (resolveRelativePersonaContext).
+  // The three principal fields are also given on a persona flagged principal
+  // that holds none of the record's main event when exactly one other persona
+  // does and is its child on the record (a parent on an entry that flags the
+  // child and both parents).
   principalName?: string;
   principalBirthDate?: string;
+  principalBirthPlace?: string;
   spouseName?: string;
 }
 
