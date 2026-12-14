@@ -46,7 +46,7 @@ The tool derives the title-match term from the `standardPlace` accordingly
 
 | Country (last component) | Term used | Example input → term |
 |--------------------------|-----------|----------------------|
-| United States | the state (second-to-last component) | `"Schuylkill, Pennsylvania, United States"` → `"Pennsylvania"` |
+| United States | the state (second-to-last component), matched by its leading place and with the nationwide `United States` titles (below) | `"Schuylkill, Pennsylvania, United States"` → `"Pennsylvania"` |
 | Canada / Mexico | `"Country, State"` | `"Toronto, Ontario, Canada"` → `"Canada, Ontario"` |
 | United Kingdom, with England, Wales, Scotland or Northern Ireland second-to-last | that constituent country | `"Sheffield, Yorkshire, England, United Kingdom"` → `"England"` |
 | United Kingdom, otherwise | `"United Kingdom"` | `"United Kingdom"` → `"United Kingdom"` |
