@@ -180,7 +180,12 @@ anything below that.
    applied to a county can only 404 or hit a same-named larger place with a 200.
    The caller broadens one jurisdiction level and calls again.
 4. If nothing resolves, throw the existing `No wiki page found for
-   "<standardPlace>".` error (a `RoutineAnswer`). If a Places lookup failed on
+   "<standardPlace>".` error (a `RoutineAnswer`). When `standardPlace` has more than one
+   comma part, the message goes on to name the places that contain it, narrowest first
+   (`broaderPlaces`: `Call again with a broader place: "Albany, Cape Colony", then "Cape
+   Colony". A country's 'home' page lists its record-type pages in topicPages.`), because
+   an agent given the bare message for a town stopped surveying instead of broadening
+   (measured 2026-12-14 in a skill case). If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
    never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
@@ -397,7 +402,7 @@ the line; they cannot prove an agent reads them all.
 | 5xx from API | Throw: `wiki-query-api error: {status}` |
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
-| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".` |
+| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with (see step 4 above) |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
 | `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.` — `requireWholeNumber`, the same check and message as `sidecar_read` |
 | Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.` — the values come from `VALIDATOR_ENUMS.locality_page_section`, the same set the input schema advertises and `validate_research_schema` enforces on `pages_read[].section` |
