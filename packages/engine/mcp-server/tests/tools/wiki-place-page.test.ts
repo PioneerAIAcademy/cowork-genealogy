@@ -242,7 +242,7 @@ describe("wikiPlacePageTool — home section", () => {
   });
 
   it("lists the broader places narrowest first", () => {
-    expect(broaderPlaces("Grahamstown, Albany, Cape Colony")).toEqual(["Albany, Cape Colony", "Cape Colony"]);
+    expect(broaderPlaces("Chelmsford, Essex, England")).toEqual(["Essex, England", "England"]);
     expect(broaderPlaces(" Town ,  Country ")).toEqual(["Country"]);
     expect(broaderPlaces("Nowhere")).toEqual([]);
   });

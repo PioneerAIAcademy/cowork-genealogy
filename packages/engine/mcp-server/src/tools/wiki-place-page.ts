@@ -321,7 +321,7 @@ export function countryCandidates(standardPlace: string): string[] {
 
 /**
  * The places that contain `standardPlace`, narrowest first: each comma part dropped in turn
- * from the front ("Albany, Cape Colony" then "Cape Colony" for "Grahamstown, Albany, Cape Colony").
+ * from the front ("Essex, England" then "England" for "Chelmsford, Essex, England").
  */
 export function broaderPlaces(standardPlace: string): string[] {
   const parts = standardPlace.split(",").map((p) => p.trim()).filter(Boolean);

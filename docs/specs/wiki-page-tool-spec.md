@@ -182,8 +182,8 @@ anything below that.
 4. If nothing resolves, throw the existing `No wiki page found for
    "<standardPlace>".` error (a `RoutineAnswer`). When `standardPlace` has more than one
    comma part, the message goes on to name the places that contain it, narrowest first
-   (`broaderPlaces`: `Call again with a broader place: "Albany, Cape Colony", then "Cape
-   Colony". A country's 'home' page lists its record-type pages in topicPages.`), because
+   (`broaderPlaces`: `Call again with a broader place: "Essex, England", then "England".
+   A country's 'home' page lists its record-type pages in topicPages.`), because
    an agent given the bare message for a town stopped surveying instead of broadening
    (measured 2026-12-14 in a skill case). If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
