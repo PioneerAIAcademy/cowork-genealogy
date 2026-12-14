@@ -82,6 +82,8 @@ const familyTreeOnly: FakePerson = {
 };
 const linkedFamilyTreePerson: FakePerson = { ...familyTreeOnly, id: "KNDX-MKG", names: [{ id: "k", given: "Real", surname: "Person", preferred: true }] };
 
+/** SRC-CENSUS's record: a description whose `about` is a record reads under its ARK. */
+const CENSUS = "ark:/61903/1:1:QVS9-DHDB";
 const DESCRIPTIONS = [
   { id: "SRC-CENSUS", title: "1850 census, Boston", citation: "Census citation", about: "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB" },
   { id: "SRC-WILL", title: "Will, 1869", citation: "Will citation" },
@@ -186,18 +188,70 @@ describe("user_tree_read", () => {
     expect(p.facts?.find((f) => f.id === "f-will")?.type).toBe("Will");
   });
 
+  it("a note in the layout is read back as its fields", async () => {
+    const text = [
+      "Conclusion:",
+      "Probably Omega Aitestperson's son: the will names him.",
+      "",
+      "Candidates:",
+      "- Omega Aitestperson, b. abt 1770, Boston",
+      "",
+      "Searches:",
+      "- Boston births 1795-1805, Alpha Aitestperson: nothing",
+      "- Suffolk probate, Omega Aitestperson: will of 1830 names a son Alpha",
+    ].join("\n");
+    install(family({ notes: { [father.id]: [{ id: "note-3", subject: "Who were Alpha's parents?", text }] } }));
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons[0].notes).toEqual([
+      {
+        id: "note-3",
+        title: "Who were Alpha's parents?",
+        conclusion: "Probably Omega Aitestperson's son: the will names him.",
+        candidates: ["Omega Aitestperson, b. abt 1770, Boston"],
+        searches: ["Boston births 1795-1805, Alpha Aitestperson: nothing", "Suffolk probate, Omega Aitestperson: will of 1830 names a son Alpha"],
+      },
+    ]);
+  });
+
   it("puts a two-tag reference on both facts, an untagged one on the person, and ignores a tag whose fact is gone", async () => {
     install(family());
     const p = (await userTreeReadTool({ personIds: [father.id] }, LOCAL)).persons[0];
     const fact = (id: string) => p.facts?.find((f) => f.id === id);
-    expect(fact("f-birth")?.sources).toEqual([{ ref: "SRC-CENSUS" }]);
-    expect(fact("f-res")?.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("f-birth")?.sources).toEqual([{ ref: CENSUS }]);
+    expect(fact("f-res")?.sources).toEqual([{ ref: CENSUS }]);
     expect(fact("f-will")?.sources).toEqual([{ ref: "SRC-WILL" }]);
     expect(fact("f-death")?.sources).toBeUndefined();
-    expect(p.names[0].sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.names[0].sources).toEqual([{ ref: CENSUS }]);
     expect(p.names[1].sources).toEqual([{ ref: "SRC-ALT" }]);
     // r3 has no tag; r5's only tag names a deleted fact: both are the person's own.
     expect(p.sources).toEqual([{ ref: "SRC-LOOSE" }, { ref: "SRC-GONE" }]);
+  });
+
+  it("two descriptions of one record on one person read as one source", async () => {
+    const twice: FakePerson = {
+      id: "PJPP-TWIC",
+      tree: TREE,
+      gender: "Male",
+      names: [{ id: "tw-name", given: "Twice", surname: "Cited", preferred: true }],
+      facts: [
+        { id: "tw-birth", type: "Birth", date: "1801" },
+        { id: "tw-res", type: "Residence", date: "1850" },
+      ],
+      sources: [
+        { id: "tw-r1", descriptionId: "SRC-CENSUS", tags: [{ resource: `${GX}Birth` }] },
+        { id: "tw-r2", descriptionId: "SRC-CENSUS-2", tags: [{ conclusionId: "tw-res" }] },
+        { id: "tw-r3", descriptionId: "SRC-CENSUS-3" },
+      ],
+    };
+    const again = (id: string) => ({ id, title: "The 1850 census again", about: "https://familysearch.org/ark:/61903/1:1:QVS9-DHDB" });
+    install(family({ persons: [twice], descriptions: [...DESCRIPTIONS, again("SRC-CENSUS-2"), again("SRC-CENSUS-3")] }));
+    const out = await userTreeReadTool({ personIds: [twice.id] }, LOCAL);
+    const p = out.persons[0];
+    expect(p.facts!.find((f) => f.id === "tw-birth")!.sources).toEqual([{ ref: CENSUS }]);
+    expect(p.facts!.find((f) => f.id === "tw-res")!.sources).toEqual([{ ref: CENSUS }]);
+    expect(p.sources).toBeUndefined();
+    expect(out.sources.filter((x) => x.id === CENSUS)).toHaveLength(1);
+    expect(out.sources.map((x) => x.id)).not.toContain("SRC-CENSUS-2");
   });
 
   it("gives relationships their FamilySearch ids and a couple's tags to its fact", async () => {
@@ -237,8 +291,8 @@ describe("user_tree_read", () => {
     ]);
     const fact = (id: string) => p.facts!.find((f) => f.id === id)!;
     // The by-type Birth tag names tb-birth; the tag by id names the alternate.
-    expect(fact("tb-birth").sources).toEqual([{ ref: "SRC-CENSUS" }]);
-    expect(fact("tb-alt").sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(fact("tb-birth").sources).toEqual([{ ref: CENSUS }]);
+    expect(fact("tb-alt").sources).toEqual([{ ref: CENSUS }]);
     expect(fact("tb-death-alt").sources).toBeUndefined();
   });
 
@@ -256,7 +310,7 @@ describe("user_tree_read", () => {
     };
     install(family({ persons: [tagged] }));
     const p = (await userTreeReadTool({ personIds: [tagged.id] }, LOCAL)).persons[0];
-    expect(p.facts!.find((f) => f.id === "tg-birth")!.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.facts!.find((f) => f.id === "tg-birth")!.sources).toEqual([{ ref: CENSUS }]);
     expect(p.facts!.find((f) => f.id === "tg-alt")!.sources).toBeUndefined();
   });
 
@@ -275,7 +329,7 @@ describe("user_tree_read", () => {
     install(family({ persons: [onlyAlt] }));
     const p = (await userTreeReadTool({ personIds: [onlyAlt.id] }, LOCAL)).persons[0];
     expect(p.facts).toEqual([{ id: "oa-alt", type: "Birth (alternate)", date: "1806", standard_date: "1806", sources: [{ ref: "SRC-WILL" }] }]);
-    expect(p.sources).toEqual([{ ref: "SRC-CENSUS" }]);
+    expect(p.sources).toEqual([{ ref: CENSUS }]);
   });
 
   it("lists the preferred name first, marked preferred: true only where there are several", async () => {
@@ -339,13 +393,13 @@ describe("user_tree_read", () => {
     const kid = out.persons.find((p) => p.id === child.id)!;
     expect(kid.facts?.map((f) => f.type)).toEqual(["Birth"]);
     expect(kid.notes).toBeUndefined();
-    expect(out.sources.find((s) => s.id === "SRC-CENSUS")).toEqual({
-      id: "SRC-CENSUS",
+    expect(out.sources.find((s) => s.id === CENSUS)).toEqual({
+      id: CENSUS,
       title: "1850 census, Boston",
       url: "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB",
     });
     const cited = await userTreeReadTool({ personIds: [father.id], includeCitations: true }, LOCAL);
-    expect(cited.sources.find((s) => s.id === "SRC-CENSUS")?.citation).toBe("Census citation");
+    expect(cited.sources.find((s) => s.id === CENSUS)?.citation).toBe("Census citation");
   });
 
   it("gives a relative's alternate vitals too, whatever their capitalization", async () => {

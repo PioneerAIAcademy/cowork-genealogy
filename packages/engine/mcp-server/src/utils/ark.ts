@@ -62,6 +62,21 @@ export function toArk(value: string): string {
 }
 
 /**
+ * The ARK of a FamilySearch record or image (`1:1`, `1:2`, `3:1`, `3:2`) that a
+ * source description's `about` names, else undefined: a tree person (`4:1`), any
+ * other site, or nothing. A user-tree source whose description is a record is
+ * read under this ARK (user-tree-tools-spec.md, "Sources and which fact each
+ * supports").
+ */
+export function recordArkOf(about: string | undefined): string | undefined {
+  if (typeof about !== "string" || about.trim() === "") return undefined;
+  const t = about.trim();
+  if (!(FS_URL_PREFIX_RE.test(t) || t.startsWith("ark:/") || BARE_PREFIXED_RE.test(t))) return undefined;
+  const ark = toArk(t);
+  return /^ark:\/61903\/(1:[12]|3:[12]):[A-Za-z0-9.-]+$/.test(ark) ? ark : undefined;
+}
+
+/**
  * Reduce any ARK form to the bare 8-character persona/tree id (the
  * `XXXX-XXX` tail) — the part after the last colon. FamilySearch's
  * matchTwoExamples API wants persons' Persistent identifiers in this bare

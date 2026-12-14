@@ -131,7 +131,7 @@ PROTO_BEFORE=$(proto_state)
 pass "cloned; recorded $(printf '%s\n' "$PROTO_BEFORE" | grep -c . || true) proto containers"
 
 say "2. first bring-up with the edge off"
-PUBLIC_URL=$BASE DATA_DIR=$DATA ALLOWED_EMAILS=$SEED_EMAIL MALACHI_ENV=$ENV_FILE "$WORK/host/$MALACHI_DIR/malachi.sh" env-init
+PUBLIC_URL=$BASE DATA_DIR=$DATA MALACHI_ENV=$ENV_FILE "$WORK/host/$MALACHI_DIR/malachi.sh" env-init
 {
   printf 'EDGE_PORT=%s\n' "$PORT"
   printf 'WIKI_API_URL=http://edge:8006\nPOP_STATS_URL=http://edge:8006\n'

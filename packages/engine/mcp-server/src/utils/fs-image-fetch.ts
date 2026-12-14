@@ -6,7 +6,7 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout, isFetchTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
-import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { toArk, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // The whole read of one image, every attempt and every part included, must
@@ -123,13 +123,28 @@ function imageIdToUrl(imageId: string): string {
   return `https://familysearch.org/das/v2/dgs:${imageId}/dist.jpg`;
 }
 
+// The host a document-image ARK's bytes are fetched from. On
+// www.familysearch.org the ARK resolver now answers a 200 with a 6 KB HTML
+// bot check ("Pardon Our Interruption") in place of the image, for 3:1: and
+// 3:2: ARKs alike, with or without a Range header and with or without
+// i=/cc=/groupId=; on familysearch.org the same ARKs redirect to the image
+// bytes (measured 2026-12-12, four ARKs). A www request sometimes still
+// gets the image, so the failure is intermittent. image ids already go to
+// familysearch.org (imageIdToUrl). The viewer links a person opens stay on
+// www; only the fetch moves.
+const IMAGE_ARK_HOST = "https://familysearch.org/";
+
+function imageArkFetchUrl(canonicalArk: string): string {
+  return IMAGE_ARK_HOST + canonicalArk;
+}
+
 function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   if (ARK_PATTERN.test(ark) || DGS_URL_PATTERN.test(ark)) {
     return { url: ark };
   }
   const canonical = toArk(ark);
   if (isDocumentImageArk(canonical)) {
-    const base = arkToUrl(canonical);
+    const base = imageArkFetchUrl(canonical);
     const query = extractImageContextQuery(ark);
     // Only offer a fallback when we actually appended context params — if
     // there's nothing to strip, primary and fallback would be identical.
@@ -137,7 +152,7 @@ function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   }
   const unprefixed = ark.trim();
   if (UNPREFIXED_IMAGE_ID_RE.test(unprefixed)) {
-    return { url: arkToUrl(`ark:/61903/3:1:${unprefixed}`) };
+    return { url: imageArkFetchUrl(`ark:/61903/3:1:${unprefixed}`) };
   }
   throw new RoutineAnswer(
     "Unrecognized ark. Expected a FamilySearch document-image ARK " +

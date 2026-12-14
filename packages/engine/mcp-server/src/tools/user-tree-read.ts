@@ -9,6 +9,8 @@
 // their tags (measured), so each person is read by id. A couple fact FamilySearch
 // does not store on the couple is a note on it ("Relationships"), so each couple's
 // notes are read and returned as facts in its `facts`.
+// A person's notes are read by `readNotes` (research-note.ts), which returns a
+// research note in the tools' layout as its fields.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -33,7 +35,9 @@ import type {
   UserTreeRelationship,
   UserTreeSourceRef,
 } from "../types/user-tree.js";
+import { recordArkOf } from "../utils/ark.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
+import { readNotes } from "../utils/research-note.js";
 import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
@@ -63,9 +67,9 @@ export const userTreeReadSchema = {
   description:
     "Read people from the researcher's own tree in full: names, facts, the sources " +
     "that support each fact, parents, spouses and children, and every note on the " +
-    "person. Read the notes before searching: they hold candidates still being " +
-    "weighed, people ruled out and why, searches that found nothing, and what to try " +
-    "next. A fact with no source has not been checked against a record. Returns " +
+    "person. Read the notes before searching: each is one research question, with " +
+    "its conclusion so far, conflicts, candidates, people ruled out, searches made " +
+    "and next steps. A fact with no source has not been checked against a record. Returns " +
     "simplified GEDCOMX (persons, relationships, sources) as person_read does, with " +
     "the id of every fact, name and note; relatives carry names and vital facts " +
     "only, the alternate ones included. Writes nothing.",
@@ -229,17 +233,6 @@ export function coupleNoteFact(id: string, subject: string, text: string): UserT
   return fact;
 }
 
-/** The notes on one person: `GET .../persons/{pid}/notes` (a person read carries none). */
-async function readNotes(principal: Principal, pid: string, deadline: number): Promise<UserTreeNote[]> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}/notes`, GX_MEDIA, deadline);
-  if (res.status === 204) return [];
-  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on ${pid}.`);
-  const body = (await res.json()) as { persons?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
-  return (body.persons?.[0]?.notes ?? [])
-    .filter((n) => typeof n.id === "string")
-    .map((n) => ({ id: n.id!, title: n.subject ?? "", text: n.text ?? "" }));
-}
-
 // ─── Conversion ───────────────────────────────────────────────────────────
 
 interface Converted {
@@ -259,7 +252,15 @@ function convert(
   const rawPersons = new Map(
     ((raw?.persons ?? []) as FSUserTreePerson[]).filter((p) => p.id).map((p) => [p.id!, p]),
   );
-  const known = new Set(result.sources.map((s) => s.id));
+  // A description whose `about` is a FamilySearch record or image reads under that
+  // ARK, so one record has one id on every person who cites it (spec, "Sources and
+  // which fact each supports"); any other under its own id.
+  const known = new Map(result.sources.map((s) => [s.id, recordArkOf(s.url) ?? s.id]));
+  const sources: TreeSource[] = [];
+  for (const s of result.sources) {
+    const id = known.get(s.id)!;
+    if (!sources.some((x) => x.id === id)) sources.push({ ...s, id });
+  }
   const subjectRead = result.persons.find((p) => p.id === subjectId) ?? result.persons[0];
   const rawSubject = rawPersons.get(subjectRead.id);
 
@@ -282,7 +283,7 @@ function convert(
     });
 
   const relationships = result.relationships.map((r) => relationshipOf(r, raw, known));
-  return { subject, relatives, relationships, sources: result.sources, notes: result.notes ?? [] };
+  return { subject, relatives, relationships, sources, notes: result.notes ?? [] };
 }
 
 function baseOf(p: TreePerson, raw: FSUserTreePerson | undefined): UserTreePerson {
@@ -354,18 +355,22 @@ function addSource(holder: { sources?: UserTreeSourceRef[] }, ref: string): void
  * fact of that type, `Name` the preferred name, and `{conclusionId}` a fact or name
  * by id. A tag whose fact is gone, and a `Gender` tag, are ignored. A reference left
  * naming no fact or name is returned: it belongs in the holder's own `sources`.
+ * References are named by `known`'s id, so two descriptions of one record read as
+ * one source: on a fact when either is.
  */
 function invertTags(
   refs: FSTaggedSourceReference[],
   facts: UserTreeFact[],
   names: UserTreeName[],
-  known: Set<string>,
+  known: Map<string, string>,
   vitalTags: boolean,
 ): UserTreeSourceRef[] {
   const own: UserTreeSourceRef[] = [];
+  const tied = new Set<string>();
   for (const r of refs) {
-    const ref = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
-    if (!ref || !known.has(ref)) continue;
+    const descriptionId = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
+    const ref = descriptionId ? known.get(descriptionId) : undefined;
+    if (!ref) continue;
     let placed = false;
     for (const tag of r.tags ?? []) {
       let target: { sources?: UserTreeSourceRef[] } | undefined;
@@ -381,15 +386,16 @@ function invertTags(
       if (target) {
         addSource(target, ref);
         placed = true;
+        tied.add(ref);
       }
     }
     if (!placed && !own.some((s) => s.ref === ref)) own.push({ ref });
   }
-  return own;
+  return own.filter((s) => !tied.has(s.ref));
 }
 
 
-function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, known: Set<string>): UserTreeRelationship {
+function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, known: Map<string, string>): UserTreeRelationship {
   const out: UserTreeRelationship = { type: r.type };
   if (r.type === "Couple") {
     const rawCouple = (raw?.relationships ?? []).find((x) => {
@@ -406,7 +412,7 @@ function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, kn
     if (rawCouple?.sources) {
       if (own.length > 0) out.sources = own;
     } else {
-      for (const s of r.sources ?? []) addSource(out, s.ref);
+      for (const s of r.sources ?? []) addSource(out, known.get(s.ref) ?? s.ref);
     }
     return out;
   }
@@ -417,7 +423,7 @@ function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, kn
   out.parent = r.parent;
   out.child = r.child;
   if (r.subtype) out.subtype = r.subtype;
-  for (const s of r.sources ?? []) addSource(out, s.ref);
+  for (const s of r.sources ?? []) addSource(out, known.get(s.ref) ?? s.ref);
   return out;
 }
 
