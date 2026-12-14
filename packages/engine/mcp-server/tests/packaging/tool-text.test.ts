@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { everyToolSchema } from "../../src/tool-schemas.js";
+import { allToolSchemas, everyToolSchema } from "../../src/tool-schemas.js";
+import { NOTE_INSTRUCTIONS } from "../../src/utils/note-reminder.js";
 import { tsFiles } from "../helpers/import-graph.js";
 import { connectedClient } from "../helpers/list-tools.js";
 import {
@@ -327,21 +328,26 @@ describe("the pipeline", () => {
   });
 });
 
-// ─── The server sends no MCP instructions ───────────────────────────────────
+// ─── The server's MCP instructions follow user_tree_note ──────────────────
 
 describe("MCP instructions", () => {
-  it("the server sends none: a client's getInstructions() is undefined", async () => {
-    // `instructions` in the initialize result is text every client puts in front of the model, outside any
-    // tool description, so the lint above cannot see it. The server sends none; this pins it.
+  // `instructions` in the initialize result is text every client puts in front of the model, outside any
+  // tool description, so the lint above cannot see it. The server sends them only while user_tree_note is
+  // in allToolSchemas (user-tree-tools-spec.md, "Keeping research notes"): before that they would name a tool
+  // the model does not have. Asserted against the list as it is, so this holds before and after the tool is
+  // advertised; tests/tools/user-tree-note.test.ts checks both states with the list mocked.
+  const expected = allToolSchemas.some((s) => s.name === "user_tree_note") ? NOTE_INSTRUCTIONS : undefined;
+
+  it("instructions only while user_tree_note is in allToolSchemas", async () => {
     const client = await connectedClient("tool-text-test");
     try {
-      expect(client.getInstructions()).toBeUndefined();
+      expect(client.getInstructions()).toBe(expected);
     } finally {
       await client.close();
     }
   });
 
-  it("sends none to a connector caller either", async () => {
+  it("the same to a connector caller", async () => {
     const client = await connectedClient("tool-text-test", {
       kind: "bearer",
       accessToken: "token",
@@ -349,7 +355,7 @@ describe("MCP instructions", () => {
       surface: "connector",
     });
     try {
-      expect(client.getInstructions()).toBeUndefined();
+      expect(client.getInstructions()).toBe(expected);
     } finally {
       await client.close();
     }

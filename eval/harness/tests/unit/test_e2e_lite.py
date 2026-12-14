@@ -153,7 +153,8 @@ def test_the_user_tree_tools_are_refused_in_every_run():
     """The run holds a copy of the operator's sign-in, and these read and write the
     operator's own AI Research tree (user-tree-tools-spec.md)."""
     assert lite.USER_TREE_DENIALS == (
-        "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_merge",
+        "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_note",
+        "user_tree_merge",
     )
     assert not set(lite.USER_TREE_DENIALS) & set(lite.ANSWER_HIDING_DENIALS)
     assert set(lite.USER_TREE_DENIALS) <= set(lite.denied_tools())

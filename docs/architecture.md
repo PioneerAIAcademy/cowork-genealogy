@@ -266,6 +266,11 @@ by redeploying the previous commit. `make malachi-check` probes the live stack.
 [DEVELOPMENT.md](../DEVELOPMENT.md), "Testing a change before it reaches anyone", is the
 procedure.
 
+Any FamilySearch account that connects gets an account here. `GENEALOGY_MAX_USERS` caps how
+many sign-in creates, and `make beta-block-user` shuts one out. Testers set up from
+[`docs/alpha-testing-guide.md`](alpha-testing-guide.md), whose plugin link is the release
+`.github/workflows/plugin-release.yml` publishes from main.
+
 The tool server's door: a bearer token is looked up by its sha256 in `connector_tokens`; a
 refusal is a 401 with `WWW-Authenticate`; each user has a cap on concurrent calls
 (`USER_CALL_CAP`); `/healthz` probes Postgres and `/livez` probes nothing
@@ -400,6 +405,7 @@ These gaps change how a correct change is made:
 | What does tool X do? | `docs/specs/<tool>-tool-spec.md`, which wins over this guide |
 | What tools and skills exist? | [`docs/catalog.md`](catalog.md) |
 | Why is it built this way? | [`docs/adrs/`](adrs/), index in §0 |
+| How does a tester add the connector and the plugin? | [`docs/alpha-testing-guide.md`](alpha-testing-guide.md) |
 | How do I add or improve a skill, or run a comparison test? | [`docs/comparison-testing-guide.md`](comparison-testing-guide.md) |
 | How do lite runs, fixtures and grading work? | [`eval/CLAUDE.md`](../eval/CLAUDE.md), [`docs/specs/e2e-test-spec.md`](specs/e2e-test-spec.md) §17, [`docs/e2e-testing-guide.md`](e2e-testing-guide.md) |
 | The `.mcpb` package contract | [`docs/specs/mcpb-package-spec.md`](specs/mcpb-package-spec.md) |
