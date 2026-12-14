@@ -279,6 +279,59 @@ export interface UserTreeNoteResult {
   warnings?: string[];
 }
 
+// ─── user_tree_copy ───────────────────────────────────────────────────────
+
+export interface UserTreeCopyInput {
+  familyTreeIds?: unknown;
+}
+
+/**
+ * One Family Tree id asked for: the saved person it is now, whether this call made
+ * them, and, when it did not or something about them was not saved, why.
+ */
+export interface UserTreeCopyRow {
+  familyTreeId: string;
+  /** The saved person: made by this call, or already linked to the Family Tree person. */
+  id?: string;
+  created: boolean;
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
+}
+
+export interface UserTreeCopyResult {
+  /** One row per id asked for, in the order asked. */
+  persons: UserTreeCopyRow[];
+  /** What was refused, unconfirmed or not sent that is not one person: a relationship, the tree. */
+  refused?: UserTreeSaveProblem[];
+  unconfirmed?: UserTreeSaveProblem[];
+  notSent?: UserTreeSaveProblem[];
+  /** Present when this call made the tree: what to tell the researcher. */
+  treeCreated?: string;
+  warnings?: string[];
+}
+
+// ─── user_tree_merge ──────────────────────────────────────────────────────
+
+export interface UserTreeMergeInput {
+  keep?: unknown;
+  duplicate?: unknown;
+}
+
+/** What became of the merge: sent once, and saved (`merged`), or refused, unconfirmed or not sent. */
+export interface UserTreeMergeResult {
+  /** The person that survives. */
+  id: string;
+  duplicate: string;
+  merged?: true;
+  /** The duplicate's facts the merge did not carry to `id`: `id` held its own of that kind. */
+  notCarried?: UserTreeFact[];
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
+  warnings?: string[];
+}
+
 // ─── FamilySearch shapes (measured: dev/probe-user-tree.ts) ───────────────
 
 /** One entry of `GET /platform/groups`: `{description, id, name, treeIds}`. */

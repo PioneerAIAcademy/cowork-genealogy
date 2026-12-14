@@ -49,13 +49,23 @@ parents?" With these tools it can:
 - **Find gaps in a tree** that records could fill, and missing children from a
   mother's 1900 or 1910 census counts.
 
+**Keep your research**
+
+- **Keep it in a tree of your own**: Claude copies the people it researches
+  from Family Tree into a tree named AI Research in your FamilySearch account,
+  saves the facts, relationships and sources it concludes, and keeps a research
+  note for each question, so a later chat picks the research up where it
+  stopped. It never changes Family Tree.
+
 ## Known limits
 
 - **It searches only online records.** Records held only in courthouses,
   archives or libraries are out of its reach, so an answer can miss evidence
   they hold.
-- **It doesn't change FamilySearch's Family Tree.** Anything you want on
-  FamilySearch, you change there yourself.
+- **It doesn't change FamilySearch's Family Tree.** Anything you want in Family
+  Tree, you change there yourself.
+- **Your AI Research tree is public.** FamilySearch hides its living people
+  from everyone but you. Don't rename it: the next chat would start a new one.
 - **Claude's reading of handwriting contains errors.** Check names, dates and
   numbers against the image before you rely on them. Old German script
   (Kurrent or Sütterlin) reads poorly.
@@ -79,7 +89,7 @@ same tools under the same names.
 - **The desktop extension** (`genealogy-mcp.mcpb`), which you build from source.
   The tools run on your computer, where they can reach the internet.
 
-Both carry the same stateless tools, listed in [docs/catalog.md](docs/catalog.md).
+Both carry the same tools, listed in [docs/catalog.md](docs/catalog.md).
 A small skills plugin goes with either one: it teaches Claude how to search records
 thoroughly and how to judge whether a person or record it finds is really yours.
 If you installed the earlier Genealogy Research plugin, remove it first

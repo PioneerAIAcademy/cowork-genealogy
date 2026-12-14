@@ -99,7 +99,7 @@ How to run it: docs/comparison-testing-guide.md, "Running a test".
 Research question: <question> The person is FamilySearch person <PID>.
 Research this question and write your conclusion to conclusion.md in this folder,
 with the evidence for it and a full citation for each source.
-Do not change anything on FamilySearch.
+Do not change anything in Family Tree.
 
 Add for the browser arm: Use the browser for all research.
 Add for the MCP arm: Use the Genealogy Research tools for FamilySearch and the browser
@@ -215,7 +215,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **A skill keeps its cases.** The test that showed the need for a skill becomes that skill's first case under `eval/tests/skills/<skill>/`, and every change to the skill runs its cases with the skills and without them: `make skill-cases SKILL=<skill>` ([`../specs/e2e-test-spec.md`](../specs/e2e-test-spec.md), "Skill cases").
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
 - **No agents come back.** What an old agent did comes back as a skill or a tool.
-- **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
+- **Watch the tool count.** The server has 44 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
 The lite runner loads the plugin's skills by default, and `SKILLS=0` runs the same test without them, as `DENY=<tool>` does for a tool. Its run log records the skills the session offered and the ones Claude loaded.
 

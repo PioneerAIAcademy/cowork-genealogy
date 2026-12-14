@@ -297,7 +297,9 @@ dates** — to get them, the LLM sets `personDetails: true`.
     "couples. If personId is omitted, returns the CURRENT logged-in user's " +
     "own ancestors. For any OTHER (named) person, first call person_search " +
     "to get their personId — do NOT omit personId for someone other than the " +
-    "user. Requires authentication — call the login tool first if not " +
+    "user. To keep what you find about a Family Tree person, copy them into " +
+    "the researcher's own tree with user_tree_copy. Requires authentication " +
+    "— call the login tool first if not " +
     "logged in.",
   inputSchema: {
     type: "object",

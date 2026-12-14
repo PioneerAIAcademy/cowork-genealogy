@@ -1,0 +1,454 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+
+vi.mock("../../src/auth/refresh.js", () => ({
+  getValidToken: vi.fn().mockResolvedValue("test-token"),
+}));
+vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
+  return {
+    ...actual,
+    resolveStandardPlace: vi.fn().mockResolvedValue(null),
+    standardPlaceToRepId: vi.fn().mockResolvedValue(null),
+    repIdToStandardPlace: vi.fn().mockResolvedValue(null),
+  };
+});
+
+import { LOCAL } from "../../src/auth/principal.js";
+import { userTreeCopyTool } from "../../src/tools/user-tree-copy.js";
+import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
+import { repIdToStandardPlace, resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
+import type { UserTreeCopyResult } from "../../src/types/user-tree.js";
+import {
+  FAMILY_TREE,
+  createFakeFamilySearch,
+  type FakeCapr,
+  type FakeCouple,
+  type FakeFamilySearch,
+  type FakeOptions,
+  type FakePerson,
+  type FakeRequest,
+} from "../helpers/fake-user-tree-fs.js";
+
+const API = "https://api.familysearch.org";
+const GX = "http://gedcomx.org/";
+const TREE = "9NMM-TREE";
+const GROUP = { id: "9MMN-GRP", name: "AI Research", treeIds: [TREE] };
+const BOSTON = "Boston, Suffolk, Massachusetts, United States";
+const SALEM = "Salem, Essex, Massachusetts, United States";
+const BOSTON_LINK = `${API}/platform/places/description/1001`;
+const SALEM_LINK = `${API}/platform/places/description/1002`;
+
+// Family Tree people. Every place is one Family Tree standardized: it carries its
+// description link and its standard name, as a Family Tree read gives them.
+const father = (): FakePerson => ({
+  id: "KFAT-001",
+  tree: FAMILY_TREE,
+  gender: "Male",
+  living: false,
+  names: [{ id: "fn", given: "Josiah", surname: "Cartwright", preferred: true }],
+  facts: [
+    { id: "fb", type: "Birth", date: "12 Mar 1820", place: BOSTON, placeLink: BOSTON_LINK, standardPlace: BOSTON, reason: "Family Bible, births page" },
+    { id: "fd", type: "Death", date: "1890" },
+    { id: "fo", type: "Occupation", value: "Cooper" },
+  ],
+});
+const mother = (): FakePerson => ({
+  id: "KMOT-002",
+  tree: FAMILY_TREE,
+  gender: "Female",
+  living: false,
+  names: [{ id: "mn", given: "Mary", surname: "Ellis", preferred: true }],
+  facts: [{ id: "mb", type: "Birth", date: "1825" }],
+});
+const child = (): FakePerson => ({
+  id: "KCHL-003",
+  tree: FAMILY_TREE,
+  gender: "Male",
+  living: false,
+  names: [
+    { id: "cn", given: "Amos", surname: "Cartwright", preferred: true },
+    { id: "cn2", given: "Amos J.", surname: "Cartwright", type: "AlsoKnownAs" },
+  ],
+  facts: [
+    { id: "cb", type: "Birth", date: "4 Jul 1850", place: SALEM, placeLink: SALEM_LINK, standardPlace: SALEM },
+    { id: "cc", type: "Christening", date: "1850" },
+  ],
+});
+/** Living in Family Tree, with a birth the living rule would call deceased. */
+const livingOne = (): FakePerson => ({
+  id: "KLIV-004",
+  tree: FAMILY_TREE,
+  gender: "Female",
+  living: true,
+  names: [{ id: "ln", given: "Ruth", surname: "Longlived", preferred: true }],
+  facts: [{ id: "lb", type: "Birth", date: "1801" }],
+});
+/** Deceased in Family Tree, with no facts at all. */
+const noFacts = (): FakePerson => ({
+  id: "KDEC-006",
+  tree: FAMILY_TREE,
+  gender: "Male",
+  living: false,
+  names: [{ id: "dn", given: "Silas", surname: "Nofacts", preferred: true }],
+  facts: [],
+});
+/** Two Births in Family Tree: the second is the one Family Tree marks primary. */
+const twoBirths = (): FakePerson => ({
+  id: "KTWO-008",
+  tree: FAMILY_TREE,
+  gender: "Male",
+  living: false,
+  names: [{ id: "tn", given: "Eli", surname: "Twice", preferred: true }],
+  facts: [
+    { id: "t1", type: "Birth", date: "1830" },
+    { id: "t2", type: "Birth", date: "1831", primary: true },
+  ],
+});
+const marriage = (): FakeCouple => ({
+  id: "FCPL-001",
+  person1: "KFAT-001",
+  person2: "KMOT-002",
+  facts: [{ id: "fm", type: "Marriage", date: "1848", place: SALEM, placeLink: SALEM_LINK, standardPlace: SALEM, reason: "Parish register" }],
+});
+const family = (): FakeCapr => ({
+  id: "FCAP-001",
+  child: "KCHL-003",
+  parent1: "KFAT-001",
+  parent2: "KMOT-002",
+  parent2Facts: [{ id: "fmk", type: "AdoptiveParent" }],
+});
+/** A saved person, deceased, in the AI Research tree. */
+const john = (): FakePerson => ({
+  id: "PSAV-JOHN",
+  tree: TREE,
+  gender: "Male",
+  living: false,
+  names: [{ id: "jn", given: "John", surname: "Doe", preferred: true }],
+  facts: [{ id: "jb", type: "Birth", date: "1801" }],
+});
+/** Saved, and linked to Family Tree person KFAT-001: the father, copied before. */
+const savedFather = (): FakePerson => ({ ...father(), id: "PLNK-FAT", tree: TREE, familyTreeId: "KFAT-001", facts: [] });
+
+let fake: FakeFamilySearch;
+function install(opts: FakeOptions): FakeFamilySearch {
+  fake = createFakeFamilySearch(opts);
+  vi.stubGlobal("fetch", vi.fn(fake.fetch));
+  return fake;
+}
+
+const familyTree = () => [father(), mother(), child(), livingOne(), noFacts(), twoBirths()];
+const base = (extra: FakeOptions = {}): FakeOptions => ({
+  groups: [GROUP],
+  persons: [john(), ...familyTree()],
+  couples: [marriage()],
+  caprs: [family()],
+  hiddenFromResearcher: ["KHID-005"],
+  ...extra,
+});
+
+const copy = (input: unknown): Promise<UserTreeCopyResult> => userTreeCopyTool(input as never, LOCAL);
+const pathOf = (r: FakeRequest) => new URL(r.url).pathname;
+const creates = () => fake.state.requests.filter((r) => r.method === "POST" && pathOf(r) === "/platform/tree/persons");
+const created = (i = 0) => creates()[i].body.persons[0];
+const refusedWith = async (p: Promise<unknown>, pattern: RegExp) => {
+  const e = await p.then(
+    () => undefined,
+    (x: unknown) => x,
+  );
+  expect(e).toBeInstanceOf(RoutineAnswer);
+  expect((e as Error).message).toMatch(pattern);
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(resolveStandardPlace).mockClear();
+  vi.mocked(standardPlaceToRepId).mockClear();
+  vi.mocked(repIdToStandardPlace).mockClear();
+});
+
+describe("user_tree_copy: the named tests (issue #5176)", () => {
+  it("a copy of a Family Tree id already linked creates nobody", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()] }));
+    const out = await copy({ familyTreeIds: ["KFAT-001"] });
+    expect(out.persons).toEqual([{ familyTreeId: "KFAT-001", id: "PLNK-FAT", created: false }]);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("two copies of one Family Tree id started together create one person, with the second finding the first's (the read is inside the lock)", async () => {
+    // Each answer waits a moment, so the two calls interleave as they would on the
+    // network: with every answer in the same tick, the first would finish before the
+    // second began, and the test could not tell a lock from none.
+    install(base({ onRequest: () => new Promise((r) => setTimeout(r, 1)) }));
+    const [a, b] = await Promise.all([copy({ familyTreeIds: ["KCHL-003"] }), copy({ familyTreeIds: ["KCHL-003"] })]);
+    expect(creates()).toHaveLength(1);
+    expect(a.persons[0].id).toBeDefined();
+    expect(b.persons[0].id).toBe(a.persons[0].id);
+    expect([a, b].map((x) => x.persons[0].created).sort()).toEqual([false, true]);
+  });
+
+  it("a copy of a living Family Tree person creates them living, with their name and facts, whatever their dates", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KLIV-004"] });
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KLIV-004", created: true });
+    const body = created();
+    expect(body.living).toBe(true);
+    expect(body.names[0].nameForms[0].fullText).toBe("Ruth Longlived");
+    expect(body.facts).toEqual([{ type: `${GX}Birth`, date: { original: "1801" } }]);
+    expect(fake.state.persons.get(out.persons[0].id!)).toMatchObject({ living: true, tree: TREE });
+  });
+
+  it("a copy of a deceased one with no facts creates them deceased", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KDEC-006"] });
+    expect(out.persons[0].created).toBe(true);
+    expect(created().living).toBe(false);
+    expect(created().facts).toEqual([]);
+  });
+
+  it("a copy of a person read with an empty name creates nobody and says why", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KHID-005"] });
+    expect(creates()).toEqual([]);
+    expect(out.persons).toEqual([
+      {
+        familyTreeId: "KHID-005",
+        created: false,
+        notSent: expect.stringMatching(/Family Tree shows this researcher no name and no facts for KHID-005/),
+      },
+    ]);
+  });
+
+  it("a copy reads nobody after a create", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002", "KCHL-003"] });
+    const ids = out.persons.map((p) => p.id!);
+    expect(ids).toHaveLength(3);
+    const firstCreate = fake.state.requests.indexOf(creates()[0]);
+    const later = fake.state.requests.slice(firstCreate);
+    const reads = later.filter((r) => r.method === "GET" && ids.some((id) => pathOf(r) === `/platform/tree/persons/${id}`));
+    expect(reads).toEqual([]);
+  });
+
+  it("a copied vital carries no reason, and its place is Family Tree's standardized one with no lookup", async () => {
+    install(base());
+    await copy({ familyTreeIds: ["KFAT-001"] });
+    const birth = created().facts.find((f: { type: string }) => f.type === `${GX}Birth`);
+    expect(birth).toEqual({ type: `${GX}Birth`, date: { original: "12 Mar 1820" }, place: { original: BOSTON, description: BOSTON_LINK } });
+    expect(birth).not.toHaveProperty("attribution");
+    expect(resolveStandardPlace).not.toHaveBeenCalled();
+    expect(standardPlaceToRepId).not.toHaveBeenCalled();
+    expect(repIdToStandardPlace).not.toHaveBeenCalled();
+    expect(fake.sent("/platform/places")).toEqual([]);
+  });
+
+  it("a copy that makes the tree makes it public, with a created person as its starting person", async () => {
+    install(base({ groups: [] }));
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    const id = out.persons[0].id!;
+    expect(out.persons[0].created).toBe(true);
+    const made = [...fake.state.trees.values()].find((t) => t.name === "AI Research")!;
+    expect(created().personInfo).toEqual([{ treeId: made.id }]);
+    expect(made).toMatchObject({ hidden: false, private: false, startingPersonId: id });
+    expect(out.treeCreated).toMatch(/it is public on FamilySearch/);
+  });
+});
+
+describe("user_tree_copy: what a copy writes", () => {
+  it("links each new person by an update after the create, never in the create", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    const id = out.persons[0].id!;
+    expect(created()).not.toHaveProperty("tree-person-references");
+    const link = fake.state.requests.find((r) => r.method === "POST" && pathOf(r) === `/platform/tree/persons/${id}`);
+    expect(link?.body).toEqual({ persons: [{ id, "tree-person-references": [{ treePerson: { resourceId: "KCHL-003" } }] }] });
+    expect(fake.state.persons.get(id)?.familyTreeId).toBe("KCHL-003");
+    expect(fake.state.requests.indexOf(link!)).toBeGreaterThan(fake.state.requests.indexOf(creates()[0]));
+  });
+
+  it("copies names, sex and only the birth, christening, death and burial", async () => {
+    install(base());
+    await copy({ familyTreeIds: ["KFAT-001", "KCHL-003"] });
+    const [fat, chl] = [created(0), created(1)];
+    expect(fat.gender).toEqual({ type: `${GX}Male` });
+    expect(fat.facts.map((f: { type: string }) => f.type).sort()).toEqual([`${GX}Birth`, `${GX}Death`]);
+    expect(chl.names.map((n: { nameForms: Array<{ fullText: string }> }) => n.nameForms[0].fullText)).toEqual(["Amos Cartwright", "Amos J. Cartwright"]);
+    expect(chl.names[0].preferred).toBe(true);
+    expect(chl.facts.map((f: { type: string }) => f.type).sort()).toEqual([`${GX}Birth`, `${GX}Christening`]);
+  });
+
+  it("copies a second Birth Family Tree holds as `Birth (alternate)`, the primary one as the Birth", async () => {
+    install(base());
+    await copy({ familyTreeIds: ["KTWO-008"] });
+    expect(created().facts).toEqual([
+      { type: `${GX}Birth`, date: { original: "1831" } },
+      { type: "data:,Birth%20(alternate)", date: { original: "1830" } },
+    ]);
+  });
+
+  it("adds the couple with its facts and the parent-child record with each parent's subtype among the people copied", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002", "KCHL-003"] });
+    const [fat, mot, chl] = out.persons.map((p) => p.id!);
+    const couple = fake.state.couples.find((c) => [c.person1, c.person2].sort().join() === [fat, mot].sort().join());
+    expect(couple?.facts).toEqual([expect.objectContaining({ type: "Marriage", date: "1848", place: SALEM, placeLink: SALEM_LINK })]);
+    expect(couple?.facts?.[0]).not.toHaveProperty("reason");
+    const records = fake.state.caprs.filter((c) => c.child === chl);
+    expect(records).toHaveLength(1);
+    const rec = records[0];
+    expect([rec.parent1, rec.parent2].sort()).toEqual([fat, mot].sort());
+    const motherSlot = rec.parent1 === mot ? "parent1Facts" : "parent2Facts";
+    expect(rec[motherSlot]?.map((m) => m.type)).toEqual(["AdoptiveParent"]);
+    expect(out.refused ?? out.unconfirmed ?? out.notSent).toBeUndefined();
+  });
+
+  it("joins a new person to a person already copied: the child's link names the saved father", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()] }));
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    const chl = out.persons[0].id!;
+    const records = fake.state.caprs.filter((c) => c.child === chl);
+    expect(records.map((r) => [r.parent1, r.parent2])).toEqual([["PLNK-FAT", undefined]]);
+    // The father already copied is left unchanged: nothing is written to him.
+    expect(fake.writes().filter((r) => pathOf(r).startsWith("/platform/tree/persons/PLNK-FAT"))).toEqual([]);
+  });
+
+  it("adds no relationship between two people already copied: someone already copied is left unchanged", async () => {
+    const savedMother = (): FakePerson => ({ ...mother(), id: "PLNK-MOT", tree: TREE, familyTreeId: "KMOT-002", facts: [] });
+    install(base({ persons: [john(), savedFather(), savedMother(), ...familyTree()] }));
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KCHL-003"] });
+    const chl = out.persons[1].id!;
+    expect(out.persons.map((p) => p.created)).toEqual([false, true]);
+    // Family Tree's couple of the two already copied is not added; the new child's links to them are.
+    expect(fake.state.couples.filter((c) => [c.person1, c.person2].includes("PLNK-FAT"))).toEqual([]);
+    const records = fake.state.caprs.filter((c) => c.child === chl);
+    expect(records.flatMap((r) => [r.parent1, r.parent2]).filter(Boolean).sort()).toEqual(["PLNK-FAT", "PLNK-MOT"]);
+  });
+
+  it("compares on the id Family Tree resolves to: a merged id and its survivor are one person", async () => {
+    install(base({ mergedInto: { "KOLD-111": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KOLD-111", "KCHL-003"] });
+    expect(creates()).toHaveLength(1);
+    expect(out.persons.map((p) => [p.familyTreeId, p.created])).toEqual([
+      ["KOLD-111", true],
+      ["KCHL-003", false],
+    ]);
+    expect(out.persons[0].id).toBe(out.persons[1].id);
+    expect(fake.state.persons.get(out.persons[0].id!)?.familyTreeId).toBe("KCHL-003");
+    expect(out.warnings).toEqual([expect.stringMatching(/KOLD-111 is KCHL-003 in Family Tree now/)]);
+  });
+
+  it("the copy's answer passes on what FamilySearch refused that is not a person", async () => {
+    install(
+      base({
+        intercept: async (r, next) =>
+          r.method === "POST" && pathOf(r) === "/platform/tree/relationships" && r.body?.relationships
+            ? new Response(null, { status: 400, headers: { warning: '400 FamilySearch "couple refused"' } })
+            : next(),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
+    expect(out.persons.every((p) => p.created)).toBe(true);
+    expect(out.refused).toEqual([{ what: `the couple of "KFAT-001" and "KMOT-002"`, reason: "couple refused" }]);
+  });
+});
+
+describe("user_tree_copy: refused, unconfirmed and not sent", () => {
+  it("a person copy could not create comes back in its row with FamilySearch's reason; the rest stay copied", async () => {
+    install(
+      base({
+        intercept: async (r, next) =>
+          r.method === "POST" && pathOf(r) === "/platform/tree/persons" && r.body.persons[0].names[0].nameForms[0].fullText === "Mary Ellis"
+            ? new Response(null, { status: 400, headers: { warning: '400 FamilySearch "name refused"' } })
+            : next(),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KFAT-001", created: true });
+    expect(out.persons[1]).toEqual({ familyTreeId: "KMOT-002", created: false, refused: "the new person: name refused" });
+  });
+
+  it("a create whose answer is lost comes back unconfirmed, sent once, telling the model to look before copying again", async () => {
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (r.method === "POST" && pathOf(r) === "/platform/tree/persons") {
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    expect(creates()).toHaveLength(1);
+    expect(out.persons[0].created).toBe(false);
+    expect(out.persons[0].unconfirmed).toMatch(/not sent again.*with no link to Family Tree.*user_tree_find by name.*family_tree_id as KCHL-003/s);
+  });
+
+  it("a link FamilySearch refuses leaves the person created, and the row says to save the link", async () => {
+    install(
+      base({
+        intercept: async (r, next) =>
+          r.method === "POST" && /^\/platform\/tree\/persons\/PNEW-/.test(pathOf(r))
+            ? new Response(null, { status: 400, headers: { warning: '400 FamilySearch "link refused"' } })
+            : next(),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+    expect(out.persons[0].refused).toMatch(/the link to Family Tree person KCHL-003: link refused/);
+  });
+});
+
+describe("user_tree_copy: refused with nothing sent", () => {
+  it("refuses an id whose read names the AI Research tree, sending nothing", async () => {
+    install(base());
+    await refusedWith(copy({ familyTreeIds: ["PSAV-JOHN"] }), /PSAV-JOHN is already in the researcher's AI Research tree.*user_tree_read/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("refuses an id Family Tree does not hold, sending nothing", async () => {
+    install(base());
+    await refusedWith(copy({ familyTreeIds: ["KFAT-001", "KNOP-999"] }), /KNOP-999.*not found/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("a bulk read that answers 204 for ids the tree has just listed stops the copy with nothing sent", async () => {
+    install(base({ bulkStatus: 204 }));
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/read 0 of the 1 people the tree lists.*Nothing was sent/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("refuses more than 5 ids, none, a blank one and a key it does not take", async () => {
+    install(base());
+    await refusedWith(copy({ familyTreeIds: ["A", "B", "C", "D", "E", "F"] }), /at most 5 people a call, and this call has 6/);
+    await refusedWith(copy({ familyTreeIds: [] }), /familyTreeIds.*1 to 5/);
+    await refusedWith(copy({}), /familyTreeIds.*1 to 5/);
+    await refusedWith(copy({ familyTreeIds: ["KFAT-001", " "] }), /familyTreeIds\[1\] must be a Family Tree person id/);
+    await refusedWith(copy({ familyTreeIds: ["KFAT-001"], personIds: ["x"] }), /`personIds`: this tool does not take it/);
+    expect(fake.state.requests).toEqual([]);
+  });
+});
+
+describe("user_tree_copy through the server", () => {
+  it("the answer begins with the copy's reminder", async () => {
+    install(base());
+    const { callTool } = await import("../helpers/call-tool.js");
+    const { COPY_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KCHL-003"] });
+    expect(out.isError).toBe(false);
+    const body = JSON.parse(out.text);
+    expect(Object.keys(body)[0]).toBe("reminder");
+    expect(body.reminder).toBe(COPY_REMINDER);
+    expect(body.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+  });
+
+  it("a copied person reads back through user_tree_read by their Family Tree id, with their relationships", async () => {
+    install(base());
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002", "KCHL-003"] });
+    const read = await userTreeReadTool({ personIds: ["KCHL-003"] }, LOCAL);
+    expect(read.persons[0]).toMatchObject({ id: out.persons[2].id, family_tree_id: "KCHL-003" });
+    const parents = read.relationships.filter((r) => r.type === "ParentChild" && r.child === out.persons[2].id).map((r) => r.parent);
+    expect(parents.sort()).toEqual([out.persons[0].id, out.persons[1].id].sort());
+  });
+});

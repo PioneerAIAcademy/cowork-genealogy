@@ -1,7 +1,6 @@
 // user_tree_note: opens, changes and deletes a research note on a person in the
 // researcher's own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md,
-// "Keeping research notes", "user_tree_note" and "Notes". The tool is not advertised
-// until issue #5176.
+// "Keeping research notes", "user_tree_note" and "Notes".
 //
 // A change is read, made and written whole: the person is read (rule 1), then their
 // notes; the items in `remove` come off, those in `add` go on the end, `conclusion`
@@ -54,7 +53,7 @@ const listsShape = {
 } as const;
 
 export const userTreeNoteSchema = {
-  name: TOOL,
+  name: "user_tree_note",
   description:
     "Keep your research thinking on the person it is about, one note per research " +
     "question, so the researcher can follow it later and a later conversation can " +
