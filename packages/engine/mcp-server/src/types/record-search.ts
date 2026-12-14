@@ -188,6 +188,8 @@ export interface RecordSearchInput {
   recordType?: string;
   maritalStatus?: string;
   isPrincipal?: boolean;
+  /** Sends `m.queryRequireDefaultExceptDate=on` in place of `m.queryRequireDefault=on`. */
+  softDates?: boolean;
 
   // Results per page. Default 50 when `subjectId` is supplied (ranking is
   // active, so a deep pool is worth fetching — every row comes back scored and
