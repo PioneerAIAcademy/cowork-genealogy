@@ -36,8 +36,8 @@ carries `Cache-Control: private, no-store` and `Vary: Cookie` (merged with exist
 ## Sign-in and ownership (U2)
 
 `web/auth.py` is a vendored port of the alpha's FamilySearch front door (PKCE, a signed
-`wb_session` cookie, the email allowlist, Fernet encryption of the grant). Handoff:
-U2 in `docs/plan/familysearch-handoff.md`.
+`wb_session` cookie, Fernet encryption of the grant). Handoff:
+U2 in `old-server:docs/plan/familysearch-handoff.md`.
 
 - **Dev-login** (`POST /auth/dev-login {email}`) is opt-in: on only with `DEV_LOGIN=true`,
   FamilySearch sign-in off and `PUBLIC_URL` http, which is the default compose stack. Any
@@ -53,11 +53,11 @@ U2 in `docs/plan/familysearch-handoff.md`.
   `FS_TOKEN_ENC_KEY` exported for `make proto-up` (the web and tools tiers decrypt with it)
   and `make proto-grant` (which encrypts with it). The overlay
   publishes the tier on `127.0.0.1:1837`, the dev key's only registered redirect, and
-  turns dev-login off. Put your FamilySearch email in `ALLOWED_EMAILS` first.
+  turns dev-login off. Any FamilySearch account signs in.
   `make e2e-login` and `make proto-grant` need the same port, so stop the override while
   either runs.
 - **Environment**: `PUBLIC_URL`, `WEB_ORIGIN`, `SESSION_SECRET`, `FS_TOKEN_ENC_KEY`,
-  `ALLOWED_EMAILS` (ignored when `GENEALOGY_MAX_USERS` is set), `FAMILYSEARCH_WEB_ENABLED`,
+  `FAMILYSEARCH_WEB_ENABLED`,
   `FAMILYSEARCH_CONFIG`, `FS_REDIRECT_URI` (unset: `<PUBLIC_URL>/callback`; the callback is
   served at its path), `GENEALOGY_SIGNIN_CALLS_PER_MINUTE` (unset: no sign-in budget; at
   least 2, since a sign-in takes the code exchange and the identity read), `OAUTH_ISSUER`
@@ -65,7 +65,7 @@ U2 in `docs/plan/familysearch-handoff.md`.
   have no path, with FamilySearch sign-in on and the chat off), `OPENROUTER_SEED_AT_CONNECT`
   (unset or `false`: nobody is seeded; `true`: a user the connector's consent creates gets
   `OPENROUTER_SEED_KEY`, encrypted, on their row, and an empty key refuses to start) (see the
-  `web/auth.py` docstring). `ALLOWED_EMAILS` is comma- or space-separated. On an https `PUBLIC_URL`, or with
+  `web/auth.py` docstring). On an https `PUBLIC_URL`, or with
   FamilySearch sign-in on at any scheme, the tier refuses to start with a default or empty
   secret.
 - **Chat off (#3992)**: the session cookie lasts 24 hours, not 30 days, and the signature
@@ -98,9 +98,9 @@ grant once per stack.
 
 ## Feedback (U20)
 
-`web/feedback.py` is the alpha's feedback bundle (`apps/server/app/feedback.py`) over this
-tier's stores; `web/blobstore.py` is the S3 client, with the engine's `GENEALOGY_S3_*`
-semantics. Handoff: U20 in `docs/plan/familysearch-handoff.md`; bundle contract:
+`web/feedback.py` is the hosted alpha's feedback bundle (its `app/feedback.py`, at the
+`old-server` tag) over this tier's stores; `web/blobstore.py` is the S3 client, with the engine's `GENEALOGY_S3_*`
+semantics. Handoff: U20 in `old-server:docs/plan/familysearch-handoff.md`; bundle contract:
 `docs/specs/feedback-case-spec.md`.
 
 - **Owner first.** Both routes answer 404 for a session the caller does not own, a
@@ -179,8 +179,8 @@ stored refresh token and no `/api/sessions` route; `/api/health` reports `"queue
 
 Env: `PG_DSN`, `QUEUE_URL` (a full queue URL; required with the chat on),
 `GENEALOGY_CHAT` (unset: on; `false`: off; anything else refuses to start),
-`GENEALOGY_MAX_USERS` (a positive integer: sign-in admits by user cap, blocked users counted,
-and ignores `ALLOWED_EMAILS`; unset: the allowlist; anything else refuses to start),
+`GENEALOGY_MAX_USERS` (a positive integer: sign-in creates no user past that many, blocked
+users counted; unset: no cap, and any FamilySearch account signs in; anything else refuses to start),
 `UPLOADS_ENABLED` (unset or `false`: `POST /api/projects/{id}/files` answers 404 and
 `/auth/config` has no `uploads` key; `true`: uploads on; anything else refuses to start),
 `OPENROUTER_LINKING_ENABLED` (unset or `false`: every `/openrouter` route answers 404 and
@@ -206,8 +206,7 @@ integer refuses to start. Pooled connects go through the same credentials (a rot
 re-reads SAS as above). The pool opens after the inline startup steps, which connect on
 their own as without it, and never waits, so the tier listens at once with Postgres down.
 After that a borrow waits up to 10 s before failing: requests during an outage fail after
-10 s rather than at once, and the allowlist step's background retries, cut at 5 s, report
-`TimeoutError`. Readiness (`postgres`), the schema step and each grant refresh keep
+10 s rather than at once. Readiness (`postgres`), the schema step and each grant refresh keep
 connections of their own and name the real cause. A connection Neon closed is skipped
 without the pool's own check backoff: every pooled connection dies together when Neon
 suspends an idle compute.

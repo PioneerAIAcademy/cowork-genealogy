@@ -40,7 +40,7 @@ works with no key. Whoever deploys does the first clone, in a folder of their ow
 disk. The host needs bash, curl, git, make and docker, and nothing else.
 
 ```
-ALLOWED_EMAILS=you@example.com make malachi-up EDGE=off
+make malachi-up EDGE=off
 make malachi-check EDGE=off PUBLIC=1 REACH=1
 make malachi-up
 make malachi-check PUBLIC=1
@@ -138,8 +138,8 @@ second blocks the user, deletes the objects under each of their projects and the
 bundles, deletes every row in one transaction, then removes their folders under
 `DATA_DIR/exports/`. A wrong code changes nothing, and nothing prints the code.
 
-Backups taken before the delete still hold the user's data until they are pruned. Their email
-stays on the allowlist, so connecting from Claude again creates a new, empty account.
+Backups taken before the delete still hold the user's data until they are pruned. Connecting
+from Claude again creates a new, empty account.
 
 ## Restoring after a loss
 

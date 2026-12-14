@@ -28,7 +28,7 @@ different upstream and a different answer shape:
 
 An image's record list fits none of them. As a mode it would add a set of parameters that are
 mutually exclusive with every existing one on that tool, and on `record_read` it would leak into
-the internal callers that read one persona (`extraction_append`, the sidecar path). The rule in
+the internal callers that read one persona (the sidecar path). The rule in
 CLAUDE.md ("generic tools with parameters, not one tool per endpoint") is about providers; this is
 a different question asked of FamilySearch, with its own answer shape.
 

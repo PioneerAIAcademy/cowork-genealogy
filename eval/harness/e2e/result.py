@@ -52,9 +52,9 @@ from typing import Any
 #       a timestamp cannot answer it, because the change was authored days before
 #       it merged, so v1 logs exist with timestamps later than the authoring date.
 #   3 — `tool_calls[]` carries `is_error`, joined from `ToolResultBlock.is_error`
-#       by `apply_tool_result` in `e2e/orchestrator.py`. Before that join nothing
-#       set the key and the five `entry.get("is_error") is True` gates in
-#       `harness/skill_invocation.py` were dead, so an ERRORED call counted as a
+#       by `apply_tool_result` (now in `e2e/lite_support.py`). Before that join
+#       nothing set the key and the five `entry.get("is_error") is True` gates in
+#       the old `harness/skill_invocation.py` were dead, so an ERRORED call counted as a
 #       successful invocation everywhere.
 #
 #       READ THIS BEFORE TRUSTING A `2`. The join shipped in PR #1255 (main
@@ -199,7 +199,7 @@ from typing import Any
 # `narration` itself. So is `tool_calls[].staged_transcription` (#2490): since
 # `image_transcribe` stages the page and returns only `staged.resultsRef` and a
 # `digest`, entry 5's `transcription` is inline only when staging failed, and
-# the orchestrator saves a staged page under this key. Read the key when
+# the old e2e orchestrator saved a staged page under this key. Read the key when
 # present, else `response_summary`'s `transcription` — the shape every earlier
 # log has. So are `tool_calls[].elapsed_s` and `result_elapsed_s` (#4950): a `9`
 # log written before them lacks both, so branch on presence, not on the version.
@@ -327,11 +327,11 @@ class E2eResult:
     # otherwise does not store — so a subagent that burned its whole output
     # budget on thinking (stop_reason=max_tokens, no tool call), invisible from
     # `tool_calls` alone, is diagnosable directly from the committed runlog.
-    # See subagent_capture.py.
+    # Written by the old e2e orchestrator's subagent_capture.py (old-server tag).
     subagents: list[dict[str, Any]] = field(default_factory=list)
     # Why `subagents` is empty, so [] stops meaning three things (#2468):
     # captured | no_cache_dir | matched_no_transcripts | error.
-    # Defaults to "unknown", not "captured": the orchestrator always sets it, and
+    # Defaults to "unknown", not "captured": the old orchestrator always set it, and
     # a record that says "captured" beside an empty list would restate the exact
     # ambiguity this field exists to remove.
     subagent_capture_status: str = "unknown"
@@ -611,14 +611,13 @@ def result_message_covers_last_query_only(usage: Any) -> bool:
     the run when `resumes` is 0, and cover only the last process when it is not,
     because a stall-resume starts a new one.
 
-    `num_turns` is the orchestrator's own test for "a ResultMessage arrived". A
+    `num_turns` is the runner's own test for "a ResultMessage arrived". A
     fallback block carries `num_turns: None` and is built from the stream
     accumulator, which spans every query. Timeline rows are 2, 3 or 5 wide
     depending on when the run was written, so they are indexed, never unpacked.
 
-    Here rather than in `orchestrator.py` for the reason `pricing.py` gives: the
-    reports that exclude these runs must not import the orchestrator and, with it,
-    the SDK.
+    Here rather than in a runner module for the reason `pricing.py` gives: code
+    that reads these runs must not import a runner and, with it, the SDK.
     """
     if not isinstance(usage, dict) or usage.get("num_turns") is None:
         return False

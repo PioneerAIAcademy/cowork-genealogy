@@ -37,7 +37,7 @@ These parts of this plan describe the plugin stack the lite connector replaces, 
 | Testing and deploys | One server and no test server. Everyone tests their own branch in their own Claude account first: skills, agents and hooks through their own plugin on the connector, tools through the branch's `.mcpb` in a Cowork task with a folder, cards in `make viewer`'s tab. What exists only on the connector is first tried on this server, so only the lead deploys, backs up first, undoes a bad deploy by redeploying the previous commit, and deploys nothing during the demo or its rehearsals. A test server comes when an hour's breakage would hurt users the lead cannot message. Recipes: `DEVELOPMENT.md`, "Testing a change before it reaches anyone". |
 | UI | MCP App cards and a case file, in one connector named exactly "Genealogy Research". |
 | Surface | claude.ai and Desktop Chat are the primary surfaces, because project data lives on the server and nothing sits on the user's disk. Cowork is no longer tested. An ordinary chat runs the plugin's agents and hook, measured in P0.2 item 12; an Incognito chat runs neither, and what research it should offer is undecided. |
-| Sign-up | An allowlist the lead keeps. Each user needs a FamilySearch account whose email no other user has. Removing an email does not end a connector token; one SQL update does, if it is ever needed. |
+| Sign-up | Open (lead, 2026-12-13): anyone with the connector's address connects, and `GENEALOGY_MAX_USERS` can cap how many. Each user needs a FamilySearch account whose email no other user has. `make beta-block-user` refuses one user's cookie and connector token. |
 | Web pages | Plain pages from the web tier. No SPA in the beta. |
 | Uploads | Plain files, on a plain upload page: the original, plus a PDF's own text when the browser finds a text layer. Claude reads or transcribes them with existing tools. |
 | Transcription | On a key the lead seeds per user with `make malachi-openrouter`. `OPENROUTER_LINKING_ENABLED` stays off, so only seeded users can transcribe. Until FamilySearch's approval is in, only the lead's own row is seeded. Users linking their own keys is kept for the open beta. There is no switch: all approvals come before launch. |
@@ -79,7 +79,7 @@ Funnel sends `https://malachi.taild68f1b.ts.net/` to 127.0.0.1:8006, where an ng
 **Signing in.** Adding the connector sends the user through the web tier:
 - the consent page names the client, links the policies and says everything is deleted when the beta ends;
 - FamilySearch's PKCE flow returns to `/callback`;
-- the callback admits the user under the allowlist, stores the FamilySearch token, and issues our code to Claude.
+- the callback admits the user, stores the FamilySearch token, and issues our code to Claude.
 
 **When a FamilySearch session ends.** The connector stays alive:
 - the door checks only our connector token, so tools that need no FamilySearch token keep working, and so do the cards;
@@ -146,7 +146,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 
 **P0.4 The sign-in redirect.** `FS_REDIRECT_URI` (W2) names it, the public URL plus `/callback` by default. Tracked privately, as P0.1 is.
 
-**Done when:** an account on the allowlist signs in, an email off it is refused, and FamilySearch accepts an authorize request with no scope. The first and third hold on `malachi` since 13 November; the refusal has not been tried there.
+**Done when:** a FamilySearch account signs in, and FamilySearch accepts an authorize request with no scope. Both hold on `malachi` since 13 November.
 
 ## Phase 1: shared code
 
@@ -190,7 +190,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 
 ### The web tier (`apps/server/proto/web`)
 
-**W1 Settings for the beta.** Shipped: the chat switch, admission (the allowlist; `GENEALOGY_MAX_USERS` stays unset), `/livez`, a checked connection pool and the TLS root.
+**W1 Settings for the beta.** Shipped: the chat switch, admission (open; `GENEALOGY_MAX_USERS` stays unset), `/livez`, a checked connection pool and the TLS root.
 
 **W2 Sign-in.**
 - **Users** are keyed by FamilySearch id, with a unique index. Email stays required and unique: an identity with no email, or with one another user has, is refused with a message.
@@ -207,13 +207,12 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
   - **Consent:** the consent page names the client and its redirect host, says to continue only if the user just clicked Connect in Claude, links the policies, says everything is deleted when the beta ends, records the terms acceptance and refuses framing.
   - **Codes and tokens:** stored only as hashes, and the code is deleted when it is exchanged. One constant sets the token's lifetime.
   - **The door's 401** names the metadata and the scope, and says `error="invalid_token"` when a token was sent and refused, as the probe did.
-- **One callback** serves both flows, told apart by the signed state cookie. With chat off, it consumes the single-use state record before it calls FamilySearch; with chat on, the signed state cookie alone guards it, as today. It stores the FamilySearch token, encrypted with Fernet as today. With chat off it creates a user only in the connector flow, with the terms accepted, under the allowlist. A plain browser sign-in by an existing user replaces their FamilySearch token and leaves their connector token alone. It refuses a blocked user.
+- **One callback** serves both flows, told apart by the signed state cookie. With chat off, it consumes the single-use state record before it calls FamilySearch; with chat on, the signed state cookie alone guards it, as today. It stores the FamilySearch token, encrypted with Fernet as today. With chat off it creates a user only in the connector flow, with the terms accepted. A plain browser sign-in by an existing user replaces their FamilySearch token and leaves their connector token alone. It refuses a blocked user.
 - **FamilySearch budget (issue #3992),** off unless set: the code exchange and the identity read share one small process-wide budget. A missing, mismatched or used state is refused without touching it. Past the budget, the callback answers 503 "busy, try again" with the state intact.
 - **Done when:**
   - a test drives the connector flow against a fake FamilySearch, replaying the parameters P0.2 recorded: authorize, consent, callback, token, and a tool call through the tools tier;
   - a `/token` request with no `Origin` succeeds;
   - a replayed callback, a used code and a cross-site consent POST are each refused;
-  - an email off the allowlist is refused, and no user row is written;
   - with the budget set, a callback whose state is missing, mismatched or used leaves the budget untouched;
   - the metadata carries the client-document flag and no registration endpoint, and a client off the allowlist is refused;
   - the web tier's issuer equals the tools tier's `authorization_servers[0]`, byte for byte;
@@ -313,7 +312,7 @@ A public text or unit test drawn from a report names no account id or anyone who
 The first invited user waits for all of these. The target is that every gate passes during December (lead, 2026-11-26). Each gate names its issue. The gates that come last are in the icebox until the rest is done: the security reviews, the text the lead supplies, and the acceptance run.
 
 1. **Security reviews** as each item merges: E2, E3, W2 and W4, with `/security-review` and `/review`. `/code-review ultra` runs only where one of those calls for it (lead, 2026-11-12). W2 had its `/security-review` before merge; E2, E3 and W4 are issue #4879, in the icebox until the first invited user is near.
-2. **The acceptance run (issue #4963, after the lite deploy, no earlier than 2026-12-07),** with a Claude account that has no plugin and a FamilySearch account on the allowlist, in claude.ai chat:
+2. **The acceptance run (issue #4963, after the lite deploy, no earlier than 2026-12-07),** with a Claude account that has no plugin and any FamilySearch account, in claude.ai chat:
    1. add the connector by its address, connect it and sign in;
    2. answer a question using `record_search`, `record_read` and `image_transcribe`;
    3. record the session and the commit (`auth_status` reports the build id, which names it).

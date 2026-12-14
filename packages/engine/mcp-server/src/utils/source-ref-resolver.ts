@@ -1,7 +1,7 @@
 // Resolve an assertion's source-ref by walking the intact provenance chain:
 // assertion.source_id -> research.json source -> tree S-entry id.
 //
-// Shared by materialize_facts (facts/names) and tree_edit's add_relationship
+// Shared by materialize_facts (facts/names) and the old tree editor's add_relationship
 // (`sourceAssertionId`) — both need the identical resolution, and duplicating
 // it invites drift. tree-materialization-spec.md §8 requires relationship
 // edges resolve their ref via "the same resolver materialize_facts uses";

@@ -124,7 +124,6 @@ services:
       OAUTH_ISSUER: ${PUBLIC_URL:?set in the env file}
       SESSION_SECRET: ${SESSION_SECRET:?set in the env file}
       FS_TOKEN_ENC_KEY: ${FS_TOKEN_ENC_KEY:?set in the env file}
-      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
       PG_DSN: postgresql://genealogy_dml:${DML_PASSWORD:?set in the env file}@postgres:5432/genealogy
       GENEALOGY_S3_ENDPOINT: http://minio:9000
       GENEALOGY_S3_BUCKET: projects

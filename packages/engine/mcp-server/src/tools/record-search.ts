@@ -52,7 +52,7 @@ import {
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rejectedTokenMessage } from "../auth/config.js";
-import { familySearchCountryName, mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import { familySearchCountryName, mapWithConcurrency, placeSearchNames, placeSearchParent } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
@@ -1207,6 +1207,8 @@ const EXPANSION_CONCURRENCY = 3;
 
 const PLACE_EXPANSION_NOTE =
   "The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.";
+const PLACE_EXPANSION_PARENT_NOTE =
+  " The search marked parentJurisdiction ran on the place's parent jurisdiction, because an exact search of a place misses records indexed only to its parent; its rows come from anywhere in that parent, not only the typed place, so read its count and rows apart from the others.";
 
 type PlaceCombo = Partial<Record<PlaceField, string>>;
 
@@ -1218,12 +1220,18 @@ type PlaceCombo = Partial<Record<PlaceField, string>>;
  */
 async function planPlaceSearches(
   input: RecordSearchInput,
-): Promise<{ combos: PlaceCombo[]; truncated: boolean } | null> {
+): Promise<{ combos: PlaceCombo[]; truncated: boolean; parents: PlaceCombo } | null> {
+  const parents: PlaceCombo = {};
   const lists: Array<[PlaceField, string[]]> = await Promise.all(
     PLACE_FIELDS.filter((field) => input[field]).map(async (field): Promise<[PlaceField, string[]]> => {
       const place = input[field] as string;
       const exact = input[`${field}Exact` as keyof RecordSearchInput] === true;
-      return [field, (await placeSearchNames(place, exact)) ?? [place]];
+      const names = (await placeSearchNames(place, exact)) ?? [place];
+      if (exact && names.length > 1) {
+        const parent = await placeSearchParent(place);
+        if (parent) parents[field] = parent;
+      }
+      return [field, names];
     }),
   );
   if (!lists.some(([, names]) => names.length > 1)) return null;
@@ -1240,7 +1248,12 @@ async function planPlaceSearches(
   for (const [field, names] of lists) {
     combos = combos.flatMap((combo) => names.map((name) => ({ ...combo, [field]: name })));
   }
-  return { combos, truncated };
+  return { combos, truncated, parents };
+}
+
+/** Whether a search ran any place field under that field's parent jurisdiction. */
+function isParentSearch(places: PlaceCombo, parents: PlaceCombo): boolean {
+  return (Object.keys(parents) as PlaceField[]).some((field) => places[field] === parents[field]);
 }
 
 interface ExpandedSearch {
@@ -1358,7 +1371,8 @@ async function searchOnce(
 
   const normalizedInput: RecordSearchInput = { ...input };
   // A parent's exact given name drops the child whose record adds a middle name
-  // or initial; `exactRelativeName` says it was left off.
+  // or initial, and an exact surname the child whose record spells it another
+  // way; `exactRelativeName` says which were left off.
   for (const flag of exactFlagsLeftOff(input as unknown as Record<string, unknown>)) {
     delete normalizedInput[flag as keyof RecordSearchInput];
   }
@@ -1471,16 +1485,18 @@ async function searchOnce(
     searchesHaveMore = settled.some((s) => s.more);
     hasMore = searchesHaveMore;
     expandedPool = true;
+    const searches = settled.map((s) => ({
+      places: s.places,
+      totalMatches: s.totalMatches,
+      returned: s.entries.length,
+      ...(isParentSearch(s.places, plan.parents) ? { parentJurisdiction: true as const } : {}),
+      ...(s.error !== undefined ? { error: s.error } : {}),
+    }));
     placeExpansion = {
-      searches: settled.map((s) => ({
-        places: s.places,
-        totalMatches: s.totalMatches,
-        returned: s.entries.length,
-        ...(s.error !== undefined ? { error: s.error } : {}),
-      })),
+      searches,
       mergedCount: entries.length,
       ...(plan.truncated ? { truncated: true } : {}),
-      note: PLACE_EXPANSION_NOTE,
+      note: searches.some((s) => s.parentJurisdiction) ? PLACE_EXPANSION_NOTE + PLACE_EXPANSION_PARENT_NOTE : PLACE_EXPANSION_NOTE,
     };
   }
   // Not point-free: `.map(mapEntry)` would pass the array index as `terms`.
@@ -1627,7 +1643,7 @@ export const recordSearchToolSchema = {
       birthYearTo: { type: "number", description: "Upper bound of the birth-year range. 4-digit year (e.g., 1859). Must be paired with `birthYearFrom`." },
       birthYearExact: { type: "boolean", description: "With `true`, only records whose indexed date is inside the range survive. Unqualified, a range also admits records whose estimated date range overlaps it. Records with no indexed date at all are reached by neither." },
       birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`)." },
-      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count. Ordering effect measured on one target only." },
+      birthPlaceExact: { type: "boolean", description: "FamilySearch stops widening the place to parent jurisdictions (expansion, not fuzz). Large effect on the count. The tool still searches the parent once more, marked `parentJurisdiction` in `placeExpansion`." },
 
       deathYearFrom: { type: "number", description: "Lower bound of the death-year range. 4-digit year (e.g., 1900). Must be paired with `deathYearTo`." },
       deathYearTo: { type: "number", description: "Upper bound of the death-year range. 4-digit year (e.g., 1920). Must be paired with `deathYearFrom`." },
@@ -1656,23 +1672,23 @@ export const recordSearchToolSchema = {
       spouseGivenName: { type: "string", description: "Spouse's given name (a person mentioned alongside the searched person as their spouse on the record). A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
       spouseSurname: { type: "string", description: "Spouse's family name. A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
       spouseGivenNameExact: { type: "boolean", description: "Require the spouse's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`). Enumerated on two marriage populations." },
-      spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Same trade-off as `spouseGivenNameExact`." },
+      spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Drops spellings the fuzzy search keeps (a misspelling, or a patronymic indexed another way), so this can drop the target. Leave unset while looking." },
       fatherGivenName: { type: "string", description: "Father's given name (a person mentioned on the record as the searched person's father). A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherSurname: { type: "string", description: "Father's family name. A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named." },
-      fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Same trade-off as `fatherGivenNameExact`." },
+      fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Drops spellings the fuzzy search keeps, so it can drop the target; not sent when no child is named." },
       motherGivenName: { type: "string", description: "Mother's given name (a person mentioned on the record as the searched person's mother). A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherSurname: { type: "string", description: "Mother's family name. A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherGivenNameExact: { type: "boolean", description: "Require the mother's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. The keep is enumerated on two populations, the drop on one." },
-      motherSurnameExact: { type: "boolean", description: "Require the mother's family name to be present and match exactly. Same trade-off as `motherGivenNameExact`." },
+      motherSurnameExact: { type: "boolean", description: "Require the mother's family name to be present and match exactly. Drops spellings the fuzzy search keeps, so it can drop the target; not sent when no child is named." },
       parentGivenName: { type: "string", description: "A parent's given name when the parent's sex is unknown. Use instead of `fatherGivenName` / `motherGivenName` when you don't know which parent. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
       parentSurname: { type: "string", description: "A parent's family name when the parent's sex is unknown. A record that names no parent at all is kept too, since silence is not a contradiction — read `relativeTerms.parent` on each result to see which." },
       parentGivenNameExact: { type: "boolean", description: "Require the parent's given name to be present and match exactly. Drops a middle name or initial (`Mary A.` for `Mary`); not sent when no child is named. Enumerated on two populations." },
-      parentSurnameExact: { type: "boolean", description: "Require the parent's family name to be present and match exactly. Same trade-off as `parentGivenNameExact`." },
+      parentSurnameExact: { type: "boolean", description: "Require the parent's family name to be present and match exactly. Drops spellings the fuzzy search keeps, so it can drop the target; not sent when no child is named." },
       otherGivenName: { type: "string", description: "Given name of a person who appears on the record alongside the searched person, of unknown relationship (use when you know two names co-occur but not how they relate). `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherSurname: { type: "string", description: "Family name of a person who appears on the record alongside the searched person, of unknown relationship. `relativeTerms.other` reports whether a co-person on the record carries this name: `present` (one does), `unknown` (co-people exist, none matches — names are compared exactly, so a spelling variant lands here), `absent` (the record names nobody else)." },
       otherGivenNameExact: { type: "boolean", description: "Require the co-occurring given name to be present and match exactly. Not measured." },
-      otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Not measured." },
+      otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Drops every other spelling of it that the fuzzy search keeps, so this can drop the target." },
 
       collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
       batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection). A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },

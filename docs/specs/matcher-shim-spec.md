@@ -1,7 +1,6 @@
 # Matcher shim — one matching call, two backends
 
-Every score `same_person` and ranking compute (`rank_search_matches`, and
-`record_search` when it ranks) goes through one call, `matchPairs`
+Every score `same_person` and `source_screen` compute goes through one call, `matchPairs`
 (`packages/engine/mcp-server/src/utils/matcher.ts`). Two backends answer it:
 
 - **FamilySearch's matcher**, the default: `matchTwoExamples` through `scorePair`
@@ -50,19 +49,16 @@ Who fills the keys:
 | Runtime | How |
 |---|---|
 | Desktop `.mcpb` | the developer edits `config.json` |
-| Hosted alpha (Fly + E2B) | `hosted_config()` (`apps/server/app/fs_oauth.py`) writes them into each sandbox on create and every connect, from `MATCHER_URL` and `MATCHER_API_KEY`: `"service"` with the URL and key when both are set, else `"familysearch"`. It always writes `matcher`, so unsetting the service switches a sandbox back. |
 | Beta tool server (`http.ts`) | `configFromEnv` (`src/hosted-config-env.ts`) layers `MATCHER_URL` and `MATCHER_API_KEY` over its config; both set means the service, one alone nothing |
-| Eval harnesses | the unit harness serves `same_person`, ranking and `record_search` from fixtures; the e2e harness runs the engine on the developer's own `~/.familysearch-mcp/config.json`, so it scores with whichever matcher that names |
+| Lite e2e runner | runs the engine as the desktop does, so it scores with whichever matcher its `config.json` names |
 
 ## What each call site sends
 
 | Call site | FamilySearch's matcher | The matcher service |
 |---|---|---|
-| Ranking | `scorePair(record, primaryId, enriched subject's family cut, subjectId)`, 10 at a time, retried | `tree_record`: the project tree with the enriched subject in place of the tree person, cut around the subject; the whole page in one POST |
-| Project arm | `scorePair(record, persona, subject's family cut without the record's own facts, treePersonId)`, once | `tree_record`: the whole tree without the record's own facts, cut around `treePersonId` (the same document) |
-| Project relatives | `scorePair(record, relative, subject's family cut, tree relative)`, 5 at a time, retried | `tree_record` per pair: the whole tree without the record's own facts, cut around each tree relative |
-| Explicit arm | `scorePair(gedcomx1, primaryId1, gedcomx2, primaryId2)`, once | `record_record` |
-| Explicit relatives | `scorePair(gedcomx1, relative, gedcomx2, relative)`, 5 at a time, retried | `record_record` per pair |
+| `same_person` | `scorePair(gedcomx1, primaryId1, gedcomx2, primaryId2)`, once | `record_record` |
+| `same_person` relatives | `scorePair(gedcomx1, relative, gedcomx2, relative)`, 5 at a time, retried | `record_record` per pair |
+| `source_screen` | `scorePair` of the record persona against the tree person's `matchSubset()` of the tree without what only that record supports, 4 at a time, not retried, inside the tool's time budget | `tree_record` per pair: the same leave-one-out tree, cut around the tree person |
 
 Relatives mode makes no call when nothing pairs.
 
@@ -77,9 +73,8 @@ Its floors are 0.01 and 0.01.
 
 - **Request.** `POST {matcherUrl}/v1/score`, `Authorization: Bearer <matcherApiKey>`,
   JSON `{"pairs": [...]}`, each pair's `id` its index in the call. No `jev` field:
-  whether the service holds a Jev key decides. A page goes in one POST (at most
-  100 pairs, `record_search`'s cap); a call with no pairs still posts, so ranking
-  gets the floors.
+  whether the service holds a Jev key decides. A call goes in one POST; a call
+  with no pairs still posts, and returns the floors.
 - **Timeout.** `fetchWithRetry` with a 15 s timeout and a 15 s budget: the
   service's 10 s page deadline, Jev's 1.5 s and the transfer, and room for a
   retry after an immediate 503 `busy` or `not_ready`.
@@ -101,27 +96,10 @@ Its floors are 0.01 and 0.01.
   scoring is unavailable until an operator fixes the key, to tell the user and not
   retry.
 
-## Floors, and a page with unscored candidates
-
-Ranking applies the active backend's floors (`rank-search-matches-tool-spec.md`,
-**Floors**): FamilySearch's 0.01 and 0.01, the service's from each response. A
-page with a candidate that failed to score claims no negative under either
-backend: `subjectResolvable` stays unset, so `record_search`'s surname and
-jurisdiction hints stay off; diagnostic (b) gives way to a count of the unscored
-candidates; a thin subject's ranking is still withheld. A failed service call
-reaches `record_search` as `rankingError`, the search intact.
-
 ## No fallback
 
 Neither backend falls back to the other. A service failure is an error, never a
 FamilySearch re-score: each backend's floors judge only its own scores.
-
-## What is stored
-
-The `same_person` attestation (`results/.scores/`) and each line of
-`results/match-scores.jsonl` carry `scorer` (`familysearch` or `service`) and
-`model` (the service's version, `null` for FamilySearch). Neither carries
-`matched` or `confidence`.
 
 ## What the shim removed
 
@@ -143,12 +121,11 @@ and the alpha's, the beta's and the desktop's feedback redactors drop the value 
 | Property | Test |
 |---|---|
 | FamilySearch is sent what it was sent before the shim, and the outputs differ only in the removed and added fields | `tests/tools/matcher-familysearch-parity.test.ts`, against a golden generated on the shim's merge base |
-| FamilySearch's concurrency and retries at each call site | `tests/tools/rank-search-matches.test.ts`, `tests/tools/same-person.test.ts` |
+| FamilySearch's concurrency and retries at each call site | `tests/tools/same-person.test.ts`, `tests/tools/source-screen.test.ts` |
 | The service request, cut, timeout, checks, pair errors, call failures, 401s, no fallback | `tests/utils/matcher.test.ts` |
 | The keys and their errors | `tests/auth/config.test.ts` |
-| Ranking's call, floors and unscored-candidate rule | `tests/tools/rank-search-matches.test.ts`, `tests/tools/record-search.test.ts` |
-| `same_person`'s documents, answers and attestation under the service | `tests/tools/same-person.test.ts` |
-| Who fills the keys | `apps/server/tests/test_hosted_config.py`, `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
-| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_feedback.py`, `apps/server/tests/test_proto_feedback.py` |
-| No unit-eval fixture serves a removed field, nested or not | `tests/packaging/mcp-fixture-shape.test.ts` |
+| `same_person`'s documents and answers under the service | `tests/tools/same-person.test.ts` |
+| `source_screen`'s leave-one-out pairs and its matcher deadline | `tests/tools/source-screen.test.ts` |
+| Who fills the keys | `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
+| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_proto_feedback.py` |
 | The live service contract | nothing in CI; `dev/try-matcher-service.ts` against a running service |

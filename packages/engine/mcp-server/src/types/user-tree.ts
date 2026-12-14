@@ -17,6 +17,8 @@ export interface UserTreeName {
   prefix?: string;
   suffix?: string;
   type?: string;
+  /** The preferred name, marked only where a person has more than one name. */
+  preferred?: boolean;
   sources?: UserTreeSourceRef[];
 }
 
@@ -31,10 +33,24 @@ export interface UserTreeFact {
   sources?: UserTreeSourceRef[];
 }
 
-export interface UserTreeNote {
+/** A research note's fields after its title (spec, "What the tree holds"). */
+export interface ResearchNoteFields {
+  conclusion?: string;
+  conflicts?: string[];
+  candidates?: string[];
+  ruled_out?: string[];
+  searches?: string[];
+  next_steps?: string[];
+}
+
+/**
+ * A note on a person: its fields when its text is in the tools' layout, else its
+ * `text` as stored (a note the researcher wrote on the website).
+ */
+export interface UserTreeNote extends ResearchNoteFields {
   id: string;
   title: string;
-  text: string;
+  text?: string;
 }
 
 export interface UserTreePerson {
@@ -107,6 +123,112 @@ export interface UserTreeFindResult {
   treeExists: boolean;
 }
 
+// ─── user_tree_save ───────────────────────────────────────────────────────
+// `family_tree_id` here, and a person's `notes` on what user_tree_read returns
+// (written by user_tree_note, not the save), are tool types only: no persisted tree
+// holds them (review-ready, 2026-12-08).
+
+export interface UserTreeSaveInput {
+  persons?: unknown;
+  removePersonIds?: unknown;
+}
+
+export interface UserTreeSaveName {
+  id?: string;
+  given?: string;
+  surname?: string;
+  prefix?: string;
+  suffix?: string;
+  type?: string;
+  preferred?: boolean;
+}
+
+export interface UserTreeSaveFact {
+  id?: string;
+  type?: string;
+  date?: string;
+  place?: string;
+  standard_place?: string;
+  value?: string;
+}
+
+export interface UserTreeSavePerson {
+  id?: string;
+  key?: string;
+  gender?: "Male" | "Female" | "Unknown";
+  names?: UserTreeSaveName[];
+  facts?: UserTreeSaveFact[];
+  family_tree_id?: string;
+  remove?: string[];
+}
+
+/**
+ * A person as this call left them: the entries it wrote, each with its id and as
+ * stored. A new person is given whole, from the read after their create.
+ */
+export interface UserTreeSavedPerson {
+  id: string;
+  key?: string;
+  created: boolean;
+  /** Present when this call changed it, and for a new person. */
+  living?: boolean;
+  gender?: string;
+  names?: UserTreeName[];
+  facts?: UserTreeFact[];
+  family_tree_id?: string;
+}
+
+/** Something FamilySearch refused, or that was not sent. */
+export interface UserTreeSaveProblem {
+  /** The person's id, or the `key` of a person that was not created. */
+  person?: string;
+  what: string;
+  reason: string;
+}
+
+export interface UserTreeSaveResult {
+  persons: UserTreeSavedPerson[];
+  removedPersonIds?: string[];
+  refused?: UserTreeSaveProblem[];
+  /** Sent, with no answer to say whether it landed, and not sent again. */
+  unconfirmed?: UserTreeSaveProblem[];
+  notSent?: UserTreeSaveProblem[];
+  /** Present when this call made the tree: what to tell the researcher. */
+  treeCreated?: string;
+  /** Anything else to pass on, a saved write's `Warning` among them. */
+  warnings?: string[];
+}
+
+// ─── user_tree_note ───────────────────────────────────────────────────────
+
+export interface UserTreeNoteInput {
+  personId?: unknown;
+  id?: unknown;
+  title?: unknown;
+  conclusion?: unknown;
+  add?: unknown;
+  remove?: unknown;
+  delete?: unknown;
+}
+
+/**
+ * What became of the note: saved (`characters`) or deleted, or, once something
+ * was sent, refused, unconfirmed or not sent, with the reason.
+ */
+export interface UserTreeNoteResult {
+  /** Absent only for a new note that was not confirmed made. */
+  id?: string;
+  title: string;
+  /** The length of the stored text. */
+  characters?: number;
+  deleted?: true;
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
+  /** The `Warning` a saved write came back with. */
+  warnings?: string[];
+}
+
 // ─── FamilySearch shapes (measured: dev/probe-user-tree.ts) ───────────────
 
 /** One entry of `GET /platform/groups`: `{description, id, name, treeIds}`. */
@@ -151,9 +273,28 @@ export interface FSUserTreePerson extends Omit<FSPerson, "sources"> {
   personInfo?: Array<{ treeId?: string }>;
 }
 
+/** `GET /platform/trees/{id}`: a `POST` of it replaces the tree whole. */
+export interface FSTree {
+  id?: string;
+  name?: string;
+  description?: string;
+  hidden?: boolean;
+  private?: boolean;
+  startingPersonId?: string;
+  [field: string]: unknown;
+}
+
 /** One entry of `GET /platform/trees/{id}/changes`. */
+type FSChangeRef = { resourceId?: string; resource?: string };
+
 export interface FSTreeChange {
   updated?: number;
   title?: string;
-  content?: { gedcomx?: { persons?: Array<{ id?: string }> } };
+  content?: {
+    gedcomx?: {
+      persons?: Array<{ id?: string }>;
+      relationships?: Array<{ person1?: FSChangeRef; person2?: FSChangeRef }>;
+      "child-and-parents-relationships"?: Array<{ child?: FSChangeRef; parent1?: FSChangeRef; parent2?: FSChangeRef }>;
+    };
+  };
 }

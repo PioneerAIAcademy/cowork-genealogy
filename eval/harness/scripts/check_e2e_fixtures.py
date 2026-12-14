@@ -257,7 +257,7 @@ def _e2e_runlogs_by_filter(
             continue
         # `R<score>` rows carry src AND dst; the DESTINATION is what arrived in
         # the corpus. Taking parts[-1] handles A (2 fields) and R (3) alike, and
-        # matches check_runlogs.py::git_diff_changes.
+        # matches the old check_runlogs.py::git_diff_changes.
         p = Path(parts[-1].strip())
         if (
             len(p.parts) >= 4
@@ -399,7 +399,7 @@ def check_added_runlogs_no_credentials(added: list[Path], head: str) -> list[str
 
     The e2e agent's built-in Read can reach a host secret file
     (~/.familysearch-mcp/config.json or tokens.json) and the harness captures the
-    output verbatim into a tool call's response_summary. The orchestrator now
+    output verbatim into a tool call's response_summary. The runner now
     scrubs those at capture time (harness/redact.py); this is the backstop that
     keeps a run log with a credential from landing in a public repo — it scans
     the whole committed file text, so it also covers a credential in args or any

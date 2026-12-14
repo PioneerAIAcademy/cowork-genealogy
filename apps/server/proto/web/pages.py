@@ -18,6 +18,8 @@ from html import escape
 from typing import Any, Literal
 
 CONNECTOR_NAME = "Genealogy Research"
+# The skills plugin, as .github/workflows/plugin-release.yml publishes it (release-links.test.ts).
+PLUGIN_DOWNLOAD_URL = "https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/plugin-latest/genealogy-plugin.zip"
 OPENROUTER_KEYS_URL = "https://openrouter.ai/settings/keys"
 
 _HEAD = """<!doctype html>
@@ -59,11 +61,11 @@ async function postAndReload(path, body, then) {
 
 def _setup_steps(connector_url: str | None) -> str:
     """The setup steps, on both pages (the plan's D4). The user adds the connector by its
-    address, so nothing is installed. ``connector_url`` is that address, or None when the tier
+    address, then uploads the skills plugin. ``connector_url`` is that address, or None when the tier
     serves no connector sign-in (no ``OAUTH_ISSUER``): it has no address of its own to give,
     since on the compose stack ``/mcp`` is on the tools port and not on this origin, so
     step 1 says so instead of guessing one. The note for an earlier tester stays outside the
-    list, so the list is still the three steps."""
+    list, so the list is still the four steps."""
     name = f"<strong>{escape(CONNECTOR_NAME)}</strong>"
     if connector_url:
         naming = f"Name it {name} and enter <code>{escape(connector_url)}</code>."
@@ -78,6 +80,9 @@ client on "Use Claude's published identity". If {name} is already listed, keep i
 <li>Connect it and sign in with FamilySearch. That one connection covers claude.ai and Claude Desktop.</li>
 <li>In Settings, then Plugins, open {name} and set each of its tool groups to <strong>Always allow</strong>. Chosen at a
 prompt in Claude Desktop it is not saved, and Claude then asks before every call.</li>
+<li>Download <a href="{PLUGIN_DOWNLOAD_URL}">genealogy-plugin.zip</a>, the skills plugin, and leave it zipped. In Claude
+Desktop, open Settings, then Plugins, then Browse plugins. Choose Add, then Upload plugin, and pick that file. Then quit
+Claude Desktop completely and open it again.</li>
 </ol>"""
 
 
@@ -181,18 +186,12 @@ Placeholder: the feedback address has not been supplied yet. Keep the deletion c
     )
 
 
-def refused_page(message: str, *, temporary: bool = False, up: str = "") -> str:
+def refused_page(message: str, *, up: str = "") -> str:
     """A page for a session the tier refuses: the reason in plain text, never the account
     data. ``message`` is escaped whole, so no caller can put markup in it. ``up`` as for
-    ``_foot``: "../" when served from ``/upload/<id>``, so Sign out and the footer resolve.
-
-    ``temporary`` (the allowlist has not loaded yet) offers no Sign out: signing out
-    revokes every one of the user's sessions, a poor trade for a wait of seconds."""
+    ``_foot``: "../" when served from ``/upload/<id>``, so Sign out and the footer resolve."""
     # From /upload/<id>, a reload after sign-out would send the browser round sign-in again.
     sign_out = f"postAndReload('{up}auth/logout', null, '{up}')" if up else "postAndReload('auth/logout')"
-    if temporary:
-        return (_HEAD.format(title="Genealogy Research beta")
-                + f"<h1>The beta isn't ready yet</h1>\n<p>{escape(message)}</p>\n" + _foot(up))
     return (
         _HEAD.format(title="Genealogy Research beta")
         + f"""<h1>You can't use the beta with this account</h1>

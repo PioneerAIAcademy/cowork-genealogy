@@ -91,7 +91,6 @@ class FakeStore:
 
     def __init__(self) -> None:
         self.users: dict[str, User] = {USER_A.id: USER_A, USER_B.id: USER_B}
-        self.allowed: set[str] = set()
         self.grants: dict[str, dict[str, Any]] = {}
         self.owners: dict[str, str | None] = {}  # projects.owner_id
         self.sessions: dict[str, SessionRow] = {}
@@ -324,12 +323,6 @@ class FakeStore:
     def block(self, user_id: str) -> None:
         """The operator's block (016): refused at sign-in and on every request."""
         self.users[user_id] = dataclasses.replace(self.users[user_id], blocked_at=datetime.now(tz=timezone.utc))
-
-    async def is_allowed(self, email: str) -> bool:
-        return email.strip().lower() in self.allowed
-
-    async def sync_allowlist(self, emails: set[str]) -> None:
-        self.allowed = set(emails)
 
     async def revoke_sessions(self, user_id: str) -> None:
         now = datetime.now(tz=timezone.utc)
@@ -1206,7 +1199,7 @@ async def test_stream_resumes_from_last_event_id_over_after():
 
 async def test_stream_announces_an_in_flight_turn_after_the_catch_up_rows():
     """ChatPane clears busy on every turn_done, so a replayed one must land BEFORE the
-    turn_active status, never after it (sandbox_server.py orders it the same way)."""
+    turn_active status, never after it (the old sandbox server ordered it the same way)."""
     store = FakeStore()
     row = store.seed_session()
     store.active.add(row.session_id)
@@ -1491,7 +1484,7 @@ async def test_create_session_on_a_seeded_project_and_refuse_a_bad_project_id():
 
 # ── U2: patron sign-in and owner scoping ────────────────────────────────────────
 
-AUTH_ENV = ("PUBLIC_URL", "WEB_ORIGIN", "SESSION_SECRET", "FS_TOKEN_ENC_KEY", "ALLOWED_EMAILS",
+AUTH_ENV = ("PUBLIC_URL", "WEB_ORIGIN", "SESSION_SECRET", "FS_TOKEN_ENC_KEY",
             "FAMILYSEARCH_WEB_ENABLED", "FAMILYSEARCH_CONFIG", "DEV_LOGIN", "GENEALOGY_CHAT", "GENEALOGY_MAX_USERS",
             "UPLOADS_ENABLED", "OPENROUTER_LINKING_ENABLED", "FS_REDIRECT_URI", "GENEALOGY_SIGNIN_CALLS_PER_MINUTE",
             "OAUTH_ISSUER", "OPENROUTER_SEED_AT_CONNECT", "OPENROUTER_SEED_KEY")
@@ -2045,7 +2038,6 @@ async def test_supplied_project_id_is_created_or_claimed_only_under_dev_login(mo
     # FamilySearch sign-in on: dev-login is off, and neither may happen.
     store2 = FakeStore()
     store2.seed_session("sess_y", "proj_unowned", owner=None)
-    store2.allowed = {USER_A.email}
     monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
     assert not auth.dev_login_enabled()
     async with make_client(store2, queue) as c:
