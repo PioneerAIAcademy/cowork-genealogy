@@ -98,7 +98,8 @@ export const READ_ONLY: ReadonlySet<string> = new Set([
   "wikipedia_search",
 ]);
 
-export const allToolSchemas = [
+// Every implemented tool. Only `allToolSchemas` below is advertised.
+export const everyToolSchema = [
   catalogSearchSchema,
   wikipediaSearchSchema,
   placeSearchToolSchema,
@@ -142,10 +143,19 @@ export const allToolSchemas = [
   userTreeReadSchema,
 ];
 
+// Implemented tools no surface advertises: their code, tests and specs stay, and
+// taking a name out of this set restores the tool.
+export const HIDDEN_TOOLS: ReadonlySet<string> = new Set(["locality_survey"]);
+for (const name of HIDDEN_TOOLS) {
+  if (!everyToolSchema.some((s) => s.name === name)) throw new Error(`HIDDEN_TOOLS names unknown tool "${name}"`);
+}
+
+export const allToolSchemas = everyToolSchema.filter((s) => !HIDDEN_TOOLS.has(s.name));
+
 // Set in place, not copied: ownership-manifest.test.ts matches schemas by object identity.
 function mark(set: ReadonlySet<string>, setName: string, fields: object): void {
   for (const name of set) {
-    const schema = allToolSchemas.find((s) => s.name === name);
+    const schema = everyToolSchema.find((s) => s.name === name);
     if (!schema) throw new Error(`${setName} names unknown tool "${name}"`);
     Object.assign(schema, fields);
   }
