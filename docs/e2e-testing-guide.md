@@ -58,7 +58,7 @@ final reply against the expected findings, and you grade the same reply blind.
 records what it cost (`usage.total_cost_usd`) and how long it took
 (`usage.duration_ms`). A fixture's `max_cost_usd` (default in `FixtureCaps`,
 `eval/harness/e2e/lite_support.py`) only labels a run that spends past it;
-`MAX_BUDGET_USD=<n>` makes a hard stop. Run one fixture at a time.
+`MAX_BUDGET_USD=<n>` (with `make` only) makes a hard stop. Run one fixture at a time.
 
 This is a capability benchmark, not a regression suite: a skill's regression set is
 its cases (`make skill-cases`, spec §18). The verdict measures *fact recovery, not
@@ -66,7 +66,7 @@ sound reasoning*, so don't quote it outside the team as proof that the model doe
 sound, verifiable GPS research. Full framing: spec §1.
 
 The old stack's committed runs, under `eval/runlogs/e2e/`, are the baseline a lite
-run is compared with. Nothing on main writes there any more (spec §17.6).
+run is compared with. Nothing on main writes there any more (spec §1).
 
 ---
 
@@ -98,9 +98,10 @@ If it flags something:
   a run.
 - **Harness deps synced**: `cd eval/harness && uv sync`.
 - **FamilySearch search**: a FAIL means record searches are broken on this machine
-  right now. "WAF-blocked" is specific to this machine and network; "session not
-  accepted" means run `make e2e-login` again. A WARN means the search timed out or
-  the server could not be started: try again.
+  right now. "FamilySearch's firewall blocked the test search (403)" is specific to
+  this machine and network; "FamilySearch session was rejected (401)" means run
+  `make e2e-login` again. A WARN means the search timed out or the server could not be
+  started: try again.
 
 ---
 
@@ -365,7 +366,8 @@ make e2e-lite-run TEST=<slug> SKILLS=0      # the same test without the plugin's
 On Windows, for `SKILLS=0`, open a command window in `eval\`, type `set SKILLS=0`, then
 run `RunE2E.bat`. **Keep the machine awake** for the whole run (`eval/README.md`, "Keep
 the machine awake during a run"): a run that a sleep cuts into is labelled `host_slept`
-and left ungraded. `DENY=<tool>,<tool>` refuses more tools for one run.
+and left ungraded. `DENY=<tool>,<tool>` (with `make` only) refuses more tools for one
+run.
 
 A run writes `run-<ts>.json` and `run-<ts>.final-reply.md` under
 `eval/runlogs/e2e-lite/<slug>/` and prints one line: whether it was graded, its tool
@@ -373,13 +375,15 @@ calls, time, cost and skills. It never prints the verdict, so you can still grad
 blind. It exits:
 
 - **0, graded**: grade it next (Step 6).
-- **1, ungraded**: no reply, the machine slept, or the judge failed. The files are
-  written for you to read; if the machine slept, keep it awake and run again.
+- **1, ungraded**: no reply, the machine slept, or the judge failed. The run log is
+  written for you to read, with the reply when there was one; if the machine slept,
+  keep it awake and run again.
 - **2, never happened or refused before it started**: nothing is written. Usually a
   sign-in, a wrong slug, a stale build, or a person tool that answered from live
   Family Tree. Fix the cause and run again.
 
-The full contract: spec §17.
+On macOS and Linux, read the code from make's last line (`Error 1` or `Error 2`):
+`make` itself exits 2 whenever the runner does not exit 0. The full contract: spec §17.
 
 ## Step 6: Grade the run (Claude Code)
 
@@ -418,7 +422,9 @@ Run it in Git Bash or WSL on Windows. `origin/main` must be the `main` you branc
 from: if `origin` is your fork, use `upstream/main`. With `BASE_SHA`/`HEAD_SHA` unset it
 prints `skipped` and exits 0: **a run with no env set is not a pass.** If it cannot diff
 the two commits at all (an unfetched commit, or a directory that is not a repo) it
-refuses with an `::error::` rather than reporting zero added run logs.
+refuses with an `::error::`. For a PR that adds only lite runs it ends `E2E gates OK (0
+added-or-renamed run log(s) checked; 0 of them newly added)`: that count is old-stack
+run logs, and the credential gate has still read your lite ones.
 
 ## Step 7: Read the result (Claude Code)
 
@@ -427,7 +433,7 @@ Each run writes, under `eval/runlogs/e2e-lite/<slug>/`:
 | File | What's in it |
 |---|---|
 | `run-<ts>.final-reply.md` | The model's final reply: what was graded |
-| `run-<ts>.json` | The run log: the prompt, `tool_calls[]`, `narration[]` (the model's text between tool calls), `usage`, `aborted_reason`, the refused calls (`blocked_tree_reads`), the skills offered and loaded, and the judge's output (`judge`). Field reference: spec §17.2 |
+| `run-<ts>.json` | The run log: the prompt, `tool_calls[]`, `narration[]` (the model's text between tool calls), `usage`, `aborted_reason`, the refused calls (`blocked_tree_reads`, `blocked_context_calls`), the skills offered and loaded, and the judge's output (`judge`). Field reference: spec §17.2 |
 | `run-<ts>.ann.json` | Your grade, after Step 6 |
 
 `/interpret-e2e-result` is written for old-stack runs: it reads a final tree, which a
@@ -435,14 +441,15 @@ lite run does not have. For a lite run, read the files yourself:
 
 - **What it found**: read the reply against `expected-findings.json`, then
   `judge.per_finding` for the judge's label and reason on each finding. The verdict,
-  `judge.verdict`, is `pass` when every required finding matched, `partial` when some
-  did, and `fail` when none did.
+  `judge.verdict`, is `pass` when every required finding matched, `fail` when no
+  required finding matched even partly, and `partial` otherwise.
 - **Skills**: `skills_offered` lists the plugin's skills the session offered, and
   `skills_loaded` the ones the model loaded. A pass in a run where the skill never
   loaded says nothing about the skill.
-- **Refused calls**: `blocked_tree_reads` lists every call the run refused, with
-  `blocked_by` (`lite`, `deny` or `fixture`). A model that keeps asking for a refused
-  tool is trying to shortcut the research.
+- **Refused calls**: `blocked_tree_reads` lists every call refused by tool name, with
+  `blocked_by` (`lite`, `deny` or `fixture`); `blocked_context_calls` lists calls to
+  anything outside the run's tools. A model that keeps asking for a refused tool is
+  trying to shortcut the research.
 - **Why it stopped**: `aborted_reason` is empty for a run that ended on its own.
   Otherwise:
 
@@ -489,12 +496,15 @@ saying what changed. The next person to run it reads that first.
 
 Commit the fixture directory and the run's three files (`run-<ts>.json`,
 `run-<ts>.final-reply.md` and `run-<ts>.ann.json`) together, push the Step 0 branch,
-and open the PR.
+and open the PR. Name the run's files: adding the whole run folder would also add any
+other run in it, such as an earlier try or a `SKILLS=0` run, and CI does not check that
+a lite run is graded. Commit another run only with its own grade.
 
 **Terminal:**
 
 ```bash
-git add eval/tests/e2e/<slug>/ eval/runlogs/e2e-lite/<slug>/
+git add eval/tests/e2e/<slug>/ eval/runlogs/e2e-lite/<slug>/run-<ts>.json \
+  eval/runlogs/e2e-lite/<slug>/run-<ts>.final-reply.md eval/runlogs/e2e-lite/<slug>/run-<ts>.ann.json
 git commit -m "e2e: add the <slug> fixture"
 git push -u origin <your-branch>
 gh pr create                            # or open the PR from GitHub's web UI
@@ -537,8 +547,8 @@ or run it from that folder; each prompts for what it needs instead of taking
 | `make e2e-calibrate` *(the maintainer's step)* | `eval\RunCalibration.bat` |
 | `git checkout -b <short-task-name>` | GitHub Desktop → Current Branch → **New branch…** |
 
-The `/`-commands (`/author-e2e-fixture`, `/resolve-record-hint`, `/grade-e2e-run`,
-`/interpret-e2e-result`) are typed into Claude Code and are the same everywhere.
+The `/`-commands (`/author-e2e-fixture`, `/resolve-record-hint`, `/grade-e2e-run`) are
+typed into Claude Code and are the same everywhere.
 
 ## Related docs
 

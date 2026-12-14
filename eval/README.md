@@ -56,6 +56,10 @@ A run writes `run-<ts>.json` and `run-<ts>.final-reply.md` under
 - **Never happened** (exit 2): nothing was written. Usually a sign-in, a wrong slug or
   a stale build. Fix it and run again.
 
+On macOS and Linux, read the code from make's last line (`Error 1` or `Error 2`): `make`
+itself exits 2 whenever the runner does not exit 0. The same holds for the skill cases
+below.
+
 ### Grade it, then read it
 
 1. In Claude Code at the repo root, run **`/grade-e2e-run`** and label each expected

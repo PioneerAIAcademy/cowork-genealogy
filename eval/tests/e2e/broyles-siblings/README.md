@@ -62,8 +62,9 @@ married twice — is the core challenge.
   parent → parent's other children), this fixture was snapshotted from the
   **father** (`source_pid = LCPC-PZK`) so the sibling set is captured as full
   persons to strip. The question's subject is **Charles** (`subject_person_ids =
-  MJ7L-SL9`); `source_pid` is provenance only (spec §6.1 at the `old-server` tag blocks every person-keyed
-  tool, so neither the run nor the judge reads it).
+  MJ7L-SL9`); `source_pid` is not the question's subject: a lite run names Charles's ID in its
+  prompt (`e2e-test-spec.md` §17.2) and puts the father first in the starting tree
+  (§17.3), and the judge never reads it.
 - **Half-sibling lead:** the father's first wife Liddy (KP3V-5CY) is intentionally
   retained (childless in the starting tree) as a genuine research lead — it tells
   the agent George married before 1867 without naming the half-siblings.

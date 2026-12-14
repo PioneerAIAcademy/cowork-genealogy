@@ -1025,3 +1025,16 @@ def test_fs_search_classifier_matches_the_tool_s_wording() -> None:
             f"preflight check 7 classifies on {marker!r}, which record-search.ts "
             "no longer emits — the check is now blind to that failure"
         )
+
+
+def test_the_live_search_calls_only_tools_the_lite_server_serves():
+    """`make e2e-preflight`'s live search starts the real server and calls tools on it.
+    A tool main no longer serves (the old `project_create`) makes the check unable to
+    pass on any machine, and the other tests stub the caller, so only this catches it."""
+    import re
+
+    from e2e.lite import manifest_tool_names
+
+    called = set(re.findall(r"""call_tool\(\s*["']([A-Za-z_]+)["']""", inspect.getsource(pf)))
+    assert "record_search" in called, called
+    assert called <= manifest_tool_names(), sorted(called - manifest_tool_names())

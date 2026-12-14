@@ -72,8 +72,3 @@ def test_non_turn_cap_errors_not_reclassified():
     assert not is_turn_cap_error("some other SDK error")
     assert not is_turn_cap_error(None)
     assert not is_turn_cap_error("")
-
-
-# --- direct project-file write block (guardrail-enforcement-spec.md §6) --
-
-

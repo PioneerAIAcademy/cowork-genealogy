@@ -96,11 +96,6 @@ const LINTED_DIRS = [".claude/agents", ".claude/commands", ".claude/skills"];
  */
 const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
   {
-    file: ".claude/skills/author-e2e-fixture/SKILL.md",
-    path: "eval/e2e-project/<slug>/",
-    why: "created at runtime by `make e2e-project`; gitignored, so it is absent at rest",
-  },
-  {
     file: "CLAUDE.md",
     path: "packages/engine/mcp-server/scripts/",
     why: "named because nothing may be put there; the directory does not exist",
@@ -597,98 +592,154 @@ describe("prose does not test shipped-ness with commit ancestry", () => {
 
 /**
  * `docs/specs/e2e-test-spec.md` is cited by section number from code, tests,
- * skills, fixture READMEs and other docs (`§17.3`, `section 17`), and its own
- * prose cites itself the same way. The checks above follow `#anchor` links,
- * never a § number, so a section deleted or renumbered left every citation of
- * it pointing nowhere with CI green.
+ * skills, fixture READMEs and other docs (`§17.3`, `section 17`, `§6.1 of the
+ * spec`), and its own prose cites itself the same way. The checks above follow
+ * `#anchor` links, never a § number, so a section deleted or renumbered left
+ * every citation of it pointing nowhere with CI green.
  *
- * Two checks. A citation that names the spec and then a section must name a
- * heading the spec has, and one that names a line (`e2e-test-spec.md:313`)
- * always fails, because any edit moves it. Inside the spec, every § names one
- * of its own headings unless another document's name is attached to it. A
- * citation of the copy at the `old-server` tag is exempt: that copy keeps the
- * sections main deleted.
+ * Two checks. In another file, a citation that names the spec and a section
+ * number, in either order, must name a heading the spec has: a list (`§3.4.1,
+ * §14`, `§17; §6`, `sections 6 and 7`) and a range (`§§3–4`, `§6–§9`) are checked
+ * item by item, and a line-number citation (`e2e-test-spec.md:313`, `#L313`,
+ * `line 313`) always fails, because any edit moves it. Inside the spec, every §
+ * names one of its own headings unless another document's name is attached to
+ * it. A section qualified as the spec at the `old-server` tag (`§8 at the
+ * \`old-server\` tag`, `old-server:<path> §6`, or "At the `old-server` tag,
+ * <name> §6") is exempt: that copy keeps the sections main deleted. "old-server"
+ * merely nearby is not, and neither is a § that another document's name owns
+ * (`§5 of the testing guide`).
  *
  * Not checked: a bare `spec §6.1` in another file, which names no file; a
- * section cited by its title ("Lite runs") rather than its number; a file git
- * does not track yet (CI checks the committed tree).
+ * section cited by its title ("Lite runs"); a number that still exists but now
+ * heads other text; a file git does not track yet (CI checks the committed tree).
+ * Each shape the checks take or refuse is a planted case below.
  */
 const E2E_SPEC = "docs/specs/e2e-test-spec.md";
-const SECTION_TOKEN = /^(?:§§?\s?|section\s)(\d+(?:\.\d+)*)(?:\s?[–-]\s?(\d+(?:\.\d+)*))?/i;
+const SELF = "packages/engine/mcp-server/tests/packaging/doc-links.test.ts";
+const NUM = String.raw`(\d+(?:\.\d+)*)`;
+const NAME = String.raw`[\`'"“‘]?(?:docs/specs/)?e2e-test-spec(?:\.md)?`;
+/** One section of a run: `§N`, `§§N–M`, `§N–§M`, `section N`, `sections N`. A later
+ * one may also be a bare number after a plural (`§§6 and 7`, `sections 6 and 7`)
+ * that ends there (`BARE_TOKEN`). */
+const TOKEN = new RegExp(String.raw`^(?:§§?|sections? )\s?${NUM}(?:\s?[–-]\s?§?\s?${NUM})?`, "i");
+const BARE_TOKEN = new RegExp(String.raw`^${NUM}(?=$|[).,;:]| and | or | of | in | from | \()`);
+/** Between two sections of one run: closing marks, then a list separator. */
+const LIST_SEP = /^[`*)\]_’”]*(?:, and |, or |, | and | or | & |; | ?\/ ?)(?:[(*`_[“‘]\s?)*/;
+/** What may sit between the spec's name and its first section: closing quotes or
+ * brackets, a possessive, `, ` or a colon or dash, then an opening bracket, bold,
+ * italic or backtick. */
+const AFTER_NAME = /^(?:'s|’s|[`'")\]*_’”])*(?:, ?|\s?[:\u2014–-]\s?|\s)?(?:[(*`_[“‘]\s?)*/;
+/** "at the `old-server` tag", right after a section (closing marks and a comma allowed). */
+const TAG_AFTER = /^[`'")\]*_’”]*,? ?\(?(?:at|in|from) (?:the )?`?old-server`? tag/i;
+/** The whole citation names the tag's copy: `old-server:<path>`, or "At the
+ * `old-server` tag, " directly before the name (quotes and a path prefix allowed). */
+const TAG_BEFORE = /(?:old-server:\S*|\bat the `?old-server`? tag,? [`'"(\[“‘]*(?:[\w.-]+\/)*)$/i;
+/** Another document's name attached to a section, after it: "§5 of the testing guide". */
+const OTHER_DOC_AFTER = /^[`*)\]_]* (?:of|in) (?:the )?(?:`?[\w./-]+-spec\b|`?[\w./-]+\.md\b|ADR-\d{4}|testing guide)/i;
+/** …or before it: `simplified-gedcomx-spec.md`'s §5.5, ADR-0001 §2. */
+const OTHER_DOC_BEFORE = /(?:\b[\w./-]+\.md|\b[\w-]+-spec|\bADR-\d{4}[\w.-]*|\btesting guide|\bdocs\/plan\/[\w./-]+)(?:'s|[`'")\]])*,? ?$/i;
+/** After a run of sections, the spec's name: "§6.1 of `e2e-test-spec.md`", "§6.1 (e2e-test-spec.md)". */
+const REVERSE_TAIL = new RegExp(String.raw`^[\`*)\]_]* ?(?:(?:of|in|from) (?:the )?|\()${NAME}`, "i");
+const LINE_AFTER_NAME = /^(?::L?|#L|[`'")\]’”]* ?(?:\(?(?:at )?lines? |L))(\d+)/;
+const LINE_BEFORE_NAME = new RegExp(String.raw`\blines? \d+ (?:of|in) (?:the )?${NAME}`, "gi");
 
 const flatten = (text: string): string => text.replace(/\s+/g, " ");
 
-/** The section numbers the spec's own headings carry: `## 17. Lite runs` gives `17`. */
+/** The section numbers the spec's own headings carry: `## 17. Lite runs` gives
+ * `17`. A heading inside a fenced code block is an example, not a section. */
 function specHeadings(spec: string): Set<string> {
-  return new Set([...spec.matchAll(/^#{2,4} (\d+(?:\.\d+)*)\.?\s/gm)].map((m) => m[1]));
+  const prose = spec.replace(/^```[\s\S]*?^```/gm, "");
+  return new Set([...prose.matchAll(/^#{2,4} (\d+(?:\.\d+)*)\.?\s/gm)].map((m) => m[1]));
 }
 
-/** Whether `old-server` follows a citation closely enough to be its qualifier. */
-const atOldServerTag = (flat: string, end: number): boolean =>
-  flat.slice(end, end + 80).includes("old-server");
+type Token = { nums: string[]; text: string; end: number };
+
+/** The run of sections starting at `pos`: `§3.4.1, §14`, `sections 6 and 7`. */
+function sectionRun(flat: string, pos: number): Token[] {
+  const first = TOKEN.exec(flat.slice(pos));
+  if (!first) return [];
+  const plural = /^(§§|sections )/i.test(first[0]);
+  const run: Token[] = [];
+  let tok: RegExpExecArray | null = first;
+  for (;;) {
+    const end = pos + tok[0].length;
+    run.push({ nums: [tok[1], tok[2]].filter((n): n is string => /^\d/.test(n ?? "")), text: tok[0], end });
+    const sep = LIST_SEP.exec(flat.slice(end));
+    if (!sep) break;
+    pos = end + sep[0].length;
+    tok = TOKEN.exec(flat.slice(pos)) ?? (plural ? BARE_TOKEN.exec(flat.slice(pos)) : null);
+    if (!tok) break;
+  }
+  return run;
+}
+
+/** Check one token's numbers unless the old-server tag or another document owns it.
+ * Returns how many numbers it checked. */
+function checkToken(flat: string, t: Token, headings: Set<string>, label: string, problems: string[]): number {
+  const after = flat.slice(t.end);
+  if (TAG_AFTER.test(after) || OTHER_DOC_AFTER.test(after)) return 0;
+  for (const n of t.nums) {
+    if (!headings.has(n)) problems.push(`${label} names §${n}, which ${E2E_SPEC} has no heading for`);
+  }
+  return t.nums.length;
+}
 
 /**
- * Citations in another file that name the spec and then a section. Whitespace
- * is flattened first, so a citation wrapped across two lines is still one.
- * Returns what was checked, for the reach assertion, and what does not resolve.
+ * Citations in another file that name the spec and a section, in either order.
+ * Whitespace is flattened first, so a citation wrapped across two lines is still
+ * one. Returns how many section numbers were checked, for the reach assertion,
+ * and what does not resolve.
  */
-function crossFileSpecCitations(
-  text: string,
-  headings: Set<string>,
-): { checked: number; problems: string[] } {
+function crossFileSpecCitations(text: string, headings: Set<string>): { checked: number; problems: string[] } {
   const flat = flatten(text);
   const problems: string[] = [];
   let checked = 0;
   for (const m of flat.matchAll(/e2e-test-spec(?:\.md)?/g)) {
     const start = m.index!;
-    if (/old-server:\S*$/.test(flat.slice(Math.max(0, start - 60), start))) continue;
     let pos = start + m[0].length;
-    const lineCite = /^:(\d+)/.exec(flat.slice(pos));
+    const lineCite = LINE_AFTER_NAME.exec(flat.slice(pos));
     if (lineCite) {
       checked++;
-      problems.push(`"${m[0]}:${lineCite[1]}" cites a line number, which any edit moves: cite the section`);
+      problems.push(`"${flat.slice(start, pos + lineCite[0].length)}" cites a line, which any edit moves: cite the section`);
       continue;
     }
-    pos += /^[`'")\]]*,? ?/.exec(flat.slice(pos))![0].length;
-    for (;;) {
-      const tok = SECTION_TOKEN.exec(flat.slice(pos));
-      if (!tok) break;
-      const end = pos + tok[0].length;
-      if (!atOldServerTag(flat, end)) {
+    if (TAG_BEFORE.test(flat.slice(Math.max(0, start - 80), start))) continue;
+    pos += AFTER_NAME.exec(flat.slice(pos))![0].length;
+    for (const t of sectionRun(flat, pos)) checked += checkToken(flat, t, headings, `"${m[0]} … ${t.text}"`, problems);
+  }
+  // The reverse order: "§6.1 of `docs/specs/e2e-test-spec.md`", "§§6 and 7 of …".
+  let covered = -1;
+  for (const m of flat.matchAll(/§|\bsections? (?=\d)/gi)) {
+    if (m.index! < covered) continue;
+    const run = sectionRun(flat, m.index!);
+    if (run.length === 0) continue;
+    covered = run[run.length - 1].end;
+    const tail = REVERSE_TAIL.exec(flat.slice(covered));
+    if (!tail || TAG_AFTER.test(flat.slice(covered + tail[0].length))) continue;
+    for (const t of run) {
+      for (const n of t.nums) {
         checked++;
-        for (const n of [tok[1], tok[2]]) {
-          if (n !== undefined && !headings.has(n)) problems.push(`"${m[0]} ${tok[0]}" names §${n}, which ${E2E_SPEC} has no heading for`);
-        }
+        if (!headings.has(n)) problems.push(`"${t.text}${tail[0]}" names §${n}, which ${E2E_SPEC} has no heading for`);
       }
-      const sep = /^(?:, ?| and | or | ?\/ ?)/.exec(flat.slice(end));
-      if (!sep) break;
-      pos = end + sep[0].length;
     }
+  }
+  for (const m of flat.matchAll(LINE_BEFORE_NAME)) {
+    checked++;
+    problems.push(`"${m[0]}" cites a line, which any edit moves: cite the section`);
   }
   return { checked, problems };
 }
-
-/** A § with another document's name attached, before it or as "§N of <name>". */
-const OTHER_DOC_BEFORE = /(?:\b[\w./-]+\.md|\b[\w./-]+-spec|\bADR-\d{4}[\w.-]*|\btesting guide|\bdocs\/plan\/[\w./-]+)(?:'s|[`'")\]])*,? ?$/i;
-const OTHER_DOC_AFTER = /^ (?:of|in) (?:the )?(?:`?[\w./-]+-spec\b|ADR-\d{4}|testing guide)/i;
 
 /** Every § inside the spec that names none of its own headings. */
 function specSelfCitations(spec: string, headings: Set<string>): { checked: number; problems: string[] } {
   const flat = flatten(spec);
   const problems: string[] = [];
   let checked = 0;
-  for (const m of flat.matchAll(/§§?\s?(\d+(?:\.\d+)*)(?:\s?[–-]\s?(\d+(?:\.\d+)*))?/g)) {
+  for (const m of flat.matchAll(new RegExp(String.raw`§§?\s?${NUM}(?:\s?[–-]\s?§?\s?${NUM})?`, "g"))) {
     const start = m.index!;
-    const end = start + m[0].length;
     if (OTHER_DOC_BEFORE.test(flat.slice(Math.max(0, start - 80), start))) continue;
-    if (OTHER_DOC_AFTER.test(flat.slice(end, end + 80))) continue;
-    if (atOldServerTag(flat, end)) continue;
-    checked++;
-    for (const n of [m[1], m[2]]) {
-      if (n !== undefined && !headings.has(n)) {
-        problems.push(`"${flat.slice(Math.max(0, start - 40), end + 20)}" names §${n}, which the spec has no heading for`);
-      }
-    }
+    const t: Token = { nums: [m[1], m[2]].filter((n): n is string => n !== undefined), text: m[0], end: start + m[0].length };
+    checked += checkToken(flat, t, headings, `"${flat.slice(Math.max(0, start - 40), t.end + 20)}"`, problems);
   }
   return { checked, problems };
 }
@@ -697,15 +748,15 @@ describe("e2e-test-spec.md § citations resolve", () => {
   const spec = readFileSync(join(projectRoot, E2E_SPEC), "utf8");
   const headings = specHeadings(spec);
   const PLANTED = new Set(["1", "3", "3.4.1", "14", "17", "17.3"]);
+  const EM = "\u2014";
 
-  it("reads the spec's numbered headings", () => {
+  it("reads the spec's numbered headings, and none from a code fence", () => {
     expect(headings.has("3.4.1") && headings.has("17.3") && headings.size > 20, [...headings].join(" ")).toBe(true);
+    expect(specHeadings("## 1. A\n\n```\n## 6. Example\n```\n").has("6")).toBe(false);
   });
 
-  it("checks the citation shapes the repo uses, and rejects a dangling or line-number one", () => {
+  it("accepts the citation shapes the repo uses, a tag-qualified one, and another document's §", () => {
     const ok = (t: string) => crossFileSpecCitations(t, PLANTED).problems;
-    const ck = (t: string) => crossFileSpecCitations(t, PLANTED).checked;
-    // Accepted: the plain, wrapped, link, `section`, list and tag forms.
     expect(ok("see `docs/specs/e2e-test-spec.md` §17.3 for the rule")).toEqual([]);
     expect(ok("per `e2e-test-spec.md`\n  §3.4.1, the guard")).toEqual([]);
     expect(ok("[`specs/e2e-test-spec.md`](specs/e2e-test-spec.md) §17")).toEqual([]);
@@ -713,14 +764,61 @@ describe("e2e-test-spec.md § citations resolve", () => {
     expect(ok("(e2e-test-spec.md §3.4.1, §14)")).toEqual([]);
     expect(ok("e2e-test-spec.md §8 at the `old-server` tag")).toEqual([]);
     expect(ok("git show old-server:docs/specs/e2e-test-spec.md §6")).toEqual([]);
-    expect(ck("e2e-test-spec.md §17 and §3.4.1")).toBe(2);
-    // Rejected: a deleted section, a typo, a range end, a wrapped dangling one, a line.
-    expect(ok("see e2e-test-spec.md §6.1 for the block")).toHaveLength(1);
-    expect(ok("e2e-test-spec.md §17.33")).toHaveLength(1);
-    expect(ok("`e2e-test-spec.md` §§3–4")).toHaveLength(1);
-    expect(ok("per `e2e-test-spec.md`\n§16.2 and more")).toHaveLength(1);
-    expect(ok("(e2e-test-spec.md §3.4.1, §8)")).toHaveLength(1);
-    expect(ok("(e2e-test-spec.md:313-323)")).toHaveLength(1);
+    expect(ok("At the `old-server` tag, `docs/specs/e2e-test-spec.md` §6 described it.")).toEqual([]);
+    expect(ok("e2e-test-spec.md §17, §8 at the `old-server` tag")).toEqual([]);
+    expect(ok("e2e-test-spec.md §17; §5 of the testing guide")).toEqual([]);
+    expect(ok("e2e-test-spec.md §17 and 9 other docs")).toEqual([]);
+    // A bare number joins a run only after a plural (`§§`, "sections").
+    expect(ok("e2e-test-spec.md §17 and 9.")).toEqual([]);
+    expect(ok("e2e-test-spec.md §17 to 5 runs")).toEqual([]);
+    expect(ok("§3.4.1 and §17 of `docs/specs/e2e-test-spec.md`")).toEqual([]);
+    expect(crossFileSpecCitations("e2e-test-spec.md §17 and §3.4.1", PLANTED).checked).toBe(2);
+  });
+
+  it("rejects a dangling, typo'd, ranged, listed, reversed, marked-up or line-number citation", () => {
+    const bad = (t: string) => crossFileSpecCitations(t, PLANTED).problems;
+    const names = (t: string, ...ns: string[]) =>
+      expect(bad(t)).toEqual(ns.map((n) => expect.stringContaining(`names §${n},`)));
+    names("see e2e-test-spec.md §6.1 for the block", "6.1");
+    names("e2e-test-spec.md §17.33", "17.33");
+    names("`e2e-test-spec.md` §§3–4", "4");
+    names("per `e2e-test-spec.md`\n§16.2 and more", "16.2");
+    names("(e2e-test-spec.md §3.4.1, §8)", "8");
+    names("See §6.1 of `docs/specs/e2e-test-spec.md`.", "6.1");
+    names("`e2e-test-spec.md` (§6.1)", "6.1");
+    names("`e2e-test-spec.md`'s §6.1", "6.1");
+    names("e2e-test-spec.md: §6", "6");
+    names(`e2e-test-spec.md ${EM} §6`, "6");
+    names("e2e-test-spec.md **§6.1**", "6.1");
+    names("e2e-test-spec.md _§6.1_", "6.1");
+    names("e2e-test-spec.md [§6.1](#x)", "6.1");
+    names("“e2e-test-spec.md” §6.1", "6.1");
+    names("e2e-test-spec.md §17; §6", "6");
+    names("e2e-test-spec.md §17, and §6", "6");
+    names("e2e-test-spec.md §6–§9", "6", "9");
+    names("e2e-test-spec.md §6.1; docs/old-server.md lists what moved", "6.1");
+    names("(e2e-test-spec.md §99, §8 at the `old-server` tag)", "99");
+    names("(e2e-test-spec.md §99 and §8 at the `old-server` tag)", "99");
+    names("The agent is at the `old-server` tag, but `docs/specs/e2e-test-spec.md` §6.1 still says so.", "6.1");
+    names("e2e-test-spec.md sections 6 and 7", "6", "7");
+    names("§6.1 and §17 of e2e-test-spec.md", "6.1");
+    names("§6.1, §17 of `e2e-test-spec.md`", "6.1");
+    names("section 6.1 of e2e-test-spec.md", "6.1");
+    names("§6.1 from e2e-test-spec.md", "6.1");
+    names("§6.1 (e2e-test-spec.md)", "6.1");
+    names("§§6 and 7 of e2e-test-spec.md", "6", "7");
+    for (const line of [
+      "(e2e-test-spec.md:313-323)",
+      "docs/specs/e2e-test-spec.md#L313-L323",
+      "`e2e-test-spec.md` line 313",
+      "e2e-test-spec.md (line 313)",
+      "e2e-test-spec.md L313",
+      "e2e-test-spec.md:L313",
+      "e2e-test-spec.md at line 313",
+      "line 313 of e2e-test-spec.md",
+    ]) {
+      expect(bad(line), line).toEqual([expect.stringContaining("cites a line")]);
+    }
   });
 
   it("checks the spec's own § references, skipping those another document's name owns", () => {
@@ -729,23 +827,28 @@ describe("e2e-test-spec.md § citations resolve", () => {
     expect(self("the guardrail-enforcement-spec.md §8 says")).toEqual([]);
     expect(self("`simplified-gedcomx-spec.md`'s §5.5 rule")).toEqual([]);
     expect(self("ADR-0001 §2 binds")).toEqual([]);
-    expect(self("the register (`docs/architecture.md` §9.4 keeps it)")).toEqual([]);
     expect(self("§5 of the testing guide")).toEqual([]);
+    expect(self("§5 in the testing guide")).toEqual([]);
     expect(self("the old run (§6 at the `old-server` tag)")).toEqual([]);
+    expect(self("the register (`docs/architecture.md` §9.4 keeps it)")).toEqual([]);
     expect(self("graded (§7.2.1)\n`unit-test-spec.md` complements")).toHaveLength(1);
     expect(self("`e2e-corpus` (at the `old-server` tag) (§9)")).toHaveLength(1);
     expect(self("the plans section (§15)")).toHaveLength(1);
+    expect(self("(§6.1), see docs/old-server.md")).toHaveLength(1);
   });
 
   it("finds every citation in the repo resolving, outside the run logs", () => {
+    // A pathspec, not a comparison with path.relative(): that returns `\` on Windows,
+    // where git prints `/`, and this file's own planted cases would then be scanned.
     let files: string[] = [];
     try {
-      files = execFileSync("git", ["grep", "-l", "-I", "e2e-test-spec", "--", ".", ":!eval/runlogs"], {
-        cwd: projectRoot,
-        encoding: "utf8",
-      })
+      files = execFileSync(
+        "git",
+        ["grep", "-l", "-I", "e2e-test-spec", "--", ".", ":!eval/runlogs", `:!${SELF}`],
+        { cwd: projectRoot, encoding: "utf8" },
+      )
         .split("\n")
-        .filter((f) => f && f !== relative(projectRoot, fileURLToPath(import.meta.url)));
+        .filter(Boolean);
     } catch (e) {
       throw new Error(`git grep found no file naming e2e-test-spec, or git failed: ${e}`);
     }
@@ -758,6 +861,7 @@ describe("e2e-test-spec.md § citations resolve", () => {
     }
     const self = specSelfCitations(spec, headings);
     problems.push(...self.problems.map((p) => `${E2E_SPEC}: ${p}`));
+    expect(files, `${SELF} scanned itself`).not.toContain(SELF);
     expect(checked, "the scan reached too few citations to mean anything").toBeGreaterThan(25);
     expect(self.checked, "the spec's own § references were not reached").toBeGreaterThan(10);
     expect(

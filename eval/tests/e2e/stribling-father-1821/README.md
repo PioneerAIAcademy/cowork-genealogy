@@ -440,7 +440,7 @@ Read these before attributing a failed headless run.
   guardian — a more direct parentage record than the 1825 stepfather bond f4 named, and
   squarely within #1413's own framing of "actual parents being named guardian of their own
   children". f4 has been rewritten to name the record **class** and accept either bond.
-  **The run log is committed** — spec §8 at the `old-server` tag commits every committable run, `fail` and
+  **The run log is committed**: spec §8 at the `old-server` tag commits every committable run, `fail` and
   `partial` included, and a committed `fail` is retained signal rather than something to
   suppress. What was stale was its *grade*, not the log: the `.ann.json` has been
   re-graded against the amended f4 (see the 2026-08-18 entry). The log's own

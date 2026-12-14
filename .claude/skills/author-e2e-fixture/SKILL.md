@@ -220,16 +220,14 @@ Then report the files written and stop. Do not run, commit, or push.
 
 > Fixture written to `eval/tests/e2e/<slug>/`.
 >
-> Next steps (your call — not run yet):
-> 1. **Seed an editable project** — `SeedProject.bat` (enter `<slug>`) or
->    `e2e-project` (a Makefile target at the `old-server` tag). It copies the fixture's starting state
->    into `eval/e2e-project/<slug>/` (throwaway, never committed).
-> 2. Commit the fixture directory and open a PR.
+> Next steps (your call, not run yet), from `docs/e2e-testing-guide.md`:
+> 1. **Dry run** (the guide's Step 4): `make e2e-lite-run TEST=<slug> DRY_RUN=1`, or
+>    `RunE2E.bat` and answer Y. Free; it shows the prompt the run will send.
+> 2. **Run it** (guide Step 5), **grade it blind** with `/grade-e2e-run` (guide
+>    Step 6), then commit the fixture with its run and grade and open a PR (guide
+>    Step 9).
 
-Do **not** tell the user to run the scored headless test — that is the internal
-team's step, and they run it after the fixture lands. The interactive Cowork run
-left main with the plugin; it is at the `old-server` tag
-(`docs/old-server.md`).
+Leave the run itself to the user: it is live and billed.
 
 ## Record-hint fixtures (`genre: "record-hint"`)
 

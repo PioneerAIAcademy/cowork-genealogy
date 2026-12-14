@@ -16,9 +16,9 @@ model call, no cost. A real run is live and billed. ``--grade-run`` grades an ol
 run from its final reply (one judge call) into the lite folder, so the two compare on
 the same footing.
 
-A runner of its own, not a path in the old e2e orchestrator (lead, 2026-12-01): it
-imports that orchestrator's fixture loading and result helpers, kept in
-``e2e/lite_support.py``.
+A runner of its own, not a path in the old e2e orchestrator (lead, 2026-12-01): its
+fixture loading and run-log helpers are in ``e2e/lite_support.py``, kept from that
+orchestrator when it was deleted.
 
 Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, the host slept, the
 judge failed); 2 a run never happened (a missing fixture, no Claude sign-in, no judge
@@ -134,7 +134,7 @@ NEVER_HAPPENED = frozenset({
     "mcp_unavailable", "lite_tool_surface", "tree_fixture_ignored", "skills_unavailable",
 })
 
-#: Stops a reply is not graded after, as the old stack leaves them ungraded (e2e-test-spec.md §17.2).
+#: Stops a reply is not graded after (e2e-test-spec.md §17.2).
 UNGRADED_STOPS = frozenset({"host_slept"})
 
 #: The operator's FamilySearch settings, which their Claude Desktop also reads. A lite run
@@ -563,7 +563,7 @@ async def run_lite_turn(
                     else:
                         state["aborted"], state["error"] = "error", str(detail)
                 # The fixture's cost cap is a label unless --max-budget-usd made it a
-                # stop, as the old stack's (e2e-test-spec.md §17.2): the run is still graded.
+                # stop (e2e-test-spec.md §17.2): the run is still graded.
                 if (
                     state["aborted"] is None
                     and message.total_cost_usd is not None
@@ -624,7 +624,7 @@ async def run_lite_turn(
         consume_ended_real = time.time()
         await close_query(stream)
     # A Windows host sleep runs the monotonic clock on, so a cap or watchdog it set off
-    # is relabelled and the run left ungraded, as the old stack does (e2e-test-spec.md §17.2).
+    # is relabelled and the run left ungraded (e2e-test-spec.md §17.2).
     relabelled = sleep_relabel(state["aborted"], sleep_detector.counted_sleep_seconds, fixture.caps.inactivity_seconds)
     if relabelled == "host_slept" and state["aborted"] != "host_slept":
         state["error"] = (
@@ -953,8 +953,8 @@ def grade_old_run(run_path: Path, *, fixtures_root: Path, runlog_root: Path) -> 
 
 
 def judge_key_problem(judge_models: list[str]) -> str | None:
-    """Why the judge could not grade a run, checked before a billed run starts (as
-    ``run_e2e``'s preflight): no ``ANTHROPIC_API_KEY``, or one the API rejects."""
+    """Why the judge could not grade a run, checked before a billed run starts: no
+    ``ANTHROPIC_API_KEY``, or one the API rejects."""
     api_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     if not api_key:
         return (

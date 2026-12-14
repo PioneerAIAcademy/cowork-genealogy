@@ -46,8 +46,10 @@ The exit code says what the run is:
 | Exit | Meaning | What is written |
 |---|---|---|
 | 0 | graded | `run-<ts>.json` and `run-<ts>.final-reply.md` |
-| 1 | ended ungraded: no reply, a host sleep, or the judge failed | the same files, for a reader to look at |
+| 1 | ended ungraded: no reply, a host sleep, or the judge failed | `run-<ts>.json`, and the reply when there was one, for a reader to look at |
 | 2 | never happened, or refused before it started | nothing |
+
+Through `make`, any exit but 0 makes `make` itself exit 2; the runner's own code is in make's last line (`Error 1` or `Error 2`).
 
 Exit 2 covers a missing fixture, no Claude or FamilySearch sign-in, a judge key the API
 rejects, a server build that is still the old stack, and a run whose every tool call

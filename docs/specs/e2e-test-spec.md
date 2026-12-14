@@ -7,9 +7,10 @@ that score those runs, and the skill cases that guard each skill (`make skill-ca
 **Status:** Live. The runners are `eval/harness/e2e/run_lite.py` and
 `eval/harness/e2e/skill_cases.py`.
 
-Sections 5, 6, 8, 9, 15 and 16 described how the old research agent ran a fixture. They
-are in this spec at the `old-server` tag (`git show old-server:docs/specs/e2e-test-spec.md`;
-`docs/old-server.md`). The other sections keep their numbers, so citations of them hold.
+Sections 5, 6, 8, 9, 15 and 16, and subsections 7.2.1 and 7.5, described how the old research agent
+ran a fixture and how its runs were graded. They are in this spec at the `old-server` tag
+(`git show old-server:docs/specs/e2e-test-spec.md`; `docs/old-server.md`). The other
+sections keep their numbers, so citations of them hold.
 
 ---
 
@@ -131,7 +132,7 @@ Test metadata.
     "geography": "US-VA"
   },
   "model": {
-    "judge": "claude-opus-4-8"
+    "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "easy",
   "notes": "Well-attested parentage; should be straightforward."
@@ -154,7 +155,7 @@ Test metadata.
 | `difficulty` | string | no | `easy` / `medium` / `hard` — author's estimate |
 | `notes` | string | no | Free-form authoring notes |
 | `blocked_tools` | array of strings | no | Extra MCP tools (bare advertised names, e.g. `"wiki_search"`) refused in this fixture's runs, on top of the tools §17.3 refuses in every lite run. For a fixture whose ground truth a legitimate research tool can surface directly: the canonical case is a fixture built from a public FamilySearch Wiki case-study article that names the answer, which `wiki_search` would surface during ordinary research. A refused call does not run, and is recorded in `blocked_tree_reads` with `"blocked_by": "fixture"`. Keep the list minimal: refusing a tool the answer does not leak through only handicaps the benchmark. Document the reason in the fixture README |
-| `caps` | object | no | Per-fixture stop-condition overrides: any of the six keys `wall_clock_seconds`, `inactivity_seconds`, `progress_stall_seconds`, `tool_calls`, `max_turns`, `max_cost_usd`. Omitted keys inherit the defaults in `FixtureCaps` (`eval/harness/e2e/lite_support.py`), the single source of truth for their values: do not copy them here. How a lite run applies each one, and the label each stop gets, is §17.2. A **new** override gives its reason in the fixture README (`susan-miller-birth` records its raised wall-clock cap and the timed-out run behind it in `notes`, from before that rule). An **unrecognised** key inside `caps` is silently ignored: the loader reads the six names above and fills the rest from defaults, and nothing validates the keys inside `caps`, so a typo'd cap looks applied and is not. |
+| `caps` | object | no | Per-fixture stop-condition overrides: any of the six keys `wall_clock_seconds`, `inactivity_seconds`, `progress_stall_seconds`, `tool_calls`, `max_turns`, `max_cost_usd`. Omitted keys inherit the defaults in `FixtureCaps` (`eval/harness/e2e/lite_support.py`), the single source of truth for their values: do not copy them here. How a lite run applies each one, and the label each stop gets, is §17.2. A **new** override gives its reason in the fixture README. An **unrecognised** key inside `caps` is silently ignored: the loader reads the six names above and fills the rest from defaults, and nothing validates the keys inside `caps`, so a typo'd cap looks applied and is not. |
 
 
 ### 3.2 `starting-research.json`
@@ -806,12 +807,13 @@ The tree judge grades **two axes**; the reply judge grades the first alone (§17
   objective axis, proof quality the subjective one, and we do not let
   the shakier signal flip the firmer one.
 
-**Judge model.** The default is Opus (`claude-opus-4-8`) — semantic
-equivalence of persons / dates / places is the core judgment, and a
-smaller judge is weakest there. The judge runs once per fixture and
-e2e is periodic, so judge cost is negligible. A fixture may override
-the model via `fixture.json::model.judge` (e.g. a cheaper model for a
-deliberate sweep); the default lives in `judge.py`, not hardcoded.
+**Judge model.** A run is graded by its fixture's `model.judge`, and every
+committed fixture pins `claude-haiku-4-5-20251001`, so that is the judge of
+every lite run. `judge.DEFAULT_JUDGE_MODEL` (`claude-opus-4-8`) applies to a
+fixture that pins none, and to judge calibration: `calibrate_judge` grades with
+its `--model`, else that default, never with a fixture's pin. So the agreement
+calibration reports (§7.4), and the noise floor in §7.3, describe
+`claude-opus-4-8`, not the judge the runs use.
 
 **Output is structured and fail-loud.** The judge model is constrained
 to the §7.2 schema via the Messages API structured-output format, so the
@@ -912,8 +914,8 @@ persisted `judge_output` carries `verdict_derivation`
 changed — `verdict`, `recall_required` and/or `recall_total`, the two
 recall fractions compared with a `0.011` tolerance so a model's rounded
 `0.67` for an exact 2/3 is not recorded as a disagreement). Runs committed
-before this derivation was added are not rewritten; 19 of 188 committed
-runs carried a verdict the deterministic layer disagrees with.
+before this derivation was added are not rewritten, so some of them carry a
+verdict the deterministic layer disagrees with.
 
 ### 7.3 Variance and Calibration
 
@@ -947,15 +949,16 @@ so this jitter does not threaten the verdict. Caveat: two sweeps give a point
 estimate of the noise, not a bound — re-measure before trusting a small delta
 to justify a decision.
 
-**The e2e judge is deliberately not temperature-pinned, and cannot be.**
-Sampling parameters are removed on the Opus 4.7/4.8 family: sending
-`temperature` returns a 400 (`` `temperature` is deprecated for this model ``).
-Pinning would mean freezing this judge on a 4.5/4.6-era model, and the
-measurement above is why that trade isn't worth taking — 1 point of judge
-self-inconsistency sits an order of magnitude below the ~20 points of human
-inter-rater disagreement the ≥80% target is itself set to approximate
-(`calibrate_judge.py::PER_FINDING_TARGET`), and it lands on exactly the
-borderline calls where humans disagree with each other too.
+**The e2e judge is not temperature-pinned.** `judge.py` sends no `temperature`.
+For `claude-opus-4-8`, the calibration default, it cannot: sampling parameters are
+removed on the Opus 4.7/4.8 family, and sending `temperature` returns a 400
+(`` `temperature` is deprecated for this model ``). The measurement above is why that
+is not worth working around: 1 point of judge self-inconsistency sits an order of
+magnitude below the ~20 points of human inter-rater disagreement the ≥80% target is
+itself set to approximate (`calibrate_judge.py::PER_FINDING_TARGET`), on exactly the
+borderline calls where humans disagree with each other too. The judge the runs use,
+`claude-haiku-4-5-20251001` (§7.1), would accept `temperature` and is sent none
+either; its run-to-run noise is unmeasured.
 
 ### 7.4 Judge calibration
 
@@ -1180,9 +1183,9 @@ passed it**: a lite run log under `eval/runlogs/e2e-lite/<slug>/` whose
 whose verdict is `pass`. Validity is a claim about the *fixture* (is this answer
 recoverable from live FamilySearch?), so it keys on recall alone. A lite pass shows
 the answer recoverable with the live tree's copy of it hidden (§17.3). Read an
-old-stack log's verdict through `e2e.result.axes_from_runlog`: in seventeen logs
-written before that harness split its compliance axis from its verdict, a
-guardrail bypass overwrote the stored `verdict` with `fail`, and nine of those are
+old-stack log's verdict through `e2e.result.axes_from_runlog`: in logs written
+before that harness split its compliance axis from its verdict, a guardrail bypass
+overwrote the stored `verdict` with `fail`, and some of those runs are
 genealogically `pass`.
 
 For a
@@ -1388,8 +1391,9 @@ it), `args`, `thread` (`main`, or `sub` for a subagent's call), `response_summar
 full length, which a summary may cut). `response_summary` is the result whole when it
 fits in 500 characters, and otherwise a summary by key: every key kept, a long list cut
 to its length and a sample, a long string to 500 characters with a marker, and the whole
-held to 4,000; `build_external_search_url`'s `url` is kept whole
-(`_RUNLOG_EXEMPT_KEYS`). So it has two shapes. Under the limit it is the raw MCP envelope, where the
+held to 4,000. A response holding `build_external_search_url`'s `url`
+(`_RUNLOG_EXEMPT_KEYS`) keeps that value whole and skips the 4,000 cap. So it has two
+shapes. Under the limit it is the raw MCP envelope, where the
 tool's answer is an escaped string; over it, the answer is unwrapped and its keys are real
 JSON keys. A call whose answer crosses the limit between two runs shows a diff that is
 only the shape, and a grep for a quoted key misses the escaped form: grep the bare name.
@@ -1504,8 +1508,8 @@ unverified, not a legacy grade. The digest covers `expected-findings.json`, so a
 from the reply.
 
 CI's credential gate (`check_e2e_fixtures.py`) scans a committed lite run log as it
-scans an old-stack one. Its other gates do not read lite logs: a lite run has no tree,
-runs no 1M window, and runs with tool search off by design.
+scans an old-stack one. Its grading gate and annotation validation read only
+`eval/runlogs/e2e/`: a lite run has no tree.
 
 ### 17.6 Grading an old-stack run from its reply
 

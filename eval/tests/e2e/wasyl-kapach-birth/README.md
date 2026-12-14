@@ -74,10 +74,11 @@ NO resolvable `ark:/61903/` identifier: Wasyl is absent from FamilySearch's Find
 a Grave index entirely — 0 hits for surname Kapach, 0 for given names Wasyl and
 William, 0 in collection 2221801 for the 1946-1950 death window — so
 `external_links_search` cannot reach it either. It is therefore bundled as an
-external capture (spec §6.2 at the `old-server` tag) at
-`provided-documents/findagrave-kapach-captures.pdf` (9 pages), which the harness
-auto-copies into the workspace root. Its resolvable identifiers are Find a Grave
-memorial IDs, not arks:
+external capture at `provided-documents/findagrave-kapach-captures.pdf` (9 pages),
+which the old stack's runs copied into the workspace (spec §6.2 at the `old-server`
+tag). A lite run gives the model no documents (`e2e-test-spec.md` §2), so a finding
+that rests on this capture cannot be recovered in one. Its resolvable identifiers are
+Find a Grave memorial IDs, not arks:
 
 - Wasyl "William" Kapach — findagrave.com/memorial/113540812
 - Andrew "Henry" Kapach — findagrave.com/memorial/196999027

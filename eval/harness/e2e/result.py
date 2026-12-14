@@ -48,7 +48,7 @@ from typing import Any
 #       head-truncated at 497 chars (GitHub issue #1073). A reader MUST branch on
 #       this: 48% of captures differ in format from a v1 log, so diffing a v1
 #       against a v2 log shows changes that are not agent or skill regressions.
-#       See `docs/specs/e2e-test-spec.md` §15 at the `old-server` tag, step 4. This is the field to read —
+#       See `docs/specs/e2e-test-spec.md` §15 at the `old-server` tag, step 4. This is the field to read:
 #       a timestamp cannot answer it, because the change was authored days before
 #       it merged, so v1 logs exist with timestamps later than the authoring date.
 #   3 — `tool_calls[]` carries `is_error`, joined from `ToolResultBlock.is_error`
@@ -280,7 +280,7 @@ class E2eResult:
     # matching entry there, carrying the deny reason as `response_summary` and,
     # from HARNESS_SCHEMA_VERSION 3, `is_error: true`). This list is the
     # structured record — read `blocked_by` from here rather than pattern-
-    # matching the summary — and it is what tells a reader of §15 (at the `old-server` tag) that an
+    # matching the summary, and it is what tells a reader of §15 (at the `old-server` tag) that an
     # `is_error: true` entry is a policy denial, not an upstream failure.
     blocked_tree_reads: list[dict[str, Any]] = field(default_factory=list)
 
@@ -442,7 +442,7 @@ class E2eResult:
         #
         # Accepted cost, stated in the ruling: a run that bypasses a guardrail
         # now exits green, and the exit code reveals pass/fail to a blind
-        # grader (e2e-test-spec.md §7.4's residual leak, at the `old-server` tag, becomes unconditional).
+        # grader (e2e-test-spec.md §7.4 at the `old-server` tag: its residual leak becomes unconditional).
         self.outcome = self.verdict
 
 

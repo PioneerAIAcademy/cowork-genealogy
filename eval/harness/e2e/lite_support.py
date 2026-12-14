@@ -196,8 +196,9 @@ class Fixture:
     # neither. `load_fixture` (autonomous e2e) always sets both.
     starting_research_path: Path | None
     starting_tree_path: Path | None
-    # Extra tools denied for THIS fixture's runs, beyond the universal
-    # BLOCKED_TREE_TOOLS — bare advertised names (e.g. "wiki_search").
+    # Extra tools denied for THIS fixture's runs, beyond the lite run's own
+    # refusals (`lite.ANSWER_HIDING_DENIALS`, `lite.USER_TREE_DENIALS`): bare
+    # advertised names (e.g. "wiki_search").
     # For fixtures whose ground truth derives from a source an MCP tool
     # can surface directly (a wiki case-study article naming the answer).
     # See e2e-test-spec.md §3.1, `blocked_tools`.
@@ -252,7 +253,7 @@ def load_fixture(fixture_dir: Path) -> Fixture:
 def load_caps(caps_raw: dict[str, Any]) -> FixtureCaps:
     """A fixture.json `caps` block, with every omitted cap filled from
     FixtureCaps() — the single source of default values (don't re-hardcode
-    the numbers here, or they drift). Shared with the single-ask loader."""
+    the numbers here, or they drift)."""
     defaults = FixtureCaps()
     return FixtureCaps(
         wall_clock_seconds=caps_raw.get("wall_clock_seconds", defaults.wall_clock_seconds),
@@ -496,11 +497,11 @@ def _summarize_tool_response(
 
     `tool_name` (HARNESS_SCHEMA_VERSION 5): when the tool has keys listed in
     `_RUNLOG_EXEMPT_KEYS`, those keys bypass both `_RUNLOG_STRING_MAX` and
-    `_RUNLOG_MAX_CHARS`. `image_transcribe`'s `transcription` is the first
-    exemption: at v4 the field was truncated at 500 chars though the
-    transcriptions were often many times longer, making extraction-accuracy
-    audits impossible. `make e2e-transcription-join SINCE=all` reports the
-    current truncated-capture count over its window.
+    `_RUNLOG_MAX_CHARS`. `image_transcribe`'s `transcription` (a tool now at the
+    `old-server` tag) was the first exemption: at v4 the field was truncated at 500
+    chars though the transcriptions were often many times longer, making
+    extraction-accuracy audits impossible. `make e2e-transcription-join SINCE=all`,
+    a target at that tag, reported the truncated-capture count over its window.
     """
     raw = _serialize_result(content)
     if len(raw) <= _RUNLOG_VERBATIM_MAX:
