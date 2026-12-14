@@ -29,7 +29,9 @@ export interface VolumeSearchInput {
    * Collapse this page's already-searchable volumes (`fulltextSearchable`, or
    * at least 50% `recordSearchablePercent`) to one line each in
    * `searchableOmitted`, leaving only volumes still worth a browse in
-   * `results`. Runs per page, before the answer-size budget.
+   * `results`. A volume carrying `imagesViewable: false` is never omitted: it
+   * stays in `results`, so its mark reaches the caller even when it is
+   * full-text searchable. Runs per page, before the answer-size budget.
    */
   omitSearchable?: boolean;
 }

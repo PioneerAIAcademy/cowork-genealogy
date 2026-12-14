@@ -435,7 +435,10 @@ function searchableOmittedLine(label: string, coverage: SimplifiedCoverage): str
  * least SEARCHABLE_PERCENT_THRESHOLD% recordSearchablePercent) to one line
  * each in `searchableOmitted`, leaving only volumes still worth a browse in
  * `results`. A volume with no known qualifying signal (both null, or neither
- * clears the bar) stays in `results` -- a null never omits on its own. Lines
+ * clears the bar) stays in `results` -- a null never omits on its own. A
+ * volume carrying imagesViewable: false is never omitted: it stays in
+ * `results`, so its mark reaches the caller even when it is full-text
+ * searchable. Lines
  * are deduped by their full text across the whole page; a volume with no
  * coverage rows still contributes one line, so it is not silently dropped.
  * Pure function of its input: called identically by the tool and, on a canned
@@ -446,7 +449,7 @@ export function filterSearchableVolumes(result: VolumeSearchResult): VolumeSearc
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const group of result.results) {
-    if (!isAlreadySearchable(group)) {
+    if (group.imagesViewable === false || !isAlreadySearchable(group)) {
       kept.push(group);
       continue;
     }
@@ -768,7 +771,8 @@ export const volumeSearchSchema = {
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
           "this page only, so results can be empty while nextPageToken is set. " +
-          "totalResults is unaffected.",
+          "totalResults is unaffected. A volume carrying imagesViewable: false " +
+          "stays in results.",
       },
     },
     required: ["standardPlace"],

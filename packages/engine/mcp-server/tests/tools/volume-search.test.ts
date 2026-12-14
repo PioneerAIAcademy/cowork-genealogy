@@ -1477,6 +1477,25 @@ describe("volumeSearchTool — omitSearchable (issue #4414)", () => {
     return [...searchable, ...browseOnly];
   }
 
+  it("leaves a refused full-text volume in results, marked, and still omits a viewable one", async () => {
+    setupCalls(
+      [2968392],
+      makeSearchResponse([
+        makeGroup({ groupName: "refused-ft", childCount: 0, indexedChildCount: 0 }),
+        makeGroup({ groupName: "open-ft", indexedChildCount: 0 }),
+      ]),
+      ["refused-ft", "open-ft"]
+    );
+    const result = await volumeSearchTool(
+      { standardPlace: "Edensor, Derbyshire, England, United Kingdom", omitSearchable: true },
+      LOCAL
+    );
+    expect(result.results.map((g) => [g.imageGroupNumber, g.imagesViewable])).toEqual([["refused-ft", false]]);
+    expect(result.searchableOmitted).toEqual([
+      "full-text | Burial Records | 1726–1812 | Edensor, Derbyshire, England, United Kingdom",
+    ]);
+  });
+
   it("collapses a page's searchable volumes to lines, keeps only browse-only volumes in results, at under half the flag-off size", async () => {
     const groups = mixedPage();
 

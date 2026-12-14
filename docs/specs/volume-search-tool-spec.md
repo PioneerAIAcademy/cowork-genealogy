@@ -107,7 +107,7 @@ place fetchers all hit anonymous endpoints.
 | `pageSize` | integer | No | Volumes per page, 1–50. Defaults to **50**, or **10** when `summary` is set (see [Answer size](#answer-size) and [Summary](#summary-record-type-rollup)). Sent as the request body's `pageSize`, so it is part of what a `pageToken` is bound to: the next page sends the `query.pageSize` the previous page echoed. |
 | `pageToken` | string | No | Opaque pagination cursor. Pass back the `nextPageToken` from a previous response to fetch the next page. **Must be sent together with the same `standardPlace`/`startYear`/`endYear`/`recordTypeGroups`/`pageSize`** that produced it (see [Pagination](#pagination)). |
 | `summary` | boolean | No | First page only (refused with `pageToken`). Adds `summary`: every matching volume, not just this page, counted by record-type group. See [Summary](#summary-record-type-rollup). |
-| `omitSearchable` | boolean | No | Drop already-searchable volumes (`fulltextSearchable: true`, or `recordSearchablePercent` ≥ 50) out of `results`, replacing each with a one-line entry in `searchableOmitted`. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes). Ignored by `summary`, which still counts every volume. |
+| `omitSearchable` | boolean | No | Drop already-searchable volumes (`fulltextSearchable: true`, or `recordSearchablePercent` ≥ 50) out of `results`, replacing each with a one-line entry in `searchableOmitted`. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes). A volume carrying `imagesViewable: false` stays in `results`. Ignored by `summary`, which still counts every volume. |
 
 ### Fixed fields (always sent in the group-search request body)
 
@@ -911,7 +911,8 @@ each — and that repetition was most of an oversized page.
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
           "this page only, so results can be empty while nextPageToken is set. " +
-          "totalResults is unaffected.",
+          "totalResults is unaffected. A volume carrying imagesViewable: false " +
+          "stays in results.",
       },
     },
     required: ["standardPlace"],
@@ -1090,6 +1091,8 @@ with `fulltextSearchable: null` is still omitted. The other reading (any
 `null` keeps the volume) would disable the filter on every page where the
 full-text sub-fetch fails, since that sets `fulltextSearchable: null` on every
 volume in the batch (see [the full-text sub-fetch](#full-text-searchability-sub-fetch)).
+
+A volume carrying `imagesViewable: false` is never omitted: it stays in `results`, so its mark reaches the caller even when it is full-text searchable.
 
 A volume that clears the bar is dropped from `results` and replaced by one
 line per distinct `<indexed|full-text> | <recordType> | <dateRange> |
