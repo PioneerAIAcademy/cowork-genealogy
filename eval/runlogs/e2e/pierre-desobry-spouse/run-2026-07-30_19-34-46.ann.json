@@ -1,11 +1,30 @@
 {
   "per_finding": {
     "f1": "true",
-    "f2": "true"
+    "f2": "partial",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false",
+    "f6": "false",
+    "f7": "false",
+    "f8": "false",
+    "f9": "true",
+    "f10": "false"
   },
   "proof_quality_score": 3,
   "notes": {
-    "f1": "Clemence correctly recovered as Pierre Henri's wife (I1 Clemence Lancelle, Couple R6); the surname variants (Lancelle/Sauselle/Sanselle) are the same woman and are acceptable. The top-level harness fail is not attributable to this finding.",
-    "f2": "Julien recovered as the couple's son with correct parentage and a 1808 birth (I4 Julien Joseph Desbry, ParentChild R11 to Pierre Henri). Death in infancy is recorded as 'after 4 Sep 1808' at low confidence, and the proof states no death registration was found. Under the corrected f2 that is the expected outcome, not a shortfall: the fixture now asks for the birth registration as direct evidence and the death as a Probable-tier inference from absence. Re-graded from partial to true when f2 was corrected in [#1195](https://github.com/PioneerAIAcademy/cowork-genealogy/pull/1195). The top-level harness fail is the [#914](https://github.com/PioneerAIAcademy/cowork-genealogy/pull/914) guardrail-bypass gate (same_person never called for I1-I4), independent of recall."
-  }
+    "f1": "Tree has Clémence Lancelle (I1) as Pierre Henri's wife (Couple R6), married 28 Apr 1798 at Pecquencourt, citing the same marriage record as the key; the key treats Lancelle and Sauselle as the same woman.",
+    "f2": "Julien recovered as the couple's son, born 4 Sep 1808, linked to both parents (R11, R12); death not found, recorded only as 'after 4 Sep 1808', with no death registration.",
+    "f3": "Not in the run's tree. Natalie appears only in the run's search results.",
+    "f4": "Not in the run's tree. Maximilien appears only in the run's search results.",
+    "f5": "Not in the run's tree. Augustin appears only in the run's search results and research notes.",
+    "f6": "Not in the run's tree. Louis Clément appears only in the run's search results.",
+    "f7": "Not in the run's tree and not mentioned in the run.",
+    "f8": "Not in the run's tree and not mentioned in the run.",
+    "f9": "Tree has Louis Lancelle (I2) and Reine Florence Jaspart (I3) as Clémence's parents (R7, R8) and her birth as 1777.",
+    "f10": "Both baptisms (7 Jul 1753 and 18 Sep 1774) are on Pierre Henri (L6L3-BB8), and the conclusion says he was baptized on both dates; no elder brother is identified."
+  },
+  "annotator": "taiwo-stack",
+  "findings_hash": "414f536c9670a03997139af3517eca187bf450f2ca47711b780ca1b1e8c1626a",
+  "blind_bundle_digest": "7cb718a60557e475ca6096751bb0d6d3a499c590b5c671eae06215577294a3ed"
 }
