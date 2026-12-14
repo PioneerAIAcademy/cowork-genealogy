@@ -95,8 +95,6 @@ export interface RecordReadVolume {
   place?: string;
   /** The volume's date range as FamilySearch writes it. */
   dateRange?: string;
-  /** The volume's record type, e.g. "Death". */
-  recordType?: string;
 }
 
 /** What `record_read` returns at the MCP boundary: the handler's

@@ -391,7 +391,9 @@ function flattenSources(
 
 /** The register volume the page image is in, from its DigitalArtifact source's
  *  coverage (record-read-tool-spec.md §6.1). The source of `imageArk` first,
- *  then the first page-image source that has a coverage. */
+ *  then the first page-image source that has a coverage. The coverage's record
+ *  type is left out: a parish book of baptisms, marriages and deaths carries one
+ *  catalog type, which contradicts most of the records in it. */
 function pageVolume(
   sources: SimplifiedSourceDescription[],
   imageArk: string | undefined,
@@ -408,7 +410,6 @@ function pageVolume(
   const volume: RecordReadVolume = {};
   if (hasText(c.standard_place)) volume.place = c.standard_place;
   if (hasText(c.date_range)) volume.dateRange = c.date_range;
-  if (hasText(c.record_type)) volume.recordType = c.record_type;
   return Object.keys(volume).length > 0 ? volume : undefined;
 }
 

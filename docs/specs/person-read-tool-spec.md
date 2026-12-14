@@ -151,7 +151,7 @@ Always present. Two types:
 | `type` | string | yes | `"ParentChild"` |
 | `parent` | string | yes | Person ID of the parent |
 | `child` | string | yes | Person ID of the child |
-| `subtype` | string | no | `"Biological"`, `"Adoptive"`, `"Step"`, `"Foster"`, `"Guardian"`. Omit when the API does not provide this information. |
+| `subtype` | string | no | `"Adoptive"`, `"Step"`, `"Foster"`, `"Guardian"`. Omitted when the API gives none, and for a `BiologicalParent` marker, which reads as no subtype (lead, 2026-12-11). |
 | `sources` | object[] | no | The sources FamilySearch attached to the child-and-parents relationship this edge came from, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. **Both** edges one relationship produces carry its refs. Only refs that resolve are kept, and the key is omitted when none do. See "5. Relationships". |
 
 **Couple:**
@@ -258,7 +258,7 @@ fetched for the id the redirect landed on, not the id the caller passed.
     }
   ],
   "relationships": [
-    { "type": "ParentChild", "parent": "KNDX-MFX", "child": "KNDX-MKG", "subtype": "Biological" },
+    { "type": "ParentChild", "parent": "KNDX-MFX", "child": "KNDX-MKG", "subtype": "Step" },
     {
       "type": "Couple",
       "person1": "KNDX-MKG",
@@ -612,14 +612,16 @@ For each entry, create one or two ParentChild relationships. If both
 `parent1` and `parent2` exist, create **two** (one per parent).
 
 ```json
-{ "type": "ParentChild", "parent": "<parent1.resourceId>", "child": "<child.resourceId>", "subtype": "Biological" }
+{ "type": "ParentChild", "parent": "<parent1.resourceId>", "child": "<child.resourceId>", "subtype": "Step" }
 ```
 
-Extract `subtype` from `parent1Facts[]` / `parent2Facts[]`:
-the fact `type` URI's last segment, stripped of `"Parent"` suffix
-(e.g., `"http://gedcomx.org/BiologicalParent"` → `"Biological"`,
-`"http://gedcomx.org/StepParent"` → `"Step"`). Omit the field when
-no parent facts are present for that parent.
+Extract `subtype` from `parent1Facts[]` / `parent2Facts[]`: the first of
+that parent's markers, in stored order, that names a subtype other than
+`BiologicalParent`, its `type` URI's last segment stripped of the `"Parent"`
+suffix (e.g., `"http://gedcomx.org/StepParent"` → `"Step"`). Omit the field
+when the parent has no such marker: a `BiologicalParent` marker reads as no
+subtype (lead, 2026-12-11), as no marker does. Every marker is lifted
+out of `facts[]`.
 
 **Keep all relationships.** Do not filter to the focal person —
 include every relationship returned by the API. The response includes
@@ -1010,7 +1012,7 @@ interface SimplifiedRelationship {
   type: "ParentChild" | "Couple";
   parent?: string;           // ParentChild only
   child?: string;            // ParentChild only
-  subtype?: string; // ParentChild only: "Biological", "Adoptive", "Step", "Foster", "Guardian"
+  subtype?: string; // ParentChild only: "Adoptive", "Step", "Foster", "Guardian"; a BiologicalParent marker reads as none
   person1?: string;          // Couple only
   person2?: string;          // Couple only
   facts?: SimplifiedFact[];  // Couple only
@@ -1096,7 +1098,7 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 12 | Converts childAndParentsRelationships to ParentChild | Relationship conversion |
 | 13 | Converts couple relationships with marriage facts | Couple conversion |
 | 14 | Keeps all relationships (no focal-person filtering) | Relationship scope |
-| 15 | Extracts subtype from parent facts (Biological, Step, etc.) | Relationship type |
+| 15 | Extracts subtype from parent facts (Step, etc.), and reads a `BiologicalParent` marker as no subtype | Relationship type |
 | 16 | Omits subtype when parent facts are absent | Relationship type edge case |
 | 17 | Extracts prefix and suffix from name parts | Name prefix/suffix |
 | 18 | Includes notes on sources when present | Source notes |
