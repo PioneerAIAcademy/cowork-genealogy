@@ -140,7 +140,7 @@ describe("imageReadTool — ark input", () => {
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(fetchedUrl).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
     );
     expect(meta(result).viewerUrl).toBe(
       "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
@@ -164,18 +164,20 @@ describe("imageReadTool — ark input", () => {
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(fetchedUrl).toBe(
-      "https://www.familysearch.org/ark:/61903/3:2:3Q9M-CSNL-S98H-M"
+      "https://familysearch.org/ark:/61903/3:2:3Q9M-CSNL-S98H-M"
     );
   });
 
-  it("passes a full resolver URL through unchanged", async () => {
+  // www.familysearch.org answers an image ARK with an HTML bot check in place
+  // of the image (2026-12-12); familysearch.org serves the image.
+  it("fetches a www resolver URL from familysearch.org", async () => {
     mockImageResponse();
     const url = "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M";
 
     await imageReadTool({ ark: url }, LOCAL);
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(fetchedUrl).toBe(url);
+    expect(fetchedUrl).toBe("https://familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M");
   });
 
   it("forwards i/cc/groupId from a full page URL, and recovers via the fallback when that URL isn't an image", async () => {
@@ -204,15 +206,15 @@ describe("imageReadTool — ark input", () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(mockFetch.mock.calls[0][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=999&cc=1858355&groupId=1858355"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=999&cc=1858355&groupId=1858355"
     );
     expect(mockFetch.mock.calls[1][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
     );
     expect(meta(result).mimeType).toBe("image/jpeg");
     // metadata.url reports the URL that actually worked, not the failed primary.
     expect(meta(result).url).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
     );
   });
 
@@ -236,7 +238,7 @@ describe("imageReadTool — ark input", () => {
     await imageReadTool({ ark: "3QS7-89Q6-89S6-Y" }, LOCAL);
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(fetchedUrl).toBe("https://www.familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y");
+    expect(fetchedUrl).toBe("https://familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y");
   });
 
   it("surfaces a non-image resolver response as an error rather than misinterpreting it", async () => {
@@ -290,7 +292,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     const result = await imageReadTool({ imageArk: ARK }, LOCAL);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe(`https://www.familysearch.org/${ARK}`);
+    expect(mockFetch.mock.calls[0][0]).toBe(`https://familysearch.org/${ARK}`);
     expect(meta(result).viewerUrl).toBe(`https://www.familysearch.org/${ARK}`);
   });
 
@@ -301,7 +303,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     await imageReadTool({ ark: "ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041" }, LOCAL);
 
     expect(mockFetch.mock.calls[0][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041"
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041"
     );
     expect(mockFetch.mock.calls[1][0]).toBe(mockFetch.mock.calls[0][0]);
   });
@@ -316,7 +318,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     mockImageResponse();
     await imageReadTool({ ark: ARK, imageArk: `${ARK}?i=4` }, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe(`https://www.familysearch.org/${ARK}?i=4`);
+    expect(mockFetch.mock.calls[0][0]).toBe(`https://familysearch.org/${ARK}?i=4`);
   });
 
   it("refuses an ark that is not a string rather than reading imageArk in its place", async () => {
@@ -351,11 +353,11 @@ describe("imageReadTool — imageArk and query strings", () => {
   });
 
   it.each([
-    ["a bare 3:1: id", "3:1:3Q9M-CSNL-S98H-M?cc=2363041", `https://www.familysearch.org/${ARK}?cc=2363041`],
+    ["a bare 3:1: id", "3:1:3Q9M-CSNL-S98H-M?cc=2363041", `https://familysearch.org/${ARK}?cc=2363041`],
     [
       "an unprefixed id",
       "3QS7-89Q6-89S6-Y?cc=2363041",
-      "https://www.familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y?cc=2363041",
+      "https://familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y?cc=2363041",
     ],
   ])("reads %s carrying a query string", async (_label, ark, fetched) => {
     mockImageResponse();
@@ -519,6 +521,8 @@ describe("imageReadTool — a Memories page URL", () => {
 // the URL the bytes finally came from, so it is the id of the page returned.
 describe("imageReadTool — the pages before and after", () => {
   const ARK_URL = "https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG";
+  // Where image_read fetches ARK_URL from: familysearch.org, not www.
+  const ARK_FETCH_URL = "https://familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG";
   const APID = "TH-1951-23236-50422-23";
   const STORED = `https://storage.example.test/s3/das/${APID}/dist.jpg?X-Amz-Signature=abc`;
 
@@ -584,14 +588,14 @@ describe("imageReadTool — the pages before and after", () => {
       nextImageId: "004995614_02062",
     });
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(mockFetch.mock.calls[1][0]).toBe(ARK_URL);
+    expect(mockFetch.mock.calls[1][0]).toBe(ARK_FETCH_URL);
     expect(accepts(mockFetch.mock.calls[0])).toContain("image/");
     expect(accepts(mockFetch.mock.calls[1])).toBe("application/json");
     expect(header(mockFetch.mock.calls[1], "User-Agent")).toBe(BROWSER_USER_AGENT);
     expect(header(mockFetch.mock.calls[1], "Authorization")).toBe("Bearer test-token");
     // The image and its other metadata are what they were.
     expect(imageOf(result).mimeType).toBe("image/jpeg");
-    expect(meta(result).url).toBe(ARK_URL);
+    expect(meta(result).url).toBe(ARK_FETCH_URL);
   });
 
   it("names them on a crop as on the whole page", async () => {
@@ -619,7 +623,7 @@ describe("imageReadTool — the pages before and after", () => {
 
     const result = await imageReadTool({ ark: `${ARK_URL}?i=999&cc=1951777` }, LOCAL);
 
-    expect(mockFetch.mock.calls[2][0]).toBe(ARK_URL);
+    expect(mockFetch.mock.calls[2][0]).toBe(ARK_FETCH_URL);
     expect(accepts(mockFetch.mock.calls[2])).toBe("application/json");
     expect(ids(result).imageId).toBe("004995614_02061");
   });
@@ -630,7 +634,7 @@ describe("imageReadTool — the pages before and after", () => {
 
     await imageReadTool({ ark: `${ARK_URL}?cc=1951777` }, LOCAL);
 
-    expect(mockFetch.mock.calls[1][0]).toBe(`${ARK_URL}?cc=1951777`);
+    expect(mockFetch.mock.calls[1][0]).toBe(`${ARK_FETCH_URL}?cc=1951777`);
   });
 
   it("reads the id out of a dgs: URL, with no second request", async () => {
@@ -685,7 +689,7 @@ describe("imageReadTool — the pages before and after", () => {
     const result = await imageReadTool({ ark: ARK_URL }, LOCAL);
 
     expect(imageOf(result).mimeType).toBe("image/jpeg");
-    expect(meta(result).url).toBe(ARK_URL);
+    expect(meta(result).url).toBe(ARK_FETCH_URL);
     expect(ids(result)).toEqual(NONE);
   });
 
