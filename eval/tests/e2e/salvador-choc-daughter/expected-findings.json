@@ -20,6 +20,27 @@
         "San Pedro Carchá marriage register, 9 August 1871 (ark:/61903/1:1:FL48-S1R): Salvador Choc and Petrona Choc (Petrona Ba) married — establishes Petrona Choc as Salvador's 1871 wife (GG1G-697), distinguishing her from Petrona Xol (MGDD-Z43)"
       ],
       "required": true
+    },
+    {
+      "id": "f2",
+      "type": "relationship",
+      "description": "Salvador Choc and Petrona Choc had a son, Pedro, born 25 June or July 1873 (the month is cut off at the binding: 'Ju…') and baptised 13 October 1873 at San Pedro Carchá, Alta Verapaz, Guatemala; the baptism register image names him the legitimate son of Salvador Choc and Petrona Choc and his godparents as Manuel Tiul and Seferina (Ceferina) Chub; one FamilySearch index misdates the birth as '1525'.",
+      "details": {
+        "subject_person": "Salvador Choc (MGDD-CB5)",
+        "relation": "child",
+        "target_person": {
+          "name": "Pedro Choc",
+          "birth": "25 June or July 1873, San Pedro Carchá, Alta Verapaz, Guatemala",
+          "christening": "13 October 1873, San Pedro Carchá, Alta Verapaz, Guatemala"
+        },
+        "mother": "Petrona Choc, bride of the 9 August 1871 marriage"
+      },
+      "supporting_sources": [
+        "Guatemala, Baptisms, 1730-1917 — index entry for Pedro Choc, baptised 13 October 1873 at San Pedro Carchá, son of Salvador Choc and Petrona Choc (ark:/61903/1:1:FL7S-B8V)",
+        "Guatemala, Catholic Church Records, 1581-2023 — index entry for Pedro, baptised 13 October 1873 at San Pedro Carchá, father Salvador Choc; index misdates birth as '1525' (ark:/61903/1:1:X9CV-ZQ6R)",
+        "San Pedro Carchá baptism register, image 343 of 401 (ark:/61903/3:1:3QHN-L7WV-93WY): entry for Pedro Choc, born 'veinticinco de Ju…' [25 June or July], baptised 13 October 1873, h. l. of Salvador Choc and Petrona Choc, godparents Manuel Tiul and Seferina Chub, signed Rafael J. Echeverría — image-confirmed parentage and baptism date"
+      ],
+      "required": true
     }
   ]
 }
