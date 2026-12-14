@@ -263,7 +263,11 @@ function convert(
   const coupleRefs = new Map<string, Set<string>>();
   // A parent in two records of one child has a link in each: ParentChild links come
   // from the records themselves, one per filled slot.
-  const links = (raw?.childAndParentsRelationships ?? []).flatMap((c) => linksOf(c, known));
+  // A parent or child the read returned no person for is dropped, as every other edge is.
+  const inRead = new Set(result.persons.map((p) => p.id));
+  const links = (raw?.childAndParentsRelationships ?? [])
+    .flatMap((c) => linksOf(c, known))
+    .filter((l) => inRead.has(l.parent!) && inRead.has(l.child!));
   const relationships = [
     ...result.relationships
       .filter((r) => r.type !== "ParentChild" || !links.some((l) => l.parent === r.parent && l.child === r.child))

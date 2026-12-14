@@ -876,6 +876,11 @@ interface Ref {
   retieLost?: boolean;
   /** On a record: comes off it when no tag is left, though it had none to begin with. */
   drop?: boolean;
+  /** A parent removal's clean-up: sent in the removal step, or left to the tags step
+   *  because this save ties the reference to another parent of the record. */
+  cleanUp?: "sent" | "deferred";
+  /** Its tags-step write was lost or not sent: it may have landed, so nothing more is sent for it. */
+  tagsLost?: boolean;
 }
 
 /** What a source tied to a fact or name supports, for the answer and for what was not sent. */
@@ -995,7 +1000,7 @@ interface CoupleFactPlan {
 interface CouplePlan {
   entry: RelEntry;
   /** A removal of this same couple this save makes first: nothing is sent unless it is saved. */
-  dependsOn?: { id: string; outcome?: WriteOutcome };
+  dependsOn?: Array<{ id: string; outcome?: WriteOutcome }>;
   id?: string;
   ends: [End, End];
   what: string;
@@ -1061,7 +1066,7 @@ interface LinkPlan {
   /** A new parent put in the empty slot of an existing record. */
   join: boolean;
   /** A removal of this same link this save makes first: nothing is sent unless it is saved. */
-  dependsOn?: RemovalPlan;
+  dependsOn?: RemovalPlan[];
   /** The removal that empties the slot a join fills. */
   waitsOn?: RemovalPlan;
   /** A marker sent with no id: in the create, in the fill, or on its own. */
@@ -2261,6 +2266,7 @@ class Save {
       const description = r.descriptionUrl ?? `${FS_API}/platform/sources/descriptions/${descId}`;
       const out = await this.write(pid, what, holder.request({ ...(r.refId ? { id: r.refId } : {}), description, tags: sent }), r.refId ? "byId" : "new");
       if (phase === "retie" && (out?.kind === "lost" || out?.kind === "notSent")) r.retieLost = true;
+      if (phase === "tags" && (out === undefined || out.kind === "lost" || out.kind === "notSent")) r.tagsLost = true;
       if (out?.kind !== "ok") continue;
       r.stored = sent;
       if (!r.refId) {
@@ -2664,15 +2670,18 @@ class Save {
           this.skipEntry(e, what, `${twin.where} in this call is the same couple: send its facts and sources there`);
           continue;
         }
-        const existing = a.id && b.id ? this.couplesOf(a.id).find((x) => x.other === b.id) ?? this.couplesOf(b.id).find((x) => x.other === a.id) : undefined;
-        if (existing?.id && !this.input.removeRelationshipIds.includes(existing.id)) {
-          this.skipEntry(e, what, `already in the tree as ${existing.id}: send its facts and sources by that id`);
+        const pairs = a.id && b.id ? [...this.couplesOf(a.id).filter((x) => x.other === b.id), ...this.couplesOf(b.id).filter((x) => x.other === a.id)] : [];
+        const held = [...new Set(pairs.map((x) => x.id).filter((x): x is string => !!x))];
+        const kept = held.find((id) => !this.input.removeRelationshipIds.includes(id));
+        if (kept) {
+          this.skipEntry(e, what, `already in the tree as ${kept}: send its facts and sources by that id`);
           continue;
         }
         newPairs.push({ kind: "Couple", a, b, where: e.where });
         const c = this.couplePlan(e, undefined, [a, b]);
         // One this save removes: the new one is sent only once that removal is saved.
-        if (existing?.id) c.dependsOn = this.coupleRemovals.find((x) => x.id === existing.id);
+        const removals = held.map((id) => this.coupleRemovals.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
+        if (removals.length > 0) c.dependsOn = removals;
         this.planCoupleEntry(c, bad);
         this.couples.push(c);
         continue;
@@ -2702,7 +2711,7 @@ class Save {
         this.skipEntry(e, what, `${twin.where} in this call is the same link: send its subtype and sources there`);
         continue;
       }
-      let dependsOn: RemovalPlan | undefined;
+      let dependsOn: RemovalPlan[] | undefined;
       if (parent.id && child.id) {
         const held = this.recordsOf(child.id).filter((r) => slotOf(r, parent.id!) && r.id);
         const hit = held.find((r) => !removingLink(r.id!, parent.id!));
@@ -2711,8 +2720,9 @@ class Save {
           continue;
         }
         // One this save removes: the new link is sent only once that removal is saved.
-        const removed = held[0]?.id ? parentChildId(held[0].id, parent.id) : undefined;
-        if (removed) dependsOn = [...this.records.values()].flatMap((x) => x.removals).find((x) => x.id === removed);
+        const removed = new Set(held.map((r) => parentChildId(r.id!, parent.id!)));
+        const plans = [...this.records.values()].flatMap((x) => x.removals).filter((x) => removed.has(x.id));
+        if (plans.length > 0) dependsOn = plans;
       }
       newPairs.push({ kind: "ParentChild", a: parent, b: child, where: e.where });
       const link: LinkPlan = { entry: e, rec: undefined as unknown as RecordPlan, parent, isNew: true, join: false, what, out: { type: "ParentChild" }, wrote: false, ...(dependsOn ? { dependsOn } : {}) };
@@ -3010,9 +3020,10 @@ class Save {
         const untie = new Set(f.change.removeSources ?? []);
         if (f.replaces?.note) {
           const line = (f.replaces.note.fact.sources ?? []).map((x) => x.ref);
-          for (const id of untie) if (!line.includes(id)) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+          const same = (a: string, b: string) => sameSource(a, b, c.src.refs);
+          for (const id of untie) if (!line.some((x) => same(x, id))) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
           for (const ref of line) {
-            if (untie.has(ref)) continue;
+            if ([...untie].some((id) => same(ref, id))) continue;
             const on = refsNamed(ref, c.src.refs).concat(c.src.refs.filter((r) => r.ark === ref)).filter((r) => r.refId);
             for (const r of new Set(on)) if (!removing.has(r)) this.addTie(r, tie);
           }
@@ -3044,12 +3055,13 @@ class Save {
       }
       const removed = new Set(f.change.removeSources ?? []);
       const was = f.note?.fact.sources?.map((x) => x.ref) ?? [];
+      const same = (a: string, b: string) => sameSource(a, b, c.src.refs);
       for (const id of removed) {
         const carried = this.isKey(id) ? [] : refsNamed(id, f.lineRefs);
-        if (!was.includes(id) && carried.length === 0) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+        if (!was.some((x) => same(x, id)) && carried.length === 0) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
         f.lineRefs = f.lineRefs.filter((r) => !carried.includes(r));
       }
-      f.keptIds = was.filter((x) => !removed.has(x));
+      f.keptIds = was.filter((x) => ![...removed].some((id) => same(x, id)));
       for (const x of f.change.sources ?? []) {
         const r = this.refToAdd(c.src.refs, x.ref);
         if (removing.has(r)) {
@@ -3206,8 +3218,16 @@ class Save {
   private async cleanUpRemoval(rec: RecordPlan, r: RemovalPlan, afterTags = false): Promise<void> {
     for (const ref of [...rec.src.refs]) {
       if (!ref.refId || !ref.stored.some((t) => t.conclusionId && r.markerIds.has(t.conclusionId))) continue;
-      if (!afterTags && ref.ops.some((o) => o.tie?.kind === "link")) continue;
       if (rec.dropRefs.includes(ref)) continue;
+      if (afterTags) {
+        // Only a reference the removal step left to the tags step, whose tie was
+        // refused or not sent; one whose tie write was lost may have landed.
+        if (ref.cleanUp !== "deferred" || ref.tagsLost) continue;
+      } else if (ref.ops.some((o) => o.tie?.kind === "link")) {
+        ref.cleanUp = "deferred";
+        continue;
+      }
+      ref.cleanUp = "sent";
       const left = ref.stored.filter((t) => !(t.conclusionId && r.markerIds.has(t.conclusionId)));
       const sent = left.filter((t) => !t.conclusionId || rec.src.live.has(t.conclusionId));
       const name = this.refName(ref);
@@ -3251,8 +3271,9 @@ class Save {
   }
 
   private async sendCouple(c: CouplePlan): Promise<void> {
-    if (c.dependsOn && c.dependsOn.outcome?.kind !== "ok") {
-      this.notSent.push({ what: c.what, reason: `it depends on the removal of ${c.dependsOn.id}, which was not saved` });
+    const blocked = c.dependsOn?.find((x) => x.outcome?.kind !== "ok");
+    if (blocked) {
+      this.notSent.push({ what: c.what, reason: `it depends on the removal of ${blocked.id}, which was not saved` });
       c.skipped = true;
       return;
     }
@@ -3371,8 +3392,9 @@ class Save {
     const live: LinkPlan[] = [];
     for (const l of rec.links) {
       if (this.skippedEntries.has(l.entry)) continue;
-      if (l.dependsOn && l.dependsOn.outcome?.kind !== "ok") {
-        this.notSent.push({ what: l.what, reason: `it depends on the removal of ${l.dependsOn.id}, which was not saved` });
+      const blocked = l.dependsOn?.find((x) => x.outcome?.kind !== "ok");
+      if (blocked) {
+        this.notSent.push({ what: l.what, reason: `it depends on the removal of ${blocked.id}, which was not saved` });
         continue;
       }
       live.push(l);
@@ -3775,6 +3797,12 @@ function refsOfRead(read: TreePersonRead): Ref[] {
         ops: [],
       };
     });
+}
+
+/** Whether two source ids name one source: the same id, or a description's id and its record's ARK on one reference. */
+function sameSource(a: string, b: string, refs: Ref[]): boolean {
+  if (a === b) return true;
+  return refs.some((r) => (r.descriptionId === a || r.ark === a) && (r.descriptionId === b || r.ark === b));
 }
 
 /** The references on a read a source id names: by its description's id, or by the record's ARK (each that has it). */

@@ -1012,7 +1012,7 @@ interface SimplifiedRelationship {
   type: "ParentChild" | "Couple";
   parent?: string;           // ParentChild only
   child?: string;            // ParentChild only
-  subtype?: string; // ParentChild only: "Biological", "Adoptive", "Step", "Foster", "Guardian"
+  subtype?: string; // ParentChild only: "Adoptive", "Step", "Foster", "Guardian"; a BiologicalParent marker reads as none
   person1?: string;          // Couple only
   person2?: string;          // Couple only
   facts?: SimplifiedFact[];  // Couple only

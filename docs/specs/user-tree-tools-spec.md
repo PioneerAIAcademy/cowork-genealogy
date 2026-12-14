@@ -734,8 +734,11 @@ The latest possible birth year is the earliest of these that the tree gives:
   tag stays as it is, on the remaining parent's link. The clean-up is sent only
   when the removal was saved, and a reference this save ties to another parent
   of the record is rewritten in the tags step instead of taken off; when that
-  tie is not saved, the clean-up runs after the tags step, so no tag naming the
-  removed marker is left. The only
+  tie is refused, or not sent because the joining parent's link was not saved,
+  the clean-up runs after the tags step, so no tag naming the removed marker is
+  left. A tie whose write was lost may have landed, and one the save stopped
+  before, so nothing more is sent for that reference, and a clean-up write is never sent
+  twice in one save. The only
   parent cannot be removed that way (400), so the record is deleted, once when
   both are removed.
 - **Relationship removals are sent before relationship adds,** so a parent who

@@ -682,6 +682,78 @@ describe("user_tree_save relationships", () => {
     expect(out.notSent?.map((p) => p.reason)).toEqual(["its new half was saved, but the read after it did not give its id: user_tree_read gives both"]);
   });
 
+  // ─── Self-review regressions ───────────────────────────────────────────────
+  it("a tie to the joining parent whose write was lost is not followed by the clean-up's DELETE", async () => {
+    install({
+      caprs: [REC({ ...MARKERS, sources: [{ id: "r-fonly", descriptionId: "SRC-B", tags: [{ conclusionId: "mk-f" }] }] })],
+      intercept: async (r, next) => {
+        if (r.method === "POST" && pathOf(r).endsWith("/source-references")) {
+          await next();
+          return new Response(null, { status: 502 });
+        }
+        return next();
+      },
+    });
+    const out = await save({ removeRelationshipIds: [`REC-1.${F}`], relationships: [{ type: "ParentChild", parent: NF, child: C, sources: [{ ref: "SRC-B" }] }] });
+    expect(at("DELETE", /source-references/)).toHaveLength(0);
+    expect(capr("REC-1").sources?.map((x) => x.id)).toEqual(["r-fonly"]);
+    expect(out.unconfirmed?.map((p) => p.what)).toEqual([`the ties of source SRC-B (the link of parent ${NF} to child ${C})`]);
+  });
+
+  it.each([[2], [99]])("a clean-up DELETE whose answer was lost (%s lost answers) is not sent again after the tags step", async (lost) => {
+    let n = 0;
+    install({
+      caprs: [REC({ ...MARKERS, sources: [{ id: "r-fonly", descriptionId: "SRC-B", tags: [{ conclusionId: "mk-f" }] }] })],
+      intercept: async (r, next) => {
+        if (r.method === "DELETE" && pathOf(r).includes("/source-references/") && n++ < lost) {
+          await next();
+          return new Response(null, { status: 502 });
+        }
+        return next();
+      },
+    });
+    const out = await save({ removeRelationshipIds: [`REC-1.${F}`] });
+    expect(at("DELETE", /source-references/)).toHaveLength(2);
+    expect(out.refused).toBeUndefined();
+    expect(out.unconfirmed).toHaveLength(1);
+  });
+
+  it("a record naming a parent the read returned no person for gives no link to them", async () => {
+    install({ caprs: [{ id: "REC-1", child: C, parent1: F, parent2: "PGHO-001" }] });
+    const out = await read(C);
+    expect(out.relationships.filter((r) => r.type === "ParentChild").map((r) => r.id)).toEqual([`REC-1.${F}`]);
+  });
+
+  it("two couples of one pair, one removed: a new couple is not sent, and notSent names the one kept", async () => {
+    install({ couples: [COUPLE_FM(), COUPLE_FM({ id: "CPL-FM2", facts: [] })] });
+    const out = await save({ removeRelationshipIds: ["CPL-FM"], relationships: [{ type: "Couple", person1: F, person2: M }] });
+    expect(relCreates()).toHaveLength(0);
+    expect(out.notSent).toEqual([{ what: `the couple of ${F} and ${M}`, reason: "already in the tree as CPL-FM2: send its facts and sources by that id" }]);
+  });
+
+  it("a link re-added after its removal from two records waits on both removals", async () => {
+    install({
+      caprs: [REC(), { id: "REC-2", child: C, parent1: F }],
+      intercept: async (r, next) => (r.method === "DELETE" && pathOf(r) === "/platform/tree/child-and-parents-relationships/REC-2" ? new Response(null, { status: 400 }) : next()),
+    });
+    const out = await save({ removeRelationshipIds: [`REC-1.${F}`, `REC-2.${F}`], relationships: [{ type: "ParentChild", parent: F, child: C }] });
+    expect(relCreates()).toHaveLength(0);
+    expect(at("POST", /child-and-parents-relationships/)).toHaveLength(0);
+    expect(out.notSent).toEqual([{ what: `the link of parent ${F} to child ${C}`, reason: `it depends on the removal of REC-2.${F}, which was not saved` }]);
+  });
+
+  it("removeSources by a description id unties a source a note's Sources line names by its ARK", async () => {
+    const ARK = "ark:/61903/1:1:ABCD-123";
+    install({
+      couples: [COUPLE_FM({ facts: [], sources: [{ id: "cr1", descriptionId: "SRC-R" }] })],
+      notes: { "CPL-FM": [{ id: "cn-1", subject: "Engagement", text: `Date: 1827\nSources: ${ARK}` }] },
+    });
+    await save({ relationships: [{ id: "CPL-FM", facts: [{ id: "cn-1", type: "Marriage", removeSources: ["SRC-R"] }] }] });
+    const couple = (await read(F)).relationships.find((r) => r.id === "CPL-FM")!;
+    expect(couple.facts?.map((f) => [f.type, f.sources])).toEqual([["Marriage", undefined]]);
+    expect(couple.sources).toEqual([{ ref: ARK }]);
+  });
+
   // ─── Parsing ───────────────────────────────────────────────────────────────
   it.each([
     [{ relationships: [{ type: "Couple", person1: F, person2: F }] }, /couple of one person with themself/],
