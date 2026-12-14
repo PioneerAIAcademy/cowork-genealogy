@@ -61,12 +61,13 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
 
 #: The tools that read and write the signed-in researcher's own ``AI Research`` tree
 #: (``user-tree-tools-spec.md``). A lite run carries a copy of the operator's sign-in, so
-#: every run refuses all five by name, whether or not the server serves each yet.
+#: every run refuses all six by name, whether or not the server serves each yet.
 USER_TREE_DENIALS: tuple[str, ...] = (
     "user_tree_find",
     "user_tree_read",
     "user_tree_copy",
     "user_tree_save",
+    "user_tree_note",
     "user_tree_merge",
 )
 

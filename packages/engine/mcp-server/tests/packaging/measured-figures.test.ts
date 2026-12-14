@@ -443,8 +443,8 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
   [
     10000,
     {
-      reason: "USER_TREE_NOTE_MAX_CHARS: user_tree_save's cap on a note's text, a design limit set under FamilySearch's own 10,240 (measured, docs/specs/user-tree-tools-spec.md) so the model splits a long note before sending — the description must name it, and it is not a probe figure",
-      scope: ["packages/engine/mcp-server/src/tools/user-tree-save.ts"],
+      reason: "USER_TREE_NOTE_MAX_CHARS: user_tree_note's cap on a note written out, a design limit set under FamilySearch's own 10,240 (measured, docs/specs/user-tree-tools-spec.md) so the model condenses old searches before the note fills — the description must name it, and it is not a probe figure",
+      scope: ["packages/engine/mcp-server/src/tools/user-tree-note.ts"],
     },
   ],
   [

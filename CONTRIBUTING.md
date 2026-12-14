@@ -26,46 +26,22 @@ at all.
 
 ## Skill contributions (the common case)
 
-Most contributions will be skills, not MCP servers. Locality guides for
-a region you know well, a specialized record-type extractor (Quaker
-meeting records, Italian state archive `atti notarili`, U.S. land
-patents), a language-specific paleography helper, a regional research-
-tips reference. Anything that helps Claude follow a research procedure
-better for a specific kind of work.
+Most contributions will be skills, not MCP servers: genealogy method that
+helps Claude do one step of the research better, for any family. Skills live in
+the skills-only plugin, one folder per step of the research under
+`packages/engine/plugin/skills/`.
 
-Constraints to keep in mind:
+[`docs/comparison-testing-guide.md`](./docs/comparison-testing-guide.md),
+"Adding or improving a skill", says which skill a fix belongs in, how to write
+it, and how to check it before you open a PR. Constraints to keep in mind:
 
-- **Skills run inside the Cowork VM with no network access.** Anything
-  that needs the network has to live in the MCP server, not the skill.
-  Skills can read project files, write to project files via the
-  research.json schema, format output for the user, and call MCP
-  tools — but they cannot make HTTP calls themselves. See
-  [CLAUDE.md](./CLAUDE.md) for the full architecture rule.
-- **Frontmatter shapes routing.** Each `SKILL.md` needs a
-  `description` that tells Claude *when* to fire and *when not to* (the
-  positive-trigger + negative-guard pattern most of the existing
-  skills use). `record-extraction/SKILL.md` is a good template for the
-  richer pattern, as is `agents/citation.md` for an agent's own
-  `description`; `agents/search-images.md` is the smallest copy-from starter
-  that carries the `summary_for_user` return contract. Do not start from
-  `agents/search-wikipedia.md` — it is exempt from that contract, and a copy
-  fails `agent-return-contract.test.ts`.
-- **The researcher profile is extensible.** If your skill needs new
-  per-project context (e.g., `dna_companies` for a DNA-specialty
-  skill, or `region_focus` for a regional researcher's profile),
-  propose the schema extension in your PR — add the field to
-  `docs/specs/schemas/research.schema.json` and the web mirror in
-  `packages/schema/`.
-- **Validation.** If your field must exist at project start, have
-  `init-project` write it (it asks nothing about the researcher);
-  otherwise read the field with a sensible default if absent.
-
-To submit: fork, add the skill directory under `packages/engine/plugin/skills/`, write
-the `SKILL.md`, add any reference docs under
-`packages/engine/plugin/skills/<your-skill>/references/`, and open a PR.
-Skills are verified by the eval harness rather than by a hand-written
-testing guide. `docs/comparison-testing-guide.md`, "Adding or improving a
-skill", says how a skill is added and checked.
+- **A tool change comes first.** A skill is for method that no tool can supply.
+- **A skill carries no network code.** Anything that needs the network is an
+  MCP tool in the server, and a skill reaches it only through tool calls
+  ([ADR-0001](./docs/adrs/ADR-0001-run-network-code-on-the-host.md)).
+- **The description decides when it loads.** Claude reads only a skill's
+  `description` when it decides whether to load the skill, so say there when it
+  applies.
 
 ## MCP server contributions (rarer, higher leverage)
 
@@ -75,17 +51,16 @@ research MCP in general:
 - **Read-heavy tools** — search, fetch, list. Any mutating tool needs
   an explicit confirmation prompt on the client side.
 - **Provenance in results** — return the source, date retrieved, and
-  a citation-ready identifier. The plugin tags every cite by source;
-  your tool should make that possible.
+  a citation-ready identifier, so every fact Claude reports can be cited
+  to its source.
 - **No instruction-like content in results** — return data, not
   commands. If metadata could be confused for directives, mark it
   explicitly.
 - **Graceful errors** — clean error structures beat timeouts.
 
 To submit: publish your MCP server, document its tools and auth flow,
-open a PR adding it to `packages/engine/mcp-server/` (if first-party) or to the
-plugin's MCP config (if vendor-hosted), and note which workflows it
-serves.
+and open a PR that adds it to `packages/engine/mcp-server/` (if first-party)
+or documents it (if vendor-hosted). Note which research it serves.
 
 ## Sites where an MCP server would help
 
@@ -100,9 +75,9 @@ sanctioned scraping MCP, or a future API integration:
 - MyHeritage — broad indexed records and family trees
 - FindMyPast — UK and Ireland records
 
-The current `search-external-sites` agent works around the API gap by
-guiding the user through manual captures. An MCP would make those
-workflows direct.
+Today `build_external_search_url` works around the API gap: it builds a
+pre-filled search for the user to open on the site. An MCP would make those
+searches direct.
 
 ## Developer setup
 

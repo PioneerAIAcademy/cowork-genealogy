@@ -476,7 +476,7 @@ def test_the_template_carries_no_secret_and_no_port():
     values = dict(line.split("=", 1) for line in TEMPLATE.read_text(encoding="utf-8").splitlines()
                   if line and not line.startswith("#"))
     for key in ("POSTGRES_PASSWORD", "DML_PASSWORD", "MINIO_ROOT_PASSWORD", "SESSION_SECRET", "FS_TOKEN_ENC_KEY",
-                "ALLOWED_EMAILS", "WIKI_API_URL", "POP_STATS_URL", "FS_REDIRECT_URI",
+                "WIKI_API_URL", "POP_STATS_URL", "FS_REDIRECT_URI",
                 "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "OPENROUTER_SEED_KEY", "OPENROUTER_SEED_AT_CONNECT",
                 "CHECK_EMAIL",
                 "GENEALOGY_FS_CALLS_PER_MINUTE"):
@@ -650,8 +650,7 @@ def _with_fake_docker(folder: Path, env: dict[str, str]) -> dict[str, str]:
 @pytest.fixture
 def first_run(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     data = tmp_path / "data"
-    env = _script_env(tmp_path, DATA_DIR=str(data), PUBLIC_URL="https://example.test",
-                      ALLOWED_EMAILS="a@example.test")
+    env = _script_env(tmp_path, DATA_DIR=str(data), PUBLIC_URL="https://example.test")
     result = _run(["env-init"], env)
     assert result.returncode == 0, result.stderr
     return tmp_path / "cfg" / "env", env
@@ -667,7 +666,6 @@ def test_env_init_writes_mode_600_with_every_secret_filled(first_run):
     assert all(re.fullmatch(r"[0-9a-f]{64}", s) for s in secrets)
     assert len(set(secrets)) == 5
     assert values["PUBLIC_URL"] == "https://example.test"
-    assert values["ALLOWED_EMAILS"] == "a@example.test"
 
 
 @needs_bash
