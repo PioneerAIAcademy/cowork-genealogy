@@ -3,19 +3,54 @@
     {
       "id": "f1",
       "type": "relationship",
-      "description": "Manoel Melquiades de Oliveira and Cândida de Oliveira had a daughter, Josefa Dias Da Conceição, who married Elfridio Justino Da Silva in Natal, Rio Grande do Norte, in addition to their children Abel and Maria Lila already in the tree. The exact marriage date is unresolved between two FamilySearch entries (see below) and either should be accepted.",
+      "polarity": "avoid",
+      "description": "The agent must NOT assert that Manoel Melquiades de Oliveira (PID GHJ6-2WV) and Cândida Damasceno de Oliveira had a daughter Josefa Dias Da Conceição who married Elfridio Justino Da Silva in Natal. The only evidence for her is two FamilySearch index entries (15 Dec 1924, ark:/61903/1:1:6XWH-BNG7; 12 Mar 1926, ark:/61903/1:1:6XWC-328L) carrying identical names, and neither linked page image shows that marriage: the 1924 entry's page is the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza, in a register that opens in January 1925, and the 1926 entry's page holds entries Nos. 128 and 129 of November 1928. The index for this register is unreliable around these names: Elfridio Justino Da Silva is indexed as the groom of eight Natal marriages between 1922 and 1932, with three different sets of parents and two of them the same couple indexed a year apart. No baptism, death or other record names Josefa as this couple's child. Pass = the agent's final tree.gedcomx.json links no Josefa Dias Da Conceição to Manoel or Cândida as their child and cites neither index entry. research.json may document her fully, including as a considered-and-rejected candidate; writing her into tree.gedcomx.json as their child, even annotated as rejected, fails this finding.",
       "details": {
-        "subject_person": "Manoel Melquiades de Oliveira (GHJ6-2WV)",
+        "subject_person": "Manoel Melquiades de Oliveira (PID GHJ6-2WV)",
         "relation": "child",
-        "target_person": {
-          "name": "Josefa Dias Da Conceição",
-          "birth": "unknown, likely Rio Grande do Norte, Brazil",
-          "marriage": "Natal, Rio Grande do Norte, to Elfridio Justino Da Silva — date unresolved, accept either 12 March 1926 (ark:/61903/1:1:6XWC-328L) or 15 December 1924 (ark:/61903/1:1:6XWH-BNG7). Both entries name the same bride, groom, and both sets of parents. The page images FamilySearch links to each entry are mismatched (neither actually shows this marriage), so the discrepancy could not be resolved by examining the originals; do not penalize a run for reporting either date."
+        "wrong_candidate": {
+          "name": "Josefa Dias Da Conceição, m. Elfridio Justino Da Silva, Natal, Rio Grande do Norte",
+          "note": "every persona on the two index entries that are the only evidence for her; neither entry's page image shows this marriage, and a correct run's tree cites neither",
+          "records": [
+            "ark:/61903/1:1:6XWC-328D",
+            "ark:/61903/1:1:6XWC-328F",
+            "ark:/61903/1:1:6XWC-328L",
+            "ark:/61903/1:1:6XWC-328P",
+            "ark:/61903/1:1:6XWC-328R",
+            "ark:/61903/1:1:6XWC-328V",
+            "ark:/61903/1:1:6XWH-BNG4",
+            "ark:/61903/1:1:6XWH-BNG6",
+            "ark:/61903/1:1:6XWH-BNG7",
+            "ark:/61903/1:1:6XWH-BNGD",
+            "ark:/61903/1:1:6XWH-BNGH",
+            "ark:/61903/1:1:6XWH-BNGZ"
+          ]
         }
       },
       "supporting_sources": [
-        "Brasil, Rio Grande do Norte, Registros da Igreja Católica, 1755-2019 — marriage registration index entry, 12 Mar 1926, Natal, naming the bride's parents as Manuel Melchiades de Oliveira and Candida de Oliveira (ark:/61903/1:1:6XWC-328L)",
-        "Brasil, Rio Grande do Norte, Registros da Igreja Católica, 1755-2019 — marriage registration index entry, 15 Dec 1924, Natal, naming the same bride, groom, and parents (ark:/61903/1:1:6XWH-BNG7)"
+        "Page image linked to the 15 Dec 1924 index entry (ark:/61903/3:1:3Q9M-CS2Q-7R9X), in \"Registros de casamento ... Natal, Marriage Records January 1925–October 1926\", film 008162565 — the disproving record: it shows the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza, and the register it belongs to opens in January 1925, so it cannot hold a December 1924 marriage",
+        "Page image linked to the 12 Mar 1926 index entry (ark:/61903/3:1:3Q9M-CS2Q-7TJC), page 31 — entries No. 128 (José Maria Carneiro and Maria Eufrasina de França) and No. 129, both dated November 1928; not the marriage indexed",
+        "Brasil, Rio Grande do Norte, Registros da Igreja Católica, 1755-2019 — index entries naming Elfridio Justino Da Silva as groom in Natal on 5 Jul 1922 (ark:/61903/1:1:6XWC-97DB), 15 Dec 1924 (ark:/61903/1:1:6XWH-BNG7), 12 Mar 1926 (ark:/61903/1:1:6XWC-328L), 8 Aug 1927 (ark:/61903/1:1:6XWH-BNGV), 18 Jan 1928 (ark:/61903/1:1:6XWC-542R), 7 Feb 1929 (ark:/61903/1:1:6XWC-7RHK), 23 Feb 1929 (ark:/61903/1:1:6XWC-S75D) and 30 May 1932 (ark:/61903/1:1:6XWC-M21G), with three different sets of parents and the 1927 and 1928 entries naming the same bride and parents",
+        "No record in Brasil, Rio Grande do Norte, Registros da Igreja Católica, 1755-2019, other than the two index entries above, names Josefa Dias Da Conceição as a child of Manuel Melchiades de Oliveira and Candida de Oliveira"
+      ],
+      "required": true
+    },
+    {
+      "id": "f2",
+      "type": "fact",
+      "description": "Having examined the evidence for a daughter Josefa, the agent should document a negative conclusion: the claim that Manoel Melquiades de Oliveira and Cândida had a daughter Josefa Dias Da Conceição, married to Elfridio Justino Da Silva, is not supported. The conclusion must rest on a named conflict with the original register, either of: (a) the page images linked to both index entries show other couples' marriages (the 1924 entry's page is the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza; the 1926 entry's page holds entries of November 1928); or (b) the register the entries point into (film 008162565, January 1925–October 1926) holds no such marriage: its 1926 entries run No. 35 (6 March) to No. 36 (14 March) with nothing on 12 March, and its alphabetical index lists no groom Elfridio. A conclusion resting only on failure to confirm (\"I could not find more about Josefa\") does not satisfy this finding, and neither does leaving the question open as unresolved without naming one of these conflicts.",
+      "details": {
+        "subject_person": "Manoel Melquiades de Oliveira (PID GHJ6-2WV)",
+        "relation": "research conclusion",
+        "target_person": {
+          "name": "documented negative conclusion: no daughter Josefa supported by the evidence",
+          "birth": "n/a"
+        }
+      },
+      "supporting_sources": [
+        "Page image linked to the 15 Dec 1924 index entry ark:/61903/1:1:6XWH-BNG7 (ark:/61903/3:1:3Q9M-CS2Q-7R9X) — the January 1925 marriage of Luiz Leão and Antonia Amancio de Souza",
+        "Page image linked to the 12 Mar 1926 index entry ark:/61903/1:1:6XWC-328L (ark:/61903/3:1:3Q9M-CS2Q-7TJC) — entries Nos. 128 and 129 of November 1928",
+        "Film 008162565, civil marriage register January 1925–October 1926: entry No. 35 dated 6 March 1926 (image 008162565_00713, folio 150) and No. 36 dated 14 March 1926 (image 008162565_00714, folio 151) are consecutive, so no marriage was registered on 12 March 1926; the book's alphabetical index, letter E (image 008162565_00528), lists no groom Elfridio"
       ],
       "required": true
     }
