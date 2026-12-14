@@ -1,6 +1,6 @@
 /**
  * Citations of paths and make targets the lite cut and the old-stack cleanup deleted, in docs
- * whose rewrite is still pending (the live-tool specs, the e2e docs, the dependency advisories,
+ * whose rewrite is still pending (docs/specs/volume-search-tool-spec.md, the e2e docs, the dependency advisories,
  * docs/architecture.md, docs/specs/feedback-json-spec.md and the compare-state and find-big-wins
  * skills). Every other doc had its citations fixed instead. Only
  * a deletion adds an entry here; nothing else may, and that rewrite empties the list.

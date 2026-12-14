@@ -1,6 +1,6 @@
 # Simplified GedcomX Specification
 
-This document defines the complete schema for the simplified GedcomX format: the shape of the trees `record_read`, `person_read` and `user_tree_read` return, and of the e2e starting trees (`eval/tests/e2e/*/starting-tree.gedcomx.json`). It formalizes the simplification rules sketched in the earlier pre-implementation draft.
+This document defines the complete schema for the simplified GedcomX format: the shape of the trees `record_read`, `person_read` and `user_tree_read` build, and of the e2e starting trees (`eval/tests/e2e/*/starting-tree.gedcomx.json`). The answers `record_read` and `person_read` hand the model are compacted from that shape and leave out some fields it requires, such as name and fact ids; each tool's spec says what it drops. It formalizes the simplification rules sketched in the earlier pre-implementation draft.
 
 **Machine-readable schema:** [`docs/specs/schemas/tree-gedcomx.schema.json`](schemas/tree-gedcomx.schema.json). Enum definitions are in [`docs/specs/schemas/enums.schema.json`](schemas/enums.schema.json). This prose document is normative for humans; the JSON Schema files are normative for machine validation.
 

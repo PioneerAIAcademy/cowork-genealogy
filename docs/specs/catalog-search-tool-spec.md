@@ -82,8 +82,8 @@ itself.
 
 It does **not** abort them, and that limit is worth stating rather than
 implying. `standardPlaceToRepId` exposes no budget parameter, so a pathological
-place resolution still exceeds the 60 s cap (Cowork's bridge imposed it; it is kept as the
-budget) with nothing this tool can do.
+place resolution can still run past the 50 s deadline, and past the 60 s cap Cowork's
+bridge imposed, with nothing this tool can do.
 What it must not do is carry on: the deadline is re-checked **after**
 resolution, because `Math.max(0, deadline - Date.now())` is then `0` and
 `AbortSignal.timeout(0)` turns the search into `Request to <whole query URL>
