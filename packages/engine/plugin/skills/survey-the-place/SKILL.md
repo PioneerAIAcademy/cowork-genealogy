@@ -7,6 +7,8 @@ description: Find out which records exist for a place and period, including news
 
 Know what records exist before deciding where to search. A record type nobody looked for is a gap, not a negative.
 
+Do steps 1 to 4 now, before the first `record_search`, `fulltext_search` or `image_read`. Reading the tree person first is fine; searching records first is not. Say which record types and sources the survey found, then search them.
+
 1. Places. `place_search` each place the person lived, the jurisdiction it belonged to at that time, and each place a parent, sibling, spouse or child moved to.
 2. Wiki pages. For each place, `wiki_place_page` with `section: home`, and again for each level above it up to the country, because a town often has no page. Note the country's `topicPages`, and read `section: online_records` for the country.
 3. Record types. List the record types that could answer the question. For a death: civil death registers, burials, probate and estate files, gravestones, newspapers. For a birth or marriage: civil registers, church registers, newspapers. For a person who left: emigration, passenger lists, and the records of the place they went to.
