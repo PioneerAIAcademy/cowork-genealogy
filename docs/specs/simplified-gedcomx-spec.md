@@ -332,7 +332,7 @@ Section 4 call them.
 
 | Value | GedcomX URI | Notes |
 |-------|-------------|-------|
-| `Biological` | `http://gedcomx.org/BiologicalParent` | Standard GedcomX fact type emitted on the relationship's `facts[]` array on conversion to full GedcomX |
+| `Biological` | `http://gedcomx.org/BiologicalParent` | Standard GedcomX fact type emitted on the relationship's `facts[]` array on conversion to full GedcomX. Written, never read: a `BiologicalParent` fact reads as no `subtype` (lead, 2026-12-11), so a FamilySearch tree read never gives `Biological` |
 | `Adoptive` | `http://gedcomx.org/AdoptiveParent` | |
 | `Step` | `http://gedcomx.org/StepParent` | |
 | `Foster` | `http://gedcomx.org/FosterParent` | |
