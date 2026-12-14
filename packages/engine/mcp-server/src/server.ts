@@ -34,8 +34,8 @@ import { localitySurveyTool } from "./tools/locality-survey.js";
 import type { LocalitySurveyInput } from "./types/locality-survey.js";
 import type { ExternalLinksSearchResult } from "./types/external-links-search.js";
 import { imageReadTool, type ImageReadInput } from "./tools/image-read.js";
-import { recordSearchTool } from "./tools/record-search.js";
-import type { RecordSearchToolResponse } from "./types/record-search.js";
+import { recordSearchAnswer } from "./tools/record-search.js";
+import type { RecordSearchSummaryResponse, RecordSearchToolResponse } from "./types/record-search.js";
 import type { RecordSearchInput } from "./types/record-search.js";
 import { personSearchTool, type PersonSearchInput } from "./tools/person-search.js";
 import { samePerson } from "./tools/same-person.js";
@@ -301,7 +301,8 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "record_search") {
       try {
         const args = request.params.arguments as unknown as RecordSearchInput;
-        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal);
+        const result: (RecordSearchToolResponse | RecordSearchSummaryResponse) & OkFalseResult =
+          await recordSearchAnswer(args, principal);
         return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);
