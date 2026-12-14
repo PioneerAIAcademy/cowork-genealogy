@@ -381,7 +381,8 @@ titles. The derived scope term (`"Alabama"`) matches any collection
 whose title contains it (e.g., `"Alabama, County Marriages,
 1711-1992"`). A place with leading terms (a United Kingdom place, and the
 others §"Place → collection scope" lists) instead matches titles that start
-with one of them. The number of collections matching the scope is reported as
+with one of them, and a place in a US state matches titles led by the state
+plus the nationwide `United States` titles (same section). The number of collections matching the scope is reported as
 `totalForPlace`.
 
 **Date filter (optional):** When `startYear`/`endYear` are supplied, the
