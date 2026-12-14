@@ -326,13 +326,20 @@ export async function personSearchTool(
     results.flatMap((r) => (r.gedcomx ? collectFacts(r.gedcomx) : [])),
   );
 
+  // The tree search sends `links.next` on its last page too, so the link alone
+  // overstates it: rows remain only while the page ends short of the total.
+  const offset = data.index ?? input.offset ?? 0;
+  const hasMore =
+    data.links?.next?.href != null &&
+    (data.results === undefined || offset + entries.length < data.results);
+
   return {
     query: echoQuery(input),
     totalMatches: data.results ?? 0,
     paginationCappedAt: PAGINATION_CAP,
     returned: results.length,
-    offset: data.index ?? input.offset ?? 0,
-    hasMore: data.links?.next?.href != null,
+    offset,
+    hasMore,
     results,
   };
 }

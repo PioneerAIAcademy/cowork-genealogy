@@ -420,10 +420,51 @@ describe("mapEntry / lean output", () => {
 // ─── Envelope + pagination ──────────────────────────────────────────────
 
 describe("personSearchTool envelope", () => {
-  it("18. sets hasMore: true when links.next exists", async () => {
+  it("18. sets hasMore: true when links.next exists and the page ends before the total", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOkResponse({
         results: 100,
+        index: 0,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
+        entries: [lincolnTreeEntry()],
+      }),
+    );
+    const result = await personSearchTool(VALID_QUERY, LOCAL);
+    expect(result.hasMore).toBe(true);
+  });
+
+  // The tree search sends links.next on its last page too (live, 2026-12-14:
+  // 5 of 5 at offset 0, and the 5th at offset 4, both carried it).
+  it("18a. sets hasMore: false when links.next exists but the last page reaches the total", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        results: 5,
+        index: 4,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=24" } },
+        entries: [lincolnTreeEntry()],
+      }),
+    );
+    const result = await personSearchTool({ ...VALID_QUERY, offset: 4 }, LOCAL);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it("18a. sets hasMore: false when one first page holds every match, links.next or not", async () => {
+    const entries = Array.from({ length: 5 }, () => lincolnTreeEntry());
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        results: 5,
+        index: 0,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
+        entries,
+      }),
+    );
+    const result = await personSearchTool(VALID_QUERY, LOCAL);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it("18a. keeps hasMore from links.next when the response gives no total", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
         index: 0,
         links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
         entries: [lincolnTreeEntry()],

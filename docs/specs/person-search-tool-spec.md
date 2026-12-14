@@ -257,7 +257,7 @@ the person.
 | `paginationCappedAt` | number | Hard limit on how deep pagination can reach (4999). When `totalMatches > paginationCappedAt`, the remainder is unreachable — narrow the query. |
 | `returned` | number | Number of results in this response (≤ `count`). |
 | `offset` | number | Echo of the input offset (0 if not supplied). |
-| `hasMore` | boolean | `true` when more pages are available (response carries `links.next`). |
+| `hasMore` | boolean | `true` when more pages are available: the response carries `links.next` and this page ends before `totalMatches`. The tree search sends `links.next` on its last page too, so the link alone does not decide. |
 | `results` | PersonSearchResult[] | Ranked results, best-scoring first. |
 
 Each `PersonSearchResult`:
@@ -494,7 +494,7 @@ For each `entry` in `response.entries`:
 - `paginationCappedAt` ← `4999` (constant).
 - `returned` ← mapped `results.length`.
 - `offset` ← `response.index ?? 0`.
-- `hasMore` ← `response.links?.next?.href != null`.
+- `hasMore` ← `response.links?.next?.href != null` and, when `response.results` is present, `offset + response.entries.length < response.results`.
 - `results` ← the mapped `PersonSearchResult[]`.
 
 ---
@@ -585,7 +585,8 @@ Live smoke-test CLI, e.g.
 | 15 | `gedcomx` carries the matched person's name (given/surname), gender, ark, and Birth/Death facts (via `toSimplified`, not `display`) | Field mapping |
 | 16 | Resolves the matched person by `entry.id` within a multi-person cluster | Cluster resolution |
 | 17 | `gedcomx` contains only the matched person (no relatives) | Lean-output contract |
-| 18 | `hasMore: true` when `links.next` exists | Pagination flag |
+| 18 | `hasMore: true` when `links.next` exists and the page ends before the total | Pagination flag |
+| 18a | `hasMore: false` when `links.next` exists but the page reaches the total (the last page, and a first page holding every match) | Pagination flag on the last page |
 | 19 | Echoes `totalMatches` and `paginationCappedAt` | Total-count surfacing |
 | 20 | Returns empty results on 200 with empty `entries` and on 204 | Zero-match handling |
 | 21 | Throws auth error when not authenticated | Auth propagation |
