@@ -71,8 +71,8 @@ that FamilySearch still refuses (a mistyped real id) keeps the existing error.
 
 **Blocked in the e2e benchmark.** The benchmark's starting trees carry each
 subject's FamilySearch id, and several issue sentences interpolate values off the
-live profile (`{originalDate}`, `{originalPlace}`), so the tool is on
-`BLOCKED_TREE_TOOLS` (`e2e-test-spec.md` §6.1).
+live profile (`{originalDate}`, `{originalPlace}`), so a lite e2e run refuses the
+tool (`e2e-test-spec.md` §17.3).
 
 ---
 

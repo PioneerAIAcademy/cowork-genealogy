@@ -163,7 +163,7 @@ class FixtureCaps:
     # These are the single source of truth — load_fixture fills omitted
     # caps from here (don't re-hardcode the numbers there). Tuned so a real
     # full-GPS run fits: an early fixture hit the 100-turn cap mid-loop
-    # (111 tool calls / 101 turns, still not done) — see e2e-test-spec.md §6.
+    # (111 tool calls / 101 turns, still not done): e2e-test-spec.md §6 at the `old-server` tag.
     wall_clock_seconds: int = 7200  # 120 min — the formal GPS apparatus
     # (research-exhaustiveness + proof-conclusion, and the gps-mentor gates
     # until issue #2951 took them off the default path) pushes a
@@ -192,7 +192,7 @@ class Fixture:
     judge_model: str
     caps: FixtureCaps
     expected_findings: dict[str, Any]
-    # None for a single-ask empty-folder fixture (e2e-test-spec §16.2): both or
+    # None for a single-ask empty-folder fixture (e2e-test-spec §16.2 at the `old-server` tag): both or
     # neither. `load_fixture` (autonomous e2e) always sets both.
     starting_research_path: Path | None
     starting_tree_path: Path | None
@@ -200,7 +200,7 @@ class Fixture:
     # BLOCKED_TREE_TOOLS — bare advertised names (e.g. "wiki_search").
     # For fixtures whose ground truth derives from a source an MCP tool
     # can surface directly (a wiki case-study article naming the answer).
-    # See e2e-test-spec.md §6.1 "Per-fixture blocked tools".
+    # See e2e-test-spec.md §3.1, `blocked_tools`.
     blocked_tools: frozenset = frozenset()
     # The fixture's subject person id(s), from starting-research.json's
     # project.subject_person_ids (plus a real source_pid). Passed to the
@@ -490,8 +490,8 @@ def _summarize_tool_response(
     over it, the document is unwrapped and its keys are real JSON keys. Two things
     follow. A call whose payload crosses the threshold between runs flips
     representation and shows a spurious diff, which matters because
-    `docs/specs/e2e-test-spec.md` tells readers to diff `response_summary` across
-    runs. And grepping a quoted key (`'"rankingSkipped"'`) undercounts, because the
+    `docs/specs/e2e-test-spec.md` §11 tells readers to diff `tool_calls` across
+    runs (§17.2 names the two shapes). And grepping a quoted key (`'"rankingSkipped"'`) undercounts, because the
     escaped form does not contain it — grep the bare name, which matches both.
 
     `tool_name` (HARNESS_SCHEMA_VERSION 5): when the tool has keys listed in
@@ -751,7 +751,7 @@ async def run_with_heartbeat(coro, detector: SleepDetector):
 def sleep_usage_fields(
     active_seconds: float, real_seconds: float, counted_sleep_seconds: float
 ) -> dict[str, float]:
-    """The run log's clock fields (spec §6 "Clocks").
+    """The run log's clock fields (e2e-test-spec.md §17.2, "Clocks and host sleep").
 
     `active_seconds` is monotonic, `real_seconds` is `time.time()`. Sleep is the
     part monotonic left out (`real - active`, macOS/Linux) plus the part the

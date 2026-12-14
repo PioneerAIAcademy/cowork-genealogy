@@ -100,8 +100,9 @@ cd eval/harness && uv run python -m e2e.author scaffold --slug <slug> \
 
 Writes `fixture.json` and `starting-research.json`. On the **PID-less path** omit
 `--pid` and pass `--subject-id I1` instead. `source_pid` then stays the
-placeholder `PID-TODO` — provenance only, since §6.1 blocks every
-person-keyed tool, so neither the run nor the judge reads it — while
+placeholder `PID-TODO`, provenance only: a lite run's prompt names it only when it
+is a real FamilySearch ID (e2e-test-spec.md §17.2), and the judge never reads it,
+while
 `subject_person_ids` names the subject's tree id, `I1`. `author validate`
 and `make e2e-validate` refuse a subject id containing `TODO` (in any case)
 or naming no person in the tree.
@@ -138,8 +139,9 @@ source path.
 
 On the PID-less path, flag in `notes` any conclusion leaning on evidence the
 FamilySearch tools cannot reach (Ancestry, Find A Grave, county-clerk or
-overseas archives). That shapes the validity run and may need bundled
-`provided-documents/` (spec §6.2).
+overseas archives). That shapes the validity run: a lite run gives the model no
+documents and no browser, so a finding only such evidence supports cannot be
+recovered in one (e2e-test-spec.md §2).
 
 ## Step 4 — Build `starting-tree.gedcomx.json`
 

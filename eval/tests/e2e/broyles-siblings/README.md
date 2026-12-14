@@ -62,7 +62,7 @@ married twice — is the core challenge.
   parent → parent's other children), this fixture was snapshotted from the
   **father** (`source_pid = LCPC-PZK`) so the sibling set is captured as full
   persons to strip. The question's subject is **Charles** (`subject_person_ids =
-  MJ7L-SL9`); `source_pid` is provenance only (§6.1 blocks every person-keyed
+  MJ7L-SL9`); `source_pid` is provenance only (spec §6.1 at the `old-server` tag blocks every person-keyed
   tool, so neither the run nor the judge reads it).
 - **Half-sibling lead:** the father's first wife Liddy (KP3V-5CY) is intentionally
   retained (childless in the starting tree) as a genuine research lead — it tells

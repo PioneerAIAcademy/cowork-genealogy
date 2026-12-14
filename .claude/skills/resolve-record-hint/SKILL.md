@@ -200,7 +200,7 @@ structural is actually wrong — fix it before handing off.
 ## Step 6 — Hand off
 
 Tell the user the fixture is resolved. The next step is **Step 4** of
-`docs/e2e-testing-guide.md` (debug live in Cowork) — Steps 2 and 3 don't
+`docs/e2e-testing-guide.md` (a dry run of the lite run). Steps 2 and 3 don't
 apply to this genre, because nothing was stripped and Step 5 above already
 validated it.
 

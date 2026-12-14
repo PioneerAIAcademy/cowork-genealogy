@@ -284,8 +284,8 @@ Translate `stop_reason` into something a researcher can act on:
   not to re-research the case**, and to run `make e2e-preflight` for the
   server's own error text.
   **You will not be handed a run log for this**: such a run writes no
-  files at all (e2e-test-spec.md §6, the retention rule under the
-  `stop_reason` table), so it reaches a genealogist as terminal output.
+  files at all (e2e-test-spec.md §6 at the `old-server` tag, the retention rule under
+  the `stop_reason` table), so it reaches a genealogist as terminal output.
   If you are asked to interpret one, the whole interpretation is the
   paragraph above — do not go looking for missing findings, and do not
   read the starting tree as the agent's output.

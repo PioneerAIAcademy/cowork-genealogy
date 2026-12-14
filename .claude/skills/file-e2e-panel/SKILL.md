@@ -159,7 +159,7 @@ Run the `<slug>` e2e fixture, grade it, and land the run log. Half a day, most o
 it waiting. Assign yourself when you start.
 
 The fixture is already authored, so this is the short route through
-`docs/e2e-testing-guide.md`: steps **0, 5–9**. Skip 1a/1b/2/3 (authoring) and 4
+`docs/e2e-testing-guide.md` at the `old-server` tag: steps **0, 5–9**. Skip 1a/1b/2/3 (authoring) and 4
 (live debugging); a debug pass only delays the measurement. Run from a freshly
 pulled `main` (step 0). The run log records its own `git_sha`.
 
@@ -189,8 +189,8 @@ The labels in the `.ann.json` are your judgment as a genealogist. Do not let
 Claude Code propose them or fill them in.
 
 **Land the run at whatever verdict it earned: pass, partial, fail, or a cap or
-timeout stop.** A failed panel run is the data point (guide, "The standing
-panel"). This overrides guide step 8's "fix it in Step 4 and re-run" and step 9's
+timeout stop.** A failed panel run is the data point (that guide's "The standing
+panel"). This overrides its step 8's "fix it in Step 4 and re-run" and step 9's
 "commit a passing run", which are for authoring a fixture. Re-run only after an
 environment failure: no `run-<ts>.json` written at all (`mcp_unavailable`, or an
 abort before any file), or a run that stopped on `host_slept` because the

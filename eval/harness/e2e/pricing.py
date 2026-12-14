@@ -7,7 +7,7 @@ them. The hidden figure is not pinned here because it drifts with the corpus:
 `make e2e-corpus SINCE=all` prints it live (recorded / estimated / unrecoverable),
 which is this module's whole point. `total_cost_usd` itself stays null (a run spans several models, so one
 authoritative price lookup would be wrong; see `_fallback_usage`'s docstring and
-e2e-test-spec.md §8.1.2). This module produces a *separately-named, clearly-
+e2e-test-spec.md §17.2). This module produces a *separately-named, clearly-
 approximate* figure instead: `total_cost_usd_estimated`.
 
 **Lead ruling (2026-08-10, issue #1484 comment):** publish an estimated cost and

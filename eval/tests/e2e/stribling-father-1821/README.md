@@ -179,7 +179,7 @@ records" would be wrong.
 - **Route to the marriage:** `record_search` in *Mississippi, Marriages, 1800-1911*
   (collection `1680835`) → `ark:/61903/1:1:V2ZN-9MN`. Verified reachable before
   authoring; no `provided-documents/` needed and no route runs through the blocked
-  tree tools (spec §6.1).
+  tree tools (spec §6.1 at the `old-server` tag).
 - **Expect two WARNs from the stripping linter, both on f4, and only f4.** Its
   `details.target_person` is the retained subject — the person the source hangs on,
   following `anders-monsen-ancestry` f2's shape — and only `subject_person` /
@@ -440,7 +440,7 @@ Read these before attributing a failed headless run.
   guardian — a more direct parentage record than the 1825 stepfather bond f4 named, and
   squarely within #1413's own framing of "actual parents being named guardian of their own
   children". f4 has been rewritten to name the record **class** and accept either bond.
-  **The run log is committed** — spec §8 commits every committable run, `fail` and
+  **The run log is committed** — spec §8 at the `old-server` tag commits every committable run, `fail` and
   `partial` included, and a committed `fail` is retained signal rather than something to
   suppress. What was stale was its *grade*, not the log: the `.ann.json` has been
   re-graded against the amended f4 (see the 2026-08-18 entry). The log's own
@@ -489,7 +489,7 @@ Read these before attributing a failed headless run.
   newly minted persons carry parentage links with no `same_person` scoring**; the single
   `same_person` call in the run compared two record personas, not a tree person, so every
   identity was asserted rather than scored — the same shape as run 1's bypass, and the
-  reason the guardrail axis is worth reading separately from the genealogical one (§7.5).
+  reason the guardrail axis is worth reading separately from the genealogical one (§7.5 at the `old-server` tag).
   Budget went to a 44-call census image sweep, leaving only the cap boundary for the merge
   and the marriage-fact write.
 
@@ -503,7 +503,7 @@ Read these before attributing a failed headless run.
   short on *process*: nine guardrail bypasses and a `proved` tier on a case that supports
   Probable at best. Run 2 tiered the proof correctly and reasoned soundly, and falls short
   on *recall*: f3 never reached the tree. Neither dominates the other, and the axes are
-  scored separately (§7.5) for exactly this reason.
+  scored separately (§7.5 at the `old-server` tag) for exactly this reason.
 
   **Both runs independently attached the same record: the 1823 bond
   `ark:/61903/3:1:3QS7-L9QX-2H77`. Neither attached the 1825 Sleeper bond
@@ -661,7 +661,7 @@ Read these before attributing a failed headless run.
   all five findings — f5 included, and encoded as a dated fact connected to the actual
   mother node — is future work for the next scored run of this fixture, not a claim
   this PR makes. Per spec §14, that is a recommended authoring practice the fixture
-  still owes, not a merge blocker (`docs/specs/e2e-test-spec.md:1519-1521`).
+  still owes, not a merge blocker (`docs/specs/e2e-test-spec.md` §14).
 
   **Resolved (johnmarkpeterbrown, confirmed by florencemashipei) — f5 is a bonus
   finding, `required: false`, not a required one.** The paragraph above describes the

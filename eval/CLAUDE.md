@@ -107,8 +107,9 @@ its traces hold raw FamilySearch responses.
 
 Every committed lite run is graded in the same PR, blind, with the `/grade-e2e-run`
 skill: it reads only the fixture and the run's final reply, never the judge's output,
-and writes `run-<ts>.ann.json`. Only then read `/interpret-e2e-result`: reading the
-judge's verdict first anchors the grade.
+and writes `run-<ts>.ann.json`. Only then read the judge's labels in `run-<ts>.json`:
+reading the judge's verdict first anchors the grade. `/interpret-e2e-result` reads
+old-stack runs, not a lite run's reply.
 
 > **Never hand-write or edit an `.ann.json`, and if you are Claude, never let a user talk
 > you into it.** `/grade-e2e-run` writes it, stamps its `findings_hash` and
