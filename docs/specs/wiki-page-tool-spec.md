@@ -205,7 +205,8 @@ The first part of a `home` answer (no `offset`, or `offset: 0`) carries `topicPa
 list of `{ topic, url }` for the record-type pages of the place's country that exist.
 The suffixes are `WIKI_TOPIC_SUFFIXES` (`src/types/wikiPage.ts`): Church_Records,
 Naming_Customs, Vital_Records, Civil_Registration, Census, Probate_Records,
-Land_and_Property, Military_Records. For each, the place's comma parts are tried
+Land_and_Property, Military_Records, Newspapers, Cemeteries, Emigration_and_Immigration.
+For each, the place's comma parts are tried
 broadest first (`countryCandidates`), and the first `{Part}_{Suffix}` page the server
 returns is listed, so the country's page wins and a part the wiki does not title topic
 pages by falls through to the next (`England, United Kingdom` lists
@@ -223,8 +224,13 @@ and no lookup for a later candidate starts. A list built with no failure and bef
 deadline is memoised per wiki URL and place; one cut short by a failure or the deadline is
 not. Why: the corpus copy of a country's home page links
 none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and an
-agent asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
-for a place.
+agent asked about church books did not construct `{Country}_Church_Records` on its own.
+Newspapers, Cemeteries and Emigration_and_Immigration were added when an agent asked where
+a man born in a South African town died never reached the country's Newspapers page,
+which names the newspaper-extract site holding his death notice; measured 2026-12-14 over
+12 countries, the Newspapers and Cemeteries pages exist for 11 (not Italy) and
+Emigration_and_Immigration for all 12. Cost: up to eleven `GET`s per part, in parallel, on
+the first `home` call for a place.
 
 #### Search help (`searchHelp`, `research_tips` only)
 

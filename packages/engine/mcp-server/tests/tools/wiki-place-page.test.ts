@@ -1098,6 +1098,24 @@ describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
     expect(tried).toEqual([`${API_BASE}/page/United_Kingdom_Church_Records`, `${API_BASE}/page/England_Church_Records`]);
   });
 
+  it("lists the country's newspapers, cemeteries and emigration pages (issue #5274)", async () => {
+    serveSlugs({
+      South_Africa_Genealogy: "# South Africa",
+      South_Africa_Newspapers: "# N",
+      South_Africa_Cemeteries: "# C",
+      South_Africa_Emigration_and_Immigration: "# E",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "South Africa", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Newspapers", url: "https://www.familysearch.org/en/wiki/South_Africa_Newspapers" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/South_Africa_Cemeteries" },
+      {
+        topic: "Emigration and Immigration",
+        url: "https://www.familysearch.org/en/wiki/South_Africa_Emigration_and_Immigration",
+      },
+    ]);
+  });
+
   it("returns an empty list when no topic page exists", async () => {
     serveSlugs({ Portugal_Genealogy: "# Portugal" });
     const result = await wikiPlacePageTool({ standardPlace: "Portugal", section: "home" }, LOCAL);
