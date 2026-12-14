@@ -19,11 +19,20 @@ mark is added.
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`) or its bare id (`QVS9-DHDB`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
+| `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`), its bare id (`QVS9-DHDB`, read as a persona), or a record ARK (`ark:/61903/1:2:MH6G-QW2`, `record_search`'s `recordArk` or a tree source's `url`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
 
 ## 2. The read
 
-Fetches the persona from FamilySearch's record API, converts it with
+Fetches the record from FamilySearch's record API: a persona from
+`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`, a
+`1:2:` record from `…/recapi/records/{id}.json`. `extractEntityId` returns the
+id with its kind, so a `1:2:` suffix never reaches the persona route: the two
+are separate id spaces, and a `1:2:` suffix read as a persona once returned an
+unrelated person as a clean success. Both routes return the same
+document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
+`1:1:M6N4-PM7`, byte-identical after conversion. `www.familysearch.org/platform/records/records/{id}`
+(`image_index`'s route) differs in the Collection source url, so it is not used
+here. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation` and `birthRanges` (§4). On a record read a
@@ -37,9 +46,8 @@ fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 The handler throws; the server returns `{ error }` with `isError: true`.
 
 - An empty `recordId`.
-- A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)
-  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, never
-  resolved to some persona.
+- A `3:1:`/`3:2:` document-image ARK, or any typed ARK other than `1:1:` and
+  `1:2:`: refused by `extractEntityId`, before any fetch.
 - A scheme-prefixed id: one that is not an ARK once `toArk` has read it and
   still contains `:` (`legacy-nfs:MMVZ-Z9T`, `capture:…`, `ancestry:…`). It
   names a source outside FamilySearch's record-persona id space, and its suffix
@@ -73,7 +81,8 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   source url's `i=`/`cc=`/`groupId=` params. Absent when the record has no
   page-image source. The persona is found by `findRequestedPersona`
   (`src/utils/requested-persona.ts`): `persons[].id`, or `persons[].ark`
-  reduced to its bare id, equal to the bare id of `recordId`.
+  reduced to its bare id, equal to the bare id of `recordId`. A `1:2:`
+  `recordId` names no persona, so it finds none and document order is used.
 - **`viewerUrl`** — the FamilySearch viewer URL built from `imageArk`; present
   only with it.
 - **`imageGroupNumber`**: the film the record's page is on, for `image_search`.
@@ -184,8 +193,8 @@ When a record has more than `RECORD_READ_FULL_PERSONAS` personas:
    relationship naming an omitted persona, and its `birthRanges` key, go too (an
    emptied `birthRanges` goes).
 
-`persons` keeps document order. With no persona matching `recordId`, step 1
-has no requested-persona slot.
+`persons` keeps document order. With no persona matching `recordId`, and
+always for a `1:2:` `recordId`, step 1 has no requested-persona slot.
 
 ### 6.3 Idempotence
 

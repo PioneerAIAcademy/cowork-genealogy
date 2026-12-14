@@ -579,6 +579,30 @@ describe("compactRecordReadAnswer", () => {
     expect((byId.get("p_1036") as any).facts).toBeUndefined();
   });
 
+  // #5332: a 1:2: record ARK names no persona. Its suffix equal to a persona's
+  // ark suffix must not pull that persona first (the #2061 id-space collision).
+  it("a 1:2: record ARK asks for no persona, even when a persona's ark shares its suffix", () => {
+    const doc = syntheticHousehold(150);
+    delete (doc.persons![0] as any).principal;
+    (doc.persons![140] as any).principal = true;
+    const byId = (out: Record<string, any>) => new Map(out.persons.map((p: any) => [p.id, p]));
+
+    const asRecord = byId(compact(doc, "ark:/61903/1:2:AB120-XYZ"));
+    expect((asRecord.get("p_1140") as any).facts).toHaveLength(3);
+    expect((asRecord.get("p_1120") as any)?.facts).toBeUndefined();
+
+    // The same suffix as a persona ARK does pull it first.
+    const asPersona = byId(compact(doc, "ark:/61903/1:1:AB120-XYZ"));
+    expect((asPersona.get("p_1120") as any).facts).toHaveLength(3);
+  });
+
+  it("cites the Record source for a 1:2: record ARK, not a persona sharing its suffix", () => {
+    const f = loadRecordReadFixture("record-read-tallman-2v7m-6qm.json");
+    expect(compact(f.response, "ark:/61903/1:2:2V7M-6QM").citation).toContain(
+      "Entry for Orrin Tallman and Edward Tallman",
+    );
+  });
+
   it("leaves an answer with no persons array untouched", () => {
     const odd = { error: "x" } as unknown as RecordReadResult;
     expect(compactRecordReadAnswer(odd, "p1")).toEqual({ error: "x" });
