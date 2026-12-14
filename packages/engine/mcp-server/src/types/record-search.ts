@@ -331,7 +331,8 @@ export interface RecordSearchResult {
   // omitted when the record does not give it (resolveRelativePersonaContext).
   // The three principal fields are also given on a persona flagged principal
   // that holds none of the record's main event when exactly one other persona
-  // does (a parent on an entry that flags the child and both parents).
+  // does and is its child on the record (a parent on an entry that flags the
+  // child and both parents).
   principalName?: string;
   principalBirthDate?: string;
   principalBirthPlace?: string;

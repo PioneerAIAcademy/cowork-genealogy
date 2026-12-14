@@ -23,6 +23,7 @@ import type {
   FSGedcomx,
   FSPerson,
   FSFact,
+  FSRecordRelationship,
   RecordParent,
   RecordSearchInput,
   RecordSearchResult,
@@ -813,13 +814,26 @@ function principalContext(principal: FSPerson | undefined): RelativePersonaConte
   return out;
 }
 
-/** The one other persona holding the record's main event, when the persona
- *  holds none of it; otherwise none. */
-function mainEventHolder(persons: FSPerson[], persona: FSPerson): FSPerson | undefined {
+/** The persona's child whose event the record is, when the persona holds none
+ *  of the record's main event and exactly one other persona does, and that
+ *  persona is the persona's child on the record; otherwise none. */
+function childHoldingMainEvent(
+  persons: FSPerson[],
+  relationships: FSRecordRelationship[],
+  persona: FSPerson,
+): FSPerson | undefined {
   const holdsMainEvent = (p: FSPerson) => (p.facts ?? []).some((f) => f.primary === true);
-  if (holdsMainEvent(persona)) return undefined;
+  if (!persona.id || holdsMainEvent(persona)) return undefined;
   const holders = persons.filter((p) => p !== persona && holdsMainEvent(p));
-  return holders.length === 1 ? holders[0] : undefined;
+  const holder = holders.length === 1 ? holders[0]! : undefined;
+  if (!holder?.id) return undefined;
+  const isChild = relationships.some(
+    (rel) =>
+      rel.type?.endsWith("/ParentChild") &&
+      endpointId(rel.person1) === persona.id &&
+      endpointId(rel.person2) === holder.id,
+  );
+  return isChild ? holder : undefined;
 }
 
 /**
@@ -837,8 +851,9 @@ function mainEventHolder(persons: FSPerson[], persona: FSPerson): FSPerson | und
  *
  * Some indexes flag a child's parents as principals beside the child, and only
  * the child holds the record's main event. A principal persona that holds none
- * of it gets the principal fields of the one other persona that does, and no
- * spouse; any other principal persona gets nothing.
+ * of it gets the principal fields of the one other persona that does, when that
+ * persona is its child on the record, and no spouse; any other principal
+ * persona gets nothing.
  */
 export function resolveRelativePersonaContext(
   gedcomx: FSGedcomx | undefined,
@@ -847,10 +862,10 @@ export function resolveRelativePersonaContext(
 ): RelativePersonaContext {
   if (anchor !== "ark") return {};
   const persons = gedcomx?.persons ?? [];
-  if (persona.principal === true || persona.display?.role === "Principal") {
-    return principalContext(mainEventHolder(persons, persona));
-  }
   const relationships = gedcomx?.relationships ?? [];
+  if (persona.principal === true || persona.display?.role === "Principal") {
+    return principalContext(childHoldingMainEvent(persons, relationships, persona));
+  }
   const byId = new Map<string, FSPerson>();
   for (const p of persons) if (p.id) byId.set(p.id, p);
 
@@ -1599,7 +1614,7 @@ export const recordSearchToolSchema = {
     "suggestions. A result whose `role` is not Principal also gives the record's " +
     "`principalName`, `principalBirthDate`, `principalBirthPlace` and the persona's " +
     "`spouseName` when the record names them, and a Principal result holding none of " +
-    "the record's main event gives the first three for the one person who holds it: " +
+    "the record's main event gives the first three for its child who holds it: " +
     "use them to screen whose record it is without opening it. " +
     "Requires authentication — call the login tool first if " +
     "not logged in. " +

@@ -2914,6 +2914,8 @@ describe("record_search — who a relative persona's record is about", () => {
     matched: "mother" | "father" | "child";
     secondMainEvent?: boolean;
     motherOwnMainEvent?: boolean;
+    motherRoleOnly?: boolean;
+    motherNotParent?: boolean;
   }): FSSearchEntry {
     const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
     const ark = { mother: "XQ78-L5JV", father: "XQ78-L5JJ", child: "XQ78-L5JN" }[opts.matched];
@@ -2946,7 +2948,7 @@ describe("record_search — who a relative persona's record is about", () => {
             },
             {
               id: "p_mother",
-              principal: true,
+              ...(opts.motherRoleOnly ? {} : { principal: true }),
               identifiers: ids("XQ78-L5JV"),
               names: [name("Rosa Mingazzini")],
               display: { name: "Rosa Mingazzini", role: "Principal" },
@@ -2964,16 +2966,66 @@ describe("record_search — who a relative persona's record is about", () => {
               person1: { resource: "#p_father" },
               person2: { resource: "#p_child" },
             },
-            {
-              type: "http://gedcomx.org/ParentChild",
-              person1: { resource: "#p_mother" },
-              person2: { resource: "#p_child" },
-            },
+            ...(opts.motherNotParent
+              ? []
+              : [{
+                  type: "http://gedcomx.org/ParentChild",
+                  person1: { resource: "#p_mother" },
+                  person2: { resource: "#p_child" },
+                }]),
           ],
         },
       },
     } as unknown as FSSearchEntry;
   }
+
+  it("gives the child to a parent marked Principal by role alone", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherRoleOnly: true }))!;
+    expect(r.principalName).toBe("Angela Dalprato");
+  });
+
+  it("gives nothing when the one holder of the main event is not the persona's child", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherNotParent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("does not give a bride without the marriage's main event the groom who holds it", () => {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const entry = {
+      id: "RELA-0022",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0021"),
+              display: { name: "Tobias Quillfeather", role: "Principal", birthDate: "1849" },
+              facts: [{ type: "http://gedcomx.org/Marriage", primary: true, date: { original: "1871" } }],
+            },
+            {
+              id: "p_bride",
+              principal: true,
+              identifiers: ids("RELA-0022"),
+              display: { name: "Marisol Brackwater", role: "Principal" },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+    const r = mapEntry(entry)!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
 
   it.each(["mother", "father"] as const)(
     "gives a principal-flagged %s with no main event the child whose birth it is, with its date and place, and no spouse",

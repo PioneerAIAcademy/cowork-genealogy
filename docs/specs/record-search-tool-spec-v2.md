@@ -648,8 +648,8 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 | `parents` | `{ name?, sex? }[]` \| undefined | Every parent the record names for this persona, from its own ParentChild rows, so one couple's children can be told from another's. Present only when the caller searched on `father*`, `mother*` or `parent*`. Says nothing about which parent was searched on. Omitted when `relativeTerms` would answer `unknown` for want of a persona or a relationship graph; an empty list means the record names no parent. Survives compaction. |
 | `batchNumber` | string \| undefined | The extraction batch this record came out of (e.g. `"M01048-5"`), read off the entry's `content.gedcomx.fields[]`. Feed it straight back as the `batchNumber` **input** to enumerate the rest of the batch. Undefined on any record that does not trace to an extraction batch, which is most of them — **absence carries no information** and is not a statement about the collection. See [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate) below. |
 | `role` | string \| undefined | FamilySearch's label for the persona's role on this record: `"Principal"`, `"Father"`, `"Mother"`, `"Spouse"`, or `"Other"`. Flat and top-level for the same reason as `relativeTerms` and `batchNumber`: the answer never carries `gedcomx`. This is FamilySearch's own vocabulary, not a `research.json` `record_role` value. Absent means unknown, never "principal". Present on 100% of search personas (measured 2026-09-14). `record_read` carries `principal` (boolean) on each person instead — the recapi endpoint does not expose the role string. |
-| `principalName` | string \| undefined | On a persona that is not the principal (`role` other than `"Principal"`, on an `ark` anchor): the name of the person the record is about, as the record gives it. The principal is the record's only principal other than the persona, or, when it has several (a marriage's bride and groom), the only one tied to the persona by a relationship row; otherwise omitted. Some marriage indexes flag only the groom as principal: when the only principal is not tied to the persona and the record couples him with the persona's own child, that child (the bride) is given instead. Some indexes flag a child's parents as principals beside the child (the Italian Tribunale civil registration's "Famiglia di …" birth entries), and only the child holds the record's main event, the fact marked `primary`. On a persona flagged principal (or with `role` `"Principal"`) that holds no `primary` fact, when exactly one other persona does, that persona is given; any other principal persona gets none of the three principal fields. Lets a relative hit be screened without opening the record. Survives compaction. |
-| `principalBirthDate` | string \| undefined | The birth date of the person `principalName` names, as the record gives it (its display `birthDate`, else the original date of its Birth fact). Omitted when the record gives none; never estimated. |
+| `principalName` | string \| undefined | On an `ark` anchor, the name of the person the record is about, as the record gives it, in two cases. **A persona that is not the principal** (`role` other than `"Principal"`): the principal is the record's only principal other than the persona, or, when it has several (a marriage's bride and groom), the only one tied to the persona by a relationship row; otherwise omitted. Some marriage indexes flag only the groom as principal: when the only principal is not tied to the persona and the record couples him with the persona's own child, that child (the bride) is given instead. **A principal persona** (flagged principal, or with `role` `"Principal"`): some indexes flag a child's parents as principals beside the child (the Italian Tribunale civil registration's "Famiglia di …" birth entries), and only the child holds the record's main event, the fact marked `primary`. When the persona holds no `primary` fact and exactly one other persona does, and a ParentChild row makes that persona the persona's child, the child is given. Any other principal persona gets none of the three principal fields: a bride or groom without the marriage's `primary` fact is not given the other spouse. Lets a relative hit be screened without opening the record. Survives compaction. |
+| `principalBirthDate` | string \| undefined | The birth date of the person `principalName` names, in either of its two cases, as the record gives it (its display `birthDate`, else the original date of its Birth fact). Omitted when the record gives none; never estimated. |
 | `principalBirthPlace` | string \| undefined | The birth place of the person `principalName` names, as the record gives it (its display `birthPlace`, else the original place of its Birth fact). Omitted when the record gives none. Survives compaction. |
 | `spouseName` | string \| undefined | On the same non-principal persona: the other endpoint of the persona's first Couple row on the record, by name. Omitted when the record names no spouse for the persona, and never given on a principal persona. |
 
@@ -1648,8 +1648,8 @@ For each `entry` in `response.entries`:
     derivation as `personName`, `birthDate` and `birthPlace` above. Empty on a
     `principal` anchor. For a principal persona, only the three principal
     fields, and only when the persona holds no `primary` fact and exactly one
-    other persona does; otherwise empty. Each field omitted when the record
-    does not give it.
+    other persona does and is the persona's child by a ParentChild row;
+    otherwise empty. Each field omitted when the record does not give it.
 
 **Top-level fields:**
 
@@ -1840,8 +1840,8 @@ either and importing from the other would make the two mutually importing.
 - `resolveRelativePersonaContext(gedcomx, persona, anchor)` — the
   `principalName`, `principalBirthDate`, `principalBirthPlace` and `spouseName`
   of a non-principal persona, and the three principal fields of a principal
-  persona that holds none of the record's main event (mapping step 15). Pure,
-  over the raw gedcomx.
+  persona that holds none of the record's main event, for its child who holds
+  it (mapping step 15). Pure, over the raw gedcomx.
 - `parseUpstreamErrorBody(body)` — pull `errors[]` from a 400
   response body.
 
