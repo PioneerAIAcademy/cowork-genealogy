@@ -40,7 +40,67 @@
 // before it returns, and the run deletes the group and tree only when it made
 // them. Every request is logged to `probe-user-tree-log.out.json` (gitignored).
 //
-// RESULTS: not yet run.
+// RESULTS — production, 2026-12-14, `all`, the user's own sign-in, on an account
+// with no AI Research tree: the run made tree 9NMM-98V1 in a new group, left it
+// hidden, and deleted both at the end (group 204, tree 410 after). Lines from the
+// run's RESULT output and its request log (`probe-user-tree-log.out.json`); the log
+// keeps 6,000 characters of each answer, so the person reads' lines are the run's
+// own printed verdicts.
+//
+// noteNoText (couple 98R9-JYD, a Marriage 1824)
+// - control, subject Engagement, text "Date: 1823": 201, id 0ed91c22 in
+//   X-Entity-Id; it read back in the list and by its id with that text.
+// - subject Separation and NO `text` field: 400, "validate: Schema validation
+//   failure. errors=[/note/value/text: null found, string expected]" ("Unable to
+//   create TF note for couple entity … (upstream 400)"); the couple's notes were
+//   as before.
+// - subject MarriageBanns and `text: ""`: 201, id 8baaa256 in X-Entity-Id; it read
+//   back in the list (GET .../notes) and by its id (GET .../notes/{id}) with its
+//   subject and NO `text` key (`text` null).
+//
+// personRead (father, mother, child; record SGTC-6RN with an AdoptiveParent marker
+// on parent1 and a StepParent marker on parent2; couple 98R9-C71 with a Marriage
+// 1818 carrying a reason)
+// - the record's own read: parent1Facts [815c803f AdoptiveParent], parent2Facts
+//   [e19342a4 StepParent], each with an id.
+// - a source attached to the record tagged {conclusionId: 815c803f} and one with no
+//   tag: 201 each, the reference id in X-Entity-Id and Location. A source attached to
+//   the couple tagged {conclusionId: <the Marriage's id>}: 201.
+// - GET .../child-and-parents-relationships/SGTC-6RN: the two markers as above, and
+//   `sources` [0e45c5d6 → WVY9-H5D tags [815c803f], c20e4db8 → WVY9-HR9 no `tags`
+//   key]. GET .../couple-relationships/98R9-C71 carried `sources` itself (no
+//   fallback to .../sources): [dfcc69f0 → WVY9-HYJ tags [33e5309a]], and facts
+//   [33e5309a Marriage 1818, reason "probe: the marriage's reason"].
+// - A PLAIN read (GET /platform/tree/persons/{id}) of the child, the father and the
+//   mother: the record in `childAndParentsRelationships` with both parents'
+//   markers, ids and types, and the record's references with their tags, each
+//   "same as the relationship's own read". The father's and the mother's plain reads
+//   carried the couple with its facts (ids, reasons) and its tagged references, the
+//   same as GET .../couple-relationships/{id}.
+// - `?sourceDescriptions=true` on each: the same, and `sourceDescriptions` held none
+//   of the three relationship sources' descriptions (the record's tagged, its
+//   untagged, the couple's): false, false, false for each person.
+// - The child's `?relatives=true&sourceDescriptions=true` read: the couple's facts
+//   without ids or reasons. Neither tool uses that for a couple's facts: the save
+//   reads plain, and user_tree_read's couple comes from a parent's read.
+//
+// coupleChange (couple 98R9-8DD, a Marriage 1824 with reason "probe: the reason";
+// record SGTC-5QS, child of the two)
+// - the Marriage sent by its id as a Divorce, with its date and reason: 204; facts
+//   now [15d44774 Divorce 1824, reason "probe: the reason"]: the id kept, the date
+//   and reason kept, the type changed.
+// - a couple note made (201, id 9e8a2197), then POST .../notes/9e8a2197 with
+//   `{id, subject, text: "Date: 1822\nPlace: Salem"}`: 204; the list then held one
+//   note, the same id, the new text.
+// - a parent marker sent with no id on parent1 ({parent1Facts: [AdoptiveParent]}):
+//   201, no X-Entity-Id, no body, Location
+//   .../child-and-parents-relationships/SGTC-5QS/parent1/conclusions/33606b94-…,
+//   and the record read the marker under that id: the answer NAMES it.
+// - DELETE .../parent2: 204. Then ONE POST {parent2: {resource: <the wife>},
+//   parent2Facts: [StepParent]}: 201, no X-Entity-Id, Location
+//   .../parent2/conclusions/5178b440-…; the record then read parent2 the wife,
+//   with one marker 5178b440 StepParent. A slot fill and its marker go in one POST,
+//   and its answer names the marker.
 
 import { LOCAL } from "../src/auth/principal.js";
 import { findResearchGroup } from "../src/utils/user-tree.js";
