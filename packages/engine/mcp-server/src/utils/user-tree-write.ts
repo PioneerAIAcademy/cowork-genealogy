@@ -323,6 +323,41 @@ export async function readTreePerson(
   return person ? { person, body } : null;
 }
 
+/**
+ * A couple (`GET /platform/tree/couple-relationships/{id}`) or a child-and-parents
+ * record (`GET /platform/tree/child-and-parents-relationships/{id}`) by id, in
+ * whichever tree holds it; null when there is none (measured: a deleted one answers
+ * 410). Each carries its facts or markers with ids and its references with their
+ * tags (probe-user-tree-rel.ts `personRead`).
+ */
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "record",
+  id: string,
+  deadline: number,
+): Promise<FSChildAndParentsRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple" | "record",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | FSChildAndParentsRelationship | null> {
+  const path = kind === "couple" ? "couple-relationships" : "child-and-parents-relationships";
+  const res = await treeGet(principal, `/platform/tree/${path}/${encodeURIComponent(id)}`, FS_MEDIA, deadline);
+  if (res.status === 204 || res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading relationship ${id}.`);
+  const text = await res.text();
+  const body = (text ? JSON.parse(text) : {}) as PersonReadBody;
+  const found = kind === "couple" ? body.relationships?.[0] : body.childAndParentsRelationships?.[0];
+  return found ?? null;
+}
+
 // ─── Rule 1: everyone named is read, and must be in the tree ─────────────
 
 /**
