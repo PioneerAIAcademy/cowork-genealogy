@@ -1013,8 +1013,10 @@ one.
   ```json
   "subdivisionName": { "asked": "Buenos Aires", "searchedAs": "Buenos Aires City", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, ..." }
   ```
-  The note tells the reader to go by each record's own place: the index's
-  subdivision need not match it. A `countryName` note from the step before is kept,
+  The note tells the reader to go by each record's own place, which may name only
+  the subdivision asked for (`Buenos Aires`) for a record the index files under
+  the name searched (`Buenos Aires City`): the index's subdivision need not match
+  it. A `countryName` note from the step before is kept,
   before `subdivisionName`.
 - **None anywhere** — no name has records, or the lookup failed. The 0 stands, and
   the note says it says nothing and to search again without `recordSubdivision`,

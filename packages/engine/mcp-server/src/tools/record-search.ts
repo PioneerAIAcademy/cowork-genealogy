@@ -1447,7 +1447,8 @@ async function retrySubdivision(
     note:
       `${noRecords}, and it has records under "${found}", a place directly under ${country} ` +
       `whose name begins with "${asked}", so this is the search under "${found}". Read each ` +
-      "record's own place: the index's subdivision need not match it.",
+      `record's own place, which may say only "${asked}" for a record the index files under ` +
+      `"${found}": the index's subdivision need not match it.`,
   });
 }
 

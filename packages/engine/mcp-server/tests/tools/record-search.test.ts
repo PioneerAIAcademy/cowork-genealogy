@@ -2739,6 +2739,9 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     expect(result.totalMatches).toBe(1);
     expect(result.subdivisionName).toMatchObject({ asked: "Buenos Aires", searchedAs: "Buenos Aires City" });
     expect(result.subdivisionName!.note).toContain("\"Buenos Aires City\"");
+    expect(result.subdivisionName!.note).toContain(
+      'may say only "Buenos Aires" for a record the index files under "Buenos Aires City"',
+    );
     expect(Object.keys(result).indexOf("subdivisionName")).toBe(Object.keys(result).indexOf("results") - 1);
   });
 
