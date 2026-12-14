@@ -4,9 +4,10 @@
 
 Searches the **FamilySearch Catalog** — microfilm, books, manuscripts and
 finding aids, described by place, title, author, subject, call number and film
-number — and hydrates its top hits with the item detail that answers the
-question the Catalog is reached for: *where are the originals held, and can I
-see them.*
+number — and hydrates the first hits it returns with the item detail that
+answers the question the Catalog is reached for: *where are the originals held,
+and can I see them.* The hits come in the Catalog's own order, which is title
+order unless `keywords` is given (see **Paging**).
 
 This is a different index from `collections_search`, which covers the
 **indexed record collections**. A parish register that was filmed but never
@@ -725,7 +726,28 @@ on them. **This decision does not lean on them** — not paging is the right cal
 at any ceiling, because of the silent-ignore behaviour below. `count` maxes at
 200 and `offset` is honoured to 9,990 (10,000 → 400), so a
 result set is walkable only to its first 10,000 items — and there is **no
-`sort` parameter**, so relevance order is the only order (probe D, E).
+`sort` parameter** (`m.sort` and `sort` are rejected, probe D), so the order is
+the Catalog's own: **title order** (numbers first, then A–Z) when no `keywords`
+are given, and ranked by relevance when they are. The title order holds for any
+search without `keywords`, not only a place-only one: a `title`, `subject` or
+`availability` filter beside a place came back A–Z too. `hydrate` fetches detail
+for the first N hits in that order, so without `keywords` they are the first N
+titles, not the best N.
+
+Measured 2026-12-14, from `packages/engine/mcp-server`:
+
+```
+npx tsx dev/try-catalog-search.ts "Maine, United States" --count 8 --hydrate 0
+```
+
+gives 3,914 hits whose first are "1671 roll of the inhabitants of the Coast of
+Acadia", "1718-2018 : reflections on 300 years of the Scots Irish in Maine",
+"175th anniversary Sangerville…", "1776-1976 : commemorative publication of the
+York, Maine Bicentennial Committee" and "1790 census of Maine". Adding the
+keyword `census` (`… "Maine, United States" "census" --count 8 --hydrate 0`)
+gives 151 hits, the first being "Heads of families at the first census of the
+United States taken in the year 1790, Maine" and "First census of the United
+States, 1790, Maine". This would move if FamilySearch changes its default sort.
 
 The reason not to page is stronger than the ceiling. Under the degraded regime
 a deep offset **stops erroring and starts being silently ignored**: `offset=5000`
@@ -747,13 +769,13 @@ result set rather than as another page.
 | `catalogId` answers 404 | `No Catalog entry <id>; check the ID, or search by title or film number.` — never `hits: []` |
 | `catalogId` answers 200 with no `source` object | names the id and says to retry, then search by title or film number; never an empty hit |
 | `catalogId` answers 401, 403, another non-2xx, or a 200 that is not JSON | the same messages as the search, from the same helpers, naming the Catalog **lookup** where the search's say search |
-| no searchable field given | names the nine fields and says at least one is required — refused before any request. "Given" means a value the query can **carry**: the guard and `buildQuery` ask the same question (`searchableValue`), because a guard testing presence while `buildQuery` tested `typeof === "string"` let `filmNumber: 568142` through to a query with no `q.*` filter at all — the whole catalogue's top 25, returned as if they answered. The MCP boundary checks argument names, not types (`server.ts` casts `arguments`), so a number, `null` or a blank string is a live input |
+| no searchable field given | names the nine fields and says at least one is required — refused before any request. "Given" means a value the query can **carry**: the guard and `buildQuery` ask the same question (`searchableValue`), because a guard testing presence while `buildQuery` tested `typeof === "string"` let `filmNumber: 568142` through to a query with no `q.*` filter at all — the whole catalogue's first 25, returned as if they answered. The MCP boundary checks argument names, not types (`server.ts` casts `arguments`), so a number, `null` or a blank string is a live input |
 | `standardPlace` present but not a usable name (object, array, blank) | names the value. It was the one field read unguarded, so the resolver's internal `s.trim is not a function` reached the agent verbatim. A number is coerced to its text, as `str` does for unquoted film numbers, and simply fails to resolve |
 | `exactPlace` without a place | refused, not dropped: `.exact` alone 400s, and silently dropping it returned the WIDER set with nothing saying so, so the agent read the hit count as an answer to the narrower question it asked |
 | `year` non-integer, or outside 1000–2200 | names the range and the value. Integrality alone is not enough: `1e21` **is** an integer and reaches the wire as `q.year=1e%2B21`, costing the same 400 as the `NaN` the guard was written for; `0` and `-1850` likewise |
 | `exactPlace` not a boolean | refused. It was the one field with no type guard, and a bare truthiness test: `"false"`, `"no"`, `[]` and `{}` all silently turned the **narrowing** filter on, answering 803 of Maine's 3,902 items as the whole set. Two sweeps hunting silent *widening* walked past it because this one narrows |
 | `count` or `hydrate` given as `null` | refused. `?? DEFAULT` treats null as absent, so these were silently defaulted while null on every other field is refused — the asymmetry both earlier wrong-answer bugs came from |
-| any `q.*` field present but not a value the query can carry | refused, never dropped. Dropping one silently WIDENS the answer: with `{ standardPlace: "Maine, United States", keywords: {} }` the keywords vanished and the agent got the top 25 of all 3,902 Maine items as the answer to "Maine + parish registers", `placeResolved: true`, nothing saying a filter had gone. An earlier fix closed only the case where every field was unusable |
+| any `q.*` field present but not a value the query can carry | refused, never dropped. Dropping one silently WIDENS the answer: with `{ standardPlace: "Maine, United States", keywords: {} }` the keywords vanished and the agent got the first 25 of all 3,902 Maine items as the answer to "Maine + parish registers", `placeResolved: true`, nothing saying a filter had gone. An earlier fix closed only the case where every field was unusable |
 | a 200 whose body is not a JSON object, **including a top-level array** | `typeof [] === "object"`, so an array body walked through the guard written for exactly this and answered `{ totalHits: 0, returned: 0, hits: [] }` — a clean, authoritative "the Catalog holds nothing here", which an agent records as negative evidence it never obtained. The body is now unwrapped like every container inside it |
 | a 200 whose body is not a JSON object | names the Catalog and says to retry. Imperva fronts this host and answering 200 with a challenge page is ordinary for it — the thing `Accept` exists to prevent, with no fallback if it is ignored. Unguarded, the agent got `SyntaxError: Unexpected token '<'` |
 | `count` outside 1–200, or `hydrate` outside 0–25, or either non-integer | names the range and the value given. Both bounds are checked, not just the cap: `hydrate: -1` passed a one-sided `> MAX` test, and `slice(0, -1)` then kept all-but-one hit as targets while `mapWithConcurrency` clamped `-1` to **one** worker — 59 serial item calls against a cap of 25 |
