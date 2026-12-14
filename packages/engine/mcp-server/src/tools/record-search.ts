@@ -786,6 +786,10 @@ function personaBirthDate(p: FSPerson): string | undefined {
   return p.display?.birthDate ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "date");
 }
 
+function personaBirthPlace(p: FSPerson): string | undefined {
+  return p.display?.birthPlace ?? pickFactOriginal(p.facts ?? [], endsWithBirth, "place");
+}
+
 function endpointId(ref: { resource?: string } | undefined): string | undefined {
   return ref?.resource?.replace(/^#/, "") || undefined;
 }
@@ -793,7 +797,29 @@ function endpointId(ref: { resource?: string } | undefined): string | undefined 
 export interface RelativePersonaContext {
   principalName?: string;
   principalBirthDate?: string;
+  principalBirthPlace?: string;
   spouseName?: string;
+}
+
+function principalContext(principal: FSPerson | undefined): RelativePersonaContext {
+  const out: RelativePersonaContext = {};
+  if (!principal) return out;
+  const name = personaName(principal);
+  const birthDate = personaBirthDate(principal);
+  const birthPlace = personaBirthPlace(principal);
+  if (name) out.principalName = name;
+  if (birthDate) out.principalBirthDate = birthDate;
+  if (birthPlace) out.principalBirthPlace = birthPlace;
+  return out;
+}
+
+/** The one other persona holding the record's main event, when the persona
+ *  holds none of it; otherwise none. */
+function mainEventHolder(persons: FSPerson[], persona: FSPerson): FSPerson | undefined {
+  const holdsMainEvent = (p: FSPerson) => (p.facts ?? []).some((f) => f.primary === true);
+  if (holdsMainEvent(persona)) return undefined;
+  const holders = persons.filter((p) => p !== persona && holdsMainEvent(p));
+  return holders.length === 1 ? holders[0] : undefined;
 }
 
 /**
@@ -807,17 +833,23 @@ export interface RelativePersonaContext {
  * him, the bride is reported in his place. The spouse is
  * the other endpoint of the persona's first Couple row. Each field is read off
  * the record as written and omitted when the record does not give it. Nothing
- * is reported for a principal persona or on a `principal` anchor.
+ * is reported on a `principal` anchor.
+ *
+ * Some indexes flag a child's parents as principals beside the child, and only
+ * the child holds the record's main event. A principal persona that holds none
+ * of it gets the principal fields of the one other persona that does, and no
+ * spouse; any other principal persona gets nothing.
  */
 export function resolveRelativePersonaContext(
   gedcomx: FSGedcomx | undefined,
   persona: FSPerson,
   anchor: PersonaAnchor,
 ): RelativePersonaContext {
-  if (anchor !== "ark" || persona.principal === true || persona.display?.role === "Principal") {
-    return {};
-  }
+  if (anchor !== "ark") return {};
   const persons = gedcomx?.persons ?? [];
+  if (persona.principal === true || persona.display?.role === "Principal") {
+    return principalContext(mainEventHolder(persons, persona));
+  }
   const relationships = gedcomx?.relationships ?? [];
   const byId = new Map<string, FSPerson>();
   for (const p of persons) if (p.id) byId.set(p.id, p);
@@ -869,12 +901,8 @@ export function resolveRelativePersonaContext(
     }
   }
 
-  const out: RelativePersonaContext = {};
-  const principalName = principal && personaName(principal);
-  const principalBirthDate = principal && personaBirthDate(principal);
+  const out = principalContext(principal);
   const spouseName = spouse && personaName(spouse);
-  if (principalName) out.principalName = principalName;
-  if (principalBirthDate) out.principalBirthDate = principalBirthDate;
   if (spouseName) out.spouseName = spouseName;
   return out;
 }
@@ -901,8 +929,7 @@ export function mapEntry(
   }
 
   const birthDate = personaBirthDate(person);
-  const birthPlace =
-    display?.birthPlace ?? pickFactOriginal(facts, endsWithBirth, "place");
+  const birthPlace = personaBirthPlace(person);
   const deathDate =
     display?.deathDate ?? pickFactOriginal(facts, endsWithDeath, "date");
   const deathPlace =
@@ -999,6 +1026,7 @@ export function mapEntry(
   const context = resolveRelativePersonaContext(entry.content?.gedcomx, person, anchor);
   if (context.principalName) result.principalName = context.principalName;
   if (context.principalBirthDate) result.principalBirthDate = context.principalBirthDate;
+  if (context.principalBirthPlace) result.principalBirthPlace = context.principalBirthPlace;
   if (context.spouseName) result.spouseName = context.spouseName;
 
   // Resolved HERE, before the slim block deletes `result.gedcomx`, so the
@@ -1569,8 +1597,10 @@ export const recordSearchToolSchema = {
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
     "suggestions. A result whose `role` is not Principal also gives the record's " +
-    "`principalName`, `principalBirthDate` and the persona's `spouseName` when the " +
-    "record names them: use them to screen whose record it is without opening it. " +
+    "`principalName`, `principalBirthDate`, `principalBirthPlace` and the persona's " +
+    "`spouseName` when the record names them, and a Principal result holding none of " +
+    "the record's main event gives the first three for the one person who holds it: " +
+    "use them to screen whose record it is without opening it. " +
     "Requires authentication — call the login tool first if " +
     "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +

@@ -2893,4 +2893,134 @@ describe("record_search — who a relative persona's record is about", () => {
     });
     expect(out.results[0]).not.toHaveProperty("gedcomx");
   });
+
+  it("gives the principal's birth place, from display or else its Birth fact", () => {
+    const fromDisplay = relativeEntry();
+    const groom = fromDisplay.content!.gedcomx!.persons![0]!;
+    groom.display = { ...groom.display, birthPlace: "Hollowmere, Westvale" };
+    expect(mapEntry(fromDisplay)!.principalBirthPlace).toBe("Hollowmere, Westvale");
+
+    const fromFact = relativeEntry({ groomBirth: "fact" });
+    fromFact.content!.gedcomx!.persons![0]!.facts![0]!.place = { original: "Hollowmere" };
+    expect(mapEntry(fromFact)!.principalBirthPlace).toBe("Hollowmere");
+
+    expect(mapEntry(relativeEntry())!).not.toHaveProperty("principalBirthPlace");
+  });
+
+  /** The shape of a "Famiglia di …" birth entry in the Italian Tribunale civil
+   *  registration (live, XQ78-L5JV, 2026-12-14): the child and both parents are
+   *  flagged principal, and only the child holds the record's main event. */
+  function familyBirthEntry(opts: {
+    matched: "mother" | "father" | "child";
+    secondMainEvent?: boolean;
+    motherOwnMainEvent?: boolean;
+  }): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ark = { mother: "XQ78-L5JV", father: "XQ78-L5JJ", child: "XQ78-L5JN" }[opts.matched];
+    const birth = (date: string, place: string) => ({
+      type: "http://gedcomx.org/Birth",
+      primary: true,
+      date: { original: date },
+      place: { original: place },
+    });
+    return {
+      id: ark,
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_child",
+              principal: true,
+              identifiers: ids("XQ78-L5JN"),
+              names: [name("Angela Dalprato")],
+              display: { name: "Angela Dalprato", role: "Principal" },
+              facts: [birth("10 Nov 1903", "Castel Bolognese, Ravenna, Emilia-Romagna, Italia")],
+            },
+            {
+              id: "p_father",
+              principal: true,
+              identifiers: ids("XQ78-L5JJ"),
+              names: [name("Giovanni Dalprato")],
+              display: { name: "Giovanni Dalprato", role: "Principal" },
+              ...(opts.secondMainEvent ? { facts: [birth("1870", "Faenza")] } : {}),
+            },
+            {
+              id: "p_mother",
+              principal: true,
+              identifiers: ids("XQ78-L5JV"),
+              names: [name("Rosa Mingazzini")],
+              display: { name: "Rosa Mingazzini", role: "Principal" },
+              ...(opts.motherOwnMainEvent ? { facts: [birth("1875", "Solarolo")] } : {}),
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_father" },
+              person2: { resource: "#p_mother" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: "#p_father" },
+              person2: { resource: "#p_child" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: "#p_mother" },
+              person2: { resource: "#p_child" },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it.each(["mother", "father"] as const)(
+    "gives a principal-flagged %s with no main event the child whose birth it is, with its date and place, and no spouse",
+    (matched) => {
+      const r = mapEntry(familyBirthEntry({ matched }))!;
+      expect(r.role).toBe("Principal");
+      expect(r.principalName).toBe("Angela Dalprato");
+      expect(r.principalBirthDate).toBe("10 Nov 1903");
+      expect(r.principalBirthPlace).toBe("Castel Bolognese, Ravenna, Emilia-Romagna, Italia");
+      expect(r).not.toHaveProperty("spouseName");
+    },
+  );
+
+  it("gives the child's own row none of the principal fields", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "child" }))!;
+    expect(r.birthDate).toBe("10 Nov 1903");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("gives nothing when two other personas hold a main event", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", secondMainEvent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("gives nothing when the principal persona holds a main event of its own", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherOwnMainEvent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+  });
+
+  it("keeps the principal fields of a principal-flagged parent through the answer's compaction", () => {
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [mapEntry(familyBirthEntry({ matched: "mother" }))!],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Angela Dalprato",
+      principalBirthDate: "10 Nov 1903",
+      principalBirthPlace: "Castel Bolognese, Ravenna, Emilia-Romagna, Italia",
+    });
+  });
 });
