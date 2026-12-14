@@ -238,7 +238,7 @@ const RECORD = "ark:/61903/1:1:QVS9-DHDB";
 const bible = [{ ref: "bible" }];
 const record = [{ ref: RECORD }];
 const first = {
-  sources: [{ key: "bible", title: "Aitry family Bible", citation: "Aitry family Bible, births and deaths page, in the keeping of an invented cousin." }],
+  sources: [{ key: "bible", title: "Aitry family Bible", citation: "Aitry family Bible, births and deaths page, in the keeping of an invented cousin." }, { key: "letter", title: "Letter from Amos Aitry to his sister" }],
   persons: [
     {
       key: "a",
@@ -254,7 +254,7 @@ const first = {
       ],
     },
     { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States", sources: record }] },
-    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831" }] },
+    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831", sources: [{ ref: "letter" }] }] },
     { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
     { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }] },
   ],
@@ -275,6 +275,9 @@ try {
   check(groupBefore?.treeId ? !saved.treeCreated : !!saved.treeCreated, `treeCreated is ${groupBefore?.treeId ? "absent" : "present"}`);
   const bibleId = saved.sources?.find((x) => x.key === "bible")?.id;
   if (bibleId) madeDescriptions.add(bibleId);
+  const letterId = saved.sources?.find((x) => x.key === "letter")?.id;
+  if (letterId) madeDescriptions.add(letterId);
+  check(!!letterId, `save 1 answers the title-only letter's id in \`sources\` (${JSON.stringify(saved.sources)})`);
   check(!!bibleId, `save 1 answers the bible's id in \`sources\` (${JSON.stringify(saved.sources)})`);
 
   // ─── 2. Read back ───────────────────────────────────────────────────────
@@ -304,7 +307,7 @@ try {
 
   // Each fact's and name's sources as sent: the record under its ARK, the key under its id.
   const ofType = (key: string, type: string) => readOf(key).facts?.find((f) => f.type === type);
-  for (const [key, type, want] of [["a", "Birth", [bibleId]], ["a", "Occupation", [RECORD]], ["a", "Death", [bibleId]], ["a", "Residence", []], ["b", "Birth", [RECORD]]] as const) {
+  for (const [key, type, want] of [["a", "Birth", [bibleId]], ["a", "Occupation", [RECORD]], ["a", "Death", [bibleId]], ["a", "Residence", []], ["b", "Birth", [RECORD]], ["c", "Christening", [letterId]]] as const) {
     check(refsOf(ofType(key, type)) === JSON.stringify(want), `${key}: the ${type}'s sources ${refsOf(ofType(key, type))}`);
   }
   check(refsOf(readOf("a").names.find((n) => n.given === "Ezra James")) === JSON.stringify([bibleId]), `a: the alternate name's sources ${refsOf(readOf("a").names[1])}`);
