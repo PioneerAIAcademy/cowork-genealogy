@@ -27,7 +27,7 @@ import { BROWSER_USER_AGENT } from "../src/constants.js";
 
 function resolverUrl(value: string): string {
   if (value.startsWith("http")) return value;
-  return `https://www.familysearch.org/${value}`;
+  return `https://familysearch.org/${value}`;
 }
 
 function shifted(imageId: string, by: number): string | undefined {
