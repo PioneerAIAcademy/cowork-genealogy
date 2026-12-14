@@ -327,11 +327,15 @@ export async function personSearchTool(
   );
 
   // The tree search sends `links.next` on its last page too, so the link alone
-  // overstates it: rows remain only while the page ends short of the total.
+  // overstates it: rows remain only while the page ends short of the total, and
+  // only up to the deepest offset this tool accepts.
   const offset = data.index ?? input.offset ?? 0;
+  const nextOffset = offset + entries.length;
   const hasMore =
     data.links?.next?.href != null &&
-    (data.results === undefined || offset + entries.length < data.results);
+    entries.length > 0 &&
+    nextOffset <= PAGINATION_CAP &&
+    (typeof data.results !== "number" || nextOffset < data.results);
 
   return {
     query: echoQuery(input),
