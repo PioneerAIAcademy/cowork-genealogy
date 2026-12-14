@@ -1044,7 +1044,10 @@ What FamilySearch answers each of them for a saved person's id (measured:
   creating 5 people with 13 facts and 2 notes, and making the tree, took 9.3 s
   and 12.4 s (36 requests, 10 writes); a save changing 2 people took 4.5 to
   6.2 s (measured: `dev/try-user-tree.ts`, 2026-12-10, against the tools' 40 s
-  budget).
+  budget). A save creating a family of 5 with 5 relationships (a couple with a
+  Marriage and an `Engagement` note, two child-and-parents records with markers
+  and sources tied to one parent's link), 3 sources and the tree took 13.6 s and
+  14.9 s (40 requests, 22 writes; `dev/try-user-tree.ts`, 2026-12-14).
 - **Rate limiting** (measured, same runs): 108 and 112 requests in about 30 s
   met no 429, no 503 and no `Retry-After`. The median write took 285 to 301 ms
   and the median read 234 to 244 ms.

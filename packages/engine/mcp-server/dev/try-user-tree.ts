@@ -87,6 +87,19 @@
  *   3 requests. The whole run: 147 requests (46 writes), no 429 or 503, median
  *   write 302 ms, median read 260 ms. Each description the run made answered its
  *   DELETE 204.
+ *
+ * RESULTS — relationships (issue #5188, PR 2), production, 2026-12-14, a user's own
+ * sign-in on an account with no AI Research tree: every check passed (123).
+ * Save 1, a family of 5 with a couple (Marriage, and an Engagement note whose
+ * Sources: line names the bible), c's record holding a and b with the bible on a's
+ * link and the record on b's, and e's record with Step and Adoptive markers:
+ * 13627 ms, 40 requests (22 writes). Save 7 removed a as c's parent and added d,
+ * who filled a's slot with none of a's sources: 2262 ms, 8 requests (3 writes).
+ * Save 8 changed b's marker to Foster and sent a's as BiologicalParent by its id,
+ * which reads as no subtype. Save 9 took the record off b's link. The whole run:
+ * 270 requests (61 writes), no 429 or 503, median write 301 ms, median read 251 ms.
+ * An earlier run the same day sent gender Unknown to b, then a wife and a mother:
+ * FamilySearch answered 400 and the save put it in `refused`; gender moved to e.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
