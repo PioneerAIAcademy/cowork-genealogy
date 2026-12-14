@@ -224,6 +224,33 @@ describe("user_tree_merge: the merge", () => {
     expect(saveWrite).toBeGreaterThan(mergedAt);
   });
 
+  it("a duplicate whose every fact keep already holds: nothing listed as not carried, and no warning", async () => {
+    install(base({ persons: [keep(), dup({ facts: [{ id: "dd", type: "Death", date: "1890" }] }), familyTreePerson()] }));
+    const out = await merge({ keep: "PKEE-001", duplicate: "PDUP-002" });
+    expect(out).toEqual({ id: "PKEE-001", duplicate: "PDUP-002", merged: true });
+  });
+
+  it("a merge whose call runs out of time after the analysis is not sent, and says so", async () => {
+    let shift = 0;
+    const realNow = Date.now.bind(Date);
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + shift);
+    try {
+      install(
+        base({
+          intercept: async (r, next) => {
+            if (r.method === "GET" && pathOf(r).includes("/merges/")) shift = 60_000;
+            return next();
+          },
+        }),
+      );
+      const out = await merge({ keep: "PKEE-001", duplicate: "PDUP-002" });
+      expect(out).toEqual({ id: "PKEE-001", duplicate: "PDUP-002", notSent: "the call ran out of time before it was sent" });
+      expect(mergePosts()).toEqual([]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("a merge FamilySearch refuses is answered with its reason, sent once", async () => {
     install(
       base({

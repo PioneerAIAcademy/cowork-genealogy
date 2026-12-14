@@ -2,13 +2,14 @@
 // own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md, "user_tree_copy",
 // "Where research starts" and "Copying and merging".
 //
-// Every Family Tree person asked for is read with `readPerson` first, all the reads
-// sharing the call's deadline and finished before the lock is taken. Then, holding the
-// researcher's lock for the rest of the call, one bulk read of the whole tree finds who
-// is already copied (the one place a copy selects a tree), and the save's own pipeline
-// in copy mode (`saveCopy`) creates the rest, links each to their Family Tree person,
-// and adds the relationships Family Tree records among the people now in the tree. A
-// refusal throws with nothing sent; once anything is sent the tool answers.
+// A copy holds the researcher's lock for the whole call, as a save does. Every Family
+// Tree person asked for is read with `readPerson` first, all the reads sharing the
+// call's deadline and finished before the tree is selected; then one bulk read of the
+// whole tree finds who is already copied (the one place a copy selects a tree), and
+// the save's own pipeline in copy mode (`saveCopy`) creates the rest, links each to
+// their Family Tree person, and adds the relationships Family Tree records among the
+// people now in the tree. A refusal throws with nothing sent; once anything is sent the
+// tool answers.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -93,7 +94,7 @@ interface Read {
   raw?: FSUserTreePerson;
 }
 
-/** A person `readPerson` returns with no name and no facts: one Family Tree does not show this researcher (a 204). */
+/** A person `readPerson` returns with no name and no facts: one Family Tree does not show this researcher (a 204), or one with nothing recorded. */
 function shownNothing(p: TreePerson): boolean {
   return p.names.every((n) => !n.given?.trim() && !n.surname?.trim()) && !(p.facts ?? []).length;
 }
@@ -217,9 +218,9 @@ function relationshipsOf(
 export async function userTreeCopyTool(input: UserTreeCopyInput, principal: Principal): Promise<UserTreeCopyResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const ids = parseInput(input ?? {});
-  const reads = await readAll(ids, deadline, principal);
 
   return withSessionLock(principal, async () => {
+    const reads = await readAll(ids, deadline, principal);
     const group = await findResearchGroup(principal, deadline);
     // Rule 3: a Family Tree id is the only id a copy takes, and a Family Tree
     // person's read names no tree.
@@ -258,19 +259,33 @@ export async function userTreeCopyTool(input: UserTreeCopyInput, principal: Prin
     }
 
     // One person per id Family Tree resolved to: a merged id and its survivor are one.
+    // Someone already copied is found by the id Family Tree resolves to, or by the id
+    // asked, which a person copied before Family Tree merged it is still linked to.
     const first = new Map<string, Read>();
     for (const r of reads) if (!first.has(r.id)) first.set(r.id, r);
     const unique = [...first.values()];
+    const copiedAs = new Map<string, Copied>();
+    for (const r of reads) {
+      const link = linked.has(r.id) ? r.id : linked.has(r.asked) ? r.asked : undefined;
+      if (link && !copiedAs.has(r.id)) copiedAs.set(r.id, { pid: linked.get(link)!, link });
+    }
     const places: CopyPlan["places"] = new Map();
-    const fresh = unique.filter((r) => !linked.has(r.id) && !shownNothing(r.subject));
+    const fresh = unique.filter((r) => !copiedAs.has(r.id) && !shownNothing(r.subject));
     const newIds = new Set(fresh.map((r) => r.id));
     const persons = fresh.map((r) => ({ entry: personEntry(r, places), familyTreeId: r.id, living: r.subject.living === true }));
-    const end = (ft: string): CopyEnd | undefined => (newIds.has(ft) ? { key: ft } : linked.has(ft) ? { id: linked.get(ft)! } : undefined);
+    const savedId = (ft: string): string | undefined => copiedAs.get(ft)?.pid ?? linked.get(ft);
+    const end = (ft: string): CopyEnd | undefined => (newIds.has(ft) ? { key: ft } : savedId(ft) ? { id: savedId(ft)! } : undefined);
     const relationships = relationshipsOf(unique, end, (ft) => newIds.has(ft), places);
 
     const saved = persons.length > 0 ? await saveCopy(principal, { persons, relationships, places, group }, deadline) : undefined;
-    return answer(reads, first, linked, saved);
+    return answer(reads, first, linked, copiedAs, saved);
   });
+}
+
+/** A person already copied: their saved id, and the Family Tree id their link names. */
+interface Copied {
+  pid: string;
+  link: string;
 }
 
 type Kind = "refused" | "unconfirmed" | "notSent";
@@ -285,6 +300,7 @@ function answer(
   reads: Read[],
   first: Map<string, Read>,
   linked: Map<string, string>,
+  copiedAs: Map<string, Copied>,
   saved: Awaited<ReturnType<typeof saveCopy>> | undefined,
 ): UserTreeCopyResult {
   const made = new Map((saved?.persons ?? []).map((p) => [p.key, p.id]));
@@ -293,27 +309,35 @@ function answer(
     unconfirmed: [...(saved?.unconfirmed ?? [])],
     notSent: [...(saved?.notSent ?? [])],
   };
-  const warnings: string[] = [];
+  const warnings = new Set<string>();
+  // A second id asked for one person reads as that person's row, unless a saved person
+  // is linked to that id itself: then the tree holds the person twice.
+  const rowOf = new Map<string, UserTreeCopyRow>();
   const rows: UserTreeCopyRow[] = reads.map((r) => {
-    if (r.asked !== r.id) {
-      warnings.push(
-        `${r.asked} is ${r.id} in Family Tree now (FamilySearch merged them): a copy is linked to ${r.id}, and ` +
-          `user_tree_find with familyTreeId ${r.id} finds it.`,
-      );
+    if (first.get(r.id) !== r) {
+      const head = rowOf.get(r.id)!;
+      const own = linked.get(r.asked);
+      if (own && head.id && own !== head.id) {
+        warnings.add(`${head.id} and ${own} are one person in Family Tree (${r.id}): merge them with user_tree_merge.`);
+        return { familyTreeId: r.asked, id: own, created: false };
+      }
+      return { ...head, familyTreeId: r.asked, created: false };
     }
     const row: UserTreeCopyRow = { familyTreeId: r.asked, created: false };
-    if (linked.has(r.id)) return { ...row, id: linked.get(r.id)! };
+    rowOf.set(r.id, row);
+    const already = copiedAs.get(r.id);
+    if (already) {
+      row.id = already.pid;
+      return row;
+    }
     if (shownNothing(r.subject)) {
-      return {
-        ...row,
-        notSent:
-          `Family Tree shows this researcher no name and no facts for ${r.asked}: a living person they may not see. ` +
-          "Nobody was copied.",
-      };
+      row.notSent =
+        `Family Tree shows this researcher no name and no facts for ${r.asked} (a living person they may not see, ` +
+        "or one with nothing recorded), so nobody was copied.";
+      return row;
     }
     const id = made.get(r.id);
     if (id) row.id = id;
-    if (first.get(r.id) !== r) return row;
     row.created = id !== undefined;
     for (const kind of KINDS) {
       const mine = left[kind].filter((x) => x.person === r.id || (id !== undefined && x.person === id));
@@ -331,13 +355,34 @@ function answer(
     }
     return row;
   });
-  warnings.push(...(saved?.warnings ?? []));
+  // An id Family Tree has merged into another. The answer claims a link only where one
+  // is stored: a person copied before the merge is still linked to the merged-away id,
+  // and a person is linked to the id it merged into only when their link names it.
+  for (const r of reads) {
+    if (r.asked === r.id) continue;
+    const merged = `${r.asked} is ${r.id} in Family Tree now (FamilySearch merged them)`;
+    const own = linked.get(r.asked);
+    const row = rowOf.get(r.id);
+    const already = copiedAs.get(r.id);
+    const linkedToSurvivor = already ? already.link === r.id : row?.created === true;
+    if (own) {
+      warnings.add(
+        `${merged}. ${own} is still linked to ${r.asked}: save their family_tree_id as ${r.id} with ` +
+          `user_tree_save, so user_tree_find and a later copy of ${r.id} find them.`,
+      );
+    } else if (row?.id && linkedToSurvivor && !row.refused && !row.unconfirmed && !row.notSent) {
+      warnings.add(`${merged}: ${row.id} is linked to ${r.id}, and user_tree_find with familyTreeId ${r.id} finds them.`);
+    } else {
+      warnings.add(`${merged}.`);
+    }
+  }
+  for (const w of saved?.warnings ?? []) warnings.add(w);
   return {
     persons: rows,
     ...(left.refused.length > 0 ? { refused: left.refused } : {}),
     ...(left.unconfirmed.length > 0 ? { unconfirmed: left.unconfirmed } : {}),
     ...(left.notSent.length > 0 ? { notSent: left.notSent } : {}),
     ...(saved?.treeCreated ? { treeCreated: saved.treeCreated } : {}),
-    ...(warnings.length > 0 ? { warnings } : {}),
+    ...(warnings.size > 0 ? { warnings: [...warnings] } : {}),
   };
 }

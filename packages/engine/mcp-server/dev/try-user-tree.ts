@@ -686,8 +686,9 @@ try {
     const again = await userTreeCopyTool({ familyTreeIds: ids }, LOCAL);
     show("second copy answer", again);
     check(again.persons.every((r) => !r.created && r.id === idOf.get(r.familyTreeId)), "copy again: nobody created, each row naming the same saved person");
+    // The bulk read selects the AI Research tree and then the one selected before it.
     const currentCopy = await rawJson("/platform/trees/current", "application/json");
-    check(JSON.stringify(currentCopy) === JSON.stringify(startedOn.platform), "copy: the session's current tree is back where it started");
+    check(JSON.stringify(currentCopy) === JSON.stringify(startedOn.platform), `copy: the session's current tree is back where it started (${JSON.stringify(currentCopy)})`);
   }
 
   // ─── 5c. A merge ────────────────────────────────────────────────────────

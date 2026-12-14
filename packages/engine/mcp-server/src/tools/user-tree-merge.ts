@@ -132,24 +132,26 @@ export async function userTreeMergeTool(input: UserTreeMergeInput, principal: Pr
     }
 
     const warnings = (out.warnings ?? []).map((x) => `the merge: FamilySearch said "${x}".`);
-    // The duplicate's facts not carried: those no `duplicateResources` entry names, and
-    // that `keep` does not already hold. When the analysis names none of the
-    // duplicate's facts anywhere, its entries are in a shape this does not read, and
-    // which were carried is not known.
-    const dupFacts = (reads.get(duplicate)!.person.facts ?? []).filter((f) => f.id) as FSFact[];
+    // The duplicate's facts not carried: of those `keep` does not already hold the
+    // same, the ones no `duplicateResources` entry names. A fact both hold is listed
+    // nowhere, so when the analysis names none of the rest anywhere, its entries are
+    // in a shape this does not read, and which were carried is not known.
     const keepFacts = (reads.get(keep)!.person.facts ?? []) as FSFact[];
+    const ownFacts = ((reads.get(duplicate)!.person.facts ?? []) as FSFact[]).filter(
+      (f) => f.id && !keepFacts.some((k) => sameFact(k, f)),
+    );
     const carried = new Set((analysis.duplicateResources ?? []).flatMap(idsOf));
     const named = new Set(
       [...(analysis.duplicateResources ?? []), ...(analysis.conflictingResources ?? []), ...(analysis.survivorResources ?? [])].flatMap(idsOf),
     );
     let notCarried: UserTreeFact[] | undefined;
-    if (dupFacts.length > 0 && !dupFacts.some((f) => named.has(f.id!))) {
+    if (ownFacts.length > 0 && !ownFacts.some((f) => named.has(f.id!))) {
       warnings.push(
         `FamilySearch's merge analysis named none of ${duplicate}'s facts, so which of them were not carried is not ` +
           `known: read ${keep} with user_tree_read.`,
       );
     } else {
-      const lost = dupFacts.filter((f) => !carried.has(f.id!) && !keepFacts.some((k) => sameFact(k, f)));
+      const lost = ownFacts.filter((f) => !carried.has(f.id!));
       if (lost.length > 0) {
         notCarried = lost.map((f) => {
           const { id: _gone, ...fact } = factOf(f);

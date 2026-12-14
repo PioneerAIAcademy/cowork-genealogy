@@ -1619,11 +1619,11 @@ class Save {
     }
     // Un-hidden once a person's read after their create names the tree (in a copy,
     // which reads nobody after a create, once a create answered with the person's id);
-    // until then it stays hidden, and the next save that adds a person tries again.
+    // until then it stays hidden, and the next save or copy that adds a person tries again.
     const first = this.fresh.find((f) => f.read || (this.copy && f.id))?.id;
     let problem: UnhideProblem | undefined;
     if (!first) problem = { reason: "no person was confirmed saved in it", mayBePublic: false };
-    else if (this.stopped) problem = { reason: "the save stopped before it was made public", mayBePublic: false };
+    else if (this.stopped) problem = { reason: `the ${this.kind} stopped before it was made public`, mayBePublic: false };
     else {
       try {
         problem = await unhideTree(this.w, treeId, first, (m) => this.warnings.push(m));
@@ -1631,25 +1631,27 @@ class Save {
         problem = { reason: message(e), mayBePublic: false };
       }
     }
+    // A save and a copy each make and un-hide the tree, so the answer names both.
+    const next = "next save or copy";
     if (problem && first && !madeTree) {
       this.warnings.push(
         problem.mayBePublic
-          ? `The tree may not have been made public: ${problem.reason}. The next save that adds a person makes sure.`
-          : `The tree was not made public: ${problem.reason}. The next save that adds a person tries again.`,
+          ? `The tree may not have been made public: ${problem.reason}. The ${next} that adds a person makes sure.`
+          : `The tree was not made public: ${problem.reason}. The ${next} that adds a person tries again.`,
       );
     }
     if (madeTree) {
       const state = problem?.mayBePublic
-        ? `It may already be public: the change that makes it public got no answer (${problem.reason}), and the next save that adds a person makes sure.`
-        : `It is still hidden (${problem?.reason}): the next save that adds a person makes it public.`;
+        ? `It may already be public: the change that makes it public got no answer (${problem.reason}), and the ${next} that adds a person makes sure.`
+        : `It is still hidden (${problem?.reason}): the ${next} that adds a person makes it public.`;
       this.treeCreated = problem
         ? "This call made a tree named AI Research in the researcher's FamilySearch account, to keep what " +
           `this research finds. ${state} Tell the researcher: once public, its living people are hidden from ` +
-          "everyone but them, and every conversation adds to it. Renaming it makes the next save start a new one."
+          "everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one."
         : "This call made a tree named AI Research in the researcher's FamilySearch account, to keep " +
           "what this research finds. Tell the researcher: it is public on FamilySearch, its living people " +
           "are hidden from everyone but them, and every conversation adds to it. Renaming it makes the " +
-          "next save start a new one.";
+          "next save or copy start a new one.";
     }
   }
 
@@ -1764,12 +1766,12 @@ class Save {
    * once: it makes something new.
    */
   private async linkCopied(pid: string, ftid: string): Promise<void> {
-    await this.write(
-      pid,
-      `the link to Family Tree person ${ftid}`,
-      { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, "tree-person-references": [{ treePerson: { resourceId: ftid } }] }] } },
-      "new",
-    );
+    await this.write(pid, `the link to Family Tree person ${ftid}`, this.linkRequest(pid, ftid), "new");
+  }
+
+  /** The update that links a person to a Family Tree person: a `tree-person-references` entry. */
+  private linkRequest(pid: string, ftid: string): WriteRequest {
+    return { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, "tree-person-references": [{ treePerson: { resourceId: ftid } }] }] } };
   }
 
   /** What a new person who was not created carried beside their names and facts: their sources. */
@@ -1939,12 +1941,7 @@ class Save {
    * saved leaves the old one.
    */
   private async link(s: Saved, ftid: string): Promise<void> {
-    const out = await this.write(
-      s.pid,
-      `the link to Family Tree person ${ftid}`,
-      { method: "POST", path: this.path(s.pid), body: { persons: [{ id: s.pid, "tree-person-references": [{ treePerson: { resourceId: ftid } }] }] } },
-      "new",
-    );
+    const out = await this.write(s.pid, `the link to Family Tree person ${ftid}`, this.linkRequest(s.pid, ftid), "new");
     if (out?.kind !== "ok") return;
     s.out.family_tree_id = ftid;
     const oldRef = (s.read.person["tree-person-references"] ?? []).find((r) => r.id)?.id;

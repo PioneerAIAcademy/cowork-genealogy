@@ -173,6 +173,7 @@ describe("user_tree_copy: the named tests (issue #5176)", () => {
     const out = await copy({ familyTreeIds: ["KFAT-001"] });
     expect(out.persons).toEqual([{ familyTreeId: "KFAT-001", id: "PLNK-FAT", created: false }]);
     expect(fake.writes()).toEqual([]);
+    expect(out.warnings).toBeUndefined();
   });
 
   it("two copies of one Family Tree id started together create one person, with the second finding the first's (the read is inside the lock)", async () => {
@@ -324,6 +325,18 @@ describe("user_tree_copy: what a copy writes", () => {
     expect(records.flatMap((r) => [r.parent1, r.parent2]).filter(Boolean).sort()).toEqual(["PLNK-FAT", "PLNK-MOT"]);
   });
 
+  it("a merged-away id asked alone is copied once, linked to the id it merged into", async () => {
+    install(base({ mergedInto: { "KOLD-111": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KOLD-111"] });
+    expect(creates()).toHaveLength(1);
+    const id = out.persons[0].id!;
+    expect(out.persons).toEqual([{ familyTreeId: "KOLD-111", id, created: true }]);
+    expect(fake.state.persons.get(id)?.familyTreeId).toBe("KCHL-003");
+    expect(out.warnings).toEqual([
+      `KOLD-111 is KCHL-003 in Family Tree now (FamilySearch merged them): ${id} is linked to KCHL-003, and user_tree_find with familyTreeId KCHL-003 finds them.`,
+    ]);
+  });
+
   it("compares on the id Family Tree resolves to: a merged id and its survivor are one person", async () => {
     install(base({ mergedInto: { "KOLD-111": "KCHL-003" } }));
     const out = await copy({ familyTreeIds: ["KOLD-111", "KCHL-003"] });
@@ -334,7 +347,9 @@ describe("user_tree_copy: what a copy writes", () => {
     ]);
     expect(out.persons[0].id).toBe(out.persons[1].id);
     expect(fake.state.persons.get(out.persons[0].id!)?.familyTreeId).toBe("KCHL-003");
-    expect(out.warnings).toEqual([expect.stringMatching(/KOLD-111 is KCHL-003 in Family Tree now/)]);
+    expect(out.warnings).toEqual([
+      `KOLD-111 is KCHL-003 in Family Tree now (FamilySearch merged them): ${out.persons[0].id} is linked to KCHL-003, and user_tree_find with familyTreeId KCHL-003 finds them.`,
+    ]);
   });
 
   it("the copy's answer passes on what FamilySearch refused that is not a person", async () => {
@@ -349,6 +364,100 @@ describe("user_tree_copy: what a copy writes", () => {
     const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
     expect(out.persons.every((p) => p.created)).toBe(true);
     expect(out.refused).toEqual([{ what: `the couple of "KFAT-001" and "KMOT-002"`, reason: "couple refused" }]);
+  });
+});
+
+describe("user_tree_copy: who is already copied, and the lock", () => {
+  it("re-copying the very id copied before, after Family Tree merged it, creates nobody", async () => {
+    const savedOld = (): FakePerson => ({ ...child(), id: "PLNK-OLD", tree: TREE, familyTreeId: "KOLD-111", facts: [] });
+    install(base({ persons: [john(), savedOld(), ...familyTree()], mergedInto: { "KOLD-111": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KOLD-111"] });
+    expect(fake.writes()).toEqual([]);
+    expect(out.persons).toEqual([{ familyTreeId: "KOLD-111", id: "PLNK-OLD", created: false }]);
+    // The answer claims no link that is not stored: PLNK-OLD is still linked to KOLD-111.
+    expect(out.warnings).toEqual([
+      "KOLD-111 is KCHL-003 in Family Tree now (FamilySearch merged them). PLNK-OLD is still linked to KOLD-111: save " +
+        "their family_tree_id as KCHL-003 with user_tree_save, so user_tree_find and a later copy of KCHL-003 find them.",
+    ]);
+  });
+
+  it("asking for a merged id and its survivor finds the person saved under the merged id", async () => {
+    const savedOld = (): FakePerson => ({ ...child(), id: "PLNK-OLD", tree: TREE, familyTreeId: "KOLD-111", facts: [] });
+    install(base({ persons: [john(), savedOld(), ...familyTree()], mergedInto: { "KOLD-111": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KCHL-003", "KOLD-111"] });
+    expect(fake.writes()).toEqual([]);
+    expect(out.persons).toEqual([
+      { familyTreeId: "KCHL-003", id: "PLNK-OLD", created: false },
+      { familyTreeId: "KOLD-111", id: "PLNK-OLD", created: false },
+    ]);
+    expect(out.warnings).toEqual([expect.stringMatching(/^KOLD-111 is KCHL-003 in Family Tree now .* PLNK-OLD is still linked to KOLD-111/)]);
+  });
+
+  it("two merged-away ids asked together each find their own saved person, and the answer says to merge them", async () => {
+    const savedA = (): FakePerson => ({ ...child(), id: "PLNK-A", tree: TREE, familyTreeId: "KOLD-111", facts: [] });
+    const savedB = (): FakePerson => ({ ...child(), id: "PLNK-B", tree: TREE, familyTreeId: "KOLD-222", facts: [] });
+    install(base({ persons: [john(), savedA(), savedB(), ...familyTree()], mergedInto: { "KOLD-111": "KCHL-003", "KOLD-222": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KOLD-111", "KOLD-222"] });
+    expect(fake.writes()).toEqual([]);
+    expect(out.persons).toEqual([
+      { familyTreeId: "KOLD-111", id: "PLNK-A", created: false },
+      { familyTreeId: "KOLD-222", id: "PLNK-B", created: false },
+    ]);
+    expect(out.warnings).toEqual([
+      "PLNK-A and PLNK-B are one person in Family Tree (KCHL-003): merge them with user_tree_merge.",
+      expect.stringMatching(/^KOLD-111 is KCHL-003 in Family Tree now .* PLNK-A is still linked to KOLD-111/),
+      expect.stringMatching(/^KOLD-222 is KCHL-003 in Family Tree now .* PLNK-B is still linked to KOLD-222/),
+    ]);
+  });
+
+  it("a merged id asked beside another that a saved person is linked to: the answer claims no link it has not seen", async () => {
+    const savedB = (): FakePerson => ({ ...child(), id: "PLNK-B", tree: TREE, familyTreeId: "KOLD-222", facts: [] });
+    install(base({ persons: [john(), savedB(), ...familyTree()], mergedInto: { "KOLD-111": "KCHL-003", "KOLD-222": "KCHL-003" } }));
+    const out = await copy({ familyTreeIds: ["KOLD-111", "KOLD-222"] });
+    expect(fake.writes()).toEqual([]);
+    expect(out.persons).toEqual([
+      { familyTreeId: "KOLD-111", id: "PLNK-B", created: false },
+      { familyTreeId: "KOLD-222", id: "PLNK-B", created: false },
+    ]);
+    expect(out.warnings).toEqual([
+      "KOLD-111 is KCHL-003 in Family Tree now (FamilySearch merged them).",
+      expect.stringMatching(/^KOLD-222 is KCHL-003 in Family Tree now .* PLNK-B is still linked to KOLD-222/),
+    ]);
+  });
+
+  it("holds the researcher's lock for the whole call: a save started beside it waits until the copy is done", async () => {
+    // Each answer waits a moment, so the two calls interleave as they would on the network.
+    install(base({ onRequest: () => new Promise((r) => setTimeout(r, 1)) }));
+    const { userTreeSaveTool } = await import("../../src/tools/user-tree-save.js");
+    const [out] = await Promise.all([
+      copy({ familyTreeIds: ["KCHL-003"] }),
+      userTreeSaveTool({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }] }] } as never, LOCAL),
+    ]);
+    expect(out.persons[0].created).toBe(true);
+    const copyReads = fake.state.requests.filter((r) => r.url.includes("KCHL-003"));
+    const lastOfCopy = Math.max(...fake.writes().filter((r) => !pathOf(r).includes("PSAV-JOHN")).map((r) => fake.state.requests.indexOf(r)));
+    const firstOfSave = fake.state.requests.findIndex((r) => pathOf(r).includes("PSAV-JOHN"));
+    expect(copyReads.length).toBeGreaterThan(0);
+    expect(firstOfSave).toBeGreaterThan(lastOfCopy);
+  });
+
+  it("a second id asked for one person reads as that person's row, what went wrong included", async () => {
+    install(
+      base({
+        mergedInto: { "KOLD-111": "KCHL-003" },
+        intercept: async (r, next) =>
+          r.method === "POST" && pathOf(r) === "/platform/tree/persons"
+            ? new Response(null, { status: 400, headers: { warning: '400 FamilySearch "person refused"' } })
+            : next(),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KOLD-111", "KCHL-003"] });
+    expect(out.persons).toEqual([
+      { familyTreeId: "KOLD-111", created: false, refused: "the new person: person refused" },
+      { familyTreeId: "KCHL-003", created: false, refused: "the new person: person refused" },
+    ]);
+    // Nobody was made, so the answer claims no link.
+    expect(out.warnings).toEqual(["KOLD-111 is KCHL-003 in Family Tree now (FamilySearch merged them)."]);
   });
 });
 
@@ -400,6 +509,99 @@ describe("user_tree_copy: refused, unconfirmed and not sent", () => {
   });
 });
 
+describe("user_tree_copy: refused, unconfirmed and not sent, part way", () => {
+  it("a link whose answer is lost leaves the person created, and the row says to check the link", async () => {
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (r.method === "POST" && /^\/platform\/tree\/persons\/PNEW-/.test(pathOf(r))) {
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    const id = out.persons[0].id!;
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+    expect(out.persons[0].unconfirmed).toMatch(
+      new RegExp(`the link to Family Tree person KCHL-003: .*${id} is saved and may have no link: read them with user_tree_read`),
+    );
+    expect(fake.state.requests.filter((r) => r.method === "POST" && pathOf(r) === `/platform/tree/persons/${id}`)).toHaveLength(1);
+  });
+
+  it("a call whose time runs out before the creates sends none, and each row says so", async () => {
+    let shift = 0;
+    const realNow = Date.now.bind(Date);
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + shift);
+    try {
+      install(
+        base({
+          intercept: async (r, next) => {
+            // The bulk read is the last read before the writes: the call's time is gone after it.
+            if (r.url.includes("pids=")) shift = 60_000;
+            return next();
+          },
+        }),
+      );
+      const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
+      expect(creates()).toEqual([]);
+      for (const row of out.persons) {
+        expect(row).toEqual({ familyTreeId: row.familyTreeId, created: false, notSent: "the new person: the call ran out of time before it was sent" });
+      }
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("a group read that fails throws, with nothing sent", async () => {
+    install(base({ intercept: async (r, next) => (r.method === "GET" && pathOf(r) === "/platform/groups" ? new Response(null, { status: 403 }) : next()) }));
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/403.*the researcher's groups/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("a Family Tree read that fails with no routine answer throws, with nothing sent", async () => {
+    install(base({ intercept: async (r, next) => (r.method === "GET" && pathOf(r) === "/platform/tree/persons/KMOT-002" ? new Response(null, { status: 403 }) : next()) }));
+    await expect(copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] })).rejects.toThrow(/KMOT-002 is restricted/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("a copy that makes the tree and creates nobody says it is still hidden until a save or copy adds a person", async () => {
+    install(
+      base({
+        groups: [],
+        intercept: async (r, next) =>
+          r.method === "POST" && pathOf(r) === "/platform/tree/persons"
+            ? new Response(null, { status: 400, headers: { warning: '400 FamilySearch "person refused"' } })
+            : next(),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save or copy that adds a person makes it public/);
+  });
+});
+
+describe("user_tree_copy: a copy that stops part way", () => {
+  it("says the copy stopped, and leaves the tree it made hidden for the next save or copy", async () => {
+    let made = 0;
+    install(
+      base({
+        groups: [],
+        intercept: async (r, next) => {
+          if (r.method === "POST" && pathOf(r) === "/platform/tree/persons" && ++made === 2) throw new Error("the connection broke");
+          return next();
+        },
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KFAT-001", created: true });
+    expect(out.persons[1]).toMatchObject({ familyTreeId: "KMOT-002", created: false, notSent: expect.stringMatching(/the connection broke/) });
+    expect(out.warnings).toEqual(expect.arrayContaining([expect.stringMatching(/^The copy stopped: the connection broke/)]));
+    expect(out.treeCreated).toMatch(/still hidden \(the copy stopped before it was made public\): the next save or copy that adds a person makes it public/);
+  });
+});
+
 describe("user_tree_copy: refused with nothing sent", () => {
   it("refuses an id whose read names the AI Research tree, sending nothing", async () => {
     install(base());
@@ -431,6 +633,26 @@ describe("user_tree_copy: refused with nothing sent", () => {
 });
 
 describe("user_tree_copy through the server", () => {
+  afterEach(() => {
+    vi.doUnmock("../../src/tool-schemas.js");
+    vi.resetModules();
+  });
+
+  it("the answer carries no reminder while user_tree_note is not on the tool list", async () => {
+    install(base());
+    vi.resetModules();
+    vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
+      return { ...actual, allToolSchemas: actual.allToolSchemas.filter((x) => x.name !== "user_tree_note") };
+    });
+    const { callTool } = await import("../helpers/call-tool.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KCHL-003"] });
+    expect(out.isError).toBe(false);
+    const body = JSON.parse(out.text);
+    expect(body).not.toHaveProperty("reminder");
+    expect(body.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+  });
+
   it("the answer begins with the copy's reminder", async () => {
     install(base());
     const { callTool } = await import("../helpers/call-tool.js");

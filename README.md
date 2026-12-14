@@ -7,9 +7,10 @@ Family history research with Claude, using records that are online.
 
 It is for anyone from a first-time family historian to a certified
 genealogist. It gives Claude a set of genealogy tools that search FamilySearch
-and other reference sites, read what they find, and hand it back. Claude does
-the reasoning, in an ordinary chat, using your FamilySearch account. It doesn't
-change FamilySearch's Family Tree.
+and other reference sites, read what they find, and hand it back, and that keep
+the research in a tree of your own on FamilySearch. Claude does the reasoning,
+in an ordinary chat, using your FamilySearch account. It doesn't change
+FamilySearch's Family Tree.
 
 ## What you can do
 

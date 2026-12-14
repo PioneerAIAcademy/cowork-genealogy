@@ -289,9 +289,11 @@ run one at a time, because the selection is per session, not per request: while
 it is switched, every other caller on the session (the user's open browser tabs
 included) sees the researcher tree. So every call takes the lock
 (`withSessionLock`), with a `treeId` or without one: a plain call made while
-`user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from the
-tree the session was on before. Those two tools' bulk read (`?pids=`) is the other
-caller that switches the tree (`user-tree-tools-spec.md`); `src/index.ts` and
+`user_tree_find`, `user_tree_read` or `user_tree_copy` holds a bulk read waits,
+and answers from the tree the session was on before. Those three tools' bulk read
+(`?pids=`) is the other caller that switches the tree, and `user_tree_copy`,
+`user_tree_save`, `user_tree_note` and `user_tree_merge` hold the same lock for
+the whole call (`user-tree-tools-spec.md`); `src/index.ts` and
 `src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
 in-process only, so two processes sharing a session can still interleave.
 

@@ -173,15 +173,16 @@ question in front of it, so four things make it the easy and expected step.
   count is kept in memory for each researcher (a bearer's user, or the one
   desktop user), is lost on a restart, and is shared by a researcher's
   conversations.
-- **The search reminder starts off, for a baseline** (lead, 2026-12-14): a
-  search's answer carries no `reminder`, and no search is counted, while
-  `SEARCH_REMINDER_ON` (`src/utils/note-reminder.ts`) is false. How often notes
-  are written without it is measured first, and turning it on waits for that
-  number. The server's instructions, `user_tree_find`'s `reminder` and
-  `user_tree_copy`'s `reminder` do not depend on it.
+
+**The search reminder starts off, for a baseline** (lead, 2026-12-14): a
+search's answer carries no `reminder`, and no search is counted, while
+`SEARCH_REMINDER_ON` (`src/utils/note-reminder.ts`) is false. How often notes are
+written without it is measured first, and turning it on waits for that number.
+The server's instructions, `user_tree_find`'s `reminder` and `user_tree_copy`'s
+`reminder` do not depend on it.
 
 Each `reminder` and the instructions are sent only while `user_tree_note` is in
-`allToolSchemas`: until then they would name a tool the model does not have.
+`allToolSchemas`: off it, they would name a tool the model does not have.
 
 ## The representation
 
@@ -288,11 +289,15 @@ side for one user.
 |---|---|---|
 | `familyTreeIds` | string[] | Required, 1 to 5 Family Tree person ids. |
 
-**The answer.** `persons`: one row per id asked for, in the order asked:
-`familyTreeId` as asked, `id` (the saved person, made by this call or already
-linked to that Family Tree person), `created`, and `refused`, `unconfirmed` or
-`notSent` with the reason when the person, or their link, was not saved
-("Copying and merging"). `treeCreated` as a save gives it, and `warnings`. The
+**The answer.** `persons`: one row per id asked for, in the order asked, each id
+once and written as FamilySearch writes it (upper case): `familyTreeId`, `id`
+(the saved person, made by this call or already linked to that Family Tree
+person), `created`, and `refused`, `unconfirmed` or `notSent` with the reason
+when the person, or their link, was not saved ("Copying and merging"). Two ids
+that Family Tree resolves to one person are one person, and the second id's row
+repeats the first's with `created: false`, unless a saved person is linked to
+that id itself: then the row names them, and `warnings` says the tree holds the
+person twice and to merge them with `user_tree_merge`. `treeCreated` as a save gives it, and `warnings`. The
 save's `refused`, `unconfirmed` and `notSent` for anything that is not one
 person, a relationship or the tree, pass on as the save gives them. A refusal
 before anything is sent throws a `RoutineAnswer`, as a save's does.
@@ -1023,15 +1028,22 @@ What FamilySearch answers each of them for a saved person's id (measured:
   Death and Burial are copied one of each: the one Family Tree marks primary, else
   the first; a further one of a kind is copied as its alternate
   (`Birth (alternate)`).
-- **How a copy reads and writes.** Every Family Tree person is read first, with
+- **How a copy reads and writes.** A copy holds the researcher's lock for the
+  whole call, as a save does. Every Family Tree person is read first, with
   `relativeSources: false` and one deadline shared by all the reads, and those
-  reads finish before the lock is taken. A copy compares and links on the id
+  reads finish before the tree is selected. A copy compares and links on the id
   `readPerson` resolves an id to, so a merged Family Tree id and its survivor are
-  one person; an id whose read names a tree is refused with nothing sent. Then,
-  holding the researcher's lock for the rest of the call, it finds who is already
-  copied with one bulk read of the whole tree (`tree-person-references`, as
-  `user_tree_find` matches `familyTreeId`), once and before the first write,
-  under `withSessionTreeHeld`, since the lock is not re-entrant. A read that
+  one person; an id whose read names a tree is refused with nothing sent. It
+  then finds who is already copied with one bulk read of the whole tree
+  (`tree-person-references`, as `user_tree_find` matches `familyTreeId`), once and
+  before the first write, under `withSessionTreeHeld`, since the lock is not
+  re-entrant. A person linked to the id asked, which Family Tree has since merged
+  into another, is someone already copied too, and the answer says they are still
+  linked to the merged-away id and to save their `family_tree_id` as the id it
+  merged into. A person linked to a merged-away id is found only when that id is
+  asked: asked by the id it merged into, or met as a relative, they are not
+  found, since finding them would take a Family Tree read of every saved
+  person's link. A read that
   fails, does not finish, or answers for fewer people than the tree's list names
   stops the copy with nothing sent. The copy then writes through the save's own
   pipeline: each create names the tree, and the link to the Family Tree person is
@@ -1069,9 +1081,10 @@ What FamilySearch answers each of them for a saved person's id (measured:
   refused with nothing sent. The merge is sent once: a lost answer is reported as
   unconfirmed, with no read of the person list to see whether it landed. The
   answer lists the duplicate's facts that were not carried: those no
-  `duplicateResources` entry names, less any `keep` already holds the same. When
-  the analysis names none of the duplicate's facts in any of its lists, which
-  were carried is not known, and the answer says to read `keep`.
+  `duplicateResources` entry names, less any `keep` already holds the same (type,
+  date, place and value). When the analysis names none of the duplicate's other
+  facts in any of its lists, which were carried is not known, and the answer
+  says to read `keep`.
 
 ### Writes that fail
 
@@ -1284,6 +1297,10 @@ notes").
   one parent and adds another in one save, changes subtypes and takes a source
   off one parent's link, opens a
   research note and changes it with `user_tree_note`, reads it back, and compares names, relationships, fact types, standard dates,
-  standard places, each fact's sources and each note with what was sent. It then
-  removes the people and sources it created, and deletes the tree only when this
-  run created it, after removing the relationships it made.
+  standard places, each fact's sources and each note with what was sent. With
+  `--copy` it copies a Family Tree person with their parents and spouses, times
+  it, reads them back by their Family Tree ids, and copies them again to check
+  nobody is made twice. It merges two people it invented with `user_tree_merge`
+  and prints one entry of the merge analysis. It then removes the people and
+  sources it created, and deletes the tree only when this run created it, after
+  removing the relationships it made.

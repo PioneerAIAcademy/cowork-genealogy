@@ -450,7 +450,7 @@ export async function createResearchTree(w: TreeWriter, groupId?: string, warn?:
     if (g.kind === "lost" || (g.kind === "ok" && !g.entityId)) {
       throw new TreeCreateLost(
         "the AI Research tree's group",
-        `sent once with no answer${g.kind === "lost" ? ` (${g.reason})` : ""}, so it was not sent again; the next save finds the group if it was made`,
+        `sent once with no answer${g.kind === "lost" ? ` (${g.reason})` : ""}, so it was not sent again; the next save or copy finds the group if it was made`,
       );
     }
     if (g.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree's group: ${describe(g)}.`);
@@ -465,7 +465,7 @@ export async function createResearchTree(w: TreeWriter, groupId?: string, warn?:
   if (t.kind === "lost" || (t.kind === "ok" && !t.entityId)) {
     throw new TreeCreateLost(
       "the AI Research tree",
-      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, so it was not sent again; the next save finds it if it was made`,
+      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, so it was not sent again; the next save or copy finds it if it was made`,
     );
   }
   if (t.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);
