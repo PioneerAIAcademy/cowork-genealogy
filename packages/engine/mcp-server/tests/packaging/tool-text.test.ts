@@ -3,13 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { allToolSchemas, everyToolSchema } from "../../src/tool-schemas.js";
+import { allToolSchemas, everyToolSchema, HIDDEN_TOOLS } from "../../src/tool-schemas.js";
 import { NOTE_INSTRUCTIONS } from "../../src/utils/note-reminder.js";
 import { tsFiles } from "../helpers/import-graph.js";
 import { connectedClient } from "../helpers/list-tools.js";
 import {
   bannedMatches,
   judge,
+  literals,
   pkgRel,
   readSource,
   scanSchema,
@@ -138,6 +139,22 @@ describe("tool text: what the model reads names no agent, no skill, no project v
       "tool text a model reads names an agent or skill, uses project vocabulary, or names a dropped tool. " +
         "Delete the sentence (do not reword it).",
     ).toEqual([]);
+  });
+
+  it("names no hidden tool outside that tool's own schema and file", () => {
+    const name = new RegExp(`(?<![A-Za-z0-9_])(?:${[...HIDDEN_TOOLS].join("|")})(?![A-Za-z0-9_])`);
+    const own = new Set([...HIDDEN_TOOLS].map((n) => world.toolFile.get(n)));
+    const found = [
+      ...allToolSchemas.filter((s) => name.test(JSON.stringify(s))).map((s) => `schema:${s.name}`),
+      ...[...world.full]
+        .filter((f) => !own.has(f))
+        .flatMap((f) =>
+          literals(readSource(join(pkgRoot, f)), f)
+            .filter((l) => l.prose && name.test(l.text))
+            .map((l) => `${f}:${l.pieces[0].line}`),
+        ),
+    ];
+    expect(found, "a listed tool's text sends the model to a hidden tool, which every surface refuses").toEqual([]);
   });
 });
 
