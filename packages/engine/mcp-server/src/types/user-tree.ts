@@ -33,10 +33,24 @@ export interface UserTreeFact {
   sources?: UserTreeSourceRef[];
 }
 
-export interface UserTreeNote {
+/** A research note's fields after its title (spec, "What the tree holds"). */
+export interface ResearchNoteFields {
+  conclusion?: string;
+  conflicts?: string[];
+  candidates?: string[];
+  ruled_out?: string[];
+  searches?: string[];
+  next_steps?: string[];
+}
+
+/**
+ * A note on a person: its fields when its text is in the tools' layout, else its
+ * `text` as stored (a note the researcher wrote on the website).
+ */
+export interface UserTreeNote extends ResearchNoteFields {
   id: string;
   title: string;
-  text: string;
+  text?: string;
 }
 
 export interface UserTreePerson {
@@ -110,7 +124,8 @@ export interface UserTreeFindResult {
 }
 
 // ─── user_tree_save ───────────────────────────────────────────────────────
-// `family_tree_id` and a person's `notes` are tool types only: no persisted tree
+// `family_tree_id` here, and a person's `notes` on what user_tree_read returns
+// (written by user_tree_note, not the save), are tool types only: no persisted tree
 // holds them (review-ready, 2026-12-08).
 
 export interface UserTreeSaveInput {
@@ -137,19 +152,12 @@ export interface UserTreeSaveFact {
   value?: string;
 }
 
-export interface UserTreeSaveNote {
-  id?: string;
-  title?: string;
-  text?: string;
-}
-
 export interface UserTreeSavePerson {
   id?: string;
   key?: string;
   gender?: "Male" | "Female" | "Unknown";
   names?: UserTreeSaveName[];
   facts?: UserTreeSaveFact[];
-  notes?: UserTreeSaveNote[];
   family_tree_id?: string;
   remove?: string[];
 }
@@ -167,8 +175,6 @@ export interface UserTreeSavedPerson {
   gender?: string;
   names?: UserTreeName[];
   facts?: UserTreeFact[];
-  /** The notes this call wrote, by id and title. */
-  notes?: Array<{ id: string; title: string }>;
   family_tree_id?: string;
 }
 
@@ -190,6 +196,36 @@ export interface UserTreeSaveResult {
   /** Present when this call made the tree: what to tell the researcher. */
   treeCreated?: string;
   /** Anything else to pass on, a saved write's `Warning` among them. */
+  warnings?: string[];
+}
+
+// ─── user_tree_note ───────────────────────────────────────────────────────
+
+export interface UserTreeNoteInput {
+  personId?: unknown;
+  id?: unknown;
+  title?: unknown;
+  conclusion?: unknown;
+  add?: unknown;
+  remove?: unknown;
+  delete?: unknown;
+}
+
+/**
+ * What became of the note: saved (`characters`) or deleted, or, once something
+ * was sent, refused, unconfirmed or not sent, with the reason.
+ */
+export interface UserTreeNoteResult {
+  /** Absent only for a new note that was not confirmed made. */
+  id?: string;
+  title: string;
+  /** The length of the stored text. */
+  characters?: number;
+  deleted?: true;
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
+  /** The `Warning` a saved write came back with. */
   warnings?: string[];
 }
 
