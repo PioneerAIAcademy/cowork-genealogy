@@ -29,12 +29,13 @@
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type { GedcomXName } from "../types/gedcomx.js";
-import type { FSFact } from "../types/person-read.js";
+import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
 import type {
   FSSourceTag,
   FSUserTreePerson,
   UserTreeFact,
   UserTreeName,
+  UserTreeRelationship,
   UserTreeSaveFact,
   UserTreeSaveInput,
   UserTreeSaveName,
@@ -64,6 +65,7 @@ import {
   familyTreeIdOf,
   findResearchGroup,
   normalizePersonId,
+  refId,
   treeGet,
   type ResearchTree,
 } from "../utils/user-tree.js";
@@ -80,6 +82,7 @@ import {
   factLabel,
   isMainVitalType,
   readTreePerson,
+  readTreeRelationship,
   storedValue,
   treeIdOf,
   unhideTree,
@@ -92,6 +95,28 @@ import {
   type WriteOutcome,
   type WriteRequest,
 } from "../utils/user-tree-write.js";
+import {
+  BIOLOGICAL_MARKER,
+  PARENT_SUBTYPES,
+  canonicalCoupleType,
+  coupleFactLabel,
+  coupleNoteFact,
+  coupleNoteText,
+  isStoredCoupleType,
+  COUPLE_FACT_TYPES,
+  linkSources,
+  markerIds,
+  markerType,
+  markersOf,
+  otherSlot,
+  parentChildId,
+  parseParentChildId,
+  slotOf,
+  subtypeMarker,
+  type ParentSubtype,
+  type RecordLike,
+  type Slot,
+} from "../utils/user-tree-relationships.js";
 import { readPerson } from "./person-read.js";
 import { RecordUnavailable, fetchRecordBody, recordSourceText } from "./record-read.js";
 
@@ -104,6 +129,8 @@ const LIVING_SPAN_YEARS = 110;
 const GX = "http://gedcomx.org/";
 /** Simplified-GedcomX `gender`; tests/tools/user-tree-save.test.ts binds it to enums.schema.json. */
 export const GENDERS = ["Male", "Female", "Unknown"] as const;
+/** The relationship types simplified GedcomX has (`relationship_type`). */
+export const RELATIONSHIP_TYPES = ["Couple", "ParentChild"] as const;
 const VITALS = ["Birth", "Christening", "Death", "Burial"] as const;
 
 const SOURCE_REFS_SCHEMA = {
@@ -117,8 +144,8 @@ export const userTreeSaveSchema = {
   name: "user_tree_save",
   description:
     "Add to or change the researcher's own tree. Save as you go, without asking: a " +
-    "conversation can end at any point, and what is not saved is lost. Save a person " +
-    "or fact when you would state it as your conclusion. Everything else (candidates, " +
+    "conversation can end at any point, and what is not saved is lost. Save a person, " +
+    "relationship or fact when you would state it as your conclusion. Everything else (candidates, " +
     "people ruled out, searches, records that disagree, what to try next) goes in a " +
     "research note on the person, with user_tree_note. The tree is public on " +
     "FamilySearch, with living people hidden from everyone but the researcher, so " +
@@ -207,6 +234,50 @@ export const userTreeSaveSchema = {
           },
         },
       },
+      relationships: {
+        type: "array",
+        description:
+          "`{type: \"ParentChild\", parent, child, subtype?, sources?}` or `{type: \"Couple\", person1, " +
+          "person2, facts?, sources?}`, or `{id, ..., removeSources?, remove?}` to change one. An endpoint is a " +
+          "person id or a `key` from this call. A change takes a Couple's `facts`, `sources` and `remove`, or a " +
+          "ParentChild's `subtype`, `sources`, `removeSources` and `remove`; a `type`, `person1`, `person2`, " +
+          "`parent` or `child` sent with it must be the relationship's own, since a parent is never replaced in " +
+          "place: remove the relationship with `removeRelationshipIds` and add a new one. A couple's fact takes " +
+          "`removeSources` as a person's does. `remove` lists ids of the couple's facts to remove and of sources " +
+          "to take off the relationship. `subtype` is `Adoptive`, `Step`, `Foster` or `Guardian`; `Biological` " +
+          "takes one away. A relationship the tree already holds is not added again: the answer gives its id.",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            type: { type: "string", enum: [...RELATIONSHIP_TYPES] },
+            person1: { type: "string" },
+            person2: { type: "string" },
+            parent: { type: "string" },
+            child: { type: "string" },
+            subtype: { type: "string", enum: [...PARENT_SUBTYPES] },
+            facts: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  type: { type: "string" },
+                  date: { type: "string" },
+                  place: { type: "string" },
+                  standard_place: { type: "string" },
+                  value: { type: "string" },
+                  sources: SOURCE_REFS_SCHEMA,
+                  removeSources: REMOVE_SOURCES_SCHEMA,
+                },
+              },
+            },
+            sources: SOURCE_REFS_SCHEMA,
+            removeSources: REMOVE_SOURCES_SCHEMA,
+            remove: { type: "array", items: { type: "string" } },
+          },
+        },
+      },
       sources: {
         type: "array",
         description:
@@ -227,6 +298,11 @@ export const userTreeSaveSchema = {
         items: { type: "string" },
         description: "People to remove from the tree.",
       },
+      removeRelationshipIds: {
+        type: "array",
+        items: { type: "string" },
+        description: "Relationships to remove.",
+      },
     },
   },
 };
@@ -235,15 +311,39 @@ export const userTreeSaveSchema = {
 
 interface Parsed {
   persons: UserTreeSavePerson[];
+  relationships: RelEntry[];
   sources: UserTreeSaveSource[];
   removePersonIds: string[];
+  removeRelationshipIds: string[];
+}
+
+/** A relationship's end: a person id, or the `key` of a person this call creates. */
+type End = { id: string; key?: undefined } | { key: string; id?: undefined };
+
+/** A `relationships` entry, parsed: a new Couple or ParentChild, or a change by id. */
+interface RelEntry {
+  where: string;
+  kind: "Couple" | "ParentChild";
+  /** A change's id; a ParentChild's split into `record` and `parent`. */
+  id?: string;
+  record?: string;
+  parent?: string;
+  /** A Couple's person1 and person2; a ParentChild's parent and child. */
+  a?: End;
+  b?: End;
+  subtype?: ParentSubtype;
+  facts: UserTreeSaveFact[];
+  sources: UserTreeSourceRef[];
+  removeSources: string[];
+  remove: string[];
 }
 
 function refuse(message: string): never {
   throw new RoutineAnswer(`user_tree_save: ${message} Nothing was sent.`);
 }
 
-const TOP_KEYS = new Set(["persons", "sources", "removePersonIds"]);
+const TOP_KEYS = new Set(["persons", "relationships", "sources", "removePersonIds", "removeRelationshipIds"]);
+const REL_KEYS = new Set(["id", "type", "person1", "person2", "parent", "child", "subtype", "facts", "sources", "removeSources", "remove"]);
 const PERSON_KEYS = new Set(["id", "key", "gender", "names", "facts", "family_tree_id", "sources", "remove"]);
 const NAME_KEYS = new Set(["id", "given", "surname", "prefix", "suffix", "type", "preferred", "sources", "removeSources"]);
 const FACT_KEYS = new Set(["id", "type", "date", "place", "standard_place", "value", "sources", "removeSources"]);
@@ -283,7 +383,10 @@ function parseInput(input: UserTreeSaveInput): Parsed {
   if (!isObject(input)) refuse("the input must be an object.");
   for (const k of Object.keys(input)) {
     if (TOP_KEYS.has(k)) continue;
-    refuse(`\`${k}\`: this tool does not take it. It takes \`persons\`, \`sources\` and \`removePersonIds\`.`);
+    refuse(
+      `\`${k}\`: this tool does not take it. It takes \`persons\`, \`relationships\`, \`sources\`, \`removePersonIds\` ` +
+        "and `removeRelationshipIds`.",
+    );
   }
   const sources = parseSources(input.sources);
   const rawPersons = list("persons", input.persons);
@@ -296,10 +399,23 @@ function parseInput(input: UserTreeSaveInput): Parsed {
     if (!s || s.trim() === "") refuse(`removePersonIds[${i}] must be a person id.`);
     return normalizePersonId(s);
   });
-  if (persons.length === 0 && removePersonIds.length === 0) refuse("nothing to save: send `persons` or `removePersonIds`.");
+  const personKeys = new Set(persons.map((p) => p.key).filter((k): k is string => !!k));
+  const relationships = list("relationships", input.relationships).map((raw, i) => parseRelationship(`relationships[${i}]`, raw, personKeys));
+  const removeRelationshipIds = list("removeRelationshipIds", input.removeRelationshipIds).map((id, i) => {
+    const s = optString(`removeRelationshipIds[${i}]`, id)?.trim();
+    if (!s) refuse(`removeRelationshipIds[${i}] must be a relationship id.`);
+    return normalizeRelId(s);
+  });
+  if (persons.length === 0 && removePersonIds.length === 0 && relationships.length === 0 && removeRelationshipIds.length === 0) {
+    refuse("nothing to save: send `persons`, `relationships`, `removePersonIds` or `removeRelationshipIds`.");
+  }
   const keyed = new Set(sources.map((x) => x.key));
-  for (const [i, p] of persons.entries()) {
-    for (const { where, ref } of refsOf(`persons[${i}]`, p)) {
+  const allRefs = [
+    ...persons.flatMap((p, i) => refsOf(`persons[${i}]`, p)),
+    ...relationships.flatMap((r) => relRefsOf(r)),
+  ];
+  {
+    for (const { where, ref } of allRefs) {
       if (!keyed.has(ref) && isArkLike(ref) && !recordArkOf(ref)) {
         refuse(`${where}: ${ref} is not a FamilySearch record or image ARK. A record is cited by its \`ark:/61903/1:1:…\` ARK; a person is never a source.`);
       }
@@ -320,7 +436,28 @@ function parseInput(input: UserTreeSaveInput): Parsed {
   for (const id of removePersonIds) {
     if (seen.has(id)) refuse(`person ${id} is both changed and removed in this call.`);
   }
-  return { persons, sources, removePersonIds: [...new Set(removePersonIds)] };
+  const relIds = new Set<string>();
+  for (const r of relationships) {
+    if (!r.id) continue;
+    if (relIds.has(r.id)) refuse(`relationship ${r.id} is named twice; send all of its changes in one entry.`);
+    relIds.add(r.id);
+  }
+  for (const id of removeRelationshipIds) {
+    if (relIds.has(id)) refuse(`relationship ${id} is both changed and removed in this call.`);
+  }
+  const removed = new Set(removePersonIds);
+  for (const r of relationships) {
+    for (const e of [r.a, r.b]) {
+      if (e?.id && removed.has(e.id)) refuse(`${r.where} names ${e.id}, who is removed in this call.`);
+    }
+  }
+  return {
+    persons,
+    relationships,
+    sources,
+    removePersonIds: [...new Set(removePersonIds)],
+    removeRelationshipIds: [...new Set(removeRelationshipIds)],
+  };
 }
 
 /** Top-level `sources`: `{key, title, citation?, url?}`, a source that is not a FamilySearch record. */
@@ -499,6 +636,124 @@ function checkVitalValue(where: string, value: string | undefined): void {
   }
 }
 
+/** A relationship id: a couple's as sent, a ParentChild's record and person id each in its one spelling. */
+function normalizeRelId(id: string): string {
+  const pc = parseParentChildId(id.trim());
+  return pc ? parentChildId(pc.record.trim(), normalizePersonId(pc.parent)) : id.trim();
+}
+
+/** A relationship entry's refs, in `sources`, `removeSources`, `remove` and its facts. */
+function relRefsOf(r: RelEntry): Array<{ where: string; ref: string }> {
+  const out: Array<{ where: string; ref: string }> = [];
+  for (const x of r.sources) out.push({ where: `${r.where}.sources`, ref: x.ref });
+  for (const x of r.removeSources) out.push({ where: `${r.where}.removeSources`, ref: x });
+  for (const [i, f] of r.facts.entries()) {
+    for (const x of f.sources ?? []) out.push({ where: `${r.where}.facts[${i}].sources`, ref: x.ref });
+    for (const x of f.removeSources ?? []) out.push({ where: `${r.where}.facts[${i}].removeSources`, ref: x });
+  }
+  for (const x of r.remove) if (isArkLike(x)) out.push({ where: `${r.where}.remove`, ref: x });
+  return out;
+}
+
+function parseRelationship(where: string, raw: unknown, personKeys: Set<string>): RelEntry {
+  if (!isObject(raw)) refuse(`${where} must be an object.`);
+  checkKeys(where, raw, REL_KEYS);
+  const id = optString(`${where}.id`, raw.id)?.trim() || undefined;
+  const typeText = optString(`${where}.type`, raw.type)?.trim();
+  let type: RelEntry["kind"] | undefined;
+  if (typeText !== undefined) {
+    const t = RELATIONSHIP_TYPES.find((x) => x.toLowerCase() === typeText.toLowerCase());
+    if (!t) refuse(`${where}.type must be Couple or ParentChild.`);
+    type = t as RelEntry["kind"];
+  }
+  const pc = id ? parseParentChildId(id) : undefined;
+  const kind: RelEntry["kind"] | undefined = id ? (pc ? "ParentChild" : "Couple") : type;
+  if (!kind) refuse(`${where} is a new relationship and needs a \`type\`, Couple or ParentChild.`);
+  if (id && type && type !== kind) {
+    refuse(`${where}: ${id} is a ${kind === "Couple" ? "couple's" : "ParentChild's"} id, and \`type\` says ${type}. A ParentChild's id is its record's id, a dot and the parent's id.`);
+  }
+  const [aKey, bKey] = kind === "Couple" ? (["person1", "person2"] as const) : (["parent", "child"] as const);
+  for (const k of kind === "Couple" ? ["parent", "child", "subtype", "removeSources"] : ["person1", "person2", "facts"]) {
+    if (raw[k] !== undefined && raw[k] !== null) {
+      refuse(
+        k === "removeSources"
+          ? `${where}: a couple's \`removeSources\` goes on the fact it unties a source from; \`remove\` takes a source off the couple.`
+          : `${where} is a ${kind} and takes no \`${k}\`.`,
+      );
+    }
+  }
+  const end = (k: string): End | undefined => {
+    const v = optString(`${where}.${k}`, raw[k])?.trim();
+    if (!v) return undefined;
+    if (personKeys.has(v)) return { key: v };
+    return { id: normalizePersonId(v) };
+  };
+  const a = end(aKey);
+  const b = end(bKey);
+  let subtype: ParentSubtype | undefined;
+  const st = optString(`${where}.subtype`, raw.subtype)?.trim();
+  if (st !== undefined && st !== "") {
+    subtype = PARENT_SUBTYPES.find((x) => x.toLowerCase() === st.toLowerCase());
+    if (!subtype) refuse(`${where}.subtype must be one of ${PARENT_SUBTYPES.join(", ")}.`);
+  }
+  const facts = list(`${where}.facts`, raw.facts).map((f, i): UserTreeSaveFact => {
+    const w = `${where}.facts[${i}]`;
+    if (!isObject(f)) refuse(`${w} must be an object.`);
+    checkKeys(w, f, FACT_KEYS);
+    const out: UserTreeSaveFact = {};
+    for (const k of ["id", "type", "date", "place", "standard_place", "value"] as const) {
+      const v = optString(`${w}.${k}`, f[k]);
+      if (v !== undefined) out[k] = k === "id" ? v.trim() : v;
+    }
+    if (out.type !== undefined) {
+      if (out.type.trim() === "") refuse(`${w}.type must not be empty.`);
+      if (/^data:/i.test(out.type.trim())) refuse(`${w}.type: write the label itself (\`Engagement\`), not a \`data:,\` type.`);
+      out.type = canonicalCoupleType(out.type);
+    } else if (!out.id) {
+      refuse(`${w} needs a \`type\`.`);
+    }
+    parseEntrySources(w, f, out);
+    if (!out.id && out.removeSources) refuse(`${w} is a new fact, so it has no source to untie.`);
+    return out;
+  });
+  const entry: RelEntry = { where, kind, facts, sources: [], removeSources: [], remove: [] };
+  const srcs: { sources?: UserTreeSourceRef[]; removeSources?: string[] } = {};
+  parseEntrySources(where, raw, srcs);
+  entry.sources = srcs.sources ?? [];
+  entry.removeSources = srcs.removeSources ?? [];
+  entry.remove = [
+    ...new Set(
+      list(`${where}.remove`, raw.remove).map((r, i) => {
+        const s = optString(`${where}.remove[${i}]`, r)?.trim();
+        if (!s) refuse(`${where}.remove[${i}] must be an id.`);
+        return normRef(s);
+      }),
+    ),
+  ];
+  if (a) entry.a = a;
+  if (b) entry.b = b;
+  if (subtype) entry.subtype = subtype;
+  if (id) {
+    entry.id = pc ? parentChildId(pc.record, normalizePersonId(pc.parent)) : id;
+    if (pc) {
+      entry.record = pc.record;
+      entry.parent = normalizePersonId(pc.parent);
+    }
+    for (const e of [a, b]) {
+      if (e?.key) refuse(`${where}: "${e.key}" is a new person, and ${id} already has its people. A parent is never replaced in place: remove the relationship with removeRelationshipIds and add a new one.`);
+    }
+    return entry;
+  }
+  if (!a || !b) refuse(`${where} is a new ${kind} and needs \`${aKey}\` and \`${bKey}\`: a person id or a \`key\` from this call.`);
+  if ((a.id ?? a.key) === (b.id ?? b.key) && !!a.key === !!b.key) {
+    refuse(kind === "Couple" ? `${where} is a couple of one person with themself.` : `${where} makes a person their own parent.`);
+  }
+  if (entry.remove.length > 0) refuse(`${where} is a new relationship, so it has nothing to remove.`);
+  if (entry.removeSources.length > 0) refuse(`${where} is a new relationship, so it has no source to untie.`);
+  if (facts.some((f) => f.id)) refuse(`${where} is a new relationship, so none of its facts has an id yet.`);
+  return entry;
+}
+
 // ─── Dates and the living rule ────────────────────────────────────────────
 
 /**
@@ -523,16 +778,17 @@ interface LivingFact {
 
 /**
  * Deceased when a `Death` or `Burial` is held, or an alternate of one, or the
- * latest possible birth year (the earliest year of the person's own dated facts and
- * of the couples they are in) is more than 110 years back.
+ * latest possible birth year (the earliest of the person's own dated facts' years and
+ * `limits`: the couples they are in, and their relatives by the table in "Living") is
+ * more than 110 years back.
  */
-export function isDeceased(facts: LivingFact[], coupleYears: number[], thisYear: number): boolean {
+export function isDeceased(facts: LivingFact[], limits: number[], thisYear: number): boolean {
   if (facts.some((f) => ["Death", "Burial"].includes(f.label) || ["Death", "Burial"].includes(alternateKind(f.label) ?? ""))) {
     return true;
   }
-  const limits = [...facts.map((f) => countedYear(f.date)), ...coupleYears].filter((y): y is number => y !== undefined);
-  if (limits.length === 0) return false;
-  return thisYear - Math.min(...limits) > LIVING_SPAN_YEARS;
+  const years = [...facts.map((f) => countedYear(f.date)), ...limits].filter((y): y is number => y !== undefined);
+  if (years.length === 0) return false;
+  return thisYear - Math.min(...years) > LIVING_SPAN_YEARS;
 }
 
 /** The years of the dated facts of couples the person is in, from their own read. */
@@ -624,11 +880,15 @@ interface Ref {
   ops: TagOp[];
   /** The re-tie write's answer was lost: the tags step applies the re-tie again. */
   retieLost?: boolean;
+  /** On a record: comes off it when no tag is left, though it had none to begin with. */
+  drop?: boolean;
 }
 
 /** What a source tied to a fact or name supports, for the answer and for what was not sent. */
 interface Tie {
-  kind: "fact" | "name" | "person";
+  /** `person`: on the person, or on a couple itself, tied to nothing; `link`: on one
+   *  parent's link of a child-and-parents record. */
+  kind: "fact" | "name" | "person" | "link";
   what: string;
   /** The tag naming it after the save; undefined when it is not known. */
   tag: () => FSSourceTag | undefined;
@@ -652,12 +912,25 @@ interface TagOp {
   report?: { what: (ref: string) => string; why: () => string };
 }
 
-/** The sources side of a person: their references, the ids a tag may name, what this call tied. */
+/** The sources side of a person, a couple or a record: their references, the ids a tag may name, what this call tied. */
 interface SourcePlan {
   refs: Ref[];
-  /** The person's fact and name ids after each write: a tag naming another is dropped. */
+  /** The fact and name ids (a record's marker ids) after each write: a tag naming another is dropped. */
   live: Set<string>;
   tied: Array<{ kind: Tie["kind"]; id?: string; ref: string }>;
+}
+
+/** Where a reference is written: a person, a couple or a child-and-parents record. */
+interface Holder {
+  /** The person a problem is filed under; none for a relationship. */
+  person?: string;
+  /** The write that attaches a reference (no id) or sends it again by its id. */
+  request: (ref: { id?: string; description: string; tags: FSSourceTag[] }) => WriteRequest;
+  /** The id an attach answered with. */
+  refIdOf: (out: Extract<WriteOutcome, { kind: "ok" }>) => string | undefined;
+  /** A record: a reference left with no tag comes off it (at the end), since with no
+   *  tag it would read on every parent the record holds. */
+  record?: RecordPlan;
 }
 
 /** What a name write became of: the id now holding the text sent, and after a move the id holding the former preferred text. */
@@ -692,6 +965,112 @@ interface Saved {
   sourceRemovals: Ref[];
   nameResults: Map<UserTreeSaveName, NameResult>;
   out: UserTreeSavedPerson;
+}
+
+/** A note on a couple, as read: a couple fact of a type couples do not store. */
+interface CoupleNote {
+  id: string;
+  subject: string;
+  text: string;
+  fact: UserTreeFact;
+}
+
+/** One of a couple's facts this save writes. */
+interface CoupleFactPlan {
+  change: UserTreeSaveFact;
+  /** The type after the save, and whether a couple stores it; any other is a note. */
+  label: string;
+  stored: boolean;
+  /** The stored fact or the note this change names by id, as read. */
+  row?: Row;
+  note?: CoupleNote;
+  /** A note's `Sources:` line: the references named on it, and ids kept from the line as read. */
+  lineRefs: Ref[];
+  keptIds: string[];
+  /** A kind change: the stored fact or the note it takes the place of, deleted once it is saved. */
+  replaces?: { row?: Row; note?: CoupleNote; outcome?: WriteOutcome };
+  outcome?: WriteOutcome;
+  savedId?: string;
+  /** What the answer gives for it, once saved. */
+  fact?: UserTreeFact;
+}
+
+/** A couple this save creates or changes. */
+interface CouplePlan {
+  entry: RelEntry;
+  id?: string;
+  ends: [End, End];
+  what: string;
+  isNew: boolean;
+  rows: Row[];
+  notes: CoupleNote[];
+  src: SourcePlan;
+  holder: Holder;
+  createOutcome?: WriteOutcome;
+  facts: CoupleFactPlan[];
+  removeRows: Row[];
+  removeNotes: CoupleNote[];
+  removeRefs: Ref[];
+  out: UserTreeRelationship;
+  wrote: boolean;
+}
+
+/** One parent's removal from a record: `DELETE …/parentN`, or the record's `DELETE` when no parent is left. */
+interface RemovalPlan {
+  id: string;
+  pid: string;
+  slot: Slot;
+  /** The record goes with it: this was its only parent, or every parent is removed. */
+  whole: boolean;
+  outcome?: WriteOutcome;
+  /** The markers the parent had, from the read before the removal. */
+  markerIds: Set<string>;
+}
+
+/** A child-and-parents record this save writes to. */
+interface RecordPlan {
+  /** Its id, or `new:<n>` for one this save creates. */
+  key: string;
+  id?: string;
+  child: End;
+  raw?: RecordLike;
+  /** The parents after this save's removals and joins. */
+  slots: Record<Slot, End | undefined>;
+  /** The markers as stored: as read, then as each write left them. */
+  markers: Record<Slot, FSFact[]>;
+  src: SourcePlan;
+  holder: Holder;
+  isNew: boolean;
+  createOutcome?: WriteOutcome;
+  removals: RemovalPlan[];
+  links: LinkPlan[];
+  /** A `BiologicalParent` marker given to the other parent, to tie to them a source with no tag. */
+  extraMarkers: Map<Slot, { outcome?: WriteOutcome }>;
+  /** References left with no tag, taken off at the end. */
+  dropRefs: Ref[];
+  wholeGone: () => boolean;
+}
+
+/** One parent's link this save adds or changes. */
+interface LinkPlan {
+  entry: RelEntry;
+  rec: RecordPlan;
+  parent: End;
+  slot?: Slot;
+  isNew: boolean;
+  /** A new parent put in the empty slot of an existing record. */
+  join: boolean;
+  /** The removal that empties the slot a join fills. */
+  waitsOn?: RemovalPlan;
+  /** A marker sent with no id: in the create, in the fill, or on its own. */
+  newMarker?: string;
+  /** A marker sent again by its id. */
+  markerChange?: { id: string; type: string };
+  outcome?: WriteOutcome;
+  markerOutcome?: WriteOutcome;
+  what: string;
+  out: UserTreeRelationship;
+  wrote: boolean;
 }
 
 /** A person this save creates. */
@@ -729,6 +1108,22 @@ class Save {
   private readonly freshRefs = new Map<UserTreeSavePerson, Ref[]>();
   /** Why the save stopped; every write after it is not sent. */
   private stopped?: string;
+  /** Rule 1's read of every person named, and of each end of a relationship named. */
+  private reads = new Map<string, TreePersonRead>();
+  /** People a relationship names who have no `persons` entry: planned as a saved person with nothing to write. */
+  private readonly endPersons: UserTreeSavePerson[] = [];
+  /** Each relationship named by id, read before anything is sent: `C:<couple id>`, `R:<record id>`. */
+  private readonly relReads = new Map<string, FSRelationship | FSChildAndParentsRelationship>();
+  private readonly couples: CouplePlan[] = [];
+  private readonly records = new Map<string, RecordPlan>();
+  private readonly links: LinkPlan[] = [];
+  private readonly coupleRemovals: Array<{ id: string; outcome?: WriteOutcome }> = [];
+  /** Entries this save sends nothing for: a duplicate, or a relationship named twice. */
+  private readonly skippedEntries = new Set<RelEntry>();
+  private newRecords = 0;
+  private readonly removedRels: string[] = [];
+  /** The record each description id names (`""` for none), from a description's GET. */
+  private readonly aboutById = new Map<string, string>();
   private readonly thisYear = new Date().getUTCFullYear();
 
   constructor(
@@ -753,11 +1148,14 @@ class Save {
       for (const f of this.fresh) this.planFreshSources(f);
       for (const s of this.saved.values()) {
         await this.sendEarly(s);
-        await this.flush(s.pid, s.src, "retie");
+        await this.flush(this.personHolder(s.pid), s.src, "retie");
         await this.sendLater(s);
       }
+      await this.removeRelationships();
+      await this.sendRelationships();
       await this.sendTags();
-      await this.removeSourceRefs();
+      await this.sendCoupleNotes();
+      await this.removeLast();
       await this.removePeople();
     } catch (e) {
       if (!this.w.sent) throw e;
@@ -767,10 +1165,13 @@ class Save {
       const id = this.descs.get(`key:${x.key}`)?.id;
       return id ? [{ key: x.key, id }] : [];
     });
+    const relationships = this.answerRelationships();
     return {
       persons: this.answerPersons(),
+      ...(relationships.length > 0 ? { relationships } : {}),
       ...(made.length > 0 ? { sources: made } : {}),
       ...(this.removedPersons.length > 0 ? { removedPersonIds: this.removedPersons } : {}),
+      ...(this.removedRels.length > 0 ? { removedRelationshipIds: this.removedRels } : {}),
       ...(this.refused.length > 0 ? { refused: this.refused } : {}),
       ...(this.unconfirmed.length > 0 ? { unconfirmed: this.unconfirmed } : {}),
       ...(this.notSent.length > 0 ? { notSent: this.notSent } : {}),
@@ -782,8 +1183,10 @@ class Save {
   // ─── Rule 1: everyone named is read, and must be in the tree ───────────
 
   private async checkNamed(): Promise<void> {
-    const named = [...this.input.persons.filter((p) => p.id).map((p) => p.id!), ...this.input.removePersonIds];
-    if (named.length === 0) return;
+    const relPeople = await this.readNamedRelationships();
+    const ends = this.input.relationships.filter((e) => !e.id).flatMap((e) => [e.a?.id, e.b?.id]).filter((x): x is string => !!x);
+    const named = [...new Set([...this.input.persons.filter((p) => p.id).map((p) => p.id!), ...this.input.removePersonIds, ...relPeople, ...ends])];
+    const removing = new Set(this.input.removePersonIds);
     const reads = await checkTreePeople(this.principal, {
       tool: "user_tree_save",
       tree: this.tree,
@@ -792,6 +1195,7 @@ class Save {
       offerNew: true,
       sourceDescriptions: new Set(this.input.persons.filter((p) => p.id && namesSource(p)).map((p) => p.id!)),
     });
+    this.reads = reads;
 
     const bad: string[] = [];
     for (const p of this.input.persons) {
@@ -799,7 +1203,18 @@ class Save {
       const s = this.plan(p, reads.get(p.id)!, bad);
       this.saved.set(p.id, s);
     }
+    for (const e of this.input.relationships) {
+      for (const pid of [e.a?.id, e.b?.id]) {
+        if (!pid || removing.has(pid) || this.saved.has(pid) || this.endPersons.some((x) => x.id === pid)) continue;
+        const p: UserTreeSavePerson = { id: pid };
+        this.endPersons.push(p);
+        this.saved.set(pid, this.plan(p, reads.get(pid)!, bad));
+      }
+    }
     if (bad.length > 0) refuse(`${bad.join("; ")}. user_tree_read gives every id on a saved person.`);
+    const relBad: string[] = [];
+    await this.planRelationships(relBad);
+    if (relBad.length > 0) refuse(`${relBad.join("; ")}. user_tree_read gives every id on a relationship.`);
   }
 
   /** Checks one saved person's entries against their read, and orders their writes. */
@@ -978,7 +1393,8 @@ class Save {
   private async planLiving(s: Saved): Promise<void> {
     const p = s.input;
     const removedFacts = s.early.filter((o): o is Extract<EarlyOp, { kind: "removeFact" }> => o.kind === "removeFact").map((o) => o.row);
-    if (!((p.facts ?? []).some((f) => !f.id || factChanges(f)) || removedFacts.length)) return;
+    const relatives = this.joinedIds().has(s.pid) ? this.relativeLimits({ id: s.pid }) : [];
+    if (!((p.facts ?? []).some((f) => !f.id || factChanges(f)) || removedFacts.length || relatives.length)) return;
     const living = s.read.person.living === true;
 
     // A Death the model sends with no id, or a fact whose type it changes to Death,
@@ -1013,7 +1429,7 @@ class Save {
     // A type change takes the Death away as a removal does.
     const deathRemoved = s.rows.some((r) => r.label === "Death" && (removedIds.has(r.id) || s.retyped.has(r.id)));
     if (!(living || deathRemoved)) return;
-    if (!isDeceased(final, coupleYearsOf(s.read), this.thisYear)) return;
+    if (!isDeceased(final, [...coupleYearsOf(s.read), ...relatives], this.thisYear)) return;
     if (s.familyTreeId && !(await this.familyTreeShowsDeceased(s.familyTreeId))) return;
     // The one change FamilySearch reads: a Death fact with no date.
     s.later.push(placeNew(s, "Death", { type: "Death" }, true));
@@ -1176,7 +1592,7 @@ class Save {
     const preferredAt = Math.max(0, (p.names ?? []).findIndex((n) => n.preferred === true));
     const deceased = isDeceased(
       facts.map((x) => ({ label: x.type!, ...(x.date ? { date: x.date } : {}) })),
-      [],
+      p.key ? this.relativeLimits({ key: p.key }) : [],
       this.thisYear,
     );
     const body = {
@@ -1532,6 +1948,15 @@ class Save {
         unknown.add(ref);
       }
     }
+    for (const e of this.input.relationships) {
+      if (this.skippedEntries.has(e)) continue;
+      const on = this.couples.find((c) => c.entry === e)?.src.refs ?? this.links.find((l) => l.entry === e)?.rec.src.refs ?? [];
+      for (const { ref } of relRefsOf(e).filter((x) => x.where.endsWith(".sources"))) {
+        if (this.isKey(ref) || recordArkOf(ref)) continue;
+        if (refsNamed(ref, on).length > 0) continue;
+        unknown.add(ref);
+      }
+    }
     const missing: string[] = [];
     for (const id of unknown) {
       const res = await treeGet(this.principal, `/platform/sources/descriptions/${encodeURIComponent(id)}`, GX_MEDIA, this.deadline);
@@ -1559,6 +1984,9 @@ class Save {
       this.freshRefs.set(p, refs);
     }
     if (bad.length > 0) refuse(`${bad.join("; ")}. user_tree_read gives every source on a saved person.`);
+    const relBad: string[] = [];
+    await this.planRelSources(relBad);
+    if (relBad.length > 0) refuse(`${relBad.join("; ")}. user_tree_read gives every source on a relationship.`);
     await this.readRecords();
   }
 
@@ -1785,21 +2213,38 @@ class Save {
     }
   }
 
+  /** A person's references: attached or rewritten by a `POST` to the person. */
+  private personHolder(pid: string): Holder {
+    return {
+      person: pid,
+      request: (ref) => ({ method: "POST", path: this.path(pid), body: { persons: [{ id: pid, sources: [ref] }] } }),
+      refIdOf: (out) => out.body?.persons?.[0]?.sources?.find((x) => x.id)?.id,
+    };
+  }
+
   /**
-   * One phase of a person's tag ops. Each reference whose tags the ops change, or
+   * One phase of a holder's tag ops. Each reference whose tags the ops change, or
    * that is new, is written once, whole (measured: the tags sent replace the
-   * reference's list), with any tag naming a fact or name the person no longer has
-   * dropped.
+   * reference's list), with any tag naming a fact, name or marker the holder no
+   * longer has dropped. On a record, a reference left with no tag is deleted at the
+   * end instead.
    */
-  private async flush(pid: string, src: SourcePlan, phase: TagOp["phase"]): Promise<void> {
+  private async flush(holder: Holder, src: SourcePlan, phase: TagOp["phase"]): Promise<void> {
+    const pid = holder.person;
     for (const r of src.refs) {
       const ops = r.ops.filter((o) => o.phase === phase || (phase === "tags" && o.phase === "retie" && r.retieLost)).sort((a, b) => a.order - b.order);
       if (ops.length === 0) continue;
       const live = ops.filter((o) => o.when());
-      for (const o of ops) if (!live.includes(o) && o.report) this.skip(pid, o.report.what(this.refName(r)), o.report.why());
+      for (const o of ops) if (!live.includes(o) && o.report) this.problem(this.notSent, pid, o.report.what(this.refName(r)), o.report.why());
       if (live.length === 0) continue;
       let tags = r.stored.map((t) => ({ ...t }));
       for (const o of live) tags = o.apply(tags);
+      const sent = uniqueTags(tags).filter((t) => !t.conclusionId || src.live.has(t.conclusionId));
+      if (holder.record && r.refId && sent.length === 0 && (r.stored.length > 0 || r.drop)) {
+        // With no tag it would read on every parent the record holds: it comes off.
+        holder.record.dropRefs.push(r);
+        continue;
+      }
       if (r.refId && sameTags(tags, r.stored)) continue;
       const ties = live.filter((o) => o.tie);
       const on = ties.filter((o) => o.tie!.kind !== "person").map((o) => o.tie!.what);
@@ -1807,23 +2252,17 @@ class Save {
       const what = r.refId ? `the ties of source ${name}${on.length > 0 ? ` (${on.join("; ")})` : ""}` : `the source ${name}${on.length > 0 ? ` on ${on.join("; ")}` : ""}`;
       const descId = r.descriptionId ?? r.desc?.id;
       if (!descId) {
-        this.skip(pid, what, r.desc?.outcome?.kind === "lost" ? "its description was not confirmed saved" : "its description was not saved");
+        this.problem(this.notSent, pid, what, r.desc?.outcome?.kind === "lost" ? "its description was not confirmed saved" : "its description was not saved");
         continue;
       }
-      const sent = uniqueTags(tags).filter((t) => !t.conclusionId || src.live.has(t.conclusionId));
       const description = r.descriptionUrl ?? `${FS_API}/platform/sources/descriptions/${descId}`;
-      const out = await this.write(
-        pid,
-        what,
-        { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, sources: [{ ...(r.refId ? { id: r.refId } : {}), description, tags: sent }] }] } },
-        r.refId ? "byId" : "new",
-      );
+      const out = await this.write(pid, what, holder.request({ ...(r.refId ? { id: r.refId } : {}), description, tags: sent }), r.refId ? "byId" : "new");
       if (phase === "retie" && (out?.kind === "lost" || out?.kind === "notSent")) r.retieLost = true;
       if (out?.kind !== "ok") continue;
       r.stored = sent;
       if (!r.refId) {
         r.descriptionId = descId;
-        const id = out.body?.persons?.[0]?.sources?.find((x) => x.id)?.id;
+        const id = holder.refIdOf(out);
         if (id) r.refId = id;
       }
       const shown = this.idOf(r)!;
@@ -1836,10 +2275,16 @@ class Save {
     }
   }
 
+  private problem(list: UserTreeSaveProblem[], person: string | undefined, what: string, reason: string): void {
+    list.push({ ...(person === undefined ? {} : { person }), what, reason });
+  }
+
   /** The tags step: each person's references attached and rewritten, after every fact and name. */
   private async sendTags(): Promise<void> {
-    for (const s of this.saved.values()) await this.flush(s.pid, s.src, "tags");
-    for (const f of this.fresh) if (f.src && f.id) await this.flush(f.id, f.src, "tags");
+    for (const s of this.saved.values()) await this.flush(this.personHolder(s.pid), s.src, "tags");
+    for (const f of this.fresh) if (f.src && f.id) await this.flush(this.personHolder(f.id), f.src, "tags");
+    for (const c of this.couples) if (c.id) await this.flush(c.holder, c.src, "tags");
+    for (const rec of this.records.values()) if (rec.id && !rec.wholeGone()) await this.flush(rec.holder, rec.src, "tags");
   }
 
   /** A source in `remove`: the reference deleted from the person, last but people. */
@@ -1873,7 +2318,7 @@ class Save {
    */
   private answerPersons(): UserTreeSavedPerson[] {
     const out: UserTreeSavedPerson[] = [];
-    for (const p of this.input.persons) {
+    for (const p of [...this.input.persons, ...this.endPersons]) {
       if (p.id) {
         if (!this.wroteTo.has(p.id)) continue;
         const s = this.saved.get(p.id)!;
@@ -1944,6 +2389,1162 @@ class Save {
     }
   }
 
+  // ─── Relationships: rule 1's arm ──────────────────────────────────────
+
+  /**
+   * Each relationship the call names by id is read first, and the people it joins
+   * join `named`: rule 1 then reads each of them. A change entry whose ends differ
+   * from the read refuses the call (lead, 2026-12-11).
+   */
+  private async readNamedRelationships(): Promise<string[]> {
+    const ids = [...this.input.relationships.filter((e) => e.id).map((e) => e.id!), ...this.input.removeRelationshipIds];
+    if (ids.length === 0) return [];
+    if (!this.tree) refuse(`${ids.join(", ")}: the researcher has no AI Research tree yet, so no relationship has that id.`);
+    const people: string[] = [];
+    const missing: string[] = [];
+    for (const id of ids) {
+      const pc = parseParentChildId(id);
+      if (pc) {
+        let rec = this.relReads.get(`R:${pc.record}`) as FSChildAndParentsRelationship | undefined;
+        if (!rec) {
+          const read = await readTreeRelationship(this.principal, "record", pc.record, this.deadline);
+          if (read) this.relReads.set(`R:${pc.record}`, read);
+          rec = read ?? undefined;
+        }
+        if (!rec || !slotOf(rec, pc.parent)) {
+          missing.push(id);
+          continue;
+        }
+        people.push(pc.parent, ...[refId(rec.child)].filter((x): x is string => !!x));
+        continue;
+      }
+      const read = await readTreeRelationship(this.principal, "couple", id, this.deadline);
+      if (!read || !String(read.type ?? "Couple").endsWith("Couple")) {
+        missing.push(id);
+        continue;
+      }
+      this.relReads.set(`C:${id}`, read);
+      people.push(...[refId(read.person1), refId(read.person2)].filter((x): x is string => !!x));
+    }
+    if (missing.length > 0) {
+      refuse(`${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not a relationship in ${AI_RESEARCH_TREE_LABEL}: user_tree_read gives each relationship's id.`);
+    }
+    const bad: string[] = [];
+    for (const e of this.input.relationships) {
+      if (!e.id) continue;
+      if (e.kind === "Couple") {
+        const c = this.relReads.get(`C:${e.id}`) as FSRelationship;
+        const stored = [refId(c.person1), refId(c.person2)];
+        const sent = [e.a?.id, e.b?.id].filter((x): x is string => !!x);
+        const same = sent.every((x) => stored.includes(x)) && !(sent.length === 2 && sent[0] === sent[1]);
+        if (!same) bad.push(`${e.where}: couple ${e.id} is ${stored.join(" and ")}, not ${sent.join(" and ")}`);
+      } else {
+        const rec = this.relReads.get(`R:${e.record}`) as FSChildAndParentsRelationship;
+        if (e.a?.id && e.a.id !== e.parent) bad.push(`${e.where}: ${e.id} is the link of parent ${e.parent}, not ${e.a.id}`);
+        if (e.b?.id && e.b.id !== refId(rec.child)) bad.push(`${e.where}: ${e.id} is the link to child ${refId(rec.child)}, not ${e.b.id}`);
+      }
+    }
+    if (bad.length > 0) {
+      refuse(`${bad.join("; ")}. A parent, child or spouse is never replaced in place: remove the relationship with removeRelationshipIds and add a new one.`);
+    }
+    return people;
+  }
+
+  // ─── Relationships: the plan ──────────────────────────────────────────
+
+  private endKey(e: End): string {
+    return e.id !== undefined ? `id:${e.id}` : `key:${e.key}`;
+  }
+
+  /** An end as the answer names it: a person id, or a new person's key in quotes. */
+  private endName(e: End): string {
+    return e.id ?? `"${e.key}"`;
+  }
+
+  /** An end's person id: theirs, or the id a new person was created under. */
+  private endId(e: End): string | undefined {
+    if (e.id !== undefined) return e.id;
+    const f = this.fresh.find((x) => x.input.key === e.key);
+    return f?.read ? f.id : undefined;
+  }
+
+  /** Why an end has no id: a new person who was not created. */
+  private endMissing(e: End): string | undefined {
+    if (this.endId(e)) return undefined;
+    return `the new person "${e.key}" was not created`;
+  }
+
+  private sameEnd(a: End | undefined, b: End | undefined): boolean {
+    return !!a && !!b && this.endKey(a) === this.endKey(b);
+  }
+
+  private recordPlan(raw: RecordLike & { id?: string }): RecordPlan {
+    const had = raw.id ? this.records.get(raw.id) : undefined;
+    if (had) return had;
+    const child = refId(raw.child);
+    const end = (r: RecordLike["parent1"]): End | undefined => (refId(r) ? { id: refId(r)! } : undefined);
+    const rec: RecordPlan = {
+      key: raw.id!,
+      id: raw.id,
+      child: { id: child ?? "" },
+      raw,
+      slots: { parent1: end(raw.parent1), parent2: end(raw.parent2) },
+      markers: { parent1: [...(raw.parent1Facts ?? [])], parent2: [...(raw.parent2Facts ?? [])] },
+      src: { refs: refsOfRelationship(raw.sources), live: markerIds(raw), tied: [] },
+      holder: undefined as unknown as Holder,
+      isNew: false,
+      removals: [],
+      links: [],
+      extraMarkers: new Map(),
+      dropRefs: [],
+      wholeGone: () => false,
+    };
+    this.finishRecord(rec);
+    this.records.set(rec.key, rec);
+    return rec;
+  }
+
+  private newRecord(child: End): RecordPlan {
+    const rec: RecordPlan = {
+      key: `new:${++this.newRecords}`,
+      child,
+      slots: { parent1: undefined, parent2: undefined },
+      markers: { parent1: [], parent2: [] },
+      src: { refs: [], live: new Set(), tied: [] },
+      holder: undefined as unknown as Holder,
+      isNew: true,
+      removals: [],
+      links: [],
+      extraMarkers: new Map(),
+      dropRefs: [],
+      wholeGone: () => false,
+    };
+    this.finishRecord(rec);
+    this.records.set(rec.key, rec);
+    return rec;
+  }
+
+  private finishRecord(rec: RecordPlan): void {
+    rec.holder = {
+      record: rec,
+      request: (ref) => ({
+        method: "POST",
+        path: `/platform/tree/child-and-parents-relationships/${encodeURIComponent(rec.id!)}/source-references`,
+        body: { childAndParentsRelationships: [{ sources: [ref] }] },
+      }),
+      refIdOf: (out) => out.entityId,
+    };
+    rec.wholeGone = () => rec.removals.some((r) => r.whole && r.outcome?.kind === "ok");
+  }
+
+  /** The marker id a parent's source is tied by: their subtype's marker, else their first. */
+  private markerIdOf(rec: RecordPlan, slot: Slot): string | undefined {
+    const ms = rec.markers[slot];
+    return (subtypeMarker(ms) ?? ms[0])?.id;
+  }
+
+  private couplePlan(entry: RelEntry, read: FSRelationship | undefined, ends: [End, End]): CouplePlan {
+    const rows: Row[] = (read?.facts ?? []).filter((f) => f.id).map((f) => ({ id: f.id!, label: coupleFactLabel(f.type), raw: f }));
+    const c: CouplePlan = {
+      entry,
+      ...(read?.id ? { id: read.id } : {}),
+      ends,
+      what: entry.id ? `the couple ${entry.id}` : `the couple of ${this.endName(ends[0])} and ${this.endName(ends[1])}`,
+      isNew: !entry.id,
+      rows,
+      notes: [],
+      src: { refs: refsOfRelationship(read?.sources), live: new Set(rows.map((r) => r.id)), tied: [] },
+      holder: undefined as unknown as Holder,
+      facts: [],
+      removeRows: [],
+      removeNotes: [],
+      removeRefs: [],
+      out: { type: "Couple" },
+      wrote: false,
+    };
+    c.holder = {
+      request: (ref) => ({
+        method: "POST",
+        path: `/platform/tree/couple-relationships/${encodeURIComponent(c.id!)}/source-references`,
+        media: GX_MEDIA,
+        body: { relationships: [{ sources: [ref] }] },
+      }),
+      refIdOf: (out) => out.entityId,
+    };
+    return c;
+  }
+
+  /** A couple's notes (GEDCOM X type), each as the fact it stands for. */
+  private async readCoupleNotes(id: string): Promise<CoupleNote[]> {
+    const res = await treeGet(this.principal, `/platform/tree/couple-relationships/${encodeURIComponent(id)}/notes`, GX_MEDIA, this.deadline);
+    if (res.status === 204 || res.status === 404) return [];
+    if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on couple ${id}.`);
+    const body = (await res.json().catch(() => ({}))) as { relationships?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
+    return (body.relationships?.[0]?.notes ?? [])
+      .filter((n) => typeof n.id === "string")
+      .map((n) => ({ id: n.id!, subject: n.subject ?? "", text: n.text ?? "", fact: coupleNoteFact(n.id!, n.subject ?? "", n.text ?? "") }));
+  }
+
+  /** The couples a person's rule-1 read holds, by the other person's id. */
+  private couplesOf(pid: string): Array<{ id?: string; other?: string }> {
+    const read = this.reads.get(pid);
+    return (read?.body.relationships ?? [])
+      .filter((r) => String(r.type ?? "").endsWith("Couple"))
+      .map((r) => ({ id: r.id, other: refId(r.person1) === pid ? refId(r.person2) : refId(r.person1) }));
+  }
+
+  /** The records a child's rule-1 read holds. */
+  private recordsOf(child: string): FSChildAndParentsRelationship[] {
+    return (this.reads.get(child)?.body.childAndParentsRelationships ?? []).filter((r) => refId(r.child) === child);
+  }
+
+  private skipEntry(e: RelEntry, what: string, reason: string): void {
+    this.skippedEntries.add(e);
+    this.notSent.push({ what, reason });
+  }
+
+  /**
+   * Every relationship write planned before anything is sent: removals, changes by
+   * id, and new relationships with the duplicate check (lead, 2026-12-11: one the
+   * tree holds goes in `notSent` with its id) and the record each new parent joins.
+   */
+  private async planRelationships(bad: string[]): Promise<void> {
+    for (const id of this.input.removeRelationshipIds) {
+      const pc = parseParentChildId(id);
+      if (!pc) {
+        this.coupleRemovals.push({ id });
+        continue;
+      }
+      const raw = this.relReads.get(`R:${pc.record}`) as FSChildAndParentsRelationship;
+      const rec = this.recordPlan(raw);
+      const slot = slotOf(raw, pc.parent)!;
+      rec.removals.push({ id, pid: pc.parent, slot, whole: false, markerIds: new Set(markersOf(raw, slot).map((m) => m.id).filter((x): x is string => !!x)) });
+    }
+    for (const rec of this.records.values()) {
+      const filled = (["parent1", "parent2"] as const).filter((sl) => rec.slots[sl]);
+      const whole = rec.removals.length >= filled.length;
+      for (const r of rec.removals) {
+        r.whole = whole;
+        rec.slots[r.slot] = undefined;
+        // The removal takes the parent's markers (measured): a parent joining the slot has none.
+        rec.markers[r.slot] = [];
+      }
+    }
+    const removingLink = (record: string, pid: string) => this.input.removeRelationshipIds.includes(parentChildId(record, pid));
+
+    const pending: LinkPlan[] = [];
+    const newPairs: Array<{ kind: RelEntry["kind"]; a: End; b: End; where: string }> = [];
+    for (const e of this.input.relationships) {
+      if (e.kind === "Couple") {
+        if (e.id) {
+          const read = this.relReads.get(`C:${e.id}`) as FSRelationship;
+          const c = this.couplePlan(e, read, [{ id: refId(read.person1)! }, { id: refId(read.person2)! }]);
+          if (e.facts.some((f) => f.id) || e.remove.length > 0) c.notes = await this.readCoupleNotes(e.id);
+          this.planCoupleEntry(c, bad);
+          this.couples.push(c);
+          continue;
+        }
+        const [a, b] = [e.a!, e.b!];
+        const what = `the couple of ${this.endName(a)} and ${this.endName(b)}`;
+        const twin = newPairs.find((x) => x.kind === "Couple" && ((this.sameEnd(x.a, a) && this.sameEnd(x.b, b)) || (this.sameEnd(x.a, b) && this.sameEnd(x.b, a))));
+        if (twin) {
+          this.skipEntry(e, what, `${twin.where} in this call is the same couple: send its facts and sources there`);
+          continue;
+        }
+        const existing = a.id && b.id ? this.couplesOf(a.id).find((x) => x.other === b.id) ?? this.couplesOf(b.id).find((x) => x.other === a.id) : undefined;
+        if (existing?.id && !this.input.removeRelationshipIds.includes(existing.id)) {
+          this.skipEntry(e, what, `already in the tree as ${existing.id}: send its facts and sources by that id`);
+          continue;
+        }
+        newPairs.push({ kind: "Couple", a, b, where: e.where });
+        const c = this.couplePlan(e, undefined, [a, b]);
+        this.planCoupleEntry(c, bad);
+        this.couples.push(c);
+        continue;
+      }
+      if (e.id) {
+        const raw = this.relReads.get(`R:${e.record}`) as FSChildAndParentsRelationship;
+        const rec = this.recordPlan(raw);
+        const link: LinkPlan = {
+          entry: e,
+          rec,
+          parent: { id: e.parent! },
+          slot: slotOf(raw, e.parent!)!,
+          isNew: false,
+          join: false,
+          what: `the link ${e.id}`,
+          out: { type: "ParentChild" },
+          wrote: false,
+        };
+        rec.links.push(link);
+        this.links.push(link);
+        continue;
+      }
+      const [parent, child] = [e.a!, e.b!];
+      const what = `the link of parent ${this.endName(parent)} to child ${this.endName(child)}`;
+      const twin = newPairs.find((x) => x.kind === "ParentChild" && this.sameEnd(x.a, parent) && this.sameEnd(x.b, child));
+      if (twin) {
+        this.skipEntry(e, what, `${twin.where} in this call is the same link: send its subtype and sources there`);
+        continue;
+      }
+      if (parent.id && child.id) {
+        const hit = this.recordsOf(child.id).find((r) => slotOf(r, parent.id!) && r.id && !removingLink(r.id, parent.id!));
+        if (hit?.id) {
+          this.skipEntry(e, what, `already in the tree as ${parentChildId(hit.id, parent.id)}: send its subtype and sources by that id`);
+          continue;
+        }
+      }
+      newPairs.push({ kind: "ParentChild", a: parent, b: child, where: e.where });
+      const link: LinkPlan = { entry: e, rec: undefined as unknown as RecordPlan, parent, isNew: true, join: false, what, out: { type: "ParentChild" }, wrote: false };
+      pending.push(link);
+      this.links.push(link);
+    }
+    this.placeNewLinks(pending);
+    for (const l of this.links) this.planMarker(l);
+  }
+
+  /** Whether two ends are a couple: on either one's read, or added in this save. */
+  private isCouple(a: End, b: End | undefined): boolean {
+    if (!b) return false;
+    if (a.id && b.id && (this.couplesOf(a.id).some((x) => x.other === b.id) || this.couplesOf(b.id).some((x) => x.other === a.id))) return true;
+    return this.couples.some((c) => c.isNew && !this.skippedEntries.has(c.entry) && ((this.sameEnd(c.ends[0], a) && this.sameEnd(c.ends[1], b)) || (this.sameEnd(c.ends[0], b) && this.sameEnd(c.ends[1], a))));
+  }
+
+  /**
+   * The record each new parent goes in (spec, "ParentChild"): a record of the child
+   * with an empty slot whose other parent is this one's spouse, or, when the child has
+   * one record and this is the only parent the save adds to them, that one; else a new
+   * record. A slot this save's removal empties counts, and the join waits on that
+   * removal; a record this save deletes takes no one. Two new parents of a child with
+   * no record who are a couple go in one create.
+   */
+  private placeNewLinks(pending: LinkPlan[]): void {
+    const byChild = new Map<string, LinkPlan[]>();
+    for (const l of pending) {
+      const k = this.endKey(l.entry.b!);
+      byChild.set(k, [...(byChild.get(k) ?? []), l]);
+    }
+    for (const links of byChild.values()) {
+      const child = links[0].entry.b!;
+      const recs = (child.id ? this.recordsOf(child.id) : [])
+        .map((raw) => this.recordPlan(raw))
+        .filter((rec) => !rec.removals.some((r) => r.whole));
+      const left: LinkPlan[] = [];
+      for (const l of links) {
+        const open = recs.flatMap((rec) =>
+          (["parent1", "parent2"] as const).filter((sl) => !rec.slots[sl] && !rec.links.some((x) => x.isNew && x.slot === sl)).map((sl) => ({ rec, slot: sl })),
+        );
+        let pick = open.find(({ rec, slot }) => this.isCouple(l.parent, rec.slots[otherSlot(slot)]));
+        if (!pick && recs.length === 1 && open.length === 1 && links.length === 1) pick = open[0];
+        if (!pick) {
+          left.push(l);
+          continue;
+        }
+        l.rec = pick.rec;
+        l.slot = pick.slot;
+        l.join = true;
+        l.waitsOn = pick.rec.removals.find((r) => r.slot === pick!.slot);
+        pick.rec.slots[pick.slot] = l.parent;
+        pick.rec.links.push(l);
+      }
+      if (left.length === 2 && recs.length === 0 && this.isCouple(left[0].parent, left[1].parent)) {
+        const rec = this.newRecord(child);
+        left.forEach((l, i) => {
+          l.rec = rec;
+          l.slot = i === 0 ? "parent1" : "parent2";
+          rec.slots[l.slot] = l.parent;
+          rec.links.push(l);
+        });
+        continue;
+      }
+      for (const l of left) {
+        const rec = this.newRecord(child);
+        l.rec = rec;
+        l.slot = "parent1";
+        rec.slots.parent1 = l.parent;
+        rec.links.push(l);
+      }
+    }
+  }
+
+  /**
+   * A link's marker: a new link's subtype rides its create or its fill; a change goes
+   * by the id of the parent's subtype marker, or their first, and adds one with no id
+   * only when they have none. `Biological` sends the subtype's marker as
+   * `BiologicalParent`, and nothing when there is none. A parent who needs a marker
+   * to be tied to a source, and has none, is given `BiologicalParent`.
+   */
+  private planMarker(l: LinkPlan): void {
+    const s = l.entry.subtype;
+    if (l.isNew) {
+      if (s && s !== "Biological") l.newMarker = markerType(s);
+      return;
+    }
+    if (!s) return;
+    const ms = l.rec.markers[l.slot!];
+    const target = subtypeMarker(ms) ?? (s === "Biological" ? undefined : ms[0]);
+    if (target?.id) l.markerChange = { id: target.id, type: s === "Biological" ? BIOLOGICAL_MARKER : markerType(s) };
+    else if (s !== "Biological") l.newMarker = markerType(s);
+  }
+
+  /** A couple's facts and removals, checked against its read. */
+  private planCoupleEntry(c: CouplePlan, bad: string[]): void {
+    const e = c.entry;
+    const removing = new Set(e.remove);
+    for (const f of e.facts) {
+      if (!f.id) {
+        const label = f.type!;
+        c.facts.push({ change: f, label, stored: isStoredCoupleType(label), lineRefs: [], keptIds: [] });
+        continue;
+      }
+      const row = c.rows.find((r) => r.id === f.id);
+      const note = row ? undefined : c.notes.find((n) => n.id === f.id);
+      if (!row && !note) {
+        bad.push(`fact ${f.id} is not on couple ${c.id}`);
+        continue;
+      }
+      if (removing.has(f.id)) bad.push(`fact ${f.id} is both changed and removed`);
+      const label = f.type ?? (row ? row.label : note!.fact.type);
+      const stored = isStoredCoupleType(label);
+      const plan: CoupleFactPlan = { change: f, label, stored, lineRefs: [], keptIds: [] };
+      if (row && stored) plan.row = row;
+      else if (note && !stored) plan.note = note;
+      else plan.replaces = row ? { row } : { note: note! };
+      c.facts.push(plan);
+    }
+    for (const id of e.remove) {
+      const row = c.rows.find((r) => r.id === id);
+      if (row) {
+        c.removeRows.push(row);
+        continue;
+      }
+      const note = c.notes.find((n) => n.id === id);
+      if (note) c.removeNotes.push(note);
+      // Otherwise a source, checked once the couple's references are named.
+    }
+  }
+
+  // ─── Relationships: living ────────────────────────────────────────────
+
+  /** The relationships this save adds: a relative counts only when one of them joins them to the person. */
+  private addedCouples(): CouplePlan[] {
+    return this.couples.filter((c) => c.isNew && !this.skippedEntries.has(c.entry));
+  }
+
+  /** The earliest year of a person's own dated facts after this save: their entry, else rule 1's read. */
+  private yearOf(e: End): number | undefined {
+    const years: Array<number | undefined> = [];
+    if (e.key !== undefined) {
+      const p = this.input.persons.find((x) => x.key === e.key);
+      for (const f of p?.facts ?? []) years.push(countedYear(f.date));
+    } else {
+      const read = this.reads.get(e.id);
+      const p = this.input.persons.find((x) => x.id === e.id);
+      const removed = new Set(p?.remove ?? []);
+      for (const r of read ? rowsOf(read.person) : []) {
+        if (removed.has(r.id)) continue;
+        const change = p?.facts?.find((f) => f.id === r.id);
+        years.push(countedYear(change?.date ?? r.raw.date?.original));
+      }
+      for (const f of p?.facts ?? []) if (!f.id) years.push(countedYear(f.date));
+    }
+    const ok = years.filter((y): y is number => y !== undefined);
+    return ok.length > 0 ? Math.min(...ok) : undefined;
+  }
+
+  private genderOf(e: End): string | undefined {
+    const p = this.input.persons.find((x) => (e.key !== undefined ? x.key === e.key : x.id === e.id));
+    if (p?.gender) return p.gender;
+    return e.id ? factLabel(this.reads.get(e.id)?.person.gender?.type) : undefined;
+  }
+
+  /**
+   * A person's latest possible birth years from the relationships this save adds
+   * (spec, "Living"): an added couple's dated facts; a spouse's year + 25; a child's
+   * - 12; a father's, or a parent of unknown sex, + 75; a mother's + 55.
+   */
+  private relativeLimits(e: End): number[] {
+    const out: number[] = [];
+    const add = (y: number | undefined, by: number) => {
+      if (y !== undefined) out.push(y + by);
+    };
+    for (const c of this.addedCouples()) {
+      const other = this.sameEnd(c.ends[0], e) ? c.ends[1] : this.sameEnd(c.ends[1], e) ? c.ends[0] : undefined;
+      if (!other) continue;
+      add(this.yearOf(other), 25);
+      for (const f of c.entry.facts) add(countedYear(f.date), 0);
+    }
+    for (const l of this.links.filter((x) => x.isNew && !this.skippedEntries.has(x.entry))) {
+      if (this.sameEnd(l.entry.b, e)) add(this.yearOf(l.parent), this.genderOf(l.parent) === "Female" ? 55 : 75);
+      if (this.sameEnd(l.parent, e)) add(this.yearOf(l.entry.b!), -12);
+    }
+    return out;
+  }
+
+  /** Both people of each relationship this save adds: their ids. */
+  private joinedIds(): Set<string> {
+    const out = new Set<string>();
+    for (const c of this.addedCouples()) for (const e of c.ends) if (e.id) out.add(e.id);
+    for (const l of this.links) {
+      if (!l.isNew || this.skippedEntries.has(l.entry)) continue;
+      for (const e of [l.parent, l.entry.b!]) if (e.id) out.add(e.id);
+    }
+    return out;
+  }
+
+  // ─── Relationships: sources ───────────────────────────────────────────
+
+  /** The record each description of a relationship's reference names, read once, when the save needs its ARK. */
+  private async resolveArks(refs: Ref[]): Promise<void> {
+    for (const r of refs) {
+      if (r.ark || !r.descriptionId) continue;
+      const known = this.aboutById.get(r.descriptionId);
+      if (known !== undefined) {
+        if (known) r.ark = known;
+        continue;
+      }
+      const res = await treeGet(this.principal, `/platform/sources/descriptions/${encodeURIComponent(r.descriptionId)}`, GX_MEDIA, this.deadline);
+      let ark: string | undefined;
+      if (res.ok && res.status !== 204) {
+        const body = (await res.json().catch(() => ({}))) as PersonReadBody;
+        ark = recordArkOf(body.sourceDescriptions?.[0]?.about);
+      }
+      this.aboutById.set(r.descriptionId, ark ?? "");
+      if (ark) r.ark = ark;
+    }
+  }
+
+  /** Whether a relationship entry names a source at all: then its references' records are read. */
+  private namesRelSource(e: RelEntry, extra = false): boolean {
+    return extra || relRefsOf(e).length > 0 || e.remove.length > 0;
+  }
+
+  /**
+   * A relationship's tag ops (spec, "Sources and which fact each supports" and "A
+   * ParentChild's `sources`"), before any write. Any refusal sends nothing.
+   */
+  private async planRelSources(bad: string[]): Promise<void> {
+    for (const c of this.couples) {
+      if (this.skippedEntries.has(c.entry)) continue;
+      const kinds = c.facts.some((f) => f.replaces || f.note);
+      if (this.namesRelSource(c.entry, kinds)) await this.resolveArks(c.src.refs);
+      this.planCoupleSources(c, bad);
+    }
+    for (const rec of this.records.values()) {
+      if (rec.links.some((l) => this.namesRelSource(l.entry))) await this.resolveArks(rec.src.refs);
+      for (const l of rec.links) if (!this.skippedEntries.has(l.entry)) this.planLinkSources(l, bad);
+    }
+  }
+
+  private planCoupleSources(c: CouplePlan, bad: string[]): void {
+    const where = c.id ?? c.what;
+    for (const id of c.entry.remove) {
+      if (c.removeRows.some((r) => r.id === id) || c.removeNotes.some((n) => n.id === id)) continue;
+      const refs = this.isKey(id) ? [] : refsNamed(id, c.src.refs);
+      if (refs.length === 0) bad.push(`${id} is not a fact, note-kept fact or source on couple ${where}`);
+      for (const r of refs) if (!c.removeRefs.includes(r)) c.removeRefs.push(r);
+    }
+    const removing = new Set(c.removeRefs);
+    const coupleTie = (): Tie => ({ kind: "person", what: c.what, tag: () => undefined, id: () => undefined, ok: () => !!c.id, why: `${c.what} was not saved` });
+    for (const x of c.entry.sources) {
+      const r = this.refToAdd(c.src.refs, x.ref);
+      if (removing.has(r)) bad.push(`source ${x.ref} is both attached to ${where} and removed from it`);
+      else if (!r.refId) this.addTie(r, coupleTie());
+    }
+    for (const f of c.facts) {
+      const fWhat = `${factWhat({ type: f.label, ...valuesOfChange(f.change) })} on ${c.what}`;
+      if (f.stored) {
+        const tie: Tie = {
+          kind: "fact",
+          what: fWhat,
+          tag: () => {
+            const id = f.row?.id ?? f.savedId;
+            return id ? { conclusionId: id } : undefined;
+          },
+          id: () => f.row?.id ?? f.savedId,
+          ok: () => (f.row && !factChanges(f.change) ? !!c.id : f.outcome?.kind === "ok"),
+          why: "the fact it supports was not saved",
+        };
+        for (const x of f.change.sources ?? []) {
+          const r = this.refToAdd(c.src.refs, x.ref);
+          if (removing.has(r)) bad.push(`source ${x.ref} is both named on ${fWhat} and removed from ${where}`);
+          else this.addTie(r, tie);
+        }
+        // A note becoming a stored fact: what its `Sources:` line named, tied to it.
+        if (f.replaces?.note) {
+          for (const ref of f.replaces.note.fact.sources ?? []) {
+            const on = refsNamed(ref.ref, c.src.refs).concat(c.src.refs.filter((r) => r.ark === ref.ref)).filter((r) => r.refId);
+            for (const r of new Set(on)) if (!removing.has(r)) this.addTie(r, tie);
+          }
+        }
+        for (const id of f.change.removeSources ?? []) {
+          const refs = this.isKey(id) ? [] : refsNamed(id, c.src.refs);
+          if (refs.length === 0 || !f.row) {
+            bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+            continue;
+          }
+          for (const r of refs) {
+            r.ops.push({
+              phase: "tags",
+              order: 4,
+              when: () => tie.ok(),
+              apply: (tags) => dropTag(tags, { conclusionId: f.row!.id }),
+              report: { what: (ref) => `the untying of source ${ref} from ${fWhat}`, why: () => tie.why },
+            });
+          }
+        }
+        continue;
+      }
+      // A note: each source is attached to the couple and named on its `Sources:` line.
+      const removed = new Set((f.change.removeSources ?? []).map((x) => x));
+      const was = f.note?.fact.sources?.map((x) => x.ref) ?? [];
+      for (const id of removed) if (!was.includes(id)) bad.push(`source ${id} in \`removeSources\` is not on ${fWhat}`);
+      f.keptIds = was.filter((x) => !removed.has(x));
+      // A stored fact becoming a note: the references tied to it go on the line.
+      if (f.replaces?.row) {
+        for (const r of c.src.refs) {
+          if (!removing.has(r) && (r.stored ?? []).some((t) => t.conclusionId === f.replaces!.row!.id) && !f.lineRefs.includes(r)) f.lineRefs.push(r);
+        }
+      }
+      for (const x of f.change.sources ?? []) {
+        const r = this.refToAdd(c.src.refs, x.ref);
+        if (removing.has(r)) {
+          bad.push(`source ${x.ref} is both named on ${fWhat} and removed from ${where}`);
+          continue;
+        }
+        if (!f.lineRefs.includes(r)) f.lineRefs.push(r);
+        if (!r.refId) this.addTie(r, coupleTie());
+      }
+    }
+  }
+
+  private planLinkSources(l: LinkPlan, bad: string[]): void {
+    const rec = l.rec;
+    const e = l.entry;
+    const pid = () => this.endId(l.parent);
+    const linkWhat = l.what;
+    const markerOk = () => this.linkMarkerId(l) !== undefined;
+    const tie: Tie = {
+      kind: "link",
+      what: linkWhat,
+      tag: () => {
+        const id = this.linkMarkerId(l);
+        return id ? { conclusionId: id } : undefined;
+      },
+      id: () => pid(),
+      ok: () => this.linkStands(l),
+      why: `${linkWhat} was not saved`,
+    };
+    const onLink = (): Ref[] => (l.isNew ? [] : linkSources(rec.raw!, e.parent!, rec.src.refs.map((r) => ({ r, tags: r.stored }))).map((x) => x.r));
+    const removing = new Set<Ref>();
+    for (const id of [...e.removeSources, ...e.remove]) {
+      const refs = this.isKey(id) ? [] : refsNamed(id, onLink());
+      if (refs.length === 0) {
+        bad.push(`source ${id} is not on ${linkWhat}`);
+        continue;
+      }
+      for (const r of refs) {
+        if (removing.has(r)) continue;
+        removing.add(r);
+        const mine = rec.raw ? new Set(markersOf(rec.raw, l.slot!).map((m) => m.id)) : new Set<string | undefined>();
+        if ((r.stored ?? []).length > 0) {
+          // Off this parent's link: this parent's tags come off; one left with none comes off the record.
+          r.ops.push({
+            phase: "tags",
+            order: 4,
+            when: () => true,
+            apply: (tags) => tags.filter((t) => !(t.conclusionId && mine.has(t.conclusionId))),
+            report: { what: (ref) => `the untying of source ${ref} from ${linkWhat}`, why: () => "" },
+          });
+          continue;
+        }
+        // No tag: it reads on both, so it is tied to the other parent alone, or comes off
+        // the record when there is none.
+        const other = otherSlot(l.slot!);
+        if (!rec.raw?.[other] || rec.removals.some((x) => x.slot === other)) {
+          r.drop = true;
+          r.ops.push({ phase: "tags", order: 4, when: () => true, apply: () => [] });
+          continue;
+        }
+        if (rec.markers[other].length === 0) rec.extraMarkers.set(other, {});
+        r.ops.push({
+          phase: "tags",
+          order: 4,
+          when: () => this.markerIdOf(rec, other) !== undefined,
+          apply: (tags) => addTag(tags, { conclusionId: this.markerIdOf(rec, other)! }),
+          report: { what: (ref) => `the source ${ref}, tied to the other parent of ${rec.id} to take it off ${linkWhat}`, why: () => "the other parent's marker was not saved" },
+        });
+      }
+    }
+    for (const x of e.sources) {
+      const r = this.refToAdd(rec.src.refs, x.ref);
+      if (removing.has(r)) {
+        bad.push(`source ${x.ref} is both added to and taken off ${linkWhat}`);
+        continue;
+      }
+      // A reference with no tag already reads on this parent's link: nothing is sent.
+      if (r.refId && (r.stored ?? []).length === 0 && !r.drop) continue;
+      if (!markerOk() && !l.newMarker && !l.markerChange) l.newMarker = BIOLOGICAL_MARKER;
+      this.addTie(r, tie);
+    }
+  }
+
+  /** Whether a link is there to tie to: read, or written and saved. */
+  private linkStands(l: LinkPlan): boolean {
+    if (!l.isNew) return true;
+    if (l.join) return l.outcome?.kind === "ok";
+    return l.rec.createOutcome?.kind === "ok" && !!l.rec.id;
+  }
+
+  /** The marker id a link's sources are tied by, once it is known. */
+  private linkMarkerId(l: LinkPlan): string | undefined {
+    if (!l.slot) return undefined;
+    return this.markerIdOf(l.rec, l.slot);
+  }
+
+  // ─── Relationships: writes ────────────────────────────────────────────
+
+  /**
+   * Relationship removals, before relationship adds (spec, "Relationships"): a
+   * couple's `DELETE`; one parent of two by `DELETE …/parentN`, then that parent's
+   * marker tags taken off each reference, and a reference whose last tag it was taken
+   * off the record; the only parent by the record's `DELETE`.
+   */
+  private async removeRelationships(): Promise<void> {
+    for (const c of this.coupleRemovals) {
+      const out = await this.write(undefined, `the removal of the couple ${c.id}`, { method: "DELETE", path: `/platform/tree/couple-relationships/${encodeURIComponent(c.id)}`, reason: DELETE_REASON }, "byId");
+      c.outcome = out;
+      if (out?.kind === "ok") this.removedRels.push(c.id);
+    }
+    for (const rec of this.records.values()) {
+      if (rec.removals.length === 0) continue;
+      if (rec.removals[0].whole) {
+        const out = await this.write(undefined, `the removal of ${rec.removals.map((r) => r.id).join(" and ")}`, { method: "DELETE", path: `/platform/tree/child-and-parents-relationships/${encodeURIComponent(rec.id!)}`, reason: DELETE_REASON }, "byId");
+        for (const r of rec.removals) {
+          r.outcome = out;
+          if (out?.kind === "ok") this.removedRels.push(r.id);
+        }
+        continue;
+      }
+      for (const r of rec.removals) {
+        const out = await this.write(undefined, `the removal of ${r.id}`, { method: "DELETE", path: `/platform/tree/child-and-parents-relationships/${encodeURIComponent(rec.id!)}/${r.slot}`, reason: DELETE_REASON }, "byId");
+        r.outcome = out;
+        if (out?.kind !== "ok") {
+          // The clean-up depends on it: nothing more is sent for this parent.
+          for (const ref of rec.src.refs.filter((x) => x.stored.some((t) => t.conclusionId && r.markerIds.has(t.conclusionId)))) {
+            this.notSent.push({ what: `the untying of source ${this.refName(ref)} from ${r.id}`, reason: `it depends on the removal of ${r.id}, which was not saved` });
+          }
+          continue;
+        }
+        this.removedRels.push(r.id);
+        for (const id of r.markerIds) rec.src.live.delete(id);
+        await this.cleanUpRemoval(rec, r);
+      }
+    }
+  }
+
+  /**
+   * After a parent's removal, each reference that carries a tag naming that parent's
+   * marker loses it: one left with another tag is sent again by its id, and one left
+   * with none comes off the record, unless this save ties it to another parent of the
+   * record, which the tags step does in one write.
+   */
+  private async cleanUpRemoval(rec: RecordPlan, r: RemovalPlan): Promise<void> {
+    for (const ref of rec.src.refs) {
+      if (!ref.refId || !ref.stored.some((t) => t.conclusionId && r.markerIds.has(t.conclusionId))) continue;
+      if (ref.ops.some((o) => o.tie?.kind === "link")) continue;
+      const left = ref.stored.filter((t) => !(t.conclusionId && r.markerIds.has(t.conclusionId)));
+      const sent = left.filter((t) => !t.conclusionId || rec.src.live.has(t.conclusionId));
+      const name = this.refName(ref);
+      if (sent.length === 0) {
+        const out = await this.write(undefined, `the removal of source ${name} from ${rec.id}, which supported only ${r.id}`, {
+          method: "DELETE",
+          path: `/platform/tree/child-and-parents-relationships/${encodeURIComponent(rec.id!)}/source-references/${encodeURIComponent(ref.refId)}`,
+          reason: DELETE_REASON,
+        }, "byId");
+        if (out?.kind === "ok") rec.src.refs = rec.src.refs.filter((x) => x !== ref);
+        continue;
+      }
+      const description = ref.descriptionUrl ?? `${FS_API}/platform/sources/descriptions/${ref.descriptionId}`;
+      const out = await this.write(undefined, `the ties of source ${name} on ${rec.id}, without ${r.id}`, rec.holder.request({ id: ref.refId, description, tags: sent }), "byId");
+      if (out?.kind === "ok") ref.stored = sent;
+    }
+  }
+
+  /** Couples, then records: creates, fact and marker writes, and the reads for ids an answer does not give. */
+  private async sendRelationships(): Promise<void> {
+    for (const c of this.couples) if (!this.skippedEntries.has(c.entry)) await this.sendCouple(c);
+    for (const rec of this.records.values()) await this.sendRecord(rec);
+  }
+
+  private couplePath(c: CouplePlan): string {
+    return `/platform/tree/couple-relationships/${encodeURIComponent(c.id!)}`;
+  }
+
+  /** A couple fact's body: a stored type by its FamilySearch type, its own `value`, and the reason its read carried. */
+  private async coupleFactBody(c: CouplePlan, f: CoupleFactPlan, values: UserTreeSaveFact): Promise<FSFact> {
+    const context = [...c.entry.facts.map((x) => x.place?.trim()).filter((x): x is string => !!x), ...c.rows.map((r) => r.raw.place?.original).filter((x): x is string => !!x)];
+    return this.factBody({ ...(f.row ? { row: f.row } : {}), label: f.label, change: values }, context, { fsType: (label) => COUPLE_FACT_TYPES.get(label)! });
+  }
+
+  private async sendCouple(c: CouplePlan): Promise<void> {
+    const missing = c.ends.map((e) => this.endMissing(e)).find(Boolean);
+    if (missing) {
+      this.notSent.push({ what: c.what, reason: missing });
+      return;
+    }
+    const stored = c.facts.filter((f) => f.stored);
+    if (c.isNew) {
+      const fresh = stored.filter((f) => !f.row);
+      const facts = await Promise.all(fresh.map((f) => this.coupleFactBody(c, f, f.change)));
+      const out = await this.write(
+        undefined,
+        c.what,
+        {
+          method: "POST",
+          path: "/platform/tree/relationships",
+          body: { relationships: [{ type: GX + "Couple", person1: { resource: this.endId(c.ends[0]) }, person2: { resource: this.endId(c.ends[1]) }, ...(facts.length > 0 ? { facts } : {}) }] },
+        },
+        "new",
+      );
+      c.createOutcome = out;
+      if (out?.kind !== "ok" || !out.entityId) {
+        if (out?.kind === "ok") this.unconfirmed.push({ what: c.what, reason: "FamilySearch saved it and answered with no id, so nothing more was sent for it" });
+        for (const f of c.facts) f.outcome = out?.kind === "ok" ? { kind: "notSent", reason: "the couple's id is not known" } : out;
+        return;
+      }
+      c.id = out.entityId;
+      c.wrote = true;
+      for (const f of fresh) f.outcome = out;
+      if (fresh.length > 0) await this.readCoupleFacts(c, fresh);
+      return;
+    }
+    // A change: removals first, then changes by id, then new facts.
+    for (const row of c.removeRows) {
+      const out = await this.write(undefined, `the removal of ${factWhat({ type: row.label, ...valuesOf(row) })} from ${c.what}`, { method: "DELETE", path: `${this.couplePath(c)}/conclusions/${encodeURIComponent(row.id)}`, reason: DELETE_REASON }, "byId");
+      if (out?.kind === "ok") {
+        c.wrote = true;
+        c.src.live.delete(row.id);
+      }
+    }
+    const added: CoupleFactPlan[] = [];
+    for (const f of stored) {
+      if (f.row && !factChanges(f.change)) continue;
+      const values: UserTreeSaveFact = f.replaces?.note ? { ...noteValues(f.replaces.note.fact), ...f.change } : f.change;
+      const body = await this.coupleFactBody(c, f, values);
+      const what = `${factWhat({ type: f.label, ...(f.row ? valuesOf(f.row) : {}), ...valuesOfChange(values) })} on ${c.what}`;
+      const out = await this.write(undefined, what, { method: "POST", path: this.couplePath(c), body: { relationships: [{ facts: [body] }] } }, f.row ? "byId" : "new");
+      f.outcome = out;
+      if (out?.kind !== "ok") continue;
+      c.wrote = true;
+      if (f.row) {
+        f.savedId = f.row.id;
+        f.fact = { ...coupleFactOf({ ...body, id: f.row.id }) };
+      } else added.push(f);
+    }
+    if (added.length > 0) await this.readCoupleFacts(c, added);
+  }
+
+  /**
+   * A couple's create, and a fact added to it, answer with no fact ids (measured for
+   * the create), so the couple is read once after them for the ids the tags and the
+   * answer need.
+   */
+  private async readCoupleFacts(c: CouplePlan, added: CoupleFactPlan[]): Promise<void> {
+    let read: FSRelationship | null = null;
+    try {
+      read = await readTreeRelationship(this.principal, "couple", c.id!, this.deadline);
+    } catch {
+      read = null;
+    }
+    const known = new Set(c.rows.map((r) => r.id));
+    const fresh = (read?.facts ?? []).filter((x) => x.id && !known.has(x.id));
+    for (const f of added) {
+      const values = f.replaces?.note ? { ...noteValues(f.replaces.note.fact), ...f.change } : f.change;
+      const hit = fresh.find((x) => coupleFactLabel(x.type) === f.label && (x.date?.original ?? "") === (values.date?.trim() ?? "") && !added.some((y) => y.savedId === x.id));
+      if (!hit?.id) {
+        this.warnings.push(`${f.label} on ${c.what} was saved, and the couple's read after it did not give its id: user_tree_read gives it.`);
+        continue;
+      }
+      f.savedId = hit.id;
+      f.fact = coupleFactOf(hit);
+      c.src.live.add(hit.id);
+    }
+  }
+
+  private recordPath(rec: RecordPlan): string {
+    return `/platform/tree/child-and-parents-relationships/${encodeURIComponent(rec.id!)}`;
+  }
+
+  /** A record's marker answer names the marker's id (Location, measured); else the record is read for it. */
+  private async markerIdFrom(rec: RecordPlan, slot: Slot, type: string, out: WriteOutcome | undefined): Promise<void> {
+    if (out?.kind !== "ok") return;
+    if (out.entityId && out.entityId !== rec.id) {
+      rec.markers[slot] = [...rec.markers[slot], { id: out.entityId, type }];
+      rec.src.live.add(out.entityId);
+      return;
+    }
+    await this.readRecordMarkers(rec);
+  }
+
+  private async readRecordMarkers(rec: RecordPlan): Promise<void> {
+    let read: FSChildAndParentsRelationship | null = null;
+    try {
+      read = await readTreeRelationship(this.principal, "record", rec.id!, this.deadline);
+    } catch {
+      read = null;
+    }
+    if (!read) return;
+    for (const slot of ["parent1", "parent2"] as const) rec.markers[slot] = [...markersOf(read, slot)];
+    rec.src.live = markerIds(read);
+  }
+
+  private async sendRecord(rec: RecordPlan): Promise<void> {
+    const live = rec.links.filter((l) => !this.skippedEntries.has(l.entry));
+    if (live.length === 0 && rec.extraMarkers.size === 0) return;
+    if (rec.isNew) {
+      const missing = [rec.child, ...live.map((l) => l.parent)].map((e) => this.endMissing(e)).find(Boolean);
+      if (missing) {
+        for (const l of live) this.notSent.push({ what: l.what, reason: missing });
+        return;
+      }
+      const body: Record<string, unknown> = { child: { resource: this.endId(rec.child) } };
+      for (const l of live) {
+        body[l.slot!] = { resource: this.endId(l.parent) };
+        if (l.newMarker) body[`${l.slot}Facts`] = [{ type: l.newMarker }];
+      }
+      const what = live.length === 1 ? live[0].what : `${live.map((l) => l.what).join(" and ")}, in one record`;
+      const out = await this.write(undefined, what, { method: "POST", path: "/platform/tree/relationships", body: { childAndParentsRelationships: [body] } }, "new");
+      rec.createOutcome = out;
+      for (const l of live) l.outcome = out;
+      if (out?.kind !== "ok" || !out.entityId) {
+        if (out?.kind === "ok") this.unconfirmed.push({ what, reason: "FamilySearch saved it and answered with no id, so nothing more was sent for it" });
+        return;
+      }
+      rec.id = out.entityId;
+      for (const l of live) l.wrote = true;
+      // A create answers the record's id alone: its markers' ids come from a read,
+      // made only when a source is to be tied to one.
+      if (live.some((l) => l.newMarker) && rec.src.refs.some((r) => r.ops.length > 0)) await this.readRecordMarkers(rec);
+      return;
+    }
+    for (const l of live) {
+      if (l.join) {
+        const missing = this.endMissing(l.parent);
+        if (missing) {
+          this.notSent.push({ what: l.what, reason: missing });
+          continue;
+        }
+        if (l.waitsOn && l.waitsOn.outcome?.kind !== "ok") {
+          this.notSent.push({ what: l.what, reason: `it fills the slot the removal of ${l.waitsOn.id} empties, which was not saved` });
+          continue;
+        }
+        // The slot filled and its marker given in one POST, whose answer names the
+        // marker (probe-user-tree-rel.ts `coupleChange`).
+        const out = await this.write(
+          undefined,
+          l.what,
+          {
+            method: "POST",
+            path: this.recordPath(rec),
+            body: { childAndParentsRelationships: [{ [l.slot!]: { resource: this.endId(l.parent) }, ...(l.newMarker ? { [`${l.slot}Facts`]: [{ type: l.newMarker }] } : {}) }] },
+          },
+          "byId",
+        );
+        l.outcome = out;
+        if (out?.kind !== "ok") continue;
+        l.wrote = true;
+        if (l.newMarker) await this.markerIdFrom(rec, l.slot!, l.newMarker, out);
+        continue;
+      }
+      if (l.markerChange) {
+        const out = await this.write(undefined, `${l.what}: its subtype`, { method: "POST", path: this.recordPath(rec), body: { childAndParentsRelationships: [{ [`${l.slot}Facts`]: [l.markerChange] }] } }, "byId");
+        l.markerOutcome = out;
+        if (out?.kind === "ok") {
+          l.wrote = true;
+          rec.markers[l.slot!] = rec.markers[l.slot!].map((m) => (m.id === l.markerChange!.id ? { ...m, type: l.markerChange!.type } : m));
+        }
+      } else if (l.newMarker) {
+        const out = await this.write(undefined, `${l.what}: its ${l.entry.subtype ? "subtype" : "marker, to tie a source to"}`, { method: "POST", path: this.recordPath(rec), body: { childAndParentsRelationships: [{ [`${l.slot}Facts`]: [{ type: l.newMarker }] }] } }, "new");
+        l.markerOutcome = out;
+        if (out?.kind === "ok") {
+          if (l.entry.subtype) l.wrote = true;
+          await this.markerIdFrom(rec, l.slot!, l.newMarker, out);
+        }
+      }
+    }
+    for (const [slot, m] of rec.extraMarkers) {
+      const out = await this.write(undefined, `a marker for the other parent of ${rec.id}, to tie a source to`, { method: "POST", path: this.recordPath(rec), body: { childAndParentsRelationships: [{ [`${slot}Facts`]: [{ type: BIOLOGICAL_MARKER }] }] } }, "new");
+      m.outcome = out;
+      await this.markerIdFrom(rec, slot, BIOLOGICAL_MARKER, out);
+    }
+  }
+
+  /** A couple's note-kind facts: new notes, and notes changed by id, after the tags step. */
+  private async sendCoupleNotes(): Promise<void> {
+    for (const c of this.couples) {
+      if (this.skippedEntries.has(c.entry)) continue;
+      for (const f of c.facts) {
+        if (f.stored) continue;
+        if (!c.id) {
+          if (c.createOutcome?.kind === "ok" || !c.isNew) continue;
+          this.notSent.push({ what: `${f.label} on ${c.what}`, reason: `${c.what} was not saved` });
+          continue;
+        }
+        const base: UserTreeSaveFact = f.note ? noteValues(f.note.fact) : f.replaces?.row ? { ...valuesOf(f.replaces.row), ...(placeStandard(f.replaces.row.raw) ? { standard_place: placeStandard(f.replaces.row.raw) } : {}) } : {};
+        const values = { ...base, ...pickValues(f.change) };
+        const ids: string[] = [...f.keptIds];
+        const unsaved: string[] = [];
+        for (const r of f.lineRefs) {
+          const id = this.idOf(r);
+          if (r.refId && id) {
+            if (!ids.includes(id)) ids.push(id);
+          } else unsaved.push(this.refName(r));
+        }
+        for (const name of unsaved) this.notSent.push({ what: `the source ${name} on ${f.label} on ${c.what}`, reason: "it was not attached to the couple" });
+        const text = coupleNoteText(values, ids);
+        const id = f.note?.id;
+        const what = `${f.label} on ${c.what}`;
+        const out = await this.write(
+          undefined,
+          what,
+          {
+            method: "POST",
+            path: `${this.couplePath(c)}/notes${id ? `/${encodeURIComponent(id)}` : ""}`,
+            media: GX_MEDIA,
+            body: { relationships: [{ notes: [{ ...(id ? { id } : {}), subject: f.label, text }] }] },
+          },
+          id ? "byId" : "new",
+        );
+        f.outcome = out;
+        if (out?.kind !== "ok") continue;
+        const saved = id ?? out.entityId;
+        if (!saved) {
+          this.unconfirmed.push({ what, reason: "FamilySearch saved it and answered with no id" });
+          continue;
+        }
+        c.wrote = true;
+        f.savedId = saved;
+        f.fact = coupleNoteFact(saved, f.label, text);
+      }
+    }
+  }
+
+  /**
+   * Last but people (spec, "Writes that fail"): a couple's notes in `remove`, the old
+   * half of each couple fact that changed kind once its new half is saved, and each
+   * source in a `remove`, from a person, a couple or a record.
+   */
+  private async removeLast(): Promise<void> {
+    for (const c of this.couples) {
+      if (this.skippedEntries.has(c.entry) || !c.id) continue;
+      for (const n of c.removeNotes) {
+        const out = await this.write(undefined, `the removal of ${n.fact.type} (${n.id}) from ${c.what}`, { method: "DELETE", path: `${this.couplePath(c)}/notes/${encodeURIComponent(n.id)}`, media: GX_MEDIA, reason: DELETE_REASON }, "byId");
+        if (out?.kind === "ok") c.wrote = true;
+      }
+      for (const f of c.facts) {
+        if (!f.replaces) continue;
+        const old = f.replaces.row?.id ?? f.replaces.note!.id;
+        const what = `the removal of ${old}, which ${f.label} (${f.savedId ?? "not saved"}) takes the place of on ${c.what}`;
+        if (f.outcome?.kind !== "ok" || !f.savedId) {
+          this.notSent.push({ what, reason: "it depends on its new half, which was not saved" });
+          continue;
+        }
+        const path = f.replaces.row ? `${this.couplePath(c)}/conclusions/${encodeURIComponent(old)}` : `${this.couplePath(c)}/notes/${encodeURIComponent(old)}`;
+        f.replaces.outcome = await this.write(undefined, what, { method: "DELETE", path, ...(f.replaces.note ? { media: GX_MEDIA } : {}), reason: DELETE_REASON }, "byId");
+        if (f.replaces.row && f.replaces.outcome?.kind === "ok") await this.untieDeleted(c, old);
+      }
+      for (const r of c.removeRefs) {
+        const out = await this.write(undefined, `the removal of source ${this.refName(r)} from ${c.what}`, { method: "DELETE", path: `${this.couplePath(c)}/source-references/${encodeURIComponent(r.refId!)}`, media: GX_MEDIA, reason: DELETE_REASON }, "byId");
+        if (out?.kind === "ok") c.wrote = true;
+      }
+    }
+    for (const rec of this.records.values()) {
+      if (!rec.id || rec.wholeGone()) continue;
+      for (const r of rec.dropRefs) {
+        const out = await this.write(undefined, `the removal of source ${this.refName(r)} from ${rec.id}, which no parent's link holds now`, {
+          method: "DELETE",
+          path: `${this.recordPath(rec)}/source-references/${encodeURIComponent(r.refId!)}`,
+          reason: DELETE_REASON,
+        }, "byId");
+        if (out?.kind === "ok") for (const l of rec.links) if (this.refUntiedFrom(l, r)) l.wrote = true;
+      }
+    }
+    await this.removeSourceRefs();
+  }
+
+  /**
+   * A stored couple fact that became a note: each reference tied to it is sent again
+   * without that tag, so it reads on the couple, where the note's `Sources:` line
+   * places it on the note.
+   */
+  private async untieDeleted(c: CouplePlan, factId: string): Promise<void> {
+    c.src.live.delete(factId);
+    for (const r of c.src.refs) {
+      if (!r.refId || !r.stored.some((t) => t.conclusionId === factId)) continue;
+      const tags = r.stored.filter((t) => t.conclusionId !== factId);
+      const description = r.descriptionUrl ?? `${FS_API}/platform/sources/descriptions/${r.descriptionId}`;
+      const out = await this.write(undefined, `the ties of source ${this.refName(r)} on ${c.what}, without ${factId}`, c.holder.request({ id: r.refId, description, tags }), "byId");
+      if (out?.kind === "ok") r.stored = tags;
+    }
+  }
+
+  /** Whether a link's entry named this reference in `removeSources` or `remove`. */
+  private refUntiedFrom(l: LinkPlan, r: Ref): boolean {
+    return [...l.entry.removeSources, ...l.entry.remove].some((id) => r.descriptionId === id || r.ark === id);
+  }
+
+  // ─── Relationships: the answer ────────────────────────────────────────
+
+  /**
+   * Each relationship this call wrote (lead, 2026-12-11): its id, type and ends, and
+   * only the facts, subtype and sources this call wrote, as user_tree_read gives them.
+   */
+  private answerRelationships(): UserTreeRelationship[] {
+    const out: UserTreeRelationship[] = [];
+    for (const e of this.input.relationships) {
+      if (this.skippedEntries.has(e)) continue;
+      const c = this.couples.find((x) => x.entry === e);
+      if (c) {
+        const tiedHere = c.src.tied.length > 0;
+        if (!c.id || !(c.wrote || tiedHere)) continue;
+        const r: UserTreeRelationship = { id: c.id, type: "Couple", person1: this.endId(c.ends[0]), person2: this.endId(c.ends[1]) };
+        const facts: UserTreeFact[] = [];
+        for (const f of c.facts) if (f.fact) facts.push({ ...f.fact });
+        for (const t of c.src.tied) {
+          if (t.kind === "person") {
+            addRef(r, t.ref);
+            continue;
+          }
+          let fact = facts.find((x) => x.id === t.id);
+          if (!fact) {
+            const row = c.rows.find((x) => x.id === t.id);
+            if (!row) continue;
+            fact = coupleFactOf(row.raw);
+            facts.push(fact);
+          }
+          addRef(fact, t.ref);
+        }
+        // A note's sources are those on its line still attached.
+        if (facts.length > 0) r.facts = facts;
+        out.push(r);
+        continue;
+      }
+      for (const l of this.links.filter((x) => x.entry === e)) {
+        const pid = this.endId(l.parent);
+        const tied = l.rec.src.tied.filter((t) => t.kind === "link" && t.id === pid);
+        if (!l.rec.id || !pid || !(l.wrote || tied.length > 0)) continue;
+        const r: UserTreeRelationship = { id: parentChildId(l.rec.id, pid), type: "ParentChild", parent: pid, child: this.endId(l.rec.child) };
+        const s = l.entry.subtype;
+        const subtypeSaved = l.isNew ? l.outcome?.kind === "ok" : l.markerChange ? l.markerOutcome?.kind === "ok" : l.markerOutcome?.kind === "ok";
+        if (s && s !== "Biological" && subtypeSaved) r.subtype = s;
+        for (const t of tied) addRef(r, t.ref);
+        out.push(r);
+      }
+    }
+    return out;
+  }
+
   // ─── Bodies ───────────────────────────────────────────────────────────
 
   /**
@@ -1951,7 +3552,11 @@ class Save {
    * the place whole, with no place lookup, and the reason. A `value` goes where the
    * type keeps it: a vital's reason, any other fact's own `value`.
    */
-  private async factBody(f: { row?: Row; underId?: string; label: string; change: UserTreeSaveFact }, context: string[]): Promise<FSFact> {
+  private async factBody(
+    f: { row?: Row; underId?: string; label: string; change: UserTreeSaveFact },
+    context: string[],
+    opts: { fsType?: (label: string) => string } = {},
+  ): Promise<FSFact> {
     const { row, change } = f;
     const id = row?.id ?? f.underId;
     const date = change.date !== undefined ? (change.date.trim() !== "" ? { original: change.date.trim() } : undefined) : row?.raw.date;
@@ -1967,7 +3572,7 @@ class Save {
     const inReason = vitalKind(f.label) !== undefined;
     // A date-only Residence is stored as a custom fact (measured).
     const residenceDateOnly = f.label === "Residence" && !!date?.original && !place?.original && !value;
-    const fsType = residenceDateOnly ? "data:,Residence" : userTreeFactType(f.label);
+    const fsType = opts.fsType ? opts.fsType(f.label) : residenceDateOnly ? "data:,Residence" : userTreeFactType(f.label);
     const gx: FSFact = toGedcomX({ persons: [{ facts: [{ type: f.label, ...(id ? { id } : {}) }] }] }, { factType: () => fsType }).persons![0].facts![0];
     if (date) gx.date = date;
     if (place) gx.place = place;
@@ -2284,6 +3889,48 @@ function factOf(f: FSFact): UserTreeFact {
     ...(standard ? { standard_place: standard } : {}),
     ...(value ? { value } : {}),
   };
+}
+
+/** A relationship's references as read: each with its tags, its record found later when needed. */
+function refsOfRelationship(sources: RecordLike["sources"]): Ref[] {
+  return (sources ?? [])
+    .filter((r) => r.id)
+    .map((r): Ref => {
+      const descriptionId = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
+      return {
+        refId: r.id,
+        ...(descriptionId ? { descriptionId } : {}),
+        ...(typeof r.description === "string" ? { descriptionUrl: r.description } : {}),
+        stored: (r.tags ?? []).map((t) => ({ ...t })),
+        ops: [],
+      };
+    });
+}
+
+/** A note-kept fact's values, as read from its lines. */
+function noteValues(f: UserTreeFact): UserTreeSaveFact {
+  return {
+    ...(f.date ? { date: f.date } : {}),
+    ...(f.place ? { place: f.place } : {}),
+    ...(f.standard_place ? { standard_place: f.standard_place } : {}),
+    ...(f.value ? { value: f.value } : {}),
+  };
+}
+
+/** The values a change sends, each that is set (an empty string clears it). */
+function pickValues(f: UserTreeSaveFact): UserTreeSaveFact {
+  const out: UserTreeSaveFact = {};
+  for (const k of ["date", "place", "standard_place", "value"] as const) if (f[k] !== undefined) out[k] = f[k]!.trim();
+  return out;
+}
+
+function placeStandard(f: FSFact): string | undefined {
+  return pickNormalizedPlace(f.place?.normalized) || undefined;
+}
+
+/** A couple's stored fact as user_tree_read gives it. */
+function coupleFactOf(f: FSFact): UserTreeFact {
+  return { ...factOf(f), type: coupleFactLabel(f.type) };
 }
 
 function message(e: unknown): string {

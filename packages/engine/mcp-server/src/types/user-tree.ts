@@ -66,8 +66,8 @@ export interface UserTreePerson {
 }
 
 export interface UserTreeRelationship {
-  /** A Couple's own id; a ParentChild's is the child-and-parents record's id
-   *  with `.1` or `.2` for the parent's slot. */
+  /** A Couple's own id; a ParentChild's is the child-and-parents record's id, a
+   *  dot and the parent's person id. */
   id?: string;
   type: "ParentChild" | "Couple";
   parent?: string;
@@ -130,8 +130,10 @@ export interface UserTreeFindResult {
 
 export interface UserTreeSaveInput {
   persons?: unknown;
+  relationships?: unknown;
   sources?: unknown;
   removePersonIds?: unknown;
+  removeRelationshipIds?: unknown;
 }
 
 /** A top-level `sources` entry: a source that is not a FamilySearch record. */
@@ -179,6 +181,28 @@ export interface UserTreeSavePerson {
   remove?: string[];
 }
 
+/** A couple's fact: a person's fact's fields, each type FamilySearch stores on a couple or not. */
+export type UserTreeSaveCoupleFact = UserTreeSaveFact;
+
+/**
+ * A relationship entry. New: `{type: "Couple", person1, person2, facts?, sources?}`
+ * or `{type: "ParentChild", parent, child, subtype?, sources?}`. A change: `{id, ...,
+ * removeSources?, remove?}`. An end is a person id or a `key` from this call.
+ */
+export interface UserTreeSaveRelationship {
+  id?: string;
+  type?: "Couple" | "ParentChild";
+  person1?: string;
+  person2?: string;
+  parent?: string;
+  child?: string;
+  subtype?: string;
+  facts?: UserTreeSaveCoupleFact[];
+  sources?: UserTreeSourceRef[];
+  removeSources?: string[];
+  remove?: string[];
+}
+
 /**
  * A person as this call left them: the entries it wrote, each with its id and as
  * stored. A new person is given whole, from the read after their create.
@@ -199,7 +223,8 @@ export interface UserTreeSavedPerson {
 
 /** Something FamilySearch refused, or that was not sent. */
 export interface UserTreeSaveProblem {
-  /** The person's id, or the `key` of a person that was not created. */
+  /** The person's id, or the `key` of a person that was not created; absent for a
+   *  relationship, which `what` names by id, or by its ends if it was never created. */
   person?: string;
   what: string;
   reason: string;
@@ -207,9 +232,13 @@ export interface UserTreeSaveProblem {
 
 export interface UserTreeSaveResult {
   persons: UserTreeSavedPerson[];
+  /** Each relationship this call wrote: its id, type and ends, and only the facts,
+   *  `subtype` and sources this call wrote, shaped as user_tree_read gives them. */
+  relationships?: UserTreeRelationship[];
   /** Each top-level `sources` entry this call made, by its `key` and the id it was saved under. */
   sources?: Array<{ key: string; id: string }>;
   removedPersonIds?: string[];
+  removedRelationshipIds?: string[];
   refused?: UserTreeSaveProblem[];
   /** Sent, with no answer to say whether it landed, and not sent again. */
   unconfirmed?: UserTreeSaveProblem[];
