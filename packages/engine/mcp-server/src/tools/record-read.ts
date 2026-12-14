@@ -1,7 +1,7 @@
 import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
-import { toSimplifiedRecordRead, type RecordReadPlace } from "../utils/gedcomx-convert.js";
+import { simplifySourceDescription, toSimplifiedRecordRead, type RecordReadPlace } from "../utils/gedcomx-convert.js";
 import {
   countryConsistency,
   divisionContradiction,
@@ -124,14 +124,27 @@ export async function recordReadMcpTool(
 }
 
 
+/** A record FamilySearch answered 403 (restricted) or 404 (not found) for. */
+export class RecordUnavailable extends Error {
+  constructor(
+    readonly status: 403 | 404,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 /** One live recapi read of a record persona: the body as FamilySearch sent it.
- *  `record_person_matches` posts it back to FamilySearch unchanged. */
+ *  `record_person_matches` posts it back to FamilySearch unchanged. A `deadline`
+ *  bounds the read, its retries included. */
 export async function fetchRecordBody(
   recordId: string,
   principal: Principal,
+  opts: { deadline?: number } = {},
 ): Promise<{ entityId: string; body: GedcomX }> {
   const entityId = extractEntityId(recordId.trim());
   const url = `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`;
+  const left = opts.deadline === undefined ? undefined : Math.max(1, opts.deadline - Date.now());
 
   const res = await fsFetch(
     principal,
@@ -143,22 +156,18 @@ export async function fetchRecordBody(
         "User-Agent": BROWSER_USER_AGENT,
       },
     },
-    undefined,
-    RECORD_READ_RETRY,
+    left,
+    left === undefined ? RECORD_READ_RETRY : { ...RECORD_READ_RETRY, budgetMs: left },
   );
 
   if (res.status === 401) {
     throw new Error(await rejectedTokenMessage(principal));
   }
   if (res.status === 403) {
-    throw new Error(
-      `Record ${entityId} is restricted and cannot be viewed.`,
-    );
+    throw new RecordUnavailable(403, `Record ${entityId} is restricted and cannot be viewed.`);
   }
   if (res.status === 404) {
-    throw new Error(
-      `Record ${entityId} was not found in FamilySearch historical records.`,
-    );
+    throw new RecordUnavailable(404, `Record ${entityId} was not found in FamilySearch historical records.`);
   }
   if (res.status === 429) {
     throw new Error(
@@ -171,6 +180,25 @@ export async function fetchRecordBody(
   }
 
   return { entityId, body: (await res.json()) as GedcomX };
+}
+
+/**
+ * A source description's title and citation for a record persona, from the raw
+ * body's `sourceDescriptions`: the collection's title, and the persona's citation
+ * (else the record's, else any), the preference `record_read`'s compaction uses.
+ * The title is the ARK when the body gives none.
+ */
+export function recordSourceText(body: GedcomX, ark: string): { title: string; citation?: string } {
+  const descs = (body.sourceDescriptions ?? []).map((d) => simplifySourceDescription(d));
+  const has = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+  const bare = arkToBareId(ark);
+  const persona = descs.find((d) => (d.resource_type === "Person" || d.resource_type === undefined) && has(d.url) && arkToBareId(d.url) === bare);
+  const record = descs.find((d) => d.resource_type === "Record");
+  const collection = descs.find((d) => d.resource_type === "Collection");
+  const preference = [persona, record, ...descs];
+  const citation = preference.map((d) => d?.citation).find(has);
+  const title = [collection?.title, ...preference.map((d) => d?.title)].find(has) ?? ark;
+  return { title, ...(citation ? { citation } : {}) };
 }
 
 /** One live record read: the raw body, the record document, its page image and

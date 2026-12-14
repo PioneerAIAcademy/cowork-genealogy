@@ -1,5 +1,5 @@
 /**
- * `catalog_search` — search the FamilySearch Catalog and hydrate its top hits.
+ * `catalog_search` — search the FamilySearch Catalog and hydrate its first hits.
  *
  * The Catalog indexes microfilm, books, manuscripts and finding aids. It is a
  * DIFFERENT index from `collections_search`, which covers indexed record
@@ -918,7 +918,7 @@ export async function catalogSearchTool(
   // EVERY query-carrying field, not just the ones that make a query
   // searchable. Dropping an unusable field silently widens the answer: with
   // `{ standardPlace: "Maine, United States", keywords: {} }` the keywords
-  // vanished and the agent got the top 25 of all 3,902 Maine items back as
+  // vanished and the agent got the first 25 of all 3,902 Maine items back as
   // the answer to "Maine + parish registers", with placeResolved: true and
   // nothing saying a filter had been dropped. An earlier fix closed only the
   // case where EVERY field was unusable.
@@ -1235,10 +1235,13 @@ export const catalogSearchSchema = {
   name: "catalog_search",
   description:
     "Search the FamilySearch CATALOG — microfilm, books, manuscripts and " +
-    "finding aids — and return its top hits with their holdings detail. This " +
-    "is a DIFFERENT index from collections_search, which covers indexed " +
-    "record collections: a parish register that was filmed but never indexed " +
-    "is invisible there and present here. " +
+    "finding aids — and return its hits, the first ones with their holdings " +
+    "detail. This is a DIFFERENT index from collections_search, which covers " +
+    "indexed record collections: a parish register that was filmed but never " +
+    "indexed is invisible there and present here. Without keywords the " +
+    "Catalog returns hits in TITLE order (numbers first, then A-Z), so the " +
+    "first hits are not the best matches; add keywords (e.g. 'census', " +
+    "'parish registers') to rank them by relevance. " +
     "A film note's imageGroupNumber IS its DGS (digital film number); its " +
     "filmNumber is the microfilm number, which is not a DGS. " +
     "A hit's id (e.g. 'koha:3308785') is its catalog entry number, for " +
