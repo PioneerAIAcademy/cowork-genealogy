@@ -167,6 +167,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       string,
       FakeNote[]
     >,
+    /** Source descriptions by id: those given, and those a test's save made. */
+    descriptions: new Map((opts.descriptions ?? []).map((d) => [d.id, { ...d }])),
   };
   for (const g of state.groups) {
     for (const t of g.treeIds) state.trees.set(t, { id: t, name: g.name, hidden: false, private: false, groupIds: [g.id] });
@@ -177,7 +179,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
   const nextId = (prefix: string) => `${prefix}-${String(++serial).padStart(3, "0")}`;
   const couples = opts.couples ?? [];
   const caprs = opts.caprs ?? [];
-  const descriptions = new Map((opts.descriptions ?? []).map((d) => [d.id, d]));
+  const descriptions = state.descriptions;
 
   const fsName = (n: FakeName) => ({
     id: n.id,
@@ -255,6 +257,9 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
 
   /** A read by id: answers for a person of ANY tree, whatever is selected (probe:
    *  "With GLOBAL selected, all of these worked on user-tree people: a read by id").
+   *  probe (`answers`, dev/probe-user-tree.ts:248-250): "A plain read by id … returns
+   *  … their source references with each description's id; `?sourceDescriptions=true`
+   *  adds each attached description with its `about`."
    *  Relatives' person records come only with `?relatives=true`, as on production
    *  (measured 2026-12-09 and 2026-12-10); the relationship records come always. */
   function readById(pid: string, withDescriptions: boolean, withRelatives: boolean): Response {
@@ -378,6 +383,29 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     return id;
   }
 
+  /**
+   * A reference's tags as FamilySearch checks them (both 400, whole update refused):
+   * probe (dev/probe-user-tree.ts:92-95): tags by type were stored for Name, Gender,
+   * Birth, Christening, Death and Burial, and "Any other type answered 400"; the
+   * wording is `parentTag`'s (:362-363), "Failed to read request".
+   * probe (:98-99): "A Birth and the preferred name by id answered 400 'invalid
+   * affectedConclusionIds'"; (`parentTag`, :361-362) "A tag naming parent1's person id
+   * answered 400". A tag naming an id that is no fact or name of the person, a
+   * deleted fact's among them, is refused here by extension: that case is not measured.
+   */
+  function badTag(p: FakePerson, tags: FakeTag[]): Response | undefined {
+    const types = new Set(["Name", "Gender", ...VITALS].map((t) => `${GX}${t}`));
+    for (const t of tags) {
+      if (t.resource !== undefined && !types.has(t.resource)) return refuse(400, "Failed to read request");
+      if (t.conclusionId !== undefined) {
+        const fact = (p.facts ?? []).find((f) => f.id === t.conclusionId);
+        const name = p.names.find((n) => n.id === t.conclusionId);
+        if ((!fact && !name) || (fact && VITALS.has(fact.type)) || name?.preferred) return refuse(400, "invalid affectedConclusionIds");
+      }
+    }
+    return undefined;
+  }
+
   function write(u: URL, method: string, raw: string | undefined): Response {
     const path = u.pathname;
     const body = raw ? JSON.parse(raw) : undefined;
@@ -385,6 +413,20 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (method === "POST" && path === "/platform/groups") {
       const id = nextId("GRP");
       state.groups.push({ id, name: body.groups[0].name, treeIds: [] });
+      return empty(201, { "x-entity-id": id });
+    }
+    if (method === "POST" && path === "/platform/sources/descriptions") {
+      // probe (dev/probe-user-tree.ts:90): "A source description keeps titles, citations
+      // and about"; (`answers`, :246-247): "a source description create answered 201 with
+      // no body, the id in X-Entity-Id".
+      const d = body.sourceDescriptions[0];
+      const id = nextId("SD");
+      descriptions.set(id, {
+        id,
+        title: d.titles?.[0]?.value ?? "",
+        ...(d.citations?.[0]?.value ? { citation: d.citations[0].value } : {}),
+        ...(d.about ? { about: d.about } : {}),
+      });
       return empty(201, { "x-entity-id": id });
     }
     if (method === "POST" && path === "/platform/trees") {
@@ -444,6 +486,13 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       // probe: a write by id reaches the person in whichever tree holds them,
       // Family Tree included, whatever tree is selected.
       const sent = body.persons[0];
+      const sourceRefs: any[] = sent.sources ?? [];
+      for (const r of sourceRefs) {
+        const bad = badTag(p, r.tags ?? []);
+        if (bad) return bad;
+        // Not measured: an unknown reference id. Modelled as a 404.
+        if (typeof r.id === "string" && !(p.sources ?? []).some((x) => x.id === r.id)) return empty(404);
+      }
       const facts: FakeFact[] = (sent.facts ?? []).map((f: any) => fakeFact(f, f.id ?? nextId("fact")));
       if (facts.some(missingFields)) return refuse(400, "new fact conclusion must include required fields");
       // probe (`reasons`): a reason over 2,000 characters refuses the update, and none of it is written.
@@ -465,14 +514,34 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         else p.names.push(name);
         nameIds.push(name.id);
       }
+      const refIds: string[] = [];
+      for (const r of sourceRefs) {
+        const tags: FakeTag[] = (r.tags ?? []).map((t: FakeTag) => ({ ...t }));
+        if (typeof r.id === "string") {
+          // probe (dev/probe-user-tree.ts:100): "The tags sent replace the reference's
+          // whole list; [] clears it"; (`retype`, :435-442): a rewrite by id answered 200
+          // and kept the reference.
+          const had = p.sources!.find((x) => x.id === r.id)!;
+          had.tags = tags;
+          refIds.push(had.id);
+        } else {
+          // probe (`answers`, :247-248): "A source attach answered 200 with the source
+          // reference's id in its body"; (:107) "A tag by id sent in the attach call was
+          // stored"; (:93) type tags were stored "in the attach call".
+          const id = nextId("sr");
+          (p.sources ??= []).push({ id, descriptionId: String(r.description).split("/").pop()!, ...(tags.length > 0 ? { tags } : {}) });
+          refIds.push(id);
+        }
+      }
       if (sent.gender?.type) p.gender = String(sent.gender.type).slice(GX.length) as FakePerson["gender"];
       const link = sent["tree-person-references"]?.[0]?.treePerson?.resourceId;
       if (link) p.familyTreeId = link;
       // probe: `{living: false}` alone on an update changes nothing.
       // probe (`answers`): an update of facts or names answers 200 naming each one it
       // wrote with its id.
-      if (facts.length === 0 && nameIds.length === 0) return empty(204, placeWarning(facts));
+      if (facts.length === 0 && nameIds.length === 0 && refIds.length === 0) return empty(204, placeWarning(facts));
       const stored = (id: string) => (p.facts ?? []).find((x) => x.id === id)!;
+      const ref = (id: string) => p.sources!.find((x) => x.id === id)!;
       return json(
         {
           persons: [
@@ -480,6 +549,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
               id: p.id,
               ...(ids.length > 0 ? { facts: ids.map((id) => fsFact(stored(id))) } : {}),
               ...(nameIds.length > 0 ? { names: nameIds.map((id) => fsName(p.names.find((x) => x.id === id)!)) } : {}),
+              ...(refIds.length > 0 ? { sources: refIds.map((id) => fsRef(ref(id), false)) } : {}),
             },
           ],
         },
@@ -490,6 +560,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/conclusions\/([^/]+)$/)) && method === "DELETE") {
       const p = state.persons.get(m[1]);
       if (!p) return empty(404);
+      // probe (dev/probe-user-tree.ts:101-102): a tag "is left behind when the fact is
+      // deleted": a delete touches no source reference.
       // probe: a DELETE of an id the person does not have answers 404.
       if (!(p.facts ?? []).some((f) => f.id === m![2]) && !p.names.some((n) => n.id === m![2])) return empty(404);
       const gone = (p.facts ?? []).find((f) => f.id === m![2]);
@@ -497,6 +569,15 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       p.names = p.names.filter((n) => n.id !== m![2]);
       // probe: deleting the Death fact made the person living.
       if (gone?.type === "Death") p.living = true;
+      return empty(204);
+    }
+    if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/source-references\/([^/]+)$/)) && method === "DELETE") {
+      // probe (`relationshipRemovals`, dev/probe-user-tree.ts:392-397): the same delete on a
+      // couple and a child-and-parents record answered 204 and the reference was gone;
+      // (`deleteTwice`, :419-421) "a source reference answered 404 the second time".
+      const p = state.persons.get(m[1]);
+      if (!p || !(p.sources ?? []).some((r) => r.id === m![2])) return empty(404);
+      p.sources = p.sources!.filter((r) => r.id !== m![2]);
       return empty(204);
     }
     if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/tree-person-reference\/([^/]+)$/)) && method === "DELETE") {
