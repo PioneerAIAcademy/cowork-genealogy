@@ -4,13 +4,13 @@
 
 This spec is the contract between the two **producers** that emit
 `feedback.json` and the triage workflow that reads it — all in this
-repo. The producers are the Electron viewer, the hosted web workbench
-(`apps/server/app/feedback.py`), and the submission dialog they shared. The
+repo. The producers are the Electron viewer, the web tier
+(`apps/server/proto/web/feedback.py`), and the submission dialog they shared. The
 viewer and the dialog have been deleted; the bundles they produced still read
 under this contract. The
 consumers are the feedback workflow
-(`docs/specs/feedback-case-spec.md`) and two Claude Code skills
-(`/compare-state`, `/mine-unit-test`), which read `feedback.json` from
+(`docs/specs/feedback-case-spec.md`) and a Claude Code skill
+(`/compare-state`), which read `feedback.json` from
 inside the submitted zip. The producers must emit it; the consumers may
 rely on it. §3 states the same split ("Two producers, one schema").
 
@@ -84,8 +84,8 @@ related additions (manifest, screenshots) go inside `_feedback/`.
 ```
 
 **Two producers, one schema.** The Electron viewer (deleted; its bundles
-remain) and the hosted web workbench
-(`apps/server/app/feedback.py`) both emit this file, and the triage workflow
+remain) and the web tier
+(`apps/server/proto/web/feedback.py`) both emit this file, and the triage workflow
 consumes either unchanged. Both producers emit `build_date` and `git_sha`
 (below; the viewer since it gained the build stamp — before that only the web producer did), and the
 web producer sets `platform` to the literal `"web"`; everything else is identical.
@@ -101,10 +101,10 @@ web producer sets `platform` to the literal `"web"`; everything else is identica
 | `user_prompt` | string | yes | Verbatim text of the prompt the user typed when the bad result occurred. The Claude Code session re-issues this verbatim in §3.2 of the workflow spec. Always present; **empty string when the user left the box blank — the submission dialog does not require it, so an empty value is legitimate and must not be treated as a malformed submission.** When the bundle carries `session-log.jsonl`, that usually has the prompt; but §6 makes that file strictly optional, a Cowork submission has none, and over the 20 MB cap the log keeps the NEWEST entries, so on a long session the opening prompt is the first thing dropped (the bundle's `_truncation_note` records how many went) -- so a blank here can mean the prompt is recorded nowhere. |
 | `agent_did` | string | yes | The user's free-text description of what the agent actually did wrong. Read by `/compare-state --against=what-went-wrong` to confirm repro. Always present; **empty string when the user left the box blank — the submission dialog does not require it, so an empty value is legitimate and must not be treated as a malformed submission.** With it blank, `/compare-state --against=what-went-wrong` has nothing to compare and returns a plain result rather than aborting; the transcript in `session-log.jsonl` is the fallback when the bundle has one. |
 | `worked_as_expected` | boolean | yes | The "Did it work as expected?" answer. `true` means the agent behaved as the user expected; it does not mean the user got what they came for. On `true` the viewer sends `agent_should_have` and `correct_answer` empty, so triage reads **this flag** — not field emptiness — to tell a clean report from a problem. It is the **only** field the submission dialog requires: every text box may be blank, and this one may not, which is what keeps that signal readable. Added in schema_version 1 without a bump (§5: new fields old consumers ignore don't bump). |
-| `agent_should_have` | string | yes | The user's free-text description of what the agent should have done. Always present; **empty string when `worked_as_expected` is true, and also empty when a bug reporter did not know the ideal behavior — so, like `correct_answer`, an empty value is legitimate and must not be treated as a malformed submission.** Read by `/compare-state --against=desired` to verify fixes and by `/mine-unit-test` as the starting-point rubric. |
+| `agent_should_have` | string | yes | The user's free-text description of what the agent should have done. Always present; **empty string when `worked_as_expected` is true, and also empty when a bug reporter did not know the ideal behavior — so, like `correct_answer`, an empty value is legitimate and must not be treated as a malformed submission.** Read by `/compare-state --against=desired` to verify fixes. |
 | `notes` | string | yes | Free-text notes ("first time this happened", "had this same issue last week", etc.). Always present; empty string when the user left the field blank. Same model as `email`. |
 | `project_folder_path` | string | yes | Absolute path of the project folder the user was working in when they submitted. Lets devs disambiguate when one user has multiple projects open and helps correlate with the user's filesystem layout. Mild PII; included because the diagnostic value outweighs the leak (the same path is already in `FEEDBACK.md` today). Empty string if the viewer cannot determine it. |
-| `correct_answer` | string | yes | The user's free-text description of the right answer *and the evidence for it*, for when the agent reached a **wrong conclusion** rather than an unproven one. Read by `/mine-unit-test` as attested ground truth when non-empty. Always present; empty string when the user left the field blank — and blank is the correct answer when the defect is the reasoning rather than the result, so consumers must not treat empty as a malformed submission. |
+| `correct_answer` | string | yes | The user's free-text description of the right answer *and the evidence for it*, for when the agent reached a **wrong conclusion** rather than an unproven one. Always present; empty string when the user left the field blank — and blank is the correct answer when the defect is the reasoning rather than the result, so consumers must not treat empty as a malformed submission. |
 | `platform` | string | yes | Which runtime produced the bundle. Electron sends `process.platform` (e.g. `"darwin"`, `"linux"`, `"win32"`); the hosted web workbench sends the literal `"web"`. Empty string if unknown. This is the field that tells a triager which product the report came from. |
 | `dropped_transcripts` | array of strings | yes | Transcripts the producer could not include, each a zip-relative path with the reason in parentheses (over the transcript size budget; no conversation entries; its session's parent transcript is missing). Written by **both** producers, `[]` when nothing was left out, so a consumer can tell "nothing was dropped" from "we could not see". `FEEDBACK.md` names the same drops in prose, but this is the field a program reads: the guardrail report holds every agent-owned arm at `unknown` while it is non-empty (`docs/specs/guardrail-enforcement-spec.md`). **Absent from bundles produced before 2026-09-01**, which consumers must go on tolerating. Added in schema_version 1 without a bump (§5: new fields old consumers ignore don't bump). |
 | `build_date` | string | both producers | Build date (`YYYY-MM-DD`) of the server or viewer that produced the bundle; `dev` when the build had no git to ask. Absent from Electron bundles produced before the build stamp, which consumers must tolerate. |
@@ -190,7 +190,7 @@ and `FEEDBACK.md`, `feedback.json` is authoritative.
 
 The template above is a **suggestion**, not a requirement. The
 templates in the Electron viewer and
-`apps/server/app/feedback.py` use slightly different headings
+`apps/server/proto/web/feedback.py` use slightly different headings
 (`## What it should have done`, extra metadata bullets, a
 section listing dropped files). The spec does
 not mandate a specific Markdown layout — render whatever is most
@@ -220,9 +220,8 @@ readable for the human reader. Only `feedback.json` is contractual.
 
 The viewer optionally includes `_feedback/session-log.jsonl` — the
 Claude Code transcript of the session in which the bad result
-occurred. The workflow uses it as **read-only context** for the dev
-and for the `/mine-unit-test` skill (to identify which tools the
-agent called during the failure).
+occurred. The workflow uses it as **read-only context** for the dev,
+including which tools the agent called during the failure.
 
 ### Shape contract (when included)
 
@@ -343,7 +342,7 @@ lead's 2026-09-07 ruling replaces the manifest idea with a **build stamp**:
 every build of the MCP server carries `<base>+<date>.<sha>[.dirty]`
 (`docs/specs/mcpb-package-spec.md` § Versioning), advertised as
 `serverInfo.version` and returned as `buildId` on every branch of
-`project_context` and `auth_status` — so the agent can quote it mid-session
+`auth_status` — so the agent can quote it mid-session
 and a tester can read it back. The viewer carries the same stamp in
 `viewer_version` and emits `build_date` / `git_sha` like the web producer
 (§3), so the bundle records it. No
@@ -372,7 +371,7 @@ acceptable for triage.
 
 A `_feedback/tool-calls.json` listing MCP tools called during the
 failure was considered. Rejected: the same data is in
-`session-log.jsonl` and `/mine-unit-test` computes it on demand.
+`session-log.jsonl`, and a reader computes it on demand.
 Storing a derived view risks divergence from the underlying log.
 
 ### 7.4 Screenshots — out of scope
@@ -397,7 +396,7 @@ when the actual failure categories are observable.
 
 - The zip's overall layout (which project files are included, how
   they're packaged) — that's already established by the producers
-  (`apps/server/app/feedback.py`).
+  (`apps/server/proto/web/feedback.py`).
 - The Drive upload mechanism — already in place.
 - Anything the dev tooling does with `feedback.json` after reading
   it — that's `feedback-case-spec.md`.

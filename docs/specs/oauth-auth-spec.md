@@ -156,9 +156,9 @@ refresh, which re-reads `tokens.json` first: it returns an unexpired token found
 as is, and otherwise refreshes with the refresh token stored there, so a caller whose
 read predates the last save never starts a second refresh.
 
-**Hosted-mode override.** When `config.json` carries `hosted: true` (the control
-plane sets it when it provisions a sandbox — see
-`apps/server/app/fs_oauth.py:hosted_config`), all three messages above are
+**Hosted-mode override.** When `config.json` carries `hosted: true` (the hosted
+alpha's control plane set it when it provisioned a sandbox; that code is at the
+`old-server` tag), all three messages above are
 replaced by `HOSTED_REAUTH_INSTRUCTION`, which routes the user to the web app's
 "Reconnect FamilySearch" button rather than the `login` tool. The loopback
 `login` flow cannot complete in the VM (its callback binds the sandbox's
@@ -179,8 +179,7 @@ Nothing is lost." With no `webPublicUrl` it names "the Genealogy Research site".
 `reauthMessage(principal, desktopText)` is the one place the three surfaces are told
 apart. `login` answers `connectorLoginMessage`, and `logout` `connectorLogoutMessage`. `auth_status`
 answers `{ loggedIn, buildId, accountId }`, and adds `signInUrl` with `loggedIn: false`
-when one `GET /platform/users/current` answers 401 (`src/utils/session-check.ts`, the
-same check as `project_context` §2.8). Any other answer, a timeout or a failed request
+when one `GET /platform/users/current` answers 401 (`src/utils/session-check.ts`). Any other answer, a timeout or a failed request
 leaves it as it was. Nothing ends the connector token on a FamilySearch 401.
 
 **401 re-read.** `fsFetch` and `fsFetchWithTimeout`

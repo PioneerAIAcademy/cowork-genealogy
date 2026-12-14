@@ -22,18 +22,17 @@ from e2e.result import (
     timestamp_slug,
     write_result_files,
 )
-from e2e.runlog_selection import all_result_jsons
+_E2E_RUNLOGS = Path(__file__).resolve().parents[4] / "eval" / "runlogs" / "e2e"
 
 
 def committed_e2e_runlogs() -> list[tuple[Path, dict]]:
-    """Every committed e2e run log, paired with its parsed payload.
-
-    Discovery goes through `runlog_selection.all_result_jsons` — the same
-    filter every corpus reader uses — so a change to what counts as a
-    committed result reaches these tests instead of leaving a private glob
-    behind to drift.
-    """
-    paths = all_result_jsons()
+    """Every committed old-stack e2e run log (`run-<ts>.json`, not its `.ann.json`
+    or `.final-*` siblings), paired with its parsed payload."""
+    paths = sorted(
+        p
+        for p in _E2E_RUNLOGS.glob("*/run-*.json")
+        if not p.name.endswith(".ann.json") and ".final-" not in p.name
+    )
     if not paths:
         pytest.skip("no committed e2e runlogs in this checkout")
     return [(p, json.loads(p.read_text(encoding="utf-8"))) for p in paths]
@@ -53,7 +52,7 @@ def test_subagent_capture_status_defaults_to_unknown():
     The plan had this defaulting to "captured"; review changed it to "unknown"
     because a record claiming a successful capture beside an empty `subagents`
     list restates the exact ambiguity the field exists to remove (#2468). The
-    orchestrator always sets it explicitly, so no other test constructs an
+    old orchestrator always set it explicitly, so no other test constructs an
     `E2eResult` without it - both "captured" and "error" passed the suite.
     """
     result = E2eResult(
@@ -805,45 +804,6 @@ def _mini_skill_tree(tmp_path: Path) -> tuple[Path, Path]:
     agents.mkdir()
     (agents / "gps-mentor.md").write_text("---\nname: gps-mentor\n---\nbody\n", encoding="utf-8")
     return skills, agents
-
-
-def test_skills_hash_covers_exactly_what_build_workspace_stages(tmp_path: Path):
-    """The under-scoping guard: the helper's key set must equal the file set
-    `build_workspace` actually stages under .claude/skills + .claude/agents. A
-    wrong hash is otherwise a plausible-looking 64-hex string nothing catches.
-    """
-    from types import SimpleNamespace
-
-    from e2e import provenance
-    from e2e.orchestrator import build_workspace
-
-    skills, agents = _mini_skill_tree(tmp_path)
-    research = tmp_path / "research.json"
-    tree = tmp_path / "tree.gedcomx.json"
-    research.write_text("{}", encoding="utf-8")
-    tree.write_text("{}", encoding="utf-8")
-    # `dir` is read for a `provided-documents/` subdir (absent here); the other
-    # two are the only fixture attrs build_workspace copies.
-    fixture = SimpleNamespace(
-        dir=tmp_path, starting_research_path=research, starting_tree_path=tree
-    )
-
-    target = tmp_path / "ws"
-    target.mkdir()
-    build_workspace(fixture, target, skills, agents_dir=agents)
-
-    staged: set[str] = set()
-    for base, prefix in ((target / ".claude" / "skills", "skills"),
-                         (target / ".claude" / "agents", "agents")):
-        for p in base.rglob("*"):
-            if p.is_file():
-                staged.add(f"{prefix}/{p.relative_to(base).as_posix()}")
-
-    keys = set(provenance.staged_file_hashes(skills, agents))
-    assert keys == staged, f"hash scope != staged scope: {keys ^ staged}"
-    # The loose file in the skills root is staged by neither — build_workspace
-    # only descends non-dot subdirs.
-    assert "skills/README.md" not in keys
 
 
 def test_skills_hash_changes_on_a_staged_file_and_not_on_an_excluded_one(tmp_path: Path):

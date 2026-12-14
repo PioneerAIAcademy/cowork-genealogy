@@ -19,25 +19,13 @@ there.
 | `make install` | `scripts\windows\install.bat` | Install everything: server venv, engine build |
 | `make reinstall` | `scripts\windows\reinstall.bat` | Check the Node and npm versions, then `clean-deps` then `install`, from scratch |
 | `make clean-deps` | `scripts\windows\clean-deps.bat` | Remove every `node_modules` |
-| `make server-install` | `scripts\windows\server-install.bat` | Create the FastAPI server venv (uv sync) |
+| `make server-install` | `scripts\windows\server-install.bat` | Create the apps/server venv (uv sync) |
 | `make engine-build` | `scripts\windows\engine-build.bat` | Build the genealogy engine (mcp-server) |
-| `make server-mock` | `scripts\windows\server-mock.bat` | Mock agent, dev-login, port 8000 — no keys needed |
-| `make server-dev` | `scripts\windows\server-dev.bat` | Real agent, dev-login, port 8000 |
-| `make server` | `scripts\windows\server.bat` | Real agent + FamilySearch, port 1837 |
-| `make db-reset` | `scripts\windows\db-reset.bat` | Wipe the local SQLite DB and sandbox dirs |
 | `make test-all` | `scripts\windows\test-all.bat` | **The pre-PR gate** — every suite, all failures reported together |
 | `make server-test` | `scripts\windows\server-test.bat` | Control-plane tests (pytest) |
 | `make engine-test` | `scripts\windows\engine-test.bat` | Engine unit tests (vitest) |
 | `make harness-test` | `scripts\windows\harness-test.bat` | Eval harness tests (pytest) |
 | `make harness-lint` | `scripts\windows\harness-lint.bat` | Harness ruff check |
-| `make deploy-status` | `scripts\windows\deploy-status.bat` | Health-check the deployed control plane |
-
-Pass parameters as environment variables, the same names the make targets use:
-
-```
-set DEPLOY_URL_OVERRIDE=https://staging.example.com
-scripts\windows\deploy-status.bat
-```
 
 ## What is not here
 
@@ -46,7 +34,7 @@ scripts\windows\deploy-status.bat
   `RunSkillCases.bat` (a skill's cases), `BuildMcpb.bat`, `BuildPlugin.bat` and the rest. They prompt for the fixture or skill name instead of taking arguments.
   The mapping table is in [`docs/e2e-testing-guide.md`](../../docs/e2e-testing-guide.md).
 - **Git hooks** — `eval\InstallHooks.bat`, once per clone.
-- **Deploy, sandbox images, and worktree linking** — operator targets that need
+- **The malachi deploy and worktree linking** — operator targets that need
   bash. Run them from Git Bash.
 
 ## Changing these

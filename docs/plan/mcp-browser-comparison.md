@@ -41,7 +41,7 @@ Rules that keep the comparison fair:
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
 - **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06 (`packages/engine/mcp-server/dev/measure-comparison-hints.ts`), 19 of the 103 tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
-- **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
+- **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened and any github.com page its searches turned up. A run that opened github.com, or whose searches turned up a github.com page, does not count; it runs again, and every later run of that test adds "-github.com" to every web search.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
 - **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
@@ -245,7 +245,7 @@ Every PR has to help questions beyond the test that exposed the failure. The ful
 
 ## Reusing the agent-specific tests
 
-Most of the agent-specific tests can be kept: they become the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays. The 247 shared scenarios in eval/fixtures/scenarios are reusable as they are.
+The agent-specific tests, their harness and their 247 shared scenarios were deleted from main; they are at the `old-server` tag (`docs/old-server.md`). Most of them can come back as the fast regression set that e2e tests are too slow to be. Each one is a project-state scenario (research.json, tree, judge brief) plus a user message, MCP fixtures and a rubric. The agent around it goes away; the genealogy problem stays.
 
 Sort each test into one of three groups:
 
@@ -260,7 +260,7 @@ The judgment group does two jobs:
 - **A fast check for PRs.** A judgment test runs in minutes, so a PR can run every judgment test that touches the changed tool.
 - **The tests a restored skill ships with.** A judgment test that passed with its old agent and fails with the lite stack names the skill worth restoring, and then stays with that skill as its own check.
 
-Two things need work first. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
+Three things need work first. A test is restored from the `old-server` tag with a runner of its own, since the unit harness is gone. The MCP fixtures recorded the old tools' shapes, so recapture or map them for the lite server. And the user messages often address a skill by name, so reword them as plain requests.
 
 ## Still to check
 

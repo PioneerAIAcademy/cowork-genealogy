@@ -1014,7 +1014,7 @@ export async function standardizePlaces(
       if (standard) {
         for (const f of group.facts) {
           // Country-contradiction guard, same check the write paths run
-          // (research_append errors, tree_edit clears + warns). This is a READ
+          // (the old research writer errored, the old tree editor cleared and warned). This is a READ
           // path with no warning channel back to the model, so the only option
           // is to omit the value — which matches record_read's rule: leaving
           // standard_place unset is correct, never fabricate a wrong one.

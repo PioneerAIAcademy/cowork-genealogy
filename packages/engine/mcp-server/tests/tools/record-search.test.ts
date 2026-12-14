@@ -1122,7 +1122,7 @@ describe("recordSearchTool — inline compaction", () => {
 // raw entry shape so the page runs the tool end to end.
 describe("recordSearchTool — the Dixon 100-row page", () => {
   const DIXON = new URL(
-    "../../../../../eval/fixtures/mcp/record-search-dixon-virginia-1840-census.json",
+    "../fixtures/mcp/record-search-dixon-virginia-1840-census.json",
     import.meta.url,
   );
 
@@ -1816,6 +1816,28 @@ describe("recordSearchTool — a parent's exact given name on a children search"
     );
     expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherGivenName.exact=on");
     expect(out.exactRelativeName?.leftOff).toBeUndefined();
+  });
+
+  it("does not send a parent's exact surname when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { recordCountry: "Sweden", fatherGivenName: "Erik", motherGivenName: "Karin", motherSurname: "Larsdotter", motherSurnameExact: true },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.motherSurname=Larsdotter");
+    expect(url).not.toContain("q.motherSurname.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["motherSurnameExact"]);
+  });
+
+  it("sends a parent's exact surname when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherSurname.exact=on");
+    expect(out.exactRelativeName).toBeUndefined();
   });
 
   it("leaves a spouse's exact given name as it is", async () => {

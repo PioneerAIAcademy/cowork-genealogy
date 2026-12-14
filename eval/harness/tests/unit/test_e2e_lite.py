@@ -4,7 +4,6 @@ faked, so there is no session and no model call."""
 from __future__ import annotations
 
 import asyncio
-import inspect
 import json
 import os
 import tempfile
@@ -22,8 +21,8 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from e2e import lite, orchestrator, run_lite
-from e2e.orchestrator import load_fixture
+from e2e import lite, run_lite
+from e2e.lite_support import load_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -185,13 +184,6 @@ def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path
     record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
     assert sink["c"] == {}
     assert record["blocked_tree_reads"] == []
-
-
-def test_the_runner_adds_no_path_to_the_orchestrator():
-    """A runner of its own (lead, 2026-12-01): the orchestrator's old-stack path is
-    being deleted, so a lite branch in it would go with it."""
-    assert "lite" not in inspect.signature(orchestrator._run_agent).parameters
-    assert not hasattr(orchestrator, "run_lite_turn")
 
 
 # ── DENY= ───────────────────────────────────────────────────────────────────

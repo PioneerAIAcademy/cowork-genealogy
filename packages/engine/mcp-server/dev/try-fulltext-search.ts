@@ -7,6 +7,7 @@
  *   npx tsx dev/try-fulltext-search.ts "+Patrick +Flynn" --name "Patrick Flynn"
  *   npx tsx dev/try-fulltext-search.ts "+Deed" --collection 3158865
  *   npx tsx dev/try-fulltext-search.ts "+Patrick +Flynn" --facets
+ *   npx tsx dev/try-fulltext-search.ts "+Patrick +Flynn" --year-from 1850 --year-to 1860
  */
 
 import { LOCAL } from "../src/auth/principal.js";
@@ -16,7 +17,7 @@ import type { FulltextSearchInput } from "../src/types/fulltext-search.js";
 const args = process.argv.slice(2);
 if (args.length === 0) {
   console.error(
-    'Usage: npx tsx dev/try-fulltext-search.ts "+keywords" [--name NAME] [--place PLACE] [--collection ID] [--facets] [--count N] [--record-place0 VAL] [--record-place1 VAL] [--record-place2 VAL] [--record-place3 VAL]'
+    'Usage: npx tsx dev/try-fulltext-search.ts "+keywords" [--name NAME] [--place PLACE] [--collection ID] [--year-from N --year-to N] [--facets] [--count N] [--record-place0 VAL] [--record-place1 VAL] [--record-place2 VAL] [--record-place3 VAL]'
   );
   process.exit(1);
 }
