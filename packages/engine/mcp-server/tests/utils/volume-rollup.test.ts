@@ -95,6 +95,14 @@ describe("rollup", () => {
     expect(r.untyped).toEqual({ volumes: 1, browseOnly: null, fulltextOnly: null });
   });
 
+  it("counts volumes this user cannot view (childCount 0), not those with no count", () => {
+    const refused = { ...vol("refused", [[CENSUS]]), childCount: 0 };
+    const open = { ...vol("open", [[CENSUS]]), childCount: 12 };
+    const noCount = vol("no-count", [[CENSUS]]);
+    expect(rollup([refused, open, noCount], new Set(), 3, true).notViewable).toBe(1);
+    expect(rollup([open, noCount], new Set(), 2, true).notViewable).toBe(0);
+  });
+
   it("is incomplete when fewer volumes came back than upstream counted", () => {
     expect(rollup([vol("a", [])], new Set(), 3, true).complete).toBe(false);
   });

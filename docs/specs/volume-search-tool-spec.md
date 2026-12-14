@@ -594,13 +594,14 @@ per-group sub-fetch**. Each group carries:
 
 | API field | Meaning |
 |-----------|---------|
-| `childCount` | Total images in the group |
+| `childCount` | Images in the group **this user can view**: 0 on a volume whose images are refused, though they exist (see [Which volumes this user can view](#which-volumes-this-user-can-view)) |
 | `indexedChildCount` | Images indexed into structured records |
 | `noIndexableDataChildCount` | Images with no indexable data (blanks, covers, etc.) |
 
 The tool derives:
 
 - **`imageCount`** ← `childCount`
+- **`imagesViewable: false`** when `childCount` is 0; absent otherwise
 - **`recordSearchablePercent`** ← `round( indexedChildCount / (childCount − noIndexableDataChildCount) × 100 )`
 
 The denominator excludes non-indexable images so the percent reflects
@@ -666,7 +667,8 @@ on the full `groupName` is exact — no prefix fallback is needed.
 | Field | Type | Description |
 |-------|------|-------------|
 | `imageGroupNumber` | string | The group's `groupName` (e.g., `"004452257"` or `"007621224_005_M99P-2TQ"`). Pass to `image_search` to list its images, to `fulltext_search` (as its `imageGroupNumber`) to search this volume's text, or to `record_search`'s `imageGroupNumber` filter — all three accept the split form, which is why no separate bare-number prefix is returned. |
-| `imageCount` | number \| null | Total images in the group (`childCount`); `null` if counts couldn't be fetched. |
+| `imageCount` | number \| null | Images in the group this user can view (`childCount`); `null` if counts couldn't be fetched. |
+| `imagesViewable` | `false`? | Present only when this user cannot view the volume's images online (`imageCount` 0). The volume is kept, not dropped: it is possibly viewable at a FamilySearch Center or an affiliate library. Absent on every other volume. See [Which volumes this user can view](#which-volumes-this-user-can-view). |
 | `recordSearchablePercent` | number \| null | Percent of indexable images that are indexed into searchable records; `null` if not computable or counts couldn't be fetched. |
 | `fulltextSearchable` | boolean \| null | `true`/`false` from the full-text endpoint; `null` if the check failed. |
 | `title` | string? | Human-readable title, when present. |
@@ -811,6 +813,9 @@ each — and that repetition was most of an oversized page.
     "record types), how much of the volume is indexed for record_search " +
     "(recordSearchablePercent), and whether it is full-text searchable " +
     "(fulltextSearchable). " +
+    "A volume carrying imagesViewable: false (imageCount then reads 0) has no " +
+    "images this user can view online; it is possibly viewable at a FamilySearch " +
+    "Center or an affiliate library, so do not plan image_search or image_read on it. " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
     "A search for a town returns the volumes catalogued at the town, not those " +
@@ -891,7 +896,8 @@ each — and that repetition was most of an oversized page.
         description:
           "Set true to also get `summary`: every matching volume " +
           "(not just this page) counted by record-type group, with how many are " +
-          "browse-only and how many full-text-only, plus an untyped bucket. A volume " +
+          "browse-only and how many full-text-only, plus an untyped bucket and " +
+          "notViewable, how many this user cannot view online. A volume " +
           "counts in every group its " +
           "coverages reach, parents included. First page only — not with pageToken. " +
           "Slower: it reads all matching volumes. If it cannot be computed, the page " +
@@ -1008,7 +1014,7 @@ The full-text sub-fetch failure is **non-fatal** — a partial result with
 For each group in `response.groups`:
 
 1. `imageGroupNumber` ← `group.groupName`
-2. `imageCount` ← `childCount` (or `null`)
+2. `imageCount` ← `childCount` (or `null`); `imagesViewable: false` when it is 0
 3. `recordSearchablePercent` ← computed (or `null`)
 4. `fulltextSearchable` ← membership in the full-text set (or `null`)
 5. `title` ← `group.title` (when present)
@@ -1295,6 +1301,7 @@ and three answers reached about 39,000 characters — but it rarely asks for
 |-------|------|---------|
 | `totalVolumes` | integer | Upstream `totalCount` for the search. |
 | `complete` | boolean | False when the volumes exceeded the rollup's cap (10 pages of 1,000) or fewer came back than upstream counted. |
+| `notViewable` | integer | Volumes read whose images this user cannot view online (`childCount` 0). |
 | `byRecordType` | `{ group, volumes, browseOnly, fulltextOnly }[]` | One row per [record-type group](#the-group-vocabulary) with at least one volume, in vocabulary order. |
 | `untyped` | `{ volumes, browseOnly, fulltextOnly }` | Volumes whose coverages reach no group. |
 
@@ -1310,6 +1317,11 @@ A volume with no indexed images (`indexedChildCount` 0 or absent) counts in
 `fulltext_search`, so research-plan routes it there) and in `browseOnly` when it
 does not (image by image). An indexed volume counts in neither. Both are `null`,
 not 0, when any full-text batch failed: unknown is not "none".
+
+`notViewable` is counted from the same volumes, with no extra call. It overlaps
+the buckets rather than splitting them: an unviewable volume with no indexed
+images still counts in `browseOnly` or `fulltextOnly`, though it cannot be browsed
+online. When `complete` is false it counts only the volumes read.
 
 **How it fetches.** The rollup runs beside the page call, with its own body:
 the same search at `pageSize: 1000` (upstream answers 400 above that; probed
@@ -1328,6 +1340,67 @@ body-read timeout on a 1,000-group page on another.
 
 **Failure.** The summary never fails the call. If the rollup throws, the page
 returns as usual with `summaryError` carrying the message and no `summary`.
+
+---
+
+## Which volumes this user can view
+
+FamilySearch shows some volumes' images only at a FamilySearch Center or an
+affiliate library, depending on the account and where the request comes from.
+The group search returns those volumes anyway, so without a mark the model plans
+`image_search` / `image_read` calls that will be refused. Each such volume carries
+`imagesViewable: false`, and `summary.notViewable` counts them.
+
+**How it is known.** `childCount` counts only the images this user can view.
+The group search also takes an undocumented `permissionCheck` (`RECORD`,
+`IMAGE` or `ANY`; any other value is a 400 naming the enum), and
+`permissionCheck: "IMAGE"` drops exactly the volumes whose `childCount` is 0.
+So one search answers the question, and the tool never sends `permissionCheck`.
+
+Measured 2026-12-14 with an ordinary patron account from outside the FamilySearch
+network, the body the tool sends, every volume read both ways (`complete: true`):
+
+| Search | Without the check | With `IMAGE` | Hidden with `childCount` 0 | Kept with `childCount` 0 |
+|---|---|---|---|---|
+| Cheshire, England 1800–1850 | 3,751 | 2,962 | 789 of 789 | 0 of 2,962 |
+| Kings, New York 1890–1900 | 2,523 | 2,257 | 266 of 266 | 0 |
+| Cook, Illinois 1870–1880 | 1,623 | 1,301 | 322 of 322 | 0 |
+| Cebu, Philippines 1880–1900 | 688 | 601 | 87 of 87 | 0 |
+| Jalisco, Mexico 1860–1862 | 1,407 | 1,389 | 18 of 18 | 0 |
+| Wayne, Ohio, all years | 927 | 926 | 1 of 1 | 0 |
+
+No volume's `childCount` differed between the two searches. The hidden volumes
+are not empty: for six sampled (five Cheshire, one Wayne) the image service
+lists 12–63 images (`artifact/group/<id>/children/names`), and fetching one
+(`das/v2/dgs:<image>/dist.jpg`) answers 403; the same fetch on a kept volume
+answers 200. Command:
+
+```bash
+cd packages/engine/mcp-server
+npx tsx dev/probe-volume-permission.ts --standardPlace "Cheshire, England, United Kingdom" --startYear 1800 --endYear 1850
+```
+
+**It depends on the account and where it asks from.** Freeborn, Minnesota
+1870–1900 read 163 without the check and 157 with it for one patron account on
+2026-12-09, and 163 both ways for the account above on 2026-12-14. From inside the
+FamilySearch network both searches return every volume, so nothing is marked.
+
+**The check runs wherever the tool server runs.** For the `.mcpb` that is the
+researcher's machine. For the connector it is the beta host, with the
+researcher's own token, so the answer depends on that token and on the host's
+network. If the server ever runs inside the FamilySearch network, no volume is
+marked.
+
+**What `false` does not prove.** A volume with no images at all would also read
+`childCount` 0; none was seen among the volumes sampled, and upstream's own
+`IMAGE` check treats the two alike. That is why the wording is "possibly viewable
+at a FamilySearch Center or an affiliate library". A volume with some images
+refused would read `imageCount` below its true size and carry no mark.
+
+**Why `false` only.** Writing `imagesViewable: true` on every other volume added
+about 800 characters to the Freeborn 1870–1900 first page, from 39,176 to 39,951
+of the 40,000 budget, and shortened five volumes' coverages. With the mark on
+refused volumes only, that page is unchanged.
 
 ---
 
@@ -1430,6 +1503,18 @@ images are digitized, indexed, or full-text processed.
 | `tests/tools/locality-survey.test.ts`, `tests/tools/locality-survey-volumes.test.ts` (**new**) | Cases 80–81 |
 | `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
 
+### Edits for which volumes this user can view
+
+| File | Edit |
+|---|---|
+| `src/types/volume-search.ts` | `imagesViewable?: false` on `VolumeGroup`, `notViewable` on `VolumeRollup`, `permissionCheck?` on `MetadataRmsSearchRequest` (sent by the probe only), the `childCount` comment |
+| `src/tools/volume-search.ts` | `mapGroup` sets the mark; one sentence in the description, and `notViewable` in the `summary` description |
+| `src/utils/volume-rollup.ts` | `rollup` counts `notViewable` |
+| `dev/probe-volume-permission.ts` | **New.** The measurement above |
+| `tests/tools/volume-search.test.ts` | Cases 83–85 |
+| `tests/utils/volume-rollup.test.ts` | Case 86 |
+| `docs/catalog.md` | The `volume_search` row names the mark |
+
 ---
 
 ## Testing
@@ -1527,6 +1612,10 @@ images are digitized, indexed, or full-text processed.
 | 80 | `locality_survey`'s live volume search calls `volumeSearch` with `{ otherItems: false }` | Survey |
 | 81 | A survey volume level carries the search's `alsoSearched` | Survey |
 | 82 | A page of 30 split films lists only the first 6 (12 listing calls), returns their items, and counts the other 24 films in one `otherItemsOnFilmUnchecked` line | Film cap |
+| 83 | A volume with `childCount` 0 is kept and carries `imagesViewable: false`; a volume with images, or with no count, carries no `imagesViewable` | Viewability |
+| 84 | On a later page the mark comes from that page's own counts, with one search and no `permissionCheck` sent | Viewability |
+| 85 | `summary.notViewable` counts a volume with `childCount` 0 | Viewability |
+| 86 | `rollup` counts `childCount` 0 in `notViewable`, and not a volume with no count | Viewability |
 
 ### Smoke test
 
@@ -1598,7 +1687,8 @@ read as a guard without being one.
 
 ### A note on the volume counts in this spec
 
-**Counts are permission-dependent; the structure is not.** Figures here were
+**Counts are permission-dependent; the structure is not.** That includes which
+volumes are viewable: see [Which volumes this user can view](#which-volumes-this-user-can-view). Figures here were
 measured with ordinary FamilySearch credentials, refreshed 2026-08-19. Every
 *ancestor chain*, containment relationship and reach *direction* reproduced
 identically across both access levels. So treat the absolute numbers as a floor
