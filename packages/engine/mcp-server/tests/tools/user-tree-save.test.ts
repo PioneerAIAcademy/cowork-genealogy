@@ -150,7 +150,7 @@ beforeEach(() => {
   vi.mocked(resolveStandardPlace).mockReset().mockResolvedValue(null);
   vi.mocked(standardPlaceToRepId).mockReset().mockResolvedValue(null);
   vi.mocked(repIdToStandardPlace).mockReset().mockResolvedValue(null);
-  vi.mocked(fetchRecordBody).mockReset().mockImplementation(async (ark: string) => ({ entityId: ark.split(":").pop()!, body: recordBody(ark) }));
+  vi.mocked(fetchRecordBody).mockReset().mockImplementation(async (ark: string) => ({ kind: "persona" as const, entityId: ark.split(":").pop()!, body: recordBody(ark) }));
 });
 
 afterEach(() => {
@@ -1620,7 +1620,7 @@ describe("sources", () => {
   it("a record ARK that is not a persona's, or a record whose body gives no title, takes the ARK as its title and no citation", async () => {
     install(base());
     const image = "ark:/61903/3:1:3Q9M-CSNL-S98H-M";
-    vi.mocked(fetchRecordBody).mockResolvedValue({ entityId: "X", body: {} });
+    vi.mocked(fetchRecordBody).mockResolvedValue({ kind: "persona", entityId: "X", body: {} });
     await save({ persons: [newPerson("a", "Zeb", [{ type: "Birth", date: "1820", sources: [{ ref: image }] }, { type: "Occupation", value: "Cooper", sources: [{ ref: WXYZ }] }])] });
     expect(descriptionPosts().map((r) => r.body.sourceDescriptions[0])).toEqual([
       { titles: [{ value: image }], about: `https://www.familysearch.org/${image}` },

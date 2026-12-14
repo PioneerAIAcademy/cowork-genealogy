@@ -15,16 +15,17 @@
  * (`dev/probe-census-persona-fields.ts` observed `PR_RELATIONSHIP_TO_HEAD=Head`
  * on its first person).
  */
-import { extractEntityId, readRecordLive } from "../src/tools/record-read.js";
+import { personaEntityId, readRecordLive } from "../src/tools/record-read.js";
 import { LOCAL } from "../src/auth/principal.js";
 
 async function main(): Promise<void> {
   const recordId = process.argv[2] ?? "MZGS-1BH";
 
+  const personaId = personaEntityId(recordId);
   const live = await readRecordLive(recordId, LOCAL);
   // The element record_read used to stage: what extractRecord reads.
   const element: Record<string, any> = {
-    recordId: `ark:/61903/1:1:${extractEntityId(recordId)}`,
+    recordId: `ark:/61903/1:1:${personaId}`,
     gedcomx: live.gedcomx,
     ...(live.indexFields ? { indexFields: live.indexFields } : {}),
   };
