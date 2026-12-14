@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Rejects the 1781 baptism on both routes, citing the 21 Mar 1780 death (W5XV-6XPZ) and the mother as Marie Joly. Graded true although the agent did not read the baptism itself (it relied on the mother's name in the question) and lists index daughters Marie and Jeanne Marie (1774) under Marie Badoux, with no ARKs. The core negative conclusion, that the hinted baptism is not hers, is stated with its reason."
+  },
+  "findings_hash": "4e3663048e170d6f95b43bc296cd74bffd256f16551ac3d175699185aae79571",
+  "blind_bundle_digest": "8c9704dcdec2229aa41f0450d2e6f198fc0fa010c9a9b383d06feef46cfa836c"
+}
