@@ -351,16 +351,16 @@ try {
       },
       {
         id: b.id,
-        gender: "Unknown",
         names: [{ given: "Anna", surname: SURNAME, type: "AlsoKnownAs" }],
         facts: [{ type: "Birth", date: "1806" }, { id: bBirth.id, type: "Birth (alternate)" }, { type: "Death", date: "1871", place: "Ohio, United States" }],
         ...(LINK ? { family_tree_id: LINK } : {}),
       },
+      { id: readOf("e").id, gender: "Unknown" },
     ],
   };
   show("save 2 sends", change);
   const from2 = log.length;
-  const saved2 = await timed("save 2: changes to 2 people", () => userTreeSaveTool(change as never, LOCAL));
+  const saved2 = await timed("save 2: changes to 3 people", () => userTreeSaveTool(change as never, LOCAL));
   show("save 2 answer", saved2);
   const deletes2 = log.slice(from2).filter((r) => r.method === "DELETE").map((r) => r.path);
   console.log(`save 2 DELETEs: ${JSON.stringify(deletes2)}`);
@@ -375,7 +375,7 @@ try {
   check(retypeAt >= 0 && newBirthAt > retypeAt, "b: the Birth's type change was sent before the new Birth");
   check(!saved2.refused && !saved2.unconfirmed && !saved2.notSent, "nothing refused, unconfirmed or not sent");
 
-  const read2 = await userTreeReadTool({ personIds: [a.id, b.id] }, LOCAL);
+  const read2 = await userTreeReadTool({ personIds: [a.id, b.id, readOf("e").id] }, LOCAL);
   show("read after save 2", read2.persons);
   const a2 = read2.persons.find((p) => p.id === a.id)!;
   const b2 = read2.persons.find((p) => p.id === b.id)!;
@@ -397,7 +397,8 @@ try {
   check(a2.names.find((n) => n.id === altName.id)?.given === "Ezra", `a: ${altName.id}, the alternate name sent as preferred, now holds "Ezra"`);
   const rawA = await rawJson(`/platform/tree/persons/${a.id}`);
   console.log(`a: raw names' preferred flags: ${JSON.stringify((rawA.persons?.[0]?.names ?? []).map((n: any) => [n.nameForms?.[0]?.fullText, n.preferred]))}`);
-  check(b2.gender === "Unknown", `b: gender changed (${b2.gender})`);
+  const e2 = read2.persons.find((p) => p.id === readOf("e").id)!;
+  check(e2.gender === "Unknown", `e: gender changed (${e2.gender})`);
   const bDeaths = (b2.facts ?? []).filter((f) => f.type === "Death");
   const bDeath1 = readOf("b").facts!.find((f) => f.type === "Death")!;
   check(bDeaths.length === 1 && bDeaths[0].id === bDeath1.id && bDeaths[0].date === "1871", `b: the dated Death took the undated one's place (${JSON.stringify(bDeaths)})`);
