@@ -224,7 +224,5 @@ pattern, listed in `OK_FALSE_IS_FAILURE`) for malformed input only:
 `censusChildrenGapTool`, the async entry point),
 `src/types/census-children-gap.ts`, `tests/tools/census-children-gap.test.ts`,
 `dev/try-census-children-gap.ts`. Registered in `src/tool-schemas.ts`, `src/server.ts`, `manifest.json`,
-`src/tool-result.ts` (`OK_FALSE_IS_FAILURE`, `NOT_A_DOCUMENT_WRITER`),
-`dev/smoke-calls.ts`, and the eval harness's `mock_mcp.py` (`LIVE_TOOLS`,
-`_COMPILED_TOOLS`, `OK_FALSE_IS_FAILURE_LIVE`), so unit evals run the compiled
-tool instead of a canned answer.
+`src/tool-result.ts` (`OK_FALSE_IS_FAILURE`, `NOT_A_DOCUMENT_WRITER`) and
+`dev/smoke-calls.ts`.

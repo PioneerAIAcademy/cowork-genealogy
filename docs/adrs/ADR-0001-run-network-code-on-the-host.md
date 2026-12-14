@@ -67,8 +67,7 @@ declared, schema'd tool.
 **Costs, knowingly accepted.** Two real ones:
 
 1. **No runtime code sharing between a skill and the server.** A structure
-   needed on both sides is duplicated, not imported. `CLAUDE.md` names this
-   explicitly as a thing not to try.
+   needed on both sides is duplicated, not imported.
 2. **Skill scripts are stdlib-only Python.** No dependency the environment might
    lack, no pip install slowing every invocation. Today this costs nothing,
    because no skill ships a `scripts/` folder.

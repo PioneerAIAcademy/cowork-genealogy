@@ -64,7 +64,7 @@ archive has no surprises.
 ```bash
 cd /home/gennesis/cowork-genealogy/packages/engine/mcp-server
 npx mcpb validate manifest.json
-npx mcpb info ../releases/genealogy-mcp.mcpb
+npx mcpb info ../../../releases/genealogy-mcp.mcpb
 ```
 
 ### What success looks like

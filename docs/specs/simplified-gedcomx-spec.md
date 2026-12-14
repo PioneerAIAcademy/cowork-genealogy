@@ -37,11 +37,11 @@ A simplified GedcomX document contains persons, relationships, facts, and source
 array is written as `[]`, never omitted. Every object in the file is likewise
 closed: the field tables in Section 4 are exhaustive, and a field not listed
 there is rejected rather than ignored — by the JSON Schema
-(`additionalProperties: false` throughout) and by the runtime validator, which
-enforces the same per-object field lists. Adding a field to the tree means
-changing the schema and the validator, not just writing it. (One narrow
+(`additionalProperties: false` throughout), mirrored by the field lists in
+`packages/engine/mcp-server/src/validation/tree-shape.ts`. Adding a field to the tree means
+changing the schema and those lists, not just writing it. (One narrow
 exception, for documents written before a field set was closed: see "Legacy
-documents are healed at read" in Section 4.3.)
+documents are repaired, not rejected" in Section 4.3.)
 
 ---
 
@@ -69,8 +69,7 @@ These rules define how full GedcomX maps to simplified GedcomX. The MCP conversi
 ## 3. ID Conventions
 
 IDs are strings, non-empty, unique within their array, and immutable once
-created. **No shape is enforced**, by the JSON Schema or by the runtime
-validator. Two kinds of id coexist and both are legal:
+created. **No shape is enforced** by the JSON Schema. Two kinds of id coexist and both are legal:
 
 - **FamilySearch-native ids, preserved verbatim.** `person_read` returns
   person and source PIDs (`KNS4-P6W`) and fact UUIDs
@@ -127,7 +126,7 @@ Array of person objects.
 |-------|------|----------|-------------|
 | `id` | string | yes | Name ID. FamilySearch supplies none, so this is always synthesized (`N1`, or `<person-id>-name-1`). See Section 3 |
 | `preferred` | boolean | no | True if this is the preferred name. Omit rather than setting false |
-| `given` | string | yes | Given name(s). Spell an unknown given name as `""` — the field is required, matching the runtime validator, the TS types, and the engine's living-person stub convention |
+| `given` | string | yes | Given name(s). Spell an unknown given name as `""` — the field is required, matching the TS types and the engine's living-person stub convention |
 | `surname` | string | yes | Surname |
 | `prefix` | string | no | Name prefix, e.g. `Rev.`. Emitted by `person_read` when FamilySearch supplies one |
 | `suffix` | string | no | Name suffix, e.g. `Jr.`. Emitted by `person_read` when FamilySearch supplies one |
@@ -226,8 +225,8 @@ values, a person-level ref that names no source) are repaired in memory, with on
 `dev/source-screen.ts` calls; no tool reads a tree through it. Only
 unambiguous repairs are made: dangling references on
 names, facts and relationships, swapped relationship endpoint keys, and
-duplicate ids are not repaired, and the e2e fixture gate (`tree_integrity_errors`)
-rejects them. A dangling person-level ref is dropped:
+duplicate ids are not repaired; the e2e fixture gate rejects them (`tree_integrity_errors`
+for dangling references and duplicate ids, the JSON Schema for swapped endpoint keys). A dangling person-level ref is dropped:
 it attests no particular value, and the healer used to drop every person-level
 ref, so dropping only the ones that resolve to nothing loses less.
 

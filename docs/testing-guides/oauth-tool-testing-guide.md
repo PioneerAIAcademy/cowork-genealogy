@@ -262,14 +262,14 @@ step 1).
    {
      "loggedIn": true,
      "expiresAt": "2026-04-25T…Z",
-     "expiresInMinutes": 60,
+     "expiresInMinutes": 480,
      "hasRefreshToken": true,
      "buildId": "<engine build>"
    }
    ```
 
-   - `expiresInMinutes` is roughly 60. FamilySearch issues 1-hour
-     access tokens; the refresh token (8 hours idle / 24 hours
+   - `expiresInMinutes` is roughly 480: the server stores an 8-hour
+     lifetime; the refresh token (8 hours idle / 24 hours
      absolute) is what extends the effective session.
    - `hasRefreshToken: true` means refresh is enabled on your app.
      If it comes back `false`, see "What failure looks like" below.
@@ -496,12 +496,11 @@ see the troubleshooting note below.
    You'll see something like
    `/home/<your-wsl-user>/.nvm/versions/node/<node-version>/bin/node`.
 
-   **WARNING:** Node 22 has networking bugs in WSL2 that break `fetch`.
-   Use Node 20:
+   Use Node 22.12 or later; the install refuses anything older:
 
    ```bash
-   nvm install 20
-   nvm use 20
+   nvm install 22
+   nvm use 22
    which node
    ```
 
@@ -558,8 +557,6 @@ Claude reports success, and `auth_status` shows `loggedIn: true`.
 
 - Claude doesn't see any genealogy tool → config typo or Claude
   Desktop wasn't fully restarted.
-- Server-side error `ETIMEDOUT` or `fetch failed` → you're on Node 22;
-  switch to Node 20.
 - Browser opens to the FS URL, you sign in, but the redirect page
   hangs forever → Windows-side `127.0.0.1` isn't reaching WSL2's port
   1837. Try running the MCP server on the Windows side (Layer 3b
