@@ -37,6 +37,8 @@ import {
   extractImageArk,
   filmCitationOf,
   recordReadSchema,
+  fetchRecordBody,
+  RecordUnavailable,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { repIdToStandardPlace, repIdToStandardPlaceAt } from "../../src/utils/place-resolver.js";
@@ -154,6 +156,25 @@ const WITH_RELATIONSHIPS: GedcomX = {
 };
 
 // ─── extractEntityId unit tests ───────────────────────────────────────────
+
+describe("fetchRecordBody", () => {
+  it.each([403, 404] as const)("a %i rejects with a RecordUnavailable carrying the status", async (status) => {
+    mockFetch.mockResolvedValue({ ok: false, status, statusText: "", headers: new Headers(), json: () => Promise.resolve({}), text: () => Promise.resolve("") });
+    const err = await fetchRecordBody("ark:/61903/1:1:QVS9-DHDB", LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RecordUnavailable);
+    expect((err as RecordUnavailable).status).toBe(status);
+  });
+
+  it("a deadline bounds the read: a stalled upstream fails by the deadline, not the 30 s default", async () => {
+    mockFetch.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason ?? new Error("aborted")))),
+    );
+    const started = Date.now();
+    await expect(fetchRecordBody("ark:/61903/1:1:QVS9-DHDB", LOCAL, { deadline: Date.now() + 300 })).rejects.toBeDefined();
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});
 
 describe("extractEntityId", () => {
   it("returns a bare ID unchanged", () => {

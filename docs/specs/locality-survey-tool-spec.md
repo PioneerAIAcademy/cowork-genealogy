@@ -1,6 +1,8 @@
 # `locality_survey` — tool spec
 
-> **Status:** Live. `src/tools/locality-survey.ts`; types in
+> **Status:** Hidden: built and tested, but in `HIDDEN_TOOLS` (`src/tool-schemas.ts`), so no
+> surface lists it and a call is refused as an unknown tool; taking the name out of that set
+> and putting it back in `manifest.json` restores it. `src/tools/locality-survey.ts`; types in
 > `src/types/locality-survey.ts`; tests in `tests/tools/locality-survey.test.ts`.
 
 ## 1. What it does

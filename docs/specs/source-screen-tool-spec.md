@@ -5,16 +5,13 @@
 `source_screen` reports one verdict per source attached to one FamilySearch person:
 likely misattributed, contradicts another attachment
 (naming it), weak, fine, or not scored with its reason. It answers "are the
-sources on this profile right?" for the `source-evaluation` agent, and gives
-`person-evidence` a verdict for an attachment link it would otherwise re-judge.
+sources on this profile right?" and gives the caller a verdict for an attachment link it would otherwise re-judge.
 
 **One read-only tool owns every per-attachment verdict** (lead, 2026-10-30).
 The tool reports and removes nothing. All scoring lives in one function
-(`sourceScreenTool` in `src/tools/source-screen.ts`); no other tool or agent
-runs a parallel screen. A writer that removed what the screen flags was
-dropped with removal itself, so capability stays split by tool identity
-(ADR-0006, deleted from main; see `docs/old-server.md`): every agent that may screen
-holds only a reader.
+(`sourceScreenTool` in `src/tools/source-screen.ts`); no other tool
+runs a parallel screen. A tool that removed what the screen flags was
+dropped with removal itself.
 
 It is a new tool, not a `person_warnings` mode: `person_warnings` is offline and
 returns a warnings list, while this tool calls the matcher and
@@ -26,7 +23,7 @@ returns one row per attachment. A mode would give one tool two return shapes.
 |---|---|---|---|
 | `personId` | string | yes | A FamilySearch person ID. A merged person is screened under its surviving id. |
 
-There is no `projectPath`: the tool needs no project.
+The tool needs no project.
 
 `checks` is **not** on the MCP schema. `sourceScreenTool(input, principal,
 { checks })` takes a subset of `a b c g h` so the measurement script can
@@ -44,7 +41,7 @@ The tool reads everything it screens from FamilySearch in the one call:
    errors }`.
 2. **The records:** every attached `1:1:` record is read live four at a time
    (`readRecordLive`: `record_read`'s fetch and conversion, with the index
-   fields, no staging) by `RECORD_READ_DEADLINE_MS`. A record known by several
+   fields, nothing kept) by `RECORD_READ_DEADLINE_MS`. A record known by several
    persona ARKs is one record.
 3. **Assertions and links, in memory:** each record runs through
    `extractRecord` (`src/utils/record-extract.ts`), and each persona is linked
@@ -132,7 +129,7 @@ review.
 - **a. Leave-one-out score.** `matchPairs` on a `tree_record` pair: the
   leave-one-out whole tree, its `Mob(...).matchSubset()` as FamilySearch's tree
   side, and the sidecar persona. The signal is the `score`, never a `matched`
-  flag. `same_person`'s project arm is not called: it writes.
+  flag. `same_person` is not called: `matchPairs` is.
 - **b. Introduced warnings.** `introducedByLink` on the leave-one-out tree: the
   warnings the record's facts would introduce on the person. An impossible one
   marks the attachment misattributed; an implausible one is a soft signal.
@@ -189,9 +186,8 @@ In order, first match wins:
 `contradicts[]` is reported whatever the verdict.
 
 `linkCap` is the highest confidence a link to the record may carry:
-`speculative` on `misattributed`, absent otherwise. person-evidence never links above it. It is a field, not a rule for
-the agent to derive, because the rule stated in prose alone held in only some
-runs of `ut_person_evidence_smc`.
+`speculative` on `misattributed`, absent otherwise. A caller never links above it. It is a field, not a rule for
+the caller to derive.
 
 ### Thresholds
 
@@ -263,7 +259,7 @@ must-not-flag type. The 100-person truth set was not available for this run.
 
 ## Time budget
 
-Cowork aborts every MCP call at 60 s. One clock starts at the call's entry, and
+The 60 s per-call cap Cowork's bridge imposed is kept as the budget. One clock starts at the call's entry, and
 the reads now share it with the scoring:
 
 | Phase | Deadline from entry | Past it |

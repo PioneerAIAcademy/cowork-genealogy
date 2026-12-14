@@ -23,6 +23,8 @@ export interface FSFact {
   date?: { original?: string };
   place?: { original?: string };
   value?: string;
+  // The record's main event (the birth on a birth entry).
+  primary?: boolean;
 }
 
 export interface FSNameForm {
@@ -327,8 +329,13 @@ export interface RecordSearchResult {
   // about, and the persona's spouse, as the record names them, so a hit can be
   // screened without opening it. Flat for the same reason as `role`. Each is
   // omitted when the record does not give it (resolveRelativePersonaContext).
+  // The three principal fields are also given on a persona flagged principal
+  // that holds none of the record's main event when exactly one other persona
+  // does and is its child on the record (a parent on an entry that flags the
+  // child and both parents).
   principalName?: string;
   principalBirthDate?: string;
+  principalBirthPlace?: string;
   spouseName?: string;
 }
 
@@ -430,6 +437,10 @@ export interface RecordSearchToolResponse {
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
   countryName?: CountryNameNote;
+  // On a search that found nothing under a `recordSubdivision` the index has no
+  // records at all under: the name it was searched under instead, or that the 0
+  // says nothing. Same placement. See `recordSearchTool`.
+  subdivisionName?: SubdivisionNameNote;
   // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
   // how many rows were kept and the offset for the rest. Same placement.
   resultsCut?: ResultsCutNote;
@@ -442,6 +453,14 @@ export interface ResultsCutNote {
   of: number;
   /** The `offset` that asks for the first row left out. */
   nextOffset: number;
+  note: string;
+}
+
+export interface SubdivisionNameNote {
+  /** The `recordSubdivision` sent. */
+  asked: string;
+  /** The first-level place name the answer was searched under instead. */
+  searchedAs?: string;
   note: string;
 }
 
