@@ -86,21 +86,18 @@ async function matchById(
   const queryArk = normalizeId(input.id, cfg);
   const { minConfidence, status, includeSummary, count } = validateOptions(input, cfg.defaultMinConfidence);
   const pendingFloor = cfg.pendingMinConfidence ?? 1;
-  // Asked for pending matches alone, FamilySearch applies the pending floor, so
-  // the page and its total are exact. Asked for them beside another status, the
-  // one floor FamilySearch takes has to stay the caller's, and the pending rows
-  // under the pending floor are dropped from the page below.
-  const upstreamFloor = status.every((s) => s === "pending")
-    ? Math.max(minConfidence, pendingFloor)
-    : minConfidence;
-
-  const url = new URL(API_URL);
-  url.searchParams.set("collection", "records");
-  url.searchParams.set("id", queryArk);
-  url.searchParams.set("minConfidence", String(upstreamFloor));
-  url.searchParams.set("includeSummary", includeSummary ? "true" : "false");
-  url.searchParams.set("count", String(count));
-  for (const s of status) url.searchParams.append("status", s);
+  // Asked for accepted matches beside another status, FamilySearch fills one
+  // page with every status and the accepted rows ranked past it are cut, so the
+  // records already attached go missing. They get a request of their own, at
+  // the most a page holds; `count` bounds the other statuses only.
+  const split = status.includes("accepted") && status.length > 1;
+  const rest = split ? status.filter((s) => s !== "accepted") : status;
+  const requests = split
+    ? [
+        matchRequest(queryArk, ["accepted"], minConfidence, MAX_COUNT, includeSummary),
+        matchRequest(queryArk, rest, upstreamFloorFor(rest, minConfidence, pendingFloor), count, includeSummary),
+      ]
+    : [matchRequest(queryArk, status, upstreamFloorFor(status, minConfidence, pendingFloor), count, includeSummary)];
   // NOTE: includeFlags is deliberately omitted. On this token every
   // `includeFlags=true` call returns a degenerate empty feed — not a filtered
   // result set: a genuine zero keeps the envelope (title/updated/links/results),
@@ -116,16 +113,22 @@ async function matchById(
   // scope difference here to point at. Settling it needs FamilySearch, not
   // another probe from us.
 
-  const response = await matchFetch(
-    principal,
-    url.toString(),
-    { headers: { Accept: "application/json", "User-Agent": BROWSER_USER_AGENT } },
-    window,
+  const bodies = await Promise.all(
+    requests.map(async (url) => {
+      const response = await matchFetch(
+        principal,
+        url,
+        { headers: { Accept: "application/json", "User-Agent": BROWSER_USER_AGENT } },
+        window,
+      );
+      if (!response.ok) {
+        await throwForBadStatus(response, queryArk, principal);
+      }
+      return readFeed<MatchApiResponse>(response);
+    }),
   );
-  if (!response.ok) {
-    await throwForBadStatus(response, queryArk, principal);
-  }
-  const body = await readFeed<MatchApiResponse>(response);
+  // Both requests resolve the same id, so the first answers for both.
+  const body = bodies[0];
 
   // An id the service cannot resolve answers 200 with `entries: []` and
   // `results: 0` — byte-identical to a persona that genuinely has no matches,
@@ -160,20 +163,57 @@ async function matchById(
     );
   }
 
-  const parsed = (body.entries ?? [])
-    .map(simplifyEntry)
-    .filter((m): m is MatchByIdMatch => m !== null);
-  const matches = parsed.filter((m) => m.status !== "pending" || m.confidence >= pendingFloor);
-  const dropped = parsed.length - matches.length;
+  // Accepted rows first, then the rest, each in FamilySearch's order, so the
+  // records already attached keep their summaries longest in withinBudget.
+  let resultCount = 0;
+  const matches: MatchByIdMatch[] = [];
+  for (const page of bodies) {
+    const parsed = (page.entries ?? [])
+      .map(simplifyEntry)
+      .filter((m): m is MatchByIdMatch => m !== null);
+    const kept = parsed.filter((m) => m.status !== "pending" || m.confidence >= pendingFloor);
+    resultCount += (page.results ?? parsed.length) - (parsed.length - kept.length);
+    matches.push(...kept);
+  }
 
   return withinBudget({
     queryArk,
-    resultCount: (body.results ?? parsed.length) - dropped,
+    resultCount,
     returned: matches.length,
     title: body.title ?? `Matches for ${queryArk}`,
     updated: body.updated ?? "",
     matches,
   });
+}
+
+/** The most matches one request returns: FamilySearch's page and this tool's `count` cap. */
+const MAX_COUNT = 50;
+
+/**
+ * The confidence floor FamilySearch is sent. Asked for pending matches alone,
+ * it applies the pending floor, so the page and its total are exact. Asked for
+ * them beside another status, the one floor it takes has to stay the caller's,
+ * and the pending rows under the pending floor are dropped from the page after.
+ */
+function upstreamFloorFor(statuses: MatchStatus[], minConfidence: number, pendingFloor: number): number {
+  return statuses.every((s) => s === "pending") ? Math.max(minConfidence, pendingFloor) : minConfidence;
+}
+
+function matchRequest(
+  queryArk: string,
+  statuses: MatchStatus[],
+  floor: number,
+  count: number,
+  includeSummary: boolean,
+): string {
+  const url = new URL(API_URL);
+  url.searchParams.set("collection", "records");
+  url.searchParams.set("id", queryArk);
+  url.searchParams.set("minConfidence", String(floor));
+  url.searchParams.set("includeSummary", includeSummary ? "true" : "false");
+  url.searchParams.set("count", String(count));
+  for (const s of statuses) url.searchParams.append("status", s);
+  return url.toString();
 }
 
 // Over the budget, summaries come off from the end of the list: FamilySearch
@@ -364,8 +404,8 @@ function validateOptions(input: MatchByIdInput, defaultMinConfidence: number): {
     throw new Error("minConfidence must be 1..5.");
   }
   const count = input.count ?? 20;
-  if (!Number.isInteger(count) || count < 1 || count > 50) {
-    throw new Error("count must be 1..50.");
+  if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
+    throw new Error(`count must be 1..${MAX_COUNT}.`);
   }
   const includeSummary = input.includeSummary ?? false;
   let status: MatchStatus[];
@@ -625,6 +665,14 @@ function simplifySummary(summary: TreeMatchSummary): SimplifiedGedcomX {
   return doc;
 }
 
+// The tree-match tools page every match the same way.
+const TREE_COUNT = {
+  type: "integer",
+  minimum: 1,
+  maximum: 50,
+  description: "Max number of matches to return (1..50). Default 20.",
+} as const;
+
 const INPUT_SCHEMA = {
   type: "object",
   properties: {
@@ -653,10 +701,10 @@ const INPUT_SCHEMA = {
       description: "Attach the matched entity's GEDCOMX summary. Default false.",
     },
     count: {
-      type: "integer",
-      minimum: 1,
-      maximum: 50,
-      description: "Max number of matches to return (1..50). Default 20.",
+      ...TREE_COUNT,
+      description:
+        "Max number of pending and rejected matches to return (1..50). Default 20. " +
+        "When `accepted` is asked for too, every accepted match is listed first (up to 50), whatever `count` is.",
     },
   },
   required: ["id"],
@@ -696,7 +744,7 @@ const TREE_MATCH_INPUT_SCHEMA = {
       type: "boolean",
       description: "Attach each matched person's facts and relatives. Default false.",
     },
-    count: INPUT_SCHEMA.properties.count,
+    count: TREE_COUNT,
   },
   required: ["id"],
 } as const;

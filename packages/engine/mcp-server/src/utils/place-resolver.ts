@@ -114,6 +114,8 @@ const searchEntriesCache = new Map<string, SearchEntry[]>();
 const familySearchPlacesCache = new Map<string, SearchEntry[]>();
 /** Folded country text -> what FamilySearch calls that country. */
 const countryNameCache = new Map<string, CountryName>();
+/** Folded `subdivision|country` -> the country's first-level places whose names begin with it. */
+const subdivisionNamesCache = new Map<string, string[]>();
 
 /** Test-only: when set, `resolveStandardPlace` answers from this table (keyed
  *  by the place text, normalized) and never reaches the network; a place not in
@@ -136,6 +138,7 @@ export function __clearPlaceResolverCachesForTests(): void {
   searchEntriesCache.clear();
   familySearchPlacesCache.clear();
   countryNameCache.clear();
+  subdivisionNamesCache.clear();
 }
 
 // ─── Generic helpers ─────────────────────────────────────────────────────────
@@ -663,6 +666,44 @@ export async function familySearchCountryName(text: string): Promise<CountryName
   }
   countryNameCache.set(key, verdict);
   return verdict;
+}
+
+/** The most first-level places `familySearchSubdivisionNames` returns. */
+export const SUBDIVISION_NAMES_MAX = 3;
+
+/**
+ * FamilySearch's places directly under `country` (the second part of the full name
+ * is the country: "<name>, <country>" or "<name>, <country>, <its parent>")
+ * whose own name begins with `subdivision` followed by a space, in place-search
+ * order, at most SUBDIVISION_NAMES_MAX, from a place search on "<subdivision>,
+ * <country>". Case and accents aside. Record search
+ * uses them when its index has no records at all under a subdivision's name.
+ * Null when the lookup failed; a spent FamilySearch budget is rethrown.
+ */
+export async function familySearchSubdivisionNames(subdivision: string, country: string): Promise<string[] | null> {
+  const asked = foldPlaceName(subdivision);
+  const countryKey = foldPlaceName(country);
+  const key = `${asked}|${countryKey}`;
+  const cached = subdivisionNamesCache.get(key);
+  if (cached !== undefined) return cached;
+  let entries: Awaited<ReturnType<typeof searchPlace>>;
+  try {
+    entries = await searchPlace(`${subdivision}, ${country}`);
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return null;
+  }
+  const names: string[] = [];
+  for (const entry of entries) {
+    const segments = placeSegments(entry.fullName ?? "");
+    if (segments.length < 2 || foldPlaceName(segments[1]!) !== countryKey) continue;
+    const name = segments[0]!;
+    if (!foldPlaceName(name).startsWith(`${asked} `)) continue;
+    if (!names.includes(name)) names.push(name);
+    if (names.length === SUBDIVISION_NAMES_MAX) break;
+  }
+  subdivisionNamesCache.set(key, names);
+  return names;
 }
 
 /** The US states, the District of Columbia and Puerto Rico, and the Canadian

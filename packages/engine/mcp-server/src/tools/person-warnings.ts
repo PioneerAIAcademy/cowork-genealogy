@@ -1210,8 +1210,9 @@ function hasRelationshipFactOfType(
  * interpretation: a couple (or person) marked as never having children can
  * still have raised an adopted, step, or foster child, so only a biological
  * or unspecified link contradicts the marker. `subtype` comes from
- * `gedcomx-convert.ts`'s `uriToSubtype`: undefined, `"Biological"`,
- * `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`.
+ * `gedcomx-convert.ts`'s `uriToSubtype`: undefined (a `BiologicalParent`
+ * marker, or none), `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`. A
+ * tree fixture or a claim may still carry `"Biological"`, read the same as none.
  */
 function isQualifyingParentChildEdge(rel: SimplifiedRelationship): boolean {
   return (

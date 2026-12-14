@@ -139,6 +139,10 @@ export function createServer(principal: Principal): Server {
   // pipe it through `jq`. The research-performance plan's §C6 (deleted from main; see docs/old-server.md)
   // has the measurement.
   const callTool = async (request: CallToolRequest) => {
+    // A hidden tool (`HIDDEN_TOOLS`) is refused as unknown, as it is not listed.
+    if (!ADVERTISED_TOOLS.has(request.params.name)) {
+      throw new Error(`Unknown tool: ${request.params.name}`);
+    }
     // Argument NAMES only (`unknown-args.ts`): a key that is not a parameter is
     // refused here, before any arm, instead of being dropped by the handler.
     const unknownArgs = rejectUnknownArgs(request.params.name, request.params.arguments);
