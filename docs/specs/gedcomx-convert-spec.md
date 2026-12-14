@@ -697,11 +697,11 @@ when the simplified fact has no `value`.
   "person1": { "resource": "#I2" },
   "person2": { "resource": "#I1" },
   "facts": [
-    { "type": "http://gedcomx.org/BiologicalParent" }
+    { "type": "http://gedcomx.org/StepParent" }
   ]
 }
 ↓
-{ "type": "ParentChild", "parent": "I2", "child": "I1", "subtype": "Biological" }
+{ "type": "ParentChild", "parent": "I2", "child": "I1", "subtype": "Step" }
 ```
 
 - `person1` → `parent` (strip leading `#`)
@@ -720,9 +720,11 @@ GedcomX fact URIs are:
 | `Foster` | `http://gedcomx.org/FosterParent` |
 | `Guardian` | `http://gedcomx.org/GuardianParent` |
 
-- `toSimplified` on a ParentChild relationship: scan `facts[]` for the first
-  fact whose `type` matches one of the five URIs above. Strip the `Parent`
-  suffix and lift the short name to `subtype`. **The matched fact is
+- `toSimplified` on a ParentChild relationship: the `subtype` is the first
+  fact, in order, whose `type` is one of the four URIs other than
+  `BiologicalParent`, with the `Parent` suffix stripped. A `BiologicalParent`
+  fact reads as no `subtype` (lead, 2026-12-11): `Biological` is written
+  (`toGedcomX`) but never read. **Every fact matching one of the five URIs is
   removed from the `facts[]` carried into simplified output** so the
   information lives in exactly one place. Other facts (e.g. an adoption
   date) stay in `facts[]`.
@@ -1262,7 +1264,7 @@ fall into the `fullText` fallback path and emit a warning.
 | 17 | `fsmcp:quality` qualifier → `quality` as integer; non-integer values dropped | Rule 10 |
 | 18 | Source descriptions round-trip with `title`, `citation`, `url` | Rule 11 |
 | 19 | Top-level `places[]` array round-trips | Rule 12 |
-| 20 | Each of the five subtype URIs (Biological/Adoptive/Step/Foster/Guardian) round-trips correctly | Rule 8 |
+| 20 | Each of the four subtype URIs (Adoptive/Step/Foster/Guardian) round-trips correctly; `BiologicalParent` reads as no subtype and is lifted out of `facts[]`, and `Biological` is written as `BiologicalParent` | Rule 8 |
 | 21 | ParentChild with subtype-fact + unrelated facts: subtype lifted, unrelated facts preserved in `facts[]` | Rule 8 |
 | 22 | ParentChild with no recognized subtype-fact has no `subtype` field; other facts pass through | Rule 8 |
 | 23 | Note `text` content is preserved on relationships; entries without `text` are dropped | Rule 13 |

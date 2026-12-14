@@ -59,8 +59,18 @@ const SUBTYPE_URIS: readonly string[] = [
   URI_PREFIX + "GuardianParent",
 ];
 
+/** A parent-child marker: one of the five subtype facts, `BiologicalParent` among them. */
+function isSubtypeUri(uri: string): boolean {
+  return SUBTYPE_URIS.includes(uri);
+}
+
+/**
+ * The subtype a marker reads as. `BiologicalParent` reads as no subtype, as no marker
+ * does (lead, 2026-12-11, issue #5188): `person_read` and `user_tree_read` agree.
+ * `subtypeToUri` still writes `Biological` as `BiologicalParent`.
+ */
 function uriToSubtype(uri: string): string | undefined {
-  if (!SUBTYPE_URIS.includes(uri)) return undefined;
+  if (!isSubtypeUri(uri) || uri === URI_PREFIX + "BiologicalParent") return undefined;
   // Strip "http://gedcomx.org/" prefix and "Parent" suffix.
   return uri.slice(URI_PREFIX.length, -"Parent".length);
 }
@@ -554,19 +564,15 @@ function simplifyRelationship(
     if (p2 !== undefined) out.person2 = p2;
   }
 
-  // For ParentChild only: lift the first recognized subtype-fact out of
-  // facts[] and surface it on `subtype`. Other facts pass through.
+  // For ParentChild only: lift every recognized subtype-fact out of facts[], and
+  // surface the first that names a subtype on `subtype`. Other facts pass through.
   const inputFacts = Array.isArray(rel.facts) ? rel.facts : [];
   let remainingFacts: GedcomXFact[] = inputFacts;
   if (stripped === PARENT_CHILD && inputFacts.length > 0) {
-    const subtypeIndex = inputFacts.findIndex(
-      (f) => typeof f.type === "string" && uriToSubtype(f.type) !== undefined,
-    );
-    if (subtypeIndex !== -1) {
-      const subtypeFact = inputFacts[subtypeIndex];
-      out.subtype = uriToSubtype(subtypeFact.type as string);
-      remainingFacts = inputFacts.filter((_, i) => i !== subtypeIndex);
-    }
+    const isMarker = (f: GedcomXFact) => typeof f.type === "string" && isSubtypeUri(f.type);
+    const named = inputFacts.find((f) => isMarker(f) && uriToSubtype(f.type as string) !== undefined);
+    if (named) out.subtype = uriToSubtype(named.type as string);
+    remainingFacts = inputFacts.filter((f) => !isMarker(f));
   }
   if (remainingFacts.length > 0) {
     out.facts = remainingFacts.map((f) => simplifyFact(f, recordRead));
