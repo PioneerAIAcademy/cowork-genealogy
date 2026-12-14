@@ -5,7 +5,8 @@
 //
 //   npx tsx dev/probe-user-tree-rel.ts noteNoText   # a couple note with a subject and no text
 //   npx tsx dev/probe-user-tree-rel.ts personRead   # what a person read carries of a child-and-parents record
-//   npx tsx dev/probe-user-tree-rel.ts all          # both, in that order
+//   npx tsx dev/probe-user-tree-rel.ts coupleChange # a couple fact's type and a couple note changed by id; a new marker's answer
+//   npx tsx dev/probe-user-tree-rel.ts all          # all three, in that order
 //
 // - `noteNoText`: two invented deceased people and a couple with a Marriage. Three
 //   notes are POSTed to the couple: a control with text, one with a subject and no
@@ -23,7 +24,11 @@
 //   the references with their tags) and of the couple (facts with ids and
 //   reasons, references with tags) is compared with `GET
 //   .../child-and-parents-relationships/{id}` and `GET
-//   .../couple-relationships/{id}`.
+//   .../couple-relationships/{id}` (or its `.../sources` when that read carries none).
+// - `coupleChange`: a couple's Marriage sent by its id as a Divorce (does it keep
+//   its id?); a couple note changed with `POST .../notes/{id}`; whether a parent
+//   marker sent with no id answers with its id (X-Entity-Id, Location or a body),
+//   and whether one POST can fill an empty slot and give that parent a marker.
 //
 // It WRITES, only inside the AI Research tree: every person create names that
 // tree in its body (`personInfo`), and each new person is read back and must name
@@ -274,12 +279,70 @@ async function personRead(made: Made): Promise<void> {
   }
 }
 
+// ─── 3. Changing a couple's fact and note; a new marker's answer ─────────
+
+async function coupleChange(made: Made): Promise<void> {
+  const husband = await make(made, "ccHusband", "Zzprobe Cchusband", "Male", [fact("Birth", "1800")]);
+  const wife = await make(made, "ccWife", "Zzprobe Ccwife", "Female", [fact("Birth", "1802")]);
+  const child = await make(made, "ccChild", "Zzprobe Ccchild", "Male", [fact("Birth", "1826")]);
+  const crid = await couple(made, "coupleChange", husband, wife, [{ ...(fact("Marriage", "1824") as object), attribution: { changeMessage: "probe: the reason" } }]);
+  const coupleFacts = async (step: string) => ((await call(step, "GET", couplePath(crid))).json?.relationships?.[0]?.facts ?? []) as any[];
+  const shownFacts = (fs: any[]) => JSON.stringify(fs.map((f) => [short(f.id), label(f.type), f.date?.original ?? null, f.attribution?.changeMessage ?? null]));
+
+  // a. A stored couple fact's type changed in place by its id: Marriage → Divorce.
+  const before = (await coupleFacts("cc-read")).find((f) => f.type === GXT + "Marriage");
+  say(`the couple's facts at the start: ${shownFacts(await coupleFacts("cc-read-start"))}`);
+  if (before?.id) {
+    const a = await call("cc-retype", "POST", couplePath(crid), {
+      body: { relationships: [{ facts: [{ id: before.id, type: GXT + "Divorce", date: { original: "1824" }, attribution: { changeMessage: "probe: the reason" } }] }] },
+    });
+    const after = await coupleFacts("cc-read-retyped");
+    const same = after.find((f) => f.id === before.id);
+    say(`the Marriage sent by its id as a Divorce: ${a.status}${why(a)}; facts now ${shownFacts(after)}; its id ${same ? `kept, type ${label(same.type)}` : "GONE"}`);
+  } else say("no Marriage id on the couple's read; the type change was not sent");
+
+  // b. A couple note changed by its id.
+  const n = await call("cc-note", "POST", `${couplePath(crid)}/notes`, { media: GX, body: { relationships: [{ notes: [{ subject: "Engagement", text: "Date: 1823" }] }] } });
+  say(`a couple note made: ${n.status}${why(n)}, id ${short(n.entityId)}`);
+  if (n.entityId && !failed(n)) {
+    const c = await call("cc-note-change", "POST", `${couplePath(crid)}/notes/${n.entityId}`, {
+      media: GX,
+      body: { relationships: [{ notes: [{ id: n.entityId, subject: "Engagement", text: "Date: 1822\nPlace: Salem" }] }] },
+    });
+    const back = (await call("cc-note-read", "GET", `${couplePath(crid)}/notes`, { media: GX })).json?.relationships?.[0]?.notes ?? [];
+    say(`the note sent again by its id to .../notes/{id} with new text: ${c.status}${why(c)}; notes now ${JSON.stringify(back.map((x: any) => ({ id: short(x.id), sameId: x.id === n.entityId, subject: x.subject, text: x.text })))}`);
+  }
+
+  // c. Whether a parent marker sent with no id answers with its id (X-Entity-Id, Location or a body).
+  const capr = await record(made, "coupleChange", { child: { resource: child }, parent1: { resource: husband }, parent2: { resource: wife } });
+  const m = await call("cc-marker", "POST", capPath(capr), { body: { childAndParentsRelationships: [{ parent1Facts: [{ type: GXT + "AdoptiveParent" }] }] } });
+  const rec = (await call("cc-marker-read", "GET", capPath(capr))).json?.childAndParentsRelationships?.[0];
+  const stored = rec?.parent1Facts?.[0]?.id;
+  say(
+    `a marker sent with no id on parent1: ${m.status}${why(m)}; X-Entity-Id ${m.entityId ?? "none"}, Location ${m.location ?? "none"}, body ${m.text ? m.text.replace(/\s+/g, " ").slice(0, 200) : "none"}; ` +
+      `the marker's id on the read ${stored ?? "none"}; ${stored && (m.entityId === stored || (m.location ?? "").includes(stored) || m.text.includes(stored)) ? "the answer NAMES it" : "the answer does not name it"}`,
+  );
+  // d. The same for a slot fill and its marker in one POST, on a record with an empty slot.
+  const del = await call("cc-parent2-delete", "DELETE", `${capPath(capr)}/parent2`, { reason: REASON });
+  if (!failed(del)) {
+    const fill = await call("cc-fill-with-marker", "POST", capPath(capr), {
+      body: { childAndParentsRelationships: [{ parent2: { resource: wife }, parent2Facts: [{ type: GXT + "StepParent" }] }] },
+    });
+    const r2 = (await call("cc-fill-read", "GET", capPath(capr))).json?.childAndParentsRelationships?.[0];
+    say(
+      `DELETE .../parent2 (${del.status}), then one POST filling parent2 with a StepParent marker: ${fill.status}${why(fill)}; X-Entity-Id ${fill.entityId ?? "none"}; ` +
+        `now parent2 ${short(refOf(r2?.parent2))} markers ${JSON.stringify(markers(r2?.parent2Facts))}`,
+    );
+  } else say(`DELETE .../parent2: ${del.status}${why(del)}; the one-POST fill was not sent`);
+}
+
 // ─── Run ─────────────────────────────────────────────────────────────────
 
 const PHASES: Record<string, Array<(made: Made) => Promise<void>>> = {
   noteNoText: [noteNoText],
   personRead: [personRead],
-  all: [noteNoText, personRead],
+  coupleChange: [coupleChange],
+  all: [noteNoText, personRead, coupleChange],
 };
 
 async function main(): Promise<void> {
