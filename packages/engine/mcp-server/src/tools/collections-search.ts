@@ -390,7 +390,8 @@ export const collectionsSearchToolSchema = {
     "preferably the standardized place name from place_search (e.g. " +
     "\"Schuylkill, Pennsylvania, United States\"); a plain place name also works. " +
     "FamilySearch organizes collections at the state/province level for the " +
-    "United States, Canada, and Mexico, at England, Wales, Scotland or Northern " +
+    "United States, Canada, and Mexico (a US state's list also carries the " +
+    "nationwide `United States` collections, such as the federal censuses), at England, Wales, Scotland or Northern " +
     "Ireland (with the kingdom-wide collections) in the United Kingdom, and at the " +
     "country level everywhere else, " +
     "so results come back at that scope (the tool derives it and returns it as " +

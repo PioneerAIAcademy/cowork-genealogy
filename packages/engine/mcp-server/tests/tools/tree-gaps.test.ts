@@ -540,6 +540,58 @@ describe("treeGapsTool", () => {
     });
   });
 
+  it("counts a nationwide United States census in a US hole's coverage, and no other state's nationwide title", async () => {
+    const entry = (id: string, title: string, typeFacet: string, years: [number, number]) => ({
+      content: {
+        gedcomx: {
+          collections: [
+            {
+              id,
+              title,
+              searchMetadata: [{ startYear: years[0], endYear: years[1], typeFacet, recordCount: 1000 }],
+            },
+          ],
+        },
+      },
+    });
+    route({
+      "/tree/ancestry": () =>
+        json({
+          persons: [
+            person("R", {
+              ascendancyNumber: "1",
+              name: "R",
+              gender: "Male",
+              birthDate: "1 May 1900",
+              birthPlace: "Dayton, Montgomery, Ohio, United States",
+              lifespan: "1900-1990",
+            }),
+          ],
+        }),
+      "/tree/descendancy": () => json({ persons: [] }),
+      "/service/search/hr/v2/collections": () =>
+        json({
+          entries: [
+            entry("1", "United States, Census, 1910", "CENSUS", [1910, 1910]),
+            entry("2", "United States, Census, 1850", "CENSUS", [1850, 1850]),
+            entry("3", "Ohio Census, 1920", "CENSUS", [1920, 1920]),
+            entry("4", "United States, Texas and Arizona, Arrivals, 1903-1910", "VITAL", [1903, 1910]),
+            entry("5", "United States Virgin Islands, Census Records, 1841-1911", "CENSUS", [1911, 1911]),
+          ],
+        }),
+    });
+    const r = await treeGapsTool({ personId: "R", ancestorGenerations: 1 }, LOCAL);
+    const hole = r.gaps.find((g) => g.type === "no_death_date")!;
+    // The 1850 census is outside 1900-1990, the Texas and Arizona arrivals and the Virgin Islands census are not Ohio's.
+    expect(hole.coverage).toEqual({
+      collections: 2,
+      records: 2000,
+      recordTypes: ["CENSUS"],
+      censusYears: [1910, 1920],
+      placeLevel: "locality",
+    });
+  });
+
   it("reads the family of a couple whose line ends early, even when no anchor depth reaches them", async () => {
     // Living root; deceased parents (depth 1) with no parents of their own. Depth 1 is
     // neither 4 nor 8, so only the line-end rule sends a read to them.

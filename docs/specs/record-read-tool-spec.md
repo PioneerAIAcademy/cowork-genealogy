@@ -13,33 +13,41 @@ nothing.
 
 **No project state.** The tool takes `recordId` alone. It reads and writes no
 project file: every call is a live read, nothing is staged, and no `inProject`
-mark is added. The behaviour it had before lives at the `old-server` tag.
+mark is added.
 
 ## 1. Input
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`) or its bare id (`QVS9-DHDB`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
+| `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`), its bare id (`QVS9-DHDB`, read as a persona), or a record ARK (`ark:/61903/1:2:MH6G-QW2`, `record_search`'s `recordArk` or a tree source's `url`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
 
 ## 2. The read
 
-Fetches the persona from FamilySearch's record API, converts it with
+Fetches the record from FamilySearch's record API: a persona from
+`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`, a
+`1:2:` record from `…/recapi/records/{id}.json`. `extractEntityId` returns the
+id with its kind, so a `1:2:` suffix never reaches the persona route: the two
+are separate id spaces, and a `1:2:` suffix read as a persona once returned an
+unrelated person as a clean success. Both routes return the same
+document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
+`1:1:M6N4-PM7`, byte-identical after conversion. `www.familysearch.org/platform/records/records/{id}`
+(`image_index`'s route) differs in the Collection source url, so it is not used
+here. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation` and `birthRanges` (§4). On a record read a
 fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 "A record read's fuller date").
 
-`recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
+`recordReadTool`, the handler, takes `recordId` alone too and stages nothing.
 
 ## 3. Errors
 
 The handler throws; the server returns `{ error }` with `isError: true`.
 
 - An empty `recordId`.
-- A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)
-  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, never
-  resolved to some persona.
+- A `3:1:`/`3:2:` document-image ARK, or any typed ARK other than `1:1:` and
+  `1:2:`: refused by `extractEntityId`, before any fetch.
 - A scheme-prefixed id: one that is not an ARK once `toArk` has read it and
   still contains `:` (`legacy-nfs:MMVZ-Z9T`, `capture:…`, `ancestry:…`). It
   names a source outside FamilySearch's record-persona id space, and its suffix
@@ -73,7 +81,8 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   source url's `i=`/`cc=`/`groupId=` params. Absent when the record has no
   page-image source. The persona is found by `findRequestedPersona`
   (`src/utils/requested-persona.ts`): `persons[].id`, or `persons[].ark`
-  reduced to its bare id, equal to the bare id of `recordId`.
+  reduced to its bare id, equal to the bare id of `recordId`. A `1:2:`
+  `recordId` names no persona, so it finds none and document order is used.
 - **`viewerUrl`** — the FamilySearch viewer URL built from `imageArk`; present
   only with it.
 - **`imageGroupNumber`**: the film the record's page is on, for `image_search`.
@@ -123,12 +132,6 @@ The handler throws; the server returns `{ error }` with `isError: true`.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
-## 5. Staging (removed)
-
-Nothing stages a record. The in-process staging leg `recordReadTool` kept for
-`extraction_append` went with that tool; it is at the `old-server`
-tag.
-
 ## 6. The answer
 
 What the caller receives is the handler's document after
@@ -147,19 +150,22 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
   - `collectionTitle`: the `Collection` source's `title`, only when `citation`
     does not contain it. With no citation on any source, the first source title
     (persona source, Record source, then document order).
-  - `volume`: the register volume the page image is in, `{ place?, dateRange?,
-    recordType? }` from a `DigitalArtifact` source's `coverage`
-    (`standard_place`, `date_range`, `record_type`). The source whose `url`
-    reduces to `imageArk`'s bare id is used, else the first `DigitalArtifact`
-    source that has a coverage. Absent when none has one. Its place is where the
-    register was kept, often a town where the index's own place is only the
-    province or county, not where the event happened.
+  - `volume`: the register volume the page image is in, `{ place?, dateRange? }`
+    from a `DigitalArtifact` source's `coverage` (`standard_place`,
+    `date_range`). The source whose `url` reduces to `imageArk`'s bare id is
+    used, else the first `DigitalArtifact` source that has a coverage. Absent
+    when none has one. Its place is where the register was kept, often a town
+    where the index's own place is only the province or county, not where the
+    event happened. The coverage's `record_type` is not returned: FamilySearch
+    gives one type for a whole volume, and a parish book holding baptisms,
+    marriages and deaths together is labelled with one of them (an 1850 Lisková
+    baptism, `1:1:KHQN-KC7`, comes back in a `ReligiousDeathRegister`), which
+    contradicts the record's own facts.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.
 - **Ids.** Name, fact and relationship ids go. `persons[].id` and
-  `persons[].ark` stay: relationships and `birthRanges` name personas by id, and
-  `merge_warnings`' `merges` pairs do too.
+  `persons[].ark` stay: relationships and `birthRanges` name personas by id.
 - **`places`** (the top-level place descriptions) goes.
 - A relationship `type`'s `http://familysearch.org/types/relationships/` prefix
   goes (`Sibling`, `Grandparent`, `ParentChildInLaw`, `Relative`).
@@ -187,15 +193,14 @@ When a record has more than `RECORD_READ_FULL_PERSONAS` personas:
    relationship naming an omitted persona, and its `birthRanges` key, go too (an
    emptied `birthRanges` goes).
 
-`persons` keeps document order. With no persona matching `recordId`, step 1
-has no requested-persona slot.
+`persons` keeps document order. With no persona matching `recordId`, and
+always for a `1:2:` `recordId`, step 1 has no requested-persona slot.
 
 ### 6.3 Idempotence
 
 Compacting a compacted answer changes nothing: it has no sources, ids or
 places left, and the cap picks the same personas again, since the whole ones
-precede the stubs in each slot class. The eval harness depends on this
-(§8).
+precede the stubs in each slot class.
 
 ### 6.4 Who gets the full document
 
@@ -204,58 +209,4 @@ Only the MCP answer is compacted. `recordReadTool`'s own result and
 callers) keep the full document.
 
 `tests/tools/record-read.test.ts` pins that only `record-read.ts` imports
-`compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller;
-`sidecar_read` refuses `record_read` refs.
-
-## 7. `merge_warnings`
-
-The answer is passed to `merge_warnings` as `candidateGedcomx` as it is.
-`sanitizeCandidate` (`merge-shared.ts`; `merge-gedcomx-spec.md` §5b.2) makes it
-a valid tree candidate, full or compacted: it mints the missing name, fact and
-relationship ids, sets a missing `gender` to `Unknown` and a missing
-`given`/`surname` to `""`, drops titleless sources and relationships that are
-not ParentChild or Couple, and, when the candidate has no `sources`, builds
-one source `S1` from `citation`, `collectionTitle` and `recordUrl`. Its title
-is `collectionTitle`, else the first double-quoted run of `citation` with
-trailing punctuation removed (FamilySearch often quotes the title with its
-comma, `"United States Census, 1860,"`), else the citation.
-
-The rebuilt source gives `hasSameCensus` a candidate title and url: a persona
-with no source refs reads every candidate source. The check compares census
-collection names, not whole titles: the first double-quoted run of a title, else
-the whole title, lowercased with trailing `,`/`.` dropped and `, Census` folded to
-` Census`. So `extraction_append`'s Record-source title (`Entry for John Becker and
-Louisa Becker, "United States, Census, 1900"`), `person_read`'s per-person title
-(`Henry Gaetjen, "United States Census, 1940"`) and the rebuilt bare collection
-title of one census all match. The tree side reads only the sources its person,
-facts and names reference; an unsourced tree person never fires.
-
-Before comparing, it drops each tree census source whose url, as a canonical ark
-(`toArk`, so `www.` or not), is the paired candidate persona's `ark` or the
-candidate's record (`1:2:`) ark — `S1.url` on a compacted answer. That source is
-this record, not a second enumeration. A tree source with no url is never
-dropped, and its ark is read from `url`, never `citation` (the two can name
-different personas of one record). Accepted gaps:
-
-- (a) A wrong pairing inside one household fires, and a tree source carrying
-  another household member's persona ark falsely fires.
-- (b) A persona beyond the persona cap (`personsOmitted`) carries no ark, so its
-  tree source is not skipped.
-- (c) A tree source with a non-FamilySearch url is compared by title only. A
-  title with no quoted collection (`Household of David Bagley, United States
-  Census, 1820`) or a variant spelling (`Minnesota, State Census` against
-  `Minnesota State Census`) does not match.
-- (d) A tree source on the record's `1:2:` ark is skipped whoever it is paired
-  with, so a wrong pairing there stays silent.
-
-`old-server:packages/engine/mcp-server/dev/replay-same-census.ts` replays every committed
-e2e `merge_warnings` call under the old and the current rule and prints each pair
-whose result changed.
-
-## 8. The eval harness
-
-`eval/harness/harness/mock_mcp.py` serves `record_read` from fixtures and runs
-the compiled `compactRecordReadAnswer` on every served answer, after
-`birthRanges` and the `indexFields` strip, with the agent's call
-`recordId` (never the fixture's `~`-prefixed predicate). The fixtures stay in
-the full shape.
+`compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller.

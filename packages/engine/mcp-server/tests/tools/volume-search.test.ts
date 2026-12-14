@@ -166,6 +166,7 @@ describe("volumeSearchTool", () => {
     expect(result.results).toHaveLength(1);
     expect(result.results[0].imageGroupNumber).toBe("004452257");
     expect(result.results[0].imageCount).toBe(412);
+    expect(result.results[0]).not.toHaveProperty("imagesViewable");
     expect(result.results[0].recordSearchablePercent).toBe(89);
     expect(result.results[0].fulltextSearchable).toBe(true);
     expect(result.results[0].languages).toEqual(["en", "la"]);
@@ -304,7 +305,45 @@ describe("volumeSearchTool", () => {
 
     const result = await volumeSearchTool({ standardPlace: "Edensor, Derbyshire, England, United Kingdom" }, LOCAL);
     expect(result.results[0].imageCount).toBeNull();
+    expect(result.results[0]).not.toHaveProperty("imagesViewable");
     expect(result.results[0].recordSearchablePercent).toBeNull();
+  });
+
+  // childCount counts only the images this user can view: upstream reports 0
+  // for a volume whose images it refuses (probed 2026-12-14).
+  it("marks a volume with no viewable images imagesViewable false and keeps it", async () => {
+    setupCalls(
+      [2968392],
+      makeSearchResponse([
+        makeGroup({ groupName: "refused", childCount: 0, indexedChildCount: 5 }),
+        // Browse-only: images, none indexed. Viewable, so unmarked.
+        makeGroup({ groupName: "open", indexedChildCount: 0 }),
+      ]),
+      []
+    );
+    const result = await volumeSearchTool({ standardPlace: "Edensor, Derbyshire, England, United Kingdom" }, LOCAL);
+    expect(result.results.map((g) => [g.imageGroupNumber, g.imageCount, g.imagesViewable])).toEqual([
+      ["refused", 0, false],
+      ["open", 412, undefined],
+    ]);
+    expect(result.results[1]).not.toHaveProperty("imagesViewable");
+  });
+
+  it("marks a refused volume on a later page from that page's own counts", async () => {
+    setupCalls(
+      [2968392],
+      makeSearchResponse([makeGroup({ groupName: "page2-refused", childCount: 0, indexedChildCount: 0 })]),
+      []
+    );
+    const result = await volumeSearchTool(
+      { standardPlace: "Edensor, Derbyshire, England, United Kingdom", pageToken: "cursor-xyz" },
+      LOCAL
+    );
+    expect(result.results[0].imagesViewable).toBe(false);
+    // One search, no second permission-checked one.
+    const searches = mockFetch.mock.calls.filter(([url]) => String(url).includes("/group/search"));
+    expect(searches).toHaveLength(1);
+    expect(JSON.parse(searches[0][1].body).permissionCheck).toBeUndefined();
   });
 
   // 10. fulltextSearchable true/false mapping
@@ -1353,15 +1392,17 @@ describe("volumeSearchTool — summary", () => {
       makeOkResponse(
         makeSearchResponse([
           makeGroup({ coverages: [{ recordTypeConceptId: 123363, recordTypeConceptIdHierarchy: [123363] }] }),
+          makeGroup({ groupName: "refused", childCount: 0, coverages: [{ recordTypeConceptId: 123363, recordTypeConceptIdHierarchy: [123363] }] }),
         ])
       )
     );
     const result = await volumeSearchTool({ standardPlace: "Edensor", summary: true }, LOCAL);
     expect(result.results).toHaveLength(1);
     expect(result.summary).toMatchObject({
-      totalVolumes: 1,
+      totalVolumes: 2,
       complete: true,
-      byRecordType: [{ group: "Census", volumes: 1, browseOnly: 0 }],
+      notViewable: 1,
+      byRecordType: [{ group: "Census", volumes: 2, browseOnly: 0 }],
     });
     expect(result.summaryError).toBeUndefined();
   });
@@ -1435,6 +1476,25 @@ describe("volumeSearchTool — omitSearchable (issue #4414)", () => {
     );
     return [...searchable, ...browseOnly];
   }
+
+  it("leaves a refused full-text volume in results, marked, and still omits a viewable one", async () => {
+    setupCalls(
+      [2968392],
+      makeSearchResponse([
+        makeGroup({ groupName: "refused-ft", childCount: 0, indexedChildCount: 0 }),
+        makeGroup({ groupName: "open-ft", indexedChildCount: 0 }),
+      ]),
+      ["refused-ft", "open-ft"]
+    );
+    const result = await volumeSearchTool(
+      { standardPlace: "Edensor, Derbyshire, England, United Kingdom", omitSearchable: true },
+      LOCAL
+    );
+    expect(result.results.map((g) => [g.imageGroupNumber, g.imagesViewable])).toEqual([["refused-ft", false]]);
+    expect(result.searchableOmitted).toEqual([
+      "full-text | Burial Records | 1726–1812 | Edensor, Derbyshire, England, United Kingdom",
+    ]);
+  });
 
   it("collapses a page's searchable volumes to lines, keeps only browse-only volumes in results, at under half the flag-off size", async () => {
     const groups = mixedPage();

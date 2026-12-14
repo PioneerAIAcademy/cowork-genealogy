@@ -264,6 +264,7 @@ year range and a place, with corresponding `Exact` toggles.
 | `anyYearExact` | boolean | Strict match on the any-event-year range. |
 | `anyPlace` | string | Place name for an event of any type. |
 | `anyPlaceExact` | boolean | Strict match on the any-event place. |
+| `softDates` | boolean | When `true`, the tool sends `m.queryRequireDefaultExceptDate=on` in place of `m.queryRequireDefault=on` (see "Default flags"). Every year range then only ranks and no longer filters. Measured live 2026-12-11 (Kelly / Patrick, born in Ireland, varying only the flag): an impossible 1700–1702 range returned the same total as 1850–1852; `q.birthLikeDate.exact=on` changed nothing; `birthPlace` still filtered (Alaska in place of Ireland cut the total by roughly 80%); and a relative's name still dropped the records naming a different relative (a gibberish `fatherGivenName` dropped about 10%). **Rejected together with any `*YearExact: true`**: `.exact` does nothing under the soft flag, so accepting the pair would hand back un-narrowed results while the model believes it pinned a year. Silently dropping `.exact` was rejected for the same reason. An explicit parameter, not an automatic soft re-run of a nil search with a year: a re-run spends a second call from the per-user record-search limit on every such search and would still need a response field to say it happened. |
 
 Year inputs are 4-digit years. The search engine ignores month and
 day even if supplied.
@@ -453,7 +454,7 @@ together in a record but doesn't know the formal relationship.
 | `imageGroupNumber` | string | Image group number of a specific digitized volume (e.g., `"004010852"`). Also accepts split DGS format (e.g., `"004010852_001_M9QY-X6Y"`). Use the `volume_search` tool first to find the image group number. |
 | `batchNumber` | string | IGI batch number (e.g., `"M01048-5"`) — the extraction batch behind a legacy parish register. Sent as `q.batchNumber`. **Obtained from the `batchNumber` field on a previous result** (see the response section); before that field existed there was no way to get one, which is why the strategy was documented on five surfaces and executable on none. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It satisfies the anchor rule by itself — combining it with `recordCountry` or `recordSubdivision` is rejected by `validateInput`, because a country that does not match the batch silently returns 0 (shape carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored, so a nil means the batch is wrong, not that the parish is empty. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end — partition it with `surname`, not by paging deeper. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. `C050761` appears in older documentation as a letter + 6 digits example and is not attested here; the tool validates nothing, so this list bounds the evidence, not the input. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive. |
 | `recordCountry` | string | Country where the record was created, as FamilySearch names it today (e.g., `"United States"`, `"England"`, `"Czechia"`). The index matches only FamilySearch's own country name, which can differ from a collection's title: "Czech Republic, Church Books, 1552-1981" is indexed under `"Czechia"`, and `"Czech Republic"` returns 0 for every search. A search that finds nothing under another name of a country is run again under FamilySearch's name; see `countryName` below. |
-| `recordSubdivision` | string | State or province within the country (e.g., `"Alabama"`). Requires `recordCountry`. |
+| `recordSubdivision` | string | State or province within the country (e.g., `"Alabama"`). Requires `recordCountry`. The index may file a subdivision's records under a name other than the place list's; a search that finds nothing under a subdivision the index has no records for is run again under another name; see `subdivisionName` below. |
 | `recordType` | `"birth"` \| `"marriage"` \| `"death"` \| `"census"` \| `"immigration"` \| `"military"` \| `"probate"` \| `"other"`, or a plan item's `"vital_record"` \| `"church"` \| `"cemetery"` \| `"land"` \| `"court"` \| `"tax"` | Type of record. The plan-item values let a search built from a plan item pass its `record_type` as is, and search the upstream types its records are indexed under: `land` sends `"other"`; `tax` `"other"` and `"census"`; `court` `"other"` and `"probate"`; `vital_record` and `church` `"birth"`, `"marriage"` and `"death"`; `cemetery` `"death"`. Measured by `dev/probe-record-type-aliases.ts`: a recordType facet over every collection whose title names the type puts land at 86% other, tax at 90% other and 9% census, court at 54% other and 9% probate, vital and church records in birth, marriage and death, and cemetery records in death. Land leaves out military: its bounty-land files are military-typed, but so are the draft cards. Several types send `f.recordType` once each, which FamilySearch ORs (the totals sum; `0,1`, `0 OR 1` and `0|1` are refused). |
 | `maritalStatus` | `"Married"` \| `"Single"` \| `"Divorced"` \| `"Widowed"` | Marital status. Case-sensitive. Many records leave this field blank, so filtering on it excludes records where the field is unfilled. |
 | `isPrincipal` | boolean | Filters by the searched person's role inside each record. `true` returns only records where the matched person is the **principal subject** of the record (e.g., the bride or groom on a marriage certificate, the deceased on a death certificate, the child on a birth certificate). `false` returns only records where the matched person is named but is **not** the principal (e.g., listed as a parent on a child's birth certificate, as a spouse on a death certificate, as a witness on a marriage). When the parameter is **omitted**, both principal and non-principal mentions are returned (the broadest set). |
@@ -618,7 +619,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -640,7 +641,7 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 | `collectionTitle` | string \| undefined | Human-readable collection name. Undefined under the same conditions as `collectionId`. |
 | `collectionUrl` | string \| undefined | Link to the collection page on FamilySearch (a web page, not an ARK). Undefined under the same conditions as `collectionId`. |
 | `recordTitle` | string \| undefined | Human-readable description of the source record. The answer drops it when it is exactly `Entry for <personName>, "<collection title>"`, and otherwise keeps it without the trailing `, "<collection title>"`, which `collections` already holds. |
-| `recordArk` | string \| undefined | The source record's ARK in canonical form (the `1:2:` entry, e.g. `"ark:/61903/1:2:HSJG-CLNF"`). Distinct from `recordId`, which is the `1:1:` persona ARK. **Not accepted by `record_read`** — feed that tool `recordId`. The two are independent id spaces, so a `1:2:` ARK passed to `record_read` resolved against the persona namespace and returned a different, unrelated record as a clean success; it is refused at the tool boundary. |
+| `recordArk` | string \| undefined | The source record's ARK in canonical form (the `1:2:` entry, e.g. `"ark:/61903/1:2:HSJG-CLNF"`). Distinct from `recordId`, which is the `1:1:` persona ARK. `record_read` takes either: `recordArk` reads the same record with no persona preferred, `recordId` puts that persona first. The two are independent id spaces, so `record_read` reads a `1:2:` ARK on the record route, never the persona one: read as a persona, a `1:2:` suffix once returned an unrelated record as a clean success. |
 | `treeMatches` | TreeMatch[] | Suggested matches between this record persona and existing FamilySearch Family Tree people. Sorted by `stars` descending. Empty array when the upstream entry has no `hints`. |
 | `gedcomx` | SimplifiedGedcomX \| undefined | The matched persona's record converted from the entry's raw `content.gedcomx` to the simplified GedcomX format (via `toSimplified`, see `simplified-gedcomx-spec.md`). Carries the faithful record shape — names, facts, source descriptions — for downstream tools that need more than the flattened summary fields. Undefined when the entry has no `content.gedcomx`. **Never in the answer:** every answer goes through `compactStagedRecordSearch`, which drops this field and `collectionUrl`, hoists `collectionTitle` into `collections`, drops an empty `treeMatches`, drops an empty `events` and de-duplicates the rest, drops `primaryId`, `score` and `confidence`, trims `recordTitle`, and drops `paginationCappedAt`; `record_read` on `recordId` gives one record's document. The answer is compacted because a 100-result page carrying `gedcomx` is over Claude Code's ~50k-character tool-result cutoff (the Dixon fixture: about 62k characters, about 29k compacted), and a call over it reaches the model as an error notice with no data (lead, 2026-11-09). |
 | `primaryId` | string \| undefined | The `id` of the focus persona within `gedcomx.persons[]` (the person this result represents). Lets a downstream consumer pick the right person out of a multi-person record. Undefined when the represented persona carries no `id`. The answer drops it with `gedcomx`. |
@@ -648,9 +649,10 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 | `parents` | `{ name?, sex? }[]` \| undefined | Every parent the record names for this persona, from its own ParentChild rows, so one couple's children can be told from another's. Present only when the caller searched on `father*`, `mother*` or `parent*`. Says nothing about which parent was searched on. Omitted when `relativeTerms` would answer `unknown` for want of a persona or a relationship graph; an empty list means the record names no parent. Survives compaction. |
 | `batchNumber` | string \| undefined | The extraction batch this record came out of (e.g. `"M01048-5"`), read off the entry's `content.gedcomx.fields[]`. Feed it straight back as the `batchNumber` **input** to enumerate the rest of the batch. Undefined on any record that does not trace to an extraction batch, which is most of them — **absence carries no information** and is not a statement about the collection. See [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate) below. |
 | `role` | string \| undefined | FamilySearch's label for the persona's role on this record: `"Principal"`, `"Father"`, `"Mother"`, `"Spouse"`, or `"Other"`. Flat and top-level for the same reason as `relativeTerms` and `batchNumber`: the answer never carries `gedcomx`. This is FamilySearch's own vocabulary, not a `research.json` `record_role` value. Absent means unknown, never "principal". Present on 100% of search personas (measured 2026-09-14). `record_read` carries `principal` (boolean) on each person instead — the recapi endpoint does not expose the role string. |
-| `principalName` | string \| undefined | On a persona that is not the principal (`role` other than `"Principal"`, on an `ark` anchor): the name of the person the record is about, as the record gives it. The principal is the record's only principal other than the persona, or, when it has several (a marriage's bride and groom), the only one tied to the persona by a relationship row; otherwise omitted. Some marriage indexes flag only the groom as principal: when the only principal is not tied to the persona and the record couples him with the persona's own child, that child (the bride) is given instead. Lets a relative hit be screened without opening the record. Survives compaction. |
-| `principalBirthDate` | string \| undefined | The birth date of the person `principalName` names, as the record gives it (its display `birthDate`, else the original date of its Birth fact). Omitted when the record gives none; never estimated. |
-| `spouseName` | string \| undefined | On the same non-principal persona: the other endpoint of the persona's first Couple row on the record, by name. Omitted when the record names no spouse for the persona. |
+| `principalName` | string \| undefined | On an `ark` anchor, the name of the person the record is about, as the record gives it, in two cases. **A persona that is not the principal** (`role` other than `"Principal"`): the principal is the record's only principal other than the persona, or, when it has several (a marriage's bride and groom), the only one tied to the persona by a relationship row; otherwise omitted. Some marriage indexes flag only the groom as principal: when the only principal is not tied to the persona and the record couples him with the persona's own child, that child (the bride) is given instead. **A principal persona** (flagged principal, or with `role` `"Principal"`): some indexes flag a child's parents as principals beside the child (the Italian Tribunale civil registration's "Famiglia di …" birth entries), and only the child holds the record's main event, the fact marked `primary`. When the persona holds no `primary` fact and exactly one other persona does, and a ParentChild row makes that persona the persona's child, the child is given. Any other principal persona gets none of the three principal fields: a bride or groom without the marriage's `primary` fact is not given the other spouse. Lets a relative hit be screened without opening the record. Survives compaction. |
+| `principalBirthDate` | string \| undefined | The birth date of the person `principalName` names, in either of its two cases, as the record gives it (its display `birthDate`, else the original date of its Birth fact). Omitted when the record gives none; never estimated. |
+| `principalBirthPlace` | string \| undefined | The birth place of the person `principalName` names, as the record gives it (its display `birthPlace`, else the original place of its Birth fact). Omitted when the record gives none. Survives compaction. |
+| `spouseName` | string \| undefined | On the same non-principal persona: the other endpoint of the persona's first Couple row on the record, by name. Omitted when the record names no spouse for the persona, and never given on a principal persona. |
 
 Output fields keep the `Date` naming because they hold the date as
 written on the record — which can include month and day even though
@@ -983,6 +985,70 @@ A search that found records, or sent no `recordCountry`, never looks the country
 up, so a working search costs nothing more. Each verdict is cached for the life
 of the process.
 
+### `subdivisionName` — a search that found nothing under a subdivision the index has no records for
+
+`f.recordSubcountry` matches only the subdivision name the index filed a record
+under, and that need not be the place list's. Live on 2026-12-11, every search
+under `Argentina,Buenos Aires` returned 0 (surname `Garcia`: 0, against over half
+a million under `Argentina` alone), while `Argentina,Buenos Aires City` returned
+nearly two hundred thousand `Garcia` records, and the search a comparison test sent
+found the 1859 Barracas al Sud marriage it was looking for. The
+place list has both `Buenos Aires, Argentina` (a province) and `Buenos Aires City,
+Argentina` (an independent city); the index files the province's parish registers
+under the city. `Córdoba` and `Santa Fe` work under their own names. The 0 read as
+a real negative.
+
+So when a search with `recordSubdivision` still returns `totalMatches: 0` after the
+`countryName` step, `recordSearchTool` checks whether the index has any record at
+all under that subdivision: one request for the country and subdivision alone, one
+result, with an 8 s timeout. Under the country `countryName` searched, if it renamed
+one.
+
+- **Records there** — the 0 is a real answer for this search. Nothing is added.
+- **None** — `familySearchSubdivisionNames` (`utils/place-resolver.ts`) runs the
+  place search on "<subdivision>, <country>" and returns the places directly under the
+  country (the second part of the full name is the country) whose own names begin
+  with the subdivision's and a space, case and accents aside, in place-search order,
+  at most 3. Each is checked the same way, and the whole search runs again under
+  the first with records; the answer is that search's, with
+  `query.recordSubdivision` showing the name searched:
+  ```json
+  "subdivisionName": { "asked": "Buenos Aires", "searchedAs": "Buenos Aires City", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, ..." }
+  ```
+  The note tells the reader to go by each record's own place, which may name only
+  the subdivision asked for (`Buenos Aires`) for a record the index files under
+  the name searched (`Buenos Aires City`): the index's subdivision need not match
+  it. A `countryName` note from the step before is kept,
+  before `subdivisionName`.
+- **None anywhere** — no name has records, or the lookup failed. The 0 stands, and
+  the note says it says nothing and to search again without `recordSubdivision`,
+  narrowing with a place field instead:
+  ```json
+  "subdivisionName": { "asked": "Buenos Aires", "note": "FamilySearch's index has no records at all under the subdivision \"Buenos Aires\" in Argentina, so this 0 says nothing ..." }
+  ```
+- **Found, not searched** — a name has records, but the rerun was refused by a
+  spent FamilySearch budget or would start too late (below). The 0 stands, and the
+  note says it says nothing and to search again with `recordSubdivision` set to
+  that name.
+- A check that fails is skipped: the subdivision's own check leaves the 0 as it
+  is, and a name's check moves on to the next name. A spent FamilySearch budget
+  before the subdivision's own check leaves the 0 as it is; after it, the note
+  above is given without the checks still to run. A rejected session (401) fails
+  the call as itself.
+
+No check, no place search for the names and no rerun starts once the call has
+run 15 s, so it stays inside Cowork's 60 s abort: a check or place search not
+started gives the "none anywhere" note, and a rerun not started the "found, not
+searched" one. A rerun that expands a place keeps the expansion's own 30 s
+deadline.
+
+A search that found records, or sent no `recordSubdivision`, checks nothing. A 0
+under a working subdivision costs one more request the first time and none after;
+one under a subdivision the index does not use costs one place search and up to 3
+more requests before the rerun. The names, and a subdivision found to have
+records (case, spacing and accents aside), are cached for the life of the
+process; a subdivision found to have none is checked again.
+
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
 A relative-name term is sent with `m.queryRequireDefault=on`, which FamilySearch
@@ -1270,11 +1336,12 @@ User-Agent: <browser-like user agent string>
 - `Accept-Language: en` — without it, place names in some response
   fields can come back in the user's session locale.
 
-**Default flags sent on every request:**
+**Default flags (one of the first two, and `m.defaultFacets`, on every request):**
 
 | Flag | Value | Purpose |
 |-----|------|---------|
-| `m.queryRequireDefault` | `on` | Treats every `q.*` term as a required filter. Without this, most `q.*` terms only rerank the result list without narrowing it. **This flag is the only "required" mechanism the API offers** — there is no per-field qualifier. `q.<field>.required=on` is rejected outright (`400 {"errors":["Unable to map supplied value=required to term modifier"]}`), so a caller cannot make one term required and another optional. Because the tool sends the flag unconditionally, **every supplied `q.*` term is already a hard requirement** — but "required" means the record must not *contradict* the term, not that it must carry it. For the searched person's own surname this collapses to *must match* — an unqualified `surname` drops records with no indexed surname (measured 2026-08-20) — while an unqualified `givenName` keeps given-name-empty records, so the two principal fields differ; see *The exact-match rule* above. Either way a nil result means one of the terms **on the person you searched** did not match. For a field a record can omit, silence is not a contradiction and those records are kept: an unmatchable `fatherGivenName` still returned about 441,000 of a roughly 456,000 baseline, dropping only the records that named a *different* father. See "Relative names keep records where the relative is absent" below. `f.*` filters apply either way; only `q.*` terms are governed by the switch. Verified live 2026-08-04 on `q.surname=Zsigmondy&q.surname.exact=on` (634 hits): adding a gibberish given name, an impossible 1700–1710 birth range, or Alaska as the birthplace returned **6 / 4 / 4** with the flag and **634 / 634 / 634 — unchanged** without it. Each added term was ignored outright. |
+| `m.queryRequireDefault` | `on` | Sent on every request without `softDates`. Treats every `q.*` term as a required filter. Without this, most `q.*` terms only rerank the result list without narrowing it. There is no per-field "required" qualifier: `q.<field>.required=on` is rejected outright (`400 {"errors":["Unable to map supplied value=required to term modifier"]}`). The one other mode is `m.queryRequireDefaultExceptDate=on` (next row), which leaves names and places required and makes dates ranking-only. Under this flag, **every supplied `q.*` term is already a hard requirement** — but "required" means the record must not *contradict* the term, not that it must carry it. For the searched person's own surname this collapses to *must match* — an unqualified `surname` drops records with no indexed surname (measured 2026-08-20) — while an unqualified `givenName` keeps given-name-empty records, so the two principal fields differ; see *The exact-match rule* above. Either way a nil result means one of the terms **on the person you searched** did not match. For a field a record can omit, silence is not a contradiction and those records are kept: an unmatchable `fatherGivenName` still returned about 441,000 of a roughly 456,000 baseline, dropping only the records that named a *different* father. See "Relative names keep records where the relative is absent" below. `f.*` filters apply either way; only `q.*` terms are governed by the switch. Verified live 2026-08-04 on `q.surname=Zsigmondy&q.surname.exact=on` (634 hits): adding a gibberish given name, an impossible 1700–1710 birth range, or Alaska as the birthplace returned **6 / 4 / 4** with the flag and **634 / 634 / 634 — unchanged** without it. Each added term was ignored outright. |
+| `m.queryRequireDefaultExceptDate` | `on` | Sent **in place of** `m.queryRequireDefault` when `softDates` is `true`, never with it. Names and places stay required, as above, and every date term only ranks: a year range stops filtering and `.exact` on it does nothing (measured 2026-12-11; see the `softDates` row). No `.exclude` parameter is offered: only `q.givenName.exclude` was ever tried, its syntax and its effect on records with an empty field are unmeasured, one test of `q.givenName=Patrick&q.givenName.exclude=on` returned ten times the unexcluded pool, and no search has been shown to need it. |
 | `m.defaultFacets` | `off` | Tells the server not to compute facet aggregations. The tool doesn't consume facet data; turning them off speeds up broad queries by up to 9×. |
 
 **Tool input → API parameter mapping:**
@@ -1341,6 +1408,7 @@ User-Agent: <browser-like user agent string>
 | `recordType` | `f.recordType=N` (`"birth"`=0, `"marriage"`=1, `"death"`=2, `"census"`=3, `"immigration"`=4, `"military"`=5, `"probate"`=6, `"other"`=7; `"land"` sends 7; `"tax"` 7 and 3; `"court"` 7 and 6; `"vital_record"` and `"church"` 0, 1 and 2; `"cemetery"` 2, each as its own `f.recordType`) |
 | `maritalStatus` | `f.maritalStatus` |
 | `isPrincipal` | `q.isPrincipal=true` or `=false` |
+| `softDates=true` | `m.queryRequireDefaultExceptDate=on`, in place of `m.queryRequireDefault=on` |
 | `count` | `count` |
 | `offset` | `offset` |
 
@@ -1443,7 +1511,7 @@ general statement about place ranking.
 | `<event>Place` | Expands upward far enough that a county scope barely discriminates — from the same query, the **wrong** Arkansas county returned the same total as the right one to within 0.1% (about 35,500 each). Two *different* English counties measured counts 0.001% apart (`dev/explore-wildcard-scope.ts`), so treat an unqualified county scope as no scope at all | It makes the count meaningful. Its effect on ordering was not measured beyond one target, which ranked first either way. Useful mainly where a total has to mean something (an exhaustiveness claim) |
 | `<event>Year` | An unqualified range matches by **estimate overlap**: a record with no year of its own carries an estimated date range (from the dated facts of others on it) and is returned whenever it overlaps — so no record is kept regardless of the range (`H.verdict:index-silent personas exist` = NO), and an unqualified range reliably *includes* estimate-dated records — for the birth, death and marriage families; record-index **residence** is collection-dependent (`Q.bands:records-residence` = every row dated, `.exact` changes nothing, so `Y.verdict:generalises past birth (impossible-range)` = DOES NOT GENERALISE reads that one pool; `Q.bands:records-uscensus-residence` = `.exact` drops a meaningful fraction), behaving like the rest wherever records are dated only through others. `any` was never tested | `.exact` keeps only records whose indexed date is inside the range, dropping the estimate-overlap matches — a reliable *exclude* (`H.verdict:.exact requires the indexed date inside the range`). A cohort that is not always small — up to roughly a quarter of a census pool — has no indexed date in the swept span and is reached by no bounded range, so read the results back rather than trust a range to gather them; whether `.exact` also drops in-range *approximate* dates is unmeasured. Use only with a firm date |
 | `recordCountry` | **Already strict** — `q.recordCountry=Narnia` returns 0 rather than being ignored, and so does another name of a real country (`Czech Republic` for `Czechia`); see `countryName` | No flag exists and none is needed |
-| `recordSubdivision` | **Already strict**, measured the same way as `recordCountry`: a nonexistent subdivision returns 0 rather than being ignored, and a real one (`Alabama`) cut a 13,644,213 country total to 325,982. It is sent as `f.recordSubcountry`: `q.recordSubcountry` returns 0 for a hyphenated subdivision (`Norway,Aust-Agder`: 0 under `q.`, 240,388 under `f.` — `verdict:q. zeroes a hyphenated subdivision`, `verdict:f. honours a hyphenated subdivision`). Note the scope — this establishes only that the value is *honoured*, not how a place scope EXPANDS. Whether dropping to a state-level scope rescues a search that nils at county level is a separate, unfinished place investigation and is not answered here | No flag exists and, on this evidence, none is needed |
+| `recordSubdivision` | **Already strict**, measured the same way as `recordCountry`: a nonexistent subdivision returns 0 rather than being ignored, and a real one (`Alabama`) cut a 13,644,213 country total to 325,982. It is sent as `f.recordSubcountry`: `q.recordSubcountry` returns 0 for a hyphenated subdivision (`Norway,Aust-Agder`: 0 under `q.`, 240,388 under `f.` — `verdict:q. zeroes a hyphenated subdivision`, `verdict:f. honours a hyphenated subdivision`). Note the scope — this establishes only that the value is *honoured*, not how a place scope EXPANDS. The index's subdivision names need not be the place list's (`Buenos Aires` matches nothing; its records are under `Buenos Aires City`); see `subdivisionName`. Whether dropping to a state-level scope rescues a search that nils at county level is a separate, unfinished place investigation and is not answered here | No flag exists and, on this evidence, none is needed |
 
 **Relative names keep records where the relative is absent.** This is
 correct as designed, and worth stating because it is invisible to the
@@ -1641,11 +1709,14 @@ For each `entry` in `response.entries`:
     Omitted when no such field is present, which is the common case. See
     [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate).
 
-15. `principalName`, `principalBirthDate`, `spouseName` ←
+15. `principalName`, `principalBirthDate`, `principalBirthPlace`, `spouseName` ←
     `resolveRelativePersonaContext(entry.content.gedcomx, person, anchor)`, read
-    off the RAW gedcomx with the same name and birth-date derivation as
-    `personName` and `birthDate` above. Empty for a principal persona or a
-    `principal` anchor; each field omitted when the record does not give it.
+    off the RAW gedcomx with the same name, birth-date and birth-place
+    derivation as `personName`, `birthDate` and `birthPlace` above. Empty on a
+    `principal` anchor. For a principal persona, only the three principal
+    fields, and only when the persona holds no `primary` fact and exactly one
+    other persona does and is the persona's child by a ParentChild row;
+    otherwise empty. Each field omitted when the record does not give it.
 
 **Top-level fields:**
 
@@ -1806,7 +1877,9 @@ either and importing from the other would make the two mutually importing.
 - `recordSearchToolSchema` — MCP tool schema (the JSON above).
 - `recordSearchTool(input, principal, opts?)` — main entry point: validate,
   expand the place, fetch, merge, map, return; on a 0 under `recordCountry`,
-  search again under FamilySearch's name for the country (`countryName`). `opts.expandPlaces: false`
+  search again under FamilySearch's name for the country (`countryName`); on a 0 under a
+  `recordSubdivision` the index has no records for, search again under another of its
+  names (`subdivisionName`, `retrySubdivision`). `opts.expandPlaces: false`
   (internal, not on the MCP schema) searches the place as typed only; the
   probes that measure FamilySearch's own place matching pass it.
 - `validateInput(input)` — anchor rule + per-field validation.
@@ -1834,8 +1907,10 @@ either and importing from the other would make the two mutually importing.
 - `resolveRecordParents(gedcomx, primaryId, terms, anchor)` — the `parents`
   list. Pure, same guards as `resolveRelativeTerms`.
 - `resolveRelativePersonaContext(gedcomx, persona, anchor)` — the
-  `principalName`, `principalBirthDate` and `spouseName` of a non-principal
-  persona (mapping step 15). Pure, over the raw gedcomx.
+  `principalName`, `principalBirthDate`, `principalBirthPlace` and `spouseName`
+  of a non-principal persona, and the three principal fields of a principal
+  persona that holds none of the record's main event, for its child who holds
+  it (mapping step 15). Pure, over the raw gedcomx.
 - `parseUpstreamErrorBody(body)` — pull `errors[]` from a 400
   response body.
 
@@ -1905,7 +1980,12 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 19a | Each plan type sends its upstream types, one `f.recordType` each (land 7; tax 7, 3; court 7, 6; vital_record and church 0, 1, 2; cemetery 2) | Plan-item record types |
 | 19b | An upstream `recordType` still sends exactly one `f.recordType` | Plan-item record types |
 | 19c | The schema enum lists the six plan-item values | Plan-item record types |
-| 20 | Default flags `m.queryRequireDefault=on` and `m.defaultFacets=off` are sent on every request | Default flag enforcement |
+| 20 | Default flags `m.queryRequireDefault=on` and `m.defaultFacets=off` are sent on every request without `softDates` | Default flag enforcement |
+| 20b | `softDates: true` sends `m.queryRequireDefaultExceptDate=on` and no `m.queryRequireDefault`; omitted or `false`, the reverse | Soft-date flag swap |
+| 20c | `softDates: true` with any of the five `*YearExact: true` throws, naming the flag; with no `*YearExact`, or one set `false`, it does not | Soft dates reject `.exact` |
+| 20d | Through `recordSearchTool`, the search sent upstream carries the soft flag, and a `*YearExact` pair fetches nothing | Soft dates reach the wire |
+| 20e | The schema declares `softDates` as a boolean | Schema |
+| 20f | Every search of an expanded place carries the soft flag | Soft dates survive place expansion |
 | 20a | The `.exact=on` **semantics** documented under "What `.exact=on` actually does" are NOT asserted here — the URL-shape rows above check the string the tool builds, never that FamilySearch honors it. Reproduced by `dev/probe-search-qualifiers.ts` against the live API | Live-behavior evidence trail (deliberately outside vitest) |
 | 21b | `imageGroupNumber` maps to `q.filmNumber` | Film-number param mapping |
 | 21c | `imageGroupNumber` accepts split DGS format | Split DGS format passthrough |
@@ -1983,6 +2063,11 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, and each of `fatherSurnameExact`, `motherSurnameExact` and `parentSurnameExact` set with that surname on a search that names no child, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no name for it to hold, for a surname flag on a search that names the person or on the spouse, and for `givenNameExact` | `exactRelativeName` |
 | 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name and no parent's surname flag left off | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
+| 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s, the place search included; a subdivision found to have records is not checked again, whatever its case or spacing, and one found to have none is; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
+| 99 | `familySearchSubdivisionNames` searches "<subdivision>, <country>" and returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |
+| 100 | A relative persona's row gives `principalBirthPlace` from the principal's display `birthPlace`, else its Birth fact's original place, and omits it when the record gives none | `principalBirthPlace` |
+| 101 | On a "Famiglia di …" birth entry's shape (child holding the `primary` birth, both parents flagged principal with no facts), the mother's and the father's rows give the child's `principalName`, `principalBirthDate` and `principalBirthPlace` and no `spouseName`, also for a parent marked Principal by `role` alone, and keep them through compaction; the child's own row gives none | Principal parent |
+| 102 | A principal persona gets none of the principal fields when it holds a `primary` fact itself, when two other personas hold one, when the one holder is not its child by a ParentChild row, or when it is a bride without the marriage's `primary` fact beside a groom who holds it | Principal parent, narrowness |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also
@@ -2011,6 +2096,11 @@ npx tsx dev/try-record-search.ts Marchetti --collection 2146202 --type death --d
   --death-place "Rieti, Perugia, Umbria, Italy" --summary
 npx tsx dev/try-record-search.ts Marchetti --collection 2146202 --type death --death-year 1913 \
   --death-place "Rieti, Perugia, Umbria, Italy" --summary --no-expand   # the old single search
+
+# Soft dates: the right and an impossible birth range give the same total with
+# --soft-dates, and very different totals without it
+npx tsx dev/try-record-search.ts Kelly --given Patrick --birth-years 1850 1852 --birth-place Ireland --soft-dates --no-expand --summary --count 1
+npx tsx dev/try-record-search.ts Kelly --given Patrick --birth-years 1700 1702 --birth-place Ireland --soft-dates --no-expand --summary --count 1
 ```
 
 ---

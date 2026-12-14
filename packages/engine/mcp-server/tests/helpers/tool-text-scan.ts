@@ -40,7 +40,7 @@ export const AGENT_NAMES: readonly string[] = [...HYPHENATED_AGENT_NAMES, ...PLA
 export const SKILL_NAMES: readonly string[] = [...HYPHENATED_SKILL_NAMES, ...PLAIN_WORD_SKILL_NAMES];
 
 /**
- * The 22 tools the lite server dropped (`source_screen` and `locality_survey` stay: lead, 2026-12-01 and 2026-12-02).
+ * The 22 tools the lite server dropped (`source_screen` stays: lead, 2026-12-01; `locality_survey` is kept but hidden, `HIDDEN_TOOLS`).
  * Their names are banned in any text a kept tool shows.
  */
 export const DROPPED_TOOLS = [
