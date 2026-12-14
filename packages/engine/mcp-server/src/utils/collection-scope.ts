@@ -123,9 +123,10 @@ function leadingPieces(title: string): string[] {
   return segment.split(/\s+and\s+/i);
 }
 
-/** Titles of collections that cover the whole country: `United States, …` and
- *  `United States Census (…)`, never `United States Virgin Islands, …`. */
-const NATIONWIDE_TITLE = /^United States(?:,| Census(?!\p{L}))/iu;
+/** Titles of collections that cover the whole country: `United States, …`,
+ *  `United States Census (…)` and `United States City and Business Directories …`,
+ *  never `United States Virgin Islands, …`. */
+const NATIONWIDE_TITLE = /^United States(?!\p{L})(?!\s+Virgin\s+Islands(?!\p{L}))/iu;
 
 /** The title test for a US state: the state is the title's first place, or the
  *  title is nationwide and its first place names no state. A substring would

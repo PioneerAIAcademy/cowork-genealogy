@@ -106,12 +106,17 @@ scope when either holds:
    Anchoring on the title's first word alone would drop `United States, Kentucky,
    Agricultural Schedules`, `United States, Texas and Arizona, Arrivals` and
    `North Dakota and South Dakota Naturalization Records`.
-2. **The title is nationwide.** It starts with `United States` followed by `,`
-   or ` Census`, and its leading place (rule 1) names no state. This is the UK's
-   kingdom-wide terms again: `United States, Census, 1790` to `1950`, `United
-   States Census (Mortality Schedule), 1850-1880` and `United States,
-   Revolutionary War, Virginia Pension Application Files` come with every state.
-   `United States Virgin Islands, …` does not.
+2. **The title is nationwide.** It starts with the words `United States`, and
+   its leading place (rule 1) names no state. This is the UK's kingdom-wide
+   terms again: `United States, Census, 1790` to `1950`, `United States Census
+   (Mortality Schedule), 1850-1880`, `United States City and Business
+   Directories, ca. 1749 - ca. 1990` and `United States, Revolutionary War,
+   Virginia Pension Application Files` come with every state. `United States
+   Virgin Islands, …` does not. Measured 2026-12-14 over 3,645 titles: 171 start
+   with `United States`; 11 of them are led by a state (rule 1), one is the
+   Virgin Islands title, and the other 159 are nationwide. `United States City
+   and Business Directories …` is the only one with neither `,` nor ` Census`
+   after those words.
 
 `scope` stays the state. A place with no state below `United States` (the bare
 country, a free-text query) keeps the substring match.
@@ -376,14 +381,14 @@ Each collection object contains:
 
 ## Filtering Logic (list mode)
 
-**Scope match:** Case-insensitive substring match against collection
-titles. The derived scope term (`"Alabama"`) matches any collection
-whose title contains it (e.g., `"Alabama, County Marriages,
-1711-1992"`). A place with leading terms (a United Kingdom place, and the
-others §"Place → collection scope" lists) instead matches titles that start
-with one of them, and a place in a US state matches titles led by the state
-plus the nationwide `United States` titles (same section). The number of collections matching the scope is reported as
-`totalForPlace`.
+**Scope match:** A place in a US state matches the titles led by the state
+(`"Alabama, County Marriages, 1711-1992"`) plus the nationwide `United States`
+titles (`"United States, Census, 1900"`); the rule is in §"Place → collection
+scope". A place with leading terms (a United Kingdom place, and the others that
+section lists) matches the titles that start with one of them. Any other place
+(and a free-text query) is a case-insensitive substring match: the derived scope
+term (`"France"`) matches any collection whose title contains it. The number of
+collections matching the scope is reported as `totalForPlace`.
 
 **Date filter (optional):** When `startYear`/`endYear` are supplied, the
 scope-matched collections are further filtered to those whose year span
