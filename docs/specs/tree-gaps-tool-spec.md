@@ -193,7 +193,8 @@ same compiled `withQuestions`, so no fixture carries one.
 
 For a hole with a place and a year range, `coverage` counts catalog collections
 that (a) match the place's collection scope — the same title match
-`collections_search` uses (US state, `Country, State` for Canada/Mexico, the
+`collections_search` uses (US state, with the nationwide `United States`
+titles such as the federal censuses; `Country, State` for Canada/Mexico, the
 leading terms of a United Kingdom country and the other places its spec lists,
 country elsewhere), (b) overlap the year range, and (c) carry a record-type
 facet that could hold the record:

@@ -85,8 +85,46 @@ title's leading part, `dev/probe-collection-scope-nesting.ts` resolves the part
 to its standard place and checks that place's scope keeps the titles the part
 leads. A part it cannot resolve (an ambiguous bare name such as `Texas`) is
 looked up by hand. Rerun it when the catalog gains a country. `scope` stays the
-single term from the first table. Every other place, and free text (`"England"`
-alone), keeps the substring match.
+single term from the first table. Every other place that is not in a US state
+(below), and free text (`"England"` alone), keeps the substring match.
+
+**A US state is matched by its leading place, and its list carries the
+nationwide titles.** A substring on the state's name took `Arkansas, …` for
+Kansas and `West Virginia, …` for Virginia, and no state matched `United States,
+Census, 1850`, whose title does not name the state. For a place that ends
+`<state>, United States` (the 50 states and the District of Columbia;
+`collectionScopeMatcher`, in `src/utils/collection-scope.ts`), a title is in
+scope when either holds:
+
+1. **The state is the title's leading place.** The leading place is the title's
+   first comma part, or its second when the first is exactly `United States`.
+   Split it on ` and `; a piece that starts with the state's name followed by a
+   non-letter is a match. `Kansas, State Census, 1865`, `Ohio Census, 1920` and
+   `United States, Maryland and Delaware, Freedmen's Bureau …` (Maryland and
+   Delaware, not Kansas) match; `Arkansas, …`, `West Virginia, …` and the eight
+   `<State>, Washington County …` titles (they lead with the other state) do not.
+   Anchoring on the title's first word alone would drop `United States, Kentucky,
+   Agricultural Schedules`, `United States, Texas and Arizona, Arrivals` and
+   `North Dakota and South Dakota Naturalization Records`.
+2. **The title is nationwide.** It starts with `United States` followed by `,`
+   or ` Census`, and its leading place (rule 1) names no state. This is the UK's
+   kingdom-wide terms again: `United States, Census, 1790` to `1950`, `United
+   States Census (Mortality Schedule), 1850-1880` and `United States,
+   Revolutionary War, Virginia Pension Application Files` come with every state.
+   `United States Virgin Islands, …` does not.
+
+`scope` stays the state. A place with no state below `United States` (the bare
+country, a free-text query) keeps the substring match.
+
+*Decided (review-ready, 2026-12-10): the nationwide titles are a static rule over
+the catalog's own titles, not a second request.* The same rule as the UK's
+kingdom-wide terms, at $0 and checkable against the catalog: on 2026-12-10, 157
+of 3,650 titles. Set aside: the search service's
+`collectionsWithRecordsFromLocation=true` mode. Nothing in the repo records how
+to pass the place; eight guessed location parameters on
+`/service/search/hr/v2/collections` each returned all 3,650 collections and
+`=33` returned 400; it would add a second request beside a cold catalog fetch
+that already takes 33–36 s; and its threshold has never been measured.
 
 A free-text query that isn't a standardPlace (no recognized country tail,
 e.g. `"Census"`) passes through unchanged, so an arbitrary place query
@@ -236,7 +274,8 @@ likeliest first answer to be truncated.
     "— preferably the standardized place name from place_search (e.g. " +
     "\"Schuylkill, Pennsylvania, United States\"); a plain place name also works. " +
     "FamilySearch organizes collections at the state/province level for the " +
-    "United States, Canada, and Mexico, at England, Wales, Scotland or Northern " +
+    "United States, Canada, and Mexico (a US state's list also carries the " +
+    "nationwide `United States` collections, such as the federal censuses), at England, Wales, Scotland or Northern " +
     "Ireland (with the kingdom-wide collections) in the United Kingdom, and at the " +
     "country level everywhere else, " +
     "so results come back at that scope (the tool derives it and returns it as " +
@@ -496,6 +535,20 @@ Ireland takes the all-Ireland titles and Scotland none of them; the bare kingdom
 takes only the kingdom-wide ones; free-text `England` still matches by
 substring; `collectionCoverage` counts the English census year; `subPlaceTerms`
 drops both the constituent country and the kingdom.
+
+**United States tests:** on a hand-built catalog of real titles, Kansas keeps
+`Kansas, State Census, 1865` and gains the nationwide titles but not `Arkansas, …`
+or `United States, Kentucky, …`; Virginia loses `West Virginia, …` and gains
+`United States, Revolutionary War, Virginia Pension Application Files`; Kentucky
+keeps its `United States, Kentucky, …` title; Delaware and Maryland keep
+`United States, Maryland and Delaware, …`, Texas and Arizona keep `United
+States, Texas and Arizona, Arrivals` and no other state does; no state gains
+`United States Virgin Islands, …`; Wisconsin does not take `Minnesota, Duluth and
+Wisconsin, …`; Washington does not take `Georgia, Washington County, …`; the
+District of Columbia is a state; a county or town is matched at its state; the
+date filter applies to the nationwide titles; `collectionCoverage` counts the
+federal census years for a Kansas place. In `tests/tools/tree-gaps.test.ts`, an
+Ohio hole's `censusYears` holds the `United States, Census, 1910` year.
 
 **Other leading-term places:** Guadeloupe and Martinique are their own scope and
 keep France's titles while metropolitan France keeps its substring match; each
