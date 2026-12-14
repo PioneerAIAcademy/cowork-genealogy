@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { READ_ONLY } from "../../src/tool-schemas.js";
+import { HIDDEN_TOOLS, READ_ONLY } from "../../src/tool-schemas.js";
 import { listTools } from "../helpers/list-tools.js";
 
 // Pins the tools Claude Code may run side by side: it treats an MCP tool as
@@ -58,11 +58,12 @@ const WRITERS = [
 ];
 
 describe("READ_ONLY", () => {
-  it("is exactly the pinned set, and tools/list marks exactly those tools", async () => {
+  // A hidden tool keeps its mark, so restoring it restores the mark; tools/list omits it.
+  it("is exactly the pinned set, and tools/list marks exactly those tools it lists", async () => {
     expect([...READ_ONLY].sort()).toEqual(PINNED);
     const tools = await listTools();
     const marked = tools.filter((t) => t.annotations?.readOnlyHint === true).map((t) => t.name).sort();
-    expect(marked).toEqual(PINNED);
+    expect(marked).toEqual(PINNED.filter((n) => !HIDDEN_TOOLS.has(n)));
   });
 
   it("never marks a writer", async () => {
