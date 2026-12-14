@@ -256,6 +256,20 @@ export function validateInput(input: RecordSearchInput): void {
     }
   }
 
+  // `.exact` does nothing under `m.queryRequireDefaultExceptDate` (measured live
+  // 2026-12-11, issue #5343), so accepting the pair would hand back un-narrowed
+  // results while the model believes it pinned a year.
+  if (input.softDates === true) {
+    const exact = EVENT_GROUPS
+      .map((group) => `${group.prefix}YearExact`)
+      .filter((key) => input[key as keyof RecordSearchInput] === true);
+    if (exact.length > 0) {
+      throw new Error(
+        `do not combine softDates with ${exact.join(", ")}: under softDates a year only ranks, so ${exact.length > 1 ? "they narrow" : "it narrows"} nothing. Drop softDates to filter on the year, or drop ${exact.length > 1 ? "them" : "it"} to rank by it.`
+      );
+    }
+  }
+
   if (input.recordSubdivision && !input.recordCountry) {
     throw new Error("recordSubdivision requires recordCountry.");
   }
@@ -386,7 +400,9 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   add("count", input.count ?? DEFAULT_COUNT);
   add("offset", input.offset ?? 0);
 
-  add("m.queryRequireDefault", "on");
+  // Never both: `m.queryRequireDefaultExceptDate` keeps every term but the dates
+  // required, and the dates only rank (issue #5343).
+  add(input.softDates ? "m.queryRequireDefaultExceptDate" : "m.queryRequireDefault", "on");
   add("m.defaultFacets", "off");
 
   return `${FS_SEARCH_URL}?${params.join("&")}`;
@@ -1761,6 +1777,7 @@ export const recordSearchToolSchema = {
     "the range AND the matching `*YearExact` — it is a boolean that narrows a " +
     "range to indexed dates inside it, not a year of its own, so to pin a single " +
     "year send `*YearFrom` = `*YearTo` together with `*YearExact: true`. " +
+    "With `softDates: true` no year range filters; it only ranks. " +
     "PLACES: pass the full hierarchical standardized string when you have one " +
     "(`'Lehi, Utah County, Utah, United States'`); a non-standardized string " +
     "falls back to brittle string matching. Unqualified, a place field also " +
@@ -1864,6 +1881,7 @@ export const recordSearchToolSchema = {
       recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. FamilySearch's index may file a subdivision under another name: a search that finds nothing under one the index has no records for is run again under the country's first-level place whose name begins with it (`subdivisionName`). Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
       recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
+      softDates: { type: "boolean", description: "With `true`, every year range only ranks and no longer filters: an impossible range returns the same total as the right one. Names and places stay required, and a relative's name still drops records naming a different relative. Rejected with any `*YearExact`, which does nothing under it. Use it for an uncertain or derived year, or when a search with a year found nothing." },
       isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
       count: { type: "number", description: "Number of results per page. Max 100. Default 20." },
