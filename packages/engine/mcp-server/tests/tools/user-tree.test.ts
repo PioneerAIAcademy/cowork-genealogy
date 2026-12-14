@@ -188,6 +188,31 @@ describe("user_tree_read", () => {
     expect(p.facts?.find((f) => f.id === "f-will")?.type).toBe("Will");
   });
 
+  it("a note in the layout is read back as its fields", async () => {
+    const text = [
+      "Conclusion:",
+      "Probably Omega Aitestperson's son: the will names him.",
+      "",
+      "Candidates:",
+      "- Omega Aitestperson, b. abt 1770, Boston",
+      "",
+      "Searches:",
+      "- Boston births 1795-1805, Alpha Aitestperson: nothing",
+      "- Suffolk probate, Omega Aitestperson: will of 1830 names a son Alpha",
+    ].join("\n");
+    install(family({ notes: { [father.id]: [{ id: "note-3", subject: "Who were Alpha's parents?", text }] } }));
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons[0].notes).toEqual([
+      {
+        id: "note-3",
+        title: "Who were Alpha's parents?",
+        conclusion: "Probably Omega Aitestperson's son: the will names him.",
+        candidates: ["Omega Aitestperson, b. abt 1770, Boston"],
+        searches: ["Boston births 1795-1805, Alpha Aitestperson: nothing", "Suffolk probate, Omega Aitestperson: will of 1830 names a son Alpha"],
+      },
+    ]);
+  });
+
   it("puts a two-tag reference on both facts, an untagged one on the person, and ignores a tag whose fact is gone", async () => {
     install(family());
     const p = (await userTreeReadTool({ personIds: [father.id] }, LOCAL)).persons[0];

@@ -1,9 +1,9 @@
-// user_tree_save: people, their names, facts, notes and sources, and removals, in
-// the researcher's own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md,
+// user_tree_save: people, their names, facts and sources, and removals, in the
+// researcher's own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md,
 // "user_tree_save", "Only the `AI Research` tree is written", "The tree",
-// "People", "Sources and which fact each supports", "Notes" and "Writes that
-// fail". Relationships and couple notes are issue #5188. The tool is not
-// advertised until issue #5176.
+// "People", "Sources and which fact each supports" and "Writes that fail".
+// Relationships and couple notes are issue #5188; a person's notes are
+// user_tree_note's. The tool is not advertised until issue #5176.
 //
 // Sources: the descriptions a save makes go first, one per `key` and per record
 // ARK. A reference's tags are rewritten from rule 1's read: the re-tying of a fact
@@ -38,7 +38,6 @@ import type {
   UserTreeSaveFact,
   UserTreeSaveInput,
   UserTreeSaveName,
-  UserTreeSaveNote,
   UserTreeSavePerson,
   UserTreeSaveProblem,
   UserTreeSaveResult,
@@ -69,11 +68,14 @@ import {
   type ResearchTree,
 } from "../utils/user-tree.js";
 import {
+  ANSWER_RESERVE_MS,
+  DELETE_REASON,
   TreeCreateLost,
   TreeWriter,
   alternateKind,
   alternateLabel,
   canonicalFactType,
+  checkTreePeople,
   createResearchTree,
   factLabel,
   isMainVitalType,
@@ -95,18 +97,13 @@ import { RecordUnavailable, fetchRecordBody, recordSourceText } from "./record-r
 
 /** "A save is sized to finish inside one tool call: at most 5 people a call." */
 export const USER_TREE_SAVE_MAX_PERSONS = 5;
-/** A note's text, under FamilySearch's own 10,240 (measured). */
-export const USER_TREE_NOTE_MAX_CHARS = 10_000;
 /** A fact's reason holds 2,000 characters, and a vital keeps its `value` there (measured). */
 export const USER_TREE_VITAL_VALUE_MAX_CHARS = 2_000;
-/** Time kept back from the writes for building the answer. */
-const ANSWER_RESERVE_MS = 5_000;
 /** "more than 110 years before this year" (spec, "Living"). */
 const LIVING_SPAN_YEARS = 110;
 const GX = "http://gedcomx.org/";
 /** Simplified-GedcomX `gender`; tests/tools/user-tree-save.test.ts binds it to enums.schema.json. */
 export const GENDERS = ["Male", "Female", "Unknown"] as const;
-const DELETE_REASON = "Removed by the researcher's AI research assistant.";
 const VITALS = ["Birth", "Christening", "Death", "Burial"] as const;
 
 const SOURCE_REFS_SCHEMA = {
@@ -121,28 +118,27 @@ export const userTreeSaveSchema = {
   description:
     "Add to or change the researcher's own tree. Save as you go, without asking: a " +
     "conversation can end at any point, and what is not saved is lost. Save a person " +
-    "or fact when you would state it as your conclusion. Anything else goes in a note " +
-    "on the person it is about: a candidate still being weighed, someone ruled out and " +
-    "why, a search that found nothing, records that disagree, what to try next. Keep " +
-    "notes current: change or remove one that is no longer true. The tree is public on " +
-    "FamilySearch, with living people hidden from everyone but the researcher, so a " +
-    "note on a deceased person must not carry details of a living one. An entry with " +
-    "an `id` changes that entry, and only the fields sent, except a note, which is sent " +
-    "whole with its `title` and `text`; one without is new. `sources` adds to what " +
-    "supports an entry, and `removeSources` unties a source from it. A person has one preferred " +
-    "name, marked `preferred: true` when there are several: send `preferred: true` on " +
-    "another to make it the preferred one. Send a fact's `id` with a new `type` to " +
-    "change its type; its sources go with it. A person has at most one Birth, " +
-    "Christening, Death and Burial, changed by its `id` like any fact. Other evidence " +
-    "for one goes in `Birth (alternate)`, `Christening (alternate)`, `Death (alternate)` " +
-    "or `Burial (alternate)`: to keep the Birth beside a new one, change its type to " +
-    "`Birth (alternate)`; to promote an alternate, change its type to `Birth` and " +
-    "change or remove the Birth. A save that would leave two of one is refused. A " +
-    "person from Family Tree is brought in with user_tree_copy, not created here. Give " +
-    "a new person or source a `key` so other entries in the same call can name it. Returns each " +
-    "entry this call wrote, with its id; what was refused, unconfirmed or not sent, and " +
-    "why; `warnings`; and `treeCreated` with what to tell the researcher when this call " +
-    "made the tree. A save is not all-or-nothing: what was saved stays saved.",
+    "or fact when you would state it as your conclusion. Everything else (candidates, " +
+    "people ruled out, searches, records that disagree, what to try next) goes in a " +
+    "research note on the person, with user_tree_note. The tree is public on " +
+    "FamilySearch, with living people hidden from everyone but the researcher, so " +
+    "nothing saved on a deceased person may carry details of a living one. An entry " +
+    "with an `id` changes that entry, and only the fields sent; one without is new. " +
+    "`sources` adds to what supports an entry, and `removeSources` unties a source " +
+    "from it. A person has one preferred name, marked `preferred: true` when there are " +
+    "several: send `preferred: true` on another to make it the preferred one. Send a " +
+    "fact's `id` with a new `type` to change its type; its sources go with it. A " +
+    "person has at most one Birth, Christening, Death and Burial, changed by its `id` " +
+    "like any fact. Other evidence for one goes in `Birth (alternate)`, `Christening " +
+    "(alternate)`, `Death (alternate)` or `Burial (alternate)`: to keep the Birth " +
+    "beside a new one, change its type to `Birth (alternate)`; to promote an " +
+    "alternate, change its type to `Birth` and change or remove the Birth. A save " +
+    "that would leave two of one is refused. A person from Family Tree is brought in " +
+    "with user_tree_copy, not created here. Give a new person or source a `key` so " +
+    "other entries in the same call can name it. Returns each entry this call wrote, " +
+    "with its id; what was refused, unconfirmed or not sent, and why; `warnings`; and " +
+    "`treeCreated` with what to tell the researcher when this call made the tree. A " +
+    "save is not all-or-nothing: what was saved stays saved.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -152,8 +148,8 @@ export const userTreeSaveSchema = {
         description:
           "At most 5. Each: `id` or `key`; `gender`; `names` [{`id`?, `given`, `surname`, `prefix`?, " +
           "`suffix`?, `type`?, `preferred`?, `sources`?, `removeSources`?}]; `facts` [{`id`?, `type`, " +
-          "`date`?, `place`?, `standard_place`?, `value`?, `sources`?, `removeSources`?}]; `notes` " +
-          "[{`id`?, `title`, `text`}]; `family_tree_id`?; `sources`?; `remove`?. `sources` is " +
+          "`date`?, `place`?, `standard_place`?, `value`?, `sources`?, `removeSources`?}]; " +
+          "`family_tree_id`?; `sources`?; `remove`?. `sources` is " +
           "[{`ref`}]; `removeSources` lists source ids. A new person needs " +
           "`gender` and one name, and takes no `family_tree_id`. `preferred: true` on a name makes " +
           "it the preferred one; with none marked and no name there yet, the first sent is. Two " +
@@ -161,7 +157,7 @@ export const userTreeSaveSchema = {
           "refuse the save, with nothing sent. A `date` and a `place` are written as the record " +
           "gives them; `standard_place` is the standard place the record gives, used when it " +
           "agrees with `place`. A `value` on a `Birth`, `Christening`, `Death` or `Burial` is at " +
-          "most 2,000 characters. A note's `text` is at most 10,000 characters.",
+          "most 2,000 characters.",
         items: {
           type: "object",
           properties: {
@@ -201,19 +197,12 @@ export const userTreeSaveSchema = {
                 },
               },
             },
-            notes: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: { id: { type: "string" }, title: { type: "string" }, text: { type: "string" } },
-              },
-            },
             family_tree_id: { type: "string" },
             sources: SOURCE_REFS_SCHEMA,
             remove: {
               type: "array",
               items: { type: "string" },
-              description: "Ids of this person's facts, alternate names, sources and notes to remove.",
+              description: "Ids of this person's facts, alternate names and sources to remove.",
             },
           },
         },
@@ -255,10 +244,9 @@ function refuse(message: string): never {
 }
 
 const TOP_KEYS = new Set(["persons", "sources", "removePersonIds"]);
-const PERSON_KEYS = new Set(["id", "key", "gender", "names", "facts", "notes", "family_tree_id", "sources", "remove"]);
+const PERSON_KEYS = new Set(["id", "key", "gender", "names", "facts", "family_tree_id", "sources", "remove"]);
 const NAME_KEYS = new Set(["id", "given", "surname", "prefix", "suffix", "type", "preferred", "sources", "removeSources"]);
 const FACT_KEYS = new Set(["id", "type", "date", "place", "standard_place", "value", "sources", "removeSources"]);
-const NOTE_KEYS = new Set(["id", "title", "text"]);
 const SOURCE_KEYS = new Set(["key", "title", "citation", "url"]);
 const REF_KEYS = new Set(["ref"]);
 
@@ -460,23 +448,6 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
     if (!out.id && out.removeSources) refuse(`${w} is a new fact, so it has no source to untie.`);
     return out;
   });
-  const notes = list(`${where}.notes`, raw.notes).map((n, i): UserTreeSaveNote => {
-    const w = `${where}.notes[${i}]`;
-    if (!isObject(n)) refuse(`${w} must be an object.`);
-    checkKeys(w, n, NOTE_KEYS);
-    const out: UserTreeSaveNote = {};
-    for (const k of ["id", "title", "text"] as const) {
-      const v = optString(`${w}.${k}`, n[k]);
-      if (v !== undefined) out[k] = k === "id" ? v.trim() : v;
-    }
-    // A note is sent whole: a change sends its title and its text.
-    if (!(out.title ?? "").trim()) refuse(`${w} needs a \`title\`${out.id ? ": a note is changed by sending its title and its text" : ""}.`);
-    if (out.text === undefined) refuse(`${w} needs a \`text\`${out.id ? ": a note is changed by sending its title and its text" : ""}.`);
-    if ([...out.text].length > USER_TREE_NOTE_MAX_CHARS) {
-      refuse(`${w}.text is ${[...out.text].length} characters; a note holds at most ${USER_TREE_NOTE_MAX_CHARS}. Split it into two notes.`);
-    }
-    return out;
-  });
   const ft = optString(`${where}.family_tree_id`, raw.family_tree_id)?.trim();
   const sources = parseSourceRefs(`${where}.sources`, raw.sources);
   const remove = list(`${where}.remove`, raw.remove).map((r, i) => {
@@ -491,7 +462,6 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
   if (gender) out.gender = gender as UserTreeSavePerson["gender"];
   if (names.length > 0) out.names = names;
   if (facts.length > 0) out.facts = facts;
-  if (notes.length > 0) out.notes = notes;
   if (ft) out.family_tree_id = normalizePersonId(ft);
   if (sources.length > 0) out.sources = sources;
   if (remove.length > 0) out.remove = [...new Set(remove.map(normRef))];
@@ -506,7 +476,7 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
           `user_tree_copy, which keeps the link. A save takes \`family_tree_id\` only on a person already in the tree.`,
       );
     }
-    const withId = [...(out.names ?? []), ...(out.facts ?? []), ...(out.notes ?? [])].find((e) => e.id);
+    const withId = [...(out.names ?? []), ...(out.facts ?? [])].find((e) => e.id);
     if (withId) refuse(`${where} is a new person, so nothing in it has an id yet (${withId.id}).`);
     if (out.remove) refuse(`${where} is a new person, so it has nothing to remove.`);
     if ((out.names ?? []).filter((n) => n.preferred === true).length > 1) {
@@ -525,7 +495,7 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
 function checkVitalValue(where: string, value: string | undefined): void {
   const n = value === undefined ? 0 : [...value].length;
   if (n > USER_TREE_VITAL_VALUE_MAX_CHARS) {
-    refuse(`${where}.value is ${n} characters; a birth, christening, death or burial holds at most ${USER_TREE_VITAL_VALUE_MAX_CHARS.toLocaleString("en-US")}. Put the rest in a note.`);
+    refuse(`${where}.value is ${n} characters; a birth, christening, death or burial holds at most ${USER_TREE_VITAL_VALUE_MAX_CHARS.toLocaleString("en-US")}. Put the rest in a research note on the person with user_tree_note.`);
   }
 }
 
@@ -711,7 +681,6 @@ interface Saved {
   /** Facts this save removes or changes the type of, as the plan found them. */
   removedRows: Row[];
   retyped: Set<string>;
-  noteRemovals: string[];
   /** The Family Tree person the link the save leaves names. */
   familyTreeId?: string;
   /** Each fact's type after each write that answered, for whether the person is living. */
@@ -730,7 +699,6 @@ interface Fresh {
   input: UserTreeSavePerson;
   id?: string;
   read?: TreePersonRead;
-  notes: Array<{ id: string; title: string }>;
   src?: SourcePlan;
 }
 
@@ -789,8 +757,6 @@ class Save {
         await this.sendLater(s);
       }
       await this.sendTags();
-      for (const p of this.input.persons) await this.saveNotes(p);
-      await this.removeNotes();
       await this.removeSourceRefs();
       await this.removePeople();
     } catch (e) {
@@ -818,38 +784,14 @@ class Save {
   private async checkNamed(): Promise<void> {
     const named = [...this.input.persons.filter((p) => p.id).map((p) => p.id!), ...this.input.removePersonIds];
     if (named.length === 0) return;
-    if (!this.tree) {
-      refuse(
-        `${named.join(", ")}: the researcher has no AI Research tree yet, so no saved person has ` +
-          `${named.length === 1 ? "that id" : "those ids"}. A Family Tree person is brought in with user_tree_copy; ` +
-          "send someone new with no id.",
-      );
-    }
-    const familyTree: string[] = [];
-    const outside: string[] = [];
-    const reads = new Map<string, TreePersonRead>();
-    const withSources = new Set(this.input.persons.filter((p) => p.id && namesSource(p)).map((p) => p.id!));
-    for (const pid of named) {
-      const read = await readTreePerson(this.principal, pid, this.deadline, { sourceDescriptions: withSources.has(pid) });
-      if (read && read.person.id === pid && treeIdOf(read.person) === this.tree!.treeId) reads.set(pid, read);
-      else if (read && treeIdOf(read.person) === undefined) familyTree.push(pid);
-      else outside.push(pid);
-    }
-    const why: string[] = [];
-    if (familyTree.length > 0) {
-      why.push(
-        `${familyTree.join(", ")} ${familyTree.length === 1 ? "is a Family Tree person's id" : "are Family Tree people's ids"}, ` +
-          "and a Family Tree person is never written. user_tree_find with `familyTreeId` finds the saved person " +
-          "linked to one; user_tree_copy brings one into the researcher's tree.",
-      );
-    }
-    if (outside.length > 0) {
-      why.push(
-        `${outside.join(", ")} ${outside.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL}: only people ` +
-          "saved there are changed or removed. user_tree_find lists the people saved there; send someone new with no id.",
-      );
-    }
-    if (why.length > 0) refuse(why.join(" "));
+    const reads = await checkTreePeople(this.principal, {
+      tool: "user_tree_save",
+      tree: this.tree,
+      pids: named,
+      deadline: this.deadline,
+      offerNew: true,
+      sourceDescriptions: new Set(this.input.persons.filter((p) => p.id && namesSource(p)).map((p) => p.id!)),
+    });
 
     const bad: string[] = [];
     for (const p of this.input.persons) {
@@ -878,7 +820,6 @@ class Save {
       later: [],
       removedRows: [],
       retyped: new Set(),
-      noteRemovals: [],
       ...((p.family_tree_id ?? familyTreeIdOf(read.person)) ? { familyTreeId: p.family_tree_id ?? familyTreeIdOf(read.person) } : {}),
       labels: new Map(rows.map((r) => [r.id, r.label])),
       freed: new Map(),
@@ -923,9 +864,6 @@ class Save {
       }
       if (to !== row.label) retypes.push({ row, to, change: f });
     }
-    for (const n of p.notes ?? []) {
-      if (n.id && removing.has(n.id)) bad.push(`note ${n.id} is both changed and removed`);
-    }
     const removedRows: Row[] = [];
     for (const id of p.remove ?? []) {
       const row = rows.find((r) => r.id === id);
@@ -945,12 +883,7 @@ class Save {
         s.sourceRemovals.push(...refs.filter((r) => !s.sourceRemovals.includes(r)));
         continue;
       }
-      if (isArkLike(id)) {
-        bad.push(`source ${id} is not on ${pid}`);
-        continue;
-      }
-      // Not a fact, a name or a source on the read: a note, whose id is not checked (spec, rule 1).
-      s.noteRemovals.push(id);
+      bad.push(`${id} is not a fact, name or source on ${pid} (a note is deleted with user_tree_note)`);
     }
 
     // One of each vital: what the person holds after the save.
@@ -1180,14 +1113,14 @@ class Save {
         }
         for (const p of fresh) {
           this.skip(label(p), "the new person", this.stopped!);
-          this.skipNotes(p, this.stopped!);
+          this.skipSources(p, this.stopped!);
         }
         return;
       }
     }
     const treeId = this.tree.treeId;
     for (const p of fresh) {
-      const f: Fresh = { input: p, notes: [] };
+      const f: Fresh = { input: p };
       this.fresh.push(f);
       await this.createPerson(f, treeId);
     }
@@ -1235,7 +1168,7 @@ class Save {
     const who = label(p);
     if (this.stopped) {
       this.skip(who, "the new person", this.stopped);
-      this.skipNotes(p, this.stopped);
+      this.skipSources(p, this.stopped);
       return;
     }
     const facts = p.facts ?? [];
@@ -1263,17 +1196,17 @@ class Save {
     } catch (e) {
       this.stop(message(e));
       this.skip(who, "the new person", this.stopped!);
-      this.skipNotes(p, this.stopped!);
+      this.skipSources(p, this.stopped!);
       return;
     }
     if (out.kind === "refused") {
       this.refused.push({ person: who, what: "the new person", reason: out.reason });
-      this.skipNotes(p, "the person was not created");
+      this.skipSources(p, "the person was not created");
       return;
     }
     if (out.kind === "notSent") {
       this.skip(who, "the new person", out.reason);
-      this.skipNotes(p, out.reason);
+      this.skipSources(p, out.reason);
       return;
     }
     if (out.kind === "lost" || !out.entityId) {
@@ -1285,7 +1218,7 @@ class Save {
           "sent once with no answer, so it was not sent again. Look for them with user_tree_find: if they " +
           "are there, save the rest onto that id; do not add them again.",
       });
-      this.skipNotes(p, "the person's create was not confirmed");
+      this.skipSources(p, "the person's create was not confirmed");
       return;
     }
     for (const w of out.warnings ?? []) this.warnings.push(`${who}: the new person: FamilySearch said "${w}".`);
@@ -1313,16 +1246,15 @@ class Save {
         reason: `created as ${id}, but ${why}, so they are not known to be in ${AI_RESEARCH_TREE_LABEL}. Nothing more was sent.`,
       });
       this.stop(`new person ${id} is not known to be in ${AI_RESEARCH_TREE_LABEL}`);
-      this.skipNotes(p, this.stopped!);
+      this.skipSources(p, this.stopped!);
       return;
     }
     f.read = read;
   }
 
-  /** What a new person who was not created carried beside their names and facts: notes and sources. */
-  private skipNotes(p: UserTreeSavePerson, reason: string): void {
+  /** What a new person who was not created carried beside their names and facts: their sources. */
+  private skipSources(p: UserTreeSavePerson, reason: string): void {
     const who = label(p);
-    for (const n of p.notes ?? []) this.skip(who, `the note "${n.title}"`, reason);
     for (const ref of new Set(refsOf("", p).map((x) => x.ref))) this.skip(who, `the source ${this.shownRef(ref)}`, reason);
   }
 
@@ -1924,46 +1856,7 @@ class Save {
     }
   }
 
-  // ─── Notes ────────────────────────────────────────────────────────────
-
-  private async saveNotes(p: UserTreeSavePerson): Promise<void> {
-    if (!p.notes?.length) return;
-    const f = p.id ? undefined : this.fresh.find((x) => x.input === p);
-    const pid = p.id ?? (f?.read ? f.id : undefined);
-    if (!pid) return;
-    const base = `${this.path(pid)}/notes`;
-    for (const n of p.notes) {
-      const note = { ...(n.id ? { id: n.id } : {}), subject: n.title!, text: n.text! };
-      const out = await this.write(
-        pid,
-        `the note "${n.title}"`,
-        { method: "POST", path: n.id ? `${base}/${encodeURIComponent(n.id)}` : base, media: GX_MEDIA, body: { persons: [{ notes: [note] }] } },
-        n.id ? "byId" : "new",
-      );
-      if (out?.kind !== "ok") continue;
-      const id = n.id ?? out.entityId;
-      if (!id) continue;
-      const written = { id, title: n.title! };
-      if (f) f.notes.push(written);
-      else (this.saved.get(pid)!.out.notes ??= []).push(written);
-    }
-  }
-
   // ─── Removals ─────────────────────────────────────────────────────────
-
-  /** Last but people: an id in `remove` that is not a fact or a name, sent as a note delete. */
-  private async removeNotes(): Promise<void> {
-    for (const s of this.saved.values()) {
-      for (const id of s.noteRemovals) {
-        const what = `the removal of note ${id}`;
-        const out = await this.write(s.pid, what, { method: "DELETE", path: `${this.path(s.pid)}/notes/${encodeURIComponent(id)}`, media: GX_MEDIA, reason: DELETE_REASON }, "byId");
-        if (out?.kind === "refused" && (out.status === 404 || out.status === 410)) {
-          const last = this.refused[this.refused.length - 1];
-          last.reason = `${id} is not a fact, name, source or note on ${s.pid} (FamilySearch answered ${out.status})`;
-        }
-      }
-    }
-  }
 
   private async removePeople(): Promise<void> {
     for (const pid of this.input.removePersonIds) {
@@ -2010,7 +1903,6 @@ class Save {
       };
       const facts = (person.facts ?? []).map(factOf);
       if (facts.length > 0) saved.facts = facts;
-      if (f.notes.length > 0) saved.notes = f.notes;
       if (f.src) this.answerTies(f.src, saved, () => undefined, () => undefined);
       out.push(saved);
     }

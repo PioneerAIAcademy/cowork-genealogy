@@ -1,35 +1,40 @@
 /**
- * A round trip of user_tree_save on a live AI Research tree, through the tool's own
- * find-or-create path (docs/specs/user-tree-tools-spec.md, "Verification").
+ * A round trip of user_tree_save and user_tree_note on a live AI Research tree,
+ * through the tools' own find-or-create path (docs/specs/user-tree-tools-spec.md,
+ * "Verification").
  *
  * Usage:
  *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>] [--hold <seconds>]
  *
  * --hold waits that long after the changes are saved and before anything is
- * removed, so the linked Family Tree person's Latest Changes can be read on the
- * website while the user-tree person and its link still exist.
+ * removed, so the linked Family Tree person's Latest Changes, and the research
+ * note on the person page, can be read on the website while they still exist.
  *
  * 1. Saves 5 invented, deceased people with names, facts (a place, a custom
- *    `Will`, a `Birth (alternate)`, a Death with a value), notes and sources (a
- *    `key` source, the family Bible, and a record cited by its ARK on two people),
- *    timed: "At most 5" rests on it.
+ *    `Will`, a `Birth (alternate)`, a Death with a value) and sources (a `key`
+ *    source, the family Bible, and a record cited by its ARK on two people), timed:
+ *    "At most 5" rests on it.
  * 2. Reads them back with user_tree_read and compares names, fact types, dates,
- *    places, notes and each fact's and name's sources with what was sent; the
- *    record reads under its ARK on both people, from one description.
+ *    places and each fact's and name's sources with what was sent; the record
+ *    reads under its ARK on both people, from one description.
  * 3. Saves changes to 2 people, timed: the Birth replaced (remove + add, sent under
  *    the removed Birth's id with no DELETE, its old source untied), the preferred
  *    name moved in one update with no DELETE (its source still on the name it was
- *    on), a note changed and one added, a fact removed, a source added to a fact
- *    and the record untied from it, a gender changed, a Birth turned into `Birth
- *    (alternate)` by id beside a new Birth (the type change sent first), the
- *    undated Death given a date, and with --link a `family_tree_id`. Reads them
- *    back and compares again.
+ *    on), a fact removed, a source added to a fact and the record untied from it, a
+ *    gender changed, a Birth turned into `Birth (alternate)` by id beside a new
+ *    Birth (the type change sent first), the undated Death given a date, and with
+ *    --link a `family_tree_id`. Reads them back and compares again.
  * 4. A new Death for a person who has one is refused with nothing sent; the Death
  *    turned into `Death (alternate)` by id beside a new Death with a value and the
  *    record as its source is sent type change first, the old Death's source re-tied
  *    by id; a later change to the new Death's date keeps its value. The record is
  *    then removed from one person by its ARK.
- * 5. Removes every person it created with user_tree_save's `removePersonIds`, then
+ * 5. With user_tree_note: opens a research note on one person (a title, a
+ *    conclusion, two searches, a next step), then adds a candidate and a search,
+ *    removes a search and replaces the conclusion; reads it back with
+ *    user_tree_read and compares every field, and the stored text's length with
+ *    `characters`. Opens a second note and deletes it.
+ * 6. Removes every person it created with user_tree_save's `removePersonIds`, then
  *    every source description it made (deleting a person leaves them), and deletes
  *    the group and tree only when this run created them.
  *
@@ -69,7 +74,28 @@
  *   (4 writes). Save 6 removed the record from b by its ARK with one
  *   source-reference DELETE and no note delete: 671 ms, 3 requests. The whole run:
  *   127 requests (45 writes), no 429 or 503, median write 237 ms, median read
- *   200 ms. Each description the run made answered its DELETE 204.
+ *   200 ms. Each description the run made answered its DELETE 204. Notes were
+ *   then part of the save: saves 1 and 2 also wrote and changed notes, which
+ *   these counts include; user_tree_note has written them since (#5374).
+ *
+ * RESULTS — production, 2026-12-12, a user's own sign-in on an account with no AI
+ * Research tree; the run made the tree and deleted it. No --link, no --hold.
+ * Every check passed.
+ * - user_tree_note opened a note in 0.85 s (3 requests, 1 write) and changed it
+ *   (two items added, one removed, the conclusion replaced) in 1.24 s (4
+ *   requests, 1 write).
+ * - The stored text came back exactly as sent: the conclusion's line break, the
+ *   blank lines between fields and the `- ` lines kept, 337 characters against
+ *   the 337 `characters` the tool counted. user_tree_read gave it back as its
+ *   fields. A note's delete answered 2xx and the note was gone from the read.
+ * - 113 requests: no 429, no 503, no Retry-After. Median write 310 ms, median
+ *   read 268 ms.
+ * - A second run the same day with `--hold 600`, every check passed: the note on
+ *   the website's person page showed each header and each `- ` line on a line
+ *   of its own, the `- ` as written, a blank line between fields. The website
+ *   keeps its own current tree: the person page opened at the plain link said
+ *   "Person Not Found" while the website was on Family Tree, and opened in the
+ *   AI Research tree at the link the hold prints, which adds `?treeId=`.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -77,7 +103,8 @@ import { getSessionTree } from "../src/utils/session-tree.js";
 import { findResearchGroup, USER_TREE_BUDGET_MS } from "../src/utils/user-tree.js";
 import { userTreeSaveTool } from "../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../src/tools/user-tree-read.js";
-import type { UserTreePerson, UserTreeSaveResult } from "../src/types/user-tree.js";
+import { userTreeNoteTool } from "../src/tools/user-tree-note.js";
+import type { UserTreeNoteResult, UserTreePerson, UserTreeSaveResult } from "../src/types/user-tree.js";
 
 const FS_API = "https://api.familysearch.org";
 const args = process.argv.slice(2);
@@ -225,12 +252,11 @@ const first = {
         { type: "Will", date: "12 March 1869", value: "Left the farm to his son" },
         { type: "Death", date: "about 1870", value: "Drowned in the harbour", sources: bible },
       ],
-      notes: [{ title: "Parents", text: "Two candidate fathers; neither confirmed." }],
     },
     { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States", sources: record }] },
     { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831" }] },
     { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
-    { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }], notes: [{ title: "Search", text: "1850 census: not found under this spelling." }] },
+    { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }] },
   ],
 };
 
@@ -272,8 +298,6 @@ try {
       if (!f.date) continue;
       check((got.facts ?? []).some((g) => g.type === f.type && g.date === f.date), `${sent.key}: ${f.type} date read back as written, ${JSON.stringify(f.date)}`);
     }
-    const sentNotes = (sent as { notes?: Array<{ title: string; text: string }> }).notes ?? [];
-    check(JSON.stringify((got.notes ?? []).map((n) => [n.title, n.text])) === JSON.stringify(sentNotes.map((n) => [n.title, n.text])), `${sent.key}: notes`);
   }
   const aDeath = readOf("a").facts?.find((f) => f.type === "Death");
   check(aDeath?.value === "Drowned in the harbour", `a: the Death's value is read back (${JSON.stringify(aDeath)})`);
@@ -302,7 +326,6 @@ try {
   const b = readOf("b");
   const mainBirth = a.facts!.find((f) => f.type === "Birth")!;
   const residence = a.facts!.find((f) => f.type === "Residence")!;
-  const note = a.notes![0];
   const altName = a.names[1];
   const occupation = a.facts!.find((f) => f.type === "Occupation")!;
   const bBirth = b.facts!.find((f) => f.type === "Birth")!;
@@ -316,7 +339,6 @@ try {
           { id: occupation.id, sources: [{ ref: bibleId! }], removeSources: [RECORD] },
         ],
         names: [{ id: altName.id, preferred: true }],
-        notes: [{ id: note.id, title: "Parents", text: "Father confirmed: Jonas, from the 1820 tax list." }, { title: "Next", text: "Find the 1870 probate file." }],
       },
       {
         id: b.id,
@@ -366,7 +388,6 @@ try {
   check(a2.names.find((n) => n.id === altName.id)?.given === "Ezra", `a: ${altName.id}, the alternate name sent as preferred, now holds "Ezra"`);
   const rawA = await rawJson(`/platform/tree/persons/${a.id}`);
   console.log(`a: raw names' preferred flags: ${JSON.stringify((rawA.persons?.[0]?.names ?? []).map((n: any) => [n.nameForms?.[0]?.fullText, n.preferred]))}`);
-  check(JSON.stringify((a2.notes ?? []).map((n) => n.title).sort()) === JSON.stringify(["Next", "Parents"]), "a: notes changed and added");
   check(b2.gender === "Unknown", `b: gender changed (${b2.gender})`);
   const bDeaths = (b2.facts ?? []).filter((f) => f.type === "Death");
   const bDeath1 = readOf("b").facts!.find((f) => f.type === "Death")!;
@@ -452,12 +473,69 @@ try {
   const current2 = await rawJson("/platform/trees/current", "application/json");
   check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
 
+  // ─── 5. A research note, a few lines at a time ──────────────────────────
+  const noteOk = (o: UserTreeNoteResult) => !o.refused && !o.unconfirmed && !o.notSent;
+  const title = "Who were Ezra's parents?";
+  const probate = `Suffolk probate 1825-1835, Jonas ${SURNAME}: will of 1830 names a son Ezra`;
+  const opened = await timed("note 1: a research note opened on a", () =>
+    userTreeNoteTool(
+      {
+        personId: a.id,
+        title,
+        conclusion: "Not yet known.",
+        add: { searches: [`Boston births 1795-1805, Ezra ${SURNAME}: nothing`, probate], next_steps: ["Read Jonas's will in full"] },
+      },
+      LOCAL,
+    ),
+  );
+  show("note 1 answer", opened);
+  check(!!opened.id && (opened.characters ?? 0) > 0 && noteOk(opened), "note 1: opened, with an id and its length");
+  const conclusion = `Probably Jonas ${SURNAME}'s son: his will names a son Ezra.\nNot yet proved: the will gives no age.`;
+  const candidate = `Jonas ${SURNAME}, d. 1830, Boston`;
+  const taxList = `1820 tax list, Boston: Jonas ${SURNAME} listed`;
+  const changed = await timed("note 2: a candidate and a search added, a search removed, the conclusion replaced", () =>
+    userTreeNoteTool(
+      {
+        personId: a.id,
+        id: opened.id,
+        conclusion,
+        add: { candidates: [candidate], searches: [taxList] },
+        remove: { searches: [`Boston births 1795-1805, Ezra ${SURNAME}: nothing`] },
+      },
+      LOCAL,
+    ),
+  );
+  show("note 2 answer", changed);
+  check(changed.id === opened.id && noteOk(changed), "note 2: the change was saved under the note's id");
+  const noteRead = ((await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0].notes ?? []).find((n) => n.id === opened.id);
+  show("the note as user_tree_read gives it", noteRead);
+  check(noteRead?.title === title, "note: title read back");
+  check(noteRead?.conclusion === conclusion, "note: the conclusion read back whole, its line break kept");
+  check(JSON.stringify(noteRead?.candidates) === JSON.stringify([candidate]), "note: candidates read back");
+  check(JSON.stringify(noteRead?.searches) === JSON.stringify([probate, taxList]), "note: searches read back, the removed one gone and the new one last");
+  check(JSON.stringify(noteRead?.next_steps) === JSON.stringify(["Read Jonas's will in full"]), "note: next_steps read back as written");
+  check(noteRead?.text === undefined, "note: read as fields, not as text");
+  const rawNotes = await rawJson(`/platform/tree/persons/${a.id}/notes`);
+  const storedText: string | undefined = (rawNotes.persons?.[0]?.notes ?? []).find((n: { id?: string }) => n.id === opened.id)?.text;
+  console.log(`a: the note's stored text, as FamilySearch returns it:\n${storedText}`);
+  check(storedText !== undefined && [...storedText].length === changed.characters, `note: \`characters\` (${changed.characters}) is the stored text's length (${storedText === undefined ? "none" : [...storedText].length})`);
+  const spare = await userTreeNoteTool({ personId: a.id, title: "A note to delete", add: { next_steps: ["nothing"] } }, LOCAL);
+  const removed = await userTreeNoteTool({ personId: a.id, id: spare.id, delete: true }, LOCAL);
+  show("note 3 opened and deleted", { spare, removed });
+  const afterDelete = (await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0].notes ?? [];
+  check(removed.deleted === true && !afterDelete.some((n) => n.id === spare.id), "note 3: deleted, and gone from the read");
+
   if (LINK) {
     const fresh = await linkChanges("after the link was saved");
     console.log(`${fresh === 0 ? "ok  " : "NOTE"} the link ${fresh === 0 ? "does not show" : "SHOWS"} in ${LINK}'s change history`);
   }
   if (HOLD_S > 0) {
-    console.log(`\n== HOLD: ${b.id} is linked to ${LINK ?? "nothing"}; waiting ${HOLD_S} s before anything is removed. Read the Latest Changes now.`);
+    const held = await findResearchGroup(LOCAL, Date.now() + 30_000);
+    console.log(
+      `\n== HOLD: ${b.id} is linked to ${LINK ?? "nothing"}, and ${a.id} has research note ${opened.id}; waiting ${HOLD_S} s ` +
+        "before anything is removed. Read the Latest Changes, and open the note on the person page:\n" +
+        `https://www.familysearch.org/en/tree/person/details/${a.id}?treeId=${held?.treeId}`,
+    );
     await new Promise((r) => setTimeout(r, HOLD_S * 1000));
     console.log("== HOLD over");
   }
@@ -465,7 +543,7 @@ try {
   exitCode = 1;
   console.error(`\nThe run stopped: ${(e as Error).stack ?? e}`);
 } finally {
-  // ─── 5. Clean up ──────────────────────────────────────────────────────────
+  // ─── 6. Clean up ──────────────────────────────────────────────────────────
   for (const pid of created) {
     const raw = await rawJson(`/platform/tree/persons/${pid}?sourceDescriptions=true`).catch(() => ({}));
     for (const d of raw.sourceDescriptions ?? []) if (!String(d.id).startsWith("sd_")) madeDescriptions.add(d.id);

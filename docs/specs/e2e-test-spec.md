@@ -3133,9 +3133,10 @@ behind. The log names the tree in `tree_fixture`. A build without the
 switch is refused before the run, and a person tool answering with someone outside the
 starting tree ends the run unwritten (§17.2).
 
-The hook also refuses, by bare name, the five tools that read and write the
+The hook also refuses, by bare name, the six tools that read and write the
 researcher's own `AI Research` tree: `user_tree_find`, `user_tree_read`,
-`user_tree_copy`, `user_tree_save` and `user_tree_merge` (`user-tree-tools-spec.md`).
+`user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge`
+(`user-tree-tools-spec.md`).
 The run carries a copy of the operator's sign-in, so they would read and write the
 operator's own tree. They are refused in lite runs only; a comparison test has no hook,
 and its operator signs in as themself. A name the server does not serve yet is refused
