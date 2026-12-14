@@ -36,6 +36,7 @@ vi.mock("../../src/auth/config.js", () => ({
 import {
   SEARCH_HELP_TITLE,
   __clearResolvedPagesForTests,
+  broaderPlaces,
   topicPageFitsPlace,
   wikiPlacePageTool,
   wikiPlacePageSchema,
@@ -223,7 +224,27 @@ describe("wikiPlacePageTool — home section", () => {
 
     const routine = await wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL).catch((e: unknown) => e);
     expect(routine).toBeInstanceOf(RoutineAnswer);
-    expect((routine as Error).message).toMatch(/No wiki page found for "Nowhere"/);
+    expect((routine as Error).message).toBe('No wiki page found for "Nowhere".');
+  });
+
+  it("names the broader places to call with when a place with a parent has no page (issue #5274)", async () => {
+    mockFetch.mockResolvedValueOnce(NOT_FOUND);
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Cape Province, South Africa", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Province, South Africa". Call again with a broader place: "South Africa". ' +
+        "A country's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("lists the broader places narrowest first", () => {
+    expect(broaderPlaces("Chelmsford, Essex, England")).toEqual(["Essex, England", "England"]);
+    expect(broaderPlaces(" Town ,  Country ")).toEqual(["Country"]);
+    expect(broaderPlaces("Nowhere")).toEqual([]);
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {
@@ -1096,6 +1117,24 @@ describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
     ]);
     const tried = mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.endsWith("_Church_Records"));
     expect(tried).toEqual([`${API_BASE}/page/United_Kingdom_Church_Records`, `${API_BASE}/page/England_Church_Records`]);
+  });
+
+  it("lists the country's newspapers, cemeteries and emigration pages (issue #5274)", async () => {
+    serveSlugs({
+      South_Africa_Genealogy: "# South Africa",
+      South_Africa_Newspapers: "# N",
+      South_Africa_Cemeteries: "# C",
+      South_Africa_Emigration_and_Immigration: "# E",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "South Africa", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Newspapers", url: "https://www.familysearch.org/en/wiki/South_Africa_Newspapers" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/South_Africa_Cemeteries" },
+      {
+        topic: "Emigration and Immigration",
+        url: "https://www.familysearch.org/en/wiki/South_Africa_Emigration_and_Immigration",
+      },
+    ]);
   });
 
   it("returns an empty list when no topic page exists", async () => {
