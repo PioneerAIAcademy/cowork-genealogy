@@ -20,7 +20,7 @@ async function main() {
   const token = await getValidToken(LOCAL);
   const url = ark.startsWith("http")
     ? ark
-    : `https://www.familysearch.org/${ark.replace(/^ark:\//, "ark:/")}`;
+    : `https://familysearch.org/${ark.replace(/^ark:\//, "ark:/")}`;
 
   for (const accept of ["image/*,*/*", "application/json,*/*;q=0.8"]) {
     const res = await fetch(url, {
