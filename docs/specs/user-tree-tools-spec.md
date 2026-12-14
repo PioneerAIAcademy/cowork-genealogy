@@ -18,7 +18,7 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people, and `user_tree_note` is built; neither is on the tool list (rule 4), and the server's instructions and the note reminders wait for `user_tree_note` to be on it ("Keeping research notes"). A name's `prefix` and `suffix`, its relationships and sources, `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
+`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people and their sources, and `user_tree_note` is built; neither is on the tool list (rule 4), and the server's instructions and the note reminders wait for `user_tree_note` to be on it ("Keeping research notes"). The save's relationships, `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
 (FamilySearch's developer documentation), **beta** (measured on beta by another
@@ -317,22 +317,33 @@ side for one user.
 | `removeRelationshipIds` | string[] | Relationships to remove. |
 
 A `ref` in any `sources` list is a source id from this tree, a `key` from this
-call's `sources`, or a FamilySearch record or image ARK. `removeSources` and
-`remove` name a source by its id, which for a FamilySearch record or image is its
-ARK. A key the save does not take, at the top level or in an entry, refuses the
-call with nothing sent, naming the key.
+call's `sources`, or a FamilySearch record or image ARK. A FamilySearch ARK that
+is not a record or an image, such as a tree person's, refuses the call with
+nothing sent. `removeSources` is a list
+of source ids, as `remove` is. `removeSources` and `remove` name a source by its
+id, which for a FamilySearch record or image is its ARK, and act on each
+reference on the person with that id. An id in a person's `remove` that is not
+one of their facts, alternate names or sources refuses the call with nothing
+sent; a note is deleted with `user_tree_note`. A source id a `ref` names that is on no
+person's read before the write is read first (`GET
+/platform/sources/descriptions/{id}`), and one FamilySearch does not have refuses
+the call with nothing sent. A top-level `sources` entry no `ref` cites is made
+all the same, and answered in `sources`. A key the save does not take, at the top
+level or in an entry, refuses the call with nothing sent, naming the key.
 
-**Built so far:** `persons` with no `sources` or `removeSources` and no name
-`prefix` or `suffix`, and `removePersonIds`. The schema takes only those, and its
-description leaves out the sentences about relationships and sources until those
-are built.
+**Built so far:** `persons` with their names (`prefix` and `suffix` among them),
+facts, `sources` and `removeSources` on a name and a fact, `sources` on a person,
+and a source id or ARK in `remove`; the top-level `sources`; and
+`removePersonIds`. The schema takes only those, and its description leaves out
+the sentences about relationships until those are built.
 
 **The answer.** Top-level fields are camelCase; a person's fields are those of
 `user_tree_read`, snake_case.
 
 | Field | Type | Holds |
 |---|---|---|
-| `persons` | object[] | Each person this call wrote to: `id`, `key` (a new person's), `created`, and only the entries this call wrote, created or changed, each with its id and as stored: `names`, `facts`, and `living`, `gender` and `family_tree_id` only when written. A new person comes back whole, from the read right after the create. A fact's `standard_place` is the one a read gives, in English: the standard place this call linked, or the place as read when the fact keeps it, since a write's answer names the place alone, in several languages (measured). |
+| `persons` | object[] | Each person this call wrote to: `id`, `key` (a new person's), `created`, and only the entries this call wrote, created or changed, each with its id and as stored: `names`, `facts`, and `living`, `gender` and `family_tree_id` only when written. A fact or name a source was tied to is changed: it carries `sources`, the sources this call tied to it, each named as `user_tree_read` names it (a record by its ARK). The person carries `sources`, those this call attached to them and tied to nothing. A new person comes back whole, from the read right after the create. A fact's `standard_place` is the one a read gives, in English: the standard place this call linked, or the place as read when the fact keeps it, since a write's answer names the place alone, in several languages (measured). |
+| `sources` | object[] | `{key, id}` for each top-level `sources` entry this call made. |
 | `removedPersonIds` | string[] | People removed. |
 | `refused` | object[] | `{person, what, reason}`: what FamilySearch refused, with its own reason, and a new person whose read after the create named another tree, or none, or failed (rule 2), given with their id: the save stopped there. `person` is an id, or the `key` of a person not created. |
 | `unconfirmed` | object[] | The same shape: it may have landed, and was not sent again. A write that makes something new that got a 5xx or no answer, or a write by id or a delete sent twice with no answer. `person` is absent for the group and the tree. |
@@ -509,7 +520,8 @@ may leave a person at most one of each.
   retype`): it is sent whole by its id under the new type, keeping its id and
   values. Its sources follow: a source tied to it by id is tied by type when it
   becomes a vital, and one tied by type is tied to its id when it stops being
-  one, each reference written back once. Promoting an alternate over the Birth is
+  one, each reference written back once, right after the type changes and
+  before the person's new facts. Promoting an alternate over the Birth is
   the Birth's type changed to `Birth (alternate)` and the alternate's to `Birth`,
   in that order. A person's type changes and removals are sent before their new
   facts, each as its own write, so no write leaves them two of a vital or none
@@ -712,12 +724,18 @@ The latest possible birth year is the earliest of these that the tree gives:
   /platform/sources/descriptions` with `titles`, `citations`, `about`. For a
   FamilySearch record or image ARK the tool fills the title and citation from the
   record and sets `about` to its URL, and one description serves every `ref` to
-  that ARK in the same save. A record already attached to the person the `ref`
+  that ARK in the same save. A record persona (`1:1`) takes its collection's title
+  and the persona's citation, read once with the save's time bound; a persona
+  FamilySearch answers 403 or 404 for refuses the call with nothing sent. A `1:2`
+  record or a `3:1` or `3:2` image ARK, and a persona whose record gives no title,
+  is saved with the ARK as its title and no citation. A record already attached to the person the `ref`
   is on is not attached again: the read of that person before the write is made
-  with `?sourceDescriptions=true`, which adds each attached description and its
-  `about` (measured), and the tool uses the one whose `about` is the record's
-  URL. Nothing else looks through the tree for an earlier description: a source
-  already in the tree is named by its id.
+  with `?sourceDescriptions=true` whenever their entry names a source, which adds
+  each attached description and its `about` (measured), and the tool uses the one
+  whose `about` is the record's URL. A description found that way serves every
+  `ref` to that ARK in the same save, on other people too. Nothing else looks
+  through the tree for an earlier description: a source already in the tree is
+  named by its id.
 - **A read names a record source by its ARK.** A description whose `about` is a
   FamilySearch record or image is read with that ARK as its id, so one record
   has one id on every person who cites it; every other description is read by
@@ -957,9 +975,11 @@ What FamilySearch answers each of them for a saved person's id (measured:
 - **A 2xx is a success, with or without a `Warning` header.** The write is
   reported as saved, with its id, and the warning is passed on.
 - **A save is ordered** sources; people; each person's type changes and fact
-  and name removals ("One of each vital"), then their other facts and names;
-  relationship removals; relationships; tags; a couple's notes; and last the
-  removals of a couple's notes, sources and people. The answer lists what was saved,
+  and name removals ("One of each vital"), then the re-tying of their sources,
+  then their other facts and names; relationship removals; relationships; tags; a
+  couple's notes; and last the removals of a couple's notes, of sources from a
+  person or a couple, and of people. A reference may be written twice in a save: once when it
+  is re-tied, and once in the tags step. The answer lists what was saved,
   what FamilySearch refused with its own reason (read from the `Warning` header),
   and what was not sent because something it depends on failed.
 - **A save is sized to finish inside one tool call** (60 s on the bridge): at
