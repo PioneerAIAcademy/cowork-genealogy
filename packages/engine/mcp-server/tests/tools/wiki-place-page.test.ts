@@ -36,6 +36,7 @@ vi.mock("../../src/auth/config.js", () => ({
 import {
   SEARCH_HELP_TITLE,
   __clearResolvedPagesForTests,
+  broaderPlaces,
   topicPageFitsPlace,
   wikiPlacePageTool,
   wikiPlacePageSchema,
@@ -223,7 +224,27 @@ describe("wikiPlacePageTool — home section", () => {
 
     const routine = await wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL).catch((e: unknown) => e);
     expect(routine).toBeInstanceOf(RoutineAnswer);
-    expect((routine as Error).message).toMatch(/No wiki page found for "Nowhere"/);
+    expect((routine as Error).message).toBe('No wiki page found for "Nowhere".');
+  });
+
+  it("names the broader places to call with when a place with a parent has no page (issue #5274)", async () => {
+    mockFetch.mockResolvedValueOnce(NOT_FOUND);
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Cape Province, South Africa", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Province, South Africa". Call again with a broader place: "South Africa". ' +
+        "A country's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("lists the broader places narrowest first", () => {
+    expect(broaderPlaces("Grahamstown, Albany, Cape Colony")).toEqual(["Albany, Cape Colony", "Cape Colony"]);
+    expect(broaderPlaces(" Town ,  Country ")).toEqual(["Country"]);
+    expect(broaderPlaces("Nowhere")).toEqual([]);
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {
