@@ -130,7 +130,16 @@ export interface UserTreeFindResult {
 
 export interface UserTreeSaveInput {
   persons?: unknown;
+  sources?: unknown;
   removePersonIds?: unknown;
+}
+
+/** A top-level `sources` entry: a source that is not a FamilySearch record. */
+export interface UserTreeSaveSource {
+  key: string;
+  title: string;
+  citation?: string;
+  url?: string;
 }
 
 export interface UserTreeSaveName {
@@ -141,6 +150,9 @@ export interface UserTreeSaveName {
   suffix?: string;
   type?: string;
   preferred?: boolean;
+  sources?: UserTreeSourceRef[];
+  /** Source ids to untie from this name. */
+  removeSources?: string[];
 }
 
 export interface UserTreeSaveFact {
@@ -150,6 +162,9 @@ export interface UserTreeSaveFact {
   place?: string;
   standard_place?: string;
   value?: string;
+  sources?: UserTreeSourceRef[];
+  /** Source ids to untie from this fact. */
+  removeSources?: string[];
 }
 
 export interface UserTreeSavePerson {
@@ -159,6 +174,8 @@ export interface UserTreeSavePerson {
   names?: UserTreeSaveName[];
   facts?: UserTreeSaveFact[];
   family_tree_id?: string;
+  /** Sources to attach to the person, tied to no one fact or name. */
+  sources?: UserTreeSourceRef[];
   remove?: string[];
 }
 
@@ -176,6 +193,8 @@ export interface UserTreeSavedPerson {
   names?: UserTreeName[];
   facts?: UserTreeFact[];
   family_tree_id?: string;
+  /** The sources this call attached to the person tied to no one fact or name. */
+  sources?: UserTreeSourceRef[];
 }
 
 /** Something FamilySearch refused, or that was not sent. */
@@ -188,6 +207,8 @@ export interface UserTreeSaveProblem {
 
 export interface UserTreeSaveResult {
   persons: UserTreeSavedPerson[];
+  /** Each top-level `sources` entry this call made, by its `key` and the id it was saved under. */
+  sources?: Array<{ key: string; id: string }>;
   removedPersonIds?: string[];
   refused?: UserTreeSaveProblem[];
   /** Sent, with no answer to say whether it landed, and not sent again. */
