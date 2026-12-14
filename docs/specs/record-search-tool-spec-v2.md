@@ -243,7 +243,7 @@ year range and a place, with corresponding `Exact` toggles.
 | `birthYearTo` | number | Upper bound of birth-year range. Pair with `birthYearFrom`. |
 | `birthYearExact` | boolean | When `true`, the year range is matched exactly (no fuzz). |
 | `birthPlace` | string | Birth place name. |
-| `birthPlaceExact` | boolean | When `true`, the place is matched exactly (no expansion to parent jurisdictions). |
+| `birthPlaceExact` | boolean | When `true`, FamilySearch matches the place exactly (no expansion to parent jurisdictions). The tool then also searches the place's parent jurisdiction as one more search, marked `parentJurisdiction` in `placeExpansion` (see "Life event fields"). |
 | `deathYearFrom` | number | Lower bound of death-year range. |
 | `deathYearTo` | number | Upper bound of death-year range. |
 | `deathYearExact` | boolean | Strict match on the death-year range. |
@@ -361,7 +361,11 @@ cases above, and done in the tool it needs no agent rule.
   searched, so the merged set is never smaller than the old single search.
   Under `*PlaceExact` the parent is there because the modern town can miss
   records indexed to its province (Orvieto's three 1895 deaths are found exactly
-  only as "Terni, Umbria, Italy").
+  only as "Terni, Umbria, Italy"). Its rows can come from anywhere in the
+  parent, so its search is marked `parentJurisdiction: true` in
+  `placeExpansion.searches[]`, and the `note` adds a sentence saying so. The
+  `*PlaceExact` field descriptions say the same, so a caller that asked for an
+  exact place is not surprised by rows from outside it.
 - **When it does not expand.** A country-only place, a place whose name matches
   more than one FamilySearch place (the resolver never picks among them), a
   place with one name (however the typed text spells it; under `*PlaceExact` its
@@ -409,23 +413,23 @@ town alone.
 | `spouseGivenName` | string | Spouse's given name. |
 | `spouseSurname` | string | Spouse's family name. |
 | `spouseGivenNameExact` | boolean | Strict match on the spouse's given name. Drops a record that gives a middle name or initial as well; see `exactRelativeName`. |
-| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. |
+| `spouseSurnameExact` | boolean | Strict match on the spouse's family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target. |
 | `fatherGivenName` | string | Father's given name. |
 | `fatherSurname` | string | Father's family name. |
 | `fatherGivenNameExact` | boolean | Strict match on the father's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `fatherSurnameExact` | boolean | Strict match on the father's family name. |
+| `fatherSurnameExact` | boolean | Strict match on the father's family name. Drops every spelling variant the fuzzy search keeps, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `motherGivenName` | string | Mother's given name. |
 | `motherSurname` | string | Mother's family name. |
 | `motherGivenNameExact` | boolean | Strict match on the mother's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `motherSurnameExact` | boolean | Strict match on the mother's family name. |
+| `motherSurnameExact` | boolean | Strict match on the mother's family name. Drops every spelling variant the fuzzy search keeps: a mother's patronymic `Joransdr` exact lost her children indexed `Goransdr` and `Gorensdr`. So it is not sent on a search that names no child; see `exactRelativeName`. |
 | `parentGivenName` | string | Parent's given name when sex unknown. |
 | `parentSurname` | string | Parent's family name when sex unknown. |
 | `parentGivenNameExact` | boolean | Strict match on the parent's given name. Drops a record that gives a middle name or initial as well, so it is not sent on a search that names no child; see `exactRelativeName`. |
-| `parentSurnameExact` | boolean | Strict match on the parent's family name. |
+| `parentSurnameExact` | boolean | Strict match on the parent's family name. Drops every spelling variant the fuzzy search keeps, so it is not sent on a search that names no child; see `exactRelativeName`. |
 | `otherGivenName` | string | A given name appearing alongside the searched person, of unknown relationship. |
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
 | `otherGivenNameExact` | boolean | Strict match on the other given name. |
-| `otherSurnameExact` | boolean | Strict match on the other family name. |
+| `otherSurnameExact` | boolean | Strict match on the other family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target. |
 
 **A relative name does not require the relative to be present.** Left
 unqualified, these fields keep records that match, keep records where
@@ -606,7 +610,7 @@ Strict surname + birth-place match:
 | `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
 | `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
-| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a one-sentence `note`. **Serialized before `results`.** See "Life event fields". |
+| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, `parentJurisdiction: true` on the search of an exact place's parent jurisdiction, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a `note`: one sentence, plus a second when a search is marked `parentJurisdiction`. **Serialized before `results`.** See "Life event fields". |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
@@ -876,7 +880,7 @@ Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
 "childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
 ```
 
-### `exactRelativeName` — a relative's given name held to its exact form
+### `exactRelativeName` — a relative's name held to its exact form
 
 `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and
 `spouseGivenNameExact` keep only records that give that relative exactly the
@@ -896,9 +900,22 @@ sent (`exactFlagsLeftOff(input)`, applied in `searchOnce` before the query is
 built). A search that names the person keeps them, and `spouseGivenNameExact` is
 always sent.
 
-A search that sets any of the four flags with that relative's given name is
-answered with a note naming them: `leftOff` lists the ones the tool did not send,
-and the note says so, and for any flag it did send, what that flag drops. It
+The parents' surname flags are left off the same way. `fatherSurnameExact`,
+`motherSurnameExact` and `parentSurnameExact` keep only records that spell that
+parent's family name exactly as searched, and a child's record often spells it
+another way. Live, a Swedish baptisms search naming both parents and no child,
+with the mother's patronymic `Joransdr` and `motherSurnameExact`, returned one child;
+the same search without the flag returned four, the other three with the mother
+indexed `Goransdr` and `Gorensdr`. A comparison test's MCP arm set the flag on that
+search and missed the siblings its answer rested on. So on a search that names a
+parent and no child those three are not sent either. A search that names the
+person keeps them, and `spouseSurnameExact` is always sent.
+
+A search that sets any of the four given-name flags with that relative's given
+name, or a parent's surname flag the tool leaves off, is answered with a note
+naming them: `leftOff` lists the ones the tool did not send, and the note says so
+and why, and for any given-name flag it did send, what that flag drops. A surname
+flag the tool sends gets no note: its own description says what it drops. It
 fires whatever the search returned. `givenNameExact` gets no note: its own
 description already says how it treats initials.
 
@@ -2027,8 +2044,8 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
 | 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
 | 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
-| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no given name, for a surname flag, and for `givenNameExact` | `exactRelativeName` |
-| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name | Tool-level placement |
+| 95 | `exactRelativeName` names each of `fatherGivenNameExact`, `motherGivenNameExact`, `parentGivenNameExact` and `spouseGivenNameExact` set with that given name, and each of `fatherSurnameExact`, `motherSurnameExact` and `parentSurnameExact` set with that surname on a search that names no child, all of them in one note, with `leftOff` for a parent's flag on a search that names no child; it and `exactFlagsLeftOff` are silent with the flag off, with no name for it to hold, for a surname flag on a search that names the person or on the spouse, and for `givenNameExact` | `exactRelativeName` |
+| 96 | `exactRelativeName` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search with no exact relative's given name and no parent's surname flag left off | Tool-level placement |
 | 97 | A search that names a parent and no child does not send `q.fatherGivenName.exact`; one that names the person does, and `q.spouseGivenName.exact` is always sent | `exactFlagsLeftOff` in `searchOnce` |
 | 98 | A 0 under a subdivision with no records is searched again under the first of `familySearchSubdivisionNames` that has records, with `subdivisionName` before `results`; no name with records, or a failed lookup, adds the note and no rerun; a subdivision with records, a search with results, or no `recordSubdivision` add nothing; a failed check of the subdivision adds nothing and a failed name check is skipped; a spent budget before the subdivision's check leaves the 0, and one later gives the note; a 401 fails the call; nothing starts after 15 s, the place search included; a subdivision found to have records is not checked again, whatever its case or spacing, and one found to have none is; after a `countryName` rename the check uses the renamed country and both notes are kept, `countryName` first | `subdivisionName` |
 | 99 | `familySearchSubdivisionNames` searches "<subdivision>, <country>" and returns only places directly under the country (including a country whose full name carries a parent) whose names begin with the subdivision's and a space, accents aside, at most 3 in order without repeats; null on a failed lookup, asked again next time; a spent budget is rethrown (`tests/utils/place-resolver.test.ts`) | Candidate names |

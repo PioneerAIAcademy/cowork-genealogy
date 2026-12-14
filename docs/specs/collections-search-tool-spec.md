@@ -169,7 +169,7 @@ Rows used to carry `recordCount`, `imageCount` and their own
 locality-guide and research-plan. A per-row opt-in for the counts was weighed
 and not taken: it leaves locality-guide's Italy answer at about 45.7k. The
 `/Record` count is still derived, by the exported `collectionCountsById`, for
-`research_append`'s locality count stamp.
+the old research writer's locality count stamp (at the `old-server` tag).
 
 Example:
 ```json
@@ -421,7 +421,7 @@ and output types (`Collection`, `CollectionsSearchResult`).
 
 - `collectionsSearchToolSchema` — MCP tool schema
 - `collectionsSearchTool(input)` — main function
-- `standardPlaceToCollectionsQuery(value)` — derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search`, `collectionCoverage`, `research_append`'s locality fill).
+- `standardPlaceToCollectionsQuery(value)` — derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search` and `collectionCoverage`).
 - `fetchAllCollections(token)` — cached API call
 - `configureCollectionsCache({ shared })` — the cache's mode, set once by the
   hosted entrypoint (`src/http.ts`); per token when never called
@@ -431,7 +431,7 @@ and output types (`Collection`, `CollectionsSearchResult`).
 - `fitToBudget(result, standardPlace, budget?)` — the answer budget above
 - `subPlaceTerms(standardPlace)` — the parts of `standardPlace` below its scope
 - `collectionCountsById(data)` — every collection's `personCount`, `/Record`
-  count and image count by id, for `research_append`'s stamp and its `availability`
+  count and image count by id, for the old research writer's stamp and its `availability`
 - `clearCollectionsCache()` — empties the cache, for testing
 
 ### `packages/engine/mcp-server/src/index.ts`

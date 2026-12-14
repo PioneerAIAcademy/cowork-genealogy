@@ -29,11 +29,12 @@ afterEach(() => {
 const ark = (n: number) => `ark:/61903/1:1:TEST-${String(n).padStart(4, "0")}`;
 const url = (n: number) => `https://www.familysearch.org/${ark(n)}`;
 
-function okWith(map: Record<string, unknown>) {
+function okWith(map: Record<string, unknown>, headers: Headers = new Headers()) {
   return {
     ok: true,
     status: 200,
     statusText: "OK",
+    headers,
     json: async () => ({ attachedSourcesMap: map }),
   };
 }
@@ -56,6 +57,69 @@ describe("source_attachments", () => {
       /must not be empty/,
     );
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  // ─── Inputs FamilySearch cannot parse (#5327) ─────────────────────────────
+  // Measured 2026-12-10: such an input gets a 200 with a Warning header, and
+  // every later URI's attachments come back keyed to the input before it.
+
+  it("refuses a mixed batch naming every bad input, and sends nothing", async () => {
+    const call = sourceAttachmentsTool(
+      { uris: ["not-an-ark", ark(1), "QK2S-4W7G", "https://example.com/x", "ark:/61903/1:1:"] },
+      LOCAL,
+      { treeId: "9NMM-TEST" },
+    );
+
+    await expect(call).rejects.toThrow(
+      /Not a FamilySearch ARK or ARK URL: "not-an-ark", "QK2S-4W7G", "https:\/\/example\.com\/x", "ark:\/61903\/1:1:"\. .*a bare id must be passed as a full ARK/,
+    );
+    // Not even the session-tree switch a treeId call makes.
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails on a 200 response that carries a Warning header", async () => {
+    const warning = '400 SOURCELINKS "URI invalid [not-an-ark]"';
+    mockFetch.mockResolvedValueOnce(
+      okWith({ [url(1)]: entryFor("KWZZ-111") }, new Headers({ Warning: warning })),
+    );
+
+    await expect(sourceAttachmentsTool({ uris: [ark(1)] }, LOCAL)).rejects.toThrow(
+      /could not read every URI.*URI invalid \[not-an-ark\]/,
+    );
+  });
+
+  it("fails on a Warning header in the second chunk", async () => {
+    mockFetch
+      .mockResolvedValueOnce(okWith({ [url(0)]: entryFor("KWZZ-AAA") }))
+      .mockResolvedValueOnce(
+        okWith({}, new Headers({ Warning: '199 - "Miscellaneous warning"' })),
+      );
+    const uris = Array.from({ length: ATTACHMENTS_URI_CAP + 1 }, (_, i) => ark(i));
+
+    await expect(sourceAttachmentsTool({ uris }, LOCAL)).rejects.toThrow(
+      /could not read every URI/,
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("still accepts a tree ARK, a 1:2: ARK, a type-prefixed id and a resolver URL", async () => {
+    mockFetch.mockResolvedValueOnce(okWith({}));
+    const uris = [
+      "ark:/61903/4:1:KGS8-LY1",
+      "ark:/61903/1:2:HSJG-CLNF",
+      "1:1:QK2S-4W7G",
+      `https://familysearch.org/${ark(1)}`,
+    ];
+
+    const out = await sourceAttachmentsTool({ uris }, LOCAL);
+
+    expect(sentBatches()[0]).toEqual([
+      "https://www.familysearch.org/ark:/61903/4:1:KGS8-LY1",
+      "https://www.familysearch.org/ark:/61903/1:2:HSJG-CLNF",
+      "https://www.familysearch.org/ark:/61903/1:1:QK2S-4W7G",
+      url(1),
+    ]);
+    expect(out.unattached).toEqual(uris);
   });
 
   it("sends one POST and keys the answer back to the caller's input string", async () => {

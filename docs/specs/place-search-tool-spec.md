@@ -194,7 +194,7 @@ starts with the name sent and none carries a `matchedName`, the search matched
 another part of the text, not the place. It is top-level rather than per-result because
 every result in one response comes from one query. It must stay **optional** — the
 packaging fixture-shape test fails a new required field across the recorded
-`eval/fixtures/mcp/` responses.
+`packages/engine/mcp-server/tests/fixtures/mcp/` responses.
 
 `verdict` is the engine's verdict on the query text, beside the candidates: the
 standard place for `placeName`, or none, and why (`placeAnswer` in
