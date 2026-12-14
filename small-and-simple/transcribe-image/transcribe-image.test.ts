@@ -92,8 +92,8 @@ describe("transcribeImage", () => {
     const ark = "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F?lang=en&i=4&cc=1858355";
     const out = await transcribeImage({ ark }, { fsToken: "t", fetch, llm });
     expect(calls.map((c) => c.url)).toEqual([
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F?i=4&cc=1858355",
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F",
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F?i=4&cc=1858355",
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F",
     ]);
     expect(out.imageUrl).toBe(calls[1].url);
   });
@@ -126,8 +126,8 @@ describe("transcribeImage", () => {
 
 describe("imageUrls", () => {
   it.each([
-    ["ark:/61903/3:2:77TF-QKLH", "https://www.familysearch.org/ark:/61903/3:2:77TF-QKLH"],
-    ["3:1:3Q9M-CSDM-2S31-F", "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F"],
+    ["ark:/61903/3:2:77TF-QKLH", "https://familysearch.org/ark:/61903/3:2:77TF-QKLH"],
+    ["3:1:3Q9M-CSDM-2S31-F", "https://familysearch.org/ark:/61903/3:1:3Q9M-CSDM-2S31-F"],
   ])("resolves %s", (ark, url) => {
     expect(imageUrls({ ark })).toEqual([url]);
   });
