@@ -1,9 +1,5 @@
 # Wiki Search Tool — Implementation Spec
 
-> **Hidden:** built and tested, but in `HIDDEN_TOOLS` (`src/tool-schemas.ts`), so no
-> surface lists it and a call is refused as an unknown tool. Taking the name out of that
-> set and putting it back in `manifest.json` restores it.
-
 ## Overview
 
 `wiki_search` calls the `wiki-query-api` FastAPI server's `POST /search` and

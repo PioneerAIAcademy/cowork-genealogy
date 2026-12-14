@@ -7,7 +7,7 @@ workspace, one turn. ``--no-skills`` runs the same test without the skills. Grad
 and writes the run to ``eval/runlogs/e2e-lite/<slug>/``.
 
     uv run python -m e2e.run_lite --test kenneth-quass-parents --dry-run
-    uv run python -m e2e.run_lite --test kenneth-quass-parents --deny wikipedia_search,place_population
+    uv run python -m e2e.run_lite --test kenneth-quass-parents --deny wiki_search,wiki_read
     uv run python -m e2e.run_lite --test kenneth-quass-parents --no-skills
     uv run python -m e2e.run_lite --grade-run <old-stack run-<ts>.json>
 

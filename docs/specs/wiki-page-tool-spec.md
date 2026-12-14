@@ -1,9 +1,5 @@
 # Wiki Page Tools — Implementation Spec
 
-> **Hidden:** built and tested, but in `HIDDEN_TOOLS` (`src/tool-schemas.ts`), so no
-> surface lists them and a call is refused as an unknown tool. Taking the names out of that
-> set and putting them back in `manifest.json` restores them.
-
 Covers the migration of `wiki_read` and `wiki_place_page` off direct
 local-disk reads onto the hosted `wiki-query-api` server, and the new
 `GET /page/{title}` endpoint that backs them. The retrieval pipeline

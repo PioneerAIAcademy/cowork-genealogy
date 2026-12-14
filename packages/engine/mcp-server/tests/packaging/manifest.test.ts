@@ -184,11 +184,11 @@ const LITE_TOOLS = [
   "record_person_matches", "record_read", "record_record_matches", "record_search",
   "same_person", "source_attachments", "source_screen", "tree_gaps",
   "user_tree_find", "user_tree_read",
-  "volume_search", "wikipedia_search",
+  "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
 ];
 
 // Built and tested, but listed nowhere and refused when called (`HIDDEN_TOOLS`).
-const HIDDEN = ["locality_survey", "wiki_place_page", "wiki_read", "wiki_search"];
+const HIDDEN = ["locality_survey"];
 
 // No tool takes a projectPath (#4961, #4995).
 const TAKES_PROJECT_PATH: string[] = [];
@@ -204,8 +204,8 @@ async function listedTools(principal: Principal) {
 }
 
 describe("the lite tool list (issue #4960)", () => {
-  it("is exactly the 37 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
-    expect(LITE_TOOLS).toHaveLength(37);
+  it("is exactly the 40 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
+    expect(LITE_TOOLS).toHaveLength(40);
     expect(allToolSchemas.map((s) => s.name).sort()).toEqual(LITE_TOOLS);
     expect(manifest.tools.map((t: { name: string }) => t.name).sort()).toEqual(LITE_TOOLS);
     for (const p of [LOCAL, bearerPrincipal("t"), connectorPrincipal({ accessToken: "t", userId: "u" })]) {

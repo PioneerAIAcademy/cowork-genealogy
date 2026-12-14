@@ -9,7 +9,7 @@ wins.
 
 ## What this project is
 
-**The MCP-lite server.** One TypeScript MCP server of 37 stateless genealogy tools, used on
+**The MCP-lite server.** One TypeScript MCP server of 40 stateless genealogy tools, used on
 its own in Claude: the model holds the tools, and there are no agents, no hooks, no project
 and no project files (`docs/specs/e2e-test-spec.md` §17). The server writes no research
 state and holds no research logic. A tool reads FamilySearch, the FamilySearch wiki or

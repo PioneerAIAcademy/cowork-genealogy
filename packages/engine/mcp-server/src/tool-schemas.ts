@@ -144,13 +144,8 @@ export const everyToolSchema = [
 ];
 
 // Implemented tools no surface advertises: their code, tests and specs stay, and
-// taking a name out of this set restores the tool. Uncalled in every lite run.
-export const HIDDEN_TOOLS: ReadonlySet<string> = new Set([
-  "locality_survey",
-  "wiki_place_page",
-  "wiki_read",
-  "wiki_search",
-]);
+// taking a name out of this set restores the tool.
+export const HIDDEN_TOOLS: ReadonlySet<string> = new Set(["locality_survey"]);
 for (const name of HIDDEN_TOOLS) {
   if (!everyToolSchema.some((s) => s.name === name)) throw new Error(`HIDDEN_TOOLS names unknown tool "${name}"`);
 }
