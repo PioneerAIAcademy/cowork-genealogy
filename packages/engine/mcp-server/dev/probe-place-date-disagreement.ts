@@ -33,7 +33,7 @@ import { stdDate } from "../src/utils/date-standardize.js";
 import { earliestYear } from "../src/utils/date-helpers.js";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-const CORPUS_DIRS = ["eval/tests/e2e", "eval/fixtures", "eval/runlogs"];
+const CORPUS_DIRS = ["eval/tests/e2e", "eval/runlogs"];
 const CONCURRENCY = 8;
 
 interface Pair { place: string; date: string; year: number; count: number }

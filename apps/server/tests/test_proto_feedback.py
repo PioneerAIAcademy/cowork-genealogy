@@ -14,12 +14,10 @@ import json
 import re
 import sys
 import zipfile
-from datetime import date
 from typing import Any
 
 import pytest
 
-import app.feedback as alpha
 from tests.test_proto_web import PROTO, USER_A, USER_B, FakeQueue, FakeStore, make_client
 
 sys.path.insert(0, str(PROTO))
@@ -542,128 +540,3 @@ def test_a_half_pair_refuses_to_start(monkeypatch):
 
     with pytest.raises(RuntimeError, match="GENEALOGY_S3_SECRET_KEY"):
         asyncio.run(start())
-
-
-# ── 8. parity with the alpha ─────────────────────────────────────────────────────
-
-PARITY_CONSTANTS = (
-    "FEEDBACK_SCHEMA_VERSION", "_MAX_FIELD_CHARS", "_SESSION_LOG_CAP_BYTES", "_REDACTED_KEY", "_REDACTED_KEY_STR",
-    "_MEDIA_EXTS", "_TEXT_EXTS", "_INDIVIDUAL_FILE_CAP_BYTES", "_ZIP_CAP_BYTES", "TREE_FILENAME",
-    "STARTING_TREE_FILENAME", "LIVING_GIVEN", "LIVING_SURNAME_FALLBACK", "PRESUMED_LIVING_YEARS",
-    "_DEATH_FACT_TYPES", "_BIRTH_FACT_TYPES", "PARENT_LOG_ENTRY", "NOT_PROVIDED", "PROJECT_DIR",
-)
-
-
-@pytest.mark.parametrize("name", PARITY_CONSTANTS)
-def test_parity_constants(name):
-    assert getattr(proto, name) == getattr(alpha, name), name
-
-
-def test_parity_patterns():
-    for name in ("_API_KEY_PATTERNS", "_API_KEY_PATTERNS_STR", "_API_KEY_FIELD_PATTERNS",
-                 "_API_KEY_FIELD_PATTERNS_STR"):
-        assert [p.pattern for p in getattr(proto, name)] == [p.pattern for p in getattr(alpha, name)]
-    for name in ("_EMBEDDED_YEAR_RE", "_STALE_TMP_RE"):
-        assert getattr(proto, name).pattern == getattr(alpha, name).pattern
-
-
-PERSONS = [
-    {"id": "a", "living": False, "names": [{"id": "n", "given": "A", "surname": "S"}]},
-    {"id": "b", "living": None, "names": []},
-    {"id": "c", "names": [{"surname": "C"}], "facts": [{"type": "Birth", "date": "1990"}]},
-    {"id": "d", "facts": [{"type": "Birth", "date": "1800"}]},
-    {"id": "e", "facts": [{"type": "Probate", "date": "2000"}]},
-    {"id": "f", "facts": [{"type": "Will", "date": "1990"}]},
-    {"id": "g", "facts": [{"type": "Census", "date": "1880"}, {"type": "Christening", "date": "1960"}]},
-    {"id": "h", "facts": [{"type": "Christening", "date": {"original": "1823"}}]},
-    {"id": "i", "facts": "not a list"},
-    {"id": "j", "facts": [{"type": "Baptism", "standard_date": "+1915"}]},
-    {"id": "k", "facts": [{"type": "Birth", "date": "1916"}]},
-    {"id": "l", "facts": [{"type": "Residence", "date": "1914"}]},
-    {"id": "m", "living": "true"},
-]
-
-
-@pytest.mark.parametrize("person", PERSONS, ids=lambda p: p["id"])
-def test_parity_is_living(person):
-    assert proto._is_living(person, 2026) == alpha._is_living(person, 2026)
-
-
-TREE_FILES = [
-    ("tree.gedcomx.json", json.dumps({"persons": PERSONS, "relationships": [
-        {"person1": "c", "person2": "d", "facts": [{"type": "Marriage"}]},
-        {"person1": "a", "person2": "d"}]}).encode()),
-    ("starting-tree.gedcomx.json", b"\xef\xbb\xbf" + json.dumps({"persons": PERSONS[:3]}).encode()),
-    ("research.json", b'{"objective": "x"}'),
-    ("broken.json", b'{"persons": [{"id": "x", "names": [7]}]}'),
-    ("notes.md", b"# not json"),
-    ("images/a.png", b"\x89PNG"),
-]
-
-
-def test_parity_redact_living():
-    assert proto._redact_living(TREE_FILES, date(2026, 10, 13)) == alpha._redact_living(TREE_FILES, date(2026, 10, 13))
-
-
-@pytest.mark.parametrize("include_media", [True, False])
-def test_parity_select_files(include_media):
-    files = TREE_FILES + [("images/big.tif", b"\0" * (20 * MiB)), ("results/r.json", b"\0" * (16 * MiB)),
-                          ("uploads/c.mp4", b"\0" * (30 * MiB))]
-    assert proto._select_files(files, include_media) == alpha._select_files(files, include_media)
-
-
-@pytest.mark.parametrize("include_media", [True, False])
-def test_parity_select_files_tiered_eviction(include_media):
-    """Exercises the tiered eviction with a large research.json and results/ sidecars."""
-    files = [
-        ("research.json", b"\0" * (20 * MiB)),
-        ("tree.gedcomx.json", b"\0" * 500),
-        ("starting-tree.gedcomx.json", b"\0" * 500),
-        ("results/log_1.json", b"\0" * (15 * MiB)),
-        ("results/log_2.json", b"\0" * (10 * MiB)),
-        ("images/photo.tif", b"\0" * (5 * MiB)),
-        ("notes.md", b"# notes"),
-    ]
-    assert proto._select_files(files, include_media) == alpha._select_files(files, include_media)
-
-
-TRANSCRIPT = b"\n".join([
-    json.dumps(user("hi")).encode(), b"", b"not json", json.dumps({"type": "system"}).encode(),
-    json.dumps(assistant("a" * 50)).encode(), json.dumps(user("sub", cwd="/project/sub")).encode(),
-    json.dumps(user("other", cwd="/elsewhere")).encode(), json.dumps({"type": "user"}).encode(),
-]) + b"\n"
-
-
-@pytest.mark.parametrize("cap", [10, 200, 10_000])
-@pytest.mark.parametrize("allow_subdirs", [True, False])
-def test_parity_filter_transcript(cap, allow_subdirs):
-    assert proto._filter_transcript(TRANSCRIPT, cap=cap, allow_subdirs=allow_subdirs) == \
-        alpha._filter_transcript(TRANSCRIPT, cap=cap, allow_subdirs=allow_subdirs)
-
-
-def test_parity_redact_api_keys():
-    text = (f"a {API_KEY} b sk-or-{'o' * 25} c sk-{'z' * 45} d sk-short "
-            '{\\"matcherUrl\\": \\"https://m.example\\", \\"matcherApiKey\\": \\"' + "f" * 64 + '\\"}')
-    assert proto._redact_api_keys(text.encode()) == alpha._redact_api_keys(text.encode())
-    assert proto._redact_api_keys_str(text) == alpha._redact_api_keys_str(text)
-
-
-@pytest.mark.parametrize("dropped,has_parent", [
-    ([], True), (["_feedback/session-log.jsonl (over the transcript size budget)"], False), (["x.png"], False)])
-@pytest.mark.parametrize("filled", [True, False])
-def test_parity_feedback_markdown(dropped, has_parent, filled):
-    f = {"email": "e@x" if filled else "", "userPrompt": "p" if filled else "", "agentDid": "d",
-         "agentShouldHave": "s" if filled else "", "correctAnswer": "c" if filled else "",
-         "notes": "n" if filled else ""}
-    args = (f, "2026-10-13T00:00:00Z", "Label", filled, "web dev (dev)", filled, dropped, 2 if filled else 0, filled)
-    assert proto._feedback_markdown(*args, has_parent_log=has_parent) == \
-        alpha._feedback_markdown(*args, has_parent_log=has_parent)
-
-
-def test_parity_small_helpers():
-    for name in ("a.PNG", "x", ".hidden", "t.tmp-0123abcd", "t.BAK", "notes.tmp-draft.md"):
-        assert proto._ext(name) == alpha._ext(name) and proto._is_stale_copy(name) == alpha._is_stale_copy(name)
-    for sid, active in (("s", True), ("s", False)):
-        assert proto._group_prefix(sid, active=active) == alpha._group_prefix(sid, active=active)
-    assert proto._norm("  x ") == alpha._norm("  x ")
-    assert proto.FeedbackBody.model_json_schema() == alpha.FeedbackBody.model_json_schema()

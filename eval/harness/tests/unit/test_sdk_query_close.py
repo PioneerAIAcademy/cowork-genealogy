@@ -23,17 +23,13 @@ import asyncio
 import os
 import stat
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions, HookMatcher
 
-from e2e import orchestrator
 from e2e.mcp_health import GENEALOGY_SERVER_NAME
-from e2e.orchestrator import _run_agent
 from harness.sdk_query import open_query
-from tests.unit.test_e2e_stall_resume import _fixture
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="POSIX stand-in CLI; os.kill(pid, 0) kills on Windows"
@@ -185,128 +181,6 @@ def test_closing_open_query_early_stops_the_cli(tmp_path):
         return _alive(_pids(pidfile)[0])
 
     assert asyncio.run(main()) is False
-
-
-def _run_against_stand_in(fx, tmp_path, monkeypatch, cli: Path, pidfile: Path, *, resume_on_stall):
-    """Run `_run_agent` with every session spawned from the stand-in.
-
-    Returns `_run_agent`'s result, each stand-in PID's liveness read the moment
-    it returned, and, for every session opened after the first, whether the
-    previous one's CLI was still alive at that moment.
-    """
-    opened_while_previous_alive: list[bool] = []
-
-    def recording_open_query(*, prompt, options):
-        # A plain `def` returning the helper's own generator: an async wrapper
-        # that re-yields here would reintroduce the bug under test.
-        if pidfile.exists():
-            opened_while_previous_alive.append(_alive(_pids(pidfile)[-1]))
-        return open_query(prompt=prompt, options=replace(options, cli_path=str(cli)))
-
-    monkeypatch.setattr(orchestrator, "open_query", recording_open_query)
-
-    async def main():
-        result = await _run_agent(
-            fixture=fx,
-            workspace=tmp_path,
-            mcp_server_entry=Path("dummy"),
-            resume_on_stall=resume_on_stall,
-        )
-        return result, {pid: _alive(pid) for pid in _pids(pidfile)}
-
-    result, alive_after = asyncio.run(main())
-    return result, alive_after, opened_while_previous_alive
-
-
-def test_stall_resume_stops_the_first_cli_before_the_resumed_one_starts(
-    tmp_path, monkeypatch
-):
-    # Keep-alives, not silence: a silent stream ends in the inactivity timeout,
-    # whose cancel already runs the SDK's teardown, so it could not catch this.
-    cli, pidfile = _stand_in(tmp_path, "no_progress")
-    fx = _fixture(
-        tmp_path, progress_stall_seconds=2.0, inactivity_seconds=10, wall_clock_seconds=60
-    )
-
-    (_tc, _t, usage, aborted, *_rest), alive_after, opened_while_previous_alive = (
-        _run_against_stand_in(fx, tmp_path, monkeypatch, cli, pidfile, resume_on_stall=True)
-    )
-
-    assert aborted is None
-    assert usage["resumes"] == 1
-    assert opened_while_previous_alive == [False]  # first CLI gone before the second
-    assert len(alive_after) == 2 and not any(alive_after.values())
-
-
-def test_no_progress_abort_stops_the_cli_before_run_agent_returns(tmp_path, monkeypatch):
-    # `stubborn` ignores stdin EOF, so only the SDK's SIGTERM (after its 5s
-    # grace) stops it: the PID is dead at return only if the close was awaited.
-    cli, pidfile = _stand_in(tmp_path, "stubborn")
-    fx = _fixture(
-        tmp_path, progress_stall_seconds=1.0, inactivity_seconds=10, wall_clock_seconds=60
-    )
-
-    (_tc, _t, _usage, aborted, *_rest), alive_after, _opened = _run_against_stand_in(
-        fx, tmp_path, monkeypatch, cli, pidfile, resume_on_stall=False
-    )
-
-    assert aborted == "no_progress_stall"
-    assert len(alive_after) == 1 and not any(alive_after.values())
-
-
-def test_wall_clock_cap_landing_in_the_resume_close_still_stops_the_cli(
-    tmp_path, monkeypatch
-):
-    # The resume close runs inside `_consume`, under the wall-clock cap. With
-    # `stubborn` that close takes the SDK's 5s grace, so a 3s cap lands in the
-    # middle of it. A cancel that cuts the close short leaves the CLI running
-    # and drops it from the SDK's own atexit kill; the close must still finish.
-    cli, pidfile = _stand_in(tmp_path, "stubborn")
-    fx = _fixture(
-        tmp_path, progress_stall_seconds=1.0, inactivity_seconds=10, wall_clock_seconds=3.0
-    )
-
-    (_tc, _t, usage, aborted, *_rest), alive_after, _opened = _run_against_stand_in(
-        fx, tmp_path, monkeypatch, cli, pidfile, resume_on_stall=True
-    )
-
-    assert aborted == "max_wall_clock_seconds"
-    assert usage["resumes"] == 1
-    assert len(alive_after) == 1 and not any(alive_after.values())
-
-
-def test_input_token_cap_abort_stops_the_cli_before_run_skill_returns(
-    tmp_path, monkeypatch
-):
-    # The unit harness's own path: `run_skill` stops between messages on
-    # `_LimitExceeded` (the stand-in reports 1000 input tokens against a cap of
-    # 100), and `stubborn` ignores stdin EOF, so the PID is dead at return only
-    # if `run_skill` waited for the SDK's teardown.
-    from harness import skill_runner as sr
-    from harness.auth import AuthConfig
-
-    cli, pidfile = _stand_in(tmp_path, "stubborn")
-
-    def stand_in_open_query(*, prompt, options):
-        return open_query(prompt=prompt, options=replace(options, cli_path=str(cli)))
-
-    monkeypatch.setattr(sr, "open_query", stand_in_open_query)
-
-    async def main():
-        result = await sr.run_skill(
-            user_message="go",
-            workspace=tmp_path,
-            fixture_names=[],
-            fixtures_dir=tmp_path,
-            auth=AuthConfig(skill_runner_mode="api_key", api_key="x", detail="stub"),
-            max_input_tokens_per_turn=100,
-        )
-        return result, {pid: _alive(pid) for pid in _pids(pidfile)}
-
-    result, alive_after = asyncio.run(main())
-
-    assert result.aborted_reason == "max_input_tokens_per_turn"
-    assert len(alive_after) == 1 and not any(alive_after.values())
 
 
 def test_query_is_still_a_plain_pass_through_to_process_query():

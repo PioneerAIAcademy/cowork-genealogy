@@ -1,4 +1,4 @@
-"""U2: patron sign-in on the prototype web tier (proto/web/auth.py, docs/plan/familysearch-handoff.md U2).
+"""U2: patron sign-in on the prototype web tier (proto/web/auth.py, docs/plan/familysearch-handoff.md at the old-server tag U2).
 
 Offline. The FamilySearch round-trip is monkeypatched at ``auth.exchange_code`` /
 ``auth.fetch_identity``; the routes run against ``FakeStore``. The owner and grant SQL the
@@ -9,12 +9,10 @@ all green.
 
 from __future__ import annotations
 
-import ast
 import asyncio
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
@@ -88,21 +86,19 @@ async def _callback(store: FakeStore, *, state: str = "st", next_route: str | No
 # ── the callback ────────────────────────────────────────────────────────────────
 
 
-async def test_callback_refuses_a_non_allowlisted_email_and_writes_no_rows(fs_on):
+async def test_callback_admits_a_familysearch_account_it_has_never_seen(fs_on):
     _fake_fs(fs_on, email="stranger@example.org")
     store = FakeStore()
-    users_before = dict(store.users)
     r = await _callback(store)
-    assert r.status_code == 403 and "not on the allowlist" in r.text
-    assert store.users == users_before and store.grants == {}
-    assert auth.COOKIE_NAME not in r.cookies
+    assert r.status_code in (302, 307), r.text
+    user = next(u for u in store.users.values() if u.email == "stranger@example.org")
+    assert user.id in store.grants and auth.COOKIE_NAME in r.cookies
 
 
 @pytest.mark.parametrize("case", ["mismatch", "missing-cookie", "forged-cookie"])
 async def test_callback_state_problems_are_400_and_touch_nothing(fs_on, case):
     calls = _fake_fs(fs_on)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     if case == "mismatch":
         r = await _callback(store, sent_state="other")
     else:
@@ -116,7 +112,6 @@ async def test_callback_state_problems_are_400_and_touch_nothing(fs_on, case):
 async def test_callback_stores_ciphertext_with_granted_at(fs_on):
     calls = _fake_fs(fs_on, access="access-plain", refresh="refresh-plain")
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     r = await _callback(store, next_route="#/s/proj_1")
     assert r.status_code in (302, 307), r.text
     assert r.headers["location"] == "http://spa.test/#/s/proj_1"
@@ -135,7 +130,6 @@ async def test_callback_stores_ciphertext_with_granted_at(fs_on):
 
 async def test_callback_refuses_a_second_fs_account_for_an_existing_email(fs_on):
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _fake_fs(fs_on, fs_id=FS_ID)
     assert (await _callback(store)).status_code in (302, 307)
     user_id = next(u.id for u in store.users.values() if u.email == "a@example.org")
@@ -152,7 +146,6 @@ async def test_callback_with_the_chat_off_stores_no_refresh_token(fs_on):
     fs_on.setenv("GENEALOGY_CHAT", "false")
     _fake_fs(fs_on, access="access-plain", refresh="refresh-plain")
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     store.signin_states[auth.state_sha256("st")] = None
     r = await _callback(store)
     assert r.status_code in (302, 307), r.text
@@ -163,7 +156,6 @@ async def test_callback_with_the_chat_off_stores_no_refresh_token(fs_on):
 
 async def test_second_sign_in_resets_granted_at_and_keeps_refresh_token_when_omitted(fs_on):
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _fake_fs(fs_on, refresh="refresh-1", access="access-1")
     await _callback(store)
     user_id = next(u.id for u in store.users.values() if u.email == "a@example.org")
@@ -290,7 +282,6 @@ async def test_familysearch_login_under_a_prefix_carries_it_in_redirect_uri_and_
 async def test_callback_under_a_prefix_lands_and_scopes_both_cookies_to_it(prefixed, next_route, location):
     _fake_fs(prefixed)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     r = await _callback(store, next_route=next_route)
     assert r.status_code in (302, 307), r.text
     assert r.headers["location"] == f"http://edge.test{location}"
@@ -315,7 +306,7 @@ async def test_cookies_stay_at_the_root_without_a_prefix(fs_on):
         assert _cookie_paths(await c.post("/auth/logout")) == {auth.COOKIE_NAME: "/"}
 
 
-# ── sessions: cookie, logout, allowlist, dev-login ──────────────────────────────
+# ── sessions: cookie, logout, dev-login ──────────────────────────────────────────
 
 
 async def test_logout_revokes_existing_cookie():
@@ -333,15 +324,6 @@ async def test_logout_revokes_existing_cookie():
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_), base_url="http://t",
                                  cookies={auth.COOKIE_NAME: fresh}) as c:
         assert (await c.get("/auth/me")).status_code == 200, "signing in again works"
-
-
-async def test_allowlist_removal_403s_an_existing_cookie(fs_on):
-    store = FakeStore()
-    store.allowed = {USER_A.email}
-    async with make_client(store, FakeQueue()) as c:
-        assert (await c.get("/api/sessions")).status_code == 200
-        store.allowed = set()
-        assert (await c.get("/api/sessions")).status_code == 403
 
 
 async def test_dev_login_signs_in_distinct_patrons_and_sets_the_cookie():
@@ -370,7 +352,7 @@ async def test_dev_login_disabled_when_fs_configured_or_https(monkeypatch, env):
 @pytest.mark.parametrize("value", [None, "", "false", "1", "yes", "on"])
 async def test_dev_login_is_opt_in(monkeypatch, value):
     """U13: FamilySearch off and PUBLIC_URL unset (http) is what a deployed host that forgot
-    both looks like; without DEV_LOGIN=true it still offers no allowlist-free sign-in."""
+    both looks like; without DEV_LOGIN=true it still offers no sign-in that takes any email."""
     if value is None:
         monkeypatch.delenv("DEV_LOGIN")
     else:
@@ -390,30 +372,7 @@ def test_dev_login_accepts_true_in_any_case(monkeypatch, value):
     assert auth.dev_login_enabled()
 
 
-async def test_the_lifespan_syncs_the_allowlist_from_the_environment(monkeypatch):
-    monkeypatch.setenv("ALLOWED_EMAILS", " A@Example.org, b@example.org ,")
-    store = FakeStore()
-    application = create_app(store, FakeQueue())
-    async with application.router.lifespan_context(application):
-        pass
-    assert store.allowed == {"a@example.org", "b@example.org"}
-
-
-@pytest.mark.parametrize("raw", ["a@x.org b@x.org", "a@x.org,b@x.org", " A@x.org ,\n b@x.org ", "a@x.org\tb@x.org,,"])
-def test_allowed_emails_split_on_commas_and_whitespace(monkeypatch, raw):
-    """U12 D32: a comma is outside Beanstalk's environment-value character set, so a list
-    of two must be writable space-separated; compose's commas keep working."""
-    monkeypatch.setenv("ALLOWED_EMAILS", raw)
-    assert auth.allowed_emails() == {"a@x.org", "b@x.org"}
-
-
-@pytest.mark.parametrize("raw", ["", "  ", " , \n"])
-def test_allowed_emails_blank_is_empty(monkeypatch, raw):
-    monkeypatch.setenv("ALLOWED_EMAILS", raw)
-    assert auth.allowed_emails() == set()
-
-
-# ── U10: the lifespan listens with Postgres down; the allowlist stays fail-closed ─
+# ── U10: the lifespan listens with Postgres down ─────────────────────────────────
 
 
 @pytest.mark.parametrize("postgres", ["refused", "silent"])
@@ -426,10 +385,10 @@ async def test_the_lifespan_listens_with_postgres_down(monkeypatch, refused_pg, 
         entered = time.monotonic() - started
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t") as c:
             r = await c.get("/api/health")
-    assert entered < 6, f"{entered:.1f}s: the two inline steps must share one budget"
+    assert entered < 6, f"{entered:.1f}s: the inline step must keep to its budget"
     body = r.json()
     assert r.status_code == 503 and body["queue"] == "FakeQueue"
-    assert set(body["checks"]) == {"postgres", "schema", "allowlist"}, "the store is installed while Postgres is down"
+    assert set(body["checks"]) == {"postgres", "schema"}, "the store is installed while Postgres is down"
     assert not any(check["ok"] for check in body["checks"].values()), body
     assert "probeuser" not in r.text and "127.0.0.1" not in r.text
 
@@ -470,7 +429,6 @@ async def test_the_lifespan_reads_pg_from_sas(monkeypatch, refused_pg, caplog):
         assert "rotating-pw-7" not in text and "sasuser" not in text
 
 
-
 async def test_an_injected_pgstore_keeps_its_own_credentials_for_the_sync_routes(monkeypatch, refused_pg):
     monkeypatch.setenv("PG_DSN", "postgresql://u:p@127.0.0.1:1/other")
     monkeypatch.setattr(app, "READY_TIMEOUT_S", 0.3)
@@ -506,64 +464,38 @@ async def test_the_lifespan_refuses_sas_without_the_client(monkeypatch):
     assert getattr(application.state, "store", None) is None
 
 
-async def test_signed_in_routes_are_503_until_the_allowlist_syncs(fs_on):
-    _fake_fs(fs_on)
-    store = FakeStore()
-    store.allowed = {"a@example.org"}
-    application = create_app(store, FakeQueue())
-    application.state.startup = {"allowlist": "pending"}
-    cookies = {auth.COOKIE_NAME: auth.session_cookie_value(USER_A.id)}
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t",
-                                 cookies=cookies) as c:
-        r = await c.get("/api/sessions")
-        assert r.status_code == 503 and r.json()["detail"] == "Not ready"
-        assert (await c.get("/api/health")).status_code == 503
-    oauth = auth.oauth_state_cookie("verifier-1", "st", None)
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t",
-                                 cookies={auth.FS_OAUTH_COOKIE: oauth}) as c:
-        r = await c.get("/callback", params={"code": "code-1", "state": "st"})
-    assert r.status_code == 503 and store.grants == {}, "no sign-in against a table this boot has not synced"
-
-
 class FlakyStore(FakeStore):
-    """The schema check and the allowlist sync each fail their first call."""
+    """The schema check fails its first call."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.calls = {"schema": 0, "allowlist": 0}
+        self.calls = 0
 
     async def verify_schema(self) -> list[str]:
-        self.calls["schema"] += 1
-        if self.calls["schema"] == 1:
+        self.calls += 1
+        if self.calls == 1:
             raise OSError("connection refused")
         return ["001_schema.sql"]
 
-    async def sync_allowlist(self, emails: set[str]) -> None:
-        self.calls["allowlist"] += 1
-        if self.calls["allowlist"] == 1:
-            raise OSError("connection refused")
-        await super().sync_allowlist(emails)
 
-
-async def test_the_allowlist_gate_lifts_when_the_background_sync_succeeds(fs_on):
-    fs_on.setenv("ALLOWED_EMAILS", "a@example.org")
+async def test_a_failed_schema_check_turns_green_in_the_background(fs_on):
     fs_on.setattr(app, "STARTUP_BACKOFF_FIRST_S", 0.0)
     store = FlakyStore()
     fs_on.setattr(app, "PgStore", lambda dsn, **kw: store)
     application = create_app(queue=FakeQueue())
     cookies = {auth.COOKIE_NAME: auth.session_cookie_value(USER_A.id)}
     async with application.router.lifespan_context(application):
-        assert application.state.startup["allowlist"] == "OSError", "the inline attempt failed"
+        assert application.state.startup == {"schema": "OSError"}, "the inline attempt failed"
         for _ in range(200):
-            if application.state.startup == {"schema": "ok", "allowlist": "ok"}:
+            if application.state.startup == {"schema": "ok"}:
                 break
             await asyncio.sleep(0.01)
-        assert application.state.startup == {"schema": "ok", "allowlist": "ok"}, application.state.startup
+        assert application.state.startup == {"schema": "ok"}, application.state.startup
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t",
                                      cookies=cookies) as c:
             assert (await c.get("/api/sessions")).status_code == 200
             assert (await c.get("/api/health")).status_code == 200
-    assert store.allowed == {"a@example.org"} and store.calls == {"schema": 2, "allowlist": 2}
+    assert store.calls == 2
 
 
 # ── encryption, preflight, the client config ────────────────────────────────────
@@ -575,17 +507,6 @@ def test_decrypt_soft_fails_to_none_under_wrong_key(monkeypatch):
     assert auth.decrypt(token) is None
     assert auth.decrypt("not ciphertext") is None
     assert auth.decrypt("café") is None
-
-
-def test_alpha_key_derivation_decrypts_alpha_ciphertext(monkeypatch):
-    """Same derivation as apps/server/app/crypto.py, so a grant the alpha wrote reads here."""
-    from app import crypto
-
-    monkeypatch.setattr(crypto, "get_settings", lambda: SimpleNamespace(fs_token_enc_key="shared key"))
-    monkeypatch.setenv("FS_TOKEN_ENC_KEY", "shared key")
-    alpha = crypto.EncryptedStr().process_bind_param("fs-access", None)
-    assert auth.decrypt(alpha) == "fs-access"
-    assert crypto.EncryptedStr().process_result_value(auth.encrypt("back"), None) == "back"
 
 
 @pytest.mark.parametrize("secret, key", [("", ""), (auth.DEV_SESSION_SECRET, "k" * 32), ("s" * 32, auth.DEV_FS_TOKEN_ENC_KEY)])
@@ -672,37 +593,6 @@ def test_fs_enabled_with_missing_client_config_fails_boot(monkeypatch, tmp_path)
 
 def test_the_repo_client_config_is_found_without_configuration():
     assert auth.client_id() == "fs-internal-dev-key-000262"
-
-
-def _imports_app_package(source: str) -> list[str]:
-    hits = []
-    for node in ast.walk(ast.parse(source)):
-        names = []
-        if isinstance(node, ast.Import):
-            names = [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            names = [node.module]
-        hits += [n for n in names if n == "app" or n.startswith("app.")]
-    return hits
-
-
-@pytest.mark.parametrize("name", ["auth.py", "app.py", "spa.py", "connector_auth.py"])
-def test_web_tier_does_not_import_app_package(name):
-    """The web image does not carry apps/server/app, so an import passes every test (the
-    suite has the whole tree on the path) and fails only in the container."""
-    assert _imports_app_package((PROTO / "web" / name).read_text(encoding="utf-8")) == []
-
-
-@pytest.mark.parametrize("source, bad", [
-    ("from app.crypto import _fernet", True),
-    ("import app.config as c", True),
-    ("def f():\n    import app\n", True),
-    ("from web import auth", False),
-    ("app_state = 1\nimport apps_helper", False),
-    ("from . import app", False),
-])
-def test_the_no_app_import_check_catches_the_shapes_and_passes_the_rest(source, bad):
-    assert bool(_imports_app_package(source)) is bad
 
 
 # ── the real PgStore SQL, against a scripted connection ─────────────────────────
@@ -896,7 +786,6 @@ async def test_a_busy_grant_write_answers_503_and_signs_nobody_in(fs_on):
 
     _fake_fs(fs_on)
     store = BusyStore()
-    store.allowed = {"a@example.org"}
     r = await _callback(store)
     assert r.status_code == 503 and "try again" in r.text
     assert auth.COOKIE_NAME not in r.cookies
@@ -1199,7 +1088,6 @@ async def test_the_cookie_max_age_follows_the_chat_switch(monkeypatch, fs_on, ch
     fs_on.setenv("GENEALOGY_CHAT", chat)
     _fake_fs(fs_on)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _app, c = _app_client(store)
     async with c:
         state, oauth = await _login(c)
@@ -1228,7 +1116,6 @@ async def test_the_scope_carries_offline_access_only_with_the_chat_on(fs_on, cha
 async def test_chat_off_login_records_the_state_and_a_sign_in_consumes_it(chat_off):
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _app, c = _app_client(store)
     async with c:
         state, oauth = await _login(c)
@@ -1242,7 +1129,6 @@ async def test_chat_off_login_records_the_state_and_a_sign_in_consumes_it(chat_o
 async def test_chat_off_a_replayed_callback_is_refused_before_any_familysearch_call(chat_off):
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _app, c = _app_client(store)
     async with c:
         state, oauth = await _login(c)
@@ -1259,7 +1145,6 @@ async def test_chat_off_a_state_with_no_record_is_refused(chat_off):
     """A signed cookie alone is not enough with the chat off: the record must exist."""
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     r = await _callback(store)
     assert r.status_code == 400 and calls == [] and store.grants == {}
 
@@ -1267,7 +1152,6 @@ async def test_chat_off_a_state_with_no_record_is_refused(chat_off):
 async def test_chat_on_needs_no_state_record(fs_on):
     _fake_fs(fs_on)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     assert (await _callback(store)).status_code in (302, 307)
     assert store.signin_states == {}
 
@@ -1308,7 +1192,6 @@ async def test_a_bad_state_leaves_the_budget_untouched(chat_off, case):
     chat_off.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     application, c = _app_client(store)
     async with c:
         state, oauth = await _login(c)
@@ -1333,7 +1216,6 @@ async def test_with_the_budget_spent_a_bad_state_answers_400_not_503(chat_off, c
     chat_off.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     application, c = _app_client(store)
     application.state.signin_budget._clock = lambda: 1000.0
     async with c:
@@ -1355,7 +1237,6 @@ async def test_past_the_budget_the_callback_answers_503_and_keeps_the_state(chat
     chat_off.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     application, c = _app_client(store)
     now = [1000.0]
     application.state.signin_budget._clock = lambda: now[0]
@@ -1378,7 +1259,6 @@ async def test_the_budget_applies_with_the_chat_on_too(fs_on):
     fs_on.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     _fake_fs(fs_on)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     _app, c = _app_client(store)
     async with c:
         for expected in ((302, 307), (503,)):
@@ -1398,7 +1278,6 @@ async def test_the_redirect_setting_moves_the_request_and_the_route(fs_on):
     fs_on.setenv("FS_REDIRECT_URI", "http://127.0.0.1:1837/fs/return")
     calls = _fake_fs(fs_on)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     async with _client(store) as c:
         r = await c.get("/auth/familysearch/login")
         assert parse_qs(urlparse(r.headers["location"]).query)["redirect_uri"] == ["http://127.0.0.1:1837/fs/return"]
@@ -1475,7 +1354,6 @@ def test_preflight_refuses_a_redirect_at_the_prefix_itself(monkeypatch):
 
 async def test_a_returning_user_whose_email_changed_keeps_their_account(fs_on):
     store = FakeStore()
-    store.allowed = {"a@example.org", "new@example.org"}
     _fake_fs(fs_on, email="a@example.org")
     assert (await _callback(store)).status_code in (302, 307)
     user_id = next(u.id for u in store.users.values() if u.email == "a@example.org")
@@ -1489,7 +1367,6 @@ async def test_a_returning_user_whose_email_changed_keeps_their_account(fs_on):
 
 async def test_a_new_email_another_user_holds_is_refused_and_writes_nothing(fs_on):
     store = FakeStore()
-    store.allowed = {"a@example.org", USER_B.email}
     _fake_fs(fs_on, email="a@example.org")
     assert (await _callback(store)).status_code in (302, 307)
     users_before, grants_before = dict(store.users), dict(store.grants)
@@ -1514,7 +1391,6 @@ async def test_the_app_keeps_the_chat_mode_it_was_built_with(chat_off):
     ``GENEALOGY_CHAT`` value ``create_app`` read, even if the environment changes later."""
     _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     application, c = _app_client(store)
     chat_off.setenv("GENEALOGY_CHAT", "true")
     async with c:
@@ -1542,7 +1418,6 @@ async def test_a_callback_that_loses_the_consume_gives_its_units_back(chat_off):
     chat_off.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     calls = _fake_fs(chat_off)
     store = FakeStore()
-    store.allowed = {"a@example.org"}
     application, c = _app_client(store)
 
     async def lost(state_sha256: str) -> bool:

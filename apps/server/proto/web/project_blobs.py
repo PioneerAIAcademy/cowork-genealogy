@@ -48,8 +48,7 @@ def upload_key(name: str) -> str:
 
 
 def text_key(name: str) -> str:
-    """Where an upload's text layer lives: `uploads/<name>.txt`, the name `project_context`
-    reads as the text layer (`project-context.ts`, `projectUploads`)."""
+    """Where an upload's text layer lives: `uploads/<name>.txt`, beside the upload."""
     return upload_key(name) + ".txt"
 
 

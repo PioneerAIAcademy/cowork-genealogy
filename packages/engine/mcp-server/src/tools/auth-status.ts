@@ -4,6 +4,7 @@ import type { AuthStatusResult } from "../types/auth.js";
 import { readBuildInfo } from "../utils/build-info.js";
 import { connectorSignInUrl } from "../auth/config.js";
 import { connectorSession } from "../utils/session-check.js";
+import { getValidToken } from "../auth/refresh.js";
 
 export type AuthStatusToolInput = Record<string, never>;
 
@@ -32,15 +33,31 @@ export async function authStatusTool(
   if (principal.kind === "bearer") {
     return { loggedIn: principal.accessToken.length > 0, buildId };
   }
-  const tokens = await loadTokens();
+  let tokens = await loadTokens();
   if (!tokens) {
     return { loggedIn: false, buildId };
+  }
+
+  let expired = isExpired(tokens);
+  if (expired && typeof tokens.refreshToken === "string") {
+    // Every other tool renews an expired token through getValidToken, so ask it
+    // here too: otherwise this says "logged out" while the next tool call works.
+    try {
+      await getValidToken(principal);
+      const renewed = await loadTokens();
+      if (renewed) {
+        tokens = renewed;
+        expired = isExpired(renewed);
+      }
+    } catch {
+      // The refresh failed: the expired answer below is the true one.
+    }
   }
 
   const expiresAt = new Date(tokens.expiresAt).toISOString();
   const hasRefreshToken = typeof tokens.refreshToken === "string";
 
-  if (isExpired(tokens)) {
+  if (expired) {
     return { loggedIn: false, expiresAt, hasRefreshToken, buildId };
   }
 
@@ -55,7 +72,8 @@ export const authStatusToolSchema = {
   name: "auth_status",
   description:
     "Report whether a valid FamilySearch session exists, when it expires (ISO 8601), " +
-    "how many minutes remain, and whether a refresh token is available. Also returns " +
+    "how many minutes remain, and whether a refresh token is available. An expired " +
+    "access token is renewed first when a refresh token allows it, as every other tool does. Also returns " +
     "buildId, the engine build (version+date.sha). " +
     "signInUrl, when present, is where the user signs in to FamilySearch again.",
   inputSchema: {
