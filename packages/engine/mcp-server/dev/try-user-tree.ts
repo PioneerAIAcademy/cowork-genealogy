@@ -63,39 +63,21 @@
  *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
  *   website's Latest Changes shows) gained no entry right after, after the hold,
  *   or after the people were removed. Read through the API, not on the website.
- * - Sources (issue #5188, PR 1), production, 2026-12-14, a user's own sign-in:
- *   every check passed. Save 1 (5 new people, a key source and a record source on
- *   facts and a name): 8398 ms, 30 requests (15 writes). The record cited on a and
- *   b is one description and reads back under its ARK on both. Save 2 moved the
- *   preferred name (the bible stayed on "Ezra James"), untied the replaced Birth's
- *   source, and swapped the Occupation's record for the bible, the record staying
- *   on a untied. Save 4: the bible's reference read [Name, conclusionId <Occupation>,
- *   conclusionId <Death (alternate)>], with no Death type tag: 1381 ms, 6 requests
- *   (4 writes). Save 6 removed the record from b by its ARK with one
- *   source-reference DELETE and no note delete: 671 ms, 3 requests. The whole run:
- *   127 requests (45 writes), no 429 or 503, median write 237 ms, median read
- *   200 ms. Each description the run made answered its DELETE 204. Notes were
- *   then part of the save: saves 1 and 2 also wrote and changed notes, which
- *   these counts include; user_tree_note has written them since (#5374).
- *
- * RESULTS — production, 2026-12-12, a user's own sign-in on an account with no AI
- * Research tree; the run made the tree and deleted it. No --link, no --hold.
- * Every check passed.
- * - user_tree_note opened a note in 0.85 s (3 requests, 1 write) and changed it
- *   (two items added, one removed, the conclusion replaced) in 1.24 s (4
- *   requests, 1 write).
- * - The stored text came back exactly as sent: the conclusion's line break, the
- *   blank lines between fields and the `- ` lines kept, 337 characters against
- *   the 337 `characters` the tool counted. user_tree_read gave it back as its
- *   fields. A note's delete answered 2xx and the note was gone from the read.
- * - 113 requests: no 429, no 503, no Retry-After. Median write 310 ms, median
- *   read 268 ms.
- * - A second run the same day with `--hold 600`, every check passed: the note on
- *   the website's person page showed each header and each `- ` line on a line
- *   of its own, the `- ` as written, a blank line between fields. The website
- *   keeps its own current tree: the person page opened at the plain link said
- *   "Person Not Found" while the website was on Family Tree, and opened in the
- *   AI Research tree at the link the hold prints, which adds `?treeId=`.
+ * - Sources (issue #5188, PR 1), production, 2026-12-14, a user's own sign-in, on
+ *   the head after PR #5374 (notes through user_tree_note): every check passed.
+ *   Save 1 (5 new people; a key source with a citation, a title-only key source,
+ *   and a record source on facts and a name): 12932 ms, 30 requests (15 writes).
+ *   The title-only description saved and read back on c's Christening. The record
+ *   cited on a and b is one description and reads under its ARK on both. Save 2
+ *   (5721 ms, 15 requests, 11 writes) moved the preferred name with the bible
+ *   staying on "Ezra James", untied the replaced Birth's source, and swapped the
+ *   Occupation's record for the bible, the record staying on a untied. Save 4: the
+ *   bible's reference read [Name, conclusionId <Death (alternate)>, conclusionId
+ *   <Occupation>], with no Death type tag: 1990 ms, 6 requests (4 writes). Save 6
+ *   removed the record from b by its ARK with one source-reference DELETE: 1047 ms,
+ *   3 requests. The whole run: 147 requests (46 writes), no 429 or 503, median
+ *   write 302 ms, median read 260 ms. Each description the run made answered its
+ *   DELETE 204.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -238,7 +220,7 @@ const RECORD = "ark:/61903/1:1:QVS9-DHDB";
 const bible = [{ ref: "bible" }];
 const record = [{ ref: RECORD }];
 const first = {
-  sources: [{ key: "bible", title: "Aitry family Bible", citation: "Aitry family Bible, births and deaths page, in the keeping of an invented cousin." }],
+  sources: [{ key: "bible", title: "Aitry family Bible", citation: "Aitry family Bible, births and deaths page, in the keeping of an invented cousin." }, { key: "letter", title: "Letter from Amos Aitry to his sister" }],
   persons: [
     {
       key: "a",
@@ -254,7 +236,7 @@ const first = {
       ],
     },
     { key: "b", gender: "Female", names: [{ given: "Hannah", surname: SURNAME }], facts: [{ type: "Birth", date: "1805", place: "Salem, Essex, Massachusetts, United States", sources: record }] },
-    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831" }] },
+    { key: "c", gender: "Male", names: [{ given: "Amos", surname: SURNAME }], facts: [{ type: "Christening", date: "Mar qtr 1831", sources: [{ ref: "letter" }] }] },
     { key: "d", gender: "Female", names: [{ given: "Ruth", surname: SURNAME }], facts: [{ type: "Burial", date: "1899", place: "Ohio, United States" }] },
     { key: "e", gender: "Male", names: [{ given: "Levi", surname: SURNAME }], facts: [{ type: "Birth", date: "1835" }] },
   ],
@@ -275,6 +257,9 @@ try {
   check(groupBefore?.treeId ? !saved.treeCreated : !!saved.treeCreated, `treeCreated is ${groupBefore?.treeId ? "absent" : "present"}`);
   const bibleId = saved.sources?.find((x) => x.key === "bible")?.id;
   if (bibleId) madeDescriptions.add(bibleId);
+  const letterId = saved.sources?.find((x) => x.key === "letter")?.id;
+  if (letterId) madeDescriptions.add(letterId);
+  check(!!letterId, `save 1 answers the title-only letter's id in \`sources\` (${JSON.stringify(saved.sources)})`);
   check(!!bibleId, `save 1 answers the bible's id in \`sources\` (${JSON.stringify(saved.sources)})`);
 
   // ─── 2. Read back ───────────────────────────────────────────────────────
@@ -304,7 +289,7 @@ try {
 
   // Each fact's and name's sources as sent: the record under its ARK, the key under its id.
   const ofType = (key: string, type: string) => readOf(key).facts?.find((f) => f.type === type);
-  for (const [key, type, want] of [["a", "Birth", [bibleId]], ["a", "Occupation", [RECORD]], ["a", "Death", [bibleId]], ["a", "Residence", []], ["b", "Birth", [RECORD]]] as const) {
+  for (const [key, type, want] of [["a", "Birth", [bibleId]], ["a", "Occupation", [RECORD]], ["a", "Death", [bibleId]], ["a", "Residence", []], ["b", "Birth", [RECORD]], ["c", "Christening", [letterId]]] as const) {
     check(refsOf(ofType(key, type)) === JSON.stringify(want), `${key}: the ${type}'s sources ${refsOf(ofType(key, type))}`);
   }
   check(refsOf(readOf("a").names.find((n) => n.given === "Ezra James")) === JSON.stringify([bibleId]), `a: the alternate name's sources ${refsOf(readOf("a").names[1])}`);

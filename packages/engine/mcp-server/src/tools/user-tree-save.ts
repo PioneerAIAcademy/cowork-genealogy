@@ -1818,7 +1818,7 @@ class Save {
         { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, sources: [{ ...(r.refId ? { id: r.refId } : {}), description, tags: sent }] }] } },
         r.refId ? "byId" : "new",
       );
-      if (phase === "retie" && out?.kind === "lost") r.retieLost = true;
+      if (phase === "retie" && (out?.kind === "lost" || out?.kind === "notSent")) r.retieLost = true;
       if (out?.kind !== "ok") continue;
       r.stored = sent;
       if (!r.refId) {

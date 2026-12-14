@@ -127,8 +127,10 @@ const newPersonPath = /^\/platform\/tree\/persons\/PNEW-[^/]+$/;
 /** A record persona's recapi body: its collection, and the persona with its citation. */
 const recordBody = (ark: string) => ({
   sourceDescriptions: [
+    { id: "r", resourceType: "http://gedcomx.org/Record", citations: [{ value: "the record's citation" }] },
     { id: "c", resourceType: "http://gedcomx.org/Collection", titles: [{ value: "United States Census, 1850" }] },
     { id: "p", about: `https://familysearch.org/${ark}`, titles: [{ value: "John Doe, 1850" }], citations: [{ value: `"United States Census, 1850", John Doe, Boston (${ark}).` }] },
+    { id: "q", about: "https://familysearch.org/ark:/61903/1:1:OTHR-111", citations: [{ value: "another persona's citation" }] },
   ],
 });
 const REC = "ark:/61903/1:1:ABCD-123";
@@ -1954,6 +1956,22 @@ describe("sources, from code review", () => {
     const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
     expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }, { conclusionId: occ.id }]);
     expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "PSAV-JOHN" })]);
+  });
+
+  it("a re-tie rate-limited until it is not sent is applied again in the tags step", async () => {
+    install(
+      base({
+        persons: [withRefs([{ id: "sr-1", descriptionId: "SD-1", tags: [{ resource: `${GX}Birth` }] }])],
+        descriptions: DESCS,
+        intercept: async (r, next) => {
+          const t = JSON.stringify(r.body?.persons?.[0]?.sources?.[0]?.tags ?? null);
+          return t.includes("Christening") && !t.includes("conclusionId") ? new Response(null, { status: 429, headers: { "retry-after": "0" } }) : next();
+        },
+      }),
+    );
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-birth", type: "Christening" }, { type: "Occupation", value: "Cooper", sources: [{ ref: "SD-1" }] }] }] });
+    const occ = person("PSAV-JOHN").facts!.find((f) => f.type === "Occupation")!;
+    expect(refOf("PSAV-JOHN", "sr-1").tags).toEqual([{ resource: `${GX}Christening` }, { conclusionId: occ.id }]);
   });
 
   it("a re-tie FamilySearch refuses is not sent again in the tags step", async () => {
