@@ -2200,6 +2200,9 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   let placesCalls: number;
   let failPlace: string | undefined;
   let rejectPlace: string | undefined;
+  /** A place whose deeper pages come back as page one, as FamilySearch answers
+   *  while the user is over its record-search limit (#5330). */
+  let resetPlace: string | undefined;
 
   const ok = (body: unknown) => ({ ok: true, status: 200, statusText: "OK", json: async () => body, text: async () => JSON.stringify(body) });
 
@@ -2248,7 +2251,8 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     if (place === failPlace) return { ok: false, status: 503, statusText: "Service Unavailable", json: async () => ({}) };
     if (place === rejectPlace) return { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) };
     const rows = byPlace[birth === null ? place : `${place} | ${birth}`] ?? byPlace[place] ?? [];
-    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const asked = Number(url.searchParams.get("offset") ?? 0);
+    const offset = place === resetPlace ? 0 : asked;
     const count = Number(url.searchParams.get("count") ?? 20);
     const page = rows.slice(offset, offset + count);
     return ok({
@@ -2265,6 +2269,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     placesCalls = 0;
     failPlace = undefined;
     rejectPlace = undefined;
+    resetPlace = undefined;
     const resolver = await vi.importActual<typeof import("../../src/utils/place-resolver.js")>("../../src/utils/place-resolver.js");
     resolver.__clearPlaceResolverCachesForTests();
     vi.mocked(placeSearchNames).mockImplementation(resolver.placeSearchNames);
@@ -2505,6 +2510,26 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     const failed = out.placeExpansion!.searches
       .filter((s) => s.error !== undefined);
     expect(failed.map((s) => s.places.deathPlace)).toEqual(["Rieti, Umbria, Papal States"]);
+  });
+
+  it("reports a further name whose deeper page came back as page one, and keeps the merge (#5330)", async () => {
+    byPlace[MODERN] = ids("MOD", 99).concat(ids("MOE", 60));
+    byPlace[PERIOD] = [TARGET];
+    fourNamePlace();
+    resetPlace = MODERN;
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL);
+    const failed = out.placeExpansion!.searches.filter((s) => s.error !== undefined);
+    expect(failed.map((s) => s.places.deathPlace)).toEqual([MODERN]);
+    expect(failed[0]!.error).toMatch(/returned the first page \(index 0\) instead of offset 100.*NOT an empty result/);
+  });
+
+  it("fails the call when the typed search's deeper page came back as page one (#5330)", async () => {
+    byPlace[PERIOD] = ids("PER", 159);
+    fourNamePlace();
+    resetPlace = PERIOD;
+    await expect(
+      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL),
+    ).rejects.toThrow(/instead of offset 100/);
   });
 
   it("fails the call when a further name's search is refused for the session (401)", async () => {
@@ -3336,5 +3361,44 @@ describe("record_search — who a relative persona's record is about", () => {
       principalBirthDate: "10 Nov 1903",
       principalBirthPlace: "Castel Bolognese, Ravenna, Emilia-Romagna, Italia",
     });
+  });
+});
+
+describe("recordSearchTool — a deep page answered from another offset (#5330)", () => {
+  it("refuses a page with rows whose index is not the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 1894, index: 0, entries: [lincolnEntry()], links: { next: { href: "next" } } }),
+    );
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the first page \(index 0\) instead of offset 1200, .*Try again in a minute\. This is a transient failure, NOT an empty result — coverage is unknown\./);
+  });
+
+  it("names the index it got when that is not page one", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 40, entries: [lincolnEntry()] }));
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the page at index 40 instead of offset 1200/);
+  });
+
+  it("takes a page with no index, which FamilySearch may leave out", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
+  });
+
+  it("takes an empty page whatever its index: past the end is not a reset", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1178, index: 0, entries: [] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(0);
+    expect(out.results).toEqual([]);
+  });
+
+  it("takes a page whose index is the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 1200, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
   });
 });

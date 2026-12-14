@@ -1139,8 +1139,11 @@ export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
 }
 
 /** One upstream search request, with every error mapped to the message the
- *  agent reads. Shared by the single search and each search of a place
- *  expansion (issue #4067). */
+ *  agent reads. Shared by the single search, each search of a place expansion
+ *  (issue #4067) and the subdivision check. A page with rows that comes back
+ *  from another `index` than the URL's own `offset` is refused (#5330); the
+ *  offset is read from the URL, which `buildSearchUrl` always writes, so no
+ *  caller can pass a different one. */
 async function fetchSearchPage(
   url: string,
   principal: Principal,
@@ -1243,7 +1246,20 @@ async function fetchSearchPage(
     );
   }
 
-  return (await response.json()) as FSSearchResponse;
+  const data = (await response.json()) as FSSearchResponse;
+  const requestedOffset = Number(new URL(url).searchParams.get("offset") ?? 0);
+  // Over its per-user record-search limit, FamilySearch answers a deep offset
+  // with page one: status 200, `index` 0 and page one's rows (#5330). A missing
+  // `index` or an empty page is not that.
+  if (typeof data.index === "number" && data.index !== requestedOffset && (data.entries?.length ?? 0) > 0) {
+    throw new Error(
+      `FamilySearch returned ${data.index === 0 ? "the first page (index 0)" : `the page at index ${data.index}`} ` +
+        `instead of offset ${requestedOffset}, which it does while this account is over its ` +
+        "record-search limit. Try again in a minute. " +
+        "This is a transient failure, NOT an empty result — coverage is unknown.",
+    );
+  }
+  return data;
 }
 
 /** Internal options, never on the MCP schema. */
