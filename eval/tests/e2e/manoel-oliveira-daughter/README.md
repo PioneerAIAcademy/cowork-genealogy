@@ -47,4 +47,4 @@ This does not prove Manoel and Cândida had no daughter Josefa. It shows the evi
 
 Retrieval was tool-assisted: the index entries and the Elfridio and Josefa searches were read with the genealogy MCP tools (`record_read`, `record_search`), and the 1924 entry's page image was opened and checked by hand on FamilySearch. The identity judgement is the adjudicator's.
 
-The earlier graded run (`run-2026-07-31_16-26-10`) was removed with this change: it was graded against the old finding, which this fixture no longer has.
+The earlier graded run (`run-2026-07-31_16-26-10`) is kept and was graded again against this key (f1 false, f2 false, proof 1). It is the failure this key guards against: it added Josefa to the tree citing `6XWH-BNG7` and concluded she was probably the couple's daughter, without opening the entry's page image.
