@@ -58,8 +58,18 @@
  *   the link saved, and KWZZ-999's change history (`.../changes`, the list the
  *   website's Latest Changes shows) gained no entry right after, after the hold,
  *   or after the people were removed. Read through the API, not on the website.
- * - Sources (issue #5188, PR 1): not yet run. The run on the final commit records
- *   here the sources save's time and request count, and what each check printed.
+ * - Sources (issue #5188, PR 1), production, 2026-12-14, a user's own sign-in:
+ *   every check passed. Save 1 (5 new people, a key source and a record source on
+ *   facts and a name): 8398 ms, 30 requests (15 writes). The record cited on a and
+ *   b is one description and reads back under its ARK on both. Save 2 moved the
+ *   preferred name (the bible stayed on "Ezra James"), untied the replaced Birth's
+ *   source, and swapped the Occupation's record for the bible, the record staying
+ *   on a untied. Save 4: the bible's reference read [Name, conclusionId <Occupation>,
+ *   conclusionId <Death (alternate)>], with no Death type tag: 1381 ms, 6 requests
+ *   (4 writes). Save 6 removed the record from b by its ARK with one
+ *   source-reference DELETE and no note delete: 671 ms, 3 requests. The whole run:
+ *   127 requests (45 writes), no 429 or 503, median write 237 ms, median read
+ *   200 ms. Each description the run made answered its DELETE 204.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -279,7 +289,7 @@ try {
   for (const key of ["a", "b"]) {
     const raw = await rawJson(`/platform/tree/persons/${byKey.get(key)}?sourceDescriptions=true`);
     for (const d of raw.sourceDescriptions ?? []) {
-      madeDescriptions.add(d.id);
+      if (!String(d.id).startsWith("sd_")) madeDescriptions.add(d.id);
       if (String(d.about ?? "").endsWith(RECORD.slice("ark:/61903/".length))) recordDescriptions.add(d.id);
     }
   }
