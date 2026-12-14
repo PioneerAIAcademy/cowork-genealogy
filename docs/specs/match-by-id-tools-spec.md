@@ -379,7 +379,7 @@ Reproduce with `dev/probe-match-not-found.ts`.
 
 - `includeFlags` — when populated, surfaces per-match boolean flags on
   `matchInfo[]` (e.g. `hasFourOrMorePeople`, `addsOtherFact`) that
-  would be useful to a `tree-edit` skill. We don't expose it: on this
+  would be useful to a caller. We don't expose it: on this
   token, `includeFlags=true` returns a **degenerate empty feed** for every
   call tested, including the exact shape that returned flags on a
   teammate's account on 2026-05-27. Sending `none`/`false`/omitted behave
@@ -650,13 +650,13 @@ re-implement token logic.
 These tools enable a class of "given this entity, what are its
 neighbours" skills:
 
-- `tree-edit` skill can suggest record attachments via
+- A caller can suggest record attachments via
   `person_record_matches`.
-- Extraction (`extraction_append`) could name the tree persons a record may
+- A caller reading a record could name the tree persons it may
   describe via `record_person_matches`. Whether the record is attached to one
   is `source_attachments`' answer.
-- A future `merge-candidate` skill can use `person_person_matches`.
-- Extraction could suggest collateral records via
+- A caller can use `person_person_matches`.
+- A caller could suggest collateral records via
   `record_record_matches`.
 
 None of these consumers are written yet — this issue only ships the
