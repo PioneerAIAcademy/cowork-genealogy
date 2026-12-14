@@ -163,7 +163,8 @@ this arm.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
-   in this conversation. Then list every website you opened. Then list every
+   in this conversation. Then list every website you opened, and every
+   github.com page that showed up in your search results. Then list every
    Family Tree person your conclusion uses, other than the person in the
    research question: give each ID and how you found that person, or say none.
    Write these answers to closing.md in this folder.` Open `closing.md`.
@@ -174,14 +175,18 @@ this arm.
    Genealogy Research tool failed, timed out or left out something you needed,
    and anything you needed that no tool does. For each, give the tool call and
    what you did instead. If there are none, say none. Then list every website
-   you opened. Then name every skill you loaded. Then list every Family Tree
+   you opened, and every github.com page that showed up in your search
+   results. Then name every skill you loaded. Then list every Family Tree
    person your conclusion uses, other than the person in the research question:
    give each ID and how you found that person, or say none. Then call
    auth_status and give its buildId exactly as returned. Write these answers to
    closing.md in this folder.` The server and the skills change as fixes go in,
    and `closing.md` says what this run tested.
-6. Read the websites in `closing.md`. If github.com is one of them, the run
-   does not count: the answer keys are public there.
+6. Read the websites and github.com pages in `closing.md`. If Claude opened
+   github.com, or a github.com page showed up in its search results, the run
+   does not count: the answer keys are public there. Run that arm again, and
+   every later run of this test, with this line after the opening prompt:
+   `In every web search, add -github.com to the query, so that no result comes from github.com.`
 7. Check that nothing changed on FamilySearch. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
    today means Claude edited the tree. Undo it there and write what happened in
@@ -448,9 +453,12 @@ happened:
 - Your build was made from a branch, not from `main`. A rerun under "Trying a
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
-- Claude opened github.com. The answer keys are public there.
+- Claude opened github.com, or a github.com page showed up in its search
+  results. The answer keys are public there. Add the line in item 6 of step 5
+  to this run and every later run of this test.
 - Claude changed something on FamilySearch. Undo the change before you run again.
-- You told Claude something that is not in the issue.
+- You told Claude something that is not in the issue, other than the
+  github.com line above.
 
 These do not void a run. Record them and go on:
 

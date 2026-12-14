@@ -165,7 +165,6 @@ services:
       WEB_ORIGIN: ${WEB_ORIGIN:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       FS_TOKEN_ENC_KEY: ${FS_TOKEN_ENC_KEY:-}
-      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
       FAMILYSEARCH_WEB_ENABLED: ${FAMILYSEARCH_WEB_ENABLED:-false}
       # U3: this tier refreshes each patron's grant, between attempts, once its session is
       # this old and the patron has an open turn; the loop runs every interval.

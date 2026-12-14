@@ -9,6 +9,8 @@
 // their tags (measured), so each person is read by id. A couple fact FamilySearch
 // does not store on the couple is a note on it ("Relationships"), so each couple's
 // notes are read and returned as facts in its `facts`.
+// A person's notes are read by `readNotes` (research-note.ts), which returns a
+// research note in the tools' layout as its fields.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -34,6 +36,7 @@ import type {
   UserTreeSourceRef,
 } from "../types/user-tree.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
+import { readNotes } from "../utils/research-note.js";
 import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
@@ -63,9 +66,9 @@ export const userTreeReadSchema = {
   description:
     "Read people from the researcher's own tree in full: names, facts, the sources " +
     "that support each fact, parents, spouses and children, and every note on the " +
-    "person. Read the notes before searching: they hold candidates still being " +
-    "weighed, people ruled out and why, searches that found nothing, and what to try " +
-    "next. A fact with no source has not been checked against a record. Returns " +
+    "person. Read the notes before searching: each is one research question, with " +
+    "its conclusion so far, conflicts, candidates, people ruled out, searches made " +
+    "and next steps. A fact with no source has not been checked against a record. Returns " +
     "simplified GEDCOMX (persons, relationships, sources) as person_read does, with " +
     "the id of every fact, name and note; relatives carry names and vital facts " +
     "only, the alternate ones included. Writes nothing.",
@@ -227,17 +230,6 @@ export function coupleNoteFact(id: string, subject: string, text: string): UserT
   const value = lines.slice(i).join("\n").trim();
   if (value) fact.value = value;
   return fact;
-}
-
-/** The notes on one person: `GET .../persons/{pid}/notes` (a person read carries none). */
-async function readNotes(principal: Principal, pid: string, deadline: number): Promise<UserTreeNote[]> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}/notes`, GX_MEDIA, deadline);
-  if (res.status === 204) return [];
-  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on ${pid}.`);
-  const body = (await res.json()) as { persons?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
-  return (body.persons?.[0]?.notes ?? [])
-    .filter((n) => typeof n.id === "string")
-    .map((n) => ({ id: n.id!, title: n.subject ?? "", text: n.text ?? "" }));
 }
 
 // ─── Conversion ───────────────────────────────────────────────────────────
