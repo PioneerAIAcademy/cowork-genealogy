@@ -127,5 +127,5 @@ and the alpha's, the beta's and the desktop's feedback redactors drop the value 
 | `same_person`'s documents and answers under the service | `tests/tools/same-person.test.ts` |
 | `source_screen`'s leave-one-out pairs and its matcher deadline | `tests/tools/source-screen.test.ts` |
 | Who fills the keys | `tests/auth/hosted-config-env.test.ts`, `apps/server/tests/test_proto_config.py` |
-| The redactors | `eval/harness/tests/unit/test_redact.py`, `apps/server/tests/test_proto_feedback.py` |
+| The redactor | `eval/harness/tests/unit/test_redact.py` |
 | The live service contract | nothing in CI; `dev/try-matcher-service.ts` against a running service |

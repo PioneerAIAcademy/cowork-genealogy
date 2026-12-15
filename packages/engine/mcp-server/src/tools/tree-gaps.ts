@@ -26,6 +26,8 @@ import type {
 import { rejectedTokenMessage } from "../auth/config.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { withQuestions } from "../utils/tree-gap-question.js";
+import { FAMILY_TREE, withSessionTree } from "../utils/session-tree.js";
+import { refuseUserTreePerson } from "../utils/user-tree-write.js";
 
 const API = "https://api.familysearch.org/platform";
 const ACCEPT = "application/x-fs-v1+json";
@@ -152,16 +154,22 @@ export function catalogWaitMs(elapsedMs: number): number {
   return Math.max(0, Math.min(CATALOG_WAIT_MS, DEADLINE_MS - elapsedMs));
 }
 
+const TIME_LIMIT_MESSAGE = "The time limit was reached before FamilySearch answered.";
+
+// The window for a read starting now; throws when too little time is left.
+function windowNow(started: number): { timeoutMs: number; budgetMs: number } {
+  const window = readWindow(Date.now() - started);
+  if (!window) throw new Error(TIME_LIMIT_MESSAGE);
+  return window;
+}
+
 async function readJson(
   principal: Principal,
   path: string,
   what: string,
   started: number,
 ): Promise<FSGapResponse | null> {
-  const window = readWindow(Date.now() - started);
-  if (!window) {
-    throw new Error("The time limit was reached before FamilySearch answered.");
-  }
+  const window = windowNow(started);
   const res = await fsFetch(
     principal,
     `${API}${path}`,
@@ -383,87 +391,106 @@ export async function treeGapsTool(
   const provided = typeof input.personId === "string" ? input.personId.trim() : "";
   const rootId = provided !== "" ? provided : await currentUserPersonId(principal);
 
+  // A saved person's reads come back without facts, and every hole would be
+  // false: refuse the id before anything else is sent, the catalog read included.
+  if (provided !== "") {
+    await refuseUserTreePerson(principal, "tree_gaps", rootId, Date.now() + windowNow(started).timeoutMs);
+  }
+
   const catalogPromise = loadCatalog(principal);
   const model = emptyModel(ancestorGenerations);
   const notes: string[] = [];
 
-  const ancestry = await readJson(
+  // Facts come back only for the selected tree's people, so the ancestry read
+  // and every descendancy wave run with Family Tree selected, under one lock.
+  // `started` is before the lock: a wait for it counts against DEADLINE_MS, and
+  // the wait itself ends when too little would be left for a read.
+  const scan = await withSessionTree(
     principal,
-    `/tree/ancestry?person=${encodeURIComponent(rootId)}&generations=${ancestorGenerations}&personDetails=true`,
-    `Person ${rootId}`,
-    started,
+    FAMILY_TREE,
+    async () => {
+      const ancestry = await readJson(
+        principal,
+        `/tree/ancestry?person=${encodeURIComponent(rootId)}&generations=${ancestorGenerations}&personDetails=true`,
+        `Person ${rootId}`,
+        started,
+      );
+      addAncestry(model, ancestry?.persons ?? []);
+      const rootPerson = model.people.get(model.ancestors.get(1) ?? rootId);
+      if (!rootPerson) {
+        throw new RoutineAnswer(`Person ${rootId} not found in the FamilySearch Family Tree.`);
+      }
+
+      // Waves, nearest the root first, so a stop early keeps the closest holes.
+      const waves: { depth: number; ids: string[] }[] = [];
+      if (descendantGenerations > 0) waves.push({ depth: 0, ids: [rootPerson.id] });
+      // Every direct-line couple is read once, one level down: its household is the
+      // children (the direct line's siblings) and the spouses. The father is the
+      // anchor, or the mother when there is no father. Four-level reads from far
+      // ancestors are heavy enough that FamilySearch answers 503, so none is made.
+      const byDepth = new Map<number, string[]>();
+      for (const [n, id] of model.ancestors) {
+        if (n < 2 || (n % 2 === 1 && model.ancestors.has(n - 1))) continue;
+        const d = Math.floor(Math.log2(n));
+        byDepth.set(d, [...(byDepth.get(d) ?? []), id]);
+      }
+      for (const d of [...byDepth.keys()].sort((a, b) => a - b)) {
+        waves.push({ depth: d, ids: byDepth.get(d)! });
+      }
+
+      let reads = 0;
+      let failedReads = 0;
+      let stopReason: TreeGapsResult["scanned"]["stopReason"] = null;
+      const target = (): number =>
+        detectGaps(model).filter((g) => g.type !== "no_death_date").length;
+
+      for (const wave of waves) {
+        if (stopReason) break;
+        // The near tier (the root's descendants and every couple within 4
+        // generations) always runs: its holes outrank anything a far couple adds,
+        // and a pedigree edge alone can already hold maxHoles holes. Only the far
+        // couples are skipped once maxHoles are in hand.
+        if (wave.depth > NEAR_TIER_DEPTH && target() >= maxHoles) {
+          stopReason = "maxHoles";
+          break;
+        }
+        const levels = wave.depth === 0 ? descendantGenerations : 1;
+        const room = MAX_DESCENDANCY_READS - reads;
+        if (room <= 0) {
+          stopReason = "readCap";
+          break;
+        }
+        const ids = wave.ids.slice(0, room);
+        if (ids.length < wave.ids.length) stopReason = "readCap";
+        const bodies = await mapWithConcurrency(ids, CONCURRENCY, async (id) => {
+          if (Date.now() - started > TIME_BUDGET_MS) return "timeout" as const;
+          try {
+            return await readJson(
+              principal,
+              `/tree/descendancy?person=${encodeURIComponent(id)}&generations=${levels}&personDetails=true`,
+              `Person ${id}`,
+              started,
+            );
+          } catch (e) {
+            if (wave.depth === 0) throw e;
+            failedReads += 1;
+            return null;
+          }
+        });
+        for (const body of bodies) {
+          if (body === "timeout") {
+            stopReason = "timeBudget";
+            continue;
+          }
+          reads += 1;
+          if (body) addDescendancy(model, body.persons ?? [], wave.depth, levels);
+        }
+      }
+      return { rootPerson, reads, failedReads, stopReason };
+    },
+    { window: () => windowNow(started), waitUntil: started + DEADLINE_MS - MIN_READ_MS },
   );
-  addAncestry(model, ancestry?.persons ?? []);
-  const rootPerson = model.people.get(model.ancestors.get(1) ?? rootId);
-  if (!rootPerson) {
-    throw new RoutineAnswer(`Person ${rootId} not found in the FamilySearch Family Tree.`);
-  }
-
-  // Waves, nearest the root first, so a stop early keeps the closest holes.
-  const waves: { depth: number; ids: string[] }[] = [];
-  if (descendantGenerations > 0) waves.push({ depth: 0, ids: [rootPerson.id] });
-  // Every direct-line couple is read once, one level down: its household is the
-  // children (the direct line's siblings) and the spouses. The father is the
-  // anchor, or the mother when there is no father. Four-level reads from far
-  // ancestors are heavy enough that FamilySearch answers 503, so none is made.
-  const byDepth = new Map<number, string[]>();
-  for (const [n, id] of model.ancestors) {
-    if (n < 2 || (n % 2 === 1 && model.ancestors.has(n - 1))) continue;
-    const d = Math.floor(Math.log2(n));
-    byDepth.set(d, [...(byDepth.get(d) ?? []), id]);
-  }
-  for (const d of [...byDepth.keys()].sort((a, b) => a - b)) {
-    waves.push({ depth: d, ids: byDepth.get(d)! });
-  }
-
-  let reads = 0;
-  let failedReads = 0;
-  let stopReason: TreeGapsResult["scanned"]["stopReason"] = null;
-  const target = (): number =>
-    detectGaps(model).filter((g) => g.type !== "no_death_date").length;
-
-  for (const wave of waves) {
-    if (stopReason) break;
-    // The near tier (the root's descendants and every couple within 4
-    // generations) always runs: its holes outrank anything a far couple adds,
-    // and a pedigree edge alone can already hold maxHoles holes. Only the far
-    // couples are skipped once maxHoles are in hand.
-    if (wave.depth > NEAR_TIER_DEPTH && target() >= maxHoles) {
-      stopReason = "maxHoles";
-      break;
-    }
-    const levels = wave.depth === 0 ? descendantGenerations : 1;
-    const room = MAX_DESCENDANCY_READS - reads;
-    if (room <= 0) {
-      stopReason = "readCap";
-      break;
-    }
-    const ids = wave.ids.slice(0, room);
-    if (ids.length < wave.ids.length) stopReason = "readCap";
-    const bodies = await mapWithConcurrency(ids, CONCURRENCY, async (id) => {
-      if (Date.now() - started > TIME_BUDGET_MS) return "timeout" as const;
-      try {
-        return await readJson(
-          principal,
-          `/tree/descendancy?person=${encodeURIComponent(id)}&generations=${levels}&personDetails=true`,
-          `Person ${id}`,
-          started,
-        );
-      } catch (e) {
-        if (wave.depth === 0) throw e;
-        failedReads += 1;
-        return null;
-      }
-    });
-    for (const body of bodies) {
-      if (body === "timeout") {
-        stopReason = "timeBudget";
-        continue;
-      }
-      reads += 1;
-      if (body) addDescendancy(model, body.persons ?? [], wave.depth, levels);
-    }
-  }
+  const { rootPerson, reads, failedReads, stopReason } = scan;
 
   const gaps = selectGaps(detectGaps(model), maxHoles);
   // Started now, not after the catalog wait: the people are known and the reads

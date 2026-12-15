@@ -5,7 +5,7 @@
 
 Every old-stack run log (``eval/runlogs/e2e/``) ADDED OR RENAMED into the
 corpus in this PR that produced a final tree must ship its ``run-<ts>.ann.json``
-in the same PR (docs/e2e-testing-guide.md "Grading a run"). A lite run
+in the same PR (docs/e2e-testing-guide.md, "Step 6: Grade the run"). A lite run
 (``eval/runlogs/e2e-lite/``) writes no tree, so this gate does not read it. A
 treeless run (crashed or skipped before a final tree) is exempt: there is
 nothing to grade. A ``host_slept`` run is the second exemption (issue #2974): it
@@ -477,7 +477,7 @@ def check_added_runlogs_graded(added: list[Path], head: str) -> list[str]:
                 f"run log '{rel}' produced a final tree but no committed "
                 f"'{stem}.ann.json'. Grade it in this PR with /grade-e2e-run and "
                 "commit the annotation (grading is same-PR; "
-                "docs/e2e-testing-guide.md 'Grading a run')."
+                "docs/e2e-testing-guide.md, 'Step 6: Grade the run')."
             )
     return violations
 

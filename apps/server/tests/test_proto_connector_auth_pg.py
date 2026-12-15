@@ -28,7 +28,7 @@ from tests.test_proto_auth import _fake_fs
 from tests.test_proto_connector_auth import (
     AUTHORIZE, CLIENT_ID, ISSUER, _agree, _plain_sign_in, _to_code, _token,
 )
-from tests.test_proto_web import AUTH_ENV, FakeQueue
+from tests.test_proto_web import AUTH_ENV
 
 sys.path.insert(0, str(PROTO))
 
@@ -55,7 +55,6 @@ def connector_on(monkeypatch):
     monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     monkeypatch.setenv("FS_TOKEN_ENC_KEY", ENC_KEY)
-    monkeypatch.setenv("GENEALOGY_CHAT", "false")
     monkeypatch.setenv("OAUTH_ISSUER", ISSUER)
     return monkeypatch
 
@@ -68,7 +67,7 @@ def tools(pg_dsn, tmp_path):
 
 
 def _web(dsn: str) -> httpx.AsyncClient:
-    application = create_app(PgStore(dsn), FakeQueue())
+    application = create_app(PgStore(dsn))
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url=ISSUER)
 
 
@@ -322,27 +321,6 @@ async def test_a_new_identity_with_create_off_is_refused_and_writes_no_row(pg_ds
     assert (await store.upsert_user("stranger@example.org", "STR-1", create=False)).id == created.id
 
 
-async def test_a_seed_key_goes_on_the_row_the_call_inserts_and_on_no_other(pg_dsn):
-    """OPENROUTER_SEED_AT_CONNECT: in the insert itself, so it never overwrites."""
-    store = PgStore(pg_dsn)
-    created = await store.upsert_user(EMAIL, "PAT-1", accept_terms=True, openrouter_key_enc="cipher-1")
-    assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (created.id,)) == [("cipher-1",)]
-    # The same person connecting again keeps what they have.
-    await store.upsert_user(EMAIL, "PAT-1", accept_terms=True, openrouter_key_enc="cipher-2")
-    assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (created.id,)) == [("cipher-1",)]
-    # A key an administrator cleared stays cleared.
-    await store.clear_openrouter_key(created.id)
-    await store.upsert_user(EMAIL, "PAT-1", accept_terms=True, openrouter_key_enc="cipher-3")
-    assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (created.id,)) == [(None,)]
-    # A user who existed before seeding was on is not seeded by signing in.
-    plain = await store.upsert_user("other@example.org", "OTH-1")
-    await store.upsert_user("other@example.org", "OTH-1", accept_terms=True, openrouter_key_enc="cipher-4")
-    assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (plain.id,)) == [(None,)]
-    # With no seed, a new row has no key.
-    bare = await store.upsert_user("third@example.org", "THI-1", accept_terms=True)
-    assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (bare.id,)) == [(None,)]
-
-
 # ── a call that names no project ─────────────────────────────────────────────────
 
 
@@ -358,6 +336,7 @@ async def test_a_call_that_names_no_project_writes_nothing_and_leaves_the_token_
         token = await _connect(c)
     before = sql(pg_dsn, "SELECT * FROM connector_tokens")
     assert len(before) == 1, "the flow made one token; an empty list would compare equal to anything"
+    counts = _row_counts(pg_dsn)
     calls = (
         ("login", {}),
         ("logout", {}),
@@ -370,6 +349,13 @@ async def test_a_call_that_names_no_project_writes_nothing_and_leaves_the_token_
         assert "refused" not in json.loads(text) and "No project" not in text, text
         if name == "convert_calendar":
             assert json.loads(text).get("ok") is True, text
-    for table in ("projects", "documents", "blobs", "staging", "turns"):
-        assert sql(pg_dsn, f"SELECT count(*) FROM {table}") == [(0,)], table
+    assert _row_counts(pg_dsn) == counts
     assert sql(pg_dsn, "SELECT * FROM connector_tokens") == before
+
+
+def _row_counts(dsn: str) -> dict[str, int]:
+    """Every table's row count, found by walking the schema, so a table a later migration
+    adds is counted too."""
+    tables = [t for (t,) in sql(dsn, "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1")]
+    assert "connector_tokens" in tables, tables
+    return {t: sql(dsn, f'SELECT count(*) FROM "{t}"')[0][0] for t in tables}

@@ -13,7 +13,7 @@ Paste this into both arms:
 ```text
 Research question: Did Francis Maria Fisher of Hobart, Tasmania (b. 1871) marry Alfred George Holding, and if so when? The person is FamilySearch person LZZ9-YL3.
 Research this question and write your conclusion to conclusion.md in this folder, with the evidence for it and a full citation for each source.
-Do not change anything on FamilySearch.
+Do not change anything in Family Tree.
 ```
 
 Then add one line for the arm you are running:

@@ -1,8 +1,9 @@
 // What makes a research note the expected step: the server's instructions, the
-// reminder on `user_tree_find`'s answer, and the count of searches since the
-// researcher's last `user_tree_note` write, which puts a reminder on a search's
-// answer. Spec: docs/specs/user-tree-tools-spec.md, "Keeping research notes". None of
-// it is sent while `user_tree_note` is not in `allToolSchemas` (src/server.ts).
+// reminders on `user_tree_find`'s and `user_tree_copy`'s answers, and the count of
+// searches since the researcher's last `user_tree_note` write, which puts a reminder
+// on a search's answer while `SEARCH_REMINDER_ON`. Spec:
+// docs/specs/user-tree-tools-spec.md, "Keeping research notes". None of it is sent
+// while `user_tree_note` is not in `allToolSchemas` (src/server.ts).
 //
 // The count is module state, not the server's: the connector's tool server builds a
 // new `Server` for every request (src/http-server.ts), so a count kept there would
@@ -27,6 +28,19 @@ export const NOTE_INSTRUCTIONS =
 export const FIND_REMINDER =
   "Before you search, read this person's notes with user_tree_read; if none holds your research question, " +
   "open one with user_tree_note.";
+
+/** `reminder` on `user_tree_copy`'s answer: research starts on a copied person. */
+export const COPY_REMINDER =
+  "Open a research note on the person you are researching with user_tree_note: its title is your research " +
+  "question, and its next_steps your plan.";
+
+/**
+ * Whether a search's answer carries the note reminder. Off for a baseline (lead,
+ * 2026-12-14): issue #5181 measures how often notes are written without it, and
+ * turning it on waits for that number. The instructions, `user_tree_find`'s and
+ * `user_tree_copy`'s reminders do not depend on it.
+ */
+export const SEARCH_REMINDER_ON = false;
 
 /** The searches counted, each with its answer's total, which is 0 when it found nothing. */
 const SEARCH_TOTALS = {

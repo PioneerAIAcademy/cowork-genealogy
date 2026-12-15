@@ -1,10 +1,10 @@
 /**
- * A round trip of user_tree_save and user_tree_note on a live AI Research tree,
- * through the tools' own find-or-create path (docs/specs/user-tree-tools-spec.md,
- * "Verification").
+ * A round trip of user_tree_save, user_tree_note, user_tree_copy and user_tree_merge
+ * on a live AI Research tree, through the tools' own find-or-create path
+ * (docs/specs/user-tree-tools-spec.md, "Verification").
  *
  * Usage:
- *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>] [--hold <seconds>]
+ *   npx tsx dev/try-user-tree.ts [--link <Family Tree person id>] [--hold <seconds>] [--copy <Family Tree person id>]
  *
  * --hold waits that long after the changes are saved and before anything is
  * removed, so the linked Family Tree person's Latest Changes, and the research
@@ -42,8 +42,26 @@
  *    removes a search and replaces the conclusion; reads it back with
  *    user_tree_read and compares every field, and the stored text's length with
  *    `characters`. Opens a second note and deletes it.
+ * 5b. With --copy: reads that Family Tree person, then copies them with their
+ *    parents and spouses (at most 5 people) with user_tree_copy, timed: the copy's
+ *    time, printed on a COPY TIME line, is the one in the spec's "Writes that fail"
+ *    (RESULTS). Reads them back with user_tree_read by their Family Tree ids and checks
+ *    each one's `family_tree_id`, each parent's link to the person, and that each
+ *    copied couple carries the facts (type and date) Family Tree's own couple record
+ *    holds, saying so when no spouse was copied; copies them again and checks nobody
+ *    is created; checks Family Tree is selected afterwards. Only the
+ *    people the copy created are removed at the end.
+ * 5c. Merges two invented people with user_tree_merge: the duplicate has a Birth
+ *    that disagrees and a Burial the survivor lacks. Prints one raw entry of the
+ *    merge analysis' `duplicateResources` and of its `conflictingResources` (their
+ *    shape is in RESULTS), then checks the merge was saved, the survivor gained
+ *    the Burial, the duplicate left the tree's person list, and `notCarried` names
+ *    the Birth that disagreed.
  * 6. Removes every relationship it made with `removeRelationshipIds`, every
- *    person it created with user_tree_save's `removePersonIds`, then
+ *    person it created with user_tree_save's `removePersonIds` (and checks each
+ *    removed person left the tree's person list or reads 404 or 410 by id, the rule
+ *    a copy applies to a listed person its bulk read leaves out; for one still
+ *    listed it prints what the bulk read answers, which nobody has measured), then
  *    every source description it made (deleting a person leaves them), and deletes
  *    the group and tree only when this run created them.
  *
@@ -55,7 +73,7 @@
  *
  * Every request is logged with its status and time, which is how rate limiting is
  * measured: the summary counts 429s, 503s and Retry-After headers. The session's
- * current tree is read before and after; it must not have moved.
+ * current tree is read before and after; Family Tree must be selected at the end.
  *
  * RESULTS — production, 2026-12-10, a user's own sign-in on an account with no
  * AI Research tree; each run made the tree and deleted it. Two runs, no --link.
@@ -119,14 +137,33 @@
  * 270 requests (61 writes), no 429 or 503, median write 301 ms, median read 251 ms.
  * An earlier run the same day sent gender Unknown to b, then a wife and a mother:
  * FamilySearch answered 400 and the save put it in `refused`; gender moved to e.
+ *
+ * RESULTS — copy and merge (issue #5176), production, 2026-12-15, a user's own
+ * sign-in on an account with no AI Research tree, `--copy KWZZ-999` (deceased, with
+ * both parents and a spouse): every check passed (143).
+ * - COPY TIME: 11333 ms for 4 people (the person, both parents, the spouse), 41
+ *   requests (13 writes), 4 created. The couple carried Family Tree's one Marriage;
+ *   a second copy created nobody; the current tree read GLOBAL before and after.
+ * - MERGE ANALYSIS ENTRY SHAPE: a `duplicateResources` entry is
+ *   `{"resource": ".../persons/<duplicate>/conclusions/<fact id>"}`; a
+ *   `conflictingResources` entry is `{"duplicateResource": {"resource": …},
+ *   "survivorResource": {"resource": …}}`. Both are shapes `notCarried` reads, and it
+ *   named the Birth that disagreed. The merge: 1287 ms, 5 requests (1 write).
+ * - REMOVED PEOPLE STILL ON THE TREE'S PERSON LIST: none of the 10 removed (0 listed,
+ *   1 page), so no bulk read of a listed removed person was answered to measure.
+ * The whole run: 427 requests (89 writes), no 429 or 503, median write 299 ms,
+ * median read 250 ms.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
-import { getSessionTree } from "../src/utils/session-tree.js";
+import { getSessionTree, withSessionTree } from "../src/utils/session-tree.js";
 import { findResearchGroup, USER_TREE_BUDGET_MS } from "../src/utils/user-tree.js";
 import { userTreeSaveTool } from "../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../src/tools/user-tree-read.js";
 import { userTreeNoteTool } from "../src/tools/user-tree-note.js";
+import { userTreeCopyTool } from "../src/tools/user-tree-copy.js";
+import { userTreeMergeTool } from "../src/tools/user-tree-merge.js";
+import { readPerson } from "../src/tools/person-read.js";
 import type { UserTreeNoteResult, UserTreePerson, UserTreeSaveResult } from "../src/types/user-tree.js";
 
 const FS_API = "https://api.familysearch.org";
@@ -137,6 +174,9 @@ if (linkAt >= 0 && !LINK) throw new Error("--link needs a Family Tree person id"
 const holdAt = args.indexOf("--hold");
 const HOLD_S = holdAt >= 0 ? Number(args[holdAt + 1]) : 0;
 if (holdAt >= 0 && !(Number.isFinite(HOLD_S) && HOLD_S > 0)) throw new Error("--hold needs a number of seconds above 0");
+const copyAt = args.indexOf("--copy");
+const COPY = copyAt >= 0 ? args[copyAt + 1]?.toUpperCase() : undefined;
+if (copyAt >= 0 && !COPY) throw new Error("--copy needs a Family Tree person id");
 
 // ─── Every request, logged ──────────────────────────────────────────────────
 
@@ -360,7 +400,7 @@ try {
   }
   check(recordDescriptions.size === 1, `one description for the record on a and b (${JSON.stringify([...recordDescriptions])})`);
   const current1 = await rawJson("/platform/trees/current", "application/json");
-  check(JSON.stringify(current1) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+  check(current1?.trees?.[0]?.id === "GLOBAL", "Family Tree selected");
 
   // ─── 3. Changes ─────────────────────────────────────────────────────────
   const a = readOf("a");
@@ -571,7 +611,7 @@ try {
   check(refsOf(linkOf(read9.relationships, d, c)) === "[]", "d's link to c has no source");
 
   const current2 = await rawJson("/platform/trees/current", "application/json");
-  check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+  check(current2?.trees?.[0]?.id === "GLOBAL", "Family Tree selected");
 
   // ─── 5. A research note, a few lines at a time ──────────────────────────
   const noteOk = (o: UserTreeNoteResult) => !o.refused && !o.unconfirmed && !o.notSent;
@@ -625,6 +665,122 @@ try {
   const afterDelete = (await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0].notes ?? [];
   check(removed.deleted === true && !afterDelete.some((n) => n.id === spare.id), "note 3: deleted, and gone from the read");
 
+  // ─── 5b. A copy from Family Tree ────────────────────────────────────────
+  if (COPY) {
+    const ft = await readPerson(COPY, { relativeSources: false, memories: false }, LOCAL);
+    const subject = ft.resolvedId;
+    const parents = ft.result.relationships.filter((r) => r.type === "ParentChild" && r.child === subject).map((r) => r.parent!);
+    const spouses = ft.result.relationships
+      .filter((r) => r.type === "Couple" && (r.person1 === subject || r.person2 === subject))
+      .map((r) => (r.person1 === subject ? r.person2! : r.person1!));
+    const ids = [...new Set([subject, ...parents, ...spouses])].slice(0, 5);
+    console.log(`\n== copy: ${COPY}${subject !== COPY ? ` (now ${subject})` : ""}, parents ${JSON.stringify(parents)}, spouses ${JSON.stringify(spouses)}; copying ${JSON.stringify(ids)}`);
+    const fromCopy = log.length;
+    const startedCopy = performance.now();
+    const copied = await userTreeCopyTool({ familyTreeIds: ids }, LOCAL);
+    const copyMs = Math.round(performance.now() - startedCopy);
+    const copyLog = log.slice(fromCopy);
+    show("copy answer", copied);
+    for (const row of copied.persons) if (row.created && row.id) created.push(row.id);
+    console.log(
+      `COPY TIME (for the spec's "Writes that fail"): ${copyMs} ms for ${ids.length} people, ${copyLog.length} requests ` +
+        `(${copyLog.filter((r) => r.method !== "GET").length} writes), ${copied.persons.filter((r) => r.created).length} created`,
+    );
+    check(copyMs <= 35_000, `the copy took ${copyMs} ms, within 35 s (the 40 s budget less the 5 s answer reserve)`);
+    check(copied.persons.every((r) => !!r.id && !r.refused && !r.unconfirmed && !r.notSent), "copy: every person copied, or already in the tree");
+    check(!copied.refused && !copied.unconfirmed && !copied.notSent, "copy: nothing else refused, unconfirmed or not sent");
+    const idOf = new Map(copied.persons.map((r) => [r.familyTreeId, r.id!]));
+    const back = await userTreeReadTool({ personIds: ids }, LOCAL);
+    for (const row of copied.persons) {
+      const got = back.persons.find((p) => p.id === row.id);
+      check(got?.family_tree_id === row.familyTreeId, `copy: ${row.id} reads back with family_tree_id ${row.familyTreeId} (${got?.family_tree_id})`);
+    }
+    const mine = new Set(copied.persons.filter((r) => r.created).map((r) => r.id));
+    for (const r of back.relationships) {
+      if (r.id && [r.parent, r.child, r.person1, r.person2].some((x) => x && mine.has(x))) madeRelationships.add(r.id);
+    }
+    for (const p of parents.slice(0, 4)) {
+      if (!ids.includes(p)) continue;
+      const link = back.relationships.find((r) => r.type === "ParentChild" && r.parent === idOf.get(p) && r.child === idOf.get(subject));
+      check(!!link, `copy: ${p}'s copy reads as a parent of ${subject}'s copy (${link?.id})`);
+    }
+    // A couple is copied with every fact Family Tree holds on it: compare with Family
+    // Tree's own couple record, since no test checks the fake against FamilySearch.
+    const ends = (r: { person1?: { resourceId?: string }; person2?: { resourceId?: string } }) => [r.person1?.resourceId, r.person2?.resourceId];
+    // Each fact as `<type>|<date>`, sorted. Family Tree's types are URIs or `data:,<label>`,
+    // the copy's are labels; a Family Tree fact with no written date compares by type alone.
+    const typeOf = (t: string | undefined): string => {
+      const s = String(t ?? "");
+      if (!s.startsWith("data:,")) return s.split("/").pop() ?? s;
+      try {
+        return decodeURIComponent(s.slice("data:,".length));
+      } catch {
+        return s.slice("data:,".length);
+      }
+    };
+    const factKeys = (facts: Array<{ type?: string; date?: string | { original?: string } }> | undefined, own: boolean): string[] =>
+      (facts ?? []).map((f) => `${typeOf(f.type)}|${typeof f.date === "string" ? f.date : (f.date?.original ?? (own ? "*" : ""))}`).sort();
+    const sameFacts = (want: string[], got: string[]): boolean =>
+      want.length === got.length && want.every((w) => (w.endsWith("|*") ? got.some((g) => g.startsWith(w.slice(0, -1))) : got.includes(w)));
+    const copiedSpouses = spouses.filter((s) => ids.includes(s));
+    if (copiedSpouses.length === 0) console.log("copy: no spouse among the people copied, so no couple was compared");
+    for (const s of copiedSpouses) {
+      const rel = (ft.raw?.relationships ?? []).find((r) => ends(r).includes(s) && ends(r).includes(subject));
+      const own = rel?.id ? (await rawJson(`/platform/tree/couple-relationships/${rel.id}`, "application/x-fs-v1+json")).relationships?.[0] : undefined;
+      const couple = back.relationships.find(
+        (r) => r.type === "Couple" && [r.person1, r.person2].includes(idOf.get(s)) && [r.person1, r.person2].includes(idOf.get(subject)),
+      );
+      const want = factKeys(own?.facts, true);
+      const got = factKeys(couple?.facts, false);
+      const said = !own
+        ? "has no Family Tree couple record that could be read"
+        : !couple
+          ? "was not copied"
+          : `carries ${JSON.stringify(got)}; Family Tree holds ${JSON.stringify(want)}`;
+      check(!!own && !!couple && sameFacts(want, got), `copy: the couple with ${s} ${said}`);
+    }
+    const again = await userTreeCopyTool({ familyTreeIds: ids }, LOCAL);
+    show("second copy answer", again);
+    check(again.persons.every((r) => !r.created && r.id === idOf.get(r.familyTreeId)), "copy again: nobody created, each row naming the same saved person");
+    // The bulk read selects the AI Research tree and then Family Tree.
+    const currentCopy = await rawJson("/platform/trees/current", "application/json");
+    check(currentCopy?.trees?.[0]?.id === "GLOBAL", `copy: Family Tree selected afterwards (${JSON.stringify(currentCopy)})`);
+  }
+
+  // ─── 5c. A merge ────────────────────────────────────────────────────────
+  const twins = await userTreeSaveTool(
+    {
+      persons: [
+        { key: "m1", gender: "Male", names: [{ given: "Tobias", surname: SURNAME }], facts: [{ type: "Birth", date: "1790", place: "Boston, Suffolk, Massachusetts, United States" }] },
+        { key: "m2", gender: "Male", names: [{ given: "Tobias", surname: SURNAME }], facts: [{ type: "Birth", date: "1791" }, { type: "Burial", date: "1850" }] },
+      ],
+    } as never,
+    LOCAL,
+  );
+  const [m1, m2] = ["m1", "m2"].map((k) => twins.persons.find((p) => p.key === k)?.id);
+  for (const id of [m1, m2]) if (id) created.push(id);
+  check(!!m1 && !!m2, `merge: two people saved to merge (${m1}, ${m2})`);
+  if (m1 && m2) {
+    const analysis = (await rawJson(`/platform/tree/persons/${m1}/merges/${m2}`, "application/x-fs-v1+json")).mergeAnalyses?.[0];
+    console.log(
+      `\n== MERGE ANALYSIS ENTRY SHAPE (RESULTS): duplicateResources[0] ${JSON.stringify(analysis?.duplicateResources?.[0])}; ` +
+        `conflictingResources[0] ${JSON.stringify(analysis?.conflictingResources?.[0])}`,
+    );
+    const merged = await timed("merge: m2 folded into m1", () => userTreeMergeTool({ keep: m1, duplicate: m2 }, LOCAL));
+    show("merge answer", merged);
+    check(merged.merged === true, "merge: saved");
+    if (merged.merged === true) created.splice(created.indexOf(m2), 1);
+    check(
+      JSON.stringify(merged.notCarried?.map((f) => [f.type, f.date])) === JSON.stringify([["Birth", "1791"]]),
+      `merge: notCarried names the Birth that disagreed (${JSON.stringify(merged.notCarried)})`,
+    );
+    const survivor = (await userTreeReadTool({ personIds: [m1] }, LOCAL)).persons[0];
+    check((survivor.facts ?? []).some((f) => f.type === "Burial" && f.date === "1850"), `merge: ${m1} gained the Burial (${JSON.stringify(survivor.facts)})`);
+    const held = await findResearchGroup(LOCAL, Date.now() + 30_000);
+    const listed = await rawJson(`/platform/trees/${held?.treeId}/persons`, "application/json");
+    check(!(listed.entries ?? []).some((e: { id?: string }) => e.id === m2), `merge: ${m2} left the tree's person list`);
+  }
+
   if (LINK) {
     const fresh = await linkChanges("after the link was saved");
     console.log(`${fresh === 0 ? "ok  " : "NOTE"} the link ${fresh === 0 ? "does not show" : "SHOWS"} in ${LINK}'s change history`);
@@ -646,8 +802,11 @@ try {
   // ─── 6. Clean up ──────────────────────────────────────────────────────────
   if (madeRelationships.size > 0) {
     const live = new Set<string>();
-    const now = await userTreeReadTool({ personIds: created }, LOCAL).catch(() => undefined);
-    for (const r of now?.relationships ?? []) if (r.id && madeRelationships.has(r.id)) live.add(r.id);
+    // user_tree_read takes 5 ids a call; the copy and the merge add people beyond the first 5.
+    for (let i = 0; i < created.length; i += 5) {
+      const now = await userTreeReadTool({ personIds: created.slice(i, i + 5) }, LOCAL).catch(() => undefined);
+      for (const r of now?.relationships ?? []) if (r.id && madeRelationships.has(r.id)) live.add(r.id);
+    }
     if (live.size > 0) {
       const out: UserTreeSaveResult | Error = await userTreeSaveTool({ removeRelationshipIds: [...live] } as never, LOCAL).catch((e: Error) => e);
       console.log(`\nremoved relationships ${JSON.stringify([...live])}: ${out instanceof Error ? out.message : JSON.stringify(out.removedRelationshipIds)}`);
@@ -657,10 +816,70 @@ try {
     const raw = await rawJson(`/platform/tree/persons/${pid}?sourceDescriptions=true`).catch(() => ({}));
     for (const d of raw.sourceDescriptions ?? []) if (!String(d.id).startsWith("sd_")) madeDescriptions.add(d.id);
   }
+  const removedNow: string[] = [];
   for (let i = 0; i < created.length; i += 5) {
     const batch = created.slice(i, i + 5);
     const out: UserTreeSaveResult | Error = await userTreeSaveTool({ removePersonIds: batch } as never, LOCAL).catch((e: Error) => e);
     console.log(`\nremoved ${JSON.stringify(batch)}: ${out instanceof Error ? out.message : JSON.stringify(out.removedPersonIds)}`);
+    if (!(out instanceof Error)) removedNow.push(...(out.removedPersonIds ?? []));
+  }
+  // A copy stops when the tree lists someone its bulk read leaves out who does not
+  // read 404 or 410 by id; a removed person must leave the list, or read so.
+  try {
+    const listedAfter = await findResearchGroup(LOCAL, Date.now() + 30_000);
+    if (listedAfter?.treeId && removedNow.length > 0) {
+      const listed: string[] = [];
+      let listRead = true;
+      const pages = new Set<string>();
+      let next: string | undefined = `${FS_API}/platform/trees/${listedAfter.treeId}/persons`;
+      while (next && !pages.has(next)) {
+        pages.add(next);
+        const res = await fsFetch(LOCAL, next.startsWith("http") ? next : `${FS_API}${next}`, { headers: { Accept: "application/json" } });
+        if (res.status === 204) break;
+        if (!res.ok) {
+          listRead = false;
+          console.log(`the tree's person list answered ${res.status}`);
+          break;
+        }
+        const page = (await res.json()) as { entries?: Array<{ id?: string }>; links?: { next?: { href?: string } } };
+        for (const e of page.entries ?? []) if (e.id) listed.push(e.id);
+        next = page.links?.next?.href;
+      }
+      const still = removedNow.filter((id) => listed.includes(id));
+      const byId: string[] = [];
+      for (const id of still) {
+        const r = await fsFetch(LOCAL, `${FS_API}/platform/tree/persons/${id}`, { headers: { Accept: "application/x-fs-v1+json" } });
+        await r.text().catch(() => "");
+        byId.push(`${id}: ${r.status}`);
+      }
+      console.log(
+        `REMOVED PEOPLE STILL ON THE TREE'S PERSON LIST (the copy's bulk-read rule rests on it): ` +
+          `${still.length === 0 ? "none" : `${JSON.stringify(still)}, read by id: ${JSON.stringify(byId)}`} (${listed.length} listed, ${pages.size} page(s))`,
+      );
+      if (still.length > 0) {
+        // What the bulk read answers for a removed person still listed, beside a person
+        // still in the tree when there is one: a 204 for the whole batch would leave the
+        // live person out too. Not measured anywhere else; the raw status is printed.
+        const live = listed.find((id) => !removedNow.includes(id));
+        const askFor = [...still, ...(live ? [live] : [])];
+        const bulk = await withSessionTree(LOCAL, listedAfter.treeId, async () => {
+          const res = await fsFetch(LOCAL, `${FS_API}/platform/tree/persons?pids=${askFor.map(encodeURIComponent).join(",")}`, {
+            headers: { Accept: "application/x-fs-v1+json" },
+          });
+          const text = await res.text();
+          const persons = text ? ((JSON.parse(text) as { persons?: Array<{ id?: string }> }).persons ?? []).map((p) => p.id) : [];
+          return `answered ${res.status}, warning ${JSON.stringify(res.headers.get("warning"))}, persons ${JSON.stringify(persons)}`;
+        }).catch((e: Error) => `threw: ${e.message}`);
+        console.log(`BULK READ OF ${JSON.stringify(askFor)}${live ? ` (${live} still in the tree)` : ""} (the spec's "Not yet measured"): ${bulk}`);
+      }
+      check(listRead, "the tree's person list was read after the removals");
+      check(byId.every((x) => /: (404|410)$/.test(x)), `removed people leave the tree's person list, or read 404 or 410 by id (${JSON.stringify(byId)})`);
+    } else {
+      console.log(`removed-people check not run: ${listedAfter?.treeId ? "no removal was confirmed" : "no AI Research tree found"}`);
+      if (created.length > 0) check(false, `the removed-people check did not run, though ${created.length} people were created`);
+    }
+  } catch (e) {
+    check(false, `the tree's person list was not read after the removals (${(e as Error).message})`);
   }
   for (const id of madeDescriptions) {
     const d = await fsFetch(LOCAL, `${FS_API}/platform/sources/descriptions/${id}`, {
@@ -689,7 +908,7 @@ try {
   } else console.log("\nThe AI Research tree was there before this run, so it was kept.");
   if (LINK) await linkChanges("after the cleanup").catch((e: Error) => console.log(`change history after the cleanup not read: ${e.message}`));
   const currentEnd = await rawJson("/platform/trees/current", "application/json");
-  console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${JSON.stringify(currentEnd) === JSON.stringify(startedOn.platform) ? "where it started" : "NOT where it started"})`);
+  console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${currentEnd?.trees?.[0]?.id === "GLOBAL" ? "Family Tree selected" : "NOT Family Tree"})`);
 }
 
 // ─── Rate limiting ──────────────────────────────────────────────────────────

@@ -68,11 +68,14 @@ they are.
 
 ## 1. One product
 
-The repo ships **one product: the MCP-lite server**, a TypeScript MCP server of 41
-stateless genealogy tools in `packages/engine/mcp-server/`. The model holds the tools.
-There are no agents, no hooks, no project and no project files. The server writes no
-research state and holds no research logic: a tool reads FamilySearch, the FamilySearch
-wiki or another service, and answers. The research method is the model's, and the skills'.
+The repo ships **one product: the MCP-lite server**, a TypeScript MCP server of 44
+genealogy tools in `packages/engine/mcp-server/`. The model holds the tools. There are no
+agents, no hooks, no project and no project files. The server holds no research logic: a
+tool reads FamilySearch, the FamilySearch wiki or another service, and answers. The
+research method is the model's, and the skills'. The one research state is the
+researcher's own `AI Research` tree, a FamilySearch user tree in their account, which the
+six `user_tree_*` tools read and write ([§6](#6-state-the-researchers-ai-research-tree));
+no tool writes to Family Tree.
 
 Beside it ships an optional **skills-only plugin**, `packages/engine/plugin/`.
 
@@ -241,13 +244,18 @@ external call goes through `fetchWithRetry` or `fetchWithTimeout` in `src/utils/
 
 ---
 
-## 6. State: the server keeps none
+## 6. State: the researcher's AI Research tree
 
 No tool reads or writes a project. What persists:
 
 - On the desktop, `~/.familysearch-mcp/tokens.json` and `config.json` (mode `0o600`).
 - On the connector, Postgres: who may call (`connector_tokens`) and each user's encrypted
   FamilySearch token. No research.
+- On FamilySearch, in the researcher's own account: the `AI Research` user tree, which
+  `user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge` write and
+  `user_tree_find` and `user_tree_read` read. It is public, with its living people hidden
+  from everyone but the researcher. No tool writes to Family Tree
+  (`docs/specs/user-tree-tools-spec.md`, "Only the `AI Research` tree is written").
 
 `tests/packaging/no-fs-outside-store.test.ts` fails when a module outside `src/auth/` and
 the bundled-data and build-info readers imports `fs`, so a tool that starts writing files
@@ -259,7 +267,7 @@ again reds CI.
 
 The connector runs on one host, `malachi`, from `apps/server/proto/`: the web tier
 (connector sign-in), the tool server (`build/http.js` in the image from
-`apps/server/proto/tools/Dockerfile`), Postgres, MinIO and an nginx edge
+`apps/server/proto/tools/Dockerfile`), Postgres and an nginx edge
 (`apps/server/proto/malachi/README.md`). There is no test server. Only the lead deploys,
 with `make malachi-deploy REF=<sha>`, after `make malachi-backup`; a bad deploy is undone
 by redeploying the previous commit. `make malachi-check` probes the live stack.

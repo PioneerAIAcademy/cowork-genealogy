@@ -1,7 +1,7 @@
 ---
 name: resolve-record-hint
 model: claude-sonnet-4-6
-description: Resolves a draft `genre: "record-hint"` e2e fixture that was assigned via a GitHub issue titled "test <slug>". The fixture's expected-findings.json currently just transcribes an unverified FamilySearch hint record; this skill walks the genealogist through confirming or refuting the hint (retrieval may be tool-assisted, but the identity judgement is the genealogist's — this skill never fetches anything itself), then writes the correct expected-findings.json, updates the README's "Notes for reviewers" and fixture.json's notes and hint, and validates the result. Use when the user says "resolve this fixture", "adjudicate this fixture", "I was assigned test <slug>", "review this record hint", pastes a "test <slug>" GitHub issue, or asks to encode the outcome in expected-findings.json for a record-hint fixture. Do NOT use to author a brand-new fixture from a FamilySearch PID or research document (use author-e2e-fixture), to interpret or grade a completed e2e run (use interpret-e2e-result / grade-e2e-run), or to mine a unit test from a miss (use mine-unit-test).
+description: Resolves a draft `genre: "record-hint"` e2e fixture that was assigned via a GitHub issue titled "test <slug>". The fixture's expected-findings.json currently just transcribes an unverified FamilySearch hint record; this skill walks the genealogist through confirming or refuting the hint (retrieval may be tool-assisted, but the identity judgement is the genealogist's; this skill never fetches anything itself), then writes the correct expected-findings.json, updates the README's "Notes for reviewers" and fixture.json's notes and hint, and validates the result. Use when the user says "resolve this fixture", "adjudicate this fixture", "I was assigned test <slug>", "review this record hint", pastes a "test <slug>" GitHub issue, or asks to encode the outcome in expected-findings.json for a record-hint fixture. Do NOT use to author a brand-new fixture from a FamilySearch PID or research document (use author-e2e-fixture), or to interpret or grade a completed e2e run (use grade-e2e-run, and interpret-e2e-result for an old-stack run).
 allowed-tools:
   - Read
   - Write
@@ -200,7 +200,7 @@ structural is actually wrong — fix it before handing off.
 ## Step 6 — Hand off
 
 Tell the user the fixture is resolved. The next step is **Step 4** of
-`docs/e2e-testing-guide.md` (debug live in Cowork) — Steps 2 and 3 don't
+`docs/e2e-testing-guide.md` (a dry run of the lite run). Steps 2 and 3 don't
 apply to this genre, because nothing was stripped and Step 5 above already
 validated it.
 

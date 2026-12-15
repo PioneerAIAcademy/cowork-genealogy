@@ -104,9 +104,6 @@ const TEXT_FILES: Array<{ path: string; text: string; eol: string; why: string }
 const BINARY_FILES = [
   "eval/tests/e2e/kenneth-quass-death/provided-documents/ancestry-texas-death-cert-quass.pdf",
   "eval/tests/e2e/frederick-curtiss-munson-parents/provided-documents/ancestry-brooklyn-city-directory-1888-jared-munson.png",
-  // #4448: one of the three vendored cmap files with no NUL byte in its first 8000
-  // bytes — the blanket rule alone would misclassify it as text.
-  "apps/server/proto/web/static/pdfjs/cmaps/CNS2-V.bcmap",
 ];
 
 describe(".gitattributes line-ending policy", () => {

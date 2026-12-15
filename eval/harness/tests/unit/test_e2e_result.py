@@ -110,7 +110,7 @@ def test_write_result_files_serializes_blocked_context_calls(tmp_path: Path):
     `_run_agent`; this closes the other end — that the `E2eResult` field is
     carried through `asdict()` into the committed `run-<ts>.json`, kept as a
     separate array from `blocked_tree_reads` (they are denied by different
-    guards, spec §6.1.1). Together the two tests cover the whole path without a
+    guards, e2e-test-spec.md §6.1.1 at the `old-server` tag). Together the two tests cover the whole path without a
     full `run_e2e_test` run.
     """
     runlog_dir = tmp_path / "runlogs" / "smith-parents-1850"

@@ -238,7 +238,7 @@ unit answered a message (the router skipped, the wrong agent, a bounded ask run
 as a job), check `e2e-single-ask` (at the `old-server` tag) for a fixture of the same shape: an
 empty folder or a seeded project, a person ID or none, the same owner. When none
 has that shape, the written instructions say "add a single-ask fixture" from this
-bundle's message (`docs/specs/e2e-test-spec.md` §16.2). One fixture per failure
+bundle's message (`docs/specs/e2e-test-spec.md` §16.2 at the `old-server` tag). One fixture per failure
 shape, not per bundle.
 
 **Prefer a tool rule to skill prose.** If the thing can be decided by reading the
