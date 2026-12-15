@@ -764,7 +764,7 @@ def test_up_builds_over_the_docker_root_floor(first_run, tmp_path):
     result = _run(["up"], {**_with_fake_docker(path.parent, env), "FAKE_DOCKER_ROOT": str(tmp_path),
                            "MIN_DOCKER_FREE_GB": "0", "EDGE": "off"})
     assert result.returncode == 0, result.stderr
-    assert "up -d --build web tools" in result.stdout
+    assert "up -d --build --remove-orphans web tools" in result.stdout, "a service compose.yml dropped keeps running"
 
 
 @needs_bash

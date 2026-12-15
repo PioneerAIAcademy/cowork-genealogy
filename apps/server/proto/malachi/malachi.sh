@@ -234,7 +234,8 @@ cmd_up() {
   check_docker_root
   [ "$FAILED" = 0 ] || die "refusing to build under the floor. make malachi-prune frees space; MIN_DOCKER_FREE_GB= overrides."
   prepare_data_dir
-  compose up -d --build web tools
+  # --remove-orphans stops a service compose.yml no longer names, which would otherwise keep running.
+  compose up -d --build --remove-orphans web tools
   # --wait fails the moment a one-shot exits, so it names the long-running services only.
   compose up -d --wait postgres web tools
   if [ "$edge" = off ]; then
