@@ -234,6 +234,24 @@ describe("recordSearchTool happy path", () => {
   });
 });
 
+describe("recordSearchTool softDates", () => {
+  it("20d. the search sent upstream carries the soft flag, and a *YearExact pair fetches nothing", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Kelly", givenName: "Patrick", birthYearFrom: 1850, birthYearTo: 1852, softDates: true }, LOCAL);
+    const sent = new URL(mockFetch.mock.calls[0][0] as string).searchParams;
+    expect(sent.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(sent.get("m.queryRequireDefault")).toBeNull();
+
+    mockFetch.mockReset();
+    const err = await recordSearchTool(
+      { surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true, softDates: true },
+      LOCAL,
+    ).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/softDates with birthYearExact/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("recordSearchTool input validation", () => {
   it("5. throws when no anchor is supplied", async () => {
     const routine = await recordSearchTool({ givenName: "John", birthPlace: "Kentucky" }, LOCAL).catch((e: unknown) => e);
@@ -517,6 +535,31 @@ describe("buildSearchUrl param mapping", () => {
     const url = buildSearchUrl({ surname: "Lincoln" });
     expect(url).toContain("m.queryRequireDefault=on");
     expect(url).toContain("m.defaultFacets=off");
+  });
+
+  it("20b. softDates sends m.queryRequireDefaultExceptDate in place of m.queryRequireDefault", () => {
+    const soft = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates: true })).searchParams;
+    expect(soft.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(soft.get("m.queryRequireDefault")).toBeNull();
+    for (const softDates of [undefined, false]) {
+      const hard = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates })).searchParams;
+      expect(hard.get("m.queryRequireDefault")).toBe("on");
+      expect(hard.get("m.queryRequireDefaultExceptDate")).toBeNull();
+    }
+  });
+
+  it("20c. softDates is rejected with any *YearExact, and accepted without one", () => {
+    for (const prefix of ["birth", "death", "marriage", "residence", "any"]) {
+      const input = { surname: "Kelly", softDates: true, [`${prefix}YearFrom`]: 1850, [`${prefix}YearTo`]: 1852, [`${prefix}YearExact`]: true };
+      expect(() => validateInput(input)).toThrow(new RegExp(`softDates with ${prefix}YearExact`));
+    }
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852 })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: false })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: false, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true })).not.toThrow();
+  });
+
+  it("20e. the schema declares softDates as a boolean", () => {
+    expect((recordSearchToolSchema as any).inputSchema.properties.softDates.type).toBe("boolean");
   });
 
   it("21b. imageGroupNumber maps to q.filmNumber", () => {
@@ -2157,6 +2200,9 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   let placesCalls: number;
   let failPlace: string | undefined;
   let rejectPlace: string | undefined;
+  /** A place whose deeper pages come back as page one, as FamilySearch answers
+   *  while the user is over its record-search limit (#5330). */
+  let resetPlace: string | undefined;
 
   const ok = (body: unknown) => ({ ok: true, status: 200, statusText: "OK", json: async () => body, text: async () => JSON.stringify(body) });
 
@@ -2205,7 +2251,8 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     if (place === failPlace) return { ok: false, status: 503, statusText: "Service Unavailable", json: async () => ({}) };
     if (place === rejectPlace) return { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) };
     const rows = byPlace[birth === null ? place : `${place} | ${birth}`] ?? byPlace[place] ?? [];
-    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const asked = Number(url.searchParams.get("offset") ?? 0);
+    const offset = place === resetPlace ? 0 : asked;
     const count = Number(url.searchParams.get("count") ?? 20);
     const page = rows.slice(offset, offset + count);
     return ok({
@@ -2222,6 +2269,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     placesCalls = 0;
     failPlace = undefined;
     rejectPlace = undefined;
+    resetPlace = undefined;
     const resolver = await vi.importActual<typeof import("../../src/utils/place-resolver.js")>("../../src/utils/place-resolver.js");
     resolver.__clearPlaceResolverCachesForTests();
     vi.mocked(placeSearchNames).mockImplementation(resolver.placeSearchNames);
@@ -2262,6 +2310,17 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(expansion.searches[1]).toMatchObject({ places: { deathPlace: MODERN }, totalMatches: 41 });
     expect(out.totalMatches).toBe(41);
     expect(out.query!.deathPlace).toBe(PERIOD);
+  });
+
+  it("20f. softDates reaches every search of an expanded place", async () => {
+    byPlace[PERIOD] = ids("PER", 3);
+    byPlace[MODERN] = [TARGET];
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, softDates: true }, LOCAL);
+    expect(searchUrls.length).toBeGreaterThan(1);
+    for (const u of searchUrls) {
+      expect(u.searchParams.get("m.queryRequireDefaultExceptDate")).toBe("on");
+      expect(u.searchParams.get("m.queryRequireDefault")).toBeNull();
+    }
   });
 
   it("interleaves by each search's rank, typed first, de-duplicated by record", async () => {
@@ -2451,6 +2510,26 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     const failed = out.placeExpansion!.searches
       .filter((s) => s.error !== undefined);
     expect(failed.map((s) => s.places.deathPlace)).toEqual(["Rieti, Umbria, Papal States"]);
+  });
+
+  it("reports a further name whose deeper page came back as page one, and keeps the merge (#5330)", async () => {
+    byPlace[MODERN] = ids("MOD", 99).concat(ids("MOE", 60));
+    byPlace[PERIOD] = [TARGET];
+    fourNamePlace();
+    resetPlace = MODERN;
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL);
+    const failed = out.placeExpansion!.searches.filter((s) => s.error !== undefined);
+    expect(failed.map((s) => s.places.deathPlace)).toEqual([MODERN]);
+    expect(failed[0]!.error).toMatch(/returned the first page \(index 0\) instead of offset 100.*NOT an empty result/);
+  });
+
+  it("fails the call when the typed search's deeper page came back as page one (#5330)", async () => {
+    byPlace[PERIOD] = ids("PER", 159);
+    fourNamePlace();
+    resetPlace = PERIOD;
+    await expect(
+      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL),
+    ).rejects.toThrow(/instead of offset 100/);
   });
 
   it("fails the call when a further name's search is refused for the session (401)", async () => {
@@ -3282,5 +3361,44 @@ describe("record_search — who a relative persona's record is about", () => {
       principalBirthDate: "10 Nov 1903",
       principalBirthPlace: "Castel Bolognese, Ravenna, Emilia-Romagna, Italia",
     });
+  });
+});
+
+describe("recordSearchTool — a deep page answered from another offset (#5330)", () => {
+  it("refuses a page with rows whose index is not the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 1894, index: 0, entries: [lincolnEntry()], links: { next: { href: "next" } } }),
+    );
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the first page \(index 0\) instead of offset 1200, .*Try again in a minute\. This is a transient failure, NOT an empty result — coverage is unknown\./);
+  });
+
+  it("names the index it got when that is not page one", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 40, entries: [lincolnEntry()] }));
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the page at index 40 instead of offset 1200/);
+  });
+
+  it("takes a page with no index, which FamilySearch may leave out", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
+  });
+
+  it("takes an empty page whatever its index: past the end is not a reset", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1178, index: 0, entries: [] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(0);
+    expect(out.results).toEqual([]);
+  });
+
+  it("takes a page whose index is the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 1200, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
   });
 });

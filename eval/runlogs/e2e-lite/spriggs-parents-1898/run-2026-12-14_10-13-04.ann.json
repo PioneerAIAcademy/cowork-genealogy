@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Father John William Spriggs, b. 17 Mar 1872 Iowa (no Decorah/Winneshiek), d. 1934. Cites the 1910 Beadle Co. SD census household as MPXD-MZC (a different persona on the supporting record, MPXD-MZ4) and the 1934 death notices (XHZP-3LM7 naming Reuben Spencer Spriggs, XHW6-X7H7). No 1920 census.",
+    "f2": "Mother Charlotte (Westby) Spriggs, b. about 1877 Norway (no 'Marie', Akershus, exact date or immigration). Cites the 1910 census (MPXD-MZC), the death notice naming Charlotte Westby (XHZP-3LM7) and the Spokane marriage (QPMT-3HSD)."
+  },
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "c722fc66f95a90659206d31c4a1425c62e0750314738cee67fc96529cd4bac5e"
+}

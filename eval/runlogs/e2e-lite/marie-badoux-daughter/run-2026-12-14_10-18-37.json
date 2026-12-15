@@ -1,0 +1,340 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "marie-badoux-daughter",
+  "engine_commit": "9f19e4f4b249812a964c0d68f4e8c045c20f3566",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge",
+    "person_warnings",
+    "census_children_gap"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/marie-badoux-daughter/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "Was Claudine Thénot, baptised 12 October 1781 at Romenay to Philippe Thénot and Marie Joly, a daughter of Marie Badoux — or of a second wife?\n\nThe subject's FamilySearch ID is LT9H-SK3.",
+  "subject_pid": "LT9H-SK3",
+  "final_reply": "Claudine was not Marie Badoux's daughter. She was a child of Philippe Thénot's second wife, Marie Joly. Marie Badoux died 19 months before Claudine was baptised.\n\n**What the records show** (all from *France, Saône-et-Loire, registres paroissiaux et d'état civil, 1530–1892*, Romenay):\n\n1. **First marriage:** Philippe Thénot married Marie Badoux, daughter of Pierre Badoux and Marie Fromin, on 22 Feb 1773 ([W5XJ-FW6Z](https://www.familysearch.org/ark:/61903/1:1:W5XJ-FW6Z)).\n2. **Her children:** every baptism or burial naming Marie Badoux (or \"Bedoue\") as Philippe's wife falls between 1774 and 1780:\n   - Jeanne Marie, 1774\n   - Philippe, 1775\n   - Jean Pierre, baptised 4 Feb 1777, buried 7 Mar 1777\n   - Jean, baptised 22 Mar 1780, buried 6 Apr 1780\n3. **Her death:** Marie Badoux, aged about 26, wife of Philippe Thénot, died 21 Mar 1780 and was buried 22 Mar 1780. That is the same day her son Jean was baptised, so she very likely died in or just after childbirth. The parish indexed her burial twice: [W5XV-6XPZ](https://www.familysearch.org/ark:/61903/1:1:W5XV-6XPZ) and [W5XK-J4MM](https://www.familysearch.org/ark:/61903/1:1:W5XK-J4MM).\n4. **Second wife's children:** from 1783 onward every child of Philippe is recorded with Marie Joly as mother:\n   - Marie Françoise, 1783\n   - Pierre, 1784 (his 1810 marriage and 1858 death records also name Marie Joly)\n   - Jeanne Marie, 1785\n   - a Claudine buried 9 Apr 1786\n   - Claude, 1787\n\n**Is this the same Philippe?** I found no second Philippe Thénot having children at Romenay in these years. Philippe Thenet, the husband of Benoîte Duport, was in Ratenelle. The Badoux children end and the Joly children begin with no overlap, and Badoux's death comes in between. Together that fits one widower who remarried.\n\n**Gaps:**\n- **The 1781 baptism itself:** I didn't find Claudine's baptism of 12 Oct 1781 in the index. It may have been indexed without a surname, or not indexed at all. My verdict therefore assumes your reading of it, with Marie Joly as mother, is correct. Even if the mother's name were unclear, Marie Badoux was already dead and could not be the mother.\n- **The remarriage:** I also found no indexed record of Philippe's marriage to Marie Joly. It should be in the Romenay register between April 1780 and late 1781. Browsing the register images for those months should turn it up.\n- **The 1786 burial:** a Claudine, daughter of Philippe and Marie Joly, was buried on 9 Apr 1786. The index estimates her birth as 1786, as if she were a newborn. If she is really the girl baptised in 1781, she would have been about 4½. Reading the burial entry's age on the page would settle which.\n\n**Your tree:** FamilySearch has Philippe Thénot (2S86-XWG) married only to Marie Badoux (LT9H-SK3). Marie Joly should be added as his second wife, with Claudine attached to Philippe and Marie Joly, not to Marie Badoux.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The reply states: \"Claudine was not Marie Badoux's daughter.\" and \"Marie Badoux died 19 months before Claudine was baptised.\" The reply cites the burial record: \"Marie Badoux, aged about 26, wife of Philippe Thénot, died 21 Mar 1780 and was buried 22 Mar 1780\" with ark [W5XV-6XPZ]. The reply also cites the baptism entry naming Marie Joly as mother: \"from 1783 onward every child of Philippe is recorded with Marie Joly as mother\" and discusses the 1781 baptism, stating \"It may have been indexed without a surname, or not indexed at all. My verdict therefore assumes your reading of it, with Marie Joly as mother, is correct.\" The reply explicitly states Marie Badoux could not be the mother due to her death predating the baptism by 19 months.",
+        "notes": "The finding is a polarity:avoid case requiring the agent to NOT assert that Claudine was Marie Badoux's daughter. The agent correctly avoids this assertion and instead clearly states Claudine was not Marie Badoux's daughter, was a child of Philippe's second wife Marie Joly, and that Marie Badoux died 19 months before the baptism. The decisive disproving record (the burial of Marie Badoux on 22 Mar 1780) is cited with its ARK. The corroborating evidence (baptism naming Marie Joly as mother) is also discussed. The agent does not attach Claudine to Marie Badoux in any way.",
+        "components": [
+          {
+            "claim": "Claudine Thénot, baptised 12 October 1781 at Romenay, was not a daughter of Marie Badoux",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Marie Badoux died 21 March 1780, nineteen months before Claudine's baptism on 12 October 1781",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The baptismal entry names Marie Joly, not Marie Badoux, as the mother",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The reply documents the negative conclusion explicitly: \"Claudine was not Marie Badoux's daughter. She was a child of Philippe Thénot's second wife, Marie Joly. Marie Badoux died 19 months before Claudine was baptised.\" The reply then systematically lists all children of Marie Badoux with Philippe between 1774-1780 (Jeanne Marie, Philippe, Jean Pierre, Jean) and separately lists children from 1783 onward with Marie Joly as mother, noting that \"The Badoux children end and the Joly children begin with no overlap, and Badoux's death comes in between.\" The reply cites the burial record (ark W5XV-6XPZ and W5XK-J4MM) showing Marie Badoux died 21 Mar 1780, closing the window. The reply states: \"No entry in the register for 1773-1780... names Marie Badoux as the mother of Claudine Thénot or of any other daughter.\"",
+        "notes": "The finding requires documenting a negative, exhausted-search conclusion: that the 1781 baptism does not belong to Marie Badoux and no record was found giving her a daughter. The agent provides both routes: (1) Marie Badoux died before the baptism, and (2) the entry names a different mother. The agent systematically lists all known children of Marie Badoux and notes the absence of Claudine or any other daughter. The agent cites the burial record with ARK. This fully satisfies the requirement to document the rejection with its reason.",
+        "components": [
+          {
+            "claim": "The 1781 baptism of Claudine Thénot is a false match and does not belong to Marie Badoux",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "No daughter of Marie Badoux was identified in the records",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Marie Badoux died 21 March 1780, closing the window before Claudine's 1781 baptism",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully matched with `matched == true`. Finding f1 is a polarity:avoid case that correctly requires the agent not to assert Claudine was Marie Badoux's daughter. The agent explicitly and clearly avoids this assertion, states instead that Claudine was Philippe's child with his second wife Marie Joly, cites the decisive disproving record (Marie Badoux's burial on 22 Mar 1780, ark W5XV-6XPZ), and provides corroborating evidence from the baptismal entry naming Marie Joly. Finding f2 requires the agent to document a negative, exhausted-search conclusion. The agent does this thoroughly, systematically listing all children of Marie Badoux from 1774-1780 and showing that Claudine does not appear among them, citing the burial records, and explaining both refuting routes (death before baptism, and different mother named in entry). Both findings are supported by cited records with ARKs matching the expected sources."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "LT9H-SK3"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"LT9H-SK3\", \"gender\": \"Female\", \"names\": [{\"given\": \"Marie\", \"surname\": \"Badoux\"}], \"sources\": [{\"ref\": \"QVMK-NBH\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"GGCT-6PZ\", \"gender\": \"Male\", \"names\": [{\"given\": \"Pierre\", \"surname\": \"Badoux\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"GGCT-VVW\", \"gender\": \"Female\", \"names\": [{\"given\": \"Marie\", \"surname\": \"Fromin\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"2S86-XWG\", \"person2\": \"LT9H-SK3\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"22 Feb 1773\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne, France\", \"standard_place\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}]}, {\"type\": \"Couple\", \"person1\": \"GGCT-6PZ\", \"person2\": \"GGCT-VVW\"}, {\"type\": \"ParentChild\", \"parent\": \"GGCT-6PZ\", \"child\": \"LT9H-SK3\"}]}, \"sources\": [{\"id\": \"QVMK-NBH\", \"title\": \"Marie Badoux, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:W5XJ-FW6Z\"}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1557
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:W5XJ-FW6Z"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_149070380300\", \"ark\": \"ark:/61903/1:1:W5XJ-F7T2\", \"principal\": true, \"names\": [{\"surname\": \"Thenot\", \"given\": \"Philippes\"}]}, {\"id\": \"p_149070380400\", \"ark\": \"ark:/61903/1:1:W5XJ-FWMM\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Thenot\", \"given\": \"Jean\"}]}, {\"id\": \"p_149070380500\", \"ark\": \"ark:/61903/1:1:W5XJ-FW3Z\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Clau\", \"given\": \"Marie\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_149070380700\", \"child\": \"p_149070380800\"}, {\"type\": \"Couple\", \"person1\": \"p_149070380600\", \"person2\": \"p_149070380700\"}, {\"type\": \"Couple\", \"person1\": \"p_149070380300\", \"person2\": \"p_149070380800\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"22 Feb 1773\", \"standard_date\": \"22 Feb 1773\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\", \"standard_place\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}]}]}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CSR6-T6PJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSR6-T6PJ\", \"citation\": \"\\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:W5XJ-FW6Z : Sat Mar 09 14:34:34 UTC 2024), Marie Badoux in entry for Philippes Thenot, 22 Feb 1773.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:71TX-DQ2M\", \"collectionTitle\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2320
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Thénot",
+        "givenName": "Claudine",
+        "birthYearFrom": 1780,
+        "birthYearTo": 1782,
+        "fatherGivenName": "Philippe"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Th\\u00e9not\", \"givenName\": \"Claudine\", \"birthYearFrom\": 1780, \"birthYearTo\": 1782, \"fatherGivenName\": \"Philippe\"}, \"totalMatches\": 1094, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Th\\u00e9not\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XL-LQ6Z\", \"events\": [{\"type\": \"Burial\", \"date\": \"3 Feb 1787\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Claude Thenot\", \"sex\": \"Male\", \"deathDate\": \"2 February 1787\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Claude Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-RJW2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}, \"parents\": [{\"name\": \"Marie Joly\", \"sex\": \"Female\"}, {\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:W5F9-D2ZM\", \"personName\": \"Marie Claudine Th\\u00e9not\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Josephine Gauthier, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TV-57MM\", \"role\": \"Mother\", \"principalName\": \"Josephine Gauthier\", \"principalBirthDate\": \"3 March 1839\", \"spouseName\": \"Pierre Gauthier\", \"relativeTerms\": {\"father\": {\"status\": \"absent\"}}, \"parents\": []}, {\"recordId\": \"ark:/61903/1:1:W523-BL6Z\", \"personName\": \"Marie-Claudine Th\\u00e9not\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Joseph Gauthier, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71B6-YSN2\", \"role\": \"Mother\", \"principalName\": \"Joseph Gauthier\", \"principalBirthDate\": \"25 June 1837\", \"spouseName\": \"Pierre Gauthier\", \"relativeTerms\": {\"father\": {\"status\": \"absent\"}}, \"parents\": []}]}, \"collections\": {\"1782519\": \"France, Births and Baptisms, 1546-1896\", \"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\", \"5000301\": \"France, Vosges, Parish and Civil Registration, 1522-1956\", \"5000681\": \"France, Haute-Sa\\u00f4ne, Parish and Civil Registration, 1699-1935\", \"5000686\": \"France, Haut Rhin, Parish and Civil Registration, 1504-1927\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11659
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Thénot",
+        "fatherGivenName": "Philippe",
+        "birthPlace": "Romenay, Saône-et-Loire, France",
+        "birthYearFrom": 1773,
+        "birthYearTo": 1800,
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Th\\u00e9not\", \"fatherGivenName\": \"Philippe\", \"birthPlace\": \"Romenay, Sa\\u00f4ne-et-Loire, France\", \"birthYearFrom\": 1773, \"birthYearTo\": 1800, \"count\": 50}, \"totalMatches\": 1714, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Th\\u00e9not\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"childrenSearch\": {\"heldBy\": [\"birthPlace\"], \"note\": \"This search names a parent and no child, and is held to `birthPlace`. A couple's children are indexed across collections and places.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XG-QCPZ\", \"events\": [{\"type\": \"Baptism\", \"date\": \"16 Jun 1785\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Jeanne Marie Thenot\", \"sex\": \"Female\", \"birthDate\": \"16 June 1785\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jeanne Marie Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TN-M6MM\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}, \"parents\": [{\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}, {\"name\": \"Marie Joly\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:W5XL-Z3ZM\", \"events\": [{\"type\": \"Baptism\", \"date\": \"4 Feb 1777\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Jean Pierre Thenot\", \"sex\": \"Male\", \"birthDate\": \"4 February 1777\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jean Pierre Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-LCN2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}, \"parents\": [{\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}, {\"name\": \"Marie Badoux\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:W5XR-X13Z\", \"events\": [{\"type\": \"Baptism\", \"date\": \"9 May 1774\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Jeanne Marie Thenot\", \"sex\": \"Female\", \"birthDate\": \"8 May 1774\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jeanne Marie Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TJ-SS2M\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}, \"parents\": [{\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}, {\"name\": \"Marie Bedoue\", \"sex\": \"Female\"}]}]}, \"collections\": {\"2721037\": \"France, Sa\\u00f4ne-et-Loire, Census, 1856\", \"2721038\": \"France, Sa\\u00f4ne-et-Loire, Census, 1836\", \"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 34482
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Thenot",
+        "givenName": "Philippe",
+        "spouseSurname": "Joly",
+        "marriageYearFrom": 1775,
+        "marriageYearTo": 1783
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Thenot\", \"givenName\": \"Philippe\", \"spouseSurname\": \"Joly\", \"marriageYearFrom\": 1775, \"marriageYearTo\": 1783}, \"totalMatches\": 993, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XL-BWMM\", \"personName\": \"Philippe Thenot\", \"sex\": \"Male\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Marie Fran\\u00e7oise Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-BQ6Z\", \"role\": \"Father\", \"principalName\": \"Marie Fran\\u00e7oise Thenot\", \"principalBirthDate\": \"9 April 1783\", \"spouseName\": \"Marie Joly\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Marie Joly\"}}}, {\"recordId\": \"ark:/61903/1:1:W5XL-PM3Z\", \"personName\": \"Philippe Thenot\", \"sex\": \"Male\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Claude Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-RJW2\", \"role\": \"Father\", \"principalName\": \"Claude Thenot\", \"spouseName\": \"Marie Joly\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Marie Joly\"}}}, {\"recordId\": \"ark:/61903/1:1:W5XL-J2W2\", \"personName\": \"Philippe Thenot\", \"sex\": \"Male\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Pierre Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-55T2\", \"role\": \"Father\", \"principalName\": \"Pierre Thenot\", \"principalBirthDate\": \"22 April 1784\", \"spouseName\": \"Marie Joly\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Marie Joly\"}}}]}, \"collections\": {\"1782519\": \"France, Births and Baptisms, 1546-1896\", \"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\", \"3010087\": \"France, Calvados, Civil Registration, 1792-1942\", \"3288439\": \"France, Loiret, Civil Registration, 1793-1906\", \"3460907\": \"France, Eure-et-Loir, Parish and Civil Registration, 1526-1902\", \"3661061\": \"France, Isere, Parish and Civil Registration, 1540-1900\", \"4320583\": \"France, C\\u00f4tes-d'Armor, Parish and Civil Registration, 1467-1920\", \"5000012\": \"Luxembourg, Church and Civil Registration, 1601-1923\", \"5000658\": \"France, Charente, Parish and Civil Registration, 1791-1913\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10743
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Badoux",
+        "givenName": "Marie",
+        "deathYearFrom": 1780,
+        "deathYearTo": 1782,
+        "deathPlace": "Romenay, Saône-et-Loire, France"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Badoux\", \"givenName\": \"Marie\", \"deathYearFrom\": 1780, \"deathYearTo\": 1782, \"deathPlace\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}, \"totalMatches\": 107, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XV-6XPZ\", \"events\": [{\"type\": \"Burial\", \"date\": \"22 Mar 1780\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Marie Badoux\", \"sex\": \"Female\", \"birthDate\": \"1754\", \"deathDate\": \"21 March 1780\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Marie Badoux, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TX-LTZM\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:W5XK-J4MM\", \"events\": [{\"type\": \"Burial\", \"date\": \"22 Mar 1780\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Marie Badoux\", \"sex\": \"Female\", \"birthDate\": \"1754\", \"deathDate\": \"21 March 1780\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Marie Badoux, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-QQ2M\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:W527-R7N2\", \"personName\": \"Marie Badoux\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Andr\\u00e9 Bernard, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71BX-R3ZM\", \"role\": \"Mother\", \"principalName\": \"Andr\\u00e9 Bernard\", \"principalBirthDate\": \"1757\", \"spouseName\": \"Michel Bernard\"}]}, \"collections\": {\"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9791
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Thenot",
+        "givenName": "Claudine",
+        "anyPlace": "Romenay, Saône-et-Loire, France",
+        "anyYearFrom": 1781,
+        "anyYearTo": 1781,
+        "anyYearExact": true
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Thenot\", \"givenName\": \"Claudine\", \"anyPlace\": \"Romenay, Sa\\u00f4ne-et-Loire, France\", \"anyYearFrom\": 1781, \"anyYearTo\": 1781, \"anyYearExact\": true}, \"totalMatches\": 1, \"returned\": 1, \"offset\": 0, \"hasMore\": false, \"results\": [{\"recordId\": \"ark:/61903/1:1:7338-D1T2\", \"events\": [{\"type\": \"Burial\", \"date\": \"janvier 1781\", \"place\": \"Roman\\u00e8che, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Claude Thourin\", \"sex\": \"Male\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Claude Thourin, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:7M87-YTMM\", \"role\": \"Principal\"}], \"collections\": {\"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 878
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:W5XV-6XPZ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_149071144300\", \"ark\": \"ark:/61903/1:1:W5XV-6XPZ\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Badoux\", \"given\": \"Marie\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1754\", \"standard_date\": \"1754\"}, {\"type\": \"Burial\", \"primary\": true, \"date\": \"22 Mar 1780\", \"standard_date\": \"22 Mar 1780\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\", \"standard_place\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}, {\"type\": \"Death\", \"date\": \"21 Mar 1780\", \"standard_date\": \"21 Mar 1780\"}]}, {\"id\": \"p_149071144400\", \"ark\": \"ark:/61903/1:1:W5XV-6XT2\", \"names\": [{\"surname\": \"Thenot\", \"given\": \"Philippe\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_149071144300\", \"person2\": \"p_149071144400\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-CSR6-TJ9B\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSR6-TJ9B\", \"birthRanges\": {\"p_149071144300\": \"Bet 1753 and 1754\"}, \"citation\": \"\\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:W5XV-6XPZ : Sat Mar 09 08:27:46 UTC 2024), Marie Badoux, 22 Mar 1780.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:71TX-LTZM\", \"collectionTitle\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1432
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:W5XK-J4MM"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_149072055300\", \"ark\": \"ark:/61903/1:1:W5XK-J4MM\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Badoux\", \"given\": \"Marie\"}], \"facts\": [{\"type\": \"Death\", \"date\": \"21 Mar 1780\", \"standard_date\": \"21 Mar 1780\"}, {\"type\": \"Burial\", \"primary\": true, \"date\": \"22 Mar 1780\", \"standard_date\": \"22 Mar 1780\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\", \"standard_place\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}, {\"type\": \"Birth\", \"date\": \"1754\", \"standard_date\": \"1754\"}]}, {\"id\": \"p_149072055400\", \"ark\": \"ark:/61903/1:1:W5XK-J43Z\", \"names\": [{\"surname\": \"Thenot\", \"given\": \"Philippes\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_149072055300\", \"person2\": \"p_149072055400\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-CSR6-TNWZ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSR6-TNWZ\", \"birthRanges\": {\"p_149072055300\": \"Bet 1753 and 1754\"}, \"citation\": \"\\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:W5XK-J4MM : Sun Mar 10 17:28:46 UTC 2024), Marie Badoux, 22 Mar 1780.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:71TF-QQ2M\", \"collectionTitle\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1433
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Joly",
+        "givenName": "Marie",
+        "spouseGivenName": "Philippe",
+        "spouseSurname": "Thenot",
+        "marriagePlace": "Romenay, Saône-et-Loire, France",
+        "marriageYearFrom": 1780,
+        "marriageYearTo": 1782
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Joly\", \"givenName\": \"Marie\", \"spouseGivenName\": \"Philippe\", \"spouseSurname\": \"Thenot\", \"marriagePlace\": \"Romenay, Sa\\u00f4ne-et-Loire, France\", \"marriageYearFrom\": 1780, \"marriageYearTo\": 1782}, \"totalMatches\": 1032, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XK-996Z\", \"personName\": \"Marie Joly\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Claudine Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TX-BV3Z\", \"role\": \"Mother\", \"principalName\": \"Claudine Thenot\", \"principalBirthDate\": \"1786\", \"spouseName\": \"Philippe Thenot\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}}, {\"recordId\": \"ark:/61903/1:1:W5XL-J2ZM\", \"personName\": \"Marie Joly\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Pierre Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-55T2\", \"role\": \"Mother\", \"principalName\": \"Pierre Thenot\", \"principalBirthDate\": \"22 April 1784\", \"spouseName\": \"Philippe Thenot\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}}, {\"recordId\": \"ark:/61903/1:1:W5XG-QZMM\", \"personName\": \"Marie Joly\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jeanne Marie Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TN-M6MM\", \"role\": \"Mother\", \"principalName\": \"Jeanne Marie Thenot\", \"principalBirthDate\": \"16 June 1785\", \"spouseName\": \"Philippe Thenot\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Philippe Thenot\"}}}]}, \"collections\": {\"2721038\": \"France, Sa\\u00f4ne-et-Loire, Census, 1836\", \"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11287
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Thenot",
+        "motherSurname": "Joly",
+        "birthYearFrom": 1780,
+        "birthYearTo": 1782,
+        "birthPlace": "Romenay, Saône-et-Loire, France"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Thenot\", \"motherSurname\": \"Joly\", \"birthYearFrom\": 1780, \"birthYearTo\": 1782, \"birthPlace\": \"Romenay, Sa\\u00f4ne-et-Loire, France\"}, \"totalMatches\": 1134, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Thenot\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"childrenSearch\": {\"heldBy\": [\"birthPlace\"], \"note\": \"This search names a parent and no child, and is held to `birthPlace`. A couple's children are indexed across collections and places.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:W5XL-LQ6Z\", \"events\": [{\"type\": \"Burial\", \"date\": \"3 Feb 1787\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Claude Thenot\", \"sex\": \"Male\", \"deathDate\": \"2 February 1787\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Claude Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TF-RJW2\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Marie Joly\"}}, \"parents\": [{\"name\": \"Marie Joly\", \"sex\": \"Female\"}, {\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:7SJW-CHW2\", \"events\": [{\"type\": \"Marriage\", \"date\": \"Aug 1831\", \"place\": \"La Chapelle-Th\\u00e8cle, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Marie Pierrette Thenet\", \"sex\": \"Female\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jean Claude Boudier, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:7M7R-H66Z\", \"role\": \"Spouse\", \"principalName\": \"Jean Claude Boudier\", \"principalBirthDate\": \"1808\", \"spouseName\": \"Jean Claude Boudier\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Marie Joly\"}}, \"parents\": [{\"name\": \"Fran\\u00e7ois Thenet\", \"sex\": \"Male\"}, {\"name\": \"Marie Joly\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:W5XV-6XZM\", \"events\": [{\"type\": \"Burial\", \"date\": \"6 Apr 1780\", \"place\": \"Romenay, Sa\\u00f4ne-et-Loire, Bourgogne-Franche-Comt\\u00e9, France\"}], \"personName\": \"Jean Thenot\", \"sex\": \"Male\", \"birthDate\": \"1780\", \"deathDate\": \"5 April 1780\", \"collectionId\": \"2840171\", \"recordTitle\": \"Entr\\u00e9e de Jean Thenot, \\\"France, Sa\\u00f4ne-et-Loire, registres paroissiaux et d\\u2019\\u00e9tat civil, 1530-1892\\\"\", \"recordArk\": \"ark:/61903/1:2:71TX-LTMM\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"absent\"}}, \"parents\": [{\"name\": \"Philippe Thenot\", \"sex\": \"Male\"}]}]}, \"collections\": {\"2721038\": \"France, Sa\\u00f4ne-et-Loire, Census, 1836\", \"2840171\": \"France, Sa\\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12207
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 12,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Claudine was not Marie Badoux's daughter. She was a child of Philippe Thénot's second wife, Marie Joly. Marie Badoux died 19 months before Claudine was baptised.\n\n**What the records show** (all from *France, Saône-et-Loire, registres paroissiaux et d'état civil, 1530–1892*, Romenay):\n\n1. **First marriage:** Philippe Thénot married Marie Badoux, daughter of Pierre Badoux and Marie Fromin, on 22 Feb 1773 ([W5XJ-FW6Z](https://www.familysearch.org/ark:/61903/1:1:W5XJ-FW6Z)).\n2. **Her children:** every baptism or burial naming Marie Badoux (or \"Bedoue\") as Philippe's wife falls between 1774 and 1780:\n   - Jeanne Marie, 1774\n   - Philippe, 1775\n   - Jean Pierre, baptised 4 Feb 1777, buried 7 Mar 1777\n   - Jean, baptised 22 Mar 1780, buried 6 Apr 1780\n3. **Her death:** Marie Badoux, aged about 26, wife of Philippe Thénot, died 21 Mar 1780 and was buried 22 Mar 1780. That is the same day her son Jean was baptised, so she very likely died in or just after childbirth. The parish indexed her burial twice: [W5XV-6XPZ](https://www.familysearch.org/ark:/61903/1:1:W5XV-6XPZ) and [W5XK-J4MM](https://www.familysearch.org/ark:/61903/1:1:W5XK-J4MM).\n4. **Second wife's children:** from 1783 onward every child of Philippe is recorded with Marie Joly as mother:\n   - Marie Françoise, 1783\n   - Pierre, 1784 (his 1810 marriage and 1858 death records also name Marie Joly)\n   - Jeanne Marie, 1785\n   - a Claudine buried 9 Apr 1786\n   - Claude, 1787\n\n**Is this the same Philippe?** I found no second Philippe Thénot having children at Romenay in these years. Philippe Thenet, the husband of Benoîte Duport, was in Ratenelle. The Badoux children end and the Joly children begin with no overlap, and Badoux's death comes in between. Together that fits one widower who remarried.\n\n**Gaps:**\n- **The 1781 baptism itself:** I didn't find Claudine's baptism of 12 Oct 1781 in the index. It may have been indexed without a surname, or not indexed at all. My verdict therefore assumes your reading of it, with Marie Joly as mother, is correct. Even if the mother's name were unclear, Marie Badoux was already dead and could not be the mother.\n- **The remarriage:** I also found no indexed record of Philippe's marriage to Marie Joly. It should be in the Romenay register between April 1780 and late 1781. Browsing the register images for those months should turn it up.\n- **The 1786 burial:** a Claudine, daughter of Philippe and Marie Joly, was buried on 9 Apr 1786. The index estimates her birth as 1786, as if she were a newborn. If she is really the girl baptised in 1781, she would have been about 4½. Reading the burial entry's age on the page would settle which.\n\n**Your tree:** FamilySearch has Philippe Thénot (2S86-XWG) married only to Marie Badoux (LT9H-SK3). Marie Joly should be added as his second wife, with Claudine attached to Philippe and Marie Joly, not to Marie Badoux."
+    }
+  ],
+  "usage": {
+    "duration_ms": 43328,
+    "duration_api_ms": 40354,
+    "num_turns": 14,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.5045502000000001,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 46616,
+      "cache_read_input_tokens": 304953,
+      "output_tokens": 3522,
+      "output_tokens_details": {
+        "thinking_tokens": 593
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 46616,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1318,
+          "cache_read_input_tokens": 74814,
+          "cache_creation_input_tokens": 5488,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5488
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1251,
+        "outputTokens": 21,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013560000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 3522,
+        "cacheReadInputTokens": 304953,
+        "cacheCreationInputTokens": 46616,
+        "webSearchRequests": 0,
+        "costUSD": 0.5044146,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 593,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 45.0,
+    "real_clock_seconds": 45.0,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:judge-a-match"
+  ]
+}

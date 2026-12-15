@@ -306,7 +306,7 @@ import { getValidToken } from "../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../src/constants.js";
 import { fetchWithTimeout } from "../src/utils/http.js";
 import { fetchRetry } from "./http-retry.js";
-import { extractEntityId } from "../src/tools/record-read.js";
+import { personaEntityId } from "../src/tools/record-read.js";
 import {
   yearOf,
   yearOfDate,
@@ -2766,7 +2766,7 @@ async function sectionL(): Promise<void> {
       console.log(`  ${label}: ${hit.error ?? "no persona"} — NOT MEASURED`);
       continue;
     }
-    const raw = await rawPersona(extractEntityId(persona.id));
+    const raw = await rawPersona(personaEntityId(persona.id));
     if (!raw) {
       console.log(`  ${label}: record ${persona.id} unreadable — NOT MEASURED`);
       continue;
