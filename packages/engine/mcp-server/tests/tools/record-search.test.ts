@@ -43,6 +43,7 @@ import {
   findRepresentedPerson,
   parseUpstreamErrorBody,
   recordSearchToolSchema,
+  fitRecordSearchAnswer,
 } from "../../src/tools/record-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import {
@@ -50,12 +51,13 @@ import {
   familySearchSubdivisionNames,
   placeSearchNames,
 } from "../../src/utils/place-resolver.js";
-import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 import type {
   FSSearchEntry,
   FSSearchResponse,
+  RecordSearchResult,
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
@@ -1335,6 +1337,94 @@ describe("record_search's answer — a synthetic 100-row page at the largest hos
     expect(before).toBeGreaterThan(40_000);
     const after = JSON.stringify(compactStagedRecordSearch(page)).length;
     expect(after).toBeLessThan(40_000);
+  });
+});
+
+// A page whose rows are too long for one answer reached Claude Desktop as a
+// 2 KB preview with none of its rows (issue #5123: 100 rows, 56,443 characters).
+describe("record_search — a page too long for one answer keeps its first rows", () => {
+  const row = (i: number, pad = 300): RecordSearchResult =>
+    ({
+      recordId: `ark:/61903/1:1:R${String(i).padStart(3, "0")}`,
+      personName: `Person ${i} ${"x".repeat(pad)}`,
+      collectionId: `c${i % 3}`,
+    }) as unknown as RecordSearchResult;
+  const page = (rows: number, offset = 0, pad = 300): RecordSearchToolResponse =>
+    ({
+      totalMatches: 5000,
+      returned: rows,
+      offset,
+      hasMore: false,
+      results: Array.from({ length: rows }, (_, i) => row(i, pad)),
+      collections: { c0: "Collection zero", c1: "Collection one", c2: "Collection two" },
+    }) as unknown as RecordSearchToolResponse;
+
+  it("leaves an answer under the budget as it is", () => {
+    const small = page(10);
+    expect(fitRecordSearchAnswer(small)).toBe(small);
+  });
+
+  it("keeps as many of the first rows as fit, and gives the offset for the rest", () => {
+    const big = page(100, 200);
+    const out = fitRecordSearchAnswer(big, 10_000);
+    const kept = out.results.length;
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(10_000);
+    expect(kept).toBeGreaterThan(1);
+    expect(kept).toBeLessThan(100);
+    expect(out.results).toEqual(big.results.slice(0, kept));
+    // One row more would not have fit.
+    const oneMore = { ...out, results: big.results.slice(0, kept + 1) };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(10_000);
+    expect(out.returned).toBe(kept);
+    expect(out.hasMore).toBe(true);
+    expect(out.resultsCut).toEqual({
+      shown: kept,
+      of: 100,
+      nextOffset: 200 + kept,
+      note:
+        `Only the first ${kept} of this page's 100 rows fit in one answer. ` +
+        `Send the same search with offset ${200 + kept} for the rest, or a smaller count.`,
+    });
+    // The note comes before the rows, which a size bound drops first.
+    const keys = Object.keys(out);
+    expect(keys.indexOf("resultsCut")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("keeps only the collections the kept rows name", () => {
+    const out = fitRecordSearchAnswer(page(30, 0, 1000), 2_500);
+    expect(out.results).toHaveLength(1);
+    expect(out.collections).toEqual({ c0: "Collection zero" });
+  });
+
+  it("keeps one row however long it is, and leaves a one-row page as it is", () => {
+    expect(fitRecordSearchAnswer(page(5, 0, 5000), 100).results).toHaveLength(1);
+    const one = page(1, 0, 5000);
+    expect(fitRecordSearchAnswer(one, 100)).toBe(one);
+  });
+
+  it("is applied to record_search's answer", async () => {
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      const person = e.content!.gedcomx!.persons![0]!;
+      person.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, United States` },
+      }));
+      return e;
+    });
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse),
+    );
+
+    const out = await recordSearchTool({ surname: "Lincoln", count: 100 }, LOCAL);
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(out.results.length).toBeLessThan(100);
+    expect(out.resultsCut?.of).toBe(100);
+    expect(out.resultsCut?.nextOffset).toBe(out.results.length);
   });
 });
 
@@ -2822,6 +2912,29 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
       'may say only "Buenos Aires" for a record the index files under "Buenos Aires City"',
     );
     expect(Object.keys(result).indexOf("subdivisionName")).toBe(Object.keys(result).indexOf("results") - 1);
+  });
+
+  it("cuts the retry's answer to fit too, keeping its subdivisionName", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      e.content!.gedcomx!.persons![0]!.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, Argentina` },
+      }));
+      return e;
+    });
+    mockFetch
+      .mockResolvedValueOnce(none()) // the search
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(found()) // the name alone
+      .mockResolvedValueOnce(makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse));
+    const result = await recordSearchTool({ ...input, count: 100 }, LOCAL);
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(result.resultsCut?.of).toBe(100);
   });
 
   it("says the 0 is no answer when no name has records, or the lookup failed", async () => {

@@ -1,5 +1,5 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import {
   toSimplified,
   standardizePlaces,
@@ -30,6 +30,7 @@ import type {
   RecordSearchEvent,
   TreeMatch,
   RecordSearchToolResponse,
+  ResultsCutNote,
   PlaceField,
 } from "../types/record-search.js";
 import {
@@ -1417,6 +1418,65 @@ export async function recordSearchTool(
   input: RecordSearchInput,
   principal: Principal,
   opts: RecordSearchOptions = {},
+): Promise<RecordSearchToolResponse> {
+  return fitRecordSearchAnswer(await searchWithRetries(input, principal, opts));
+}
+
+/**
+ * `answer` cut to the first rows that keep it at or under `budget` characters,
+ * as the server serializes it (`JSON.stringify`, compact). A larger answer
+ * reaches Claude as a short preview, with none of its rows (a 100-row page,
+ * measured 2026-12-14: 56,443 characters). The rows left out are the end of the page,
+ * so `resultsCut.nextOffset` asks for them; `hasMore` is then true. At least
+ * one row is kept, so paging by `nextOffset` always moves on, and a page of
+ * one row is left as it is.
+ */
+export function fitRecordSearchAnswer(
+  answer: RecordSearchToolResponse,
+  budget: number = TOOL_RESULT_CHAR_BUDGET,
+): RecordSearchToolResponse {
+  const rows = answer.results;
+  if (rows.length <= 1 || JSON.stringify(answer).length <= budget) return answer;
+  const cutTo = (kept: number): RecordSearchToolResponse => {
+    const shown = rows.slice(0, kept);
+    const used = new Set(shown.map((r) => r.collectionId));
+    const collections = answer.collections
+      ? Object.fromEntries(Object.entries(answer.collections).filter(([id]) => used.has(id)))
+      : undefined;
+    const nextOffset = answer.offset + kept;
+    const note: ResultsCutNote = {
+      shown: kept,
+      of: rows.length,
+      nextOffset,
+      note:
+        `Only the first ${kept} of this page's ${rows.length} rows fit in one answer. ` +
+        `Send the same search with offset ${nextOffset} for the rest, or a smaller count.`,
+    };
+    const cut = withKeyBeforeResults(
+      { ...answer, returned: kept, hasMore: true, results: shown },
+      "resultsCut",
+      note,
+    );
+    if (collections) cut.collections = collections;
+    return cut;
+  };
+  // Compact JSON serializes each row on its own, so dropping a row shortens the
+  // answer by that row's length and its comma: drop from the end by that count,
+  // then check the whole, since the note and the collections change too.
+  const lengths = rows.map((r) => JSON.stringify(r).length + 1);
+  let kept = rows.length;
+  let over = JSON.stringify(cutTo(kept)).length - budget;
+  while (over > 0 && kept > 1) {
+    while (over > 0 && kept > 1) over -= lengths[--kept]!;
+    over = JSON.stringify(cutTo(kept)).length - budget;
+  }
+  return cutTo(kept);
+}
+
+async function searchWithRetries(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions,
 ): Promise<RecordSearchToolResponse> {
   const started = monotonicNow();
   const answer = await searchOnce(input, principal, opts);
