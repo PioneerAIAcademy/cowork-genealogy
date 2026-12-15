@@ -15,6 +15,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import { LOCAL } from "../../src/auth/principal.js";
 import { userTreeCopyTool } from "../../src/tools/user-tree-copy.js";
+import { LOCK_WAIT_MESSAGE, withSessionLock } from "../../src/utils/session-tree.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { markFsRefusal } from "../../src/utils/fs-budget.js";
@@ -622,6 +623,31 @@ describe("user_tree_copy: refused with nothing sent", () => {
     await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/current tree changed during the read/);
     expect(fake.writes()).toEqual([]);
   });
+  it("a wait for the lock past the call's deadline rejects with the lock message and sends nothing", async () => {
+    install(base());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let release!: () => void;
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    try {
+      let outcome = "pending";
+      void copy({ familyTreeIds: ["KCHL-003"] }).then(
+        () => (outcome = "resolved"),
+        (e: Error) => (outcome = e.message),
+      );
+      await vi.advanceTimersByTimeAsync(39_000);
+      expect(outcome).toBe("pending");
+      expect(fake.state.requests).toEqual([]);
+      // Read without awaiting the call: a call that never stops must not hang the test.
+      await vi.advanceTimersByTimeAsync(1_001);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(fake.state.requests).toEqual([]);
+    } finally {
+      release();
+      await held;
+      vi.useRealTimers();
+    }
+  });
+
 
   it("a person the tree still lists but FamilySearch no longer has is taken as removed, and the copy goes on", async () => {
     install(

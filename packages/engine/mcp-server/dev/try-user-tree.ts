@@ -49,7 +49,7 @@
  *    each one's `family_tree_id`, each parent's link to the person, and that each
  *    copied couple carries the facts (type and date) Family Tree's own couple record
  *    holds, saying so when no spouse was copied; copies them again and checks nobody
- *    is created; checks the session's current tree is where it started. Only the
+ *    is created; checks Family Tree is selected afterwards. Only the
  *    people the copy created are removed at the end.
  * 5c. Merges two invented people with user_tree_merge: the duplicate has a Birth
  *    that disagrees and a Burial the survivor lacks. Prints one raw entry of the
@@ -73,7 +73,7 @@
  *
  * Every request is logged with its status and time, which is how rate limiting is
  * measured: the summary counts 429s, 503s and Retry-After headers. The session's
- * current tree is read before and after; it must not have moved.
+ * current tree is read before and after; Family Tree must be selected at the end.
  *
  * RESULTS — production, 2026-12-10, a user's own sign-in on an account with no
  * AI Research tree; each run made the tree and deleted it. Two runs, no --link.
@@ -742,9 +742,9 @@ try {
     const again = await userTreeCopyTool({ familyTreeIds: ids }, LOCAL);
     show("second copy answer", again);
     check(again.persons.every((r) => !r.created && r.id === idOf.get(r.familyTreeId)), "copy again: nobody created, each row naming the same saved person");
-    // The bulk read selects the AI Research tree and then the one selected before it.
+    // The bulk read selects the AI Research tree and then Family Tree.
     const currentCopy = await rawJson("/platform/trees/current", "application/json");
-    check(JSON.stringify(currentCopy) === JSON.stringify(startedOn.platform), `copy: the session's current tree is back where it started (${JSON.stringify(currentCopy)})`);
+    check(currentCopy?.trees?.[0]?.id === "GLOBAL", `copy: Family Tree selected afterwards (${JSON.stringify(currentCopy)})`);
   }
 
   // ─── 5c. A merge ────────────────────────────────────────────────────────

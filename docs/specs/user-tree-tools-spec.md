@@ -463,11 +463,11 @@ or `notSent` with the reason. A refusal before anything is sent throws a
   lock: `source_attachments` does on every call, and `person_ancestors` and
   `tree_gaps` make their reads with Family Tree selected ("Other tools and a
   saved person"). Those that read with Family Tree selected take shared turns and
-  run side by side; a bulk read, a save and a note take exclusive turns and run
-  alone. Turns start in the order asked for, and every caller stops waiting at
+  run side by side; a bulk read, a save, a note, a copy and a merge take exclusive
+  turns and run alone. Turns start in the order asked for, and every caller stops waiting at
   its own deadline: a bulk read then reads no one and answers as if its deadline
-  passed (`user_tree_find` answers `truncated`), and a save or a note sends
-  nothing and fails with "The time limit was reached while another call on this
+  passed (`user_tree_find` answers `truncated`), and a save, a note, a copy or a
+  merge sends nothing and fails with "The time limit was reached while another call on this
   FamilySearch sign-in held the session's current tree. Try again." A save
   and a merge never touch the selection, and a copy touches it only for that
   read: each create names its tree (rule 2 of "Only the `AI Research` tree is

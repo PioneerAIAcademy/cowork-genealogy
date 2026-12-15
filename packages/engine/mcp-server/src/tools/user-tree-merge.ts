@@ -166,5 +166,5 @@ export async function userTreeMergeTool(input: UserTreeMergeInput, principal: Pr
       ...(notCarried ? { notCarried } : {}),
       ...(warnings.length > 0 ? { warnings } : {}),
     };
-  });
+  }, { waitUntil: deadline });
 }

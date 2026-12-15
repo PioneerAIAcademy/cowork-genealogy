@@ -325,7 +325,7 @@ export async function userTreeCopyTool(input: UserTreeCopyInput, principal: Prin
 
     const saved = persons.length > 0 ? await saveCopy(principal, { persons, relationships, places, group }, deadline) : undefined;
     return answer(reads, first, linked, copiedAs, saved);
-  });
+  }, { waitUntil: deadline });
 }
 
 /** A person already copied: their saved id, and the Family Tree id their link names. */
