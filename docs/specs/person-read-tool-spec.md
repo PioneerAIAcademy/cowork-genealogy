@@ -745,16 +745,18 @@ the person read's rule: a relationship carries refs only when it names the perso
 about. Measured 2026-12-15 on 45 subjects (`npx tsx dev/probe-person-families.ts --scan
 30`), comparing a `/families`-based merge with this fan-out:
 
-- Persons, siblings, parent-child edges with their subtypes, and couples: identical on all
-  45. Relatives' facts: identical on all 506 compared. The subject's own refs: 410 of 410
-  resolve in `/families?sourceDescriptions=true`.
+- Persons, siblings, and parent-child edges with their subtypes: identical on all 45.
+  Relatives' facts: identical on all 506 compared. The subject's own refs: 410 of 410
+  resolve in `/families?sourceDescriptions=true`. Couples match by construction, so they
+  prove nothing: both sides take them from the subject's own read, and the fan-out merges
+  no Couple.
 - Refs only a parent read carries: 23 relationships on 16 subjects (18 Couples, 3 sibling
   child-and-parents relationships, 2 making a parent the child). `/families` carries refs
   for none of them. 15 of the 23 reach this tool's answer (12 Couples, 3 sibling
   relationships, on 13 subjects); the other 8 name a person outside `persons[]` and are
   dropped with their edge.
-- Calls: 126 with the fan-out, 90 with `/families`. Saving those 36 would lose 15
-  relationship citations from the answer.
+- Calls: 126 with the fan-out, 90 with `/families`. Saving those 36 would lose the
+  source refs of 15 relationships from the answer.
 
 Reading each such relationship by id instead does not help: which ones carry refs is not
 known in advance, so it takes one read per parents' Couple and per sibling relationship,

@@ -52,7 +52,7 @@
  *     source_screen reads (12 Couples, 3 sibling CAPRs, on 13 of 45 subjects); the other
  *     8 name a person outside persons[] and leave with their dangling edge.
  *   - calls: 126 today (1 + 81 parent reads), 90 with /families (2 a subject). Saving 36
- *     calls would cost 15 relationship citations in the answer.
+ *     calls would cost the source refs of 15 relationships in the answer.
  *   Reading each such relationship by id instead (`links.relationship`) cannot tell in
  *   advance which carry refs, so it means one read per parents' Couple and per sibling
  *   CAPR: more calls than reading the parents.
