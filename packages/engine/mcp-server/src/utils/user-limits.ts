@@ -243,8 +243,10 @@ export const RECORD_SEARCH_WINDOW_MS = 60_000;
 const RECORD_SEARCH_PATH = "/service/search/hr/v2/personas";
 
 /** What one request to `url` costs against the record-search budget: 0 for
- *  anything but a FamilySearch record search, 3 for a deep page (`count` 100 or
- *  more with `offset` past 999, the measured definition), else 1. */
+ *  anything but a FamilySearch record search, 0 for a count-only search
+ *  (`count=0`, which FamilySearch leaves outside its limit: probe section M),
+ *  3 for a deep page (`count` 100 or more with `offset` past 999, the measured
+ *  definition), else 1. A URL with no `count` costs 1: `Number(null)` is 0. */
 export function recordSearchCost(url: string): number {
   let parsed: URL;
   try {
@@ -255,6 +257,7 @@ export function recordSearchCost(url: string): number {
   const host = parsed.hostname.toLowerCase();
   if (host !== "familysearch.org" && !host.endsWith(".familysearch.org")) return 0;
   if (!parsed.pathname.startsWith(RECORD_SEARCH_PATH)) return 0;
+  if (parsed.searchParams.get("count") === "0") return 0;
   const count = Number(parsed.searchParams.get("count"));
   const offset = Number(parsed.searchParams.get("offset"));
   return count >= 100 && offset > 999 ? 3 : 1;

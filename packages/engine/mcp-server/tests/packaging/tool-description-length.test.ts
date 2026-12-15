@@ -256,7 +256,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 14762 -> 15196: `softDates` added (#5343), 373 chars, and the DATES clause
   // gained one sentence pointing at it (+61; 2733 tool-level + 12463 params,
   // measured independently from the compiled allToolSchemas).
-  ["record_search", 15196],
+  // 15196 -> 15530: the new `summary` parameter, a count-only survey of the
+  // collections and record types, free against the search limit (334 chars;
+  // 2733 tool-level + 12797 params).
+  ["record_search", 15530],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

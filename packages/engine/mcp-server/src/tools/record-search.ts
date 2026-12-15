@@ -1,5 +1,5 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import {
   toSimplified,
   standardizePlaces,
@@ -30,7 +30,16 @@ import type {
   RecordSearchEvent,
   TreeMatch,
   RecordSearchToolResponse,
+  ResultsCutNote,
   PlaceField,
+  CountryNameNote,
+  SubdivisionNameNote,
+  FSSearchFacet,
+  RecordSearchSummaryResponse,
+  SurveyCollection,
+  SurveyCollectionsOmitted,
+  SurveyExpansionSearch,
+  SurveyRecordType,
 } from "../types/record-search.js";
 import {
   isFourDigitYear,
@@ -208,6 +217,16 @@ export function validateInput(input: RecordSearchInput): void {
   if (input.batchNumber && (input.recordCountry || input.recordSubdivision)) {
     throw new Error(
       "do not combine batchNumber with recordCountry or recordSubdivision: a batch anchors on its own, and a record-jurisdiction filter that does not match the batch silently returns 0 (indistinguishable from a wrong batch). Drop them and send the batch alone; narrow with surname if needed."
+    );
+  }
+
+  if (input.summary !== undefined && typeof input.summary !== "boolean") {
+    throw new Error("summary must be true or false.");
+  }
+  if (input.summary === true && (input.count !== undefined || input.offset !== undefined)) {
+    throw new Error(
+      "summary answers counts, not rows, so it takes no count or offset. Drop them, " +
+        "or drop summary to read the records."
     );
   }
 
@@ -397,13 +416,19 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   if (input.maritalStatus) add("f.maritalStatus", input.maritalStatus);
   if (input.isPrincipal !== undefined) add("q.isPrincipal", input.isPrincipal);
 
-  add("count", input.count ?? DEFAULT_COUNT);
-  add("offset", input.offset ?? 0);
+  add("count", input.summary ? 0 : input.count ?? DEFAULT_COUNT);
+  add("offset", input.summary ? 0 : input.offset ?? 0);
 
   // Never both: `m.queryRequireDefaultExceptDate` keeps every term but the dates
   // required, and the dates only rank (issue #5343).
   add(input.softDates ? "m.queryRequireDefaultExceptDate" : "m.queryRequireDefault", "on");
   add("m.defaultFacets", "off");
+  // A survey asks for no rows and for the collection and record-type counts.
+  // `m.defaultFacets=off` leaves these two facets on (probe section M).
+  if (input.summary) {
+    add("c.collectionId", "on");
+    add("c.recordType", "on");
+  }
 
   return `${FS_SEARCH_URL}?${params.join("&")}`;
 }
@@ -1139,8 +1164,11 @@ export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
 }
 
 /** One upstream search request, with every error mapped to the message the
- *  agent reads. Shared by the single search and each search of a place
- *  expansion (issue #4067). */
+ *  agent reads. Shared by the single search, each search of a place expansion
+ *  (issue #4067) and the subdivision check. A page with rows that comes back
+ *  from another `index` than the URL's own `offset` is refused (#5330); the
+ *  offset is read from the URL, which `buildSearchUrl` always writes, so no
+ *  caller can pass a different one. */
 async function fetchSearchPage(
   url: string,
   principal: Principal,
@@ -1243,7 +1271,20 @@ async function fetchSearchPage(
     );
   }
 
-  return (await response.json()) as FSSearchResponse;
+  const data = (await response.json()) as FSSearchResponse;
+  const requestedOffset = Number(new URL(url).searchParams.get("offset") ?? 0);
+  // Over its per-user record-search limit, FamilySearch answers a deep offset
+  // with page one: status 200, `index` 0 and page one's rows (#5330). A missing
+  // `index` or an empty page is not that.
+  if (typeof data.index === "number" && data.index !== requestedOffset && (data.entries?.length ?? 0) > 0) {
+    throw new Error(
+      `FamilySearch returned ${data.index === 0 ? "the first page (index 0)" : `the page at index ${data.index}`} ` +
+        `instead of offset ${requestedOffset}, which it does while this account is over its ` +
+        "record-search limit. Try again in a minute. " +
+        "This is a transient failure, NOT an empty result — coverage is unknown.",
+    );
+  }
+  return data;
 }
 
 /** Internal options, never on the MCP schema. */
@@ -1402,34 +1443,108 @@ export async function recordSearchTool(
   principal: Principal,
   opts: RecordSearchOptions = {},
 ): Promise<RecordSearchToolResponse> {
+  if (input.summary === true) {
+    throw new Error("record_search's summary is answered by recordSearchSummaryTool.");
+  }
+  return fitRecordSearchAnswer(
+    await withIndexNameRetries(
+      input,
+      principal,
+      (searched) => searchOnce(searched, principal, opts),
+      (answer, key, note) => withKeyBeforeResults(answer, key, note as never),
+      false,
+    ),
+  );
+}
+
+/**
+ * `answer` cut to the first rows that keep it at or under `budget` characters,
+ * as the server serializes it (`JSON.stringify`, compact). A larger answer
+ * reaches Claude as a short preview, with none of its rows (a 100-row page,
+ * measured 2026-12-14: 56,443 characters). The rows left out are the end of the page,
+ * so `resultsCut.nextOffset` asks for them; `hasMore` is then true. At least
+ * one row is kept, so paging by `nextOffset` always moves on, and a page of
+ * one row is left as it is.
+ */
+export function fitRecordSearchAnswer(
+  answer: RecordSearchToolResponse,
+  budget: number = TOOL_RESULT_CHAR_BUDGET,
+): RecordSearchToolResponse {
+  const rows = answer.results;
+  if (rows.length <= 1 || JSON.stringify(answer).length <= budget) return answer;
+  const cutTo = (kept: number): RecordSearchToolResponse => {
+    const shown = rows.slice(0, kept);
+    const used = new Set(shown.map((r) => r.collectionId));
+    const collections = answer.collections
+      ? Object.fromEntries(Object.entries(answer.collections).filter(([id]) => used.has(id)))
+      : undefined;
+    const nextOffset = answer.offset + kept;
+    const note: ResultsCutNote = {
+      shown: kept,
+      of: rows.length,
+      nextOffset,
+      note:
+        `Only the first ${kept} of this page's ${rows.length} rows fit in one answer. ` +
+        `Send the same search with offset ${nextOffset} for the rest, or a smaller count.`,
+    };
+    const cut = withKeyBeforeResults(
+      { ...answer, returned: kept, hasMore: true, results: shown },
+      "resultsCut",
+      note,
+    );
+    if (collections) cut.collections = collections;
+    return cut;
+  };
+  // Compact JSON serializes each row on its own, so dropping a row shortens the
+  // answer by that row's length and its comma: drop from the end by that count,
+  // then check the whole, since the note and the collections change too.
+  const lengths = rows.map((r) => JSON.stringify(r).length + 1);
+  let kept = rows.length;
+  let over = JSON.stringify(cutTo(kept)).length - budget;
+  while (over > 0 && kept > 1) {
+    while (over > 0 && kept > 1) over -= lengths[--kept]!;
+    over = JSON.stringify(cutTo(kept)).length - budget;
+  }
+  return cutTo(kept);
+}
+
+/** What the retries under the index's own names read and annotate: a search's
+ *  answer or a survey's. */
+interface IndexNameAnswer {
+  totalMatches: number;
+  countryName?: CountryNameNote;
+  subdivisionName?: SubdivisionNameNote;
+}
+
+type AddIndexNameNote<T> = (
+  answer: T,
+  key: "countryName" | "subdivisionName",
+  note: CountryNameNote | SubdivisionNameNote,
+) => T;
+
+/**
+ * `once(input)`, and on a 0 the retries under the names FamilySearch's index
+ * uses: the country rename (`countryNameRetry`), then `retrySubdivision`.
+ * Shared by the search and the survey; `addNote` places a note where that
+ * answer keeps its notes, and `countOnlyChecks` makes the subdivision checks
+ * count-only, so a survey stays free.
+ */
+async function withIndexNameRetries<T extends IndexNameAnswer>(
+  input: RecordSearchInput,
+  principal: Principal,
+  once: (input: RecordSearchInput) => Promise<T>,
+  addNote: AddIndexNameNote<T>,
+  countOnlyChecks: boolean,
+): Promise<T> {
   const started = monotonicNow();
-  const answer = await searchOnce(input, principal, opts);
-  if (answer.totalMatches !== 0 || !input.recordCountry) return answer;
-  const country = await familySearchCountryName(input.recordCountry);
-  if (country?.kind === "renamed") {
-    const searched = { ...input, recordCountry: country.name };
-    const retried = await searchOnce(searched, principal, opts);
-    const renamed = withKeyBeforeResults(retried, "countryName", {
-      asked: input.recordCountry,
-      searchedAs: country.name,
-      note:
-        `FamilySearch's index files this country's records under "${country.name}", ` +
-        `and "${input.recordCountry}" matched none, so this is the search under ` +
-        `"${country.name}". Send recordCountry "${country.name}" from now on.`,
-    });
-    return retrySubdivision(searched, renamed, principal, opts, started);
-  }
-  if (country?.kind === "unknown") {
-    return withKeyBeforeResults(answer, "countryName", {
-      asked: input.recordCountry,
-      note:
-        `No place in FamilySearch's place list goes by "${input.recordCountry}", ` +
-        "and recordCountry matches only FamilySearch's own country names, so this 0 " +
-        "says nothing about the records. Look the country up with place_search and " +
-        "send its own name, the first part of its standardPlace.",
-    });
-  }
-  return retrySubdivision(input, answer, principal, opts, started);
+  const answer = await once(input);
+  const country = await countryNameRetry(input, answer.totalMatches);
+  const retry = (searched: RecordSearchInput, found: T) =>
+    retrySubdivision(searched, found, principal, once, addNote, countOnlyChecks, started);
+  if (country === null) return retry(input, answer);
+  if (country.searchAs === undefined) return addNote(answer, "countryName", country.note);
+  const searched = { ...input, recordCountry: country.searchAs };
+  return retry(searched, addNote(await once(searched), "countryName", country.note));
 }
 
 /** No subdivision check, and no rerun under another name, starts this long
@@ -1450,27 +1565,29 @@ const SUBDIVISION_CHECK_TIMEOUT_MS = 8_000;
  * spent budget before that check adds nothing. A `countryName` note on
  * `answer` is kept.
  */
-async function retrySubdivision(
+async function retrySubdivision<T extends IndexNameAnswer>(
   input: RecordSearchInput,
-  answer: RecordSearchToolResponse,
+  answer: T,
   principal: Principal,
-  opts: RecordSearchOptions,
+  once: (input: RecordSearchInput) => Promise<T>,
+  addNote: AddIndexNameNote<T>,
+  countOnlyChecks: boolean,
   started: number,
-): Promise<RecordSearchToolResponse> {
+): Promise<T> {
   const country = input.recordCountry;
   const asked = input.recordSubdivision;
   if (answer.totalMatches !== 0 || !country || !asked) return answer;
   const inTime = () => monotonicNow() - started < SUBDIVISION_DEADLINE_MS;
   if (!inTime()) return answer;
   try {
-    if ((await subdivisionHasRecords(country, asked, principal)) !== false) return answer;
+    if ((await subdivisionHasRecords(country, asked, principal, countOnlyChecks)) !== false) return answer;
   } catch (err) {
     if (isFsBudgetExhausted(err)) return answer;
     throw err;
   }
   const noRecords = `FamilySearch's index has no records at all under the subdivision "${asked}" in ${country}`;
   const saysNothing = (more: string) =>
-    withKeyBeforeResults(answer, "subdivisionName", {
+    addNote(answer, "subdivisionName", {
       asked,
       note: `${noRecords}, so this 0 says nothing about the records. ${more}`,
     });
@@ -1480,7 +1597,7 @@ async function retrySubdivision(
   try {
     for (const name of (await familySearchSubdivisionNames(asked, country)) ?? []) {
       if (!inTime()) return saysNothing(dropIt);
-      if ((await subdivisionHasRecords(country, name, principal)) === true) {
+      if ((await subdivisionHasRecords(country, name, principal, countOnlyChecks)) === true) {
         found = name;
         break;
       }
@@ -1492,15 +1609,15 @@ async function retrySubdivision(
   if (found === undefined) return saysNothing(dropIt);
   const tryFound = `It has records under "${found}"; search again with recordSubdivision "${found}".`;
   if (!inTime()) return saysNothing(tryFound);
-  let retried: RecordSearchToolResponse;
+  let retried: T;
   try {
-    retried = await searchOnce({ ...input, recordSubdivision: found }, principal, opts);
+    retried = await once({ ...input, recordSubdivision: found });
   } catch (err) {
     if (isFsBudgetExhausted(err)) return saysNothing(tryFound);
     throw err;
   }
-  if (answer.countryName) retried = withKeyBeforeResults(retried, "countryName", answer.countryName);
-  return withKeyBeforeResults(retried, "subdivisionName", {
+  if (answer.countryName) retried = addNote(retried, "countryName", answer.countryName);
+  return addNote(retried, "subdivisionName", {
     asked,
     searchedAs: found,
     note:
@@ -1522,17 +1639,23 @@ export function __clearSubdivisionChecksForTests(): void {
 
 /** Whether the index has any record under `subdivision` of `country`: one
  *  request for the pair alone, none when it was found to have records before.
+ *  `countOnly` sends it as a survey, which costs nothing against the limit.
  *  Null when it failed; a spent FamilySearch budget and a rejected session are
  *  rethrown. */
 async function subdivisionHasRecords(
   country: string,
   subdivision: string,
   principal: Principal,
+  countOnly = false,
 ): Promise<boolean | null> {
   const key = `${foldPlaceName(country)}|${foldPlaceName(subdivision)}`;
   if (subdivisionsWithRecords.has(key)) return true;
   try {
-    const url = buildSearchUrl({ recordCountry: country, recordSubdivision: subdivision, count: 1 });
+    const url = buildSearchUrl(
+      countOnly
+        ? { recordCountry: country, recordSubdivision: subdivision, summary: true }
+        : { recordCountry: country, recordSubdivision: subdivision, count: 1 },
+    );
     const page = await fetchSearchPage(url, principal, SUBDIVISION_CHECK_TIMEOUT_MS);
     const has = (page.results ?? 0) > 0;
     if (has) subdivisionsWithRecords.add(key);
@@ -1543,13 +1666,46 @@ async function subdivisionHasRecords(
   }
 }
 
-async function searchOnce(
+/** When a search under `recordCountry` found nothing: the name to search it
+ *  under instead, if the country goes by another name in FamilySearch's index,
+ *  and the `countryName` note either way. Null when there is nothing to say. */
+async function countryNameRetry(
   input: RecordSearchInput,
-  principal: Principal,
-  opts: RecordSearchOptions,
-): Promise<RecordSearchToolResponse> {
-  validateInput(input);
+  totalMatches: number,
+): Promise<{ searchAs?: string; note: CountryNameNote } | null> {
+  if (totalMatches !== 0 || !input.recordCountry) return null;
+  const country = await familySearchCountryName(input.recordCountry);
+  if (country?.kind === "renamed") {
+    return {
+      searchAs: country.name,
+      note: {
+        asked: input.recordCountry,
+        searchedAs: country.name,
+        note:
+          `FamilySearch's index files this country's records under "${country.name}", ` +
+          `and "${input.recordCountry}" matched none, so this is the search under ` +
+          `"${country.name}". Send recordCountry "${country.name}" from now on.`,
+      },
+    };
+  }
+  if (country?.kind === "unknown") {
+    return {
+      note: {
+        asked: input.recordCountry,
+        note:
+          `No place in FamilySearch's place list goes by "${input.recordCountry}", ` +
+          "and recordCountry matches only FamilySearch's own country names, so this 0 " +
+          "says nothing about the records. Look the country up with place_search and " +
+          "send its own name, the first part of its standardPlace.",
+      },
+    };
+  }
+  return null;
+}
 
+/** The input as it is sent: the exact flags `exactFlagsLeftOff` drops, `sex`
+ *  normalized, and the alternate name paired. */
+function normalizeSearchInput(input: RecordSearchInput): RecordSearchInput {
   const normalizedInput: RecordSearchInput = { ...input };
   // A parent's exact given name drops the child whose record adds a middle name
   // or initial, and an exact surname the child whose record spells it another
@@ -1560,7 +1716,243 @@ async function searchOnce(
   if (normalizedInput.sex) {
     normalizedInput.sex = normalizeSex(normalizedInput.sex) ?? normalizedInput.sex;
   }
-  const paired = applyAltNameAutoPair(normalizedInput);
+  return applyAltNameAutoPair(normalizedInput);
+}
+
+const SURVEY_EXPANSION_NOTE =
+  "The place was surveyed under every name FamilySearch has for it, because an index finds a record only under the name it standardized the place to. Each name's counts are listed apart and not added up, since one record can match more than one name; totalMatches is the largest single name's total.";
+const SURVEY_EXPANSION_PARENT_NOTE =
+  " The survey marked parentJurisdiction ran on the place's parent jurisdiction, so its counts cover all of that parent, not only the typed place.";
+
+const INT_TO_RECORD_TYPE: ReadonlyMap<string, string> = new Map(
+  Object.entries(RECORD_TYPE_TO_INT).map(([name, n]) => [String(n), name]),
+);
+
+/** The buckets of the facet group whose `params` holds `facet`. */
+function facetBuckets(data: FSSearchResponse, facet: string): FSSearchFacet[] {
+  const group = (data.facets ?? []).find((g) => (g.params ?? "").split("&").includes(facet));
+  return group?.facets ?? [];
+}
+
+/** A survey's counts from a count-only answer, largest first. A collection
+ *  bucket's `displayName` is the collection's title; a record type's is
+ *  FamilySearch's number for it, named here as `recordType` names it. */
+export function shapeSurvey(
+  data: FSSearchResponse,
+): { totalMatches: number; collections: SurveyCollection[]; recordTypes: SurveyRecordType[] } {
+  const totalMatches = data.results ?? 0;
+  if (totalMatches > 0 && !Array.isArray(data.facets)) {
+    throw new Error(
+      "FamilySearch answered the survey with a total but without its counts per collection " +
+        "and record type. This is a transient failure: try again, or search without summary."
+    );
+  }
+  const filterValue = (bucket: FSSearchFacet, key: string): string | null =>
+    new URLSearchParams(bucket.params ?? "").get(key);
+  const largestFirst = (a: { count: number }, b: { count: number }): number => b.count - a.count;
+  const collections = facetBuckets(data, "c.collectionId=on")
+    .flatMap((b): SurveyCollection[] => {
+      const id = filterValue(b, "f.collectionId");
+      return id && typeof b.count === "number" ? [{ collectionId: id, title: b.displayName ?? "", count: b.count }] : [];
+    })
+    .sort(largestFirst);
+  const recordTypes = facetBuckets(data, "c.recordType=on")
+    .flatMap((b): SurveyRecordType[] => {
+      const n = filterValue(b, "f.recordType");
+      return n !== null && typeof b.count === "number"
+        ? [{ recordType: INT_TO_RECORD_TYPE.get(n) ?? n, count: b.count }]
+        : [];
+    })
+    .sort(largestFirst);
+  return { totalMatches, collections, recordTypes };
+}
+
+/** `record_search` as the server calls it: a survey for `summary: true`, a
+ *  search otherwise. */
+export async function recordSearchAnswer(
+  input: RecordSearchInput,
+  principal: Principal,
+): Promise<RecordSearchToolResponse | RecordSearchSummaryResponse> {
+  return input.summary === true ? recordSearchSummaryTool(input, principal) : recordSearchTool(input, principal);
+}
+
+/**
+ * `record_search` with `summary: true`: the total and the counts per collection
+ * and record type, with no rows. A count-only search is outside FamilySearch's
+ * per-user record-search limit (probe section M), and `recordSearchCost` charges
+ * it 0. A place that expands is surveyed under each name apart, never summed.
+ */
+export async function recordSearchSummaryTool(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions = {},
+): Promise<RecordSearchSummaryResponse> {
+  return fitSurvey(
+    await withIndexNameRetries(
+      input,
+      principal,
+      (searched) => surveyOnce(searched, principal, opts),
+      withSurveyNote,
+      true,
+    ),
+  );
+}
+
+/** `answer` with `note` under `key`, the notes kept together after
+ *  `totalMatches`, `countryName` first. */
+function withSurveyNote(
+  answer: RecordSearchSummaryResponse,
+  key: "countryName" | "subdivisionName",
+  note: CountryNameNote | SubdivisionNameNote,
+): RecordSearchSummaryResponse {
+  const { query, totalMatches, countryName, subdivisionName, ...rest } = { ...answer, [key]: note };
+  return {
+    query,
+    totalMatches,
+    ...(countryName ? { countryName } : {}),
+    ...(subdivisionName ? { subdivisionName } : {}),
+    ...rest,
+  };
+}
+
+const SURVEY_OMITTED_NOTE =
+  "Only the largest collections fit in one answer; collectionsOmitted counts the collections left out and the records they hold. Narrow the survey (recordCountry, a place, a year range) to list them.";
+
+/**
+ * `answer` kept at or under `budget` characters, as the server serializes it,
+ * by leaving out the smallest collections, always from the survey listing the
+ * most. A broad survey lists thousands (a common surname with no country,
+ * 2026-12-14: 2,727 collections). What each survey left out is counted in its
+ * `collectionsOmitted`, and `note` says how to list it.
+ */
+export function fitSurvey(
+  answer: RecordSearchSummaryResponse,
+  budget: number = TOOL_RESULT_CHAR_BUDGET,
+): RecordSearchSummaryResponse {
+  if (JSON.stringify(answer).length <= budget) return answer;
+  const surveys: Array<{ collections?: SurveyCollection[] }> = answer.placeExpansion
+    ? answer.placeExpansion.searches
+    : [answer];
+  const kept = surveys.map((s) => [...(s.collections ?? [])]);
+  const omitted: SurveyCollection[][] = surveys.map(() => []);
+  const build = (): RecordSearchSummaryResponse => {
+    const withOmitted = <T extends { collections?: SurveyCollection[] }>(s: T, i: number): T => {
+      if (omitted[i]!.length === 0) return s;
+      const left: SurveyCollectionsOmitted = {
+        collections: omitted[i]!.length,
+        records: omitted[i]!.reduce((n, c) => n + c.count, 0),
+      };
+      const { collections: _all, ...rest } = s;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(rest)) {
+        out[k] = v;
+        if (k === "totalMatches") Object.assign(out, { collections: kept[i], collectionsOmitted: left });
+      }
+      return out as T;
+    };
+    const top = answer.placeExpansion
+      ? { ...answer, placeExpansion: { ...answer.placeExpansion, searches: answer.placeExpansion.searches.map(withOmitted) } }
+      : withOmitted(answer, 0);
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(top)) {
+      out[k] = v;
+      if (k === "totalMatches") out.note = SURVEY_OMITTED_NOTE;
+    }
+    return out as unknown as RecordSearchSummaryResponse;
+  };
+  // Dropping one collection shortens the answer by about its own length: drop
+  // by that, from the longest list, then measure the whole again.
+  const length = (c: SurveyCollection): number => JSON.stringify(c).length + 1;
+  let over = JSON.stringify(build()).length - budget;
+  while (over > 0 && kept.some((k) => k.length > 0)) {
+    while (over > 0 && kept.some((k) => k.length > 0)) {
+      const i = kept.reduce((best, k, j) => (k.length > kept[best]!.length ? j : best), 0);
+      const dropped = kept[i]!.pop()!;
+      omitted[i]!.unshift(dropped);
+      over -= length(dropped);
+    }
+    over = JSON.stringify(build()).length - budget;
+  }
+  return build();
+}
+
+async function surveyOnce(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions,
+): Promise<RecordSearchSummaryResponse> {
+  validateInput({ ...input, summary: true });
+  const paired = { ...normalizeSearchInput(input), summary: true };
+  const query = echoQuery(input);
+  const plan = opts.expandPlaces === false ? null : await planPlaceSearches(paired);
+  if (plan === null) {
+    return { query, ...shapeSurvey(await fetchSearchPage(buildSearchUrl(paired), principal)) };
+  }
+  // One request a name, each costing 0; the cap on names still holds.
+  if (plan.combos.length > MAX_EXPANSION_REQUESTS) {
+    throw new Error(`The place has more than ${MAX_EXPANSION_REQUESTS} names to survey.`);
+  }
+  const started = Date.now();
+  let failed = false;
+  const searches = await mapWithConcurrency(
+    plan.combos,
+    EXPANSION_CONCURRENCY,
+    async (places, index): Promise<SurveyExpansionSearch> => {
+      const parent = isParentSearch(places, plan.parents) ? { parentJurisdiction: true as const } : {};
+      const notRun = (error: string): SurveyExpansionSearch =>
+        ({ places, totalMatches: 0, collections: [], recordTypes: [], ...parent, error });
+      if (failed) return notRun("not searched: the call failed");
+      let timeoutMs = SEARCH_TIMEOUT_MS;
+      if (index > 0) {
+        const left = started + EXPANSION_DEADLINE_MS - Date.now();
+        if (left < MIN_REQUEST_MS) return notRun("not searched: the time limit for this call ran out");
+        timeoutMs = Math.min(SEARCH_TIMEOUT_MS, left);
+      }
+      try {
+        const data = await fetchSearchPage(buildSearchUrl({ ...paired, ...places }), principal, timeoutMs);
+        return { places, ...shapeSurvey(data), ...parent };
+      } catch (err) {
+        // As in a search: the typed name's failure, the budget's refusal or a
+        // rejected session fails the call; a further name's is reported.
+        if (index === 0 || isFsBudgetExhausted(err) || err instanceof SearchSessionRejected) {
+          failed = true;
+          throw err;
+        }
+        return notRun(err instanceof Error ? err.message : String(err));
+      }
+    },
+  );
+  const totalMatches = Math.max(0, ...searches.map((s) => s.totalMatches));
+  const unsearched = searches.filter((s) => s.error !== undefined);
+  if (totalMatches === 0 && unsearched.length > 0) {
+    throw new Error(
+      "FamilySearch record search did not complete for every name of the place " +
+        `(${unsearched.map((s) => Object.values(s.places).join(" / ")).join("; ")}: ` +
+        `${unsearched[0]!.error}). The names that were surveyed found nothing. ` +
+        "This is a transient failure, NOT an empty result — coverage is unknown.",
+    );
+  }
+  return {
+    query,
+    totalMatches,
+    placeExpansion: {
+      searches,
+      ...(plan.truncated ? { truncated: true as const } : {}),
+      note: searches.some((s) => s.parentJurisdiction)
+        ? SURVEY_EXPANSION_NOTE + SURVEY_EXPANSION_PARENT_NOTE
+        : SURVEY_EXPANSION_NOTE,
+    },
+  };
+}
+
+async function searchOnce(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions,
+): Promise<RecordSearchToolResponse> {
+  validateInput(input);
+
+  const paired = normalizeSearchInput(input);
 
   const count = paired.count ?? DEFAULT_COUNT;
   const offset = paired.offset ?? 0;
@@ -1884,6 +2276,7 @@ export const recordSearchToolSchema = {
       softDates: { type: "boolean", description: "With `true`, every year range only ranks and no longer filters: an impossible range returns the same total as the right one. Names and places stay required, and a relative's name still drops records naming a different relative. Rejected with any `*YearExact`, which does nothing under it. Use it for an uncertain or derived year, or when a search with a year found nothing." },
       isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
+      summary: { type: "boolean", description: "Survey instead of search: return only `totalMatches` and the counts per collection (`collectionId`, title) and per `recordType`, with no rows. It does not count against FamilySearch's search limit. Survey first when you do not know which collection holds the records, then search one with `collectionId`. Takes no `count` or `offset`." },
       count: { type: "number", description: "Number of results per page. Max 100. Default 20." },
       offset: { type: "number", description: "Pagination offset. Default 0. The combined value `offset + count` must be at most 4999 (FamilySearch's hard search-depth limit)." },
     },
