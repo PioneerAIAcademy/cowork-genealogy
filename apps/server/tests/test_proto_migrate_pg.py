@@ -32,7 +32,7 @@ from tests._proto_pg import PROTO, database, dml_role, require_base_dsn, sql
 
 sys.path.insert(0, str(PROTO))
 
-from tests.test_proto_web import AUTH_ENV, FakeQueue  # noqa: E402
+from tests.test_proto_web import AUTH_ENV  # noqa: E402
 from web import app  # noqa: E402
 from web.app import PgStore, ReadyCheckError, create_app  # noqa: E402
 
@@ -50,6 +50,11 @@ LATEST = sorted(q.name for q in migrate.SQL_DIR.glob("*.sql"))[-1]
 NEXT = f"{int(LATEST[:3]) + 1:03d}"
 AFTER = f"{int(LATEST[:3]) + 2:03d}"
 RACE_SQLSTATES = {"23505", "42P07", "42710", "XX000"}
+#: The file that drops the earlier beta's tables, columns and function.
+DROP_FILE = "021_drop_earlier_beta.sql"
+BEFORE_DROP = NAMES[:NAMES.index(DROP_FILE)]
+EARLIER_BETA_TABLES = ("tool_calls", "session_activity", "session_seq", "session_events", "turns", "session_entries",
+                       "sessions", "staging", "blobs", "documents", "projects", "allowed_emails")
 
 
 @pytest.fixture(autouse=True)
@@ -107,7 +112,7 @@ async def web_tier(monkeypatch, dsn: str, files: Path | None = None):
                 return await PgStore.verify_schema(self, sql_dir=sql_dir)
 
         monkeypatch.setattr(app, "PgStore", Store)
-    application = create_app(queue=FakeQueue())
+    application = create_app()
     async with application.router.lifespan_context(application):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url="http://t") as client:
             yield application, client
@@ -139,6 +144,47 @@ def run_threads(n: int, target) -> list[Any]:
     return out
 
 
+def schema_of(dsn: str) -> dict[str, list[tuple]]:
+    """Every relation, column, constraint and function in ``public``."""
+    return {
+        "relations": sql(dsn, "SELECT c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                              "WHERE n.nspname = 'public' ORDER BY 1"),
+        "columns": sql(dsn, "SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns "
+                            "WHERE table_schema = 'public' ORDER BY 1, 2"),
+        "constraints": sql(dsn, "SELECT conrelid::regclass::text, conname, contype FROM pg_constraint c "
+                                "JOIN pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'public' ORDER BY 1, 2"),
+        "functions": sql(dsn, "SELECT p.oid::regprocedure::text FROM pg_proc p JOIN pg_namespace n "
+                              "ON n.oid = p.pronamespace WHERE n.nspname = 'public' ORDER BY 1"),
+    }
+
+
+def assert_only_accounts_remain(dsn: str) -> None:
+    """The latest schema: the web tier's tables and the ledger, and nothing of the earlier beta."""
+    tables = {name for name, kind in schema_of(dsn)["relations"] if kind == "r"}
+    assert tables == {*app.WEB_TABLES, "schema_migrations"}, tables
+    assert not any(exists(dsn, t) for t in EARLIER_BETA_TABLES)
+    assert sql(dsn, "SELECT to_regprocedure('next_session_seq(text)') IS NULL") == [(True,)]
+    assert "openrouter_key_enc" not in columns(dsn, "users")
+    assert columns(dsn, "familysearch_tokens") == {"user_id", "access_token_enc", "expires_at", "granted_at",
+                                                   "updated_at"}, "no refresh token or refresher column"
+
+
+def seed_accounts(dsn: str) -> None:
+    """A user with a FamilySearch token and a connector token: what the earlier beta's
+    database holds that the latest one keeps."""
+    sql(dsn, "INSERT INTO users (id, email, familysearch_id) VALUES ('usr_u9', 'u9@example.org', 'FS-U9')")
+    sql(dsn, "INSERT INTO familysearch_tokens (user_id, access_token_enc, expires_at, granted_at) "
+             "VALUES ('usr_u9', 'gAAAAA-access', now() + interval '1 hour', now())")
+    sql(dsn, "INSERT INTO connector_tokens (token_sha256, user_id, client_id, scopes, expires_at) "
+             "VALUES (%s, 'usr_u9', 'client', %s, now() + interval '30 days')", ("e" * 64, ["genealogy"]))
+
+
+def assert_accounts_kept(dsn: str) -> None:
+    assert sql(dsn, "SELECT id, email, familysearch_id FROM users") == [("usr_u9", "u9@example.org", "FS-U9")]
+    assert sql(dsn, "SELECT user_id, access_token_enc FROM familysearch_tokens") == [("usr_u9", "gAAAAA-access")]
+    assert sql(dsn, "SELECT token_sha256, user_id FROM connector_tokens") == [("e" * 64, "usr_u9")]
+
+
 def wait_for(predicate, timeout_s: float = 5.0, what: str = "the condition") -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
@@ -156,10 +202,8 @@ def test_an_empty_database_reaches_the_latest_file(monkeypatch, capsys):
         assert migrate.migrate(dsn) == NAMES
         assert NAMES == sorted(NAMES) and NAMES[-1] == LATEST
         assert ledger(dsn) == {m.name: migrate.digest(m.text) for m in FILES}
-        assert sql(dsn, app.READY_SQL, (list(app.WEB_TABLES), list(app.WEB_FUNCTIONS))) == []
-        assert {"session_started_at", "refresh_started_at", "refresh_refused_at",
-                "refresh_refused_reason"} <= columns(dsn, "familysearch_tokens")
-        assert exists(dsn, "turns_open_project_idx")
+        assert sql(dsn, app.READY_SQL, (list(app.WEB_TABLES),)) == []
+        assert_only_accounts_remain(dsn)
         assert migrate.migrate(dsn) == [], "a current database applies nothing"
         monkeypatch.setenv("MIGRATE_PG_DSN", dsn)
         assert migrate.main(["--status"]) == 0
@@ -178,26 +222,37 @@ def test_a_005_database_with_live_rows_reaches_the_latest_file():
                  "('turn_u9', 'sess_u9', 'proj_u9', '{}'::jsonb)")
         sql(dsn, "INSERT INTO session_entries (session_id, entry) VALUES ('sess_u9', '{\"n\": 1}'), "
                  "('sess_u9', '{\"n\": 2}')")
+        # A pre-U9 start applied every file it shipped, recording nothing; accounts came later.
+        raw_apply(dsn, BEFORE_DROP[5:])
+        sql(dsn, "UPDATE projects SET owner_id = NULL")
+        seed_accounts(dsn)
+        sql(dsn, "UPDATE familysearch_tokens SET refresh_token_enc = 'gAAAAA-refresh', session_started_at = now()")
         assert migrate.migrate(dsn) == NAMES, "an unledgered database re-runs every file once"
         assert sorted(ledger(dsn)) == NAMES
-        assert "stop_requested_at" in columns(dsn, "sessions")
-        assert all(exists(dsn, r) for r in ("turns_queued_idx", "session_entries_session_seq_idx", "users",
-                                             "allowed_emails", "familysearch_tokens", "projects_owner_idx",
-                                             "turns_open_project_idx"))
-        assert "owner_id" in columns(dsn, "projects") and "session_started_at" in columns(dsn, "familysearch_tokens")
-        assert sql(dsn, "SELECT project_id, owner_id FROM projects") == [("proj_u9", None)]
-        assert sql(dsn, "SELECT turn_id, zero_progress_attempts FROM turns") == [("turn_u9", 0)]
-        assert sql(dsn, "SELECT count(*) FROM session_entries WHERE session_id = 'sess_u9'") == [(2,)]
-        assert sql(dsn, "SELECT count(*) FROM sessions") == [(1,)]
+        assert_only_accounts_remain(dsn)
+        assert_accounts_kept(dsn)
 
 
-def test_an_early_004_database_is_repaired_not_just_recorded():
+def test_an_unledgered_database_missing_a_files_work_is_repaired_not_just_recorded():
     with database(apply=False) as dsn:
         raw_apply(dsn, NAMES)
-        sql(dsn, "ALTER TABLE turns DROP COLUMN nudges")
-        sql(dsn, "ALTER TABLE tool_calls DROP COLUMN tool_use_id")
+        sql(dsn, "ALTER TABLE users DROP COLUMN terms_accepted_at")
+        sql(dsn, "DROP INDEX signin_states_created_at_idx")
         assert migrate.migrate(dsn) == NAMES
-        assert "nudges" in columns(dsn, "turns") and "tool_use_id" in columns(dsn, "tool_calls")
+        assert "terms_accepted_at" in columns(dsn, "users") and exists(dsn, "signin_states_created_at_idx")
+
+
+def test_the_drop_is_idempotent_and_keeps_every_account():
+    """021 run again, on a database it already ran on, finds nothing to drop: the same schema,
+    the same rows. A second run is what a ledger lost to a restore would do."""
+    with database() as dsn:
+        seed_accounts(dsn)
+        before = schema_of(dsn)
+        raw_apply(dsn, [DROP_FILE])
+        raw_apply(dsn, [DROP_FILE])
+        assert schema_of(dsn) == before
+        assert_only_accounts_remain(dsn)
+        assert_accounts_kept(dsn)
 
 
 def test_a_second_user_with_the_same_familysearch_id_is_refused():
@@ -303,7 +358,7 @@ def _old_style_apply(dsn: str, application_name: str, out: list) -> None:
 async def test_a_service_start_takes_no_table_lock(monkeypatch):
     with database() as dsn:
         reader = psycopg.connect(dsn)
-        reader.execute("SELECT 1 FROM turns")  # ACCESS SHARE, held: live traffic
+        reader.execute("SELECT 1 FROM users")  # ACCESS SHARE, held: live traffic
         old_name = "u9-old-apply"
         old: list = []
         thread = None
@@ -312,7 +367,7 @@ async def test_a_service_start_takes_no_table_lock(monkeypatch):
             async with web_tier(monkeypatch, dsn) as (application, _client):
                 assert application.state.startup["schema"] == "ok", application.state.startup
             assert time.monotonic() - started < 5
-            # The control: the same reader stalls the pre-U9 all-files apply at 004's ALTER TABLE turns.
+            # The control: the same reader stalls the pre-U9 all-files apply at its first ALTER TABLE users.
             thread = threading.Thread(target=_old_style_apply, args=(dsn, old_name, old), daemon=True)
             thread.start()
             thread.join(3)
@@ -328,11 +383,11 @@ async def test_a_service_start_takes_no_table_lock(monkeypatch):
 
 def test_lock_timeout_bounds_a_migration_queued_behind_traffic(monkeypatch, tmp_path):
     monkeypatch.setattr(migrate, "_sleep", _no_retry)
-    files = sql_dir(tmp_path, {f"{NEXT}_probe_column.sql": "ALTER TABLE turns ADD COLUMN x int;\n"})
+    files = sql_dir(tmp_path, {f"{NEXT}_probe_column.sql": "ALTER TABLE users ADD COLUMN x int;\n"})
     with database() as dsn:
         reader = psycopg.connect(dsn)
         try:
-            reader.execute("SELECT 1 FROM turns")
+            reader.execute("SELECT 1 FROM users")
             started = time.monotonic()
             with pytest.raises(psycopg.errors.LockNotAvailable):
                 migrate.migrate(dsn, sql_dir=files, lock_timeout_s=0.5, attempts=1)
@@ -342,34 +397,34 @@ def test_lock_timeout_bounds_a_migration_queued_behind_traffic(monkeypatch, tmp_
             reader.rollback()
             reader.close()
         assert migrate.migrate(dsn, sql_dir=files) == [f"{NEXT}_probe_column.sql"]
-        assert "x" in columns(dsn, "turns")
+        assert "x" in columns(dsn, "users")
 
 
 def test_a_failing_file_rolls_back_and_keeps_earlier_files(monkeypatch, tmp_path):
     monkeypatch.setattr(migrate, "_sleep", _no_retry)
-    broken = "ALTER TABLE turns ADD COLUMN u9_probe int; SELECT 1/0;\n"
+    broken = "ALTER TABLE users ADD COLUMN u9_probe int; SELECT 1/0;\n"
     with database(apply=False) as dsn:
         with pytest.raises(psycopg.errors.DivisionByZero) as raised:
             migrate.migrate(dsn, sql_dir=sql_dir(tmp_path / "a", {f"{NEXT}_broken.sql": broken}))
         assert raised.value.sqlstate == "22012"
         assert sorted(ledger(dsn)) == NAMES, "the files before the broken one stay applied"
-        assert "u9_probe" not in columns(dsn, "turns")
-        fixed = sql_dir(tmp_path / "b", {f"{NEXT}_broken.sql": "ALTER TABLE turns ADD COLUMN u9_probe int;\n"})
+        assert "u9_probe" not in columns(dsn, "users")
+        fixed = sql_dir(tmp_path / "b", {f"{NEXT}_broken.sql": "ALTER TABLE users ADD COLUMN u9_probe int;\n"})
         assert migrate.migrate(dsn, sql_dir=fixed) == [f"{NEXT}_broken.sql"]
-        assert "u9_probe" in columns(dsn, "turns")
+        assert "u9_probe" in columns(dsn, "users")
 
 
 # ── refusals ─────────────────────────────────────────────────────────────────────
 
 
 def test_a_changed_file_is_refused_and_a_comment_edit_is_not(monkeypatch, tmp_path, capsys):
-    label = "schema: drift 004_worker.sql"
-    original = text_of("004_worker.sql")
-    edited = original.replace("cost_usd              numeric", "cost_usd              bigint")
+    label = "schema: drift 017_connector_auth.sql"
+    original = text_of("017_connector_auth.sql")
+    edited = original.replace("client_id     text        NOT NULL", "client_id     varchar     NOT NULL")
     assert edited != original
     with database() as dsn:
         before = ledger_rows(dsn)
-        files = sql_dir(tmp_path / "a", edit={"004_worker.sql": edited})
+        files = sql_dir(tmp_path / "a", edit={"017_connector_auth.sql": edited})
         with pytest.raises(migrate.MigrateRefused) as raised:
             migrate.migrate(dsn, sql_dir=files)
         assert raised.value.label == label
@@ -379,12 +434,12 @@ def test_a_changed_file_is_refused_and_a_comment_edit_is_not(monkeypatch, tmp_pa
         assert migrate.main(["--status"]) == 3
         assert label in capsys.readouterr().err
         assert ledger_rows(dsn) == before, "no ledger row changed"
-        assert sql(dsn, "SELECT data_type FROM information_schema.columns WHERE table_name = 'turns' "
-                        "AND column_name = 'cost_usd'") == [("numeric",)]
+        assert sql(dsn, "SELECT data_type FROM information_schema.columns WHERE table_name = 'connector_tokens' "
+                        "AND column_name = 'client_id'") == [("text",)]
         with pytest.raises(ReadyCheckError) as web:
             asyncio.run(PgStore(dsn).verify_schema(sql_dir=files))
         assert web.value.label == label
-        commented = sql_dir(tmp_path / "b", edit={"004_worker.sql": "-- applied once by migrate.py\n" + original})
+        commented = sql_dir(tmp_path / "b", edit={"017_connector_auth.sql": "-- applied once by migrate.py\n" + original})
         assert migrate.migrate(dsn, sql_dir=commented) == []
         assert migrate.verdict(migrate.load(commented), ledger(dsn)).label is None
         assert asyncio.run(PgStore(dsn).verify_schema(sql_dir=commented)) == NAMES
@@ -414,7 +469,7 @@ async def test_build_and_schema_versions_in_either_order(monkeypatch):
 
 
 async def test_a_lower_prefixed_new_file_is_refused(monkeypatch, tmp_path):
-    early = "ALTER TABLE turns ADD COLUMN u9_early int;\n"
+    early = "ALTER TABLE users ADD COLUMN u9_early int;\n"
     with database() as dsn:
         before = ledger_rows(dsn)
         files = sql_dir(tmp_path / "a", {"000_early.sql": early})
@@ -422,17 +477,17 @@ async def test_a_lower_prefixed_new_file_is_refused(monkeypatch, tmp_path):
         assert migrate.verdict(migrate.load(files), ledger(dsn)).label == label
         with pytest.raises(migrate.MigrateRefused, match=label):
             await asyncio.to_thread(migrate.migrate, dsn, sql_dir=files)
-        assert "u9_early" not in columns(dsn, "turns") and ledger_rows(dsn) == before
+        assert "u9_early" not in columns(dsn, "users") and ledger_rows(dsn) == before
         async with web_tier(monkeypatch, dsn, files) as (_application, client):
             status, body = await health(client)
         assert status == 503 and body["checks"]["schema"] == {"ok": False, "error": label}
         # A file sorting below a row a newer build recorded.
         sql(dsn, f"INSERT INTO schema_migrations (name, sha256) VALUES ('{AFTER}_future.sql', 'f')")
-        late = sql_dir(tmp_path / "b", {f"{NEXT}_late.sql": "ALTER TABLE turns ADD COLUMN u9_late int;\n"})
+        late = sql_dir(tmp_path / "b", {f"{NEXT}_late.sql": "ALTER TABLE users ADD COLUMN u9_late int;\n"})
         assert migrate.verdict(migrate.load(late), ledger(dsn)).label == f"schema: out_of_order {NEXT}_late.sql"
         with pytest.raises(migrate.MigrateRefused, match=f"out_of_order {NEXT}_late.sql"):
             await asyncio.to_thread(migrate.migrate, dsn, sql_dir=late)
-        assert "u9_late" not in columns(dsn, "turns")
+        assert "u9_late" not in columns(dsn, "users")
 
 
 # ── the services ─────────────────────────────────────────────────────────────────
@@ -442,7 +497,7 @@ async def test_the_web_start_runs_no_ddl_and_reports_unmigrated(monkeypatch):
     with database(apply=False) as dsn:
         async with web_tier(monkeypatch, dsn) as (_application, client):
             status, body = await health(client)
-        assert not exists(dsn, "projects") and not exists(dsn, "schema_migrations")
+        assert not exists(dsn, "users") and not exists(dsn, "schema_migrations")
         assert status == 503 and body["checks"]["schema"] == {"ok": False, "error": "schema: unmigrated"}
 
 
@@ -457,11 +512,11 @@ async def test_a_dml_only_role_runs_the_services_but_not_the_migration(monkeypat
         assert body["checks"]["schema"] == {"ok": True}, body
         assert await asyncio.to_thread(migrate.migrate, role_dsn) == []
         before = ledger_rows(dsn)
-        pending = sql_dir(tmp_path, {f"{NEXT}_owner_only.sql": "ALTER TABLE turns ADD COLUMN u9_dml int;\n"})
+        pending = sql_dir(tmp_path, {f"{NEXT}_owner_only.sql": "ALTER TABLE users ADD COLUMN u9_dml int;\n"})
         with pytest.raises(psycopg.errors.InsufficientPrivilege) as raised:
             await asyncio.to_thread(migrate.migrate, role_dsn, sql_dir=pending)
         assert raised.value.sqlstate == "42501"
-        assert ledger_rows(dsn) == before and "u9_dml" not in columns(dsn, "turns")
+        assert ledger_rows(dsn) == before and "u9_dml" not in columns(dsn, "users")
 
 
 # ── the baseline ─────────────────────────────────────────────────────────────────
@@ -523,10 +578,15 @@ def test_the_runner_leaves_no_session_state():
 
 def test_a_baseline_rerun_of_008_adds_no_second_foreign_key():
     """A guard, not a U9 behaviour: if this shows 2, the pre-U9 start-time apply has been
-    piling up foreign keys, and the fix (a DROP CONSTRAINT migration) is the lead's call."""
+    piling up foreign keys, and the fix (a DROP CONSTRAINT migration) is the lead's call.
+    008's key on projects goes with the table at 021; the keys on users that stay are one each."""
     with database(apply=False) as dsn:
-        raw_apply(dsn, NAMES)
-        raw_apply(dsn, NAMES)
-        migrate.migrate(dsn)
+        raw_apply(dsn, BEFORE_DROP)
+        raw_apply(dsn, BEFORE_DROP)
         assert sql(dsn, "SELECT count(*) FROM pg_constraint WHERE conrelid = 'projects'::regclass "
                         "AND contype = 'f'") == [(1,)]
+        migrate.migrate(dsn)
+        assert not exists(dsn, "projects")
+        assert sql(dsn, "SELECT conrelid::regclass::text, count(*) FROM pg_constraint WHERE confrelid = "
+                        "'users'::regclass AND contype = 'f' GROUP BY 1 ORDER BY 1") == [
+            ("authorization_codes", 1), ("connector_tokens", 1), ("familysearch_tokens", 1)]

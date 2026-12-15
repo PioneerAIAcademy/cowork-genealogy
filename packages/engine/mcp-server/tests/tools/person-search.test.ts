@@ -420,7 +420,7 @@ describe("mapEntry / lean output", () => {
 // ─── Envelope + pagination ──────────────────────────────────────────────
 
 describe("personSearchTool envelope", () => {
-  it("18. sets hasMore: true when links.next exists", async () => {
+  it("18. sets hasMore: true when links.next exists and the page ends before the total", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOkResponse({
         results: 100,
@@ -431,6 +431,78 @@ describe("personSearchTool envelope", () => {
     );
     const result = await personSearchTool(VALID_QUERY, LOCAL);
     expect(result.hasMore).toBe(true);
+  });
+
+  // The tree search sends links.next on its last page too (live, 2026-12-14:
+  // 5 of 5 at offset 0, and the 5th at offset 4, both carried it).
+  it("18a. sets hasMore: false when links.next exists but the last page reaches the total", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        results: 5,
+        index: 4,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=24" } },
+        entries: [lincolnTreeEntry()],
+      }),
+    );
+    const result = await personSearchTool({ ...VALID_QUERY, offset: 4 }, LOCAL);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it("18a. sets hasMore: false when one first page holds every match, despite links.next", async () => {
+    const entries = Array.from({ length: 5 }, () => lincolnTreeEntry());
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        results: 5,
+        index: 0,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
+        entries,
+      }),
+    );
+    const result = await personSearchTool(VALID_QUERY, LOCAL);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it.each([
+    ["no total", {}],
+    ["a null total", { results: null }],
+  ])("18a. keeps hasMore from links.next when the response gives %s", async (_label, total) => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        ...(total as object),
+        index: 0,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
+        entries: [lincolnTreeEntry()],
+      }),
+    );
+    const result = await personSearchTool(VALID_QUERY, LOCAL);
+    expect(result.hasMore).toBe(true);
+  });
+
+  it("18a. sets hasMore: false on an empty page, despite links.next and a larger total", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({
+        results: 42,
+        index: 0,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search?offset=20" } },
+        entries: [],
+      }),
+    );
+    const result = await personSearchTool(VALID_QUERY, LOCAL);
+    expect(result.hasMore).toBe(false);
+  });
+
+  it("18a. sets hasMore: false when the next page would start past offset 4999", async () => {
+    const entries = Array.from({ length: 20 }, () => lincolnTreeEntry());
+    const page = (index: number) =>
+      makeOkResponse({
+        results: 10000,
+        index,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search" } },
+        entries,
+      });
+    mockFetch.mockResolvedValueOnce(page(4979)).mockResolvedValueOnce(page(4980));
+    expect((await personSearchTool({ ...VALID_QUERY, offset: 4979 }, LOCAL)).hasMore).toBe(true);
+    expect((await personSearchTool({ ...VALID_QUERY, offset: 4980 }, LOCAL)).hasMore).toBe(false);
   });
 
   it("19. echoes totalMatches and paginationCappedAt", async () => {
