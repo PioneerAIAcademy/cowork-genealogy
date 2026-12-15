@@ -144,27 +144,11 @@ describe("searchPlace query sanitisation", () => {
   });
 });
 
-describe("searchPlace fuzzy option", () => {
-  const q = (i = 0) =>
-    new URL(mockFetch.mock.calls[i][0] as string).searchParams.get("q") ?? "";
-
-  it("sends an UNQUOTED name:<token>~ query", async () => {
-    // Quoting would make it Lucene phrase-proximity, not fuzzy: live,
-    // name:"Sierkopas, Germany"~ returns "Germany" at 90 and no Sierokopaß,
-    // while unquoted name:Sierkopas~ ranks Sierokopaß, Neidenburg 3rd of 5.
-    await searchPlace("Sierkopas", { fuzzy: true });
-    expect(q(0)).toBe("name:Sierkopas~");
-    expect(mockFetch.mock.calls[0][0] as string).not.toContain("%22");
-  });
-
-  it("strips a caller ~ before appending the single deliberate one", async () => {
-    await searchPlace("Wanrooij~", { fuzzy: true });
-    expect(q(0)).toBe("name:Wanrooij~");
-  });
-
-  it("leaves the exact (non-fuzzy) query phrase-quoted and tilde-free", async () => {
-    await searchPlace("Sierkopas");
-    expect(q(0)).toBe('name:"Sierkopas"');
+describe("searchPlace sends no fuzzy suffix", () => {
+  it("sends a phrase-quoted, tilde-free query even when the caller text has a ~", async () => {
+    await searchPlace("Wanrooij~");
+    const q = new URL(mockFetch.mock.calls[0][0] as string).searchParams.get("q") ?? "";
+    expect(q).toBe('name:"Wanrooij"');
   });
 });
 
@@ -186,6 +170,29 @@ describe("searchPlace date qualifier", () => {
     await searchPlace("Rochdale, England", { date: 1880 });
     const sent = new URL(mockFetch.mock.calls[0][0] as string).searchParams.get("q") ?? "";
     expect(sent).toBe('name:"Rochdale, England" +date:+1880');
+  });
+});
+
+describe("searchPlace parent filter and count", () => {
+  const sentUrl = () => new URL(mockFetch.mock.calls[0][0] as string);
+
+  it("sends neither when no option is given", async () => {
+    await searchPlace("Paris");
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris"');
+    expect(sentUrl().searchParams.has("count")).toBe(false);
+  });
+
+  it("filters by the parent's rep id with +parentId:{repId}~, outside the phrase", async () => {
+    // The rep id (333, Maine), not the Primary id (16): measured 2026-12-10,
+    // +parentId:16~ returns 204.
+    await searchPlace("Paris", { parentRepId: "333" });
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris" +parentId:333~');
+  });
+
+  it("sends count as its own parameter", async () => {
+    await searchPlace("Paris", { count: 100, parentRepId: "333", date: 1880 });
+    expect(sentUrl().searchParams.get("count")).toBe("100");
+    expect(sentUrl().searchParams.get("q")).toBe('name:"Paris" +date:+1880 +parentId:333~');
   });
 });
 

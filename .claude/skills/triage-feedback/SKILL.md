@@ -159,7 +159,7 @@ gh issue list --repo PioneerAIAcademy/cowork-genealogy --state open \
 
 **Search by fix site, not by symptom.** Issues that collide almost never share a
 title — they want different lines in the same file. Read `**Touches:**` lines.
-`/merge-issues` owns merge doctrine; use its verdicts, do not invent one here.
+`/merge-recent-issues` owns merge doctrine; use its verdicts, do not invent one here.
 
 Search the open pool once, then stop. A second search rarely finds what the first
 missed, and this skill is not the whole-board pass.
@@ -206,9 +206,8 @@ none of your context, and `/review-ready` will read it before a junior does.
 
 **Retitle it first.** A submission is titled `[feedback] 2026-08-25T22:22Z`,
 which is a filing stamp, not a task. It reaches Ready as an ordinary issue and
-someone self-serves from that column by reading titles — and `/fill-ready`,
-`/audit-board`, `/merge-issues` and `/merge-recent-issues` all rank, cluster and
-search on them.
+someone self-serves from that column by reading titles — and `/fill-ready`
+and `/merge-recent-issues` both rank and search on them.
 Give it the same shape as every other issue on the board: what is wrong, stated
 so it can be recognised without opening it.
 
@@ -220,8 +219,8 @@ gh issue edit <N> --repo PioneerAIAcademy/cowork-genealogy \
 Write into the body:
 
 - **`**Touches:**`** — the files the work would change, repo-relative,
-  comma-separated, one line, near the top. This is what `/merge-issues`,
-  `/merge-recent-issues` and `/fill-ready`'s collision detector search on later;
+  comma-separated, one line, near the top. This is what `/merge-recent-issues`
+  and `/fill-ready`'s collision detector search on later;
   an issue without one is invisible to every one of them.
 - **What the tester saw**, kept as evidence — leave the reproduced prose in place.
 - **What you verified**, with paths, and which claims you refuted.
@@ -239,7 +238,7 @@ unit answered a message (the router skipped, the wrong agent, a bounded ask run
 as a job), check `e2e-single-ask` (at the `old-server` tag) for a fixture of the same shape: an
 empty folder or a seeded project, a person ID or none, the same owner. When none
 has that shape, the written instructions say "add a single-ask fixture" from this
-bundle's message (`docs/specs/e2e-test-spec.md` §16.2). One fixture per failure
+bundle's message (`docs/specs/e2e-test-spec.md` §16.2 at the `old-server` tag). One fixture per failure
 shape, not per bundle.
 
 **Prefer a tool rule to skill prose.** If the thing can be decided by reading the

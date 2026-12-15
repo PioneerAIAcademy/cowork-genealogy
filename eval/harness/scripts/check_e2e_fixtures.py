@@ -5,7 +5,7 @@
 
 Every old-stack run log (``eval/runlogs/e2e/``) ADDED OR RENAMED into the
 corpus in this PR that produced a final tree must ship its ``run-<ts>.ann.json``
-in the same PR (docs/e2e-testing-guide.md "Grading a run"). A lite run
+in the same PR (docs/e2e-testing-guide.md, "Step 6: Grade the run"). A lite run
 (``eval/runlogs/e2e-lite/``) writes no tree, so this gate does not read it. A
 treeless run (crashed or skipped before a final tree) is exempt: there is
 nothing to grade. A ``host_slept`` run is the second exemption (issue #2974): it
@@ -257,7 +257,7 @@ def _e2e_runlogs_by_filter(
             continue
         # `R<score>` rows carry src AND dst; the DESTINATION is what arrived in
         # the corpus. Taking parts[-1] handles A (2 fields) and R (3) alike, and
-        # matches check_runlogs.py::git_diff_changes.
+        # matches the old check_runlogs.py::git_diff_changes.
         p = Path(parts[-1].strip())
         if (
             len(p.parts) >= 4
@@ -399,7 +399,7 @@ def check_added_runlogs_no_credentials(added: list[Path], head: str) -> list[str
 
     The e2e agent's built-in Read can reach a host secret file
     (~/.familysearch-mcp/config.json or tokens.json) and the harness captures the
-    output verbatim into a tool call's response_summary. The orchestrator now
+    output verbatim into a tool call's response_summary. The runner now
     scrubs those at capture time (harness/redact.py); this is the backstop that
     keeps a run log with a credential from landing in a public repo — it scans
     the whole committed file text, so it also covers a credential in args or any
@@ -477,7 +477,7 @@ def check_added_runlogs_graded(added: list[Path], head: str) -> list[str]:
                 f"run log '{rel}' produced a final tree but no committed "
                 f"'{stem}.ann.json'. Grade it in this PR with /grade-e2e-run and "
                 "commit the annotation (grading is same-PR; "
-                "docs/e2e-testing-guide.md 'Grading a run')."
+                "docs/e2e-testing-guide.md, 'Step 6: Grade the run')."
             )
     return violations
 

@@ -4,7 +4,6 @@ faked, so there is no session and no model call."""
 from __future__ import annotations
 
 import asyncio
-import inspect
 import json
 import os
 import tempfile
@@ -22,8 +21,8 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from e2e import lite, orchestrator, run_lite
-from e2e.orchestrator import load_fixture
+from e2e import lite, run_lite
+from e2e.lite_support import load_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -154,7 +153,8 @@ def test_the_user_tree_tools_are_refused_in_every_run():
     """The run holds a copy of the operator's sign-in, and these read and write the
     operator's own AI Research tree (user-tree-tools-spec.md)."""
     assert lite.USER_TREE_DENIALS == (
-        "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_merge",
+        "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_note",
+        "user_tree_merge",
     )
     assert not set(lite.USER_TREE_DENIALS) & set(lite.ANSWER_HIDING_DENIALS)
     assert set(lite.USER_TREE_DENIALS) <= set(lite.denied_tools())
@@ -175,7 +175,8 @@ def test_a_user_tree_tool_is_refused_saying_only_that_it_is_not_available(tmp_pa
 
 
 def test_the_served_user_tree_tools_are_refused_by_name():
-    assert {"user_tree_find", "user_tree_read"} <= lite.manifest_tool_names()
+    """All six are served, so each is refused by name, none as off the surface."""
+    assert set(lite.USER_TREE_DENIALS) <= lite.manifest_tool_names()
 
 
 @pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])
@@ -185,13 +186,6 @@ def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path
     record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
     assert sink["c"] == {}
     assert record["blocked_tree_reads"] == []
-
-
-def test_the_runner_adds_no_path_to_the_orchestrator():
-    """A runner of its own (lead, 2026-12-01): the orchestrator's old-stack path is
-    being deleted, so a lite branch in it would go with it."""
-    assert "lite" not in inspect.signature(orchestrator._run_agent).parameters
-    assert not hasattr(orchestrator, "run_lite_turn")
 
 
 # ── DENY= ───────────────────────────────────────────────────────────────────
@@ -421,7 +415,7 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     assert report["skills_would_offer"] == skills
     assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
-    # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
+    # No hard budget unless asked: the fixture's cost cap only labels the run, as in e2e-test-spec.md §17.2.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
     assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
     assert report["fixture_blocked_tools"] == []
@@ -586,7 +580,7 @@ def test_a_run_the_clock_ends_keeps_its_streamed_tokens(tmp_path, monkeypatch):
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
     ))
-    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the §6 name
+    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the wall-clock cap's label (e2e-test-spec.md §17.2)
     assert record["usage"]["usage"]["input_tokens"] == 90
 
 
@@ -1220,6 +1214,18 @@ def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path
         home = Path(env["HOME"])
     assert (_settings_dir / "config.json").read_bytes() == before
     assert sorted(x.name for x in _settings_dir.iterdir()) == ["config.json", "tokens.json"]
+    assert not home.exists()
+
+
+def test_run_settings_with_no_fixture_hold_no_starting_tree(_settings_dir):
+    (_settings_dir / "config.json").write_text(
+        json.dumps({"wikiApiUrl": "http://w", "treeFixture": {"persons": []}}), encoding="utf-8"
+    )
+    with run_lite.run_settings(None) as env:
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        assert config == {"wikiApiUrl": "http://w"}
+        assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
+        home = Path(env["HOME"])
     assert not home.exists()
 
 

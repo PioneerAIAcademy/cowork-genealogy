@@ -1,6 +1,6 @@
-# Hosted Genealogy Workbench — memorable build / run / deploy commands.
+# Genealogy MCP server — memorable build / test / run commands.
 # Run `make help` for the menu. The genealogy engine (mcp-server/ + plugin/)
-# stays npm-managed; the rest is the FastAPI server and its prototype tiers.
+# stays npm-managed; apps/server holds the self-hosted beta's tiers (malachi).
 #
 # On Windows without Git Bash or WSL: scripts/windows/README.md maps the
 # developer targets to .bat wrappers. Change a recipe there too — the wrappers
@@ -8,12 +8,6 @@
 
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
-
-# Source the Anthropic key (operator key) from this repo's eval/.env if present,
-# so `make server-dev` / real-agent runs work without exporting it. Absolute
-# ($(CURDIR)) so the grep still resolves after the `cd apps/server` below.
-# Override by exporting ANTHROPIC_API_KEY yourself.
-EVAL_ENV := $(CURDIR)/eval/.env
 
 # ── Dependency stamps (make implicit prerequisites explicit) ─────
 # Each run/test target depends on a stamp below instead of silently assuming the
@@ -50,10 +44,8 @@ $(ENGINE_DEPS): $(ENGINE_DIR)/package.json $(ENGINE_DIR)/package-lock.json
 	cd $(ENGINE_DIR) && npm ci
 	@touch $@
 
-# Genealogy engine build. Real-agent LOCAL runs fork this compiled entrypoint
-# (`node <ENGINE_BUILD>`); without it the agent loses every genealogy tool.
-# Rebuild when the engine TypeScript source or its deps change. (E2B does NOT
-# need this — the genealogy-agent image bakes its own engine; see server-e2b.)
+# Genealogy engine build. The lite e2e runner forks this compiled entrypoint
+# (`node <ENGINE_BUILD>`). Rebuild when the engine TypeScript source or its deps change.
 $(ENGINE_BUILD): $(ENGINE_DEPS) $(shell find $(ENGINE_DIR)/src -type f 2>/dev/null)
 	cd $(ENGINE_DIR) && npm run build
 
@@ -152,80 +144,6 @@ install-hooks: ## Install shared git hooks (post-checkout) — opt-in, per-clone
 	   echo "✓ installed $$hook hook -> $$dst"; \
 	 done
 
-# ── Dev (the hosted alpha's control plane; its web client was removed) ──
-.PHONY: dev
-dev: ## Print how to run the full local POC
-	@echo "Real agent + FamilySearch login (needs keys): make server   # FastAPI control plane on :1837"
-	@echo "Zero-setup mock path (no keys):             make server-mock"
-
-.PHONY: server-mock
-server-mock: ## MOCK agent, dev-login, local sandboxes, :8000 — zero setup, no keys
-	# Pin the dev-friendly values so a .env kept for server/server-e2b (real FS,
-	# SANDBOX_PROVIDER=e2b) doesn't leak into this zero-setup target:
-	#  - FAMILYSEARCH_WEB_ENABLED=false → the FS front door is off, so /auth/config
-	#    offers dev-login (any email, no allowlist) and the agent runs in mock mode;
-	#  - SANDBOX_PROVIDER=local → sessions run locally, no E2B key needed.
-	cd apps/server && AGENT_MODE=mock SANDBOX_PROVIDER=local \
-	  FAMILYSEARCH_WEB_ENABLED=false \
-	  uv run uvicorn app.main:app --reload --port 8000
-
-.PHONY: server-dev
-server-dev: $(ENGINE_BUILD) ## REAL agent, dev-login (no FamilySearch), :8000 — needs ANTHROPIC_API_KEY
-	# engine-build prereq: the real agent forks `node <packages/engine/mcp-server/build/index.js>`.
-	# Key is sourced from $$ANTHROPIC_API_KEY, else this repo's eval/.env (EVAL_ENV).
-	# Pin the same dev-friendly values as `server-mock` (local provider, dev-login,
-	# FS front door off) so .env kept for the server/e2b targets doesn't leak in here.
-	cd apps/server && AGENT_MODE=real SANDBOX_PROVIDER=local \
-	  FAMILYSEARCH_WEB_ENABLED=false \
-	  ANTHROPIC_API_KEY="$${ANTHROPIC_API_KEY:-$$(grep -E '^ANTHROPIC_API_KEY=' $(EVAL_ENV) | cut -d= -f2-)}" \
-	  uv run uvicorn app.main:app --reload --port 8000
-
-.PHONY: server
-server: $(ENGINE_BUILD) ## REAL agent + FamilySearch login, local sandboxes, :1837 — the default
-	# Forces the local provider + WS relay (E2B has no local runtime; this isolates
-	# the OAuth layer). FAMILYSEARCH_WEB_ENABLED is forced on so FamilySearch is the
-	# only app login (no dev-login), with the client id from the bundled
-	# packages/engine/mcp-server/config/familysearch.json. The token from that one login is injected
-	# into every sandbox this user creates. AGENT_MODE comes from .env; engine-build
-	# prereq: with AGENT_MODE=real the agent forks the local engine.
-	cd apps/server && \
-	  PUBLIC_URL=http://127.0.0.1:1837 WEB_ORIGIN=http://127.0.0.1:5173 \
-	  SANDBOX_PROVIDER=local REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
-	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
-
-.PHONY: db-reset
-db-reset: ## Wipe the local SQLite DB + sandbox dirs (POC drop/recreate; schema rebuilds on next server start)
-	# After a model/schema change the on-disk SQLite DB drifts — create_all() never
-	# ALTERs existing tables, so list/create can 500 with "no such column: …". Wipe
-	# the local data and let init_db() rebuild it fresh on the next server start.
-	# SAFE: touches only .workbench-data/ (local POC); Neon/prod is unaffected.
-	rm -f .workbench-data/workbench.db
-	rm -rf .workbench-data/sandboxes/*
-	@echo "✓ local DB + sandbox dirs reset — (re)start the server to recreate the schema"
-
-# Internal guard (a server-e2b prerequisite, NOT run directly — so no `## ` help
-# line): verifies the required keys are present.
-.PHONY: e2b-preflight
-e2b-preflight:
-	@test -f apps/server/.env || { echo "ERROR: apps/server/.env is missing (needs E2B_API_KEY + ANTHROPIC_API_KEY)." >&2; exit 1; }
-	@grep -qE '^E2B_API_KEY=.'       apps/server/.env || { echo "ERROR: E2B_API_KEY is not set in apps/server/.env."       >&2; exit 1; }
-	@grep -qE '^ANTHROPIC_API_KEY=.' apps/server/.env || { echo "ERROR: ANTHROPIC_API_KEY is not set in apps/server/.env." >&2; exit 1; }
-
-.PHONY: server-e2b
-server-e2b: e2b-preflight ## E2B sandboxes + REAL agent + FamilySearch login, :1837
-	# Full live-test path: SANDBOX_PROVIDER=e2b boots the genealogy-agent image's
-	# in-sandbox WS server per session; the browser connects to it directly via
-	# /connect's {wssUrl, token}. AGENT_MODE/ANTHROPIC_API_KEY are injected into the
-	# No local engine build needed — the image bakes the engine. Unlike `make
-	# deploy`, this target does NOT rebuild the image: it runs whatever is baked
-	# into the template it resolves, so after changing in-sandbox code build a dev
-	# template first (E2B_TEMPLATE_NAME=genealogy-agent-dev make sandbox-image) and
-	# point at it with E2B_TEMPLATE=genealogy-agent-dev.
-	cd apps/server && \
-	  PUBLIC_URL=http://127.0.0.1:1837 WEB_ORIGIN=http://127.0.0.1:5173 \
-	  SANDBOX_PROVIDER=e2b AGENT_MODE=real REALTIME=local_ws FAMILYSEARCH_WEB_ENABLED=true \
-	  uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 1837
-
 # `cd … && pwd` rather than abspath: Cowork project folders often hold spaces.
 
 # ── Quality / tests ──────────────────────────────────────────────
@@ -248,7 +166,7 @@ test: ## Quick loop: server tests (a subset of test-all)
 	$(MAKE) server-test
 
 .PHONY: server-test
-server-test: ## Control-plane tests — apps/server (FastAPI, pytest; uv auto-syncs the venv)
+server-test: ## Server tests — apps/server, the malachi web tier and tool-server support (pytest; uv auto-syncs the venv)
 	cd apps/server && uv run pytest -q
 
 .PHONY: hooks-test
@@ -258,19 +176,18 @@ hooks-test: ## Repo-tooling hooks — scripts/claude-hooks (stdlib python3, no v
 	# nothing looks wrong. This is the only thing that notices.
 	python3 scripts/claude-hooks/test-gate-issue-create.py
 
-# ── Prototype web tier and tool server (apps/server/proto/) ─────
-# postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001, elasticmq :9324
-# (the queue the web tier still enqueues on), the schema one-shot, web :8085 and tools :8787.
-# proto-up waits in a second call that names the long-running services only:
-# `up --wait` on the whole stack exits 1 the moment the minio-init or migrate one-shot
-# exits 0 (Compose v5.1.4).
+# ── The web tier and tool server, locally (apps/server/proto/) ─────
+# postgres :5434 (5433 is the P1 probe's p1-postgres), the schema one-shot, web :8085 and
+# tools :8787. proto-up waits in a second call that names the long-running services only:
+# `up --wait` on the whole stack exits 1 the moment the migrate one-shot exits 0 (Compose
+# v5.1.4).
 PROTO_COMPOSE := docker compose -f apps/server/proto/docker-compose.yml
 PROTO_PG_DSN ?= postgresql://postgres:proto@localhost:5434/proto
 
 .PHONY: proto-up
-proto-up: $(ENGINE_DEPS) ## Prototype stack: build + start postgres/minio/elasticmq/web/tools and wait for health (then `make proto-grant` once per stack)
+proto-up: $(ENGINE_DEPS) ## Local stack: build + start postgres/web/tools and wait for health
 	$(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq web tools
+	  $(PROTO_COMPOSE) up -d --wait postgres web tools
 
 .PHONY: proto-down
 proto-down: ## Prototype stack: stop it and drop its volumes (the next up's migrate one-shot re-applies the schema)
@@ -288,42 +205,26 @@ proto-migrate: ## U9: apply the pending apps/server/proto/sql/*.sql to the compo
 proto-logs: ## Prototype stack: follow the logs (SERVICE=web to narrow)
 	$(PROTO_COMPOSE) logs -f $(SERVICE)
 
-# U7: proto/enqueue.py signs SigV4. These host-venv recipes sign with a dummy static pair
-# (elasticmq ignores signatures), so they never read ~/.aws or probe IMDS.
-PROTO_SQS_ENV := GENEALOGY_SQS_ACCESS_KEY=x GENEALOGY_SQS_SECRET_KEY=x
-
 .PHONY: proto-test
-proto-test: ## Prototype offline tests: compose/conf/schema shape, the web tier, grants, migrations
-	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+proto-test: ## Web tier offline tests: compose/conf/schema shape, sign-in, the pages, migrations
+	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_web.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
-# U3: the grant-lock tests against real Postgres -- the lock semantics are the point, and no
-# fake can prove pg_try_advisory_lock. U9's migration runner the same way: its lock, its
-# ledger and its races. The web tier's queue, delete and retention against real Postgres
-# too. A fresh database per test or module, dropped at teardown.
-# CI runs the same files against a postgres:16 container (server-tests.yml).
+# The web tier's Postgres paths against real Postgres: the sign-in's admission lock (no fake
+# can prove an advisory lock), U9's migration runner (its lock, its ledger and its races),
+# the pool, Claude's sign-in and the user admin script. A fresh database per test or module,
+# dropped at teardown. CI runs the same files against a postgres:16 container
+# (server-tests.yml).
 .PHONY: proto-grants-test
-proto-grants-test: ## U3 + U9: the grant-lock interleavings, the migration runner and the web tier's Postgres paths against the compose postgres (real advisory locks)
+proto-grants-test: ## The web tier's Postgres paths against the compose postgres (real advisory locks)
 	npm --prefix packages/engine/mcp-server run build
 	$(PROTO_COMPOSE) up -d --wait postgres
-	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
-
-# U3: store an encrypted FamilySearch grant for the dev-login patron (EMAIL, default
-# dev@localhost): a PKCE sign-in on the dev key through a
-# loopback listener on 127.0.0.1:1837, the dev key's only registered redirect. A second
-# sign-in, so it does not revoke the desktop login. Prints no token. After `make proto-up`
-# (its migrate one-shot applies 009), and again after a `proto-down -v`.
-.PHONY: proto-grant
-proto-grant: ## U3: sign in on the dev key and store the dev-login patron's grant (EMAIL=…); once per stack, after proto-up
-	cd apps/server && uv run python proto/grant.py $(if $(EMAIL),--email '$(EMAIL)',) --pg-dsn $(PROTO_PG_DSN)
+	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # The tier runs in compose as `web` (:8085). proto-web runs it from the venv against the
-# compose postgres/elasticmq instead.
+# compose postgres instead.
 .PHONY: proto-web
-proto-web: ## D11–12 web tier from the venv on :8085, against the compose postgres + elasticmq (a migrated database: make proto-migrate)
-	cd apps/server && PG_DSN=$(PROTO_PG_DSN) QUEUE_URL=http://localhost:9324/000000000000/turns DEV_LOGIN=true \
-	  GENEALOGY_S3_ENDPOINT=http://localhost:9000 GENEALOGY_S3_BUCKET=projects \
-	  GENEALOGY_S3_ACCESS_KEY=proto GENEALOGY_S3_SECRET_KEY=protoproto \
-	  $(PROTO_SQS_ENV) uv run python proto/web/app.py
+proto-web: ## The web tier from the venv on :8085, against the compose postgres (a migrated database: make proto-migrate)
+	cd apps/server && PG_DSN=$(PROTO_PG_DSN) DEV_LOGIN=true uv run python proto/web/app.py
 
 # ── Search-agent prototype: the connector door's Postgres (packages/engine/mcp-server/src/store/) ─────
 # The connector door reads connector_tokens, users and familysearch_tokens, and nothing
@@ -385,19 +286,10 @@ else
 	  exit $$status
 endif
 
-# $(ENGINE_BUILD) is a real prerequisite here, not a convenience. The mock MCP
-# server (eval/harness/harness/mock_mcp.py) shells out to the COMPILED build/
-# for its live tool handlers and for the production tool catalog, so part of
-# this suite genuinely executes build/**. CI already builds before running the
-# same pytest (.github/workflows/eval-harness-tests.yml); only this target and
-# scripts/test.sh were missing it.
-#
-# build/ is gitignored, so a freshly-added worktree has none — and
-# link-worktree.sh deliberately does NOT link it (each worktree must compile its
-# own src/, or a branch would silently test another branch's build). Without the
-# prereq the run failed inside test_mock_mcp.py on "AssertionError: staging must
-# still happen": a missing build wearing the costume of a code regression.
-# Python deps still need no stamp — `uv run` auto-syncs the venv.
+# $(ENGINE_BUILD) is a prerequisite because test_e2e_lite.py checks the real build
+# for the lite runner's tree-fixture switch, and skips without one. build/ is
+# gitignored and link-worktree.sh does not link it, so a fresh worktree has none.
+# Python deps need no stamp — `uv run` auto-syncs the venv.
 .PHONY: harness-test
 harness-test: $(ENGINE_BUILD) ## Eval harness tests — eval/harness (pytest; uv auto-syncs the venv)
 	cd eval/harness && uv run pytest -q
@@ -449,24 +341,16 @@ malachi-deploy: ## Deploy a commit: REF=<sha>, a clean tree, then up and check
 	$(MAKE) malachi-check
 
 .PHONY: malachi-backup
-malachi-backup: ## Dump Postgres and mirror MinIO to DATA_DIR/backups/<UTC> [KEEP=14; under 14 needs CONFIRM=yes]
+malachi-backup: ## Dump Postgres to DATA_DIR/backups/<UTC> [KEEP=14; under 14 needs CONFIRM=yes]
 	$(MALACHI) backup
 
 .PHONY: malachi-restore-check
-malachi-restore-check: ## Restore the newest backup into a scratch database and check its objects [BACKUP=<name>]
+malachi-restore-check: ## Restore the newest backup into a scratch database and check its ledger [BACKUP=<name>]
 	$(MALACHI) restore-check
 
 .PHONY: malachi-restore
 malachi-restore: ## Load a backup into a wiped stack: CONFIRM=yes [BACKUP=<name>], then malachi-up
 	$(MALACHI) restore
-
-.PHONY: malachi-export
-malachi-export: ## A project's files to DATA_DIR/exports/<id>/: EMAIL= or PROJECT=
-	$(MALACHI) export
-
-.PHONY: malachi-openrouter
-malachi-openrouter: ## Encrypt the env file's OPENROUTER_SEED_KEY onto one user's row: EMAIL=
-	$(MALACHI) openrouter
 
 .PHONY: beta-block-user
 beta-block-user: ## Block one beta user: ACCOUNT=<id>. Their cookie and connector token are refused from the next request
@@ -474,7 +358,7 @@ beta-block-user: ## Block one beta user: ACCOUNT=<id>. Their cookie and connecto
 
 # @: the recipe never prints the code. It reaches malachi.sh as environment, the container on stdin.
 .PHONY: beta-delete-user
-beta-delete-user: ## Delete one beta user's rows, objects and exports: ACCOUNT=<id> CODE=<deletion code>; reports only, until CONFIRM=yes
+beta-delete-user: ## Delete one beta user's rows: ACCOUNT=<id> CODE=<deletion code>; reports only, until CONFIRM=yes
 	@$(MALACHI) delete-user
 
 .PHONY: malachi-prune
@@ -486,7 +370,7 @@ malachi-down: ## Stop the stack; the data stays
 	$(MALACHI) down
 
 .PHONY: malachi-wipe
-malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and the env file
+malachi-wipe: ## Delete the Postgres data: CONFIRM=yes. Keeps backups and the env file
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
@@ -540,7 +424,7 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# switch, the skills the session offered and the ones Claude loaded.
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
-	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
+	# run cost_cap, as e2e-test-spec.md §17.2). The judge is the fixture's own. Live runs are
 	# refused while the server is still the old stack (issue #4960) or its build has no
 	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.
@@ -553,6 +437,15 @@ e2e-lite-grade: ## Grade an old-stack run from its final reply (one judge call, 
 	# the old run's files or its tree-based .ann.json (docs/specs/e2e-test-spec.md §17).
 	@test -n "$(RUN)" || (echo "RUN=<old-stack run-<ts>.json> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --grade-run $(abspath $(RUN))
+
+.PHONY: skill-cases
+skill-cases: $(ENGINE_BUILD) ## Run a skill's cases with the plugin's skills and without them (live FamilySearch, billed): make skill-cases SKILL=<skill> [CASE=<case>] [RUNS=3] [BASELINE=0] [MAX_COST_USD=<n>]
+	# Cases: eval/tests/skills/<skill>/<case>/ (prompt.md and graders/). Results, never
+	# committed: eval/runlogs/skill-cases/<skill>/<ts>/ (docs/specs/e2e-test-spec.md §18).
+	# BASELINE=0 skips the arm without the skills. MAX_COST_USD stops an arm from starting
+	# another run once it has spent that much. Override: AGENT_MODEL (default claude-opus-5-5).
+	@test -n "$(SKILL)" || (echo "SKILL=<skill> is required" >&2; exit 2)
+	cd eval/harness && uv run python -m e2e.skill_cases --skill $(SKILL) $(if $(CASE),--case $(CASE),) $(if $(RUNS),--runs $(RUNS),) $(if $(filter 0 false no off,$(BASELINE)),--no-baseline,) $(if $(MAX_COST_USD),--max-cost-usd $(MAX_COST_USD),) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),)
 
 .PHONY: e2e-author
 e2e-author: ## Fixture-authoring script, for developers: make e2e-author ARGS="snapshot --slug foo --pid ABCD-123"
@@ -574,7 +467,6 @@ comparison-import: ## Copy closed comparison-test issues into eval/runlogs/compa
 e2e-calibrate: ## Run judge calibration against committed run annotations (maintainer step; needs an API key)
 	cd eval/harness && uv run python -m e2e.calibrate_judge
 
-
 # ── Artifacts (desktop/Cowork deliverables and the Beanstalk bundles) ─────────
 # The build scripts are cross-platform Node (no bash / no `zip`, so the Windows
 # BuildMcpb.bat / BuildPlugin.bat call them too) and self-install + self-build
@@ -591,72 +483,6 @@ plugin: ## Build the skills plugin .zip
 # `--frozen`: a group edited in pyproject.toml without `uv lock` fails here instead of
 # exporting the stale lock.
 .PHONY: proto-requirements
-proto-requirements: ## Export uv.lock's proto-web/sandbox groups to apps/server/{proto/web,sandbox}/requirements.txt (hashes; commit both after any uv.lock change)
+proto-requirements: ## Export uv.lock's proto-web group to apps/server/proto/web/requirements.txt (hashes; commit it after any uv.lock change)
 	cd apps/server && uv export --quiet --locked --only-group proto-web --no-emit-project --format requirements-txt -o proto/web/requirements.txt
-	cd apps/server && uv export --quiet --locked --only-group sandbox --no-emit-project --format requirements-txt -o sandbox/requirements.txt
 
-# Builds and pushes the E2B agent image. `make deploy` runs this too, so the
-# control plane and the sandbox ship together; it stays a standalone target for
-# building a DEV template without deploying:
-#   E2B_TEMPLATE_NAME=genealogy-agent-dev make sandbox-image
-# With no override it rebuilds PRODUCTION's template in place, which is why the
-# name is a variable rather than a literal in build-image.sh.
-.PHONY: sandbox-image
-sandbox-image: ## Build + push the E2B agent template (E2B_TEMPLATE_NAME=... for a dev template; make deploy builds the PROD one)
-	bash apps/server/sandbox/build-image.sh
-
-# Internal guard (a deploy prerequisite, NOT run directly — so no `## ` help line).
-#
-# There is no image-staleness check here any more, and that is the fix rather
-# than a gap: `make deploy` now BUILDS the E2B agent image (lead, 2026-09-10), so
-# the two images ship together and there is nothing left to be stale. The check
-# this replaced compared the tree against a gitignored local stamp, so on every
-# machine that had never run `make sandbox-image` it printed the same warning
-# whether the image was an hour or two months old — no signal, and advisory, so
-# nobody had to answer it either way.
-.PHONY: deploy-preflight
-deploy-preflight:
-	# Stage 1 of deploy/Dockerfile, replayed locally in ~10s. BLOCKING: this one
-	# is a real build of the thing about to ship, so a failure here is a failure
-	# on the Fly builder minutes later. Nothing in CI builds this image —
-	# `make deploy` is the only path, so this is the check.
-	# SKIP_DEPLOY_STAGE1_CHECK=1 to bypass.
-	@node scripts/check-deploy-stage1.mjs
-
-# Both images, one command. The hosted product ships from TWO independent images
-# and only the Fly one used to be built here, so a green deploy could leave
-# production's microVMs on weeks-old skills and MCP tools.
-#
-# `sandbox-image` runs first, so the image is built and pushed before the Fly
-# deploy. `e2b template create` rebuilds the template IN PLACE by name with no
-# versioned tag, so a `fly deploy` failure after that point leaves prod sandboxes
-# on the new in-sandbox code against the old control plane. Recover by rebuilding
-# the image from the deployed commit:
-#   git checkout <previously-deployed-sha> && make sandbox-image
-#
-# E2B_TEMPLATE_NAME is INHERITED by the prerequisite, so setting it here builds
-# THAT template and then deploys production's control plane against an untouched
-# production image -- the skew this target exists to prevent, reachable from a
-# variable the docs tell you to set. To build a dev template, run
-# `make sandbox-image` on its own; never pass the variable to `make deploy`.
-#
-# Hard dependencies this target carries (accepted by the lead, 2026-09-10):
-# E2B_API_KEY, a globally-installed `e2b` CLI, and phase 1's npm build.
-.PHONY: deploy
-deploy: ## Cannot build until issue #4984 Part 2 lands: deploy/Dockerfile still copies the deleted pnpm workspace
-	@echo "make deploy cannot build until issue #4984 Part 2 lands (deploy/Dockerfile copies the deleted pnpm workspace)" >&2; exit 1
-
-# Public host of the deployed control plane — keep in sync with PUBLIC_URL /
-# WEB_ORIGIN in deploy/fly.toml. Override for a differently-named app:
-#   make deploy-status DEPLOY_URL=https://my-app.fly.dev
-DEPLOY_URL := https://genealogy-workbench.fly.dev
-
-.PHONY: deploy-status
-deploy-status: ## Health-check the deployed control plane (expect "db":"postgres")
-	curl -s $(DEPLOY_URL)/api/health | jq
-
-# Runs on the Fly machine, which holds DATABASE_URL, so no database credential is needed
-# here. Reads api_calls and turn_costs (apps/server/app/cost_report.py).
-.PHONY: alpha-costs
-alpha-costs: ## Claude API cost of the hosted alpha: every call and every turn, per day, agent and session (DAYS=30)
-	fly ssh console --app genealogy-workbench -C "sh -c 'cd /app/server && python -m app.cost_report --days $(or $(DAYS),30)'"

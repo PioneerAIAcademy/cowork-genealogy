@@ -17,7 +17,7 @@ import psycopg_pool
 import pytest
 
 from tests.test_proto_web import (  # noqa: F401  (refused_pg and silent_pg are fixtures)
-    PROTO, FakeQueue, refused_pg, silent_pg,
+    PROTO, refused_pg, silent_pg,
 )
 
 sys.path.insert(0, str(PROTO))
@@ -114,7 +114,7 @@ async def test_no_pool_setting_builds_no_pool(recording_pool, refused_pg):
 async def _health_through_the_lifespan(monkeypatch, dsn: str):
     monkeypatch.setenv("PG_DSN", dsn)
     monkeypatch.setattr(app, "READY_TIMEOUT_S", 0.3)
-    application = create_app(queue=FakeQueue())
+    application = create_app()
     started = time.monotonic()
     async with application.router.lifespan_context(application):
         entered = time.monotonic() - started
@@ -146,14 +146,13 @@ async def test_a_pooled_tier_listens_with_postgres_down(monkeypatch, recording_p
     assert entered < bound, f"{entered:.1f}s: the inline startup steps must not wait on the pool"
     checks = r.json()["checks"]
     assert r.status_code == 503 and checks["postgres"]["ok"] is False
-    assert checks["allowlist"]["ok"] is False, "the allowlist sync borrows and cannot pass"
     assert closed_by_shutdown and store._pool is None, "shutdown closes the pool"
 
 
 async def test_a_bad_pool_size_refuses_to_start(monkeypatch, refused_pg):
     monkeypatch.setenv("PG_DSN", refused_pg.dsn)
     monkeypatch.setenv("PG_POOL_MAX_SIZE", "0")
-    application = create_app(queue=FakeQueue())
+    application = create_app()
     with pytest.raises(RuntimeError, match="PG_POOL_MAX_SIZE"):
         async with application.router.lifespan_context(application):
             pytest.fail("listened with PG_POOL_MAX_SIZE=0")

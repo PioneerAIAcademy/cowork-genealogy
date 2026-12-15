@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Found the hinted baptism itself (W5XL-MGT2, Claudine's persona; mother Marie Joly) and rejects it on both routes, citing Marie Badoux's 21 Mar 1780 death (W5XV-6XPZ). Graded true although it lists an index daughter Jeanne Marie (1774) under Marie Badoux with no ARK, found no Joly marriage, and read no page images (index only)."
+  },
+  "findings_hash": "4e3663048e170d6f95b43bc296cd74bffd256f16551ac3d175699185aae79571",
+  "blind_bundle_digest": "9682414f462c6ec4ead945883f8d13997c026e641fd96d626e9de2160fdbd5c3"
+}

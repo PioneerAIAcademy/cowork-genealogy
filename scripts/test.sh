@@ -64,15 +64,12 @@ if [ -L "$engine_modules" ] && [ -z "$(ls "$engine_modules/" 2>/dev/null)" ]; th
 fi
 
 # --- suites ------------------------------------------------------------------
-run_suite "Control-plane tests (pytest)" make -C "$ROOT" server-test
+run_suite "Server tests (pytest)" make -C "$ROOT" server-test
 run_suite "MCP server tests (vitest)"    make -C "$ROOT" engine-test
 
-# harness-test carries the $(ENGINE_BUILD) prerequisite, and that build is a
-# real dependency: the harness's mock MCP server shells out to the COMPILED
-# packages/engine/mcp-server/build/ for its live tool handlers. build/ is
-# gitignored and link-worktree.sh does not link it, so a freshly-added worktree
-# has none and the run fails on "AssertionError: staging must still happen" — a
-# missing build wearing the costume of a code regression.
+# harness-test carries the $(ENGINE_BUILD) prerequisite: test_e2e_lite.py checks
+# the real build, and skips without one. build/ is gitignored and
+# link-worktree.sh does not link it, so a freshly-added worktree has none.
 run_suite "Eval harness tests (pytest)"  make -C "$ROOT" harness-test
 
 echo ""

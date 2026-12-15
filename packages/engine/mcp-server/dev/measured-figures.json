@@ -1979,5 +1979,125 @@
     "verdict:address field to read": "1 of 4 collections, one sampled record each, carry a populated address field (US 1950)",
     "verdict:address lever": "DROP the address search lever: the tool cannot express it",
     "measured_at": "2026-10-19T22:21:33.438Z"
+  },
+  "M": {
+    "withDefaultFacetsOff": {
+      "status": 200,
+      "total": 2461,
+      "entries": 0,
+      "groups": [
+        "c.collectionId=on",
+        "c.recordType=on"
+      ],
+      "Collection": {
+        "groupCount": 2461,
+        "buckets": 36,
+        "bucketSum": 2461,
+        "bucketsWithDisplayName": 36,
+        "bucketsWithFilterParam": 36,
+        "bucketKeys": [
+          "count",
+          "displayCount",
+          "displayName",
+          "facets",
+          "params"
+        ]
+      },
+      "recordType": {
+        "groupCount": 2461,
+        "buckets": 4,
+        "bucketSum": 2461,
+        "bucketsWithDisplayName": 4,
+        "bucketsWithFilterParam": 4,
+        "bucketKeys": [
+          "count",
+          "displayCount",
+          "displayName",
+          "facets",
+          "params"
+        ]
+      }
+    },
+    "withoutDefaultFacetsOff": {
+      "status": 200,
+      "total": 2461,
+      "entries": 0,
+      "groups": [
+        "c.collectionId=on",
+        "c.recordType=on"
+      ],
+      "Collection": {
+        "groupCount": 2461,
+        "buckets": 36,
+        "bucketSum": 2461,
+        "bucketsWithDisplayName": 36,
+        "bucketsWithFilterParam": 36,
+        "bucketKeys": [
+          "count",
+          "displayCount",
+          "displayName",
+          "facets",
+          "params"
+        ]
+      },
+      "recordType": {
+        "groupCount": 2461,
+        "buckets": 4,
+        "bucketSum": 2461,
+        "bucketsWithDisplayName": 4,
+        "bucketsWithFilterParam": 4,
+        "bucketKeys": [
+          "count",
+          "displayCount",
+          "displayName",
+          "facets",
+          "params"
+        ]
+      }
+    },
+    "measured_at": "2026-12-14T11:28:09.662Z",
+    "throttle": {
+      "origin": "patron, outside the FamilySearch network",
+      "control": {
+        "firstOrdinaryHeld": 31,
+        "answeredMinMs": 511,
+        "answeredMaxMs": 1380,
+        "heldMs": [
+          7068,
+          6973,
+          4025
+        ]
+      },
+      "test": {
+        "countOnlyCalls": 35,
+        "countOnlySpanS": 21,
+        "countOnlyMinMs": 405,
+        "countOnlyMaxMs": 2293,
+        "firstOrdinaryHeld": 31,
+        "answeredMinMs": 567,
+        "answeredMaxMs": 1003,
+        "heldMs": [
+          10384,
+          4962,
+          10692
+        ],
+        "overLimitCountOnlyMs": [
+          462,
+          427,
+          434,
+          423,
+          486
+        ]
+      },
+      "verdict:count-only and the limit": "COUNT-ONLY IS NOT COUNTED: ordinary searches held from number 31 alone and from number 31 after 35 count-only",
+      "verdict:count-only over the limit": "COUNT-ONLY IS NOT HELD OVER THE LIMIT: 5 of 5 answered under 3000 ms"
+    },
+    "broad": {
+      "status": 200,
+      "total": 64861335,
+      "collections": 2727,
+      "recordTypes": 8,
+      "surveyCharsBeforeFit": 275931
+    }
   }
 }

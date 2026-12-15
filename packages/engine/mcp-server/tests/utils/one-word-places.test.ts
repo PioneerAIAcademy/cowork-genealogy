@@ -90,7 +90,7 @@ describe("the bundled one-word list (the lead, 2026-10-26; Tbilisi and Georgia R
     }
   });
 
-  it("never names a country the place text contradicts, so research_append cannot refuse a listed answer", () => {
+  it("never names a country the place text contradicts, so a country check cannot refuse a listed answer", () => {
     const contradicted = Object.entries(shipped.entries).filter(
       ([key, e]) => countryConsistency(key, placeOf(e)) === "contradiction",
     );

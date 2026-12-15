@@ -290,8 +290,8 @@ def test_lint_fixture_clean_fixture_passes(tmp_path):
 
 def test_lint_fixture_reports_tree_schema_errors(tmp_path):
     # The defect that shipped in three committed fixtures: a ParentChild
-    # written with a Couple's endpoint keys. `tree_edit` hard-fails on it, so
-    # the agent had to repair our fixture mid-run before it could write.
+    # written with a Couple's endpoint keys. The old tree writer hard-failed on
+    # it, so the agent had to repair our fixture mid-run before it could write.
     tree = _valid_tree(_valid_person("I1", "John", "Smith"))
     tree["relationships"] = [
         {"id": "R1", "type": "ParentChild", "person1": "I1", "person2": "I1"}
@@ -345,7 +345,7 @@ def test_resolve_target_unknown_name_falls_back_to_path(tmp_path, monkeypatch):
 
 
 def test_lint_fixture_rejects_a_dangling_relationship_endpoint(tmp_path):
-    # Lints clean under JSON Schema 2020-12, hard-fails tree_edit mid-run —
+    # Lints clean under JSON Schema 2020-12, hard-failed the old tree writer mid-run —
     # the runtime-vs-fixture gate gap the authoring work called out.
     tree = _valid_tree(_valid_person("I1", "John", "Smith"))
     tree["relationships"] = [
@@ -428,7 +428,7 @@ def test_an_empty_given_is_the_unknown_spelling_and_passes(tmp_path):
 def test_lint_fixture_rejects_a_lowercase_fact_type(tmp_path):
     # The fact-type value list is open, but the enum's `pattern` pins the
     # upper-initial the runtime hard-fails on — a lowercase "move" copied
-    # from research.json must die at the lint, not mid-run in tree_edit.
+    # from research.json must die at the lint, not mid-run.
     person = _valid_person("I1", "John", "Smith")
     person["facts"] = [{"id": "F1", "type": "move"}]
     _write_fixture(tmp_path, _valid_tree(person))

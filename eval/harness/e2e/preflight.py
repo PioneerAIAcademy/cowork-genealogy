@@ -41,7 +41,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -317,7 +316,7 @@ def _live_mcp_status(entry: Path | str | None = None) -> Any:
     here would instead crash `python -m e2e.preflight` with a traceback.
 
     The client is built from the same `genealogy_mcp_config()` **and the same
-    `env_for_sdk(resolve_auth())`** the run uses (orchestrator.py). Both halves
+    `env_for_sdk(resolve_auth())`** the run uses (run_lite.py). Both halves
     matter: preflight is standalone and never loads `eval/.env` into the
     environment, so without the env the CLI would be spawned with credentials
     the run would not have used — and a failure caused by that would be
@@ -607,24 +606,10 @@ def _live_fs_search(entry: Path | str) -> tuple[bool, str]:
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                # Every tool but a few needs a project (issue #4686): make a
-                # person-less one in a temp folder, which reads nothing from FamilySearch.
-                with tempfile.TemporaryDirectory(prefix="preflight-project-") as project:
-                    created = await session.call_tool(
-                        "project_create",
-                        {"projectPath": project, "objective": "Preflight: is live search working?"},
-                    )
-                    if created.isError:
-                        return (True, "project_create failed: " + ("\n").join(
-                            c.text for c in created.content if hasattr(c, "text")
-                        ))
-                    result = await session.call_tool(
-                        "record_search", {"surname": "Smith"}
-                    )
-                    text = ("\n").join(
-                        c.text for c in result.content if hasattr(c, "text")
-                    )
-                    return (bool(result.isError), text)
+                # The lite server's tools take no project, so the search is the whole check.
+                result = await session.call_tool("record_search", {"surname": "Smith"})
+                text = ("\n").join(c.text for c in result.content if hasattr(c, "text"))
+                return (bool(result.isError), text)
 
     return _run_bounded(
         lambda: asyncio.run(
@@ -743,7 +728,7 @@ def _read_stderr_for() -> Callable[[float], tuple[list[str], str]]:
 
     `read_mcp_stderr_lines` keys its lookup on `cwd` and `server_name`, not on
     which server script was spawned, so this factory takes no arguments —
-    preflight has no "workspace" concept the way the orchestrator does; the
+    preflight has no "workspace" concept the way a run does; the
     CLI's cwd-slug is derived from the invoking process's own cwd (confirmed
     live, issue #1301 §0).
     """
@@ -762,7 +747,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         help="MCP server script to spawn for checks 5 and 7 (default: the "
-        "built production server). Same flag as run_e2e's, for pointing "
+        "built production server). Same flag as run_lite's, for pointing "
         "preflight at a stub without touching MCP_BUILD.",
     )
     args = parser.parse_args(argv if argv is not None else [])

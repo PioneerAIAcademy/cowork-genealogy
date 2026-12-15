@@ -1210,8 +1210,9 @@ function hasRelationshipFactOfType(
  * interpretation: a couple (or person) marked as never having children can
  * still have raised an adopted, step, or foster child, so only a biological
  * or unspecified link contradicts the marker. `subtype` comes from
- * `gedcomx-convert.ts`'s `uriToSubtype`: undefined, `"Biological"`,
- * `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`.
+ * `gedcomx-convert.ts`'s `uriToSubtype`: undefined (a `BiologicalParent`
+ * marker, or none), `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`. A
+ * tree fixture or a claim may still carry `"Biological"`, read the same as none.
  */
 function isQualifyingParentChildEdge(rel: SimplifiedRelationship): boolean {
   return (
@@ -4116,7 +4117,7 @@ function checkHasSpouseNotAliveTogetherEstimated(mob: Mob): PersonWarning[] {
     }));
 }
 
-/** A Couple with the anchor at both ends. `tree_edit` refuses one and a merge
+/** A Couple with the anchor at both ends. The old tree editor refuses one and a merge
  *  drops one, so this fires only on a tree that already holds one. */
 function checkHasCoupleWithSelf(mob: Mob): PersonWarning | null {
   const selfCouples = (mob.tree.relationships ?? []).filter(

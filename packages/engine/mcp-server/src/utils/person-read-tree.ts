@@ -18,7 +18,7 @@
 //
 // A person the researcher names whom the read lacks is not added here: the
 // model never sees the read, so it cannot tell whether that person is already
-// in it. It is added after the create, with `tree_edit` (lead ruling,
+// in it. It is added after the create, with the old tree editor (lead ruling,
 // 2026-10-20). There is no other build: a project always starts from a read.
 
 import type { SimplifiedFact } from "../types/gedcomx.js";

@@ -15,9 +15,10 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples.csv row 8, flag adds_daughter, confidence 3). Resolved as a true match: corroborated by an independent marriage record for a previously undocumented son (Manuel Domingos de Oliveira) naming the same parents. See README Notes for reviewers.",
+  "notes": "Record-hint fixture (filtered-list-samples.csv row 8, flag adds_daughter, confidence 3). Re-resolved 2026-12-11 (comparison test #5114): the hint is NOT supported. Its only evidence is two index entries (ark:/61903/1:1:6XWH-BNG7, 15 Dec 1924; ark:/61903/1:1:6XWC-328L, 12 Mar 1926) whose linked page images show other couples' marriages (Jan 1925 and Nov 1928), and the corroborating record the first resolution relied on (ark:/61903/1:1:6XWC-DT58) links to a page of a different marriage too. Findings are an avoid guard plus a required negative conclusion. See README 'Notes for reviewers'.",
+  "image_basis": true,
   "hint": {
     "persona_ark": "ark:/61903/1:1:6XWC-328L",
-    "identity": "same"
+    "identity": "unresolved"
   }
 }

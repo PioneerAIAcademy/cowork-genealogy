@@ -1,4 +1,4 @@
--- U3: grant custody (docs/plan/familysearch-handoff.md, U3; list 3 step 19). Idempotent
+-- U3: grant custody (docs/plan/familysearch-handoff.md at the old-server tag, U3; list 3 step 19). Idempotent
 -- like every file here: applied once by `migrate.py`, which re-runs every file once on a
 -- database that predates its ledger (U9).
 --

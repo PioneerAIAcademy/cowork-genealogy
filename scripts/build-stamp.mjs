@@ -11,7 +11,7 @@
 //
 // Never throws on a git failure — a build outside a checkout (or with no git on
 // PATH) still produces an artifact, it just says `dev`. Same posture as
-// eval/harness/e2e/provenance.py::git_sha and apps/server/app/config.py's "dev".
+// eval/harness/e2e/provenance.py::git_sha.
 // The stamp is written only to STAGED / ZIPPED copies and to the gitignored
 // build/build-info.json — never to a tracked file, which would dirty the tree
 // on every build and refreeze the moment nobody re-ran it.

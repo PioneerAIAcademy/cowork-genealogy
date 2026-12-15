@@ -134,10 +134,7 @@ cheap; the two agents that synthesize from the section text
 
 `compactWikiSearchAnswer(answer, includeText)` in `src/tools/wiki-search.ts` is
 the whole rule. It is a pure exported function (it never mutates its input),
-called by the tool on the server's answer and by the eval harness on a canned
-fixture (`eval/harness/harness/mock_mcp.py`, `_compact_wiki_search`, through the
-compiled build, with the call's own `includeText`), so a unit run sees the shape
-production sends. In order:
+called by the tool on the server's answer. In order:
 
 1. **The envelope** is copied as the server sent it; `results` is rebuilt.
 2. **Each result** becomes `{ page_title, section_heading, source_url }`, plus

@@ -37,6 +37,7 @@ function volumes(place: string, ids: string[], total = ids.length): VolumeSearch
     summary: {
       totalVolumes: total,
       complete: true,
+      notViewable: 0,
       byRecordType: [{ group: "Probate", volumes: total, browseOnly: total, fulltextOnly: 0 }],
       untyped: { volumes: 0, browseOnly: 0, fulltextOnly: 0 },
     },
@@ -321,6 +322,20 @@ describe("runLocalitySurvey", () => {
     }
   });
 
+  it("names the other places a level's volume search also covered", async () => {
+    const out: any = await runLocalitySurvey(
+      { standardPlace: "Bojnice, Prievidza, Slovakia" },
+      deps({
+        volumes: async (a) =>
+          a.standardPlace.startsWith("Bojnice")
+            ? { ...volumes(a.standardPlace, ["1"]), alsoSearched: ["Bajmócz, Nyitra, Hungary"] }
+            : volumes(a.standardPlace, []),
+      }),
+    );
+    expect(out.volumes.levels[0].alsoSearched).toEqual(["Bajmócz, Nyitra, Hungary"]);
+    expect(out.volumes.levels[1]).not.toHaveProperty("alsoSearched");
+  });
+
   it("runs volumes at the city and its county, the summary being the city's, a shared volume once", async () => {
     const out: any = await runLocalitySurvey(
       { standardPlace: "Detroit, Wayne, Michigan, United States" },
@@ -472,9 +487,9 @@ describe("runLocalitySurvey", () => {
   });
 });
 
-describe("the Yorkshire fixtures (eval/fixtures/mcp, captured live)", () => {
+describe("the Yorkshire fixtures (tests/fixtures/mcp, captured live)", () => {
   const fixture = (name: string) =>
-    JSON.parse(readFileSync(join(__dirname, "../../../../../eval/fixtures/mcp", `${name}.json`), "utf-8"));
+    JSON.parse(readFileSync(join(__dirname, "../fixtures/mcp", `${name}.json`), "utf-8"));
 
   it("keeps collection 2285341 and yorkshirebmd.org.uk inline", async () => {
     const collections = fixture("collections-search-yorkshire").response;
