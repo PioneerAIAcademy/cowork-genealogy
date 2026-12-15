@@ -815,6 +815,15 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     expect(m).toMatchObject({ pageCount: 3, pages: { first: 2, last: 3 } });
   });
 
+  it("refuses a PDF too large whole that cannot be split, asked with no pages", async () => {
+    const junk = new Uint8Array(CAP + 50_000).fill(0x41);
+    junk.set(new TextEncoder().encode("%PDF-1.4\n"));
+    mockImageResponse(junk, "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
+      /is a PDF of 750 KB that could not be split into pages \(it has no page tree\)\. Open it at https:\/\/sg30p0/,
+    );
+  });
+
   it("refuses pages on a small PDF with no page tree", async () => {
     mockImageResponse(new TextEncoder().encode("%PDF-1.4 tiny"), "application/pdf");
     await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
