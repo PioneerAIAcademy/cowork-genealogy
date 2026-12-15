@@ -364,22 +364,38 @@ decides what goes in it, with `pdf-lib`, which copies pages without decoding the
    (default 1) to `pages.last` (default its last page; a `last` past the end is
    read as the end), as a new PDF. `pages` gives the run returned, and `nextPage`
    the page after it when the run stopped short of `last`: the caller passes it as
-   `pages.first` to go on. The run is found by halving, as a cut grows with each
-   page it holds. The resource's `uri` carries `#pages={first}-{last}`.
+   `pages.first` to go on. As a cut grows with each page it holds, the run is found
+   by trying 2, 4, 8 … pages until one is over the cap or reaches `last`, then
+   halving between the last that fitted and that one. The resource's `uri` carries
+   `#pages={first}-{last}`. Before any cut, every annotation's references to a page
+   (`/P`, `/Dest`, a GoTo action's `/D`) and every page's article beads (`/B`)
+   are taken out: `pdf-lib` follows each one and copies the page it names, so a
+   contents page linking every chapter would carry them all.
 3. **A cut over the cap is made smaller in steps**, each only when the last left it
-   over: first its embedded font programs (`FontFile`, `FontFile2`, `FontFile3`)
-   are left out (`fontsLeftOut`), and a viewer draws that text in a stand-in font;
-   then, for a one-page cut only, its JPEG images (one `DCTDecode` filter, 8 bits,
-   `DeviceRGB` or `DeviceGray`, no `Decode`, not another image's `SMask`) are
+   over: first the embedded programs (`FontFile`, `FontFile2`, `FontFile3`) of
+   its simple fonts that are not symbolic (`TrueType`, `Type1`, `MMType1`, the
+   descriptor's Symbolic flag clear) are left out (`fontsLeftOut`), and a viewer
+   draws that text in a stand-in font. A symbolic or composite font keeps its
+   program, without which its glyphs are lost, and so does a program one of them
+   shares. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
+   8 bits, `DeviceRGB` or `DeviceGray`, no `Decode`, no colour-key `Mask`
+   array, not another image's `SMask`) are
    re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
    size, by the steps of "Shrinking and cropping" (`imagesShrunk`; a grey image
    comes back RGB). Up to three tries, each from the original images.
 4. A one-page cut still over the cap is refused, naming the page and its size. A
-   PDF `pdf-lib` cannot load, or whose last 1,024 bytes hold no `%%EOF`, is returned
-   whole when it fits and no `pages` are asked, without `pageCount`, and refused
-   otherwise. A file with no `%%EOF` is not handed to `pdf-lib`, whose parse time
-   grows with the square of a run of junk (80,000 bytes of spaces: 32 s). A crop
-   of a PDF is refused.
+   PDF that `pdf-lib` cannot load, that is encrypted or that has no page tree is
+   returned whole when it fits and no `pages` are asked, without `pageCount`, and
+   refused otherwise. A crop of a PDF is refused.
+
+**Junk between a PDF's objects.** `pdf-lib` skips it by trying an object header at
+every byte, and each try can read a whole run of whitespace, so junk costs the
+square of its length (80,000 spaces after a stray word: 32 s) and an exception per
+byte. `src/utils/pdf-pages.ts` replaces that one loop
+(`PDFParser.prototype.skipJibberish`) with the same matching without exceptions,
+counting the bytes its tries read; past `JUNK_READ_BUDGET` (16,000,000) in one
+parse it gives up, and the PDF is one that cannot be split. A well-formed PDF reads
+none.
 
 Measured on the 39-page, 8.3 MB "Ulmer Family File" Memory (250011541,
 `dev/probe-pdf-memory-pages.ts`, 2026-12-15): an Acrobat header and footer on
@@ -387,8 +403,8 @@ every page embed a 508,743-byte TrueType font, so every one-page cut was at leas
 516,951 bytes and 13 of the 39 were over the cap. With the font left out, 37 of 39
 fit, and the two left, of two JPEG layers each, need their images shrunk.
 Following `nextPage` from page 1 with `dev/try-image-read.ts --walk` read all 39
-pages in 16 calls, 10 to 15 s each (most of it the 8.3 MB fetch), every cut at most
-683,382 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
+pages in 16 calls, 8.5 to 18.5 s each (most of it the 8.3 MB fetch), every cut at
+most 684,058 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
 
 **Many images in one conversation.** Each image stays in the caller's
 conversation and is resent every turn. An e2e run once crashed after 17 reads
@@ -426,7 +442,7 @@ Two content blocks:
   pageCount?: number   // A PDF's page count, when pdf-lib could read it
   pages?: { first, last } // The PDF pages returned, when not the whole file
   nextPage?: number    // The page after the returned run, when it stopped short of pages.last
-  fontsLeftOut?: true  // The returned PDF leaves out its embedded font programs
+  fontsLeftOut?: true  // The returned PDF leaves out its simple fonts' programs
   imagesShrunk?: number // How many of its JPEG images were re-encoded smaller
 }
 ```
@@ -458,7 +474,7 @@ Two content blocks:
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
 | `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
 | One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
-| A PDF with no `%%EOF` or that `pdf-lib` cannot load, over the byte cap or with `pages` | "{label} is a PDF of {N} MB that could not be split into pages ({parser message, or "it has no %%EOF trailer"}). Open it at {url}." |
+| A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |
 
 ## Auth
 

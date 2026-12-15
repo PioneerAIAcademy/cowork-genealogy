@@ -51,7 +51,7 @@ export interface ImageReadResult {
   pages?: { first: number; last: number };
   /** The first page after the returned run, within the pages asked for. */
   nextPage?: number;
-  /** The returned PDF leaves out its embedded fonts; a viewer draws the text in a stand-in font. */
+  /** The returned PDF leaves out the programs of its simple fonts; a viewer draws that text in a stand-in font. */
   fontsLeftOut?: true;
   /** How many JPEG images in the returned PDF were re-encoded smaller. */
   imagesShrunk?: number;

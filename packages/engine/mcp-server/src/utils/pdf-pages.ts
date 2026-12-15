@@ -3,7 +3,7 @@
  * pages are copied into a smaller PDF with pdf-lib, which never decodes them.
  * Spec: docs/specs/image-read-spec.md, "A PDF Memory".
  */
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFParser, PDFRawStream, PDFRef } from "pdf-lib";
 import { RoutineAnswer } from "../tool-result.js";
 import { MAX_INLINE_IMAGE_BYTES, shrinkJpeg } from "./image-fit.js";
 
@@ -26,7 +26,76 @@ export interface PdfAnswer {
   imagesShrunk?: number;
 }
 
-const FONT_FILES = ["FontFile", "FontFile2", "FontFile3"].map((k) => PDFName.of(k));
+const name = (n: string): PDFName => PDFName.of(n);
+const FONT_FILES = ["FontFile", "FontFile2", "FontFile3"].map(name);
+/** Fonts a viewer can draw in a stand-in font once their program is left out, when not symbolic. */
+const SIMPLE_FONTS = new Set(["TrueType", "Type1", "MMType1"].map(name));
+/** The Symbolic bit of a FontDescriptor's Flags. */
+const SYMBOLIC = 4;
+
+// pdf-lib skips junk between objects by trying an object header at every byte,
+// and each try can read a whole run of whitespace, so junk costs the square of
+// its length (80,000 spaces: 32 s) and throws an exception per byte. This is the
+// same loop without the exceptions, counting what it reads.
+const ascii = (s: string): number[] => Array.from(s, (c) => c.charCodeAt(0));
+const XREF = ascii("xref");
+const TRAILER = ascii("trailer");
+const STARTXREF = ascii("startxref");
+const OBJ = ascii("obj");
+/** Most bytes one PDF's parse may read while skipping junk between its objects. */
+export const JUNK_READ_BUDGET = 16_000_000;
+const JUNK_REFUSAL = "it holds more junk between its objects than can be skipped";
+
+interface ByteStream {
+  offset(): number;
+  peek(): number;
+  next(): number;
+  moveTo(offset: number): void;
+  done(): boolean;
+}
+interface Parser {
+  bytes: ByteStream;
+  skipWhitespaceAndComments(): void;
+  matchKeyword(keyword: number[]): boolean;
+  junkRead?: number;
+}
+
+/** pdf-lib's parseRawInt as a test: a run of digits that makes a finite number. */
+function rawInt(s: ByteStream): boolean {
+  let value = "";
+  while (!s.done() && s.peek() >= 0x30 && s.peek() <= 0x39) value += String.fromCharCode(s.next());
+  return value !== "" && Number.isFinite(Number(value));
+}
+
+/** pdf-lib's matchIndirectObjectHeader, leaving the stream where the match ended. */
+function objectHeader(p: Parser): boolean {
+  p.skipWhitespaceAndComments();
+  if (!rawInt(p.bytes)) return false;
+  p.skipWhitespaceAndComments();
+  if (!rawInt(p.bytes)) return false;
+  p.skipWhitespaceAndComments();
+  return p.matchKeyword(OBJ);
+}
+
+function skipJibberish(this: Parser): void {
+  this.skipWhitespaceAndComments();
+  const s = this.bytes;
+  while (!s.done()) {
+    const at = s.offset();
+    const byte = s.peek();
+    if (byte >= 0x20 && byte <= 0x7e) {
+      if (this.matchKeyword(XREF) || this.matchKeyword(TRAILER) || this.matchKeyword(STARTXREF) || objectHeader(this)) {
+        s.moveTo(at);
+        break;
+      }
+      this.junkRead = (this.junkRead ?? 0) + s.offset() - at + 1;
+      if (this.junkRead > JUNK_READ_BUDGET) throw new Error(JUNK_REFUSAL);
+      s.moveTo(at);
+    }
+    s.next();
+  }
+}
+(PDFParser.prototype as unknown as { skipJibberish: (this: Parser) => void }).skipJibberish = skipJibberish;
 
 /** Checks a caller's `pages`; a refusal names the rule it broke. */
 export function checkPages(pages: unknown): PageRange {
@@ -40,41 +109,81 @@ export function checkPages(pages: unknown): PageRange {
   return p.last === undefined ? { first: p.first } : { first: p.first, last: p.last };
 }
 
-/** Drops each embedded font program (FontFile, FontFile2, FontFile3) from `doc`; true when any was. */
-function leaveOutFonts(doc: PDFDocument): boolean {
-  let any = false;
-  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
-    if (!(obj instanceof PDFDict) || obj.get(PDFName.of("Type")) !== PDFName.of("FontDescriptor")) continue;
-    for (const key of FONT_FILES) {
-      const ref = obj.get(key);
-      if (ref === undefined) continue;
-      obj.delete(key);
-      // pdf-lib writes every object it holds: an unlinked stream is still saved.
-      if (ref instanceof PDFRef) doc.context.delete(ref);
-      any = true;
+/**
+ * Takes out of `doc`'s annotations every reference to another page (`/P`, `/Dest`,
+ * a GoTo action) and every article bead, which pdf-lib would follow when copying
+ * a page and so copy the page they name, with its images.
+ */
+function detachPageReferences(doc: PDFDocument): void {
+  for (const page of doc.getPages()) {
+    page.node.delete(name("B"));
+    const annots = page.node.lookup(name("Annots"));
+    if (!(annots instanceof PDFArray)) continue;
+    for (let i = 0; i < annots.size(); i++) {
+      const annot = annots.lookup(i);
+      if (!(annot instanceof PDFDict)) continue;
+      annot.delete(name("P"));
+      annot.delete(name("Dest"));
+      const action = annot.lookup(name("A"));
+      if (action instanceof PDFDict && action.get(name("D")) !== undefined) annot.delete(name("A"));
     }
   }
-  return any;
 }
 
-/** The images `shrinkImages` may re-encode: one DCT filter, 8 bits, RGB or grey, no Decode, not another image's SMask. */
+/**
+ * Drops from `doc` the embedded program of each simple font that is not symbolic
+ * (TrueType, Type1, MMType1), which a viewer draws in a stand-in font; a symbolic
+ * or composite font keeps its program, without which its glyphs are lost. True
+ * when any was dropped.
+ */
+function leaveOutFonts(doc: PDFDocument): boolean {
+  const drop = new Set<PDFRef>();
+  const keep = new Set<PDFRef>();
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFDict)) continue;
+    const descriptor = obj.lookup(name("FontDescriptor"));
+    if (!(descriptor instanceof PDFDict)) continue;
+    const flags = descriptor.lookup(name("Flags"));
+    const simple =
+      SIMPLE_FONTS.has(obj.get(name("Subtype")) as PDFName) && flags instanceof PDFNumber && (flags.asNumber() & SYMBOLIC) === 0;
+    for (const key of FONT_FILES) {
+      const ref = descriptor.get(key);
+      if (!(ref instanceof PDFRef)) continue;
+      if (simple) {
+        descriptor.delete(key);
+        drop.add(ref);
+      } else {
+        keep.add(ref);
+      }
+    }
+  }
+  // pdf-lib writes every object it holds: an unlinked stream is still saved.
+  for (const ref of drop) if (!keep.has(ref)) doc.context.delete(ref);
+  return drop.size > 0;
+}
+
+/**
+ * The images `shrinkImages` may re-encode: one DCT filter, 8 bits, RGB or grey,
+ * no Decode, no colour-key Mask, not another image's SMask.
+ */
 function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream }> {
   const smasks = new Set<string>();
   const images: Array<{ ref: PDFRef; stream: PDFRawStream }> = [];
   for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
-    if (!(obj instanceof PDFRawStream) || obj.dict.get(PDFName.of("Subtype")) !== PDFName.of("Image")) continue;
-    const smask = obj.dict.get(PDFName.of("SMask"));
+    if (!(obj instanceof PDFRawStream) || obj.dict.get(name("Subtype")) !== name("Image")) continue;
+    const smask = obj.dict.get(name("SMask"));
     if (smask instanceof PDFRef) smasks.add(smask.toString());
-    let filter = obj.dict.get(PDFName.of("Filter"));
+    let filter = obj.dict.get(name("Filter"));
     if (filter instanceof PDFArray && filter.size() === 1) filter = filter.get(0);
-    const space = obj.dict.get(PDFName.of("ColorSpace"));
-    const bits = obj.dict.get(PDFName.of("BitsPerComponent"));
+    const space = obj.dict.get(name("ColorSpace"));
+    const bits = obj.dict.get(name("BitsPerComponent"));
     if (
-      filter === PDFName.of("DCTDecode") &&
-      (space === PDFName.of("DeviceRGB") || space === PDFName.of("DeviceGray")) &&
+      filter === name("DCTDecode") &&
+      (space === name("DeviceRGB") || space === name("DeviceGray")) &&
       bits instanceof PDFNumber &&
       bits.asNumber() === 8 &&
-      obj.dict.get(PDFName.of("Decode")) === undefined
+      obj.dict.get(name("Decode")) === undefined &&
+      !(obj.dict.lookup(name("Mask")) instanceof PDFArray)
     ) {
       images.push({ ref, stream: obj });
     }
@@ -97,12 +206,12 @@ function shrinkImages(doc: PDFDocument, images: Array<{ ref: PDFRef; stream: PDF
     }
     if (!out) continue;
     const dict = stream.dict.clone(doc.context);
-    dict.set(PDFName.of("Width"), PDFNumber.of(out.width));
-    dict.set(PDFName.of("Height"), PDFNumber.of(out.height));
+    dict.set(name("Width"), PDFNumber.of(out.width));
+    dict.set(name("Height"), PDFNumber.of(out.height));
     // jpeg-js writes three components.
-    dict.set(PDFName.of("ColorSpace"), PDFName.of("DeviceRGB"));
-    dict.set(PDFName.of("Filter"), PDFName.of("DCTDecode"));
-    dict.delete(PDFName.of("DecodeParms"));
+    dict.set(name("ColorSpace"), name("DeviceRGB"));
+    dict.set(name("Filter"), name("DCTDecode"));
+    dict.delete(name("DecodeParms"));
     doc.context.assign(ref, PDFRawStream.of(dict, out.bytes));
     shrunk++;
   }
@@ -140,12 +249,10 @@ async function cut(source: PDFDocument, first: number, last: number, shrink: boo
 }
 
 const kb = (n: number): string => `${Math.ceil(n / 1000)} KB`;
+const size = (n: number): string => (n < 1_000_000 ? kb(n) : `${(n / 1_000_000).toFixed(1)} MB`);
 
-/** True when `%%EOF` ends the file, give or take trailing bytes: the mark every complete PDF carries. */
-function hasTrailer(bytes: Uint8Array): boolean {
-  const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 1024)));
-  return tail.includes("%%EOF");
-}
+/** A reason readPdfPages gives in its own words, not pdf-lib's. */
+class Unsplittable extends Error {}
 
 /**
  * What image_read returns for a PDF: the whole file when it fits and no pages
@@ -156,16 +263,21 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
   let source: PDFDocument;
   let pageCount: number;
   try {
-    // pdf-lib's parse time grows with the square of a run of junk, so a file with no trailer is not parsed.
-    if (!hasTrailer(bytes)) throw new Error("it has no %%EOF trailer");
-    source = await PDFDocument.load(bytes, { updateMetadata: false });
-    pageCount = source.getPageCount();
+    // Loaded regardless, so an encrypted file is named as one rather than by pdf-lib's advice to its own caller.
+    source = await PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+    if (source.isEncrypted) throw new Unsplittable("it is encrypted");
+    try {
+      pageCount = source.getPageCount();
+    } catch {
+      throw new Unsplittable("it has no page tree");
+    }
   } catch (e) {
     if (!pages && bytes.length <= MAX_INLINE_IMAGE_BYTES) return { bytes };
-    throw new RoutineAnswer(
-      `${label} is a PDF of ${(bytes.length / 1_000_000).toFixed(1)} MB that could not be split into pages ` +
-        `(${e instanceof Error ? e.message : String(e)}). Open it at ${url}.`,
-    );
+    const why =
+      e instanceof Unsplittable || (e instanceof Error && e.message === JUNK_REFUSAL)
+        ? e.message
+        : `pdf-lib: ${e instanceof Error ? e.message : String(e)}`;
+    throw new RoutineAnswer(`${label} is a PDF of ${size(bytes.length)} that could not be split into pages (${why}). Open it at ${url}.`);
   }
   if (!pages && bytes.length <= MAX_INLINE_IMAGE_BYTES) return { bytes, pageCount };
 
@@ -174,6 +286,7 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
     throw new RoutineAnswer(`${label} has ${pageCount} pages; pages.first ${first} is past its last page.`);
   }
   const last = Math.min(pages?.last ?? pageCount, pageCount);
+  detachPageReferences(source);
 
   let best = await cut(source, first, first, true);
   if (best.bytes.length > MAX_INLINE_IMAGE_BYTES) {
@@ -182,19 +295,29 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
         `too large to return (the limit is ${MAX_INLINE_IMAGE_BYTES / 1000} KB). Open it at ${url}.`,
     );
   }
+  // The longest run that fits, as a cut grows with each page it holds: runs of
+  // 2, 4, 8 … pages until one is over the cap or reaches `last`, then halving
+  // between the last that fitted and that one, so no cut is much past the answer.
   let end = first;
-  // The longest run that fits: a cut grows with each page it holds.
-  let low = first + 1;
-  let high = last;
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
+  let over = last + 1;
+  for (let length = 2; end < last; length *= 2) {
+    const tryEnd = Math.min(first + length - 1, last);
+    const attempt = await cut(source, first, tryEnd, false);
+    if (attempt.bytes.length > MAX_INLINE_IMAGE_BYTES) {
+      over = tryEnd;
+      break;
+    }
+    best = attempt;
+    end = tryEnd;
+  }
+  while (over - end > 1) {
+    const mid = Math.floor((end + over) / 2);
     const attempt = await cut(source, first, mid, false);
     if (attempt.bytes.length <= MAX_INLINE_IMAGE_BYTES) {
       best = attempt;
       end = mid;
-      low = mid + 1;
     } else {
-      high = mid - 1;
+      over = mid;
     }
   }
   return {

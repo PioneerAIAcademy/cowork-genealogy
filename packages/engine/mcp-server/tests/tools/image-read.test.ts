@@ -564,6 +564,16 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     return doc.save({ useObjectStreams: true });
   }
 
+  /** The length of each embedded font program in `doc`. */
+  function fontPrograms(doc: PDFDocument): number[] {
+    return [...doc.context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("FontName")) !== undefined)
+      .flatMap((d) => ["FontFile", "FontFile2", "FontFile3"].map((k) => d.lookup(PDFName.of(k))))
+      .filter((f): f is PDFRawStream => f instanceof PDFRawStream)
+      .map((f) => f.contents.length);
+  }
+
   async function returnedPdf(result: Content): Promise<PDFDocument> {
     const res = result.find((x) => x.type === "resource") as { resource: { blob: string } };
     return PDFDocument.load(Buffer.from(res.resource.blob, "base64"));
@@ -628,19 +638,36 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     expect(seen).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("leaves out an embedded font that alone puts one page over the cap", async () => {
+  it("leaves out the program of a simple font that alone puts one page over the cap", async () => {
     const pdf = await pdfOf([0, 0], CAP + 50_000);
     mockImageResponse(pdf, "application/pdf");
     const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL);
     const m = meta(result);
     expect(m).toMatchObject({ pageCount: 2, pages: { first: 1, last: 2 }, fontsLeftOut: true });
     expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
-    const out = await returnedPdf(result);
-    const descriptors = [...out.context.enumerateIndirectObjects()]
-      .map(([, o]) => o)
-      .filter((o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("Type")) === PDFName.of("FontDescriptor"));
-    expect(descriptors.length).toBeGreaterThan(0);
-    for (const d of descriptors) expect(d.get(PDFName.of("FontFile2"))).toBeUndefined();
+    expect(fontPrograms(await returnedPdf(result))).toEqual([]);
+  });
+
+  it("keeps the programs of symbolic and composite fonts, whose glyphs need them", async () => {
+    const doc = await PDFDocument.create();
+    const font = (subtype: string, flags: number, bytes: number, seed: number, typed = true) => {
+      const file = doc.context.register(doc.context.stream(noise(bytes, seed), { Length1: bytes }));
+      const descriptor = doc.context.register(
+        doc.context.obj({ ...(typed ? { Type: "FontDescriptor" } : {}), FontName: `F${seed}`, Flags: flags, FontFile2: file }),
+      );
+      return doc.context.register(doc.context.obj({ Type: "Font", Subtype: subtype, BaseFont: `F${seed}`, FontDescriptor: descriptor }));
+    };
+    // The large simple font's descriptor has no /Type, as some producers write it.
+    const fonts = doc.context.obj({
+      F1: font("TrueType", 32, CAP + 50_000, 21, false),
+      F2: font("TrueType", 4, 3_000, 22),
+      F3: font("CIDFontType2", 32, 4_000, 23),
+    });
+    for (let i = 0; i < 2; i++) doc.addPage([600, 800]).node.set(PDFName.of("Resources"), doc.context.obj({ Font: fonts }));
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pages: { first: 1, last: 1 }, fontsLeftOut: true });
+    expect(fontPrograms(await returnedPdf(result)).sort()).toEqual([3_000, 4_000]);
   });
 
   it("keeps the embedded fonts of a cut that fits with them", async () => {
@@ -661,6 +688,56 @@ describe("imageReadTool — a PDF Memory by pages", () => {
       .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"));
     expect(images).toHaveLength(1);
     expect(images[0].dict.get(PDFName.of("Filter"))).toBe(PDFName.of("DCTDecode"));
+  });
+
+  it("keeps a font program that a symbolic font shares with a simple one", async () => {
+    const doc = await PDFDocument.create();
+    const file = doc.context.register(doc.context.stream(noise(CAP + 50_000, 31), { Length1: CAP + 50_000 }));
+    const font = (flags: number, n: number) =>
+      doc.context.register(
+        doc.context.obj({
+          Type: "Font",
+          Subtype: "TrueType",
+          BaseFont: `S${n}`,
+          FontDescriptor: doc.context.register(doc.context.obj({ Type: "FontDescriptor", FontName: `S${n}`, Flags: flags, FontFile2: file })),
+        }),
+      );
+    const fonts = doc.context.obj({ F1: font(32, 1), F2: font(4, 2) });
+    for (let i = 0; i < 2; i++) doc.addPage([600, 800]).node.set(PDFName.of("Resources"), doc.context.obj({ Font: fonts }));
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /Page 1 of .* is \d+ KB even with its fonts left out/,
+    );
+  });
+
+  it("does not re-encode a JPEG with a colour-key Mask, whose keyed colours a re-encode would move", async () => {
+    const doc = await PDFDocument.create();
+    const image = await doc.embedJpg(noiseJpeg(CAP + 200_000));
+    const page = doc.addPage([600, 800]);
+    page.drawImage(image, { x: 0, y: 0, width: 600, height: 800 });
+    await image.embed();
+    (doc.context.lookup(image.ref) as PDFRawStream).dict.set(PDFName.of("Mask"), doc.context.obj([0, 10, 0, 10, 0, 10]));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even with its fonts left out/);
+  });
+
+  it("copies a page without the pages its links and annotations name", async () => {
+    const doc = await PDFDocument.create();
+    const contents = doc.addPage([600, 800]);
+    for (let i = 0; i < 2; i++) {
+      const page = doc.addPage([600, 800]);
+      page.drawImage(await doc.embedJpg(noiseJpeg(400_000 + i)), { x: 0, y: 0, width: 600, height: 800 });
+    }
+    const [, chapter, appendix] = doc.getPages();
+    const link = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 10, 10], Dest: [chapter.ref, "Fit"] });
+    const goTo = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 20, 10, 30], A: { S: "GoTo", D: [appendix.ref, "Fit"] } });
+    const note = doc.context.obj({ Type: "Annot", Subtype: "Text", Rect: [0, 40, 10, 50], P: appendix.ref });
+    contents.node.set(PDFName.of("Annots"), doc.context.obj([link, goTo, note]));
+    mockImageResponse(await doc.save(), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 1, last: 1 } });
+    expect(m.sizeBytes).toBeLessThan(50_000);
   });
 
   it("refuses a page too large even with fonts left out and no JPEG to shrink", async () => {
@@ -714,26 +791,44 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     );
   });
 
-  it("refuses a PDF too large whole that cannot be split into pages", async () => {
-    const junk = new Uint8Array(CAP + 10).fill(0x20);
-    junk.set(new TextEncoder().encode("%PDF-1.4 not really"));
+  it("gives up on a PDF whose junk would take too long to skip", async () => {
+    // pdf-lib's own loop reads a run of whitespace in junk once per byte of it: these 30,000 spaces take it seconds.
+    const junk = new Uint8Array(30_000).fill(0x20);
+    junk.set(new TextEncoder().encode("%PDF-1.4\nnot an object"));
+    junk.set(new TextEncoder().encode("\n%%EOF\n"), junk.length - 7);
     mockImageResponse(junk, "application/pdf");
-    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
-      /is a PDF of 0\.7 MB that could not be split into pages \(it has no %%EOF trailer\)\. Open it at https:\/\/sg30p0/,
+    const started = Date.now();
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /is a PDF of 30 KB that could not be split into pages \(it holds more junk between its objects than can be skipped\)\. Open it at https:\/\/sg30p0/,
     );
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
 
-  it("refuses pages on a small PDF that cannot be split into pages", async () => {
+  it("still splits a PDF with a little junk between its objects", async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([600, 800]);
+    const text = Buffer.from(await doc.save({ useObjectStreams: false })).toString("latin1");
+    const at = text.indexOf("endobj") + "endobj".length;
+    const junky = text.slice(0, at) + "\nstray bytes " + " ".repeat(2_000) + "more\n" + text.slice(at);
+    mockImageResponse(new Uint8Array(Buffer.from(junky, "latin1")), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 2, last: 3 } });
+  });
+
+  it("refuses pages on a small PDF with no page tree", async () => {
     mockImageResponse(new TextEncoder().encode("%PDF-1.4 tiny"), "application/pdf");
     await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
-      /could not be split into pages \(it has no %%EOF trailer\)/,
+      /is a PDF of 1 KB that could not be split into pages \(it has no page tree\)\. Open it at /,
     );
   });
 
-  it("refuses pages on a PDF with a trailer but no page tree", async () => {
-    mockImageResponse(new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n"), "application/pdf");
+  it("names an encrypted PDF as encrypted", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([600, 800]);
+    doc.context.trailerInfo.Encrypt = doc.context.register(doc.context.obj({ Filter: "Standard", V: 1, R: 2, O: "x", U: "y", P: -4 }));
+    mockImageResponse(await doc.save({ useObjectStreams: false }), "application/pdf");
     await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
-      /could not be split into pages \(.+\)\. Open it at /,
+      /could not be split into pages \(it is encrypted\)\. Open it at /,
     );
   });
 });
