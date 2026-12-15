@@ -219,8 +219,9 @@ export function encodeUnderCap(
 }
 
 /**
- * A JPEG re-encoded at most `cap` bytes, by the same quality-then-size steps as a
- * page; undefined when jpeg-js cannot decode it. For a JPEG inside a PDF page.
+ * A JPEG re-encoded at most `cap` bytes, fitted to the model's limits first and then by
+ * the same quality-then-size steps as a page; undefined when jpeg-js cannot decode it.
+ * For a JPEG inside a PDF page.
  */
 export function shrinkJpeg(bytes: Uint8Array, cap: number): { bytes: Uint8Array; width: number; height: number } | undefined {
   let src: Raster;
@@ -229,8 +230,9 @@ export function shrinkJpeg(bytes: Uint8Array, cap: number): { bytes: Uint8Array;
   } catch {
     return undefined;
   }
-  const rgba = resample(src, { x0: 0, y0: 0, x1: src.width, y1: src.height }, src.width, src.height);
-  const out = encodeUnderCap(rgba, src.width, src.height, cap);
+  const fit = fitToLimits(src.width, src.height);
+  const rgba = resample(src, { x0: 0, y0: 0, x1: src.width, y1: src.height }, fit.width, fit.height);
+  const out = encodeUnderCap(rgba, fit.width, fit.height, cap);
   return { bytes: out.bytes, width: out.width, height: out.height };
 }
 

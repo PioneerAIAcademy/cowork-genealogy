@@ -3,9 +3,10 @@
  * pages are copied into a smaller PDF with pdf-lib, which never decodes them.
  * Spec: docs/specs/image-read-spec.md, "A PDF Memory".
  */
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFParser, PDFRawStream, PDFRef } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFParser, PDFRawStream, PDFRef, PDFStream } from "pdf-lib";
 import { RoutineAnswer } from "../tool-result.js";
 import { MAX_INLINE_IMAGE_BYTES, shrinkJpeg } from "./image-fit.js";
+import { pageTrimmer } from "./pdf-trim.js";
 
 export interface PageRange {
   first: number;
@@ -162,9 +163,17 @@ function leaveOutFonts(doc: PDFDocument): boolean {
   return drop.size > 0;
 }
 
+/** An ICC colour space of one or three components, as many scanners and phones write. */
+function iccRgbOrGrey(space: unknown): boolean {
+  if (!(space instanceof PDFArray) || space.lookup(0) !== name("ICCBased")) return false;
+  const profile = space.lookup(1);
+  const n = profile instanceof PDFStream ? profile.dict.lookup(name("N")) : undefined;
+  return n instanceof PDFNumber && (n.asNumber() === 1 || n.asNumber() === 3);
+}
+
 /**
- * The images `shrinkImages` may re-encode: one DCT filter, 8 bits, RGB or grey,
- * no Decode, no colour-key Mask, not another image's SMask.
+ * The images `shrinkImages` may re-encode: one DCT filter, 8 bits, RGB or grey
+ * (a device space or an ICC profile), no Decode, no colour-key Mask, not another image's SMask.
  */
 function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream }> {
   const smasks = new Set<string>();
@@ -175,11 +184,11 @@ function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream
     if (smask instanceof PDFRef) smasks.add(smask.toString());
     let filter = obj.dict.get(name("Filter"));
     if (filter instanceof PDFArray && filter.size() === 1) filter = filter.get(0);
-    const space = obj.dict.get(name("ColorSpace"));
+    const space = obj.dict.lookup(name("ColorSpace"));
     const bits = obj.dict.get(name("BitsPerComponent"));
     if (
       filter === name("DCTDecode") &&
-      (space === name("DeviceRGB") || space === name("DeviceGray")) &&
+      (space === name("DeviceRGB") || space === name("DeviceGray") || iccRgbOrGrey(space)) &&
       bits instanceof PDFNumber &&
       bits.asNumber() === 8 &&
       obj.dict.get(name("Decode")) === undefined &&
@@ -224,10 +233,14 @@ interface Cut {
   imagesShrunk: number;
 }
 
-/** Pages `first`..`last` of `source` as a new PDF, made smaller in steps only while it is over the cap. */
-async function cut(source: PDFDocument, first: number, last: number, shrink: boolean): Promise<Cut> {
+/**
+ * Pages `first`..`last` of `source` as a new PDF, made smaller in steps only while it
+ * is over the cap. `trim` takes out of each of those pages what it never draws.
+ */
+async function cut(source: PDFDocument, trim: (index: number) => void, first: number, last: number, shrink: boolean): Promise<Cut> {
   const out = await PDFDocument.create({ updateMetadata: false });
   const indices = Array.from({ length: last - first + 1 }, (_, i) => first - 1 + i);
+  indices.forEach(trim);
   for (const page of await out.copyPages(source, indices)) out.addPage(page);
   let bytes = await out.save({ useObjectStreams: true });
   if (bytes.length <= MAX_INLINE_IMAGE_BYTES) return { bytes, fontsLeftOut: false, imagesShrunk: 0 };
@@ -287,8 +300,9 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
   }
   const last = Math.min(pages?.last ?? pageCount, pageCount);
   detachPageReferences(source);
+  const trim = pageTrimmer(source);
 
-  let best = await cut(source, first, first, true);
+  let best = await cut(source, trim, first, first, true);
   if (best.bytes.length > MAX_INLINE_IMAGE_BYTES) {
     throw new RoutineAnswer(
       `Page ${first} of ${label} is ${kb(best.bytes.length)} even with its fonts left out and its JPEG images shrunk, ` +
@@ -302,7 +316,7 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
   let over = last + 1;
   for (let length = 2; end < last; length *= 2) {
     const tryEnd = Math.min(first + length - 1, last);
-    const attempt = await cut(source, first, tryEnd, false);
+    const attempt = await cut(source, trim, first, tryEnd, false);
     if (attempt.bytes.length > MAX_INLINE_IMAGE_BYTES) {
       over = tryEnd;
       break;
@@ -312,7 +326,7 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
   }
   while (over - end > 1) {
     const mid = Math.floor((end + over) / 2);
-    const attempt = await cut(source, first, mid, false);
+    const attempt = await cut(source, trim, first, mid, false);
     if (attempt.bytes.length <= MAX_INLINE_IMAGE_BYTES) {
       best = attempt;
       end = mid;

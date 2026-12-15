@@ -352,7 +352,8 @@ between decode and encode, one process holds one decoded page at a time:
 8 concurrent calls on that page peaked at 312 MB rss, as one did
 (`dev/probe-image-read-memory.ts`, 2026-12-06). Each call blocks the event loop
 for about 1–2 s on a typical census page, and up to about 3 s on a very large,
-busy page (6000×7500 synthetic, 2026-12-06).
+busy page (6000×7500 synthetic, 2026-12-06). A page of a PDF Memory whose scan must
+be shrunk blocks it longer: see "Time" below.
 
 **A PDF Memory** is returned as an embedded resource (`type: "resource"`, `blob`
 base64, `mimeType: "application/pdf"`). `readPdfPages` (`src/utils/pdf-pages.ts`)
@@ -370,7 +371,15 @@ decides what goes in it, with `pdf-lib`, which copies pages without decoding the
    `#pages={first}-{last}`. Before any cut, every annotation's references to a page
    (`/P`, `/Dest`, a GoTo action's `/D`) and every page's article beads (`/B`)
    are taken out: `pdf-lib` follows each one and copies the page it names, so a
-   contents page linking every chapter would carry them all.
+   contents page linking every chapter would carry them all. Each page about to be
+   copied also loses the images and forms it never draws (`src/utils/pdf-trim.ts`):
+   some producers give every page one `XObject` dictionary naming the whole file's
+   images, and `pdf-lib` copies all it names. A name counts as drawn wherever it appears
+   in the page's content or in that of a form it draws, a tiling pattern, soft mask or
+   Type 3 glyph its `Resources` name, or an annotation's appearance, at any depth; one
+   with `Resources` of its own has those trimmed the same way. A page whose content
+   cannot be read (a filter `pdf-lib` does not decode, or a predictor) keeps every
+   image. Only pages put in a tried cut are read.
 3. **A cut over the cap is made smaller in steps**, each only when the last left it
    over: first the embedded programs (`FontFile`, `FontFile2`, `FontFile3`) of
    its simple fonts that are not symbolic (`TrueType`, `Type1`, `MMType1`, the
@@ -378,11 +387,12 @@ decides what goes in it, with `pdf-lib`, which copies pages without decoding the
    draws that text in a stand-in font. A symbolic or composite font keeps its
    program, without which its glyphs are lost, and so does a program one of them
    shares. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
-   8 bits, `DeviceRGB` or `DeviceGray`, no `Decode`, no colour-key `Mask`
-   array, not another image's `SMask`) are
+   8 bits, `DeviceRGB`, `DeviceGray` or an `ICCBased` profile of 1 or 3 components,
+   no `Decode`, no colour-key `Mask` array, not another image's `SMask`) are
    re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
-   size, by the steps of "Shrinking and cropping" (`imagesShrunk`; a grey image
-   comes back RGB). Up to three tries, each from the original images.
+   size: fitted to the model's limits first, then by the encoding steps of "Shrinking
+   and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile is dropped
+   for `DeviceRGB`). Up to three tries, each from the original images.
 4. A one-page cut still over the cap is refused, naming the page and its size. A
    PDF that `pdf-lib` cannot load, that is encrypted or that has no page tree is
    returned whole when it fits and no `pages` are asked, without `pageCount`, and
@@ -405,6 +415,13 @@ fit, and the two left, of two JPEG layers each, need their images shrunk.
 Following `nextPage` from page 1 with `dev/try-image-read.ts --walk` read all 39
 pages in 16 calls, 8.5 to 18.5 s each (most of it the 8.3 MB fetch), every cut at
 most 684,058 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
+
+**Time.** Shrinking a page's scan decodes and encodes it with `jpeg-js` and blocks the
+event loop while it does: 3.3 s for a synthetic 2550×3300 scan, 4.4 s for 3400×4400 and
+8.5 s for 5100×6600 (15 MB), each returned at 1683×2178; 3.4 and 3.6 s for the Ulmer
+file's pages 23 and 38. A page that needs no shrinking took 0.2 s there, and one page of
+20 scans that share one dictionary under 0.1 s (one developer machine, 2026-12-15, the
+fetch not included).
 
 **Many images in one conversation.** Each image stays in the caller's
 conversation and is resent every turn. An e2e run once crashed after 17 reads

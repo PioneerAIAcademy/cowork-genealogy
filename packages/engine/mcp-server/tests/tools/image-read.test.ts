@@ -9,8 +9,8 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
-import { MAX_INLINE_IMAGE_BYTES } from "../../src/utils/image-fit.js";
-import { PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFRef } from "pdf-lib";
+import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFNumber, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -690,6 +690,183 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     expect(images[0].dict.get(PDFName.of("Filter"))).toBe(PDFName.of("DCTDecode"));
   });
 
+  /** The images in `doc`, by width. */
+  function imageWidths(doc: PDFDocument): number[] {
+    return [...doc.context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))
+      .map((o) => (o.dict.get(PDFName.of("Width")) as PDFNumber).asNumber())
+      .sort((a, b) => a - b);
+  }
+
+  it.each([
+    ["no form", {}, ""],
+    ["a form each page draws", { Resources: {} }, " /Fm0 Do"],
+    ["a form that draws from the same dictionary", { Resources: "shared" }, " /Fm0 Do"],
+    ["a form with no Resources of its own", {}, " /Fm0 Do"],
+  ])("returns a page with its own image only, when one dictionary names every page's: %s", async (_, form, draw) => {
+    const doc = await PDFDocument.create();
+    const images = [];
+    for (let i = 0; i < 3; i++) {
+      const image = await doc.embedJpg(noiseJpeg(400_000 + i * 20_000));
+      await image.embed();
+      images.push(image);
+    }
+    const shared = doc.context.nextRef();
+    const { Resources } = form as { Resources?: unknown };
+    const fm = doc.context.register(
+      doc.context.stream("0 0 m 1 1 l S", {
+        Type: "XObject",
+        Subtype: "Form",
+        BBox: [0, 0, 10, 10],
+        ...(Resources === undefined ? {} : { Resources: Resources === "shared" ? shared : {} }),
+      }),
+    );
+    doc.context.assign(shared, doc.context.obj({ XObject: { Im0: images[0].ref, Im1: images[1].ref, Im2: images[2].ref, Fm0: fm } }));
+    images.forEach((_image, i) => {
+      const page = doc.addPage([600, 800]).node;
+      page.set(PDFName.of("Resources"), shared);
+      page.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(`q 600 0 0 800 0 0 cm /Im${i} Do Q${draw}`)));
+    });
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2 } }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 2, last: 2 }, nextPage: 3 });
+    expect(m.imagesShrunk).toBeUndefined();
+    expect(imageWidths(await returnedPdf(result))).toEqual([images[1].width]);
+  });
+
+  /**
+   * Page 1 of a PDF whose Resources names images Im1 to Im4 (1 to 4 wide). Its content
+   * draws Im1 and then `draw`; `more` gives the rest of its Resources and dictionary.
+   */
+  async function widthsKept(
+    draw: string,
+    more: (doc: PDFDocument, images: Record<string, PDFRef>) => { xobjects?: object; resources?: object; page?: object; contents?: PDFRef },
+  ): Promise<number[]> {
+    const doc = await PDFDocument.create();
+    const images: Record<string, PDFRef> = {};
+    for (let w = 1; w <= 4; w++) {
+      images[`Im${w}`] = doc.context.register(
+        doc.context.stream(new Uint8Array(w), { Type: "XObject", Subtype: "Image", Width: w, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
+      );
+    }
+    const { xobjects, resources, page, contents } = more(doc, images);
+    const node = doc.addPage([600, 800]).node;
+    node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { ...images, ...xobjects }, ...resources } as never));
+    node.set(PDFName.of("Contents"), contents ?? doc.context.register(doc.context.flateStream(`/Im1 Do ${draw}`)));
+    for (const [k, v] of Object.entries(page ?? {})) node.set(PDFName.of(k), doc.context.obj(v));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    return imageWidths(await returnedPdf(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL)));
+  }
+
+  /** A content stream with `dict`'s keys. */
+  const content = (doc: PDFDocument, text: string, dict: object = {}): PDFRef => doc.context.register(doc.context.flateStream(text, dict as never));
+  const FORM = { Type: "XObject", Subtype: "Form", BBox: [0, 0, 10, 10] };
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["nothing else", "", () => ({})],
+    ["a form it never draws", "", (doc, { Im3 }) => ({ xobjects: { Fm0: content(doc, "/Im3 Do", { ...FORM, Resources: { XObject: { Im3 } } }) } })],
+  ])("drops every image a page does not draw: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1]);
+  });
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["by a form inside a form", "/Fm0 Do", (doc, { Im2, Im3 }) => {
+      const inner = content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Im3 } } }) } };
+    }],
+    ["by a form with no Resources, from the page's", "/Fm0 Do", (doc) => ({ xobjects: { Fm0: content(doc, "/Im2 Do", FORM) } })],
+    ["by a form with no Resources inside one that has them", "/Fm0 Do", (doc) => {
+      const inner = content(doc, "/Im2 Do", FORM);
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner } } }) } };
+    }],
+    ["by a tiling pattern", "/Pattern cs /P0 scn 0 0 9 9 re f", (doc, { Im2, Im3 }) => ({
+      resources: {
+        Pattern: {
+          P0: content(doc, "/Im2 Do", { Type: "Pattern", PatternType: 1, PaintType: 1, TilingType: 1, BBox: [0, 0, 9, 9], XStep: 9, YStep: 9, Resources: { XObject: { Im2, Im3 } } }),
+        },
+      },
+    })],
+    ["by a tiling pattern with no Resources", "/Pattern cs /P0 scn 0 0 9 9 re f", (doc) => ({
+      resources: { Pattern: { P0: content(doc, "/Im2 Do", { Type: "Pattern", PatternType: 1, BBox: [0, 0, 9, 9], XStep: 9, YStep: 9 }) } },
+    })],
+    ["by a soft mask", "/G0 gs", (doc, { Im2, Im3 }) => ({
+      resources: { ExtGState: { G0: { SMask: { S: "Luminosity", G: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }) } } } },
+    })],
+    ["by a soft mask with no Resources", "/G0 gs", (doc) => ({
+      resources: { ExtGState: { G0: { SMask: { S: "Luminosity", G: content(doc, "/Im2 Do", FORM) } } } },
+    })],
+    ["by a glyph of a Type 3 font", "BT /F0 9 Tf (a) Tj ET", (doc, { Im2, Im3 }) => ({
+      resources: { Font: { F0: { Type: "Font", Subtype: "Type3", CharProcs: { a: content(doc, "/Im2 Do") }, Resources: { XObject: { Im2, Im3 } } } } },
+    })],
+    ["by a glyph of a Type 3 font with no Resources", "BT /F0 9 Tf (a) Tj ET", (doc) => ({
+      resources: { Font: { F0: { Type: "Font", Subtype: "Type3", CharProcs: { a: content(doc, "/Im2 Do") } } } },
+    })],
+    ["by an annotation", "", (doc, { Im2, Im3 }) => ({
+      page: { Annots: [{ Type: "Annot", Subtype: "Stamp", Rect: [0, 0, 9, 9], AP: { N: { On: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }) } } }] },
+    })],
+    ["by an annotation with no Resources", "", (doc) => ({
+      page: { Annots: [{ Type: "Annot", Subtype: "Stamp", Rect: [0, 0, 9, 9], AP: { N: content(doc, "/Im2 Do", FORM) } }] },
+    })],
+    ["under a name written with an escape", "/#49m2 Do", () => ({})],
+    ["under a name written with a lower-case escape", "/I#6d2 Do", () => ({})],
+    ["as the soft mask of another image", "", (doc, { Im1, Im2 }) => {
+      (doc.context.lookup(Im1) as PDFRawStream).dict.set(PDFName.of("SMask"), Im2);
+      return {};
+    }],
+  ])("keeps an image a page draws only indirectly, and drops the rest: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1, 2]);
+  });
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["by a filter pdf-lib does not have", "", (doc) => ({ contents: doc.context.register(doc.context.stream("/Im1 Do", { Filter: "Crypt" })) })],
+    ["by a predictor", "", (doc) => ({ contents: content(doc, "/Im1 Do", { DecodeParms: { Predictor: 12, Columns: 7 } }) })],
+    ["in a form it draws", "/Fm0 Do", (doc) => ({
+      xobjects: { Fm0: doc.context.register(doc.context.stream("/Im1 Do", { ...FORM, Resources: {}, Filter: "Crypt" })) },
+    })],
+  ])("keeps every image of a page whose content cannot be read: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1, 2, 3, 4]);
+  });
+
+  /** A one-image PDF: `image` filling page 1, its dictionary changed by `edit`. */
+  async function scanPdf(image: Uint8Array, edit: (doc: PDFDocument, dict: PDFDict) => void = () => {}): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const embedded = await doc.embedJpg(image);
+    doc.addPage([600, 800]).drawImage(embedded, { x: 0, y: 0, width: 600, height: 800 });
+    await embedded.embed();
+    edit(doc, (doc.context.lookup(embedded.ref) as PDFRawStream).dict);
+    doc.addPage([600, 800]);
+    return doc.save();
+  }
+
+  it("fits a scan larger than a model can use to the model's limits before it lowers its quality", async () => {
+    const [w, h] = [3000, 1000];
+    const faint = noise(w * h * 4, 41).map((v) => 200 + (v >> 4));
+    const scan = new Uint8Array(jpeg.encode({ data: faint, width: w, height: h }, 100).data);
+    expect(scan.length).toBeGreaterThan(CAP);
+    mockImageResponse(await scanPdf(scan), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const fit = fitToLimits(w, h);
+    expect(fit.width).toBeLessThan(w);
+    expect(imageWidths(await returnedPdf(result))).toEqual([fit.width]);
+  });
+
+  const icc = (n: number) => (doc: PDFDocument, dict: PDFDict) =>
+    dict.set(PDFName.of("ColorSpace"), doc.context.obj(["ICCBased", doc.context.register(doc.context.stream(noise(500), { N: n }))]));
+
+  it.each([1, 3])("shrinks a JPEG whose colour space is an ICC profile of %i components", async (n) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), icc(n)), "application/pdf");
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART }, LOCAL))).toMatchObject({ imagesShrunk: 1 });
+  });
+
+  it("does not shrink a JPEG whose ICC profile has four components", async () => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), icc(4)), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
+  });
+
   it("keeps a font program that a symbolic font shares with a simple one", async () => {
     const doc = await PDFDocument.create();
     const file = doc.context.register(doc.context.stream(noise(CAP + 50_000, 31), { Length1: CAP + 50_000 }));
@@ -748,6 +925,7 @@ describe("imageReadTool — a PDF Memory by pages", () => {
       doc.context.stream(raw, { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
     );
     page.node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { Im0: xobject } }));
+    page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.stream("/Im0 Do")));
     doc.addPage([600, 800]);
     mockImageResponse(await doc.save(), "application/pdf");
     await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
