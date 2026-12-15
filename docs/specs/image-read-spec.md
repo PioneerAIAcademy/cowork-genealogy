@@ -81,10 +81,12 @@ Accepted forms:
 
 - A canonical document-image ARK (`ark:/61903/3:1:...` / `3:2:...`) or
   a bare type-prefixed id (`3:1:...` / `3:2:...`) — normalized via
-  `src/utils/ark.ts`'s `toArk`/`arkToUrl` and expanded to the full
-  resolver URL (`https://www.familysearch.org/ark:/61903/...`), which
-  is then fetched directly.
-- A full resolver URL for one of the above, passed through unchanged.
+  `src/utils/ark.ts`'s `toArk` and expanded to the full resolver URL on
+  `familysearch.org` (`https://familysearch.org/ark:/61903/...`), which is
+  then fetched directly.
+- A full resolver URL for one of the above. It is fetched from
+  `familysearch.org` whichever host it names, with its `i`/`cc`/`groupId`
+  forwarded (below).
 - An **unprefixed** id of exactly the shape `XXXX-XXXX-XXXX-X` (uppercase
   letters and digits, trimmed), treated as `3:1:` and resolved like any other
   `3:1:` ARK. It exists because a delegating agent dropped the prefix from a
@@ -125,7 +127,18 @@ spelling that was already accepted is never rewritten, so its saved-image key
 **Verified against a live session (2026-07-07):** fetching a `3:1:`/
 `3:2:` ARK's resolver URL redirects straight to the image bytes
 (confirmed: `image_read({ ark: "ark:/61903/3:1:3Q9M-CSBN-T9CV-F" })`
-returned a 418,782-byte `image/jpeg`). Other FamilySearch ARK types
+returned a 418,782-byte `image/jpeg`).
+
+**The fetch host is `familysearch.org`, never `www.familysearch.org`.**
+Measured 2026-12-12 on four ARKs (three `3:1:`, one `3:2:`): on
+`www.familysearch.org` the resolver answered 200 with a 6,421-byte
+`text/html` bot check ("Pardon Our Interruption") in place of the image, with
+or without a `Range` header, and its JSON form answered 403. On
+`familysearch.org` the same ARKs redirected to the image (206 to a range
+request), and with `i`/`cc`/`groupId` too. One `www` request in that session
+did return the image, so the failure is intermittent. `imageId` already
+fetched from `familysearch.org`. The viewer link a person opens
+(`viewerUrl`) stays on `www`. Other FamilySearch ARK types
 (e.g. a `1:2:` record ARK) do not resolve this way — their resolver
 returns an HTML shell, not the image — so `ark` only accepts `3:1:`/
 `3:2:` document-image ARKs; other ARK types are rejected with
@@ -141,8 +154,12 @@ and a 4.45 MB page 118 s in one stream. So the read is split into byte ranges:
    bearer on that cross-origin hop.
 2. A `206` answer gives the file's total size in `Content-Range`. The rest is
    fetched from the redirected URL in at most `IMAGE_PARALLEL_PARTS` (6)
-   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB), each tried
-   twice. A part on a FamilySearch host gets the caller's credential; a part on
+   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB). Each is
+   tried up to `IMAGE_PART_ATTEMPTS` (4) times, with a pause before each retry
+   that starts at `IMAGE_PART_RETRY_PAUSE_MS` (0.5 s) and doubles (1 s, 2 s);
+   a pause that would reach the deadline is not taken, and the part fails.
+   Two tries back to back failed a 1910 census page on "fetch failed" with most
+   of the budget left, and the same read worked when repeated (2026-12-11). A part on a FamilySearch host gets the caller's credential; a part on
    any other host gets none, since its URL is already signed.
 3. The parts are joined and the total length checked, so the bytes are the
    same as a single download's. A `200` answer (the server ignored the range)
@@ -277,6 +294,15 @@ breaks off in. `004995614_09999` and `004995614_00000` both answered 404. A
 malformed ARK answered 400 and a `3:2:` ARK that does not exist 404, neither
 with a `name`.
 
+Those six were asked on `www`. **Measured again 2026-12-12 on
+`familysearch.org`**, the host the bytes now come from: the JSON form of
+`ark:/61903/3:1:9392-9ZVZ-X` answered 200 `application/json` with `name`
+`004707850_00113`, while `www` answered the same request 403. Through
+`dev/try-image-read.ts` on the built tool, four ARKs each came back with their
+id: `3:1:9392-9ZVZ-X` as `004707850_00113`, `3:1:9392-9ZVH-Q` as
+`004707850_00124`, `3:1:33S7-9THX-39` as `005036481_00081` and
+`3:2:77TJ-PXCN` as `004768004_00286`.
+
 Before this, a route existed only by accident: `image_index` returns a
 `sortKey` per indexed persona that contains the film and image number
 (`000000000_004995614_02061_…`). It is not documented as the page's number, it
@@ -380,7 +406,7 @@ Two content blocks:
 | FamilySearch returns **404** for an image id (an `imageId`, or a `dgs:` URL) | "FamilySearch image fetch failed: 404 {statusText}. No image {imageId}: it may be before the first image of film {film}, after its last, or in a gap. image_search with imageGroupNumber {film} gives the film's image ids." A `nextImageId` past a film's end lands here. |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
-| A part of a ranged download fails twice, or comes back the wrong length | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
+| A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |

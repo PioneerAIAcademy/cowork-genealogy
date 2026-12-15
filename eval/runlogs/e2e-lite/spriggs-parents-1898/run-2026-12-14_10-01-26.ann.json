@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Father John William 'Will' Spriggs, b. 17 Mar 1872 Iowa, d. Sep 1934. Cited by collection with no ARKs: the 1910 census household, Beadle Co. SD (the supporting record), the WWI draft card naming 'Father - Wm Spriggs' (read on the image), the Lutheran baptism, and the 1934 death notices. No 1920 census.",
+    "f2": "Mother Charlotte Marie Westby, b. about 1877 Norway (no Akershus, exact date or immigration). Cited by collection with no ARKs: the 1910 census, the baptism, the Spokane marriage index and the siblings' birth records naming Charlotte Westby."
+  },
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "be4db563db4a50680661305bde8ca331500fd8df495100cf34234700829be444"
+}

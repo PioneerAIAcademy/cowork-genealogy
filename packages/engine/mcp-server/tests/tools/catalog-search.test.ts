@@ -587,7 +587,7 @@ describe("catalog_search — input types the MCP boundary does not check", () =>
   it("accepts a film number that arrived unquoted", async () => {
     // The emptiness guard checked presence while buildQuery checked type, so
     // this passed the guard, was dropped by buildQuery, and went out as a
-    // query with NO q.* filter — the top 25 of the whole catalogue returned
+    // query with NO q.* filter — the first 25 of the whole catalogue returned
     // as if they answered the question.
     respond({ totalHits: 1, searchHits: [] });
     await catalogSearchTool({ filmNumber: 568142 } as never, LOCAL);
@@ -1040,7 +1040,7 @@ describe("catalog_search — a dropped filter is a wider answer", () => {
   ])("refuses an unusable %s even when another field is usable", async (field, value) => {
     // The emptiness guard passes because standardPlace IS usable, and the
     // unusable field was then dropped from the query. The agent asked
-    // "Maine + parish registers" and got the top 25 of all 3,902 Maine
+    // "Maine + parish registers" and got the first 25 of all 3,902 Maine
     // items, with placeResolved: true and nothing saying so.
     await expect(
       catalogSearchTool(
@@ -2436,6 +2436,52 @@ describe("catalog_search — the answer stays under the spill line", () => {
       fitFilmNotes(r, size(answerOf([wanted], 1)));
       expect(r.hits[0].filmNotes).toEqual([e("1", 0), e("2", 3)]);
       expect(r.hits[0].filmNotesTotal).toBe(4);
+    });
+
+    describe("a search by film number lists that film's entry before any other (#5228)", () => {
+      const many = () => Array.from({ length: 468 }, (_, j) => entryFor(j, 60));
+      const searched = entryFor(400, 60);
+
+      it("leaves the film out of the cut without the search's film number", () => {
+        const r = answerOf([hitOf("m", many())], 1);
+        fitFilmNotes(r, 6_000);
+        expect(r.hits[0].filmNotes).not.toContainEqual(searched);
+      });
+
+      it.each([
+        ["microfilm number", searched.filmNumber as string],
+        ["DGS", searched.imageGroupNumber as string],
+        ["DGS padded with zeros", `00${searched.imageGroupNumber}`],
+      ])("lists it when searched by %s, within the budget and in the item's order", (_name, film) => {
+        const r = answerOf([hitOf("m", many())], 1);
+        fitFilmNotes(r, 6_000, film);
+        const listed = r.hits[0].filmNotes as CatalogFilmNote[];
+        expect(listed[listed.length - 1]).toEqual(searched);
+        expect(listed[0]).toEqual(entryFor(0, 60));
+        expect(r.hits[0].filmNotesTotal).toBe(468);
+        expect(size(r)).toBeLessThanOrEqual(6_000);
+      });
+
+      it("changes nothing when no entry is the searched film", () => {
+        const plain = answerOf([hitOf("m", many())], 1);
+        const other = structuredClone(plain);
+        fitFilmNotes(plain, 6_000);
+        fitFilmNotes(other, 6_000, "999999999");
+        expect(other).toEqual(plain);
+      });
+
+      it.each([["text", (n: string) => n], ["a number", (n: string) => Number(n)]])(
+        "the tool passes the film number it was given as %s",
+        async (_name, as) => {
+          answerWith(1, [reels(468, 400)]);
+          const all = reels(468, 400) as Record<string, unknown>[];
+          const last = String(all[467].filmno);
+          const r = await catalogSearchTool({ filmNumber: as(last) as string }, LOCAL);
+          expect(r.hits[0].filmNotesTotal).toBe(468);
+          expect(r.hits[0].filmNotes?.map((n) => n.filmNumber)).toContain(last);
+          expect(size(r)).toBeLessThanOrEqual(ANSWER_CHAR_BUDGET);
+        },
+      );
     });
 
     it("lists a reel by a later entry when its first does not fit", () => {

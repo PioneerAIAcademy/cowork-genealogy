@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Names 'Norway, Marriages, 1660-1926' and the 'entry for Anders Monsen, 25 June 1786, Hamre', but cites it by NW44-PMK, the bride's persona (Urna Halsteinsdr) on the same record, rather than the groom's NW44-PM2. Graded true because the collection and entry are named outright."
+  },
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "bdb2c4161969072693362cb8ecd71273caa92ed6681c9b3041e4979e5d9d24fe"
+}

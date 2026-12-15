@@ -6,7 +6,7 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout, isFetchTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
-import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { toArk, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // The whole read of one image, every attempt and every part included, must
@@ -27,6 +27,13 @@ export const IMAGE_FIRST_PART_BYTES = 64 * 1024;
 
 // No part smaller than this, so a small image is not split into many requests.
 export const IMAGE_MIN_PART_BYTES = 256 * 1024;
+
+// How many times one byte range is asked for, and the pause before the first
+// retry, doubled before each later one (0.5 s, 1 s, 2 s). Two tries back to back
+// failed a 1910 census page on "fetch failed" with most of the budget left, and
+// the same read worked when repeated (2026-12-11).
+export const IMAGE_PART_ATTEMPTS = 4;
+export const IMAGE_PART_RETRY_PAUSE_MS = 500;
 
 // `ark` accepts either an already-resolved distribution URL (the pre-#267
 // input shapes, for callers that already have one) or a FamilySearch
@@ -123,13 +130,28 @@ function imageIdToUrl(imageId: string): string {
   return `https://familysearch.org/das/v2/dgs:${imageId}/dist.jpg`;
 }
 
+// The host a document-image ARK's bytes are fetched from. On
+// www.familysearch.org the ARK resolver now answers a 200 with a 6 KB HTML
+// bot check ("Pardon Our Interruption") in place of the image, for 3:1: and
+// 3:2: ARKs alike, with or without a Range header and with or without
+// i=/cc=/groupId=; on familysearch.org the same ARKs redirect to the image
+// bytes (measured 2026-12-12, four ARKs). A www request sometimes still
+// gets the image, so the failure is intermittent. image ids already go to
+// familysearch.org (imageIdToUrl). The viewer links a person opens stay on
+// www; only the fetch moves.
+const IMAGE_ARK_HOST = "https://familysearch.org/";
+
+function imageArkFetchUrl(canonicalArk: string): string {
+  return IMAGE_ARK_HOST + canonicalArk;
+}
+
 function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   if (ARK_PATTERN.test(ark) || DGS_URL_PATTERN.test(ark)) {
     return { url: ark };
   }
   const canonical = toArk(ark);
   if (isDocumentImageArk(canonical)) {
-    const base = arkToUrl(canonical);
+    const base = imageArkFetchUrl(canonical);
     const query = extractImageContextQuery(ark);
     // Only offer a fallback when we actually appended context params — if
     // there's nothing to strip, primary and fallback would be identical.
@@ -137,7 +159,7 @@ function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   }
   const unprefixed = ark.trim();
   if (UNPREFIXED_IMAGE_ID_RE.test(unprefixed)) {
-    return { url: arkToUrl(`ark:/61903/3:1:${unprefixed}`) };
+    return { url: imageArkFetchUrl(`ark:/61903/3:1:${unprefixed}`) };
   }
   throw new RoutineAnswer(
     "Unrecognized ark. Expected a FamilySearch document-image ARK " +
@@ -387,9 +409,11 @@ export function planImageParts(from: number, total: number): Array<[number, numb
 }
 
 /**
- * One byte range of the image, tried twice. A FamilySearch host gets the
- * caller's credential; any other host (the signed storage link a resolver
- * redirects to) gets none, since its URL already carries its own signature.
+ * One byte range of the image, tried up to IMAGE_PART_ATTEMPTS times with a
+ * growing pause between tries; a pause that would reach the deadline is not
+ * taken, and the range fails. A FamilySearch host gets the caller's credential;
+ * any other host (the signed storage link a resolver redirects to) gets none,
+ * since its URL already carries its own signature.
  */
 async function fetchImagePart(
   url: string,
@@ -397,11 +421,17 @@ async function fetchImagePart(
   principal: Principal | null,
   headers: Record<string, string>,
   deadline: number,
-  progress: ImageReadProgress
+  progress: ImageReadProgress,
+  retryPauseMs: number
 ): Promise<Uint8Array> {
   const want = end - start + 1;
   let lastProblem = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < IMAGE_PART_ATTEMPTS; attempt++) {
+    if (attempt > 0) {
+      const pause = retryPauseMs * 2 ** (attempt - 1);
+      if (Date.now() + pause >= deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
     const init = { headers: { ...headers, Range: `bytes=${start}-${end}` } };
     try {
       const response =
@@ -435,7 +465,8 @@ async function attemptFsImageFetch(
   principal: Principal | null,
   memoryShape: boolean,
   deadline: number,
-  progress: ImageReadProgress
+  progress: ImageReadProgress,
+  retryPauseMs: number
 ): Promise<FetchAttempt> {
   // A memory artifact is served publicly: measured 2026-09-15, the same
   // artifact returned 200 with no headers at all, with a UA only, and
@@ -503,7 +534,7 @@ async function attemptFsImageFetch(
   const partsUrl = response.url || url;
   const parts = await Promise.all(
     planImageParts(first.byteLength, range.total).map((part) =>
-      fetchImagePart(partsUrl, part, principal, fetchHeaders, deadline, progress)
+      fetchImagePart(partsUrl, part, principal, fetchHeaders, deadline, progress, retryPauseMs)
     )
   );
   const bytes = new Uint8Array(range.total);
@@ -575,8 +606,9 @@ export async function fetchFsImageBytes(
   principal: Principal,
   memoryShape = false,
   /** The time budget for the whole read, every attempt and part included;
-   *  IMAGE_FETCH_BUDGET_MS when not given. */
-  opts: { timeoutMs?: number } = {}
+   *  IMAGE_FETCH_BUDGET_MS when not given. `retryPauseMs` is the pause before
+   *  a byte range's first retry; IMAGE_PART_RETRY_PAUSE_MS when not given. */
+  opts: { timeoutMs?: number; retryPauseMs?: number } = {}
 ): Promise<FetchedFsImage> {
   // A memory artifact needs no credential (measured), and asking for one would
   // make a public read fail for an unauthenticated caller with an auth error.
@@ -586,7 +618,10 @@ export async function fetchFsImageBytes(
   const progress: ImageReadProgress = { received: 0 };
   const attemptWithin = async (target: string): Promise<FetchAttempt> => {
     try {
-      return await attemptFsImageFetch(target, authedPrincipal, memoryShape, deadline, progress);
+      return await attemptFsImageFetch(
+        target, authedPrincipal, memoryShape, deadline, progress,
+        opts.retryPauseMs ?? IMAGE_PART_RETRY_PAUSE_MS
+      );
     } catch (err) {
       if (err instanceof ImageReadOutOfTime || isFetchTimeout(err)) {
         throw new Error(outOfTimeMessage(url, budgetMs, progress));

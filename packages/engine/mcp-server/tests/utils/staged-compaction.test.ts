@@ -403,6 +403,7 @@ describe("compactRecordReadAnswer", () => {
       }
     }
     for (const id of Object.keys(out.birthRanges)) expect(ids.has(id)).toBe(true);
+    expect(Object.keys(out.parentBirthplaces).sort()).toEqual([...ids].sort());
     const stubs = out.persons.filter((p: any) => p.facts === undefined);
     expect(stubs).toHaveLength(RECORD_READ_STUB_PERSONAS);
     for (const s of stubs) expect(Object.keys(s).sort()).toEqual(["ark", "gender", "id", "names"]);
@@ -504,7 +505,7 @@ describe("compactRecordReadAnswer", () => {
       } as RecordReadResult,
       "p1",
     );
-    expect(out.volume).toEqual({ place: "Town, Province, Country", dateRange: "Jan 1981–May 1984", recordType: "Death" });
+    expect(out.volume).toEqual({ place: "Town, Province, Country", dateRange: "Jan 1981–May 1984" });
     expect(compactRecordReadAnswer(structuredClone(out) as RecordReadResult, "p1")).toEqual(out);
 
     const noImageArk = compactRecordReadAnswer(
@@ -526,6 +527,25 @@ describe("compactRecordReadAnswer", () => {
       "p1",
     );
     expect(out.volume).toBeUndefined();
+  });
+
+  it("leaves out the volume's catalog record type, which a mixed parish book gets wrong", () => {
+    const out = compactRecordReadAnswer(
+      {
+        persons: [{ id: "p1", facts: [{ type: "Baptism", date: "05 Mar 1850" }] }],
+        sources: [
+          {
+            id: "s1",
+            resource_type: "DigitalArtifact",
+            url: "https://x/ark:/61903/3:1:P",
+            coverage: { record_type: "ReligiousDeathRegister" },
+          },
+        ],
+      } as RecordReadResult,
+      "p1",
+    );
+    expect(out.volume).toBeUndefined();
+    expect(JSON.stringify(out)).not.toContain("ReligiousDeathRegister");
   });
 
   it("strips FamilySearch's relationship-type prefix", () => {
@@ -558,6 +578,30 @@ describe("compactRecordReadAnswer", () => {
     expect((byId.get("p_1000") as any).facts).toHaveLength(3);
     expect((byId.get("p_1035") as any).facts).toHaveLength(3);
     expect((byId.get("p_1036") as any).facts).toBeUndefined();
+  });
+
+  // #5332: a 1:2: record ARK names no persona. Its suffix equal to a persona's
+  // ark suffix must not pull that persona first (the #2061 id-space collision).
+  it("a 1:2: record ARK asks for no persona, even when a persona's ark shares its suffix", () => {
+    const doc = syntheticHousehold(150);
+    delete (doc.persons![0] as any).principal;
+    (doc.persons![140] as any).principal = true;
+    const byId = (out: Record<string, any>) => new Map(out.persons.map((p: any) => [p.id, p]));
+
+    const asRecord = byId(compact(doc, "ark:/61903/1:2:AB120-XYZ"));
+    expect((asRecord.get("p_1140") as any).facts).toHaveLength(3);
+    expect((asRecord.get("p_1120") as any)?.facts).toBeUndefined();
+
+    // The same suffix as a persona ARK does pull it first.
+    const asPersona = byId(compact(doc, "ark:/61903/1:1:AB120-XYZ"));
+    expect((asPersona.get("p_1120") as any).facts).toHaveLength(3);
+  });
+
+  it("cites the Record source for a 1:2: record ARK, not a persona sharing its suffix", () => {
+    const f = loadRecordReadFixture("record-read-tallman-2v7m-6qm.json");
+    expect(compact(f.response, "ark:/61903/1:2:2V7M-6QM").citation).toContain(
+      "Entry for Orrin Tallman and Edward Tallman",
+    );
   });
 
   it("leaves an answer with no persons array untouched", () => {

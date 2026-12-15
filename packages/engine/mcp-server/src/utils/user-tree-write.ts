@@ -1,6 +1,7 @@
 // Writes to the researcher's `AI Research` tree: the tree itself (making it,
 // un-hiding it), one write, and the read rule 1 of "Only the `AI Research` tree is
-// written" checks before anything is sent. Spec: docs/specs/user-tree-tools-spec.md,
+// written" checks before anything is sent (`checkTreePeople`, for user_tree_save and
+// user_tree_note). Spec: docs/specs/user-tree-tools-spec.md,
 // "Mapping to FamilySearch" and "Writes that fail". Every shape here was measured on
 // production (`dev/probe-user-tree*.ts`).
 //
@@ -11,11 +12,13 @@
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
+import { RoutineAnswer } from "../tool-result.js";
 import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
 import type { FSTree, FSUserTreePerson } from "../types/user-tree.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { isFetchTimeout } from "./http.js";
 import {
+  AI_RESEARCH_TREE_LABEL,
   AI_RESEARCH_TREE_NAME,
   FS_API,
   FS_MEDIA,
@@ -28,6 +31,10 @@ const GX = "http://gedcomx.org/";
 const WRITE_TIMEOUT_MS = 30_000;
 /** A 429 or a 503 with `Retry-After` is sent again at most this many times. */
 const MAX_RATE_WAITS = 3;
+/** Time kept back from a call's writes for building the answer. */
+export const ANSWER_RESERVE_MS = 5_000;
+/** `X-Reason` on every delete. */
+export const DELETE_REASON = "Removed by the researcher's AI research assistant.";
 
 // ─── Fact types ───────────────────────────────────────────────────────────
 
@@ -281,6 +288,8 @@ export interface PersonReadBody {
   persons?: FSUserTreePerson[];
   relationships?: FSRelationship[];
   childAndParentsRelationships?: FSChildAndParentsRelationship[];
+  /** With `?sourceDescriptions=true`: each attached description, with its `about` (measured). */
+  sourceDescriptions?: Array<{ id?: string; about?: string; titles?: Array<{ value?: string }>; citations?: Array<{ value?: string }> }>;
 }
 
 export interface TreePersonRead {
@@ -294,15 +303,112 @@ export function treeIdOf(person: FSUserTreePerson | undefined): string | undefin
   return typeof id === "string" && id !== "" ? id : undefined;
 }
 
-/** A person by id, in whichever tree holds them; null when there is no such person. */
-export async function readTreePerson(principal: Principal, pid: string, deadline: number): Promise<TreePersonRead | null> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}`, FS_MEDIA, deadline);
+/**
+ * A person by id, in whichever tree holds them; null when there is no such person.
+ * `sourceDescriptions` adds each attached description with its `about` (measured).
+ */
+export async function readTreePerson(
+  principal: Principal,
+  pid: string,
+  deadline: number,
+  opts: { sourceDescriptions?: boolean } = {},
+): Promise<TreePersonRead | null> {
+  const query = opts.sourceDescriptions ? "?sourceDescriptions=true" : "";
+  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}${query}`, FS_MEDIA, deadline);
   if (res.status === 204 || res.status === 404 || res.status === 410) return null;
   if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading person ${pid}.`);
   const text = await res.text();
   const body = (text ? JSON.parse(text) : {}) as PersonReadBody;
   const person = (body.persons ?? []).find((p) => p.id === pid) ?? body.persons?.[0];
   return person ? { person, body } : null;
+}
+
+/**
+ * A couple (`GET /platform/tree/couple-relationships/{id}`) or a child-and-parents
+ * record (`GET /platform/tree/child-and-parents-relationships/{id}`) by id, in
+ * whichever tree holds it; null when there is none (measured: a deleted one answers
+ * 410). Each carries its facts or markers with ids and its references with their
+ * tags (probe-user-tree-rel.ts `personRead`).
+ */
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "record",
+  id: string,
+  deadline: number,
+): Promise<FSChildAndParentsRelationship | null>;
+export async function readTreeRelationship(
+  principal: Principal,
+  kind: "couple" | "record",
+  id: string,
+  deadline: number,
+): Promise<FSRelationship | FSChildAndParentsRelationship | null> {
+  const path = kind === "couple" ? "couple-relationships" : "child-and-parents-relationships";
+  const res = await treeGet(principal, `/platform/tree/${path}/${encodeURIComponent(id)}`, FS_MEDIA, deadline);
+  if (res.status === 204 || res.status === 404 || res.status === 410) return null;
+  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading relationship ${id}.`);
+  const text = await res.text();
+  const body = (text ? JSON.parse(text) : {}) as PersonReadBody;
+  const found = kind === "couple" ? body.relationships?.[0] : body.childAndParentsRelationships?.[0];
+  return found ?? null;
+}
+
+// ─── Rule 1: everyone named is read, and must be in the tree ─────────────
+
+/**
+ * Reads each person a call names and refuses the call, with nothing sent, unless
+ * every read names the `AI Research` tree (rule 1 of "Only the `AI Research` tree is
+ * written"). `offerNew`: the tool also makes new people, so the refusal says to send
+ * someone new with no id. `sourceDescriptions`: the people read with their sources'
+ * descriptions. Returns each person's read.
+ */
+export async function checkTreePeople(
+  principal: Principal,
+  opts: { tool: string; tree: ResearchTree | null | undefined; pids: string[]; deadline: number; offerNew: boolean; sourceDescriptions?: Set<string> },
+): Promise<Map<string, TreePersonRead>> {
+  const { tool, tree, pids, deadline, offerNew } = opts;
+  const refuse = (message: string): never => {
+    throw new RoutineAnswer(`${tool}: ${message} Nothing was sent.`);
+  };
+  const reads = new Map<string, TreePersonRead>();
+  if (pids.length === 0) return reads;
+  if (!tree) {
+    return refuse(
+      `${pids.join(", ")}: the researcher has no AI Research tree yet, so no saved person has ` +
+        `${pids.length === 1 ? "that id" : "those ids"}. A Family Tree person is brought in with user_tree_copy` +
+        (offerNew ? "; send someone new with no id." : "."),
+    );
+  }
+  const familyTree: string[] = [];
+  const outside: string[] = [];
+  for (const pid of pids) {
+    const read = await readTreePerson(principal, pid, deadline, { sourceDescriptions: opts.sourceDescriptions?.has(pid) });
+    if (read && read.person.id === pid && treeIdOf(read.person) === tree.treeId) reads.set(pid, read);
+    else if (read && treeIdOf(read.person) === undefined) familyTree.push(pid);
+    else outside.push(pid);
+  }
+  const why: string[] = [];
+  if (familyTree.length > 0) {
+    why.push(
+      `${familyTree.join(", ")} ${familyTree.length === 1 ? "is a Family Tree person's id" : "are Family Tree people's ids"}, ` +
+        "and a Family Tree person is never written. user_tree_find with `familyTreeId` finds the saved person " +
+        "linked to one; user_tree_copy brings one into the researcher's tree.",
+    );
+  }
+  if (outside.length > 0) {
+    why.push(
+      `${outside.join(", ")} ${outside.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL}: only people ` +
+        "saved there are changed or removed. user_tree_find lists the people saved there" +
+        (offerNew ? "; send someone new with no id." : "."),
+    );
+  }
+  if (why.length > 0) refuse(why.join(" "));
+  return reads;
 }
 
 // ─── The tree ─────────────────────────────────────────────────────────────

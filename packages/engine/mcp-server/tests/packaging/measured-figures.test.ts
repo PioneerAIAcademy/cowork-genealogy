@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allToolSchemas } from "../../src/tool-schemas.js";
+import { everyToolSchema } from "../../src/tool-schemas.js";
 
 /**
  * Keeps the qualifier documentation honest about `dev/measured-figures.json`.
@@ -120,8 +120,8 @@ function descriptionsOf(node: unknown, out: string[] = []): string[] {
 }
 
 /**
- * Every advertised tool description, the nested parameter descriptions
- * included — the text the model pays for, read from `allToolSchemas` rather
+ * Every tool description, hidden tools' included, with the nested parameter
+ * descriptions — the text the model pays for, read from `everyToolSchema` rather
  * than by a regex over the source, which misses concatenated literals and breaks
  * under a reflow. `record_search` is skipped: its file is an EVIDENCE surface.
  * Comments in a tool file are not scanned; only what is advertised.
@@ -140,7 +140,7 @@ function toolFileOf(name: string): string {
   return `${TOOLS_DIR}/${hits[0].f}`;
 }
 
-const TOOL_DESCRIPTION_SURFACES = allToolSchemas
+const TOOL_DESCRIPTION_SURFACES = everyToolSchema
   .filter((s) => s.name !== "record_search")
   .map((s) => ({
     rel: toolFileOf(s.name),
@@ -364,6 +364,13 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
     },
   ],
   [
+    1200,
+    {
+      reason: "the offset of the 2026-12-09 throttled-reset observation (batch M01048-5 answered from index 0), a single live sighting recorded on issue #5330, not a probe section",
+      scope: ["docs/specs/record-search-tool-spec-v2.md"],
+    },
+  ],
+  [
     1100,
     {
       reason: "the Brazil/Lapa/1880 pool that made the surname empty-field leg provable, from dev/explore-name-empty-field-leg-records.ts on 2026-08-20 — a session script, not a probe section, so no verdict records it; re-run the script to check it",
@@ -436,8 +443,8 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
   [
     10000,
     {
-      reason: "USER_TREE_NOTE_MAX_CHARS: user_tree_save's cap on a note's text, a design limit set under FamilySearch's own 10,240 (measured, docs/specs/user-tree-tools-spec.md) so the model splits a long note before sending — the description must name it, and it is not a probe figure",
-      scope: ["packages/engine/mcp-server/src/tools/user-tree-save.ts"],
+      reason: "USER_TREE_NOTE_MAX_CHARS: user_tree_note's cap on a note written out, a design limit set under FamilySearch's own 10,240 (measured, docs/specs/user-tree-tools-spec.md) so the model condenses old searches before the note fills — the description must name it, and it is not a probe figure",
+      scope: ["packages/engine/mcp-server/src/tools/user-tree-note.ts"],
     },
   ],
   [
@@ -445,6 +452,13 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
     {
       reason: "USER_TREE_VITAL_VALUE_MAX_CHARS: what a fact's reason holds, where a main birth, christening, death or burial keeps its value — FamilySearch refuses an update holding a reason of 2,001 characters (measured, docs/specs/user-tree-tools-spec.md) — so user_tree_save's description must name it, and it is not a probe figure",
       scope: ["packages/engine/mcp-server/src/tools/user-tree-save.ts"],
+    },
+  ],
+  [
+    56443,
+    {
+      reason: "the compact size of record_search's answer to a live 100-row marriage search on main (surname and father Mogan, 1890-1950, United States), measured 2026-12-14 with dev/try-record-search.ts: the answer Claude Desktop showed only as a preview in a comparison test (issue #5123), not a probe figure",
+      scope: ["packages/engine/mcp-server/src/tools/record-search.ts"],
     },
   ],
 ]);
