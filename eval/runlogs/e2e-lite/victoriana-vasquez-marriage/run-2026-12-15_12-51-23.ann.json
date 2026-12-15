@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Calls the 9 Jan 1875 Degollado entry a velación, a later blessing stating the couple had been married sixteen years.",
+    "f2": "Puts the marriage on 27 Mar 1859 at Huerta de San Juan, parish of San Pedro Piedragorda, read from the image; flags that the 1859 register names the groom Teófilo, not Cleofas."
+  },
+  "findings_hash": "55ab1c26fd3b0b2adb191889ea6dfe061c1f907cf83f76ee8ad62c249f92f06a",
+  "blind_bundle_digest": "df1c20e5eb147fac360b59ed39ae21a9cf2ae0ff11245fb9bcec52b98e50ed29"
+}
