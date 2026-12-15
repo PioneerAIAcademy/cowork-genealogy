@@ -1114,8 +1114,10 @@ refusal is thrown as for any search.
 `TOOL_RESULT_CHAR_BUDGET` and it is cut (`resultsCut`), the rows shown are not
 consecutive in the pool, so `resultsCut.nextOffset` and the block's
 `nextOffset` are both just past the last row shown, `poolExhausted` is false,
-and both notes say to resend with `relativeNamed`. The other counts still
-describe the rows read.
+and both notes say to resend with `relativeNamed`. The block's counts and note
+cover only the rows up to that offset: `kept` is the rows shown, and `scanned`
+and the two dropped counts are the rows read before it, so a caller adding up
+`kept` over its calls counts each row once.
 
 **Place expansion.** When the place is searched under several names, only the
 page's merged rows are filtered, with no further reading, because reading on
@@ -2171,7 +2173,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 109 | With no `count`, `relativeNamed` fills a page of 100, or what is left above offset 4999, and the ordinary search still asks for 20 | Default page size |
 | 110 | `relativeNamed` is refused with `otherGivenName` or `otherSurname`; a search naming a father and a mother keeps only rows naming both | Other names; every relative checked |
 | 111 | The budget spent before the first page fails the call; a page that fills on the pool's last row says `poolExhausted: true` | First-page budget; exhausted pool |
-| 112 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes | Cut page |
+| 112 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes; its block's counts and note cover only the rows up to there, whether every row read was kept or only some | Cut page |
 | 113 | Under a place expansion the note gives the next offset while that call fits, says how to read on with `recordCountry` when it would be refused as too deep, and says the pool ended at its end | Expansion resume |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63

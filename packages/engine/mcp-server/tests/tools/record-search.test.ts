@@ -3718,7 +3718,36 @@ describe("#5160 relativeNamed", () => {
     expect(cut.relativeNamed).toMatchObject({ nextOffset: next, poolExhausted: false });
     expect(cut.relativeNamed!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
     // Never serialized.
-    expect(JSON.stringify(cut)).not.toMatch(/positions|renote/);
+    expect(JSON.stringify(cut)).not.toMatch(/positions|verdicts/);
+  });
+
+  it("counts only the rows shown when a page is cut to fit one answer", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ scanned: 91, kept: 4 });
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    const next = [6, 21, 61][shown - 1]!;
+    // Rows 0 to next - 1 not kept: every third (0, 3, ...) cannot show the relative, the rest name none.
+    const unknown = Array.from({ length: next }, (_, i) => i).filter((i) => i % 3 === 0 && ![5, 20, 60].includes(i)).length;
+    expect(cut.relativeNamed).toMatchObject({
+      scanned: next,
+      kept: shown,
+      droppedUnknown: unknown,
+      droppedAbsent: next - shown - unknown,
+      nextOffset: next,
+      stoppedBy: "count",
+    });
+    expect(cut.relativeNamed!.note).toContain(`Read ${next} rows of FamilySearch's pool and kept the ${shown} `);
+  });
+
+  it("counts only the rows shown when a page where every row is kept is cut", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [0, 1, 2, 3]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(cut.relativeNamed).toMatchObject({ scanned: shown, kept: shown, droppedAbsent: 0, droppedUnknown: 0, nextOffset: shown });
+    expect(cut.relativeNamed!.note).toContain(`kept the ${shown} `);
   });
 
   it("is refused without a relative's name to look for", () => {

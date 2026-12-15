@@ -1439,20 +1439,45 @@ function interleaveEntries(searches: ExpandedSearch[]): FSSearchEntry[] {
 export const RELATIVE_NAMED_MAX_PAGES = 5;
 
 /** For a `relativeNamed` block: the pool offset of each row kept, in order,
- *  and its note rewritten for a resume at another offset. Kept off the block
- *  itself so it is never serialized; read by `fitRecordSearchAnswer` when the
- *  answer is cut, since the kept rows are not consecutive in the pool. */
+ *  and the block rebuilt for an answer that stops at another offset. Kept off
+ *  the block itself so it is never serialized; read by `fitRecordSearchAnswer`
+ *  when the answer is cut, since the kept rows are not consecutive in the pool. */
 const relativeNamedResume = new WeakMap<
   RelativeNamedScan,
-  { positions: number[]; renote: (nextOffset: number) => string }
+  { positions: number[]; cut: (nextOffset: number) => RelativeNamedScan }
 >();
+
+type RelativeNamedVerdict = "kept" | "absent" | "unknown";
+
+/** The block for an answer cut short at `nextOffset`: its counts cover only
+ *  the rows read before it, `verdicts` holding one per row read from `start`,
+ *  so it reports the rows shown rather than every row the call kept. */
+function relativeNamedCut(
+  start: number,
+  verdicts: readonly RelativeNamedVerdict[],
+  nextOffset: number,
+  stoppedBy: RelativeNamedStop,
+  note: (counts: Omit<RelativeNamedScan, "note">) => string,
+): RelativeNamedScan {
+  const read = verdicts.slice(0, nextOffset - start);
+  const counts = {
+    scanned: read.length,
+    kept: read.filter((v) => v === "kept").length,
+    droppedAbsent: read.filter((v) => v === "absent").length,
+    droppedUnknown: read.filter((v) => v === "unknown").length,
+    nextOffset,
+    poolExhausted: false,
+    stoppedBy,
+  };
+  return { ...counts, note: note(counts) };
+}
 
 /** Whether a row names every relative the search named: `kept` when each is
  *  `present`, `absent` when any is provably not on the record, else `unknown`. */
 function relativeNamedVerdict(
   row: RecordSearchResult | null,
   terms: readonly KinTerm[],
-): "kept" | "absent" | "unknown" {
+): RelativeNamedVerdict {
   if (row === null) return "unknown";
   const statuses = terms.map((t) => row.relativeTerms?.[t.prefix]?.status);
   if (statuses.includes("absent")) return "absent";
@@ -1527,7 +1552,9 @@ async function scanForNamedRelatives(
   const kept: FSSearchEntry[] = [];
   const positions: number[] = [];
   const seen = new Set<string>();
-  let at = input.offset ?? 0;
+  const start = input.offset ?? 0;
+  let at = start;
+  const verdicts: RelativeNamedVerdict[] = [];
   let scanned = 0;
   let droppedAbsent = 0;
   let droppedUnknown = 0;
@@ -1570,6 +1597,7 @@ async function scanForNamedRelatives(
       if (entry.id !== undefined) seen.add(entry.id);
       scanned++;
       const verdict = relativeNamedVerdict(mapEntry(entry, terms), terms);
+      verdicts.push(verdict);
       if (verdict === "kept") {
         kept.push(entry);
         positions.push(at + i);
@@ -1605,7 +1633,7 @@ async function scanForNamedRelatives(
   const cutStop: RelativeNamedStop = stop === "end" || stop === "depthLimit" ? "count" : stop;
   relativeNamedResume.set(scan, {
     positions,
-    renote: (nextOffset) => relativeNamedNote(cutStop, { ...counts, nextOffset, poolExhausted: false }),
+    cut: (nextOffset) => relativeNamedCut(start, verdicts, nextOffset, cutStop, (c) => relativeNamedNote(cutStop, c)),
   });
   return { entries: kept, totalMatches, scan };
 }
@@ -1666,7 +1694,7 @@ export function fitRecordSearchAnswer(
         returned: kept,
         hasMore: true,
         ...(scan && resume
-          ? { relativeNamed: { ...scan, nextOffset, poolExhausted: false, note: resume.renote(nextOffset) } }
+          ? { relativeNamed: resume.cut(nextOffset) }
           : {}),
         results: shown,
       },
@@ -2018,8 +2046,10 @@ async function searchOnce(
     relativeScan = { ...counts, note: relativeNamedNote("placeExpansion", counts, refusedAt(counts.nextOffset)) };
     relativeNamedResume.set(relativeScan, {
       positions,
-      renote: (nextOffset) =>
-        relativeNamedNote("placeExpansion", { ...counts, nextOffset, poolExhausted: false }, refusedAt(nextOffset)),
+      cut: (nextOffset) =>
+        relativeNamedCut(offset, verdicts, nextOffset, "placeExpansion", (c) =>
+          relativeNamedNote("placeExpansion", c, refusedAt(nextOffset)),
+        ),
     });
     shownRows = shownRows.filter((_, i) => verdicts[i] === "kept");
   }
