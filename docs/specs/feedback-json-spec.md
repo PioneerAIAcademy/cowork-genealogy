@@ -5,7 +5,7 @@
 This spec is the contract between the two **producers** that emit
 `feedback.json` and the triage workflow that reads it — all in this
 repo. The producers were the Electron viewer, the web tier
-(`apps/server/proto/web/feedback.py` at the `old-server` tag), and the submission
+(its feedback module, at the `old-server` tag), and the submission
 dialog they shared. All three have been deleted; the bundles they produced still
 read under this contract. The
 consumers are the feedback workflow
@@ -234,8 +234,7 @@ consuming skills can rely on it:
 - **Thinking blocks are kept** in assistant messages. The agent's
   internal reasoning is the highest-value signal for triage and exists
   nowhere in the persisted project files, so it is retained rather than
-  stripped (`feedback.ts` and `feedback.py` both keep it; pinned by
-  `test_session_log_keeps_thinking_and_filters_non_conversation`).
+  stripped (both producers kept it).
 - **Entries are filtered to the submitting project's `cwd`** —
   multi-project sessions get one log per submission, scoped to
   the failing project only.
