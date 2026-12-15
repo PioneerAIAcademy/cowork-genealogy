@@ -9,7 +9,7 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
+import { recordIndexFields, rootFieldText, type PersonaIndexFields } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -20,6 +20,7 @@ import type {
   CompactRecordReadAnswer,
   RecordReadInput,
   FilmCitation,
+  ParentBirthplaces,
   RecordReadResult,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
@@ -71,6 +72,9 @@ export const recordReadSchema = {
     "years and the record has no full or month-and-year birth date; a bare " +
     "year outside the range is kept and gets no entry. Absent when no " +
     "persona has one. " +
+    "A top-level `parentBirthplaces` maps a persona id to its father's and " +
+    "mother's birthplaces as indexed ({father?, mother?}), as on the 1880 US " +
+    "census; absent when the record indexes none. " +
     "One read returns every persona on the record, so reading another persona " +
     "of the same record adds nothing. The answer is compacted: no `sources`, " +
     "`places` or name/fact/relationship ids; `citation` and `recordUrl` (plus " +
@@ -257,6 +261,7 @@ export async function recordReadTool(
     ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
     : undefined;
   const birthRanges = birthRangesFor(simplified, indexFields);
+  const parentBirthplaces = parentBirthplacesOf(indexFields);
   // The first two only without a page image: with `imageArk` the page itself
   // is readable. With it, the film goes out only as `filmCitation`, whose
   // description says it is for a citation, not a film to browse.
@@ -274,12 +279,28 @@ export async function recordReadTool(
     ...(externalImageUrl ? { externalImageUrl } : {}),
     ...(filmCitation ? { filmCitation } : {}),
     ...(birthRanges ? { birthRanges } : {}),
+    ...(parentBirthplaces ? { parentBirthplaces } : {}),
   };
 
   return withImageArk;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
+
+/** Persona id → its father's and mother's birthplaces as indexed, from the
+ *  raw record's per-persona fields. Undefined when no persona has either. */
+export function parentBirthplacesOf(
+  indexFields: Record<string, PersonaIndexFields> | undefined,
+): Record<string, ParentBirthplaces> | undefined {
+  const out: Record<string, ParentBirthplaces> = {};
+  for (const [id, f] of Object.entries(indexFields ?? {})) {
+    const father = f.fatherBirthPlace?.trim();
+    const mother = f.motherBirthPlace?.trim();
+    if (!father && !mother) continue;
+    out[id] = { ...(father ? { father } : {}), ...(mother ? { mother } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 /** The film, item and image a record's page is, from the raw record's root
  *  `FS_DIGITAL_FILM_NBR` (`004518800`, or `004518800_004_M9S4-498` on a film
