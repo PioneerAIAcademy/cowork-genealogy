@@ -178,6 +178,61 @@ describe("withSessionTree", () => {
     await expect(withSessionLock(LOCAL, async () => "next")).resolves.toBe("next");
   });
 
+  it("Family Tree readers share a turn: they run side by side", async () => {
+    fakeSession("TREE-OLD");
+    const seen: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const a = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push("a in"); await gate; seen.push("a out"); });
+    await new Promise((r) => setTimeout(r, 5));
+    const b = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push("b ran"); });
+    const plain = withSessionLock(LOCAL, async () => { seen.push("shared plain ran"); }, { shared: true });
+    const whileA = await settledWithin(Promise.all([b, plain]), 500);
+    release();
+    await Promise.all([a, b, plain]);
+    expect(whileA).toBe("resolved");
+    // Both ran while a held its turn; b first sends its select, so their order is not fixed.
+    expect(seen[0]).toBe("a in");
+    expect(seen.slice(1, 3).sort()).toEqual(["b ran", "shared plain ran"]);
+    expect(seen[3]).toBe("a out");
+  });
+
+  it("a notebook select waits for the readers before it, and a reader after it waits for it", async () => {
+    const s = fakeSession("TREE-OLD");
+    const seen: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const a = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push(`a in on ${s.tree}`); await gate; seen.push("a out"); });
+    await new Promise((r) => setTimeout(r, 5));
+    const b = withSessionTree(LOCAL, "TREE-AAA", async () => { seen.push(`b on ${s.tree}`); });
+    const c = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push(`c on ${s.tree}`); });
+    await new Promise((r) => setTimeout(r, 5));
+    const whileA = [...seen];
+    release();
+    await Promise.all([a, b, c]);
+    // c asked after b, so it does not pass b by joining a's shared turn.
+    expect(whileA).toEqual(["a in on PRIVATE"]);
+    expect(seen).toEqual(["a in on PRIVATE", "a out", "b on TREE-AAA", "c on PRIVATE"]);
+  });
+
+  it("a waiter that leaves lets the shared turns behind it start", async () => {
+    fakeSession("TREE-OLD");
+    const seen: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const a = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push("a in"); await gate; seen.push("a out"); });
+    await new Promise((r) => setTimeout(r, 5));
+    const b = withSessionTree(LOCAL, "TREE-AAA", async () => { seen.push("b ran"); }, { waitUntil: Date.now() + 10 });
+    const c = withSessionTree(LOCAL, FAMILY_TREE, async () => { seen.push("c ran"); });
+    const bOutcome = await settledWithin(b, 500);
+    const cWhileA = await settledWithin(c, 500);
+    release();
+    await Promise.all([a, c]);
+    expect(bOutcome).toBe(LOCK_WAIT_MESSAGE);
+    expect(cWhileA).toBe("resolved");
+    expect(seen).toEqual(["a in", "c ran", "a out"]);
+  });
+
   it("with waitUntil and the lock free, runs the call", async () => {
     const s = fakeSession("TREE-OLD");
     await expect(
@@ -191,7 +246,7 @@ describe("withSessionTree", () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     const a = withSessionLock(LOCAL, async () => { order.push("a"); await gate; });
-    const b = withSessionLock(LOCAL, async () => { order.push("b"); }, Date.now() + 10);
+    const b = withSessionLock(LOCAL, async () => { order.push("b"); }, { waitUntil: Date.now() + 10 });
     const c = withSessionLock(LOCAL, async () => { order.push("c"); });
     const whileHeld = await settledWithin(b, 500);
     const before = [...order];

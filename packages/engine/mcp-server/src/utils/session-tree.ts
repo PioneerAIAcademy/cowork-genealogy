@@ -13,12 +13,16 @@
 // it (measured both ways, 2026-12-10).
 //
 // `withSessionTree` selects the tree asked for, runs the call, then selects
-// Family Tree (`FAMILY_TREE`), one caller at a time per principal. It never
-// reads the selection: there is nothing to put back. Asked for Family Tree, it
-// sends that one select and no closing one. `withSessionLock` is the same lock
-// for a caller that answers from the current tree without selecting one
-// (`source_attachments` with no `treeId`). The lock is in-process only and not
-// re-entrant: two processes sharing a sign-in can still interleave, and a
+// Family Tree (`FAMILY_TREE`). It never reads the selection: there is nothing to
+// put back. Asked for Family Tree, it sends that one select and no closing one.
+//
+// The lock is per principal, first come first served, with two kinds of turn.
+// Callers that read with Family Tree selected (`person_ancestors`, `tree_gaps`,
+// `source_attachments` with no `treeId`) take a shared turn: they cannot get in
+// each other's way, so they run side by side. A caller that selects another tree,
+// or writes (a bulk read, a save, a note), takes an exclusive turn and runs
+// alone. A caller may give up waiting at `waitUntil`. The lock is in-process only
+// and not re-entrant: two processes sharing a sign-in can still interleave, and a
 // caller already holding it uses `withSessionTreeHeld`.
 
 import type { Principal } from "../auth/principal.js";
@@ -43,7 +47,14 @@ const HEADERS = {
   "User-Agent": BROWSER_USER_AGENT,
 };
 
-const locks = new Map<string, Promise<unknown>>();
+/** One principal's line: the turns running now, and the turns waiting, in order. */
+interface Line {
+  active: number;
+  exclusive: boolean;
+  waiting: Array<{ shared: boolean; grant: () => void }>;
+}
+
+const lines = new Map<string, Line>();
 
 const lockKey = (principal: Principal) => (principal.kind === "bearer" ? `bearer:${principal.accessToken}` : "local");
 
@@ -93,66 +104,92 @@ export async function setSessionTree(
 }
 
 export const LOCK_WAIT_MESSAGE =
-  "The time limit was reached while another call on this FamilySearch sign-in held the session's current tree, " +
-  "so nothing was read. Try again.";
+  "The time limit was reached while another call on this FamilySearch sign-in held the session's current tree. " +
+  "Try again.";
+
+/** A caller gave up waiting for its turn at `waitUntil`; its call never ran. */
+export class SessionLockTimeout extends Error {
+  constructor() {
+    super(LOCK_WAIT_MESSAGE);
+    this.name = "SessionLockTimeout";
+  }
+}
+
+/** Start the turns at the front of the line that can start: one exclusive turn alone, or every shared turn up to the next exclusive one. */
+function grantFromFront(key: string, line: Line): void {
+  while (line.waiting.length > 0) {
+    const next = line.waiting[0];
+    if (next.shared ? line.exclusive : line.active > 0) break;
+    line.waiting.shift();
+    line.active += 1;
+    line.exclusive = !next.shared;
+    next.grant();
+    if (!next.shared) break;
+  }
+  if (line.active === 0 && line.waiting.length === 0) lines.delete(key);
+}
 
 /**
- * Run `fn` holding the principal's session-tree lock, one caller at a time.
- * With `waitUntil` (epoch ms), a caller still waiting for the lock then stops
- * waiting and rejects with `LOCK_WAIT_MESSAGE`; its `fn` never runs, and the
- * callers queued after it keep their order.
+ * Run `fn` holding a turn on the principal's session-tree lock. A `shared` turn
+ * runs beside other shared turns; an exclusive one (the default) runs alone.
+ * Turns start in the order asked for, so a shared turn asked for after a waiting
+ * exclusive one waits too. With `waitUntil` (epoch ms), a caller still waiting
+ * then leaves the line and rejects with `SessionLockTimeout`; its `fn` never runs.
  */
 export async function withSessionLock<T>(
   principal: Principal,
   fn: () => Promise<T>,
-  waitUntil?: number,
+  opts: { shared?: boolean; waitUntil?: number } = {},
 ): Promise<T> {
   const key = lockKey(principal);
-  const prior = locks.get(key) ?? Promise.resolve();
-  let abandoned = false;
-  const run = prior
-    .catch(() => undefined)
-    .then(() => {
-      if (abandoned) throw new Error(LOCK_WAIT_MESSAGE);
-      return fn();
-    });
-  locks.set(key, run);
-  const release = () => {
-    if (locks.get(key) === run) locks.delete(key);
-  };
-  if (waitUntil === undefined) {
-    try {
-      return await run;
-    } finally {
-      release();
-    }
+  const shared = opts.shared === true;
+  let line = lines.get(key);
+  if (!line) {
+    line = { active: 0, exclusive: false, waiting: [] };
+    lines.set(key, line);
   }
-  // Handles `run`'s rejection too, so an abandoned caller's is never unhandled.
-  run.then(release, release);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const held = await Promise.race([
-    prior.then(
-      () => true,
-      () => true,
-    ),
-    new Promise<false>((resolve) => {
-      // Set here, not after the await: the holder may finish in the same
-      // microtask flush, and `fn` must not start once this caller has left.
-      timer = setTimeout(() => {
-        abandoned = true;
-        resolve(false);
-      }, Math.max(0, waitUntil - Date.now()));
-    }),
-  ]);
-  clearTimeout(timer);
-  if (!held) throw new Error(LOCK_WAIT_MESSAGE);
-  return run;
+  const mine = line;
+  if (mine.waiting.length === 0 && (shared ? !mine.exclusive : mine.active === 0)) {
+    mine.active += 1;
+    mine.exclusive = !shared;
+  } else {
+    await new Promise<void>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const turn = {
+        shared,
+        grant: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+      };
+      mine.waiting.push(turn);
+      if (opts.waitUntil !== undefined) {
+        timer = setTimeout(() => {
+          const at = mine.waiting.indexOf(turn);
+          // Granted already: the turn is held, and the call runs.
+          if (at < 0) return;
+          mine.waiting.splice(at, 1);
+          // A waiting exclusive turn may have held back shared turns behind it.
+          grantFromFront(key, mine);
+          reject(new SessionLockTimeout());
+        }, Math.max(0, opts.waitUntil - Date.now()));
+      }
+    });
+  }
+  try {
+    return await fn();
+  } finally {
+    mine.active -= 1;
+    if (mine.active === 0) mine.exclusive = false;
+    grantFromFront(key, mine);
+  }
 }
 
 /**
- * Run `fn` with the session on `treeId`, then on Family Tree. `window`, when
- * given, is read once the lock is held and sizes the opening select; it throws
- * to send nothing. `waitUntil` is `withSessionLock`'s.
+ * Run `fn` with the session on `treeId`, then on Family Tree. Family Tree is a
+ * shared turn, any other tree an exclusive one. `window`, when given, is read
+ * once the turn is held and sizes the opening select; it throws to send nothing.
+ * `waitUntil` is `withSessionLock`'s.
  */
 export async function withSessionTree<T>(
   principal: Principal,
@@ -160,7 +197,10 @@ export async function withSessionTree<T>(
   fn: () => Promise<T>,
   limits: { window?: () => SessionWindow; waitUntil?: number } = {},
 ): Promise<T> {
-  return withSessionLock(principal, () => withSessionTreeHeld(principal, treeId, fn, limits.window), limits.waitUntil);
+  return withSessionLock(principal, () => withSessionTreeHeld(principal, treeId, fn, limits.window), {
+    shared: treeId === FAMILY_TREE,
+    waitUntil: limits.waitUntil,
+  });
 }
 
 /**

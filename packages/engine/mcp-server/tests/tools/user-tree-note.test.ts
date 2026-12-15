@@ -10,6 +10,7 @@ import { userTreeNoteTool } from "../../src/tools/user-tree-note.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import type { ResearchNoteFields, UserTreeNoteResult } from "../../src/types/user-tree.js";
 import { noteText, parseNote, readNotes } from "../../src/utils/research-note.js";
+import { LOCK_WAIT_MESSAGE, withSessionLock } from "../../src/utils/session-tree.js";
 import {
   FAMILY_TREE,
   createFakeFamilySearch,
@@ -555,5 +556,34 @@ describe("the search count, the reminders and the server's instructions", () => 
     const offOne = JSON.parse((await off.callTool("user_tree_find", { name: "John Doe" })).text);
     expect(offOne.rows).toHaveLength(1);
     expect(offOne).not.toHaveProperty("reminder");
+  });
+});
+
+// ─── Waiting for the session-tree lock ─────────────────────────────────────
+
+describe("waiting for the session-tree lock", () => {
+  it("a wait past the call's deadline rejects with the lock message and sends nothing", async () => {
+    install(base());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let release!: () => void;
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    try {
+      let outcome = "pending";
+      void note({ personId: "PSAV-JOHN", title: "Q", add: { candidates: ["Omega Doe"] } }).then(
+        () => (outcome = "resolved"),
+        (e: Error) => (outcome = e.message),
+      );
+      await vi.advanceTimersByTimeAsync(39_000);
+      expect(outcome).toBe("pending");
+      expect(fake.state.requests).toEqual([]);
+      // Read without awaiting the call: a call that never stops must not hang the test.
+      await vi.advanceTimersByTimeAsync(1_001);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(fake.state.requests).toEqual([]);
+    } finally {
+      release();
+      await held;
+      vi.useRealTimers();
+    }
   });
 });

@@ -15,7 +15,7 @@ import { fsFetch } from "../../src/utils/fs-fetch.js";
 import { catalogWaitMs, hintEvents, hintYears, readWindow, treeGapsTool } from "../../src/tools/tree-gaps.js";
 import { clearCollectionsCache } from "../../src/tools/collections-search.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { LOCK_WAIT_MESSAGE, SESSION_TREE_URL, withSessionLock } from "../../src/utils/session-tree.js";
 import { FAMILY_TREE, createFakeFamilySearch } from "../helpers/fake-user-tree-fs.js";
 
 const mockFetch = vi.fn();
@@ -148,6 +148,40 @@ describe("treeGapsTool", () => {
     expect(mockFetch.mock.calls.map((c) => String(c[0]))).toEqual([
       "https://api.familysearch.org/platform/tree/persons/PJPP-SAVE",
     ]);
+  });
+
+  it("stops waiting for the lock at 48 s, with no tree read sent after the person read", async () => {
+    route({
+      "/tree/ancestry": () => json({ persons: [person("R", { ascendancyNumber: "1", name: "R", gender: "Male" })] }),
+      "/service/search/hr/v2/collections": () => json({ entries: [] }),
+    });
+    const base = mockFetch.getMockImplementation()!;
+    const realNow = Date.now.bind(Date);
+    let jump = 0;
+    // The person read is answered, and then the clock passes 48 s.
+    mockFetch.mockImplementation(async (url: string, init?: unknown) => {
+      const r = await base(url, init as never);
+      if (String(url).endsWith("/platform/tree/persons/R")) jump = 48_001;
+      return r;
+    });
+    let release!: () => void;
+    // A notebook read: an exclusive turn, held until released.
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + jump);
+    try {
+      // Bounded, so a call that never stops waiting fails the test instead of hanging it.
+      const outcome = await Promise.race([
+        treeGapsTool({ personId: "R" }, LOCAL).then(() => "resolved", (e: Error) => e.message),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 2_000)),
+      ]);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      const tree = mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/tree/"));
+      expect(tree).toEqual(["https://api.familysearch.org/platform/tree/persons/R"]);
+    } finally {
+      clock.mockRestore();
+      release();
+      await held;
+    }
   });
 
   it("still returns holes, with null coverage and a note, when the catalog is unavailable", async () => {

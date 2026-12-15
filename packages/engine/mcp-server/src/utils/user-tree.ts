@@ -10,7 +10,7 @@ import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
-import { withSessionTree } from "./session-tree.js";
+import { SessionLockTimeout, withSessionTree } from "./session-tree.js";
 import type {
   FSChildAndParentsRelationship,
   FSRelationship,
@@ -157,7 +157,8 @@ export interface BulkRead {
 /**
  * The tree's people by the bulk read `?pids=`, which answers only for people of the
  * session's current tree (measured): run inside `withSessionTree`, which selects
- * the tree and then Family Tree.
+ * the tree and then Family Tree. A wait for the session-tree lock that reaches the
+ * deadline reads nobody and answers `complete: false`, as the deadline does.
  */
 async function bulkReadTreePersons(
   principal: Principal,
@@ -167,59 +168,69 @@ async function bulkReadTreePersons(
 ): Promise<BulkRead> {
   const out: BulkRead = { persons: [], relationships: [], childAndParentsRelationships: [], complete: true };
   if (ids.length === 0) return out;
-  return withSessionTree(principal, treeId, async () => {
-    const relIds = new Set<string>();
-    const caprIds = new Set<string>();
-    for (let i = 0; i < ids.length; i += BULK_READ_MAX_IDS) {
-      if (deadline - Date.now() <= 0) {
+  try {
+    return await withSessionTree(principal, treeId, () => bulkReadBatches(principal, ids, deadline, out), {
+      waitUntil: deadline,
+    });
+  } catch (e) {
+    if (!(e instanceof SessionLockTimeout)) throw e;
+    return { ...out, complete: false };
+  }
+}
+
+/** The batches of the bulk read, with the tree selected. */
+async function bulkReadBatches(principal: Principal, ids: string[], deadline: number, out: BulkRead): Promise<BulkRead> {
+  const relIds = new Set<string>();
+  const caprIds = new Set<string>();
+  for (let i = 0; i < ids.length; i += BULK_READ_MAX_IDS) {
+    if (deadline - Date.now() <= 0) {
+      out.complete = false;
+      break;
+    }
+    const batch = ids.slice(i, i + BULK_READ_MAX_IDS);
+    let body: {
+      persons?: FSUserTreePerson[];
+      relationships?: FSRelationship[];
+      childAndParentsRelationships?: FSChildAndParentsRelationship[];
+    } | null;
+    try {
+      const res = await treeGet(
+        principal,
+        `/platform/tree/persons?pids=${batch.map(encodeURIComponent).join(",")}`,
+        FS_MEDIA,
+        deadline,
+      );
+      // The bulk read answers 204 when another tree is selected (measured). Every
+      // id in the batch is one the tree has just listed, so a 204 is never
+      // "nobody": the selection moved.
+      if (res.status === 204) {
+        throw new Error(
+          "The FamilySearch session's current tree changed during the read (another program using the " +
+            "researcher's FamilySearch sign-in selected another tree), so the tree's people were not read. " +
+            "Try again.",
+        );
+      }
+      body = await jsonOf(res, "the tree's people");
+    } catch (e) {
+      if (e instanceof UserTreeTimeout) {
         out.complete = false;
         break;
       }
-      const batch = ids.slice(i, i + BULK_READ_MAX_IDS);
-      let body: {
-        persons?: FSUserTreePerson[];
-        relationships?: FSRelationship[];
-        childAndParentsRelationships?: FSChildAndParentsRelationship[];
-      } | null;
-      try {
-        const res = await treeGet(
-          principal,
-          `/platform/tree/persons?pids=${batch.map(encodeURIComponent).join(",")}`,
-          FS_MEDIA,
-          deadline,
-        );
-        // The bulk read answers 204 when another tree is selected (measured). Every
-        // id in the batch is one the tree has just listed, so a 204 is never
-        // "nobody": the selection moved.
-        if (res.status === 204) {
-          throw new Error(
-            "The FamilySearch session's current tree changed during the read (another program using the " +
-              "researcher's FamilySearch sign-in selected another tree), so the tree's people were not read. " +
-              "Try again.",
-          );
-        }
-        body = await jsonOf(res, "the tree's people");
-      } catch (e) {
-        if (e instanceof UserTreeTimeout) {
-          out.complete = false;
-          break;
-        }
-        throw e;
-      }
-      out.persons.push(...(body?.persons ?? []));
-      for (const r of body?.relationships ?? []) {
-        if (r.id && relIds.has(r.id)) continue;
-        if (r.id) relIds.add(r.id);
-        out.relationships.push(r);
-      }
-      for (const c of body?.childAndParentsRelationships ?? []) {
-        if (c.id && caprIds.has(c.id)) continue;
-        if (c.id) caprIds.add(c.id);
-        out.childAndParentsRelationships.push(c);
-      }
+      throw e;
     }
-    return out;
-  });
+    out.persons.push(...(body?.persons ?? []));
+    for (const r of body?.relationships ?? []) {
+      if (r.id && relIds.has(r.id)) continue;
+      if (r.id) relIds.add(r.id);
+      out.relationships.push(r);
+    }
+    for (const c of body?.childAndParentsRelationships ?? []) {
+      if (c.id && caprIds.has(c.id)) continue;
+      if (c.id) caprIds.add(c.id);
+      out.childAndParentsRelationships.push(c);
+    }
+  }
+  return out;
 }
 
 /** A person's id from a reference: `resourceId`, or the last part of `resource` (`#id`, a URL, or `prefix:id`). */

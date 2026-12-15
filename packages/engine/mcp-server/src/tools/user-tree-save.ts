@@ -23,8 +23,9 @@
 //
 // Nothing is read to see whether a write landed: an update answers with what it
 // wrote, and the answer is built from rule 1's read, the read after each create and
-// each write's answer. One lock for the researcher (`withSessionLock`) is held for
-// the whole save. It never reads, sets or restores the session's current tree.
+// each write's answer. An exclusive turn on the researcher's lock (`withSessionLock`)
+// is held for the whole save, and the wait for it ends at the save's deadline. It
+// never reads, sets or restores the session's current tree.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -807,7 +808,7 @@ function coupleYearsOf(read: TreePersonRead): number[] {
 export async function userTreeSaveTool(input: UserTreeSaveInput, principal: Principal): Promise<UserTreeSaveResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const parsed = parseInput(input ?? {});
-  return withSessionLock(principal, () => new Save(principal, parsed, deadline).run());
+  return withSessionLock(principal, () => new Save(principal, parsed, deadline).run(), { waitUntil: deadline });
 }
 
 /** A fact on a saved person, as rule 1's read gives it. */

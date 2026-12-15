@@ -103,14 +103,19 @@ export async function personAncestorsTool(
     if (provided === "") throw new Error(FIXTURE_NEEDS_PERSON_ID);
     return fixtureAncestors(fixture, provided, input, input.generations ?? DEFAULT_GENERATIONS);
   }
+  // The person read and the wait for the session-tree lock share one budget.
+  const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const pid = provided !== "" ? provided : await getCurrentUserPersonId(principal);
   // A saved person's ancestry comes back without facts: refuse the id. The
   // account's own person (no personId) is always a Family Tree person.
   if (provided !== "") {
-    await refuseUserTreePerson(principal, "person_ancestors", pid, Date.now() + USER_TREE_BUDGET_MS);
+    await refuseUserTreePerson(principal, "person_ancestors", pid, deadline);
   }
-  // Facts come back only for the selected tree's people, so select Family Tree.
-  return withSessionTree(principal, FAMILY_TREE, () => fetchAndMap(principal, input, pid, 0));
+  // Facts come back only for the selected tree's people, so select Family Tree:
+  // a shared turn, beside any other Family Tree read.
+  return withSessionTree(principal, FAMILY_TREE, () => fetchAndMap(principal, input, pid, 0), {
+    waitUntil: deadline,
+  });
 }
 
 function validateInput(input: PersonAncestorsInput): void {

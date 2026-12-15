@@ -286,16 +286,17 @@ apart from the tools is its own session and does not share the selection
 select is an error, never silent. A switch still in flight is recorded, and
 `source-screen`'s SIGINT handlers call `restoreSwitchedSessionTrees()`, which
 selects Family Tree, before exiting, so Ctrl-C does not leave the session on the
-researcher tree. Callers on one principal run one at a time, because the
-selection is per session, not per request: while it is switched, every other
-caller on the session sees the researcher tree. So every call takes the lock
-(`withSessionLock`), with a `treeId` or without one: a plain call made while
+researcher tree. The selection is per session, not per request: while it is
+switched, every other caller on the session sees the researcher tree. So every
+call takes a turn on the per-user lock (`withSessionLock`). A call with a
+`treeId` takes an exclusive turn and runs alone. A plain call selects nothing
+and takes a shared turn: it runs beside the other callers that read with Family
+Tree selected (`person_ancestors`, `tree_gaps`), and a plain call made while
 `user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from
-Family Tree, which that read selects when it is done. A plain call selects
-nothing, so a session another program left on a user tree answers it from that
-tree, with no error. Those two tools' bulk read (`?pids=`) is the other caller
-that switches the tree (`user-tree-tools-spec.md`); `person_ancestors` and
-`tree_gaps` take the lock to select Family Tree for their reads. `src/index.ts`
+Family Tree, which that read selects when it is done. A session another program
+left on a user tree answers a plain call from that tree, with no error. Those two
+tools' bulk read (`?pids=`) is the other caller that switches the tree
+(`user-tree-tools-spec.md`). `src/index.ts`
 and `src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
 in-process only, so two processes sharing a session can still interleave.
 

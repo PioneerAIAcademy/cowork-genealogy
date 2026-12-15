@@ -17,7 +17,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { personAncestorsTool } from "../../src/tools/person-ancestors.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { FAMILY_TREE as FAMILY_TREE_ID, LOCK_WAIT_MESSAGE, SESSION_TREE_URL, withSessionLock, withSessionTree } from "../../src/utils/session-tree.js";
 import type { FSAncestryResponse } from "../../src/types/person-ancestors.js";
 import { FAMILY_TREE, createFakeFamilySearch } from "../helpers/fake-user-tree-fs.js";
 
@@ -305,6 +305,53 @@ describe("person_ancestors", () => {
     expect((err as Error).message).toMatch(/user_tree_read/);
     expect((err as Error).message).toMatch(/family_tree_id/);
     expect(urls().map(kind)).toEqual(["person"]);
+  });
+
+  it("runs while a Family Tree scan holds its turn", async () => {
+    mockOk(leanResponse());
+    let release!: () => void;
+    // tree_gaps' scan: a shared Family Tree turn, held until released.
+    const scan = withSessionTree(LOCAL, FAMILY_TREE_ID, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 5));
+    const call = personAncestorsTool({ personId: "LZJW-C31" }, LOCAL);
+    let done = false;
+    void call.then(() => (done = true), () => (done = true));
+    await new Promise((r) => setTimeout(r, 50));
+    const whileScan = done;
+    release();
+    await scan;
+    await call;
+    expect(whileScan).toBe(true);
+  });
+
+  it("stops waiting for the lock at its 40 s budget, with the ancestry read never sent", async () => {
+    mockOk(leanResponse());
+    let release!: () => void;
+    // A notebook read: an exclusive turn, held until released.
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    const realNow = Date.now.bind(Date);
+    let jump = 0;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + jump);
+    const base = mockFetch.getMockImplementation()!;
+    // The person read is answered, and then the clock passes the 40 s budget.
+    mockFetch.mockImplementation(async (url: string, init?: unknown) => {
+      const r = await base(url, init as never);
+      if (String(url).includes("/platform/tree/persons/")) jump = 40_001;
+      return r;
+    });
+    try {
+      // Bounded, so a call that never stops waiting fails the test instead of hanging it.
+      const outcome = await Promise.race([
+        personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).then(() => "resolved", (e: Error) => e.message),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 2_000)),
+      ]);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(urls().map(kind)).toEqual(["person"]);
+    } finally {
+      clock.mockRestore();
+      release();
+      await held;
+    }
   });
 
   it("a person read with no person, or a 403, refuses nothing", async () => {

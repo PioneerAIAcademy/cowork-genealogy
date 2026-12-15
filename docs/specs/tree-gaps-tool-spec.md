@@ -107,14 +107,18 @@ raising the timeout:
   wait is the lesser of 15 s and the time left. The person read, sent first, has
   half the time left as its deadline and `treeGet`'s default retry budget; the
   select gets half the time left as its timeout and its retry budget.
-- The scan holds the per-user session-tree lock, so a second `tree_gaps`, a
-  `user_tree_*` bulk read, `source_attachments` or `person_ancestors` for the same
-  user waits for it, and this scan waits for them. The clock starts before the
-  lock, so a wait counts against the 50 s. The wait itself ends at 48 s, when under
-  2 s would be left for a read: the call then fails with "The time limit was
-  reached while another call on this FamilySearch sign-in held the session's
-  current tree", and nothing is sent. A shorter wait may still end the scan on
-  `timeBudget`.
+- The scan holds a shared turn on the per-user session-tree lock for its whole
+  length. Other Family Tree readers for the same user (`person_ancestors`, a
+  second `tree_gaps`, `source_attachments` with no tree) take shared turns too and
+  run beside it. A call that selects the `AI Research` tree or writes to it (a
+  `user_tree_*` bulk read, a save, a note) takes an exclusive turn: it waits for
+  the scan, and the scan waits for it. Turns start in the order asked for, so a
+  reader asked for after a waiting exclusive turn waits for that turn too. The
+  clock starts before the lock, so a wait counts against the 50 s. The wait itself
+  ends at 48 s, when under 2 s would be left for a read: the call then fails with
+  "The time limit was reached while another call on this FamilySearch sign-in held
+  the session's current tree. Try again.", and no read of the tree follows. A
+  shorter wait may still end the scan on `timeBudget`.
 - The catalog is fetched in parallel from the start and waited on for at most
   15 s; if it is late the holes are returned with `coverage: null` and a note.
   `pendingHints` does not need it.

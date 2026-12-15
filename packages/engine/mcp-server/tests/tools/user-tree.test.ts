@@ -15,7 +15,7 @@ import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { sourceAttachmentsTool } from "../../src/tools/source-attachments.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { changedPersonIds } from "../../src/utils/user-tree.js";
-import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { FAMILY_TREE as FAMILY_TREE_ID, SESSION_TREE_URL, withSessionLock, withSessionTree } from "../../src/utils/session-tree.js";
 import { noteText, parseNote } from "../../src/utils/research-note.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import {
@@ -737,6 +737,49 @@ describe("the session's current tree", () => {
     expect(await during).toEqual({ attachments: { [uri]: [{ personId: "FT-PERSON", tags: [] }] }, unattached: [] });
     const attach = fake.sent("links/sources/attachments");
     expect(attach.map((r) => r.current)).toEqual([FAMILY_TREE]);
+  });
+
+  it("a plain source_attachments runs beside a Family Tree read in progress", async () => {
+    const uri = "ark:/61903/1:1:TEST-0001";
+    const key = "https://www.familysearch.org/ark:/61903/1:1:TEST-0001";
+    install(family({ attachments: { [FAMILY_TREE]: { [key]: [{ persons: [{ entityId: "FT-PERSON", tags: [] }] }] } } }));
+    let release!: () => void;
+    // tree_gaps' scan: a shared Family Tree turn, held until released.
+    const scan = withSessionTree(LOCAL, FAMILY_TREE_ID, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 5));
+    let answered = false;
+    const call = sourceAttachmentsTool({ uris: [uri] }, LOCAL).then((x) => ((answered = true), x));
+    await new Promise((r) => setTimeout(r, 50));
+    const whileScan = answered;
+    release();
+    await scan;
+    expect(whileScan).toBe(true);
+    expect((await call).attachments[uri]).toEqual([{ personId: "FT-PERSON", tags: [] }]);
+  });
+
+  it("user_tree_find answers truncated when its wait for the lock runs out, with no bulk read sent", async () => {
+    const realNow = Date.now.bind(Date);
+    let jump = 0;
+    // The tree's person list is read, and then the clock passes the call's 40 s budget.
+    install(family({ onRequest: (r) => { if (r.url.includes(`/platform/trees/${TREE}/persons`)) jump = 40_001; } }));
+    let release!: () => void;
+    // Another notebook read: an exclusive turn, held until released.
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + jump);
+    try {
+      // Bounded, so a call that never stops waiting fails the test instead of hanging it.
+      const out = await Promise.race([
+        userTreeFindTool({ name: "Alpha" }, LOCAL),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 2_000)),
+      ]);
+      expect(out).toEqual({ rows: [], truncated: true, treeExists: true });
+      expect(fake.sent("?pids=")).toEqual([]);
+      expect(fake.sent(SESSION_TREE_URL)).toEqual([]);
+    } finally {
+      clock.mockRestore();
+      release();
+      await held;
+    }
   });
 
   it("sourceAttachmentsTool with a treeId still returns, answering from that tree", async () => {

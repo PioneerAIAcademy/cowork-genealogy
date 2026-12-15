@@ -425,13 +425,20 @@ A key the tool does not take refuses the call with nothing sent, naming the key.
   the researcher signed in to are two sessions: a tree chosen in the website's
   tree picker did not change the tools' selection, and a tree the tools selected
   did not change the website's (measured both ways, 2026-12-10). A bulk read,
-  holding `session-tree.ts`'s per-user lock throughout, selects the `AI Research`
-  tree, reads, and selects Family Tree. It reads the selection neither before nor
-  after. A bulk read that answers 204 for ids the tree has just listed is an
-  error, since a person of another tree reads 204 (measured). Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call, and
-  `person_ancestors` and `tree_gaps` make their reads with Family Tree selected
-  ("Other tools and a saved person"). A save
+  holding an exclusive turn on `session-tree.ts`'s per-user lock throughout,
+  selects the `AI Research` tree, reads, and selects Family Tree. It reads the
+  selection neither before nor after. A bulk read that answers 204 for ids the
+  tree has just listed is an error, since a person of another tree reads 204
+  (measured). Every tool that answers from the current tree takes a turn on that
+  lock: `source_attachments` does on every call, and `person_ancestors` and
+  `tree_gaps` make their reads with Family Tree selected ("Other tools and a
+  saved person"). Those that read with Family Tree selected take shared turns and
+  run side by side; a bulk read, a save and a note take exclusive turns and run
+  alone. Turns start in the order asked for, and every caller stops waiting at
+  its own deadline: a bulk read then reads no one and answers as if its deadline
+  passed (`user_tree_find` answers `truncated`), and a save or a note sends
+  nothing and fails with "The time limit was reached while another call on this
+  FamilySearch sign-in held the session's current tree. Try again." A save
   and a merge never touch the selection, and a copy touches it only for that
   read: each create names its tree (rule 2 of "Only the `AI Research` tree is
   written"), and every other write goes by id.

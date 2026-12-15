@@ -479,8 +479,14 @@ Family Tree selected). Two rules follow:
    merged id's 301 included.
 2. **The ancestry read runs with Family Tree selected**, inside
    `withSessionTree(principal, "PRIVATE", …)` (`src/utils/session-tree.ts`):
-   under the per-user lock, one `POST` that selects Family Tree, then the read,
-   and no closing select. A 301's follow-up read runs under the same select.
+   one `POST` that selects Family Tree, then the read, and no closing select. A
+   301's follow-up read runs under the same select. It holds a shared turn on the
+   per-user session-tree lock, so it runs beside `tree_gaps` and the other Family
+   Tree readers, and waits only for a call that selects the `AI Research` tree or
+   writes to it. The person read and the wait share one 40 s budget from the
+   call's start (`USER_TREE_BUDGET_MS`): a wait that reaches it fails with "The
+   time limit was reached while another call on this FamilySearch sign-in held
+   the session's current tree. Try again.", and the ancestry read is not sent.
 
 Neither applies to a call answered from `treeFixture`, which sends nothing. With
 `personId` omitted the id is the account's own Family Tree person
