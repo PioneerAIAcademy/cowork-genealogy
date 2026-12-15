@@ -252,6 +252,17 @@ function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream
   return images.filter((i) => !smasks.has(i.ref.toString()));
 }
 
+/** Gives each of `images` that has an ICC profile the device colour space of as many components, its bytes as they are. */
+function leaveOutProfiles(doc: PDFDocument, images: Array<{ stream: PDFRawStream }>): void {
+  for (const { dict } of images.map((i) => i.stream)) {
+    const space = dict.lookup(name("ColorSpace"));
+    if (!(space instanceof PDFArray)) continue;
+    const n = space.lookup(1, PDFStream).dict.lookup(name("N"), PDFNumber).asNumber();
+    dict.set(name("ColorSpace"), name(n === 1 ? "DeviceGray" : "DeviceRGB"));
+  }
+  dropUnreachable(doc);
+}
+
 /** Re-encodes `images` into `budget` bytes in all, each its share by size; the count re-encoded. */
 function shrinkImages(doc: PDFDocument, images: Array<{ ref: PDFRef; stream: PDFRawStream }>, budget: number): number {
   const total = images.reduce((n, i) => n + i.stream.contents.length, 0);
@@ -304,8 +315,12 @@ async function cut(source: PDFDocument, trim: (index: number) => void, first: nu
   const images = jpegImages(out);
   const imageBytes = images.reduce((n, i) => n + i.stream.contents.length, 0);
   let imagesShrunk = 0;
-  // Below what the images hold now, as the room a profile leaves is there only once they are re-encoded.
-  let budget = Math.min(MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes - profileBytes(out, images)), imageBytes - 1);
+  let budget = MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes - profileBytes(out, images));
+  if (budget >= imageBytes) {
+    leaveOutProfiles(out, images);
+    bytes = await out.save({ useObjectStreams: true });
+    budget = imageBytes - 1;
+  }
   // Each attempt re-encodes from the original images, never from the last attempt's.
   for (let attempt = 0; attempt < 3 && images.length > 0 && budget > 0 && bytes.length > MAX_INLINE_IMAGE_BYTES; attempt++) {
     imagesShrunk = shrinkImages(out, images, budget);

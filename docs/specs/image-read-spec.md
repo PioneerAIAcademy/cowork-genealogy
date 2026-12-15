@@ -382,8 +382,8 @@ undecoded:
    `Resources` dictionary met is trimmed by what is drawn from it, and a name found
    where no `Resources` defines it counts as drawn from every one of the page's, as
    viewers look for it in the ones around. When the content of the page, or of anything
-   drawn on it, cannot be read (a filter `pdf-lib` does not decode, a predictor, or past
-   the decode budget below), the page keeps all it names, and so does a page met once
+   drawn on it, cannot be read (a filter `pdf-lib` does not decode, a predictor,
+   damaged or cut-off data, or past the decode budget below), the page keeps all it names, and so does a page met once
    `NAME_BUDGET` (5,000,000) names have been read and looked up. Only pages put in a tried cut
    are read.
 3. **A cut over the cap is made smaller in steps**, each only when the last left it
@@ -398,7 +398,8 @@ undecoded:
    re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
    size: fitted to the model's limits first, then by the encoding steps of "Shrinking
    and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile gives way
-   to `DeviceRGB`, its bytes left out once nothing uses it). A JPEG that stores RGB rather
+   to `DeviceRGB`, its bytes left out once nothing uses it). When leaving the profiles out
+   is enough, the images keep their bytes and take the device space of as many components. A JPEG that stores RGB rather
    than YCbCr, by its Adobe marker (a JFIF one does not count here, as in PDF viewers) or else its
    `DecodeParms`' `ColorTransform`, is read as RGB. Up to three tries, each from the original images.
 4. A one-page cut still over the cap is refused, naming the page and its size. A

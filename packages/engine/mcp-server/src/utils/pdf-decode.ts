@@ -27,6 +27,8 @@ interface Decoder {
 
 /** `bytes` through one filter, charged to the PDF's budget whether or not it decodes. */
 function throughFilter(context: PDFContext, filter: PDFObject, parms: PDFObject | undefined, bytes: Uint8Array): Uint8Array {
+  // pdf-lib's Flate decoder fails on an empty stream, which some producers leave in a page's Contents.
+  if (bytes.length === 0) return bytes;
   const limit = leftOf(context);
   const dict = context.obj({});
   dict.set(FILTER, filter);

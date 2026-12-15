@@ -12,7 +12,7 @@ import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
 import { DECODE_BUDGET, decodedBytes } from "../../src/utils/pdf-decode.js";
-import { NAME_BUDGET } from "../../src/utils/pdf-trim.js";
+import { NAME_BUDGET, pageTrimmer } from "../../src/utils/pdf-trim.js";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type PDFNumber, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -849,6 +849,10 @@ describe("imageReadTool — a PDF Memory by pages", () => {
       bytes[bytes.length - 1] ^= 0xff;
       return { contents: doc.context.register(doc.context.stream(bytes, { Filter: "FlateDecode" })) };
     }],
+    ["beside an empty stream that names a filter", "", (doc) => {
+      const empty = doc.context.register(doc.context.stream(new Uint8Array(0), { Filter: "FlateDecode" }));
+      return { contents: doc.context.register(doc.context.obj([content(doc, "/Im1 Do /Im2 Do"), empty])) };
+    }],
     ["as the soft mask of another image", "", (doc, { Im1, Im2 }) => {
       (doc.context.lookup(Im1) as PDFRawStream).dict.set(PDFName.of("SMask"), Im2);
       return {};
@@ -944,14 +948,45 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     expect(kept).toEqual([1, 2, 3, 4]);
   });
 
+  it("keeps all a page names once the pages before it have taken too many names", async () => {
+    const doc = await PDFDocument.create();
+    const im = (w: number) => doc.context.register(doc.context.stream(new Uint8Array(w), { Type: "XObject", Subtype: "Image", Width: w, Height: 1 }));
+    const xobjects = { Im1: im(1), Im2: im(2) };
+    const names = content(doc, Array.from({ length: 3_000 }, (_v, i) => `/N${i}`).join(" "), FORM);
+    const forms = Object.fromEntries(Array.from({ length: Math.ceil(NAME_BUDGET / 3_000) + 1 }, (_v, i) => [`Fm${i}`, names]));
+    const [busy, plain] = [doc.addPage().node, doc.addPage().node];
+    busy.set(PDFName.of("Resources"), doc.context.obj({ XObject: forms }));
+    busy.set(PDFName.of("Contents"), content(doc, Object.keys(forms).map((n) => `/${n} Do`).join(" ")));
+    plain.set(PDFName.of("Resources"), doc.context.obj({ XObject: xobjects }));
+    plain.set(PDFName.of("Contents"), content(doc, "/Im1 Do"));
+    const loaded = await PDFDocument.load(await doc.save());
+    const named = (d: PDFDocument): number => d.getPage(1).node.Resources()!.lookup(PDFName.of("XObject"), PDFDict).keys().length;
+    pageTrimmer(loaded)(1);
+    expect(named(loaded)).toBe(1);
+    const after = await PDFDocument.load(await doc.save());
+    const both = pageTrimmer(after);
+    both(0);
+    both(1);
+    expect(named(after)).toBe(2);
+  });
+
   it("reads a name of nested escapes without failing", async () => {
     expect(await widthsKept(`/#${"23".repeat(20_000)} Do`, () => ({}))).toEqual([1]);
   });
 
-  it("shrinks a scan that fits only once its profile has gone", async () => {
-    const scan = await scanPdf(noiseJpeg(380_000), icc(3, 400_000));
-    mockImageResponse(scan, "application/pdf");
-    expect(meta(await imageReadTool({ memoryArtifactUrl: ART }, LOCAL))).toMatchObject({ pages: { first: 1, last: 1 }, imagesShrunk: 1 });
+  it.each([
+    [1, "DeviceGray"],
+    [3, "DeviceRGB"],
+  ])("leaves a scan's bytes as they are when it fits once its profile of %i components has gone", async (n, space) => {
+    const scan = noiseJpeg(380_000);
+    mockImageResponse(await scanPdf(scan, icc(n, 400_000)), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ pages: { first: 1, last: 1 } });
+    expect(meta(result).imagesShrunk).toBeUndefined();
+    const streams = [...(await returnedPdf(result)).context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream);
+    const image = streams.find((o) => o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    expect(image.contents.length).toBe(scan.length);
+    expect(image.dict.get(PDFName.of("ColorSpace"))).toBe(PDFName.of(space));
   });
 
   it("leaves out a profile no image uses once its scan is re-encoded, and gives its room to the scan", async () => {

@@ -114,6 +114,7 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
 
   /** The levels of one page, with what is drawn from each; undefined when some content cannot be read. */
   function levelsOf(page: PDFDict, resources: PDFDict, content: unknown[]): Level[] | undefined {
+    if (looked > NAME_BUDGET) return undefined;
     const levels = new Map<PDFDict, Level>();
     /** The levels whose XObject dictionary names each name. */
     const naming = new Map<string, Level[]>();
