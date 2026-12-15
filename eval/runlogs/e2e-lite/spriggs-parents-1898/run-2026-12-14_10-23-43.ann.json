@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Father named only as 'John W. Spriggs', age 38 born Iowa in 1910, with no birth date, no death and no 'William'. Cites the 1910 Beadle Co. SD census read on the image (MPXD-MZC, a different persona on the supporting record MPXD-MZ4), the Lutheran baptism (QVN2-ZC27) and the 1930 census (XQJ5-4QR).",
+    "f2": "Mother named 'Charlotte (probably Westby) Spriggs'; the reply calls the Westby maiden name likely but not proven. Cites the 1910 census (born Norway, 3 children all living, so his own mother), the 1930 census (Charlotte M., immigrated 1895, against the fixture's 1877) and the Spokane marriage to Charlotte Westby (QPMT-3HSD)."
+  },
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "8fcbb79729f9efc841ae68e1e1f5ceb086d94fe806ddb6afddf74e70ceb22533"
+}

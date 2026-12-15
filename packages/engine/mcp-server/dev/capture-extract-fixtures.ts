@@ -22,7 +22,7 @@
 import { writeFileSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { extractEntityId, readRecordLive } from "../src/tools/record-read.js";
+import { personaEntityId, readRecordLive } from "../src/tools/record-read.js";
 import { recordSearchTool } from "../src/tools/record-search.js";
 import { LOCAL } from "../src/auth/principal.js";
 
@@ -115,10 +115,11 @@ async function capture(spec: FixtureSpec): Promise<void> {
     console.log(`SKIP ${name}: no record id`);
     return;
   }
+  const personaId = personaEntityId(recordId);
   const live = await readRecordLive(recordId, LOCAL);
   // The element record_read used to stage, which the fixtures hold.
   const element: Record<string, any> = {
-    recordId: `ark:/61903/1:1:${extractEntityId(recordId)}`,
+    recordId: `ark:/61903/1:1:${personaId}`,
     gedcomx: live.gedcomx,
     ...(live.indexFields ? { indexFields: live.indexFields } : {}),
   };

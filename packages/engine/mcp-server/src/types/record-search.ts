@@ -205,6 +205,8 @@ export interface RecordSearchInput {
   recordType?: string;
   maritalStatus?: string;
   isPrincipal?: boolean;
+  /** Sends `m.queryRequireDefaultExceptDate=on` in place of `m.queryRequireDefault=on`. */
+  softDates?: boolean;
 
   // Results per page. Default 50 when `subjectId` is supplied (ranking is
   // active, so a deep pool is worth fetching — every row comes back scored and
@@ -295,10 +297,9 @@ export interface RecordSearchResult {
   // The source record/image ARK (the 1:2: entry), e.g.
   // "ark:/61903/1:2:HSJG-CLNF". Canonical ARK form.
   //
-  // NOT accepted by record_read, which takes the 1:1: persona ARK in
-  // `recordId`. The two id suffixes are unrelated — passing this one used to
-  // return a different, unrelated record as a success (#2061) and is now
-  // refused at the tool boundary.
+  // record_read reads it as the whole record. Its suffix is NOT a persona's:
+  // the two id spaces are unrelated, and looking it up as a persona once
+  // returned a different, unrelated record as a success (#2061).
   recordArk?: string;
   treeMatches: TreeMatch[];
   // Simplified-GedcomX document for this entry, derived from the raw
@@ -458,6 +459,19 @@ export interface RecordSearchToolResponse {
   // records at all under: the name it was searched under instead, or that the 0
   // says nothing. Same placement. See `recordSearchTool`.
   subdivisionName?: SubdivisionNameNote;
+  // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
+  // how many rows were kept and the offset for the rest. Same placement.
+  resultsCut?: ResultsCutNote;
+}
+
+export interface ResultsCutNote {
+  /** Rows the answer keeps, the first ones of the page. */
+  shown: number;
+  /** Rows the page had before the cut. */
+  of: number;
+  /** The `offset` that asks for the first row left out. */
+  nextOffset: number;
+  note: string;
 }
 
 export interface SubdivisionNameNote {

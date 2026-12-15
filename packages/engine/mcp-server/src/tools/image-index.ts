@@ -4,8 +4,9 @@
 // Two FamilySearch routes, both measured from the beta's host (issue #4632):
 // the image's record list (`/platform/records/images/{id}/records`), which
 // carries record links and no names, then one read per listed record through
-// that list's own `links.record.href`. Not `record_read`: it refuses a `1:2:`
-// record ark and reads a different service.
+// that list's own `links.record.href`. Not `record_read`, which retries each
+// read and converts the whole record: here each record gets one attempt under
+// one shared deadline, and only its persona arks and names are kept.
 
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
