@@ -22,7 +22,7 @@ configuration error or no usable files, 3 ``--status`` found the database not cu
 Runners serialise on ``pg_advisory_xact_lock(MIGRATE_LOCK_NS, 0)``, taken afresh in
 every transaction and re-checked under it, so simultaneous runners queue rather than
 race; the two-int4 form keeps it out of the engine's single-bigint key space, and
-``grants.py`` holds the other namespaces (30301, 30302). A current database takes the
+``grants.py`` holds the admission lock's namespace (30304). A current database takes the
 fast path: one ledger read, no lock, no DDL. A file whose digest differs from its ledger
 row (a statement edit, not a comment edit) and a pending file that sorts below the
 ledger's highest name are refused before the lock: shipped files are frozen, and new
