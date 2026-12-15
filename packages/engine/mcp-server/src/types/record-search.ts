@@ -448,6 +448,19 @@ export interface RecordSearchToolResponse {
   // records at all under: the name it was searched under instead, or that the 0
   // says nothing. Same placement. See `recordSearchTool`.
   subdivisionName?: SubdivisionNameNote;
+  // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
+  // how many rows were kept and the offset for the rest. Same placement.
+  resultsCut?: ResultsCutNote;
+}
+
+export interface ResultsCutNote {
+  /** Rows the answer keeps, the first ones of the page. */
+  shown: number;
+  /** Rows the page had before the cut. */
+  of: number;
+  /** The `offset` that asks for the first row left out. */
+  nextOffset: number;
+  note: string;
 }
 
 /** Why a `relativeNamed` scan stopped reading. */

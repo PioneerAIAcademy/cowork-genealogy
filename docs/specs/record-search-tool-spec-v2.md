@@ -512,7 +512,7 @@ reads the record.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. Default 20, or 100 with `relativeNamed` (less near offset 4999). |
+| `count` | number | Results per call. Max 100. Default 20, or 100 with `relativeNamed` (less near offset 4999). A page too long for one answer keeps only its first rows; see `resultsCut`. |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
@@ -611,10 +611,11 @@ Strict surname + birth-place match:
 | `query` | object | Echo of the input fields the caller supplied. |
 | `totalMatches` | number | Total records matching the query in the corpus. Under a place expansion, the largest single search's total: a lower bound on the merged set, since the searches overlap and a sum would overcount. With `*PlaceExact` the modern parent's search can make it much wider than the town (Denver: 83 statewide against 26). |
 | `paginationCappedAt` | number \| undefined | The hard limit on how many results are reachable through pagination (4999). Every answer drops it, since it never changes and the `offset` input states the limit (`offset + count` at most 4999). |
-| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
+| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. After a `resultsCut`, the rows kept. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
-| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
+| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. Always `true` after a `resultsCut`. |
 | `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, `parentJurisdiction: true` on the search of an exact place's parent jurisdiction, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a `note`: one sentence, plus a second when a search is marked `parentJurisdiction`. **Serialized before `results`.** See "Life event fields". |
+| `resultsCut` | object \| undefined | Present **only** when the page's rows would carry the answer past `TOOL_RESULT_CHAR_BUDGET` characters as the server serializes it. A larger answer reached Claude Desktop as a short preview with none of its rows (a 100-row marriage search, 2026-12-11). The answer then keeps the page's first rows, as many as fit and never fewer than one: `shown` (rows kept), `of` (rows on the page), `nextOffset` (the `offset` that asks for the first row left out) and a one-sentence `note`. `returned` becomes `shown`, `hasMore` becomes `true`, and `collections` keeps only the kept rows' collections. A page of one row is never cut. **Serialized before `results`.** |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
@@ -622,7 +623,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `relativeNamed`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `relativeNamed`, `resultsCut`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -1077,6 +1078,11 @@ until `count` rows are kept, the pool ends, offset 4999 is reached, or 5 pages
 (500 rows) are read (`RELATIVE_NAMED_MAX_PAGES`). It never stops at a page with
 no kept rows. Each page takes a slot of the per-user record-search budget.
 
+It is refused with `otherGivenName` or `otherSurname`: an other person counts as
+named only when the name matches exactly, so the filter would drop every
+spelling variant the search found. A father, mother, parent or spouse is
+`present` whenever a relative of that role is on the record.
+
 The answer's `offset` is the one sent, `returned` the rows kept, `hasMore`
 whether any row of the pool is unread, and `totalMatches` the whole pool. A
 `relativeNamed` block before `results` says how the page was filled:
@@ -1104,10 +1110,24 @@ for a page from another offset (see "Error Handling").
 rows read are returned with `stoppedBy: "budget"`. On the first page the
 refusal is thrown as for any search.
 
+**A page cut to fit one answer.** When the kept rows carry the answer past
+`TOOL_RESULT_CHAR_BUDGET` and it is cut (`resultsCut`), the rows shown are not
+consecutive in the pool, so `resultsCut.nextOffset` and the block's
+`nextOffset` are both just past the last row shown, `poolExhausted` is false,
+and both notes say to resend with `relativeNamed`. The other counts still
+describe the rows read.
+
 **Place expansion.** When the place is searched under several names, only the
 page's merged rows are filtered, with no further reading, because reading on
 would multiply requests past the 8-request cap. `stoppedBy` is
-`placeExpansion` and `nextOffset` is `offset + count`.
+`placeExpansion` and `nextOffset` is the offset past the page's merged rows.
+When the call for that next page would be refused as too deep (the place's
+names times the pages each must read past 8 requests; with 3 names and a count
+of 100, offset 200), the note says so and, instead of that offset, says to
+send the search from offset 0 with `relativeNamed` and with `recordCountry`,
+and `recordSubdivision` for a state or province, in place of the place
+field: that is searched under one name and reads up to 5 pages a call. At
+the end of the merged list the note says the pool is exhausted.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -1887,7 +1907,8 @@ processes on one account each get the full budget.
 | `<event>YearFrom` without `<event>YearTo` (or vice versa) | Throw: `"<event>YearFrom and <event>YearTo must be provided together."` |
 | `<event>YearFrom > <event>YearTo` | Throw: `"<event>YearFrom must be <= <event>YearTo."` |
 | `recordSubdivision` without `recordCountry` | Throw: `"recordSubdivision requires recordCountry."` |
-| `relativeNamed` with no relative's given name or surname | Throw: `"relativeNamed keeps only records that name the relatives searched for, so it needs at least one: a father's, mother's, parent's, spouse's or other person's given name or surname."` |
+| `relativeNamed` with `otherGivenName` or `otherSurname` | Throw: `"relativeNamed cannot be sent with otherGivenName or otherSurname: an other person counts as named only when the name matches exactly, so relativeNamed would drop every spelling variant. Search the relative as a father, mother, parent or spouse, or send the search without relativeNamed."` |
+| `relativeNamed` with no relative's given name or surname | Throw: `"relativeNamed keeps only records that name the relatives searched for, so it needs at least one: a father's, mother's, parent's or spouse's given name or surname."` |
 | `sex` not in `{Male, Female, Unknown}` (case-insensitive) | Throw: `"sex must be 'Male', 'Female', or 'Unknown' (case-insensitive)."` |
 | `maritalStatus` not in the four allowed values (case-sensitive) | Throw: `"maritalStatus must be exactly one of: 'Married', 'Single', 'Divorced', 'Widowed' (case-sensitive)."` |
 | `recordType` not in the eight allowed values or the six plan-item values | Throw: `"recordType must be one of: birth, marriage, death, census, immigration, military, probate, other (a plan item's vital_record, church, cemetery, land, court or tax is also accepted)."` |
@@ -2148,6 +2169,10 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 107 | The record-search budget running out after the first page returns what was read as `budget` | Budget |
 | 108 | Refused without a relative's name; absent without the flag; under a place expansion only the page is filtered, with no extra request | Validation, scope |
 | 109 | With no `count`, `relativeNamed` fills a page of 100, or what is left above offset 4999, and the ordinary search still asks for 20 | Default page size |
+| 110 | `relativeNamed` is refused with `otherGivenName` or `otherSurname`; a search naming a father and a mother keeps only rows naming both | Other names; every relative checked |
+| 111 | The budget spent before the first page fails the call; a page that fills on the pool's last row says `poolExhausted: true` | First-page budget; exhausted pool |
+| 112 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes | Cut page |
+| 113 | Under a place expansion the note gives the next offset while that call fits, says how to read on with `recordCountry` when it would be refused as too deep, and says the pool ended at its end | Expansion resume |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

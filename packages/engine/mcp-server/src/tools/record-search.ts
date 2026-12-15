@@ -1,5 +1,5 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import {
   toSimplified,
   standardizePlaces,
@@ -30,6 +30,7 @@ import type {
   RecordSearchEvent,
   TreeMatch,
   RecordSearchToolResponse,
+  ResultsCutNote,
   PlaceField,
   RelativeNamedScan,
   RelativeNamedStop,
@@ -285,10 +286,17 @@ export function validateInput(input: RecordSearchInput): void {
     throw new Error("recordSubdivision requires recordCountry.");
   }
 
+  if (input.relativeNamed === true && (input.otherGivenName || input.otherSurname)) {
+    throw new Error(
+      "relativeNamed cannot be sent with otherGivenName or otherSurname: an other person counts as named only " +
+        "when the name matches exactly, so relativeNamed would drop every spelling variant. Search the relative " +
+        "as a father, mother, parent or spouse, or send the search without relativeNamed."
+    );
+  }
   if (input.relativeNamed === true && suppliedKinTerms(input).length === 0) {
     throw new Error(
       "relativeNamed keeps only records that name the relatives searched for, so it needs at least one: " +
-        "a father's, mother's, parent's, spouse's or other person's given name or surname."
+        "a father's, mother's, parent's or spouse's given name or surname."
     );
   }
 
@@ -1430,6 +1438,15 @@ function interleaveEntries(searches: ExpandedSearch[]): FSSearchEntry[] {
  *  500 rows, at most 5 of the user's record-search minute (`user-limits.ts`). */
 export const RELATIVE_NAMED_MAX_PAGES = 5;
 
+/** For a `relativeNamed` block: the pool offset of each row kept, in order,
+ *  and its note rewritten for a resume at another offset. Kept off the block
+ *  itself so it is never serialized; read by `fitRecordSearchAnswer` when the
+ *  answer is cut, since the kept rows are not consecutive in the pool. */
+const relativeNamedResume = new WeakMap<
+  RelativeNamedScan,
+  { positions: number[]; renote: (nextOffset: number) => string }
+>();
+
 /** Whether a row names every relative the search named: `kept` when each is
  *  `present`, `absent` when any is provably not on the record, else `unknown`. */
 function relativeNamedVerdict(
@@ -1442,7 +1459,13 @@ function relativeNamedVerdict(
   return statuses.every((s) => s === "present") ? "kept" : "unknown";
 }
 
-function relativeNamedNote(stop: RelativeNamedStop, scan: Omit<RelativeNamedScan, "note">): string {
+/** `placeFields`: under a place expansion, the place fields to replace when
+ *  the next page would be refused as too deep. */
+function relativeNamedNote(
+  stop: RelativeNamedStop,
+  scan: Omit<RelativeNamedScan, "note">,
+  placeFields?: readonly string[],
+): string {
   const resume = `send the same search with offset ${scan.nextOffset} and relativeNamed`;
   const tally =
     `Read ${scan.scanned} rows of FamilySearch's pool and kept the ${scan.kept} that name every relative searched for ` +
@@ -1468,11 +1491,17 @@ function relativeNamedNote(stop: RelativeNamedStop, scan: Omit<RelativeNamedScan
         `${tally} Stopped: this account's record-search budget ran out. The rows past offset ` +
         `${scan.nextOffset} are unread, NOT empty; in about a minute, ${resume}.`
       );
-    case "placeExpansion":
+    case "placeExpansion": {
+      const head = `${tally} The place was searched under several names, so only this page's rows were filtered, with no further reading`;
+      if (scan.poolExhausted) return `${head}. That is the end of the pool.`;
+      if (placeFields === undefined) return `${head}; for the next page, ${resume}.`;
       return (
-        `${tally} The place was searched under several names, so only this page's rows were filtered, ` +
-        `with no further reading; for the next page, ${resume}.`
+        `${head}. The next page is too deep to search every name of the place, so that call would be refused. ` +
+        `To read the rest, send the search from offset 0 with relativeNamed and with recordCountry, and ` +
+        `recordSubdivision for a state or province, in place of ${placeFields.join(" and ")}: ` +
+        `that is searched under one name and reads up to ${RELATIVE_NAMED_MAX_PAGES} pages a call.`
       );
+    }
   }
 }
 
@@ -1496,6 +1525,7 @@ async function scanForNamedRelatives(
 ): Promise<{ entries: FSSearchEntry[]; totalMatches: number; scan: RelativeNamedScan }> {
   const want = defaultCount(input);
   const kept: FSSearchEntry[] = [];
+  const positions: number[] = [];
   const seen = new Set<string>();
   let at = input.offset ?? 0;
   let scanned = 0;
@@ -1540,8 +1570,10 @@ async function scanForNamedRelatives(
       if (entry.id !== undefined) seen.add(entry.id);
       scanned++;
       const verdict = relativeNamedVerdict(mapEntry(entry, terms), terms);
-      if (verdict === "kept") kept.push(entry);
-      else if (verdict === "absent") droppedAbsent++;
+      if (verdict === "kept") {
+        kept.push(entry);
+        positions.push(at + i);
+      } else if (verdict === "absent") droppedAbsent++;
       else droppedUnknown++;
       if (kept.length === want) {
         at += i + 1;
@@ -1567,7 +1599,15 @@ async function scanForNamedRelatives(
     poolExhausted,
     stoppedBy: stop,
   };
-  return { entries: kept, totalMatches, scan: { ...counts, note: relativeNamedNote(stop, counts) } };
+  const scan = { ...counts, note: relativeNamedNote(stop, counts) };
+  // Cut short, the answer stops before its last kept row, so the pool is not
+  // read to its end there and the stop's own advice no longer applies.
+  const cutStop: RelativeNamedStop = stop === "end" || stop === "depthLimit" ? "count" : stop;
+  relativeNamedResume.set(scan, {
+    positions,
+    renote: (nextOffset) => relativeNamedNote(cutStop, { ...counts, nextOffset, poolExhausted: false }),
+  });
+  return { entries: kept, totalMatches, scan };
 }
 
 /**
@@ -1582,6 +1622,77 @@ export async function recordSearchTool(
   input: RecordSearchInput,
   principal: Principal,
   opts: RecordSearchOptions = {},
+): Promise<RecordSearchToolResponse> {
+  return fitRecordSearchAnswer(await searchWithRetries(input, principal, opts));
+}
+
+/**
+ * `answer` cut to the first rows that keep it at or under `budget` characters,
+ * as the server serializes it (`JSON.stringify`, compact). A larger answer
+ * reaches Claude as a short preview, with none of its rows (a 100-row page,
+ * measured 2026-12-14: 56,443 characters). The rows left out are the end of the page,
+ * so `resultsCut.nextOffset` asks for them; `hasMore` is then true. At least
+ * one row is kept, so paging by `nextOffset` always moves on, and a page of
+ * one row is left as it is.
+ */
+export function fitRecordSearchAnswer(
+  answer: RecordSearchToolResponse,
+  budget: number = TOOL_RESULT_CHAR_BUDGET,
+): RecordSearchToolResponse {
+  const rows = answer.results;
+  if (rows.length <= 1 || JSON.stringify(answer).length <= budget) return answer;
+  const cutTo = (kept: number): RecordSearchToolResponse => {
+    const shown = rows.slice(0, kept);
+    const used = new Set(shown.map((r) => r.collectionId));
+    const collections = answer.collections
+      ? Object.fromEntries(Object.entries(answer.collections).filter(([id]) => used.has(id)))
+      : undefined;
+    // A `relativeNamed` page's rows are spread over the pool: resume just past
+    // the last one shown, and say so in its own block too.
+    const scan = answer.relativeNamed;
+    const resume = scan ? relativeNamedResume.get(scan) : undefined;
+    const nextOffset = resume ? resume.positions[kept - 1]! + 1 : answer.offset + kept;
+    const note: ResultsCutNote = {
+      shown: kept,
+      of: rows.length,
+      nextOffset,
+      note:
+        `Only the first ${kept} of this page's ${rows.length} rows fit in one answer. ` +
+        `Send the same search with offset ${nextOffset}${scan ? " and relativeNamed" : ""} for the rest, or a smaller count.`,
+    };
+    const cut = withKeyBeforeResults(
+      {
+        ...answer,
+        returned: kept,
+        hasMore: true,
+        ...(scan && resume
+          ? { relativeNamed: { ...scan, nextOffset, poolExhausted: false, note: resume.renote(nextOffset) } }
+          : {}),
+        results: shown,
+      },
+      "resultsCut",
+      note,
+    );
+    if (collections) cut.collections = collections;
+    return cut;
+  };
+  // Compact JSON serializes each row on its own, so dropping a row shortens the
+  // answer by that row's length and its comma: drop from the end by that count,
+  // then check the whole, since the note and the collections change too.
+  const lengths = rows.map((r) => JSON.stringify(r).length + 1);
+  let kept = rows.length;
+  let over = JSON.stringify(cutTo(kept)).length - budget;
+  while (over > 0 && kept > 1) {
+    while (over > 0 && kept > 1) over -= lengths[--kept]!;
+    over = JSON.stringify(cutTo(kept)).length - budget;
+  }
+  return cutTo(kept);
+}
+
+async function searchWithRetries(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions,
 ): Promise<RecordSearchToolResponse> {
   const started = monotonicNow();
   const answer = await searchOnce(input, principal, opts);
@@ -1888,6 +1999,7 @@ async function searchOnce(
   // further would multiply requests past MAX_EXPANSION_REQUESTS.
   if (expandedPool && paired.relativeNamed === true) {
     const verdicts = shownRows.map((row) => relativeNamedVerdict(row, kinTerms));
+    const positions = verdicts.flatMap((v, i) => (v === "kept" ? [offset + i] : []));
     const counts = {
       scanned: shownRows.length,
       kept: verdicts.filter((v) => v === "kept").length,
@@ -1897,7 +2009,18 @@ async function searchOnce(
       poolExhausted: !hasMore && results.length <= offset + count,
       stoppedBy: "placeExpansion" as const,
     };
-    relativeScan = { ...counts, note: relativeNamedNote("placeExpansion", counts) };
+    // The next page's call is refused when its depth needs more requests than
+    // an expansion may make; the note then says how to read on instead.
+    const refusedAt = (next: number) =>
+      plan!.combos.length * Math.ceil((next + count) / UPSTREAM_PAGE_MAX) > MAX_EXPANSION_REQUESTS
+        ? PLACE_FIELDS.filter((f) => paired[f])
+        : undefined;
+    relativeScan = { ...counts, note: relativeNamedNote("placeExpansion", counts, refusedAt(counts.nextOffset)) };
+    relativeNamedResume.set(relativeScan, {
+      positions,
+      renote: (nextOffset) =>
+        relativeNamedNote("placeExpansion", { ...counts, nextOffset, poolExhausted: false }, refusedAt(nextOffset)),
+    });
     shownRows = shownRows.filter((_, i) => verdicts[i] === "kept");
   }
   await standardizePlaces(

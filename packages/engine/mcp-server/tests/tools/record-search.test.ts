@@ -44,6 +44,7 @@ import {
   parseUpstreamErrorBody,
   recordSearchToolSchema,
   RELATIVE_NAMED_MAX_PAGES,
+  fitRecordSearchAnswer,
 } from "../../src/tools/record-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import {
@@ -51,12 +52,13 @@ import {
   familySearchSubdivisionNames,
   placeSearchNames,
 } from "../../src/utils/place-resolver.js";
-import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 import type {
   FSSearchEntry,
   FSSearchResponse,
+  RecordSearchResult,
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
@@ -1336,6 +1338,94 @@ describe("record_search's answer — a synthetic 100-row page at the largest hos
     expect(before).toBeGreaterThan(40_000);
     const after = JSON.stringify(compactStagedRecordSearch(page)).length;
     expect(after).toBeLessThan(40_000);
+  });
+});
+
+// A page whose rows are too long for one answer reached Claude Desktop as a
+// 2 KB preview with none of its rows (issue #5123: 100 rows, 56,443 characters).
+describe("record_search — a page too long for one answer keeps its first rows", () => {
+  const row = (i: number, pad = 300): RecordSearchResult =>
+    ({
+      recordId: `ark:/61903/1:1:R${String(i).padStart(3, "0")}`,
+      personName: `Person ${i} ${"x".repeat(pad)}`,
+      collectionId: `c${i % 3}`,
+    }) as unknown as RecordSearchResult;
+  const page = (rows: number, offset = 0, pad = 300): RecordSearchToolResponse =>
+    ({
+      totalMatches: 5000,
+      returned: rows,
+      offset,
+      hasMore: false,
+      results: Array.from({ length: rows }, (_, i) => row(i, pad)),
+      collections: { c0: "Collection zero", c1: "Collection one", c2: "Collection two" },
+    }) as unknown as RecordSearchToolResponse;
+
+  it("leaves an answer under the budget as it is", () => {
+    const small = page(10);
+    expect(fitRecordSearchAnswer(small)).toBe(small);
+  });
+
+  it("keeps as many of the first rows as fit, and gives the offset for the rest", () => {
+    const big = page(100, 200);
+    const out = fitRecordSearchAnswer(big, 10_000);
+    const kept = out.results.length;
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(10_000);
+    expect(kept).toBeGreaterThan(1);
+    expect(kept).toBeLessThan(100);
+    expect(out.results).toEqual(big.results.slice(0, kept));
+    // One row more would not have fit.
+    const oneMore = { ...out, results: big.results.slice(0, kept + 1) };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(10_000);
+    expect(out.returned).toBe(kept);
+    expect(out.hasMore).toBe(true);
+    expect(out.resultsCut).toEqual({
+      shown: kept,
+      of: 100,
+      nextOffset: 200 + kept,
+      note:
+        `Only the first ${kept} of this page's 100 rows fit in one answer. ` +
+        `Send the same search with offset ${200 + kept} for the rest, or a smaller count.`,
+    });
+    // The note comes before the rows, which a size bound drops first.
+    const keys = Object.keys(out);
+    expect(keys.indexOf("resultsCut")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("keeps only the collections the kept rows name", () => {
+    const out = fitRecordSearchAnswer(page(30, 0, 1000), 2_500);
+    expect(out.results).toHaveLength(1);
+    expect(out.collections).toEqual({ c0: "Collection zero" });
+  });
+
+  it("keeps one row however long it is, and leaves a one-row page as it is", () => {
+    expect(fitRecordSearchAnswer(page(5, 0, 5000), 100).results).toHaveLength(1);
+    const one = page(1, 0, 5000);
+    expect(fitRecordSearchAnswer(one, 100)).toBe(one);
+  });
+
+  it("is applied to record_search's answer", async () => {
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      const person = e.content!.gedcomx!.persons![0]!;
+      person.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, United States` },
+      }));
+      return e;
+    });
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse),
+    );
+
+    const out = await recordSearchTool({ surname: "Lincoln", count: 100 }, LOCAL);
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(out.results.length).toBeLessThan(100);
+    expect(out.resultsCut?.of).toBe(100);
+    expect(out.resultsCut?.nextOffset).toBe(out.results.length);
   });
 });
 
@@ -2825,6 +2915,29 @@ describe("recordSearchTool: a recordSubdivision FamilySearch's index has no reco
     expect(Object.keys(result).indexOf("subdivisionName")).toBe(Object.keys(result).indexOf("results") - 1);
   });
 
+  it("cuts the retry's answer to fit too, keeping its subdivisionName", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      e.content!.gedcomx!.persons![0]!.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, Argentina` },
+      }));
+      return e;
+    });
+    mockFetch
+      .mockResolvedValueOnce(none()) // the search
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(found()) // the name alone
+      .mockResolvedValueOnce(makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse));
+    const result = await recordSearchTool({ ...input, count: 100 }, LOCAL);
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(result.resultsCut?.of).toBe(100);
+  });
+
   it("says the 0 is no answer when no name has records, or the lookup failed", async () => {
     for (const names of [["Buenos Aires City"], [], null]) {
       mockFetch.mockReset();
@@ -3563,12 +3676,65 @@ describe("#5160 relativeNamed", () => {
     expect(out.relativeNamed).toMatchObject({ scanned: 100, nextOffset: 100, stoppedBy: "budget" });
   });
 
+  it("fails, rather than answer with no rows, when the budget is spent before the first page", async () => {
+    for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValue(pageOf(rows(0, 100, [9]), 0, 1894));
+    await expect(recordSearchTool(SEARCH, LOCAL)).rejects.toThrow();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps only rows naming every relative searched for, not just the first", async () => {
+    const both = (id: string) =>
+      JSON.parse(
+        JSON.stringify(householdEntry({ father: "male", mother: "female", spouses: 0 })).replaceAll("HHHH-1111", id),
+      ) as FSSearchEntry;
+    mockFetch.mockResolvedValueOnce(pageOf([both("B0"), row("F1", "named"), both("B2")], 0, 3, false));
+    const out = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kis" }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:B0", "ark:/61903/1:1:B2"]);
+    expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1 });
+  });
+
+  it("says the pool is exhausted when the page fills on its last row", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 40, [3, 39]), 0, 40, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 2 }, LOCAL);
+    expect(out.returned).toBe(2);
+    expect(out.hasMore).toBe(false);
+    expect(out.relativeNamed).toMatchObject({ kept: 2, nextOffset: 40, poolExhausted: true, stoppedBy: "count" });
+  });
+
+  it("resumes a page cut to fit one answer just past the last kept row shown", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ kept: 4, nextOffset: 91 });
+    // Cut to one row short of the page; the cut keeps as many as then fit.
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeGreaterThanOrEqual(1);
+    expect(shown).toBeLessThan(4);
+    const next = [6, 21, 61][shown - 1]!;
+    expect(cut.results.map((r) => r.recordId)).toEqual(["R5", "R20", "R60"].slice(0, shown).map((id) => `ark:/61903/1:1:${id}`));
+    expect(cut.resultsCut).toMatchObject({ of: 4, nextOffset: next });
+    expect(cut.resultsCut!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    expect(cut.relativeNamed).toMatchObject({ nextOffset: next, poolExhausted: false });
+    expect(cut.relativeNamed!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    // Never serialized.
+    expect(JSON.stringify(cut)).not.toMatch(/positions|renote/);
+  });
+
   it("is refused without a relative's name to look for", () => {
     expect(() => validateInput({ surname: "Sugecz", relativeNamed: true })).toThrow(/needs at least one/);
     expect(() => validateInput({ surname: "Sugecz", fatherSurnameExact: true, relativeNamed: true })).toThrow(
       /needs at least one/,
     );
     expect(() => validateInput({ surname: "Sugecz", spouseGivenName: "Anna", relativeNamed: true })).not.toThrow();
+  });
+
+  it("is refused with an other person's name, which counts only on an exact match", () => {
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan", relativeNamed: true })).toThrow(
+      /cannot be sent with otherGivenName or otherSurname/,
+    );
+    expect(() => validateInput({ ...SEARCH, otherGivenName: "William" })).toThrow(/cannot be sent with otherGivenName/);
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan" })).not.toThrow();
   });
 
   it("leaves a search without the flag unfiltered and unannotated", async () => {
@@ -3592,6 +3758,36 @@ describe("#5160 relativeNamed", () => {
       expect(out.results.map((r) => r.recordId).sort()).toEqual(["ark:/61903/1:1:A1", "ark:/61903/1:1:B1"]);
       expect(out.returned).toBe(2);
       expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1, stoppedBy: "placeExpansion" });
+      expect(out.relativeNamed!.note).toMatch(/end of the pool/);
+    } finally {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    }
+  });
+
+  it("under a place expansion, says how to read on when the next page would be refused as too deep", async () => {
+    vi.mocked(placeSearchNames).mockResolvedValue(["Alpha, Somewhere", "Beta, Somewhere", "Gamma, Somewhere"]);
+    try {
+      mockFetch.mockImplementation(async (input: string | URL) => {
+        const url = new URL(String(input));
+        const at = Number(url.searchParams.get("offset"));
+        const size = Number(url.searchParams.get("count"));
+        const tag = url.searchParams.get("q.marriageLikePlace")!.slice(0, 1);
+        const entries = Array.from({ length: size }, (_, i) => row(`${tag}${at + i}`, (at + i) % 2 ? "named" : "none"));
+        return pageOf(entries, at, 5000);
+      });
+      // Offset 0: the next page, at 100, still fits 3 names x 2 requests.
+      const first = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere" }, LOCAL);
+      expect(first.relativeNamed).toMatchObject({ nextOffset: 100, stoppedBy: "placeExpansion" });
+      expect(first.relativeNamed!.note).toMatch(/for the next page, send the same search with offset 100 and relativeNamed/);
+      // Offset 100: the next page, at 200, needs 3 x 3 = 9 requests, past the 8 allowed.
+      const second = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 100 }, LOCAL);
+      expect(second.relativeNamed!.note).toMatch(/would be refused/);
+      expect(second.relativeNamed!.note).toMatch(/recordCountry.*in place of marriagePlace/);
+      expect(second.relativeNamed!.note).not.toMatch(/offset 200/);
+      await expect(
+        recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 200 }, LOCAL),
+      ).rejects.toThrow(/too deep to search every name of the place/);
     } finally {
       vi.mocked(placeSearchNames).mockReset();
       vi.mocked(placeSearchNames).mockResolvedValue(null);
