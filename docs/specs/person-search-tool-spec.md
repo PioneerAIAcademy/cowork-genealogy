@@ -2,9 +2,8 @@
 
 > **`pick` was removed 2026-10-15.** The response used to carry
 > `{ decisive, tiedAtTop, reason }` saying whether the results chose one person or
-> needed a human to. `init-project` was its only reader, and it no longer searches by
-> name — a project now always starts from a FamilySearch PID — so nothing branched on
-> it. The helper, its suite and its probe went with it. The probe scripts and their
+> needed a human to. Its only reader was `init-project`, which had stopped searching by
+> name (a project started from a FamilySearch PID) and is now only at the `old-server` tag, so nothing branched on it. The helper, its suite and its probe went with it. The probe scripts and their
 > recorded responses stay reachable at tag `phase2-final` (`1ced02ac4`,
 > `3551593027`) as the evidence behind the sizing the research-as-a-job phase 4
 > cold-start plan cited (deleted from main; see `docs/old-server.md`); they are deliberately
@@ -16,7 +15,7 @@ An MCP tool that searches the **FamilySearch Family Tree** for people.
 The caller passes clues — a name, a birth/death/marriage/residence year
 or place, the name of a parent or spouse — and gets back a ranked list
 of **tree persons** who might be that individual, each with their key
-facts and a stable tree-person ID. The skill displays the list and asks
+facts and a stable tree-person ID. The caller displays the list and asks
 the user which person they want to research.
 
 Requires authentication (OAuth tokens from the `login` tool). Uses the
@@ -267,7 +266,7 @@ Each `PersonSearchResult`:
 | `personId` | string | Bare Family-Tree person ID (e.g. `"LZJW-C31"`), taken verbatim from `entry.id`. The handle the user's pick passes to `person_read`. Also present as `gedcomx.persons[0].id`. |
 | `score` | number \| undefined | Search-relevance score for this query (higher = better). **Search metadata — not part of any GedcomX**, so it lives at the top level. Not comparable across queries. |
 | `confidence` | number \| undefined | A 1–5 confidence band (5 highest). Search metadata, not GedcomX. Rank with `score`. |
-| `gedcomx` | SimplifiedGedcomX | The matched person as simplified GedcomX: `id`, `ark`, `gender`, `names` (given/surname), and `facts` (Birth, Death, …) — produced by `toSimplified` (see `simplified-gedcomx-spec.md`). The skill renders its pick-list from this. Relatives are excluded by design (see *Picking a result*). Per-person **source references are also stripped** — they'd be dangling IDs here (the source descriptions aren't included), and the full sources come from `person_read` on the chosen person. |
+| `gedcomx` | SimplifiedGedcomX | The matched person as simplified GedcomX: `id`, `ark`, `gender`, `names` (given/surname), and `facts` (Birth, Death, …), produced by `toSimplified` (see `simplified-gedcomx-spec.md`). The caller renders its pick-list from this. Relatives are excluded by design (see *Picking a result*). Per-person **source references are also stripped**, since they'd be dangling IDs here (the source descriptions aren't included), and the full sources come from `person_read` on the chosen person. |
 
 `personId`, `score`, and `confidence` are the only non-GedcomX fields **on a candidate**
 because they are search metadata the endpoint returns at the entry level
@@ -282,8 +281,7 @@ person's ID (`gedcomx-convert.ts` `simplifyPerson`), so
 `gedcomx.persons[0].id` is the FamilySearch tree ID (e.g. `"LZJW-C31"`),
 identical to `personId`. It is **not** renumbered to the abstract
 `I1`/`N1`/`F1` IDs that `simplified-gedcomx-spec.md` §3 prescribes —
-those are assigned only when curating the `tree.gedcomx.json`
-deliverable. Emitting FS IDs here is correct and matches how
+those are assigned only when curating a tree document. Emitting FS IDs here is correct and matches how
 `person_read` and `record_search` return GedcomX from live API data.
 
 Example:
@@ -623,7 +621,7 @@ npx @modelcontextprotocol/inspector node build/index.js
 - *"Find Abraham Lincoln born 1809 in Kentucky in the family tree."* — Claude calls `person_search`, surfaces the ranked matches.
 - *"Now show me his parents and children."* — Claude chains to `person_read({ personId: "LZJW-C31" })`.
 
-### Manual Layers 0–3 (smoke → Inspector → Claude Code → Cowork)
+### Manual Layers 0–3 (smoke → Inspector → Claude Code → Claude Desktop)
 Run `dev/try-person-search.ts` for the smoke layer; OAuth setup per
 `docs/testing-guides/oauth-tool-testing-guide.md`.
 

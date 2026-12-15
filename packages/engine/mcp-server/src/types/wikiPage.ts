@@ -77,6 +77,9 @@ export const WIKI_TOPIC_SUFFIXES = [
   "Probate_Records",
   "Land_and_Property",
   "Military_Records",
+  "Newspapers",
+  "Cemeteries",
+  "Emigration_and_Immigration",
 ] as const;
 
 export interface WikiTopicPage {

@@ -37,6 +37,7 @@ function volumes(place: string, ids: string[], total = ids.length): VolumeSearch
     summary: {
       totalVolumes: total,
       complete: true,
+      notViewable: 0,
       byRecordType: [{ group: "Probate", volumes: total, browseOnly: total, fulltextOnly: 0 }],
       untyped: { volumes: 0, browseOnly: 0, fulltextOnly: 0 },
     },
@@ -486,9 +487,9 @@ describe("runLocalitySurvey", () => {
   });
 });
 
-describe("the Yorkshire fixtures (eval/fixtures/mcp, captured live)", () => {
+describe("the Yorkshire fixtures (tests/fixtures/mcp, captured live)", () => {
   const fixture = (name: string) =>
-    JSON.parse(readFileSync(join(__dirname, "../../../../../eval/fixtures/mcp", `${name}.json`), "utf-8"));
+    JSON.parse(readFileSync(join(__dirname, "../fixtures/mcp", `${name}.json`), "utf-8"));
 
   it("keeps collection 2285341 and yorkshirebmd.org.uk inline", async () => {
     const collections = fixture("collections-search-yorkshire").response;

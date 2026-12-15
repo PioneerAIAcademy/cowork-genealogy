@@ -6,16 +6,23 @@ vi.mock("../../src/auth/tokenManager.js", () => ({
   isExpired: vi.fn(),
 }));
 
+vi.mock("../../src/auth/refresh.js", () => ({
+  getValidToken: vi.fn(),
+}));
+
 import { authStatusTool } from "../../src/tools/auth-status.js";
 import { readBuildInfo } from "../../src/utils/build-info.js";
 import { loadTokens, isExpired } from "../../src/auth/tokenManager.js";
+import { getValidToken } from "../../src/auth/refresh.js";
 
 const mockedLoadTokens = vi.mocked(loadTokens);
 const mockedIsExpired = vi.mocked(isExpired);
+const mockedGetValidToken = vi.mocked(getValidToken);
 
 beforeEach(() => {
   mockedLoadTokens.mockReset();
   mockedIsExpired.mockReset();
+  mockedGetValidToken.mockReset();
 });
 
 describe("authStatusTool", () => {
@@ -54,6 +61,38 @@ describe("authStatusTool", () => {
 
     expect(result.loggedIn).toBe(false);
     expect(result.expiresAt).toBeDefined();
+    expect(mockedGetValidToken).not.toHaveBeenCalled();
+  });
+
+  // #5114: an expired access token with a refresh token reported loggedIn: false
+  // while every other tool renewed it through getValidToken and worked.
+  it("renews an expired token through getValidToken and reports the renewed session", async () => {
+    const renewedAt = Date.now() + 8 * 60 * 60 * 1000;
+    mockedLoadTokens
+      .mockResolvedValueOnce({ accessToken: "old", refreshToken: "r", expiresAt: Date.now() - 1000 })
+      .mockResolvedValueOnce({ accessToken: "new", refreshToken: "r", expiresAt: renewedAt });
+    mockedIsExpired.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    mockedGetValidToken.mockResolvedValueOnce("new");
+
+    const result = await authStatusTool({}, LOCAL);
+
+    expect(mockedGetValidToken).toHaveBeenCalledWith(LOCAL);
+    expect(result.loggedIn).toBe(true);
+    expect(result.expiresAt).toBe(new Date(renewedAt).toISOString());
+    expect(result.hasRefreshToken).toBe(true);
+  });
+
+  it("reports loggedIn: false when the refresh of an expired token fails", async () => {
+    const expiredAt = Date.now() - 1000;
+    mockedLoadTokens.mockResolvedValueOnce({ accessToken: "old", refreshToken: "r", expiresAt: expiredAt });
+    mockedIsExpired.mockReturnValue(true);
+    mockedGetValidToken.mockRejectedValueOnce(new Error("refresh failed"));
+
+    const result = await authStatusTool({}, LOCAL);
+
+    expect(result.loggedIn).toBe(false);
+    expect(result.expiresAt).toBe(new Date(expiredAt).toISOString());
+    expect(result.hasRefreshToken).toBe(true);
   });
 
   it("reports hasRefreshToken accurately for both present and absent refresh tokens", async () => {

@@ -68,7 +68,7 @@ Env: PG_DSN (postgresql://postgres:proto@localhost:5434/proto) or PG_SAS_OBJECT 
 fchDatabase object to read instead, U29; both set refuses to start), QUEUE_URL (a full SQS
 queue URL, the shim's shape; required with the chat on -- unset or empty refuses to start),
 GENEALOGY_CHAT (unset or true; false serves no /api/sessions route and needs no queue),
-GENEALOGY_MAX_USERS (unset: the allowlist admits; a positive integer: the user cap does),
+GENEALOGY_MAX_USERS (unset: any FamilySearch account signs in; a positive integer: the user cap),
 PG_POOL_MAX_SIZE (unset: one connection per query; a positive integer: a checked pool of that size),
 UPLOADS_ENABLED (unset or false: the project upload route answers 404; true or false only),
 OPENROUTER_LINKING_ENABLED (unset or false: no /openrouter route; true or false only),
@@ -84,14 +84,11 @@ GENEALOGY_SQS_ACCESS_KEY + GENEALOGY_SQS_SECRET_KEY (both
 or neither; neither signs SendMessage with the default AWS chain, the instance profile on
 AWS; one alone refuses to start) and GENEALOGY_SQS_REGION (else the QUEUE_URL host's
 region). Startup verifies the schema -- reads the ledger ``migrate.py`` keeps and compares
-it with the proto/sql/*.sql this tier ships, running no DDL (U9) -- and syncs the
-allowlist, one inline attempt each under one ``STARTUP_BUDGET_S``; a failure is retried
-in the background and never stops the tier listening (U10). It logs
-``queue: <url>; sqs credentials: <mode>; region <r>``. Until the allowlist has synced, a
-FamilySearch-configured tier admitting by allowlist (no ``GENEALOGY_MAX_USERS``) answers
-503 at both allowlist checks rather than read a table an earlier boot left. ``GET /api/health`` is readiness: 200 or 503, the same keys
-either way, plus ``checks`` (``postgres``, ``schema``, ``allowlist``) whose ``error`` is a
-label, never a message.
+it with the proto/sql/*.sql this tier ships, running no DDL (U9) -- in one inline attempt
+under ``STARTUP_BUDGET_S``; a failure is retried in the background and never stops the tier
+listening (U10). It logs ``queue: <url>; sqs credentials: <mode>; region <r>``.
+``GET /api/health`` is readiness: 200 or 503, the same keys either way, plus ``checks``
+(``postgres``, ``schema``) whose ``error`` is a label, never a message.
 
 GENEALOGY_S3_BUCKET / _ENDPOINT / _ACCESS_KEY / _SECRET_KEY / _REGION (web/blobstore.py,
 the engine's semantics): the feedback bucket. Unset bucket: POST /api/feedback answers 503;
@@ -230,8 +227,7 @@ READY_STATEMENT_TIMEOUT_MS = 1500
 # Every table and function this tier queries; a missing one fails `postgres`.
 WEB_TABLES = ("sessions", "projects", "turns", "session_events", "session_seq", "session_activity",
               "session_entries", "tool_calls", "documents", "blobs", "staging", "users",
-              "allowed_emails", "familysearch_tokens", "signin_states", "connector_tokens",
-              "authorization_codes")
+              "familysearch_tokens", "signin_states", "connector_tokens", "authorization_codes")
 WEB_FUNCTIONS = ("next_session_seq(text)",)
 # PgStore.delete_session's deletes, which malachi's user_admin.py runs too to delete a
 # user. A session's rows: one of grants.SESSION_TABLES, then `sessions` itself.
@@ -246,7 +242,7 @@ READY_SQL = (
     "SELECT t FROM unnest(%s::text[]) t WHERE to_regclass(t) IS NULL "
     "UNION ALL SELECT f FROM unnest(%s::text[]) f WHERE to_regprocedure(f) IS NULL"
 )
-# The lifespan's inline schema check and allowlist sync share this, so a blackholed
+# The lifespan's inline schema check is bounded by this, so a blackholed
 # Postgres holds uvicorn at most this long before it listens; each background retry is
 # bounded by it too, and backs off STARTUP_BACKOFF_FIRST_S doubling to _MAX_S.
 STARTUP_BUDGET_S = 5.0
@@ -399,8 +395,8 @@ class GrantBusy(Exception):
 
 class IdentityMismatch(Exception):
     """A FamilySearch sign-in presented an email already pinned to a DIFFERENT
-    FamilySearch account. The alpha's upsert never compared the two
-    (apps/server/app/auth.py _upsert_user), so any account carrying an allowlisted email
+    FamilySearch account. The hosted alpha's upsert never compared the two
+    (its app/auth.py _upsert_user, at the old-server tag), so any account carrying a known email
     signed in as the existing user."""
 
 
@@ -421,15 +417,11 @@ class NoAccount(Exception):
     creates a user. No row is written; the callback answers 403 before any grant."""
 
 
-# #3985: status, API detail and sign-in page text ({who}: the escaped account, {fail}: the
-# try-again line) for each reason ``_admission_refusal`` returns. upsert_user's own outcomes
+# #3985: status, API detail and sign-in page text ({who}: the escaped account) for each
+# reason ``_admission_refusal`` returns. upsert_user's own outcomes
 # (AdmissionRefused, AdmissionBusy) are answered at the callback's ``except``s.
 ADMISSION_REFUSALS: dict[str, tuple[int, str, str]] = {
     "blocked": (403, "Account blocked", "{who} is blocked. Ask the administrator."),
-    "not_ready": (503, "Not ready", "Not ready: the allowlist has not loaded yet. {fail}"),
-    "not_allowed": (403, "Account removed from allowlist",
-                    "{who} is not on the allowlist. Ask the administrator to add this exact address, "
-                    "then sign in again."),
 }
 
 
@@ -514,8 +506,6 @@ class Store(Protocol):
     ) -> None: ...
     async def load_authorization_code(self, code_sha256: str) -> dict[str, Any] | None: ...
     async def exchange_authorization_code(self, code_sha256: str, token_sha256: str, lifetime_s: int) -> bool: ...
-    async def is_allowed(self, email: str) -> bool: ...
-    async def sync_allowlist(self, emails: set[str]) -> None: ...
     async def revoke_sessions(self, user_id: str) -> None: ...
     async def store_grant(
         self, user_id: str, access_token_enc: str, refresh_token_enc: str | None, expires_at: datetime
@@ -1640,21 +1630,6 @@ class PgStore:
             )
             return (await cur.fetchone()) is not None
 
-    async def is_allowed(self, email: str) -> bool:
-        async with await self._connect() as conn:
-            cur = await conn.execute("SELECT 1 FROM allowed_emails WHERE email = %s", (email.strip().lower(),))
-            return (await cur.fetchone()) is not None
-
-    async def sync_allowlist(self, emails: set[str]) -> None:
-        """ALLOWED_EMAILS is the source of truth: the table is replaced at each start, so
-        removing an address from the environment and restarting locks that patron out
-        (current_user re-checks the allowlist on every request)."""
-        async with await self._connect() as conn:
-            async with conn.transaction():
-                await conn.execute("DELETE FROM allowed_emails")
-                for email in sorted(emails):
-                    await conn.execute("INSERT INTO allowed_emails (email) VALUES (%s)", (email,))
-
     async def revoke_sessions(self, user_id: str) -> None:
         """Sign-out: every browser session of the user, and (#3997) every connector token and
         every code not yet exchanged, in one transaction, so signing out also disconnects
@@ -1994,7 +1969,7 @@ async def startup_attempt(
 async def retry_startup(startup: dict[str, str], steps: dict[str, Callable[[], Awaitable[Any]]]) -> None:
     """Retry each failed startup step independently, backing off STARTUP_BACKOFF_FIRST_S
     doubling to STARTUP_BACKOFF_MAX_S, until it lands -- so a schema check failing until
-    someone migrates never holds up the allowlist sync, and turns green with no restart.
+    someone migrates turns green with no restart.
     Cancelled at lifespan exit."""
 
     async def one(name: str, step: Callable[[], Awaitable[Any]]) -> None:
@@ -2110,9 +2085,6 @@ def create_app(
             app.state.store = PgStore(creds, pool_max_size=pool_size)
             steps["schema"] = app.state.store.verify_schema
         store = app.state.store
-        if hasattr(store, "sync_allowlist"):
-            emails = auth.allowed_emails()
-            steps["allowlist"] = lambda: store.sync_allowlist(emails)
         startup: dict[str, str] = {name: "pending" for name in steps}
         app.state.startup = startup
 
@@ -2180,7 +2152,7 @@ def create_app(
     app.state.blobs = blobs
     app.state.pg_creds = getattr(store, "creds", None)
     # U10: what the lifespan's startup steps reached (`ok`, `pending` or a label). None
-    # when no lifespan ran (a test's ASGITransport), which leaves the allowlist ungated.
+    # when no lifespan ran (a test's ASGITransport).
     app.state.startup = None
     app.state.poll_s = poll_s if poll_s is not None else _env_float("POLL_S", 1.0)
     if ping_s is None:
@@ -2283,27 +2255,13 @@ def create_app(
     def _store(request: Request) -> Store:
         return request.app.state.store
 
-    def _allowlist_ready(request: Request) -> bool:
-        """Fail-closed (U10 D8): until this boot's sync has replaced ``allowed_emails``, a
-        table an earlier boot left could still admit a removed patron."""
-        startup = request.app.state.startup
-        return startup is None or startup.get("allowlist", "ok") == "ok"
-
-    async def _admission_refusal(request: Request, email: str, user: User | None) -> str | None:
+    def _admission_refusal(user: User) -> str | None:
         """The one admission check (#3985), for ``current_user`` and ``/callback``: the
-        ``ADMISSION_REFUSALS`` reason to refuse with, or None. A blocked user is refused always, FamilySearch
-        configured or not. Otherwise, with FamilySearch configured and no
-        ``GENEALOGY_MAX_USERS``, the allowlist decides (fail-closed until it has loaded); with
-        a cap, nothing here: an existing user is admitted, and a new one only through
-        ``upsert_user(max_users=...)``. ``user`` is None before the callback's upsert, so the
-        allowlist refuses a stranger before any row is written."""
-        if user is not None and user.blocked_at is not None:
+        ``ADMISSION_REFUSALS`` reason to refuse with, or None. A blocked user is refused always.
+        Any other FamilySearch account is admitted: an existing user here, and a new one through
+        ``upsert_user``, which refuses it once ``GENEALOGY_MAX_USERS`` users exist."""
+        if user.blocked_at is not None:
             return "blocked"
-        if auth.familysearch_configured() and auth.max_users() is None:
-            if not _allowlist_ready(request):
-                return "not_ready"
-            if not await _store(request).is_allowed(email):
-                return "not_allowed"
         return None
 
     async def current_user(request: Request) -> User:
@@ -2317,7 +2275,7 @@ def create_app(
             raise HTTPException(status_code=401, detail="Unknown user")
         if auth.revoked(data.get("iat"), user.sessions_revoked_at):
             raise HTTPException(status_code=401, detail="Session revoked")
-        if (reason := await _admission_refusal(request, user.email, user)) is not None:
+        if (reason := _admission_refusal(user)) is not None:
             raise SessionRefused(reason, user.email)
         return user
 
@@ -2401,7 +2359,7 @@ def create_app(
 
     @app.post("/auth/dev-login")
     async def dev_login(body: DevLoginBody, request: Request, response: Response) -> dict:
-        """Local only (auth.dev_login_enabled). No allowlist: any email signs in, so a
+        """Local only (auth.dev_login_enabled). Any email signs in, unchecked, so a
         developer can act as two patrons and watch the owner checks work."""
         if not auth.dev_login_enabled():
             raise HTTPException(status_code=403, detail="Dev-login disabled; sign in with FamilySearch")
@@ -2476,7 +2434,7 @@ def create_app(
 
         Order matters, and each refusal writes nothing: state, its claim
         (``_claim_signin_state``: the single-use record and the sign-in budget), code exchange, identity,
-        allowlist (none under ``GENEALOGY_MAX_USERS``), then the user (refused if the email is
+        then the user (refused if the email is
         pinned to another FamilySearch account, if it is new and the cap is reached, or if it
         is blocked), and only then the grant -- encrypted here, so the store sees ciphertext.
         The write takes the patron's grant write lock (``PgStore.store_grant``), so it never
@@ -2493,7 +2451,7 @@ def create_app(
         if data is None:
             return HTMLResponse(f"Missing or invalid OAuth state. {fail}", status_code=400)
         # #3997: a sign-in the connector's consent page started carries its authorization
-        # request in the cookie. It is re-checked against the allowlist here, and a cookie
+        # request in the cookie. It is re-checked against the client allowlist here, and a cookie
         # that claims the flow without a valid request is refused before anything is spent.
         pending = None
         if "connector" in data:
@@ -2515,8 +2473,8 @@ def create_app(
         email = str(identity.get("email") or "").strip().lower()
         if not email:
             return HTMLResponse(
-                "Your FamilySearch account returned no email address, so it cannot be checked against "
-                "the allowlist. Ask the administrator.",
+                "Your FamilySearch account returned no email address, and an account here needs one. "
+                "Ask the administrator.",
                 status_code=403,
             )
         store = _store(request)
@@ -2524,10 +2482,8 @@ def create_app(
         def refused(reason: str) -> HTMLResponse:
             status, _detail, page = ADMISSION_REFUSALS[reason]
             who = f"The FamilySearch account <strong>{html.escape(email)}</strong>"
-            return HTMLResponse(page.format(who=who, fail=fail), status_code=status)
+            return HTMLResponse(page.format(who=who), status_code=status)
 
-        if (reason := await _admission_refusal(request, email, None)) is not None:
-            return refused(reason)
         fs_id = identity.get("id")
         try:
             # #3997: with the chat off, only the connector's consent (terms accepted) creates
@@ -2566,7 +2522,7 @@ def create_app(
             )
         except AdmissionBusy:
             return HTMLResponse(f"Sign-in is busy; try again. {fail}", status_code=503)
-        if (reason := await _admission_refusal(request, email, user)) is not None:
+        if (reason := _admission_refusal(user)) is not None:
             return refused(reason)
         # A chat-off tier runs no refresher, so a stored refresh token would sit unread.
         refresh = token_json.get("refresh_token") if app.state.chat else None
@@ -2990,8 +2946,8 @@ def create_app(
         browser's text layer, a plain field). The file and its text together fit in 25 MB.
         Response 200: ``{path: "uploads/<name>", sizeBytes, textPath: "uploads/<name>.txt" |
         null, contentType}`` -- ``contentType`` is sniffed from the bytes, never the
-        client's. The text is stored at ``uploads/<name>.txt``, the name ``project_context``
-        reads; uploading a name again with no ``text`` drops the old one, so the agent
+        client's. The text is stored at ``uploads/<name>.txt``, beside the
+        upload; uploading a name again with no ``text`` drops the old one, so the agent
         never reads the previous file's text.
 
         Refusals: 404 for a missing or foreign project (before the body is read), and for
@@ -3343,9 +3299,8 @@ def create_app(
         """A refused session's page on ``/`` and ``/upload/<id>`` (``up="../"``): its
         reason's wording, naming the account, and never the account data."""
         _status, _detail, page = ADMISSION_REFUSALS[exc.reason]
-        message = page.format(who=f"The FamilySearch account {exc.email}", fail="Reload this page in a minute.")
-        return HTMLResponse(pages.refused_page(message, temporary=exc.reason == "not_ready", up=up),
-                            status_code=exc.status_code)
+        message = page.format(who=f"The FamilySearch account {exc.email}")
+        return HTMLResponse(pages.refused_page(message, up=up), status_code=exc.status_code)
 
     def connector_url() -> str | None:
         """The address a user adds in Claude's Connectors (the pages' step 1): the issuer plus the

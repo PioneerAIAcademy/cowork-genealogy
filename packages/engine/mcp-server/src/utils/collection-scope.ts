@@ -98,11 +98,59 @@ export function collectionScopeTerms(standardPlace: string): readonly string[] |
   return leadingTermsOf(standardPlace)?.terms ?? null;
 }
 
-/** Whether a collection title is in a place's scope. For a place with
- *  `collectionScopeTerms`, the title starts with one of them followed by a
+/** The 50 states and the District of Columbia, as the catalog spells them. */
+const US_STATES: readonly string[] = [
+  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware",
+  "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+  "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+  "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey",
+  "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+  "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
+  "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
+];
+
+function startsWithName(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "iu");
+}
+
+const US_STATE_STARTS: ReadonlyMap<string, RegExp> = new Map(US_STATES.map((s) => [s.toLowerCase(), startsWithName(s)]));
+
+/** A title's first place: its first comma part, or its second when the first is
+ *  exactly `United States`, split on ` and ` ("Maryland and Delaware"). */
+function leadingPieces(title: string): string[] {
+  const parts = title.split(",").map((p) => p.trim());
+  const segment = parts[0] === "United States" && parts.length > 1 ? parts[1] : parts[0];
+  return segment.split(/\s+and\s+/i);
+}
+
+/** Titles of collections that cover the whole country: `United States, …`,
+ *  `United States Census (…)` and `United States City and Business Directories …`,
+ *  never `United States Virgin Islands, …`. */
+const NATIONWIDE_TITLE = /^United States(?!\p{L})(?!\s+Virgin\s+Islands(?!\p{L}))/iu;
+
+/** The title test for a US state: the state is the title's first place, or the
+ *  title is nationwide and its first place names no state. A substring would
+ *  take Arkansas titles for Kansas and West Virginia ones for Virginia. */
+function usStateMatcher(state: string): (title: string) => boolean {
+  const own = US_STATE_STARTS.get(state.toLowerCase()) as RegExp;
+  const others = [...US_STATE_STARTS.values()];
+  return (title) => {
+    const pieces = leadingPieces(title);
+    if (pieces.some((p) => own.test(p))) return true;
+    return NATIONWIDE_TITLE.test(title) && !pieces.some((p) => others.some((re) => re.test(p)));
+  };
+}
+
+/** Whether a collection title is in a place's scope. For a place in a US state,
+ *  the state is the title's first place, or the title is nationwide; for a place
+ *  with `collectionScopeTerms`, the title starts with one of them followed by a
  *  non-letter; anywhere else, the title holds the scope
  *  `standardPlaceToCollectionsQuery` derives, ignoring case. Built once per place. */
 export function collectionScopeMatcher(standardPlace: string): (title: string) => boolean {
+  const parts = standardPlace.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2 && parts[parts.length - 1] === "United States" && US_STATE_STARTS.has(parts[parts.length - 2].toLowerCase())) {
+    return usStateMatcher(parts[parts.length - 2]);
+  }
   const terms = collectionScopeTerms(standardPlace);
   if (terms === null) {
     const needle = standardPlaceToCollectionsQuery(standardPlace).toLowerCase();

@@ -437,6 +437,17 @@ describe("the record-search budget (#4707)", () => {
     await awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep);
   });
 
+  // A count-only search is outside FamilySearch's limit (probe section M).
+  // `Number(null)` is 0, so a URL with no `count` at all must still cost 1.
+  it("costs a count-only record search 0, and one with no count 1", () => {
+    const base = "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Flynn";
+    expect(recordSearchCost(`${base}&count=0&offset=0&c.collectionId=on&c.recordType=on`)).toBe(0);
+    expect(recordSearchCost(`${base}&count=0&offset=2000`)).toBe(0);
+    expect(recordSearchCost(`${base}&offset=0`)).toBe(1);
+    expect(recordSearchCost(`${base}&count=`)).toBe(1);
+    expect(recordSearchCost(`${base}&count=00`)).toBe(1);
+  });
+
   it("costs a deep page 3, any other record search 1, and anything else 0", () => {
     const base = "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Flynn";
     expect(recordSearchCost(`${base}&count=100&offset=1000`)).toBe(3);

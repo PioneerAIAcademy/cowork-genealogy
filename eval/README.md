@@ -1,12 +1,14 @@
-# Eval: lite runs, grading and the comparison round
+# Eval: lite runs, grading, skill cases and the comparison round
 
 How we measure the genealogy MCP server: an **e2e lite run** asks one benchmark
 question of Claude holding the server's tools (and, optionally, the plugin's skills),
-and a genealogist **grades** its answer blind. The **comparison round** runs the same
-research by hand with the MCP server and with a browser, and records which did better.
+and a genealogist **grades** its answer blind. A skill's **cases** check, after a change
+to that skill, that Claude still loads it and still does what it teaches. The
+**comparison round** runs the same research by hand with the MCP server and with a
+browser, and records which did better.
 
 Agent-facing conventions are in `eval/CLAUDE.md`. The full lite-run contract is
-`docs/specs/e2e-test-spec.md` §17.
+`docs/specs/e2e-test-spec.md` §17, and the skill-case contract is §18.
 
 ## Setup, once per machine
 
@@ -74,6 +76,31 @@ If the machine sleeps partway, the run is stopped as `host_slept` and is not gra
 
 A closed laptop lid can still sleep: keep it open unless you are on power with an
 external display.
+
+## Running a skill's cases
+
+Run these after any change to a skill under `packages/engine/plugin/skills/`.
+
+| Step | Windows | macOS / Linux |
+|---|---|---|
+| Sign in to FamilySearch (the token lasts about a day) | `Login.bat` | `make e2e-login` |
+| Run every case of the skill, with the skills and without them (live FamilySearch, billed: six runs a case, about a dollar a run) | `RunSkillCases.bat` | `make skill-cases SKILL=<skill>` |
+| Run one case, with the skills only | | `make skill-cases SKILL=<skill> CASE=<case> BASELINE=0` |
+
+It prints a table of each case's checks and ends each case one of four ways:
+
+- **`PASS`** (exit 0 when every case passes): copy the table into your PR.
+- **`FAIL`** (exit 1): with the skills, fewer than two runs of three loaded the skill
+  and passed every check. Each run's tool calls are in `traces/` under
+  `eval/runlogs/skill-cases/<skill>/<time>/`.
+- **`NO LIFT`** (exit 1): the runs without the skills passed too, so the case does not
+  test the skill.
+- **`NO BASELINE`** (exit 2): runs without the skills ended in an error, so nothing was
+  compared. Run the cases again.
+
+Any other exit 2 means the cases never ran: usually a sign-in or a wrong skill name. The run's
+files are never committed. Writing a case: `docs/comparison-testing-guide.md`, "Adding
+or improving a skill".
 
 ## Authoring a fixture
 

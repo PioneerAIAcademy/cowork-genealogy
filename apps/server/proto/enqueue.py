@@ -6,7 +6,7 @@ Every call is a form-encoded POST on the SQS query protocol (which AWS says "wil
 continue to be supported"), over ``urllib`` and signed SigV4 with botocore: elasticmq
 locally, real SQS on AWS. botocore supplies the credentials and the signature only --
 no boto3, no JSON protocol. Credentials and region: ``configure`` (U7,
-docs/plan/familysearch-handoff.md). Prints the MessageId.
+docs/plan/familysearch-handoff.md at the old-server tag). Prints the MessageId.
 
     make proto-send ARGS="--behaviour ok"
     make proto-send ARGS="--behaviour sleep --seconds 60 --turn-id t1"

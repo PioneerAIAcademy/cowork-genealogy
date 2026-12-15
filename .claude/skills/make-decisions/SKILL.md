@@ -229,7 +229,7 @@ gh issue edit <N> --repo PioneerAIAcademy/cowork-genealogy --remove-label needs-
 ```
 
 The `**Ruling:**` comment is the record, not a queue. It exists so the next
-reader — a junior picking the issue up, `/audit-board`, a later run of this skill
+reader — a junior picking the issue up, a board pass, a later run of this skill
 — sees the decision and its reasoning.
 
 **Record what he said, not what you inferred.** A one-line "go with your

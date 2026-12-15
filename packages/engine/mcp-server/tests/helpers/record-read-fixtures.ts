@@ -8,7 +8,7 @@ import type { RecordReadResult } from "../../src/types/record-read.js";
 
 const FIXTURE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../../../../eval/fixtures/mcp",
+  "../fixtures/mcp",
 );
 
 export interface RecordReadFixture {
@@ -87,5 +87,8 @@ export function syntheticHousehold(n: number): RecordReadResult {
     })),
   ];
   const birthRanges = Object.fromEntries(persons.map((p) => [p.id, "Bet 1819 and 1820"]));
-  return { persons, relationships, sources, birthRanges } as RecordReadResult;
+  const parentBirthplaces = Object.fromEntries(
+    persons.map((p) => [p.id, { father: "Ireland", mother: "Ireland" }]),
+  );
+  return { persons, relationships, sources, birthRanges, parentBirthplaces } as RecordReadResult;
 }

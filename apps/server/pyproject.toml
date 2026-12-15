@@ -1,43 +1,32 @@
 [project]
 name = "genealogy-workbench-server"
 version = "0.0.0"
-description = "FastAPI control plane for the hosted genealogy workbench (POC)."
+description = "The self-hosted beta's web tier and tool-server support (apps/server/proto)."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.140.13",
     "uvicorn[standard]>=0.51.0",
-    "sqlmodel>=0.0.39",
     "itsdangerous>=2.2",
-    # FamilySearch OAuth token encryption at rest (app/crypto.py, issue #1128).
-    # Already present transitively; declared here because we import it directly.
+    # FamilySearch token encryption at rest (proto/web/auth.py).
     "cryptography>=48.0.1",
     "httpx>=0.27",
-    "websockets>=13",
     "python-multipart>=0.0.12",
-    "pydantic-settings>=2.14.2",
-    "claude-agent-sdk>=0.2.172",
-    "e2b>=2.35.0",
-    # Postgres driver (Neon on Fly); SQLite remains the local default. The
-    # [binary] extra bundles libpq → no Dockerfile/apt change on python:3.12-slim.
+    # The [binary] extra bundles libpq, so the slim images need no apt step.
     "psycopg[binary]>=3.3.4",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.1.1",
-    # Same pin as eval/harness: validates the mock agent output against
-    # docs/specs/schemas/research.schema.json (tests/test_mock_agent_schema.py).
-    "jsonschema>=4.22.0",
     "pytest-asyncio>=0.24",
     "anyio>=4.14.2",
     # tests/test_proto_config.py parses apps/server/proto/docker-compose.yml.
     # Already present transitively (uvicorn[standard]); declared because we import it.
     "pyyaml>=6.0",
     # proto/enqueue.py's SigV4 signer (U7). The proto web image installs it from the
-    # proto-web export of this lock (below). It sits here, not in
-    # [project], so deploy/Dockerfile's `uv sync --no-dev` image does not grow.
+    # proto-web export of this lock (below).
     "botocore>=1.40",
-    # tests/_proto_tools.py calls the real tool server through the Python MCP client. Already present transitively (claude-agent-sdk); declared because we import it.
+    # tests/_proto_tools.py calls the real tool server through the Python MCP client.
     # <2: mcp 2.0 breaks claude-agent-sdk, the same break eval/harness/pyproject.toml caps against.
     "mcp>=1.28.1,<2",
     # proto/web's optional connection pool (#3980, PG_POOL_MAX_SIZE). The web image installs it
@@ -73,17 +62,6 @@ proto-web = [
     # The same range as the dev group's, which the suite installs.
     "mcp>=1.28.1,<2",
 ]
-# The E2B sandbox image's runtime closure (issue #3263). `make proto-requirements` exports it
-# to apps/server/sandbox/requirements.txt, which e2b.Dockerfile installs with --require-hashes,
-# so hosted sessions run the SDK, and the Claude Code CLI its wheel bundles, that uv.lock
-# resolves. Never installed by `uv sync` or CI. 0.2.172 bundles Claude Code 2.1.308 (2.1.294
-# was the first CLI without the session-start cache re-write, dev/probe_session_start_cache.py);
-# test_default_env_sdk_matches_the_sandbox_tier keeps [project]'s resolution on it too.
-sandbox = [
-    "claude-agent-sdk==0.2.172",
-    "websockets>=13",
-]
-
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]

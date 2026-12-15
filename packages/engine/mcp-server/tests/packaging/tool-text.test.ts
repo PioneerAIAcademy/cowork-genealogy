@@ -3,12 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { allToolSchemas } from "../../src/tool-schemas.js";
+import { allToolSchemas, everyToolSchema, HIDDEN_TOOLS } from "../../src/tool-schemas.js";
+import { NOTE_INSTRUCTIONS } from "../../src/utils/note-reminder.js";
 import { tsFiles } from "../helpers/import-graph.js";
 import { connectedClient } from "../helpers/list-tools.js";
 import {
   bannedMatches,
   judge,
+  literals,
   pkgRel,
   readSource,
   scanSchema,
@@ -23,7 +25,7 @@ import {
  * name an agent or a skill, use the project's vocabulary (assertions, plan items, log entries, `research.json`),
  * or name a tool the server no longer serves. This lint reads what the model reads:
  *
- *  - every tool's BUILT schema from `allToolSchemas`: its name, its description, every string inside
+ *  - every tool's BUILT schema from `everyToolSchema` (hidden tools included): its name, its description, every string inside
  *    `inputSchema` and every property name;
  *  - the string literals (comments excluded) of every source file that can show text to a caller: the files
  *    that define the tools, `src/server.ts`, `src/tool-result.ts`, `src/auth/`, and what they import at
@@ -43,7 +45,7 @@ const rel = (file: string): string => pkgRel(pkgRoot, file);
 interface World {
   /** Tool name → the file that exports its schema (`src/tools/x.ts`). */
   toolFile: Map<string, string>;
-  schemas: typeof allToolSchemas;
+  schemas: typeof everyToolSchema;
   /** Files that can show text to a caller, each as `src/…`. */
   full: Set<string>;
   /** Where the walk starts: the tool files, `server.ts`, `tool-result.ts` and `src/auth/`. */
@@ -52,8 +54,8 @@ interface World {
 }
 
 async function loadWorld(): Promise<World> {
-  // Which file exports which schema, by object identity: 41 tools sit in fewer files, and a hand count goes stale.
-  const byObject = new Map<unknown, string>(allToolSchemas.map((s) => [s, s.name]));
+  // Which file exports which schema, by object identity: the tools sit in fewer files, and a hand count goes stale.
+  const byObject = new Map<unknown, string>(everyToolSchema.map((s) => [s, s.name]));
   const fileOf = new Map<string, string[]>();
   for (const f of tsFiles(join(src, "tools"))) {
     const mod = (await import(pathToFileURL(f).href)) as Record<string, unknown>;
@@ -74,18 +76,18 @@ async function loadWorld(): Promise<World> {
 
   const enter = (from: string, to: string): boolean => {
     const r = rel(to);
-    if (r === "src/tool-schemas.ts") return false; // its output is scanned through `allToolSchemas`, and it imports every tool
+    if (r === "src/tool-schemas.ts") return false; // its output is scanned through `everyToolSchema`, and it imports every tool
     return !(rel(from) === "src/server.ts" && r.startsWith("src/tools/")); // server.ts imports every tool
   };
   const rootFiles = [...new Set(toolFile.values()), ...shared];
   const full = new Set([...walkImports(rootFiles.map(abs), enter)].map(rel));
 
   const hits: Hit[] = [];
-  for (const schema of allToolSchemas) hits.push(...scanSchema(schema));
+  for (const schema of everyToolSchema) hits.push(...scanSchema(schema));
   for (const file of [...full].sort()) hits.push(...scanSource(readSource(abs(file)), file));
   return {
     toolFile,
-    schemas: allToolSchemas,
+    schemas: everyToolSchema,
     full,
     rootFiles,
     hits,
@@ -116,7 +118,7 @@ describe("tool text: what the model reads names no agent, no skill, no project v
     ]) {
       expect(world.full.has(file), `${file} is in the scan`).toBe(true);
     }
-    expect(world.full.has("src/tool-schemas.ts"), "tool-schemas.ts is scanned through allToolSchemas, not read").toBe(false);
+    expect(world.full.has("src/tool-schemas.ts"), "tool-schemas.ts is scanned through everyToolSchema, not read").toBe(false);
   });
 
   it("a schema carries no text the scan does not read: only name, description, inputSchema and two flags", () => {
@@ -137,6 +139,22 @@ describe("tool text: what the model reads names no agent, no skill, no project v
       "tool text a model reads names an agent or skill, uses project vocabulary, or names a dropped tool. " +
         "Delete the sentence (do not reword it).",
     ).toEqual([]);
+  });
+
+  it("names no hidden tool outside that tool's own schema and file", () => {
+    const name = new RegExp(`(?<![A-Za-z0-9_])(?:${[...HIDDEN_TOOLS].join("|")})(?![A-Za-z0-9_])`);
+    const own = new Set([...HIDDEN_TOOLS].map((n) => world.toolFile.get(n)));
+    const found = [
+      ...allToolSchemas.filter((s) => name.test(JSON.stringify(s))).map((s) => `schema:${s.name}`),
+      ...[...world.full]
+        .filter((f) => !own.has(f))
+        .flatMap((f) =>
+          literals(readSource(join(pkgRoot, f)), f)
+            .filter((l) => l.prose && name.test(l.text))
+            .map((l) => `${f}:${l.pieces[0].line}`),
+        ),
+    ];
+    expect(found, "a listed tool's text sends the model to a hidden tool, which every surface refuses").toEqual([]);
   });
 });
 
@@ -327,21 +345,26 @@ describe("the pipeline", () => {
   });
 });
 
-// ─── The server sends no MCP instructions ───────────────────────────────────
+// ─── The server's MCP instructions follow user_tree_note ──────────────────
 
 describe("MCP instructions", () => {
-  it("the server sends none: a client's getInstructions() is undefined", async () => {
-    // `instructions` in the initialize result is text every client puts in front of the model, outside any
-    // tool description, so the lint above cannot see it. The server sends none; this pins it.
+  // `instructions` in the initialize result is text every client puts in front of the model, outside any
+  // tool description, so the lint above cannot see it. The server sends them only while user_tree_note is
+  // in allToolSchemas (user-tree-tools-spec.md, "Keeping research notes"): before that they would name a tool
+  // the model does not have. Asserted against the list as it is, so this holds before and after the tool is
+  // advertised; tests/tools/user-tree-note.test.ts checks both states with the list mocked.
+  const expected = allToolSchemas.some((s) => s.name === "user_tree_note") ? NOTE_INSTRUCTIONS : undefined;
+
+  it("instructions only while user_tree_note is in allToolSchemas", async () => {
     const client = await connectedClient("tool-text-test");
     try {
-      expect(client.getInstructions()).toBeUndefined();
+      expect(client.getInstructions()).toBe(expected);
     } finally {
       await client.close();
     }
   });
 
-  it("sends none to a connector caller either", async () => {
+  it("the same to a connector caller", async () => {
     const client = await connectedClient("tool-text-test", {
       kind: "bearer",
       accessToken: "token",
@@ -349,7 +372,7 @@ describe("MCP instructions", () => {
       surface: "connector",
     });
     try {
-      expect(client.getInstructions()).toBeUndefined();
+      expect(client.getInstructions()).toBe(expected);
     } finally {
       await client.close();
     }

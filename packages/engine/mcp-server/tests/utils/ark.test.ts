@@ -4,6 +4,7 @@ import {
   arkToUrl,
   arkToBareId,
   isDocumentImageArk,
+  isFamilySearchArk,
   findDocumentImageArk,
   imageViewerUrl,
 } from "../../src/utils/ark.js";
@@ -88,6 +89,34 @@ describe("arkToBareId", () => {
     expect(arkToBareId("https://example.com/p1-ark")).toBe(
       "https://example.com/p1-ark",
     );
+  });
+});
+
+describe("isFamilySearchArk", () => {
+  it("accepts a canonical ARK of any type", () => {
+    for (const ark of [
+      "ark:/61903/1:1:QK2S-4W7G",
+      "ark:/61903/1:2:HSJG-CLNF",
+      "ark:/61903/3:1:3Q9M-CSNL-S98H-M",
+      "ark:/61903/4:1:KGS8-LY1",
+    ]) {
+      expect(isFamilySearchArk(ark)).toBe(true);
+    }
+  });
+
+  it("refuses a bare id, a non-ARK, an empty id and a non-string", () => {
+    expect(isFamilySearchArk("QK2S-4W7G")).toBe(false);
+    expect(isFamilySearchArk("not-an-ark")).toBe(false);
+    expect(isFamilySearchArk("https://example.com/x")).toBe(false);
+    expect(isFamilySearchArk("ark:/61903/1:1:")).toBe(false);
+    expect(isFamilySearchArk("")).toBe(false);
+    expect(isFamilySearchArk(null)).toBe(false);
+    expect(isFamilySearchArk(42)).toBe(false);
+  });
+
+  it("is anchored: it refuses an ARK inside a longer string", () => {
+    expect(isFamilySearchArk("https://www.familysearch.org/ark:/61903/1:1:QK2S-4W7G")).toBe(false);
+    expect(isFamilySearchArk("ark:/61903/1:1:QK2S-4W7G?lang=en")).toBe(false);
   });
 });
 

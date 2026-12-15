@@ -49,7 +49,7 @@ export interface CollectionCounts {
   recordCount: number;
   /** Page images (`DigitalArtifact#FamilySearch`), for `collectionAvailability`. */
   imageCount?: number;
-  /** The collection's title and years, for `research_append`'s locality fill. */
+  /** The collection's title and years, for the old research writer's locality fill. */
   title?: string;
   dateRange?: string | null;
 }
@@ -61,7 +61,7 @@ export type CollectionCatalogLoader = () => Promise<ReadonlyMap<string, Collecti
  *  record and image counts and the per-row link are left out: only
  *  locality-guide read them, and they took Italy's answer past the budget. A
  *  link is `collectionUrl` with the id; `collectionCountsById` still derives
- *  the `/Record` count for `research_append`'s stamp. */
+ *  the `/Record` count for the old research writer's stamp. */
 export interface Collection {
   id: string;
   title: string;

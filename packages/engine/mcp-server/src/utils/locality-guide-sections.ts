@@ -1,7 +1,7 @@
 /**
  * A locality guide saved one section per call (research-append-tool-spec §5.14).
  *
- * `research_append` takes a `guideSection` on a `localities` update: markdown that
+ * The old research writer takes a `guideSection` on a `localities` update: markdown that
  * begins with a `## ` or `### ` heading line. This module places it in the entry's
  * stored `guide_markdown`, in the order of the locality-guide template, replacing a
  * block that carries the same heading.
