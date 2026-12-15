@@ -190,7 +190,8 @@ function namesContext(entry: SearchPlaceResult, contextSegments: string[]): bool
  * server (`+parentId:{repId}~`), and merge the results in rank order without
  * duplicates. The context places are the first MAX_CONTEXT_PLACES search
  * entries that name it: a context such as "Kentucky" also names a Virginia
- * county and an Arkansas township. Throws when no entry names it.
+ * county and an Arkansas township. Throws when no entry names it, and when
+ * nothing is found inside the places that do ("USA" names Usa, Palau).
  */
 async function searchUnderContext(placeName: string, contextName: string): Promise<SearchPlaceResult[]> {
   const contextSegments = placeSegments(sanitizeForNameQuery(contextName)).map(foldPlaceName);
@@ -210,6 +211,13 @@ async function searchUnderContext(placeName: string, contextName: string): Promi
   );
   const merged = new Map<string, SearchPlaceResult>();
   for (const e of lists.flat()) if (!merged.has(e.placeRepId)) merged.set(e.placeRepId, e);
+  if (merged.size === 0) {
+    throw new Error(
+      `No place named '${placeName.trim()}' was found inside ${parents.map((p) => p.fullName).join("; ")}, ` +
+      `the places named '${contextName.trim()}'. If you meant another jurisdiction, pass its own name ` +
+      "as contextName (e.g. 'United States', not 'USA'), or leave it out.",
+    );
+  }
   return [...merged.values()];
 }
 
@@ -435,8 +443,9 @@ export const placeSearchToolSchema = {
           "Optional name of a higher-level place (state, country, etc.) used to " +
           "disambiguate: only places inside a place with this name are returned " +
           "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
-          "has this name the call is refused; pass the jurisdiction's own name " +
-          "(e.g. 'Kentucky', not 'Ky').",
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA').",
       },
     },
     required: ["placeName"],
@@ -475,8 +484,9 @@ export const placeSearchAllToolSchema = {
           "Optional name of a higher-level place (state, country, etc.) used to " +
           "disambiguate: only places inside a place with this name are returned " +
           "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
-          "has this name the call is refused; pass the jurisdiction's own name " +
-          "(e.g. 'Kentucky', not 'Ky').",
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA').",
       },
     },
     required: ["placeName"],

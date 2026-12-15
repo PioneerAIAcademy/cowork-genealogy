@@ -114,7 +114,12 @@ Steps:
    places ("Kentucky" also names a Virginia county and an Arkansas township).
    Run the `placeName` search under each with ` +parentId:{repId}~`, and merge
    the results in that order with duplicate rep ids removed. If no entry names
-   the context, throw (see Error Handling): nothing is searched under it.
+   the context, throw (see Error Handling): nothing is searched under it. If
+   the searches under the places that name it find nothing, throw too, naming
+   those places: "USA" names Usa, Palau and Usa, Ōita, Japan, "US" names Us,
+   Val-d'Oise, France, and "UK" names Uk, Aabenraa, Denmark, so an empty
+   result there means the context was not the jurisdiction meant, and an empty
+   list would read as "no such place".
    **Why on the server:** a bare search sees only FamilySearch's ranking, and
    the intended place can be outside even the first 100. Measured 2026-12-10:
    "Paris, Oxford, Maine" is not in the top 100 for `name:"Paris"`, and is first
@@ -190,7 +195,11 @@ Steps:
 - `placeSearch("Paris", "Maine")` → Paris, Oxford, Maine first, which a bare
   search does not find.
 - `placeSearch("Paris", "Kent")` → Paris places in the places named Kent; no
-  Kentucky place.
+  Kentucky place. If none of those places holds a Paris, it throws, naming
+  them.
+- `placeSearch("Boston", "USA")` → throws, naming Usa, Palau and Usa, Ōita,
+  Japan, and Usa, Arusha, Tanzania: "USA" is not the name FamilySearch gives
+  the United States.
 - `placeSearch("Paris", "Nowhereland")` → throws: no place has that name.
 - `placeSearch("Paris")` → the first 10 Paris matches FamilySearch returns, unfiltered.
 - `placeSearch("Bristol, England")` → context `"England"` derived from the
@@ -209,7 +218,7 @@ Steps:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** — `&` becomes the word `and`, and `?` `*` `#` `~` are dropped (see step 1 of `placeSearch` above and the [API reference](#places_search_resource)). The caller's string is not echoed back; results reflect the sanitized query. A `placeName` that sanitizes to empty returns `[]`. |
-| `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (see `placeSearch` step 2). If no place has this name the call is refused, asking for the jurisdiction's own name. |
+| `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (see `placeSearch` step 2). If no place has this name, or no place named `placeName` lies inside the places that have it, the call is refused, asking for the jurisdiction's own name. |
 
 ```json
 { "placeName": "Paris", "contextName": "Idaho" }
@@ -320,8 +329,9 @@ object is present — those exist only on the internal `PlaceResult`.
           "Optional name of a higher-level place (state, country, etc.) used to " +
           "disambiguate: only places inside a place with this name are returned " +
           "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
-          "has this name the call is refused; pass the jurisdiction's own name " +
-          "(e.g. 'Kentucky', not 'Ky')."
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA')."
       }
     },
     required: ["placeName"]
@@ -494,7 +504,8 @@ ignore it for `wikipediaUrl`.)
 |-----------|----------|
 | Exact search returns no results (empty body or empty entries) | Return `{ results: [], matchType: "exact", verdict }`. No retry: fuzzy no longer works |
 | Exact search matched only a qualifier (first entry's name equals a segment after the leaf, not the leaf) | Return the exact hits, `matchType: "exact"`; when the verdict names a place, it carries the reason `FamilySearch found no place named '<leaf>'; this answer is the place the rest of the text names` |
-| An explicit `contextName` that no place is named (step 2) | Throw `"No FamilySearch place is named '{contextName}', so it cannot narrow the search. Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out."` Nothing is searched under it. A place FamilySearch does have under that name, such as "Ky" in Silesia, is not refused; the search under it returns what it holds |
+| An explicit `contextName` that no place is named (step 2) | Throw `"No FamilySearch place is named '{contextName}', so it cannot narrow the search. Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out."` Nothing is searched under it |
+| An explicit `contextName` whose places hold no place named `placeName` (step 2; "USA" names Usa, Palau) | Throw `"No place named '{placeName}' was found inside {fullName}; {fullName}, the places named '{contextName}'. If you meant another jurisdiction, pass its own name as contextName (e.g. 'United States', not 'USA'), or leave it out."` An empty list would blame the place name, not the context |
 | A description lookup 404s | Fall back to the search-entry data; do not drop the place |
 | FamilySearch search/description returns other non-OK status | Throw `"FamilySearch API error: {status} {statusText}"` |
 | Wikipedia API fails (any status or network error) | Omit Wikipedia fields (graceful degradation) |
@@ -528,6 +539,7 @@ npx tsx dev/try-place-search.ts Paris France    # Paris in France
 npx tsx dev/try-place-search.ts Paris Maine     # Paris, Oxford, Maine first (searched under rep 333)
 npx tsx dev/try-place-search.ts Paris Kentucky  # Paris, Bourbon, Kentucky first
 npx tsx dev/try-place-search.ts Paris Kent      # no Kentucky place
+npx tsx dev/try-place-search.ts Boston USA      # refused, naming the places called Usa (Palau, Japan, Tanzania)
 npx tsx dev/try-place-search.ts Paris           # the first 10 Paris matches, unfiltered
 npx tsx dev/try-place-search.ts "Sierkopas, Germany"          # verdict Germany, with the "no place named 'Sierkopas'" reason
 npx tsx dev/try-place-search.ts "Pressburg, Hungary"          # verdict Pozsony, no reason

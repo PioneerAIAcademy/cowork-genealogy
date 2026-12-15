@@ -696,10 +696,37 @@ describe("placeSearch (internal)", () => {
       { match: "search?q=name:%22Paris%22", json: searchEntries([["7001", "Paris", "Paris, Bourbon, Kentucky, United States"]]) },
     ]);
 
-    const result = await placeSearch("Paris", "Kent");
-
-    expect(result.results).toEqual([]);
+    await expect(placeSearch("Paris", "Kent")).rejects.toThrow(
+      "No place named 'Paris' was found inside Kent, England, United Kingdom, the places named 'Kent'.",
+    );
     expect(mockFetch.mock.calls.some(([url]) => String(url).includes("parentId%3A354"))).toBe(false);
+  });
+
+  it("refuses a context whose places hold no match, naming them (USA is Usa, Palau)", async () => {
+    // Live 2026-12-11: "USA" names Usa, Palau and Usa, Oita, Japan, so a search
+    // under them for Boston finds nothing; an empty list would blame "Boston".
+    routeByUrl([
+      {
+        match: "search?q=name:%22USA%22",
+        json: searchEntries([
+          ["8001", "Usa", "Usa, Palau"],
+          ["8002", "Usa", "Usa, Ōita, Japan"],
+        ]),
+      },
+      { match: "%2BparentId%3A8001~", json: { entries: [] } },
+      { match: "%2BparentId%3A8002~", json: { entries: [] } },
+      { match: "search?q=name:%22Boston%22", json: searchEntries([["9001", "Boston", "Boston, Suffolk, Massachusetts, United States"]]) },
+    ]);
+
+    await expect(placeSearch("Boston", "USA")).rejects.toThrow(
+      "No place named 'Boston' was found inside Usa, Palau; Usa, Ōita, Japan, the places named 'USA'. " +
+        "If you meant another jurisdiction, pass its own name as contextName (e.g. 'United States', not 'USA'), or leave it out.",
+    );
+    const searches = mockFetch.mock.calls.map(([url]) => decodeURIComponent(String(url))).filter((u) => u.includes("/search?"));
+    expect(searches.filter((u) => u.includes('name:"Boston"'))).toEqual([
+      'https://api.familysearch.org/platform/places/search?q=name:"Boston" +parentId:8001~&count=100',
+      'https://api.familysearch.org/platform/places/search?q=name:"Boston" +parentId:8002~&count=100',
+    ]);
   });
 
   it("searches under at most three places of the context's name and merges them in rank order without duplicates", async () => {
