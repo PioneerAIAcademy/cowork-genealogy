@@ -25,7 +25,7 @@ import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { repIdToStandardPlace, resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
-import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { LOCK_WAIT_MESSAGE, SESSION_TREE_URL, withSessionLock } from "../../src/utils/session-tree.js";
 import type { UserTreeSaveResult } from "../../src/types/user-tree.js";
 import {
   FAMILY_TREE,
@@ -658,7 +658,7 @@ describe("the tree", () => {
     const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
     expect(out.treeCreated).toBeUndefined();
     expect(fake.state.trees.get(TREE)).toMatchObject({ hidden: true, private: true });
-    expect(out.warnings).toEqual([expect.stringMatching(/^The tree was not made public: .*The next save that adds a person tries again\.$/)]);
+    expect(out.warnings).toEqual([expect.stringMatching(/^The tree was not made public: .*The next save or copy that adds a person tries again\.$/)]);
   });
 
   it("a `Warning` on the 2xx answer to the group's create, the tree's create or the un-hide is passed on in `warnings`", async () => {
@@ -696,7 +696,7 @@ describe("the tree", () => {
     expect(fake.sent("/platform/groups/")).toEqual([]);
   });
 
-  it("stays hidden, and says so, when the call that made it confirms nobody; the next save that adds a person un-hides it", async () => {
+  it("stays hidden, and says so, when the call that made it confirms nobody; the next save or copy that adds a person un-hides it", async () => {
     let lose = true;
     install({
       persons: [familyTreePerson()],
@@ -714,7 +714,7 @@ describe("the tree", () => {
     expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
     expect(tree).toMatchObject({ hidden: true, private: true });
     expect(out.treeCreated).not.toMatch(/it is public/);
-    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save that adds a person makes it public/);
+    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save or copy that adds a person makes it public/);
     const again = await save({ persons: [{ key: "b", gender: "Male", names: [{ given: "Bo", surname: "Aitest" }] }] });
     expect(again.treeCreated).toBeUndefined();
     expect(fake.state.trees.get(tree.id)).toMatchObject({ hidden: false, private: false, startingPersonId: again.persons[0].id });
@@ -2035,5 +2035,34 @@ describe("faults", () => {
     expect(person("PSAV-JOHN").facts!.some((f) => f.type === "Occupation")).toBe(true);
     expect(out.notSent?.map((x) => x.what)).toEqual(["Religion: Quaker", "Cremation, 1870"]);
     expect(out.warnings?.[0]).toMatch(/The save stopped/);
+  });
+});
+
+// ─── Waiting for the session-tree lock ─────────────────────────────────────
+
+describe("waiting for the session-tree lock", () => {
+  it("a wait past the call's deadline rejects with the lock message and sends nothing", async () => {
+    install(base());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let release!: () => void;
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    try {
+      let outcome = "pending";
+      void save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Farmer" }] }] }).then(
+        () => (outcome = "resolved"),
+        (e: Error) => (outcome = e.message),
+      );
+      await vi.advanceTimersByTimeAsync(39_000);
+      expect(outcome).toBe("pending");
+      expect(fake.state.requests).toEqual([]);
+      // Read without awaiting the call: a call that never stops must not hang the test.
+      await vi.advanceTimersByTimeAsync(1_001);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(fake.state.requests).toEqual([]);
+    } finally {
+      release();
+      await held;
+      vi.useRealTimers();
+    }
   });
 });

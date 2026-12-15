@@ -100,12 +100,14 @@ def signed_out_page(*, sign_in: Literal["familysearch", "dev"] | None, connector
 <p>{line}</p>
 <h2>Before you start</h2>
 <ul>
-<li><strong>Where research runs.</strong> In an ordinary chat at claude.ai or in Claude Desktop. Copy what you want to
-keep from the chat.</li>
+<li><strong>Where research runs.</strong> In an ordinary chat at claude.ai or in Claude Desktop. Claude keeps your
+research in a tree named AI Research in your own FamilySearch account.</li>
 <li><strong>What this server keeps.</strong> Your account (your FamilySearch email and id) and your FamilySearch
 sign-in, encrypted. None of your research and none of your conversations.</li>
 <li><strong>Any Claude plan works.</strong> On a Free plan, this must be your one custom connector.</li>
 <li><strong>Living people.</strong> Do not store information about living people.</li>
+<li><strong>This is a beta.</strong> Your AI Research tree is public on FamilySearch, with its living people hidden
+from everyone but you. Don't rename it: the next chat would start a new one.</li>
 <li><strong>No desktop extension.</strong> Turn the Genealogy Research desktop extension off on that Claude account,
 under Settings → Desktop app → Extensions on each computer, or use a second Claude account.</li>
 <li><strong>Signing in again.</strong> When FamilySearch ends your session, Claude's reply gives a sign-in link.

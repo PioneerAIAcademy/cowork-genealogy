@@ -79,6 +79,17 @@ export interface RecordReadAnswerFields {
    *  give no entry. Absent when no persona has one. Top level only, never
    *  inside the staged gedcomx. No verdict: it needs no profile date. */
   birthRanges?: Record<string, string>;
+  /** Persona id → the birthplaces of its father and mother as indexed
+   *  (`PR_FTHR_BIR_PLACE`, `PR_MTHR_BIR_PLACE`): the 1880 US census's
+   *  parents'-birthplace columns, for one. A persona has an entry only when one
+   *  of the two is indexed. Absent when no persona has one. Top level only. */
+  parentBirthplaces?: Record<string, ParentBirthplaces>;
+}
+
+/** One persona's parents' birthplaces as the record indexes them. */
+export interface ParentBirthplaces {
+  father?: string;
+  mother?: string;
 }
 
 /** A persona cut to its names by `compactRecordReadAnswer`'s persona cap. */

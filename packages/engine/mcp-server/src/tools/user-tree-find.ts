@@ -37,7 +37,8 @@ export const userTreeFindSchema = {
     "because an earlier conversation may already hold the person, their family and " +
     "notes on what was tried. With no arguments it returns the people changed most " +
     "recently. Returns up to 25 rows [{id, name, gender, birth, death, " +
-    "familyTreeId, parents, spouses}] and `truncated`. An empty answer with " +
+    "familyTreeId, parents, spouses}] and `truncated`. An `id` works only with the " +
+    "user_tree tools: give `familyTreeId` to any other tool. An empty answer with " +
     "`treeExists: false` means nothing has been saved yet. Writes nothing.",
   inputSchema: {
     type: "object" as const,

@@ -1,7 +1,7 @@
 ---
 name: author-e2e-fixture
 model: claude-sonnet-4-6
-description: Authors an end-to-end test fixture for the GPS research benchmark. Produces the files an e2e fixture needs (fixture.json, starting-research.json, starting-tree.gedcomx.json, expected-findings.json, README.md, and — on the FamilySearch path — unstripped-tree.gedcomx.json) directly in eval/tests/e2e/<slug>/. Primary path starts from a FamilySearch person ID — snapshots the well-researched tree, strips a focused subset (the "answer"), and records what was stripped as expected findings. One secondary path: when there is no FamilySearch access, build PID-less from a bundled research document (report, research log, proof article), constructing the starting tree from the document and using a placeholder source_pid the author resolves before landing. Use when the user says "save this as an e2e test", "make a benchmark from this PID/research/report", "create an e2e fixture", or "author an e2e test". Do NOT use to interpret the result of an e2e run (use interpret-e2e-result), to run a new research project (use init-project), or to interpret the result of a unit-test run (those are developer-facing JSON files).
+description: Authors an end-to-end test fixture for the GPS research benchmark. Produces the files an e2e fixture needs (fixture.json, starting-research.json, starting-tree.gedcomx.json, expected-findings.json, README.md, and, on the FamilySearch path, unstripped-tree.gedcomx.json) directly in eval/tests/e2e/<slug>/. Primary path starts from a FamilySearch person ID: snapshots the well-researched tree, strips a focused subset (the "answer"), and records what was stripped as expected findings. One secondary path: when there is no FamilySearch access, build PID-less from a bundled research document (report, research log, proof article), constructing the starting tree from the document and using a placeholder source_pid the author resolves before landing. Use when the user says "save this as an e2e test", "make a benchmark from this PID/research/report", "create an e2e fixture", or "author an e2e test". Do NOT use to interpret the result of an e2e run (for an old-stack run use interpret-e2e-result; for a lite run read its reply and run log).
 allowed-tools:
   - Bash
   - Read
@@ -100,8 +100,9 @@ cd eval/harness && uv run python -m e2e.author scaffold --slug <slug> \
 
 Writes `fixture.json` and `starting-research.json`. On the **PID-less path** omit
 `--pid` and pass `--subject-id I1` instead. `source_pid` then stays the
-placeholder `PID-TODO` — provenance only, since §6.1 blocks every
-person-keyed tool, so neither the run nor the judge reads it — while
+placeholder `PID-TODO`, provenance only: a lite run's prompt names it only when it
+is a real FamilySearch ID (e2e-test-spec.md §17.2), and the judge never reads it,
+while
 `subject_person_ids` names the subject's tree id, `I1`. `author validate`
 and `make e2e-validate` refuse a subject id containing `TODO` (in any case)
 or naming no person in the tree.
@@ -138,8 +139,9 @@ source path.
 
 On the PID-less path, flag in `notes` any conclusion leaning on evidence the
 FamilySearch tools cannot reach (Ancestry, Find A Grave, county-clerk or
-overseas archives). That shapes the validity run and may need bundled
-`provided-documents/` (spec §6.2).
+overseas archives). That shapes the validity run: a lite run gives the model no
+documents and no browser, so a finding only such evidence supports cannot be
+recovered in one (e2e-test-spec.md §2).
 
 ## Step 4 — Build `starting-tree.gedcomx.json`
 
@@ -218,16 +220,14 @@ Then report the files written and stop. Do not run, commit, or push.
 
 > Fixture written to `eval/tests/e2e/<slug>/`.
 >
-> Next steps (your call — not run yet):
-> 1. **Seed an editable project** — `SeedProject.bat` (enter `<slug>`) or
->    `e2e-project` (a Makefile target at the `old-server` tag). It copies the fixture's starting state
->    into `eval/e2e-project/<slug>/` (throwaway, never committed).
-> 2. Commit the fixture directory and open a PR.
+> Next steps (your call, not run yet), from `docs/e2e-testing-guide.md`:
+> 1. **Dry run** (the guide's Step 4): `make e2e-lite-run TEST=<slug> DRY_RUN=1`, or
+>    `RunE2E.bat` and answer Y. Free; it shows the prompt the run will send.
+> 2. **Run it** (guide Step 5), **grade it blind** with `/grade-e2e-run` (guide
+>    Step 6), then commit the fixture with its run and grade and open a PR (guide
+>    Step 9).
 
-Do **not** tell the user to run the scored headless test — that is the internal
-team's step, and they run it after the fixture lands. The interactive Cowork run
-left main with the plugin; it is at the `old-server` tag
-(`docs/old-server.md`).
+Leave the run itself to the user: it is live and billed.
 
 ## Record-hint fixtures (`genre: "record-hint"`)
 

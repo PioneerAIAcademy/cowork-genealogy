@@ -175,7 +175,8 @@ def test_a_user_tree_tool_is_refused_saying_only_that_it_is_not_available(tmp_pa
 
 
 def test_the_served_user_tree_tools_are_refused_by_name():
-    assert {"user_tree_find", "user_tree_read"} <= lite.manifest_tool_names()
+    """All six are served, so each is refused by name, none as off the surface."""
+    assert set(lite.USER_TREE_DENIALS) <= lite.manifest_tool_names()
 
 
 @pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])
@@ -414,7 +415,7 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     assert report["skills_would_offer"] == skills
     assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
-    # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
+    # No hard budget unless asked: the fixture's cost cap only labels the run, as in e2e-test-spec.md §17.2.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
     assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
     assert report["fixture_blocked_tools"] == []
@@ -579,7 +580,7 @@ def test_a_run_the_clock_ends_keeps_its_streamed_tokens(tmp_path, monkeypatch):
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
     ))
-    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the §6 name
+    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the wall-clock cap's label (e2e-test-spec.md §17.2)
     assert record["usage"]["usage"]["input_tokens"] == 90
 
 

@@ -454,6 +454,13 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
       scope: ["packages/engine/mcp-server/src/tools/user-tree-save.ts"],
     },
   ],
+  [
+    56443,
+    {
+      reason: "the compact size of record_search's answer to a live 100-row marriage search on main (surname and father Mogan, 1890-1950, United States), measured 2026-12-14 with dev/try-record-search.ts: the answer Claude Desktop showed only as a preview in a comparison test (issue #5123), not a probe figure",
+      scope: ["packages/engine/mcp-server/src/tools/record-search.ts"],
+    },
+  ],
 ]);
 
 /** Documented API limits, not measurements — allowed on agent surfaces. */

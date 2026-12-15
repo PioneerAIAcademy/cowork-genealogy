@@ -499,6 +499,10 @@ function capPersonas(
     for (const id of omittedIds) delete out.birthRanges[id];
     if (Object.keys(out.birthRanges).length === 0) delete out.birthRanges;
   }
+  if (isObject(out.parentBirthplaces)) {
+    for (const id of omittedIds) delete out.parentBirthplaces[id];
+    if (Object.keys(out.parentBirthplaces).length === 0) delete out.parentBirthplaces;
+  }
 }
 
 /**
@@ -518,7 +522,8 @@ function capPersonas(
  *    persona, its one-hop relatives, the principal and then document order
  *    whole, the next `RECORD_READ_STUB_PERSONAS` as `{id, ark, gender, names}`
  *    stubs, and counts the rest in `personsOmitted`, dropping every
- *    relationship and `birthRanges` key that names an omitted persona.
+ *    relationship and `birthRanges` or `parentBirthplaces` key that names an
+ *    omitted persona.
  *
  * Applied at the MCP boundary only (`recordReadMcpTool`) and in the eval mock's served
  * path. The old extraction writer and same_person call `recordReadTool` in-process and

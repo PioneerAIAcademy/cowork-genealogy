@@ -2438,6 +2438,52 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(r.hits[0].filmNotesTotal).toBe(4);
     });
 
+    describe("a search by film number lists that film's entry before any other (#5228)", () => {
+      const many = () => Array.from({ length: 468 }, (_, j) => entryFor(j, 60));
+      const searched = entryFor(400, 60);
+
+      it("leaves the film out of the cut without the search's film number", () => {
+        const r = answerOf([hitOf("m", many())], 1);
+        fitFilmNotes(r, 6_000);
+        expect(r.hits[0].filmNotes).not.toContainEqual(searched);
+      });
+
+      it.each([
+        ["microfilm number", searched.filmNumber as string],
+        ["DGS", searched.imageGroupNumber as string],
+        ["DGS padded with zeros", `00${searched.imageGroupNumber}`],
+      ])("lists it when searched by %s, within the budget and in the item's order", (_name, film) => {
+        const r = answerOf([hitOf("m", many())], 1);
+        fitFilmNotes(r, 6_000, film);
+        const listed = r.hits[0].filmNotes as CatalogFilmNote[];
+        expect(listed[listed.length - 1]).toEqual(searched);
+        expect(listed[0]).toEqual(entryFor(0, 60));
+        expect(r.hits[0].filmNotesTotal).toBe(468);
+        expect(size(r)).toBeLessThanOrEqual(6_000);
+      });
+
+      it("changes nothing when no entry is the searched film", () => {
+        const plain = answerOf([hitOf("m", many())], 1);
+        const other = structuredClone(plain);
+        fitFilmNotes(plain, 6_000);
+        fitFilmNotes(other, 6_000, "999999999");
+        expect(other).toEqual(plain);
+      });
+
+      it.each([["text", (n: string) => n], ["a number", (n: string) => Number(n)]])(
+        "the tool passes the film number it was given as %s",
+        async (_name, as) => {
+          answerWith(1, [reels(468, 400)]);
+          const all = reels(468, 400) as Record<string, unknown>[];
+          const last = String(all[467].filmno);
+          const r = await catalogSearchTool({ filmNumber: as(last) as string }, LOCAL);
+          expect(r.hits[0].filmNotesTotal).toBe(468);
+          expect(r.hits[0].filmNotes?.map((n) => n.filmNumber)).toContain(last);
+          expect(size(r)).toBeLessThanOrEqual(ANSWER_CHAR_BUDGET);
+        },
+      );
+    });
+
     it("lists a reel by a later entry when its first does not fit", () => {
       const e = (reel: string, j: number, len: number): CatalogFilmNote => ({
         filmNumber: reel,
