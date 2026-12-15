@@ -11,7 +11,7 @@ Lists the records FamilySearch has indexed on ONE page image, with the persona a
 each record. A researcher's "what has FamilySearch already indexed on this page" needs exactly
 this, and nothing else answers it: `record_search` filters by `imageGroupNumber`, which is the
 whole volume; `image_search` lists a volume's image ids, not the records on them; `record_read`
-reads one persona's record at a time and refuses a `1:2:` record ark.
+reads one record at a time.
 
 Two FamilySearch calls do the work: one list call for the image, then one read per listed record,
 because the list carries record ids and no names.
@@ -28,7 +28,7 @@ different upstream and a different answer shape:
 
 An image's record list fits none of them. As a mode it would add a set of parameters that are
 mutually exclusive with every existing one on that tool, and on `record_read` it would leak into
-the internal callers that read one persona (`extraction_append`, the sidecar path). The rule in
+the internal callers that read one persona (the sidecar path). The rule in
 CLAUDE.md ("generic tools with parameters, not one tool per endpoint") is about providers; this is
 a different question asked of FamilySearch, with its own answer shape.
 
@@ -129,8 +129,9 @@ because the id has already been validated to letters, digits, `.` and `-`. It re
 same three headers: 200, 28,316 bytes, 0.41 s, carrying the persona `ark:/61903/1:1:XHPP-F3V` with
 `fullText` "Michael Barry", the probe's in-network entry 0.
 
-- **Not through `record_read`.** It refuses a `1:2:` ark (`extractEntityId`), and a bare
-  `1TVW-1PV` is taken as a persona id and sent to the persona service.
+- **Not through `record_read`.** record_read retries each read and converts the whole
+  record; image_index makes one attempt per record under one shared deadline and keeps only the
+  persona arks and names (`readPersonas`).
 - **The bearer is sent only to FamilySearch.** A `links.record.href` is resolved against
   `https://www.familysearch.org` and read only when it is `https:` on host `www.familysearch.org`
   with the path `/platform/records/records/<id>`. Anything else is not fetched: the entry carries

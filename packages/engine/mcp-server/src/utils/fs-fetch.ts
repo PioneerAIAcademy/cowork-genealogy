@@ -177,10 +177,10 @@ export interface FsFetchOptions extends RetryBudgetOptions {
   /**
    * Skip the user's 429 pause for this call: never wait on it, never be
    * refused by it. Only for a call that undoes what this process already did to
-   * the user's FamilySearch session (`withSessionTree`'s switch back): refusing
-   * or holding it would leave the session, which the user's open browser tabs
-   * share, on another tree, with nothing left to try again. A 429 it gets still
-   * pauses the user.
+   * the user's FamilySearch session (`withSessionTree`'s closing select of
+   * Family Tree): refusing or holding it would leave the tools' session on
+   * another tree, with nothing left to try again. A 429 it gets still pauses
+   * the user.
    */
   ignoreUserPause?: boolean;
 }

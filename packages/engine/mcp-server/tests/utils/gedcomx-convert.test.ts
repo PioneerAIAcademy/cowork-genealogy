@@ -650,10 +650,34 @@ describe("gedcomx-convert — transformation rules", () => {
     });
   });
 
-  // Test 20 — Rule 8: each of the five subtype URIs round-trips
+  // Test 20 — Rule 8: each of the four named subtype URIs round-trips; a
+  // BiologicalParent marker reads as no subtype and leaves no fact behind, and
+  // `Biological` is still written as BiologicalParent (lead, 2026-12-11, #5188)
+  it("reads a BiologicalParent marker as no subtype, lifted out of facts[], and writes Biological as BiologicalParent", () => {
+    const input: GedcomX = {
+      relationships: [
+        {
+          type: "http://gedcomx.org/ParentChild",
+          person1: { resource: "#I2" },
+          person2: { resource: "#I1" },
+          facts: [{ type: "http://gedcomx.org/BiologicalParent" }, { type: "http://gedcomx.org/StepParent" }],
+        },
+      ],
+    };
+    const bioOnly: GedcomX = { relationships: [{ ...input.relationships![0], facts: [{ type: "http://gedcomx.org/BiologicalParent" }] }] };
+    const one = toSimplified(bioOnly).relationships?.[0];
+    expect(one?.subtype).toBeUndefined();
+    expect(one?.facts).toBeUndefined();
+    // The first marker that names a subtype gives it; every marker leaves facts[].
+    const two = toSimplified(input).relationships?.[0];
+    expect(two?.subtype).toBe("Step");
+    expect(two?.facts).toBeUndefined();
+    const written = toGedcomX({ relationships: [{ type: "ParentChild", parent: "I2", child: "I1", subtype: "Biological" }] });
+    expect(written.relationships?.[0].facts?.[0].type).toBe("http://gedcomx.org/BiologicalParent");
+  });
+
   it("round-trips each recognized parent-child subtype", () => {
     const subtypes: { short: string; uri: string }[] = [
-      { short: "Biological", uri: "http://gedcomx.org/BiologicalParent" },
       { short: "Adoptive", uri: "http://gedcomx.org/AdoptiveParent" },
       { short: "Step", uri: "http://gedcomx.org/StepParent" },
       { short: "Foster", uri: "http://gedcomx.org/FosterParent" },
@@ -2393,5 +2417,69 @@ describe("gedcomx-convert — coverage.standard_place from the response's places
         { place_rep_id: "10593184", record_type: "Census" },
       ]);
     }
+  });
+});
+
+describe("gedcomx-convert — a record read's fuller date from the Date field's Interpreted value (#5126)", () => {
+  const DATE_FIELD = "http://gedcomx.org/Date";
+  const ORIGINAL = "http://gedcomx.org/Original";
+  const INTERPRETED = "http://gedcomx.org/Interpreted";
+  // VJRW-GQY (recorded live 2026-12-10): the index typed only the year, and the
+  // interpreted date carries the baptism day from the register.
+  const gqyDate = (original: string, interpreted: string[]) => ({
+    original,
+    formal: "+1881",
+    fields: [
+      {
+        type: "http://gedcomx.org/Year",
+        values: [{ type: ORIGINAL, labelId: "EVENT_YEAR_ORIG", text: "1881" }],
+      },
+      {
+        type: DATE_FIELD,
+        values: [
+          { type: ORIGINAL, labelId: "EVENT_DATE_ORIG", text: original },
+          ...interpreted.map((text) => ({ type: INTERPRETED, labelId: "EVENT_DATE", text })),
+        ],
+      },
+    ],
+  });
+  const doc = (date: GedcomXFact["date"]): GedcomX => ({
+    persons: [{ id: "VJRW-GQY", facts: [{ type: "http://gedcomx.org/Baptism", date }] }],
+  });
+  const readDate = (date: GedcomXFact["date"]) => toSimplifiedRecordRead(doc(date)).doc.persons![0].facts![0];
+
+  it("takes the interpreted day, month and year when the original gives only the year (VJRW-GQY)", () => {
+    const fact = readDate(gqyDate("1881", ["22 Oct 1881", "1881"]));
+    expect(fact.date).toBe("1881");
+    expect(fact.standard_date).toBe("22 Oct 1881");
+  });
+
+  it("takes it when the original's month agrees", () => {
+    expect(readDate(gqyDate("Oct 1881", ["22 Oct 1881"])).standard_date).toBe("22 Oct 1881");
+  });
+
+  it("takes it when the original's month name is in the record's language (6JYB-B4NH)", () => {
+    expect(readDate(gqyDate("Júl 1900", ["4 Jul 1900", "1900. július 4."])).standard_date).toBe("4 Jul 1900");
+  });
+
+  it.each([
+    ["the original already gives a day", "21 Jan 1874", ["22 Jan 1874"], "21 Jan 1874"],
+    ["the interpreted year differs", "1881", ["22 Oct 1887"], "1881"],
+    ["the original's month differs", "Nov 1881", ["22 Oct 1881"], "Nov 1881"],
+    ["two interpreted full dates disagree", "1881", ["22 Oct 1881", "19 Oct 1881"], "1881"],
+    ["the interpreted value is no fuller", "1881", ["1881"], "1881"],
+    ["the original names two years", "1881/1882", ["22 Oct 1881"], undefined],
+  ])("keeps the original's standard when %s", (_label, original, interpreted, expected) => {
+    expect(readDate(gqyDate(original, interpreted)).standard_date).toBe(expected);
+  });
+
+  it("reads Interpreted values from the Date field only", () => {
+    const date = gqyDate("1881", []);
+    date.fields[0].values.push({ type: INTERPRETED, labelId: "EVENT_YEAR", text: "22 Oct 1881" });
+    expect(readDate(date).standard_date).toBe("1881");
+  });
+
+  it("is a record-read rule: toSimplified keeps the original's standard", () => {
+    expect(toSimplified(doc(gqyDate("1881", ["22 Oct 1881"]))).persons![0].facts![0].standard_date).toBe("1881");
   });
 });

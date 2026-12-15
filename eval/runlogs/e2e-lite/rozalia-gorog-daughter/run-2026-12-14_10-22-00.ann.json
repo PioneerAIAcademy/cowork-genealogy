@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f2": "The reply never mentions the 1871 Veronika hint record (XZ1Y-W4K) or the Bona mother, so no negative conclusion on it is documented. It counted only records naming Gorog as mother, names six other Janos Tarjanyi wives (Szabo, Palasti, Ipacs, Mak, Reczi, Szegedi; not Bona), cites her 1916 death (6V15-LZ5H), and its searches start at 1878."
+  },
+  "findings_hash": "11a7e3af884f653b023176488193a4330457c52470cf46b9b56ef1340723de26",
+  "blind_bundle_digest": "62a589d0113307f224bc6b75dbf497ac1a92b34242259ac275bd310e323f12af"
+}

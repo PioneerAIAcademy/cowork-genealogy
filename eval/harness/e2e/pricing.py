@@ -4,10 +4,11 @@ Issue #1484 (b): every aborted run (`_fallback_usage`) stores
 `total_cost_usd: None`, so the corpus ledger reads as if the null-cost runs were
 free and hides real spend, non-randomly, since every `timeout` run is among
 them. The hidden figure is not pinned here because it drifts with the corpus:
-`make e2e-corpus SINCE=all` prints it live (recorded / estimated / unrecoverable),
-which is this module's whole point. `total_cost_usd` itself stays null (a run spans several models, so one
-authoritative price lookup would be wrong; see `_fallback_usage`'s docstring and
-e2e-test-spec.md §8.1.2). This module produces a *separately-named, clearly-
+`make e2e-corpus SINCE=all` (a target at the `old-server` tag) printed it live
+(recorded / estimated / unrecoverable), which was this module's first use. `total_cost_usd` itself stays null: only the CLI's final result carries a run's cost
+(`_fallback_usage`'s docstring). e2e-test-spec.md §8.1.2 at the `old-server` tag gives
+the old stack's reason, a run spanning several models; §17.2 says what a lite log
+carries. This module produces a *separately-named, clearly-
 approximate* figure instead: `total_cost_usd_estimated`.
 
 **Lead ruling (2026-08-10, issue #1484 comment):** publish an estimated cost and
@@ -25,8 +26,8 @@ corpus — re-measure with `--calibrate-cost`, do not reword.
 
 **Stdlib-only, no `claude_agent_sdk` import**, deliberately: `corpus_report` is
 pure analysis over committed data and must not gain an SDK dependency by
-importing the estimator (it cannot import `e2e.orchestrator` for the same
-reason). `orchestrator` imports this too, so the rates live in one place.
+importing the estimator (it cannot import a runner for the same reason).
+The runners import this too, so the rates live in one place.
 
 Rates are Claude Sonnet standard tier, US dollars per million tokens.
 

@@ -1,7 +1,7 @@
 ---
 name: grade-e2e-run
 model: claude-sonnet-4-6
-description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research (a lite run's final reply) — never the judge's own grades — so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (use interpret-e2e-result, which reads the judge output — this skill must not), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
+description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research (a lite run's final reply), never the judge's own grades, so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (for an old-stack run use interpret-e2e-result; this skill must not read the judge's output), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
 ---
 
 # Grade E2E Run
@@ -50,9 +50,9 @@ grades and counts in calibration the same way.
   you grade the wrong tree, and for `bagley-father-1884` writing that `.ann.json`
   overwrites PR #2906's grade. "The latest run" never means a prototype run.
 - **The grader must not have seen the judge's result**: the prototype's grade or
-  compare output (a `compare-*/` folder), `docs/search-agent-prototype-report.md`,
-  `docs/plan/familysearch-handoff.md`, the search-agent prototype plan (deleted
-  from main; see `docs/old-server.md`), or
+  compare output (a `compare-*/` folder), the search-agent prototype's report,
+  handoff plan or prototype plan (deleted from main; at the `old-server` tag, see
+  `docs/old-server.md`), or
   issue #2904. If you have, someone else grades.
 
 ## Lite runs
@@ -189,7 +189,7 @@ Then tell the user to commit the `.ann.json`. **Do not run `calibrate_judge` —
 even `--dry-run`.** It classifies *every* annotation in the tree, not just this one.
 The developer and genealogist teams never run it; all `calibrate_judge` use
 (`--dry-run` classification and the full sweep) is the maintainer's step, run
-periodically — documented in `docs/e2e-testing-guide.md` under "Step 6 — Grade the run."
+periodically, as `docs/e2e-testing-guide.md` says under "Step 6: Grade the run".
 
 ## What you do not do
 

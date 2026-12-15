@@ -467,10 +467,9 @@ def test_injected_status_getter_leaves_the_real_clock_untouched(monkeypatch, tmp
 
 # --- read_mcp_stderr_lines (issue #1301), via preflight's own import -----
 #
-# e2e.mcp_stderr.read_mcp_stderr_lines is shared with orchestrator.py
-# (chesworthrm's review of this PR consolidated the two independent copies);
-# these tests exercise it through pf's own imported name rather than a
-# second, orchestrator-side copy of the same coverage.
+# e2e.mcp_stderr.read_mcp_stderr_lines was shared with the old e2e orchestrator
+# (chesworthrm's review of that PR consolidated the two independent copies);
+# these tests exercise it through pf's own imported name.
 #
 # All of these pin sys.platform to "linux" and XDG_CACHE_HOME to tmp_path, so
 # the test controls exactly where the function will look — computing that
@@ -1026,3 +1025,71 @@ def test_fs_search_classifier_matches_the_tool_s_wording() -> None:
             f"preflight check 7 classifies on {marker!r}, which record-search.ts "
             "no longer emits — the check is now blind to that failure"
         )
+
+
+@pytest.mark.parametrize("is_error", [False, True])
+def test_the_live_search_calls_only_tools_the_lite_server_serves(monkeypatch, is_error):
+    """`make e2e-preflight`'s live search starts the real server and calls tools on it.
+    A tool main no longer serves (the old `project_create`) makes the check unable to
+    pass on any machine, and the other tests stub the caller, so only this catches it.
+    The session is a fake that records each call, however the tool name is passed, and
+    answers once with text and once with an error, so a call made on either branch counts."""
+    import contextlib
+    import sys
+
+    import mcp
+    import mcp.client.stdio as mcp_stdio
+
+    from e2e.lite import manifest_tool_names
+
+    called: list[str] = []
+    sessions: list[bool] = []
+
+    class Text:
+        text = "the search answered"
+
+    class Result:
+        isError = is_error
+        content = [Text()]
+
+    class Session:
+        def __init__(self, read, write, *args, **kwargs):
+            sessions.append(True)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def initialize(self):
+            return None
+
+        async def call_tool(self, name, arguments=None, *args, **kwargs):
+            called.append(name)
+            return Result()
+
+    faked: list[bool] = []
+
+    @contextlib.asynccontextmanager
+    async def stdio_client(params, *args, **kwargs):
+        faked.append(True)
+        yield (None, None)
+
+    # A command that exits at once, so a real spawn (were the fakes ever bypassed)
+    # fails fast instead of waiting out the timeout.
+    monkeypatch.setattr(
+        pf,
+        "genealogy_mcp_config",
+        lambda entry: {pf.GENEALOGY_SERVER_NAME: {"command": sys.executable, "args": ["-c", "pass"]}},
+    )
+    monkeypatch.setattr(mcp, "ClientSession", Session)
+    monkeypatch.setattr(mcp_stdio, "stdio_client", stdio_client)
+
+    try:
+        result = pf._live_fs_search("unused")
+    finally:
+        assert faked and sessions, "the fakes were not used: preflight imports them some other way now"
+    assert result == (is_error, "the search answered")
+    assert "record_search" in called, called
+    assert set(called) <= manifest_tool_names(), sorted(set(called) - manifest_tool_names())

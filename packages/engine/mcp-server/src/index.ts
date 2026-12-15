@@ -12,8 +12,10 @@ const server = createServer(LOCAL);
 const transport = new StdioServerTransport();
 await server.connect(transport);
 
-// A server stopped mid-read would otherwise leave the researcher's FamilySearch
-// session, which their browser shares, on the tree a `user_tree_*` read selected.
+// A server stopped mid-read would otherwise leave the tools' FamilySearch session
+// on the tree a `user_tree_*` read selected, where every Family Tree read that
+// follows comes back without facts; this selects Family Tree. A browser signed in
+// apart from the tools is its own session (measured 2026-12-10).
 let stopping = false;
 const stop = (code: number) => {
   if (stopping) return;

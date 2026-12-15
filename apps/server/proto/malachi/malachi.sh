@@ -12,8 +12,8 @@ TEMPLATE=$HERE/env.template
 ENV_FILE=${MALACHI_ENV:-$HOME/.config/genealogy-beta/env}
 STACK=${MALACHI_PROJECT:-genealogy-beta}
 MARKER=.genealogy-beta
-SECRET_KEYS="POSTGRES_PASSWORD DML_PASSWORD MINIO_ROOT_PASSWORD SESSION_SECRET FS_TOKEN_ENC_KEY"
-REQUIRED_KEYS="PUBLIC_URL DATA_DIR MINIO_ROOT_USER $SECRET_KEYS"
+SECRET_KEYS="POSTGRES_PASSWORD DML_PASSWORD SESSION_SECRET FS_TOKEN_ENC_KEY"
+REQUIRED_KEYS="PUBLIC_URL DATA_DIR $SECRET_KEYS"
 # web/auth.py's DEV_SESSION_SECRET and grants.py's DEV_FS_TOKEN_ENC_KEY.
 DEV_VALUES="dev-insecure-secret-change-me dev-insecure-fs-token-key-change-me"
 DEFAULT_WIKI_URL=https://malachi.taild68f1b.ts.net/wiki
@@ -67,7 +67,7 @@ is_secret() {
   return 1
 }
 
-# What a key gets the one time it is written: a secret is generated, and the three settings
+# What a key gets the one time it is written: a secret is generated, and the two settings
 # a first bring-up names come from the environment.
 new_value() { # key template_value
   if is_secret "$1"; then
@@ -75,7 +75,7 @@ new_value() { # key template_value
     return
   fi
   case $1 in
-    PUBLIC_URL | DATA_DIR | ALLOWED_EMAILS) printf '%s' "${!1:-$2}" ;;
+    PUBLIC_URL | DATA_DIR) printf '%s' "${!1:-$2}" ;;
     *) printf '%s' "$2" ;;
   esac
 }
@@ -214,7 +214,7 @@ prepare_data_dir() {
     [ -z "$(ls -A "$DATA")" ] || die "$DATA is not empty and holds no $MARKER: not this stack's. Refusing to use it."
     : >"$DATA/$MARKER"
   fi
-  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/minio" "$DATA/backups" "$DATA/exports")
+  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/backups")
 }
 
 edge_setting() {
@@ -234,9 +234,10 @@ cmd_up() {
   check_docker_root
   [ "$FAILED" = 0 ] || die "refusing to build under the floor. make malachi-prune frees space; MIN_DOCKER_FREE_GB= overrides."
   prepare_data_dir
-  compose up -d --build web tools
+  # --remove-orphans stops a service compose.yml no longer names, which would otherwise keep running.
+  compose up -d --build --remove-orphans web tools
   # --wait fails the moment a one-shot exits, so it names the long-running services only.
-  compose up -d --wait postgres minio web tools
+  compose up -d --wait postgres web tools
   if [ "$edge" = off ]; then
     compose stop edge
     printf 'malachi: edge stopped; nothing of this stack holds port %s\n' "$EDGE_PORT_VALUE"
@@ -274,15 +275,14 @@ cmd_down() {
 }
 
 cmd_wipe() {
-  [ "${CONFIRM:-}" = yes ] || die "this deletes every project: pass CONFIRM=yes"
+  [ "${CONFIRM:-}" = yes ] || die "this deletes every account: pass CONFIRM=yes"
   load_env
   [ -e "$DATA/$MARKER" ] || die "$DATA holds no $MARKER: not this stack's. Refusing to delete from it."
   compose down --remove-orphans
   # Root and uid 70 own these on Linux, so the delete runs as root in a container.
-  compose run --rm --no-deps -T --entrypoint rm -v "$DATA:/wipe" postgres -rf /wipe/postgres /wipe/minio
+  compose run --rm --no-deps -T --entrypoint rm -v "$DATA:/wipe" postgres -rf /wipe/postgres
   compose down --remove-orphans
-  printf 'malachi: removed %s/postgres and %s/minio; kept %s/backups, %s/exports and %s\n' \
-    "$DATA" "$DATA" "$DATA" "$DATA" "$ENV_FILE"
+  printf 'malachi: removed %s/postgres; kept %s/backups and %s\n' "$DATA" "$DATA" "$ENV_FILE"
 }
 
 # ── checks ───────────────────────────────────────────────────────────────────
@@ -339,14 +339,13 @@ check_http() { # base url
   expect_code "/healthz" 404 "$base/healthz"
   expect_code "/api/health" 404 "$base/api/health"
   expect_code "/index.html (no SPA)" 404 "$base/index.html"
-  expect_code "/api/sessions (chat off)" 404 "$base/api/sessions"
+  expect_code "/api/sessions" 404 "$base/api/sessions"
 
   out=$(curl -s --max-time 15 "$base/auth/config" || true)
-  if printf '%s' "$out" | grep -Eq '"familysearch" *: *true' && printf '%s' "$out" | grep -Eq '"devLogin" *: *false' &&
-    printf '%s' "$out" | grep -Eq '"openrouter" *: *false'; then
-    ok "/auth/config: familysearch on, dev-login and OpenRouter linking off"
+  if printf '%s' "$out" | grep -Eq '"familysearch" *: *true' && printf '%s' "$out" | grep -Eq '"devLogin" *: *false'; then
+    ok "/auth/config: familysearch on, dev-login off"
   else
-    bad "/auth/config: want familysearch true, devLogin false and openrouter false, got: $out"
+    bad "/auth/config: want familysearch true and devLogin false, got: $out"
   fi
 }
 
@@ -519,11 +518,6 @@ prune_backups() { # keep
   done
 }
 
-mirror_objects() { # backup dir
-  compose run --rm --no-deps -T --user "$(id -u):$(id -g)" -e MC_CONFIG_DIR=/tmp/mc \
-    -v "$1:/backup" --entrypoint mc minio-init mirror --quiet beta/projects /backup/objects
-}
-
 cmd_backup() {
   local keep floor stamp final partial ledger
   keep=$(whole_number KEEP "${KEEP:-$DEFAULT_KEEP}")
@@ -539,44 +533,16 @@ cmd_backup() {
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   final=$DATA/backups/$stamp
   partial=$final.partial
-  (umask 077 && mkdir -p "$partial/objects")
+  (umask 077 && mkdir -p "$partial")
   trap 'rm -rf "$partial"' EXIT
 
-  # The stack stays up, so the dump sits between two mirrors. The first takes the bulk, which
-  # a write replacing a blob could otherwise delete during a long copy after the dump. The
-  # second is short, and takes whatever rows in the dump were written during the first.
-  mirror_objects "$partial"
   compose exec -T postgres pg_dump -U postgres -d genealogy -Fc >"$partial/postgres.dump"
-  mirror_objects "$partial"
   ledger=$(psql_exec genealogy "SELECT count(*) FROM schema_migrations")
   printf 'git_sha=%s\nledger_rows=%s\n' "$GIT_SHA" "$ledger" >"$partial/manifest.txt"
   mv "$partial" "$final"
   trap - EXIT
   prune_backups "$keep"
   printf 'malachi: backup at %s\n' "$final"
-}
-
-check_blobs() { # database objects_dir
-  local key bytes file got listing rows=0 missing=0
-  # Into a variable first: a failed read must fail here, not read as zero rows.
-  listing=$(compose exec -T postgres psql -U postgres -d "$1" -v ON_ERROR_STOP=1 -At -F $'\t' -c "SELECT s3_key, bytes FROM blobs")
-  while IFS=$'\t' read -r key bytes; do
-    [ -n "$key" ] || continue
-    rows=$((rows + 1))
-    file=$2/$key
-    if [ ! -f "$file" ]; then
-      printf '  FAIL  object missing from the mirror: %s\n' "$key"
-      missing=$((missing + 1))
-      continue
-    fi
-    got=$(wc -c <"$file" | tr -d ' ')
-    if [ "$got" != "$bytes" ]; then
-      printf '  FAIL  object is %s bytes, the row says %s: %s\n' "$got" "$bytes" "$key"
-      missing=$((missing + 1))
-    fi
-  done <<<"$listing"
-  [ "$missing" = 0 ] || FAILED=1
-  printf '  %s blob rows checked, %s bad\n' "$rows" "$missing"
 }
 
 drop_scratch() {
@@ -600,7 +566,6 @@ cmd_restore_check() {
   else
     bad "ledger: $got rows restored, the backup recorded $want"
   fi
-  check_blobs "$SCRATCH_DB" "$dir/objects"
   [ "$FAILED" = 0 ] || die "restore check failed"
   printf 'malachi: restore check passed\n'
 }
@@ -611,55 +576,19 @@ cmd_restore() {
   local dir tables
   dir=$(backup_dir)
   prepare_data_dir
-  compose up -d --wait postgres minio
+  compose up -d --wait postgres
   tables=$(psql_exec genealogy "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
   [ "$tables" = 0 ] || die "the database holds $tables tables. A restore goes into an empty stack: make malachi-wipe CONFIRM=yes first."
-  compose run --rm --no-deps -T minio-init
   compose exec -T postgres pg_restore -U postgres -d genealogy --no-owner --no-acl --exit-on-error \
     <"$dir/postgres.dump"
-  compose run --rm --no-deps -T -e MC_CONFIG_DIR=/tmp/mc -v "$dir:/backup:ro" --entrypoint mc minio-init \
-    mirror --quiet --overwrite /backup/objects beta/projects
   printf 'malachi: restored %s. make malachi-up re-grants the role and starts the rest.\n' "$dir"
-}
-
-# ── OpenRouter ───────────────────────────────────────────────────────────────
-
-# printf is a builtin, so the key reaches stdin with no argv in between.
-cmd_openrouter() {
-  [ -n "${EMAIL:-}" ] || die "EMAIL= is required"
-  load_env
-  local key
-  key=$(env_get OPENROUTER_SEED_KEY)
-  [ -n "$key" ] || die "OPENROUTER_SEED_KEY is blank in $ENV_FILE"
-  printf '%s' "$key" | compose run --rm --no-deps -T -e PYTHONPATH=/app \
-    -v "$HERE/openrouter_seed.py:/opt/malachi/openrouter_seed.py:ro" \
-    web python /opt/malachi/openrouter_seed.py --email "$EMAIL"
-}
-
-# ── export ───────────────────────────────────────────────────────────────────
-
-cmd_export() {
-  local selector
-  if [ -n "${EMAIL:-}" ] && [ -z "${PROJECT:-}" ]; then
-    selector=(--email "$EMAIL")
-  elif [ -n "${PROJECT:-}" ] && [ -z "${EMAIL:-}" ]; then
-    selector=(--project "$PROJECT")
-  else
-    die "name exactly one of EMAIL= and PROJECT="
-  fi
-  load_env
-  (umask 077 && mkdir -p "$DATA/exports")
-  compose run --rm --no-deps -T --user "$(id -u):$(id -g)" -e PYTHONPATH=/app \
-    -v "$HERE/project_export.py:/opt/malachi/project_export.py:ro" -v "$DATA/exports:/out" \
-    web python /opt/malachi/project_export.py "${selector[@]}" --out /out
-  printf 'malachi: exported under %s/exports\n' "$DATA"
 }
 
 # ── one user ─────────────────────────────────────────────────────────────────
 
 user_admin() { # args...; stdin passes through
   compose run --rm --no-deps -T --user "$(id -u):$(id -g)" -e PYTHONPATH=/app \
-    -v "$HERE/user_admin.py:/opt/malachi/user_admin.py:ro" ${REPORT_MOUNT[@]+"${REPORT_MOUNT[@]}"} \
+    -v "$HERE/user_admin.py:/opt/malachi/user_admin.py:ro" \
     web python /opt/malachi/user_admin.py "$@"
 }
 
@@ -674,31 +603,12 @@ cmd_block_user() {
 cmd_delete_user() {
   [ -n "${ACCOUNT:-}" ] || die "ACCOUNT= is required"
   [ -n "${CODE:-}" ] || die "CODE= is required: the deletion code the user quoted"
-  local code=$CODE confirm=() id status=0
+  local code=$CODE confirm=()
   # No child inherits it: make also copies its command-line variables into MAKEFLAGS.
   unset CODE MAKEFLAGS MAKEOVERRIDES MFLAGS
   [ "${CONFIRM:-}" != yes ] || confirm=(--confirm)
   load_env
-  # A global, not a local: the EXIT trap runs after this function has returned.
-  REPORT_DIR=$(mktemp -d)
-  trap 'rm -rf "$REPORT_DIR"' EXIT
-  REPORT_MOUNT=(-v "$REPORT_DIR:/report")
-  printf '%s' "$code" | user_admin delete "--account=$ACCOUNT" ${confirm[@]+"${confirm[@]}"} --report /report/projects ||
-    status=$?
-  # 3: the rows are gone and objects may remain. A rerun finds no user, so the exports go now.
-  [ "$status" = 0 ] || [ "$status" = 3 ] || exit "$status"
-  [ -n "${confirm[*]-}" ] && [ -f "$REPORT_DIR/projects" ] || return 0
-  # The container cannot see the host's exports, so they go here.
-  while IFS= read -r id; do
-    case $id in
-      '' | . | .. | */*) die "refusing to remove an export named '$id'" ;;
-    esac
-    if [ -e "$DATA/exports/$id" ]; then
-      rm -rf "${DATA:?}/exports/$id"
-      printf 'malachi: removed %s/exports/%s\n' "$DATA" "$id"
-    fi
-  done <"$REPORT_DIR/projects"
-  [ "$status" = 0 ] || die "the rows are deleted, but objects may remain: see the message above"
+  printf '%s' "$code" | user_admin delete "--account=$ACCOUNT" ${confirm[@]+"${confirm[@]}"}
 }
 
 case "${1:-}" in
@@ -712,12 +622,10 @@ case "${1:-}" in
   backup) cmd_backup ;;
   restore-check) cmd_restore_check ;;
   restore) cmd_restore ;;
-  export) cmd_export ;;
-  openrouter) cmd_openrouter ;;
   block-user) cmd_block_user ;;
   delete-user) cmd_delete_user ;;
   prune) cmd_prune ;;
   down) cmd_down ;;
   wipe) cmd_wipe ;;
-  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|export|openrouter|block-user|delete-user|prune|down|wipe" ;;
+  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|block-user|delete-user|prune|down|wipe" ;;
 esac

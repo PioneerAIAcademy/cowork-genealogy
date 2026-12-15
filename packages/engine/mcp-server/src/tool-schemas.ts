@@ -49,11 +49,16 @@ import { buildExternalSearchUrlSchema } from "./tools/build-external-search-url.
 import { getNameVariantsSchema } from "./tools/name-variants.js";
 import { userTreeFindSchema } from "./tools/user-tree-find.js";
 import { userTreeReadSchema } from "./tools/user-tree-read.js";
+import { userTreeCopySchema } from "./tools/user-tree-copy.js";
+import { userTreeSaveSchema } from "./tools/user-tree-save.js";
+import { userTreeNoteSchema } from "./tools/user-tree-note.js";
+import { userTreeMergeSchema } from "./tools/user-tree-merge.js";
 
 // Tools exempt from ToolSearch deferral: their schemas load up front instead of
 // costing a ToolSearch turn each time. Sized against the September 2026 e2e corpus.
 export const ALWAYS_LOAD: ReadonlySet<string> = new Set([
   "record_read", // 3.5 KB and loaded in 31/34 runs. record_search stays deferred at 20.6 KB
+  "user_tree_note", // in view before the model chooses it (user-tree-tools-spec.md, "Keeping research notes")
 ]);
 
 // Tools Claude Code may run side by side (annotations.readOnlyHint): concurrent calls cannot corrupt
@@ -98,7 +103,8 @@ export const READ_ONLY: ReadonlySet<string> = new Set([
   "wikipedia_search",
 ]);
 
-export const allToolSchemas = [
+// Every implemented tool. Only `allToolSchemas` below is advertised.
+export const everyToolSchema = [
   catalogSearchSchema,
   wikipediaSearchSchema,
   placeSearchToolSchema,
@@ -140,12 +146,25 @@ export const allToolSchemas = [
   getNameVariantsSchema,
   userTreeFindSchema,
   userTreeReadSchema,
+  userTreeCopySchema,
+  userTreeSaveSchema,
+  userTreeNoteSchema,
+  userTreeMergeSchema,
 ];
+
+// Implemented tools no surface advertises: their code, tests and specs stay, and
+// taking a name out of this set restores the tool.
+export const HIDDEN_TOOLS: ReadonlySet<string> = new Set(["locality_survey"]);
+for (const name of HIDDEN_TOOLS) {
+  if (!everyToolSchema.some((s) => s.name === name)) throw new Error(`HIDDEN_TOOLS names unknown tool "${name}"`);
+}
+
+export const allToolSchemas = everyToolSchema.filter((s) => !HIDDEN_TOOLS.has(s.name));
 
 // Set in place, not copied: ownership-manifest.test.ts matches schemas by object identity.
 function mark(set: ReadonlySet<string>, setName: string, fields: object): void {
   for (const name of set) {
-    const schema = allToolSchemas.find((s) => s.name === name);
+    const schema = everyToolSchema.find((s) => s.name === name);
     if (!schema) throw new Error(`${setName} names unknown tool "${name}"`);
     Object.assign(schema, fields);
   }

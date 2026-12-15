@@ -179,7 +179,7 @@ async def test_two_sign_ins_for_one_new_email_at_cap_minus_one_both_land(pg_dsn)
 
 async def test_a_returning_user_does_not_wait_on_the_admission_lock(pg_dsn, monkeypatch):
     """Only a new email takes the lock: a burst of returning patrons never queues on it."""
-    monkeypatch.setattr(web_app.grants, "QUEUE_LOCK_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(web_app.grants, "SIGNIN_LOCK_TIMEOUT_S", 0.2)
     add_user(pg_dsn, "a@example.org")
     with psycopg.connect(pg_dsn) as holder:
         holder.execute(grants.ADMISSION_LOCK_SQL, (grants.ADMISSION_LOCK_NS,))
@@ -190,7 +190,7 @@ async def test_a_returning_user_does_not_wait_on_the_admission_lock(pg_dsn, monk
 async def test_a_held_user_row_answers_busy_not_a_hang(pg_dsn, monkeypatch):
     """A returning patron whose row another transaction holds (an operator's delete or block)
     gets the bounded wait too, not an unbounded one."""
-    monkeypatch.setattr(web_app.grants, "QUEUE_LOCK_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(web_app.grants, "SIGNIN_LOCK_TIMEOUT_S", 0.2)
     add_user(pg_dsn, "a@example.org")
     with psycopg.connect(pg_dsn) as holder:
         holder.execute("SELECT 1 FROM users WHERE email = %s FOR UPDATE", ("a@example.org",))
@@ -199,7 +199,7 @@ async def test_a_held_user_row_answers_busy_not_a_hang(pg_dsn, monkeypatch):
 
 
 async def test_a_held_admission_lock_answers_busy_not_a_hang(pg_dsn, monkeypatch):
-    monkeypatch.setattr(web_app.grants, "QUEUE_LOCK_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(web_app.grants, "SIGNIN_LOCK_TIMEOUT_S", 0.2)
     with psycopg.connect(pg_dsn) as holder:
         holder.execute(grants.ADMISSION_LOCK_SQL, (grants.ADMISSION_LOCK_NS,))
         with pytest.raises(AdmissionBusy):

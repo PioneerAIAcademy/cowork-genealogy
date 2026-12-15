@@ -29,7 +29,9 @@ export interface VolumeSearchInput {
    * Collapse this page's already-searchable volumes (`fulltextSearchable`, or
    * at least 50% `recordSearchablePercent`) to one line each in
    * `searchableOmitted`, leaving only volumes still worth a browse in
-   * `results`. Runs per page, before the answer-size budget.
+   * `results`. A volume carrying `imagesViewable: false` is never omitted: it
+   * stays in `results`, so its mark reaches the caller even when it is
+   * full-text searchable. Runs per page, before the answer-size budget.
    */
   omitSearchable?: boolean;
 }
@@ -62,6 +64,13 @@ export interface MetadataRmsSearchRequest {
    * Used only by the rollup, which falls back to token paging if it stops working.
    */
   pageNumber?: number;
+  /**
+   * Undocumented; upstream answered 400 to other values (2026-12-14). `IMAGE` drops the
+   * volumes whose images this user cannot view. The tool never sends it:
+   * `childCount` is 0 on exactly those volumes, so `imagesViewable` reads the
+   * same answer from one search. Sent only by `dev/probe-volume-permission.ts`.
+   */
+  permissionCheck?: "RECORD" | "IMAGE" | "ANY";
 }
 
 // ---------- RMS response ----------
@@ -93,7 +102,11 @@ export interface MetadataRmsGroup {
   languages?: string[];
   title?: string;
   volumes?: string[];
-  // Populated inline when includeChildCounts: true is sent
+  /**
+   * Populated inline when `returnChildCounts: true` is sent. Counts the images
+   * this user can view: a volume whose images are refused reads 0 here though
+   * its images exist (probed 2026-12-14; `dev/probe-volume-permission.ts`).
+   */
   childCount?: number;
   indexedChildCount?: number;
   noIndexableDataChildCount?: number;
@@ -133,6 +146,14 @@ export interface SimplifiedCoverage {
 export interface VolumeGroup {
   imageGroupNumber: string;
   imageCount: number | null;
+  /**
+   * Present only when this user cannot view the volume's images online
+   * (`imageCount` 0). The volume is kept: it is possibly viewable at a
+   * FamilySearch Center or an affiliate library. Absent on every other volume,
+   * because writing `true` on each one pushed a measured 50-volume page past the
+   * answer budget.
+   */
+  imagesViewable?: false;
   recordSearchablePercent: number | null;
   fulltextSearchable: boolean | null;
   title?: string;
@@ -215,6 +236,8 @@ export interface VolumeRollupBucket {
 export interface VolumeRollup {
   totalVolumes: number;
   complete: boolean;
+  /** Volumes read whose images this user cannot view online (`childCount` 0). */
+  notViewable: number;
   byRecordType: VolumeRollupBucket[];
   untyped: Omit<VolumeRollupBucket, "group">;
 }
@@ -223,12 +246,12 @@ export interface VolumeRollup {
  *  so that tool never imports auth (#4431). The same shape and the same reason as
  *  `CollectionCatalogLoader` in `types/collection.ts`.
  *
- *  **Declared here, not beside the fetch that implements it.** `research_append`
+ *  **Declared here, not beside the fetch that implements it.** The old research writer
  *  needs this type and must not reach the FamilySearch token: it takes the loader
  *  as an argument, and `server.ts` is what binds a principal into it. Importing
  *  the type from `utils/fulltext-searchable.ts` would make it LOOK as though it
  *  does — `apps/server`'s reauth-hook guard scans imports textually and does not
  *  distinguish an erased `import type` from a value import, so a type-only import
- *  there put `research_append` and every tool importing it into the set of tools
+ *  there put the old research writer and every tool importing it into the set of tools
  *  that reach the token. This module imports nothing, so it cannot. */
 export type FulltextSearchableLoader = (ids: string[]) => Promise<Set<string> | null>;

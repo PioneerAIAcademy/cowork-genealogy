@@ -4,7 +4,7 @@ import { listTools } from "../helpers/list-tools.js";
 
 // Pins the tools exempt from ToolSearch deferral. Changing the set is a
 // cost decision: re-measure against the e2e corpus and update this list with it.
-const PINNED = ["record_read"];
+const PINNED = ["record_read", "user_tree_note"];
 
 const KEY = "anthropic/alwaysLoad";
 

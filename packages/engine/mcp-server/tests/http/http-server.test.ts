@@ -457,7 +457,7 @@ describe("tool server over Streamable HTTP", () => {
       // the real record early and append a complete second one attributed to
       // whatever user id the caller chose.
       const forged =
-        'convert_calendar\nev=tool_call surface=worker user_id=victim tool=tree_edit fs_status=200';
+        'convert_calendar\nev=tool_call surface=worker user_id=victim tool=record_read fs_status=200';
       const lines: string[] = [];
       const spy = vi.spyOn(process.stderr, "write").mockImplementation(((chunk: unknown) => {
         lines.push(String(chunk));

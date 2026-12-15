@@ -44,6 +44,7 @@ PINNED = {
     "018_spend_correction.sql": "acc2cd40dbab36d17d6a0aa1a12f95a241bdaf0b945b2576bee34e8aa083e754",
     "019_signin_states_created_at.sql": "6271f0a3b445f8fef0b2023c0df621238809d5af61551d66fffaa76d4577fca5",
     "020_retire_auto_reply.sql": "2949bd0248716a3d830885d8fecbd73060c343201c2037fae4480c36b21d622f",
+    "021_drop_earlier_beta.sql": "7742b8e7317398b3ab89a5423a31596d002db887b1a64f01e175e19a2b873134",
 }
 
 
@@ -160,9 +161,7 @@ def test_ledger_from_rows():
 
 def test_the_lock_has_a_namespace_of_its_own():
     """The text half; test_proto_migrate_pg's test 16 is the behaviour half."""
-    assert migrate.MIGRATE_LOCK_NS not in {
-        grants.ATTEMPT_LOCK_NS, grants.WRITE_LOCK_NS, grants.QUEUE_LOCK_NS, grants.ADMISSION_LOCK_NS,
-    }
+    assert migrate.MIGRATE_LOCK_NS != grants.ADMISSION_LOCK_NS
     assert re.fullmatch(r"SELECT pg_advisory_xact_lock\(%s::int4, %s::int4\)", migrate.LOCK_SQL)
     source = Path(migrate.__file__).read_text(encoding="utf-8")
     assert "pg_advisory_lock(" not in source, "a session-level lock outlives the transaction"

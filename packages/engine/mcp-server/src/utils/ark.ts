@@ -37,6 +37,12 @@ export function findDocumentImageArk(value: string): string | undefined {
   return new RegExp(DOCUMENT_IMAGE_ARK_CORE).exec(value)?.[0];
 }
 
+/** Whether the whole string is a canonical `ark:/61903/<n>:<n>:<id>`. */
+export function isFamilySearchArk(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  return new RegExp(`^${ARK_CORE_RE.source}$`).test(value);
+}
+
 /** A `1:1:` record persona ARK inside a tree source url, captured bare. */
 export const RECORD_TOKEN = /1:1:([A-Z0-9]+(?:-[A-Z0-9]+)+)/i;
 
@@ -53,6 +59,21 @@ export function toArk(value: string): string {
   if (match) return match[0];
   if (BARE_PREFIXED_RE.test(trimmed)) return `ark:/61903/${trimmed}`;
   return trimmed;
+}
+
+/**
+ * The ARK of a FamilySearch record or image (`1:1`, `1:2`, `3:1`, `3:2`) that a
+ * source description's `about` names, else undefined: a tree person (`4:1`), any
+ * other site, or nothing. A user-tree source whose description is a record is
+ * read under this ARK (user-tree-tools-spec.md, "Sources and which fact each
+ * supports").
+ */
+export function recordArkOf(about: string | undefined): string | undefined {
+  if (typeof about !== "string" || about.trim() === "") return undefined;
+  const t = about.trim();
+  if (!(FS_URL_PREFIX_RE.test(t) || t.startsWith("ark:/") || BARE_PREFIXED_RE.test(t))) return undefined;
+  const ark = toArk(t);
+  return /^ark:\/61903\/(1:[12]|3:[12]):[A-Za-z0-9.-]+$/.test(ark) ? ark : undefined;
 }
 
 /**

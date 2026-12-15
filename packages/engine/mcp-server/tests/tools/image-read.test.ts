@@ -140,7 +140,7 @@ describe("imageReadTool — ark input", () => {
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(fetchedUrl).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
     );
     expect(meta(result).viewerUrl).toBe(
       "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M"
@@ -164,18 +164,20 @@ describe("imageReadTool — ark input", () => {
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
     expect(fetchedUrl).toBe(
-      "https://www.familysearch.org/ark:/61903/3:2:3Q9M-CSNL-S98H-M"
+      "https://familysearch.org/ark:/61903/3:2:3Q9M-CSNL-S98H-M"
     );
   });
 
-  it("passes a full resolver URL through unchanged", async () => {
+  // www.familysearch.org answers an image ARK with an HTML bot check in place
+  // of the image (2026-12-12); familysearch.org serves the image.
+  it("fetches a www resolver URL from familysearch.org", async () => {
     mockImageResponse();
     const url = "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M";
 
     await imageReadTool({ ark: url }, LOCAL);
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(fetchedUrl).toBe(url);
+    expect(fetchedUrl).toBe("https://familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M");
   });
 
   it("forwards i/cc/groupId from a full page URL, and recovers via the fallback when that URL isn't an image", async () => {
@@ -204,15 +206,15 @@ describe("imageReadTool — ark input", () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(mockFetch.mock.calls[0][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=999&cc=1858355&groupId=1858355"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X?i=999&cc=1858355&groupId=1858355"
     );
     expect(mockFetch.mock.calls[1][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
     );
     expect(meta(result).mimeType).toBe("image/jpeg");
     // metadata.url reports the URL that actually worked, not the failed primary.
     expect(meta(result).url).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
+      "https://familysearch.org/ark:/61903/3:1:9392-9ZVZ-X"
     );
   });
 
@@ -236,7 +238,7 @@ describe("imageReadTool — ark input", () => {
     await imageReadTool({ ark: "3QS7-89Q6-89S6-Y" }, LOCAL);
 
     const [fetchedUrl] = mockFetch.mock.calls[0] as [string, RequestInit];
-    expect(fetchedUrl).toBe("https://www.familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y");
+    expect(fetchedUrl).toBe("https://familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y");
   });
 
   it("surfaces a non-image resolver response as an error rather than misinterpreting it", async () => {
@@ -290,7 +292,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     const result = await imageReadTool({ imageArk: ARK }, LOCAL);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe(`https://www.familysearch.org/${ARK}`);
+    expect(mockFetch.mock.calls[0][0]).toBe(`https://familysearch.org/${ARK}`);
     expect(meta(result).viewerUrl).toBe(`https://www.familysearch.org/${ARK}`);
   });
 
@@ -301,7 +303,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     await imageReadTool({ ark: "ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041" }, LOCAL);
 
     expect(mockFetch.mock.calls[0][0]).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041"
+      "https://familysearch.org/ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041"
     );
     expect(mockFetch.mock.calls[1][0]).toBe(mockFetch.mock.calls[0][0]);
   });
@@ -316,7 +318,7 @@ describe("imageReadTool — imageArk and query strings", () => {
     mockImageResponse();
     await imageReadTool({ ark: ARK, imageArk: `${ARK}?i=4` }, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0]).toBe(`https://www.familysearch.org/${ARK}?i=4`);
+    expect(mockFetch.mock.calls[0][0]).toBe(`https://familysearch.org/${ARK}?i=4`);
   });
 
   it("refuses an ark that is not a string rather than reading imageArk in its place", async () => {
@@ -351,11 +353,11 @@ describe("imageReadTool — imageArk and query strings", () => {
   });
 
   it.each([
-    ["a bare 3:1: id", "3:1:3Q9M-CSNL-S98H-M?cc=2363041", `https://www.familysearch.org/${ARK}?cc=2363041`],
+    ["a bare 3:1: id", "3:1:3Q9M-CSNL-S98H-M?cc=2363041", `https://familysearch.org/${ARK}?cc=2363041`],
     [
       "an unprefixed id",
       "3QS7-89Q6-89S6-Y?cc=2363041",
-      "https://www.familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y?cc=2363041",
+      "https://familysearch.org/ark:/61903/3:1:3QS7-89Q6-89S6-Y?cc=2363041",
     ],
   ])("reads %s carrying a query string", async (_label, ark, fetched) => {
     mockImageResponse();
@@ -507,5 +509,272 @@ describe("imageReadTool — a Memories page URL", () => {
     expect(mockFetch.mock.calls[0][0]).toMatch(/\/123456$/);
     expect(mockFetch.mock.calls[1][0]).toBe(file);
     expect(meta(result).url).toBe(file);
+  });
+});
+
+// ── The pages before and after (#5219) ──────────────────────────────────────
+//
+// An entry can run onto the next page. A page read by imageId already names its
+// place on the film; a page read by ARK is asked of FamilySearch, which answers
+// the ARK's resolver URL, requested as JSON, with the stored image's `name` (its
+// image id) and `apid`. The id is reported only when that `apid` is the one in
+// the URL the bytes finally came from, so it is the id of the page returned.
+describe("imageReadTool — the pages before and after", () => {
+  const ARK_URL = "https://www.familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG";
+  // Where image_read fetches ARK_URL from: familysearch.org, not www.
+  const ARK_FETCH_URL = "https://familysearch.org/ark:/61903/3:1:33S7-9R5N-9TMG";
+  const APID = "TH-1951-23236-50422-23";
+  const STORED = `https://storage.example.test/s3/das/${APID}/dist.jpg?X-Amz-Signature=abc`;
+
+  /** An image response that says where its bytes finally came from. */
+  function mockImageFrom(finalUrl: string | undefined) {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      ...(finalUrl === undefined ? {} : { url: finalUrl }),
+      headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? "image/jpeg" : null) },
+      arrayBuffer: async () => SMALL.buffer.slice(SMALL.byteOffset, SMALL.byteOffset + SMALL.byteLength),
+    });
+  }
+
+  /** FamilySearch's JSON answer for an image ARK, as measured 2026-12-10. */
+  function mockLookup(body: unknown, over: { status?: number; contentType?: string; raw?: string } = {}) {
+    const status = over.status ?? 200;
+    const text = over.raw ?? JSON.stringify(body);
+    mockFetch.mockResolvedValueOnce({
+      ok: status >= 200 && status < 300,
+      status,
+      statusText: "",
+      url: ARK_URL,
+      headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? (over.contentType ?? "application/json") : null) },
+      json: async () => JSON.parse(text),
+      text: async () => text,
+    });
+  }
+
+  const node = (over: Record<string, unknown> = {}) => ({ name: "004995614_02061", apid: APID, childCount: 0, ...over });
+  const header = (call: unknown[], name: string): string | null =>
+    new Headers((call[1] as RequestInit).headers as HeadersInit).get(name);
+  const accepts = (call: unknown[]): string => header(call, "Accept") ?? "";
+  const ids = (c: Content) => {
+    const { imageId, previousImageId, nextImageId } = meta(c);
+    return { imageId, previousImageId, nextImageId };
+  };
+  const NONE = { imageId: undefined, previousImageId: undefined, nextImageId: undefined };
+
+  it("names a page read by imageId and its neighbours, with no second request", async () => {
+    mockImageResponse();
+
+    const result = await imageReadTool({ imageId: "004995614_02061" }, LOCAL);
+
+    expect(ids(result)).toEqual({
+      imageId: "004995614_02061",
+      previousImageId: "004995614_02060",
+      nextImageId: "004995614_02062",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks FamilySearch which image an ARK's page is, and names it and its neighbours", async () => {
+    mockImageFrom(STORED);
+    mockLookup(node());
+
+    const result = await imageReadTool({ ark: "ark:/61903/3:1:33S7-9R5N-9TMG" }, LOCAL);
+
+    expect(ids(result)).toEqual({
+      imageId: "004995614_02061",
+      previousImageId: "004995614_02060",
+      nextImageId: "004995614_02062",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls[1][0]).toBe(ARK_FETCH_URL);
+    expect(accepts(mockFetch.mock.calls[0])).toContain("image/");
+    expect(accepts(mockFetch.mock.calls[1])).toBe("application/json");
+    expect(header(mockFetch.mock.calls[1], "User-Agent")).toBe(BROWSER_USER_AGENT);
+    expect(header(mockFetch.mock.calls[1], "Authorization")).toBe("Bearer test-token");
+    // The image and its other metadata are what they were.
+    expect(imageOf(result).mimeType).toBe("image/jpeg");
+    expect(meta(result).url).toBe(ARK_FETCH_URL);
+  });
+
+  it("names them on a crop as on the whole page", async () => {
+    mockImageFrom(STORED);
+    mockLookup(node());
+
+    const result = await imageReadTool(
+      { ark: ARK_URL, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } },
+      LOCAL,
+    );
+
+    expect(ids(result).nextImageId).toBe("004995614_02062");
+  });
+
+  it("asks about the URL that served the image when the fallback did", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? "text/html" : null) },
+      arrayBuffer: async () => new ArrayBuffer(0),
+    });
+    mockImageFrom(STORED);
+    mockLookup(node());
+
+    const result = await imageReadTool({ ark: `${ARK_URL}?i=999&cc=1951777` }, LOCAL);
+
+    expect(mockFetch.mock.calls[2][0]).toBe(ARK_FETCH_URL);
+    expect(accepts(mockFetch.mock.calls[2])).toBe("application/json");
+    expect(ids(result).imageId).toBe("004995614_02061");
+  });
+
+  it("keeps an ARK's page query on the question it asks", async () => {
+    mockImageFrom(STORED);
+    mockLookup(node());
+
+    await imageReadTool({ ark: `${ARK_URL}?cc=1951777` }, LOCAL);
+
+    expect(mockFetch.mock.calls[1][0]).toBe(`${ARK_FETCH_URL}?cc=1951777`);
+  });
+
+  it("reads the id out of a dgs: URL, with no second request", async () => {
+    mockImageFrom(STORED);
+
+    const result = await imageReadTool({ ark: "https://familysearch.org/das/v2/dgs:004884748_02613/dist.jpg" }, LOCAL);
+
+    expect(ids(result)).toEqual({
+      imageId: "004884748_02613",
+      previousImageId: "004884748_02612",
+      nextImageId: "004884748_02614",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a film's first image has none before it", "004995614_00001", undefined, "004995614_00002"],
+    ["the sequence keeps its width", "004995614_00099", "004995614_00098", "004995614_00100"],
+    ["a sequence at the top of its width grows", "004995614_99999", "004995614_99998", "004995614_100000"],
+    ["a shorter sequence keeps its own width", "123_007", "123_006", "123_008"],
+    ["sequence zero has none before it", "004995614_00000", undefined, "004995614_00001"],
+  ])("%s", async (_label, imageId, previousImageId, nextImageId) => {
+    mockImageResponse();
+
+    const result = await imageReadTool({ imageId }, LOCAL);
+
+    expect(ids(result)).toEqual({ imageId, previousImageId, nextImageId });
+  });
+
+  // The image is in hand before the question is asked: nothing about the
+  // answer may fail the read.
+  it.each([
+    ["answers 404", () => mockLookup({ error: "Not Found" }, { status: 404 })],
+    ["answers 400", () => mockLookup({ error: "Bad Request" }, { status: 400 })],
+    ["answers 404 with a body that names an image", () => mockLookup(node(), { status: 404 })],
+    ["answers 500 with a body that names an image", () => mockLookup(node(), { status: 500 })],
+    ["answers a web page", () => mockLookup(null, { contentType: "text/html", raw: "<html></html>" })],
+    ["answers JSON that does not parse", () => mockLookup(null, { raw: "{not json" })],
+    ["answers JSON null", () => mockLookup(null)],
+    ["answers a list", () => mockLookup([node()])],
+    ["names no image", () => mockLookup(node({ name: undefined }))],
+    ["names something that is not an image id", () => mockLookup(node({ name: "TH-1951-23236-50422-23" }))],
+    ["names an image id with trailing text", () => mockLookup(node({ name: "004995614_02061 " }))],
+    ["names a number", () => mockLookup(node({ name: 4995614 }))],
+    ["is a folder of images", () => mockLookup(node({ childCount: 3 }))],
+    ["fails on the network", () => mockFetch.mockRejectedValueOnce(new TypeError("fetch failed"))],
+    ["gives no response at all", () => mockFetch.mockResolvedValueOnce(undefined)],
+  ])("returns the image without them when the lookup %s", async (_label, mockTheLookup) => {
+    mockImageFrom(STORED);
+    mockTheLookup();
+
+    const result = await imageReadTool({ ark: ARK_URL }, LOCAL);
+
+    expect(imageOf(result).mimeType).toBe("image/jpeg");
+    expect(meta(result).url).toBe(ARK_FETCH_URL);
+    expect(ids(result)).toEqual(NONE);
+  });
+
+  it("reports the id when the lookup omits childCount", async () => {
+    mockImageFrom(STORED);
+    mockLookup({ name: "004995614_02061", apid: APID });
+
+    expect(ids(await imageReadTool({ ark: ARK_URL }, LOCAL)).imageId).toBe("004995614_02061");
+  });
+
+  // The id is only as good as the tie between the JSON and the bytes: the same
+  // `apid` in both. image-read-spec.md records an ARK whose bytes once came
+  // from another page than the one its JSON names.
+  it.each([
+    ["another page's bytes came back", `https://storage.example.test/s3/das/TH-1-18040-16514-50/dist.jpg`, node()],
+    ["the apid is only part of a longer path segment", `https://storage.example.test/s3/das/${APID}9/dist.jpg`, node()],
+    ["the apid is only in the query", `https://storage.example.test/s3/das/x/dist.jpg?apid=${APID}`, node()],
+    ["the bytes' URL is not a URL", "not a url", node()],
+    ["the JSON has no apid", STORED, node({ apid: undefined })],
+    ["the JSON's apid is empty", STORED, node({ apid: "" })],
+    ["the JSON's apid is a number", STORED, node({ apid: 5 })],
+    ["the JSON's apid is null", STORED, node({ apid: null })],
+  ])("reports no id when %s", async (_label, finalUrl, body) => {
+    mockImageFrom(finalUrl);
+    mockLookup(body);
+
+    const result = await imageReadTool({ ark: ARK_URL }, LOCAL);
+
+    expect(imageOf(result).mimeType).toBe("image/jpeg");
+    expect(ids(result)).toEqual(NONE);
+  });
+
+  it.each([
+    ["the bytes' URL carries a query after the file", STORED],
+    ["the bytes' URL has no query", `https://storage.example.test/s3/das/${APID}/dist.jpg`],
+    ["the apid is the last segment", `https://storage.example.test/s3/das/${APID}`],
+  ])("reports the id when %s", async (_label, finalUrl) => {
+    mockImageFrom(finalUrl);
+    mockLookup(node());
+
+    expect(ids(await imageReadTool({ ark: ARK_URL }, LOCAL)).imageId).toBe("004995614_02061");
+  });
+
+  it("asks nothing when the response does not say where its bytes came from", async () => {
+    mockImageFrom(undefined);
+
+    const result = await imageReadTool({ ark: ARK_URL }, LOCAL);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(ids(result)).toEqual(NONE);
+  });
+
+  it("asks nothing for a /$dist URL, which is not an ARK's resolver URL", async () => {
+    mockImageFrom(STORED);
+
+    const result = await imageReadTool(
+      { ark: "https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/3:1:3Q9M-CSNL-S98H-M/$dist" },
+      LOCAL,
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(ids(result)).toEqual(NONE);
+  });
+
+  it("asks nothing of an ARK-shaped path on another host", async () => {
+    mockImageFrom(STORED);
+
+    const result = await imageReadTool(
+      { ark: "https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/ark:/61903/3:1:3Q9M-CSNL-S98H-M/$dist" },
+      LOCAL,
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(ids(result)).toEqual(NONE);
+  });
+
+  it("asks nothing for a Memory", async () => {
+    mockImageFrom(STORED);
+
+    const result = await imageReadTool(
+      { memoryArtifactUrl: "https://sg30p0.familysearch.org/service/records/storage/das-mem/patron/v2/TH-1/3:1:3Q9M-CSNL-S98H-M/dist.jpg?ctx=ArtCtxPublic" },
+      LOCAL,
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(ids(result)).toEqual(NONE);
   });
 });

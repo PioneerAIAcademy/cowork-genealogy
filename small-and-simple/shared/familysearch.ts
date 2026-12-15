@@ -75,7 +75,9 @@ export function imageUrls(ref: ImageRef): string[] {
         : `'${ark}' is not a FamilySearch document-image ARK (ark:/61903/3:1:... or 3:2:...).`,
     );
   }
-  const bare = `https://www.familysearch.org/ark:/61903/${match[1].toUpperCase()}`;
+  // familysearch.org, not www: on www the ARK resolver answers a 200 HTML bot
+  // check in place of the image (measured 2026-12-12).
+  const bare = `https://familysearch.org/ark:/61903/${match[1].toUpperCase()}`;
   let params = new URLSearchParams();
   try {
     const given = new URL(ark).searchParams;
