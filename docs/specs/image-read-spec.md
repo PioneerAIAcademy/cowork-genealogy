@@ -431,7 +431,7 @@ every page embed a 508,743-byte TrueType font, so every one-page cut was at leas
 516,951 bytes and 13 of the 39 were over the cap. With the font left out, 37 of 39
 fit, and the two left, of two JPEG layers each, need their images shrunk.
 Following `nextPage` from page 1 with `dev/try-image-read.ts --walk` read all 39
-pages in 16 calls, 8.5 to 18.5 s each (most of it the 8.3 MB fetch), every cut at
+pages in 16 calls, 8.5 to 19.6 s each over two walks (most of it the 8.3 MB fetch), every cut at
 most 684,058 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
 
 **Time.** Shrinking a page's scan decodes and encodes it with `jpeg-js` and blocks the
