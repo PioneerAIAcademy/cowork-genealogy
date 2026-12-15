@@ -196,12 +196,32 @@ function leaveOutFonts(doc: PDFDocument): boolean {
   return dropped;
 }
 
-/** An ICC colour space of one or three components, as many scanners and phones write. */
-function iccRgbOrGrey(space: unknown): boolean {
-  if (!(space instanceof PDFArray) || space.lookup(0) !== name("ICCBased")) return false;
+/**
+ * How many components a colour space of RGB or grey has: a device space, or an ICC
+ * profile, as many scanners and phones write. Undefined for any other.
+ */
+function rgbOrGrey(space: unknown): 1 | 3 | undefined {
+  if (space === name("DeviceRGB")) return 3;
+  if (space === name("DeviceGray")) return 1;
+  if (!(space instanceof PDFArray) || space.lookup(0) !== name("ICCBased")) return undefined;
   const profile = space.lookup(1);
   const n = profile instanceof PDFStream ? profile.dict.lookup(name("N")) : undefined;
-  return n instanceof PDFNumber && (n.asNumber() === 1 || n.asNumber() === 3);
+  const count = n instanceof PDFNumber ? n.asNumber() : undefined;
+  return count === 1 || count === 3 ? count : undefined;
+}
+
+/** Whether an image's Decode changes nothing: it has none, or one of 0 1 for each component, the default. */
+function defaultDecode(dict: PDFDict, components: number): boolean {
+  const decode = dict.lookup(name("Decode"));
+  if (decode === undefined) return true;
+  return (
+    decode instanceof PDFArray &&
+    decode.size() === 2 * components &&
+    decode.asArray().every((_, at) => {
+      const value = decode.lookup(at);
+      return value instanceof PDFNumber && value.asNumber() === at % 2;
+    })
+  );
 }
 
 /** Whether a JPEG's DecodeParms say its three components are RGB as stored, not YCbCr. */
@@ -225,7 +245,7 @@ function profileBytes(doc: PDFDocument, images: Array<{ stream: PDFRawStream }>)
 
 /**
  * The images `shrinkImages` may re-encode: one DCT filter, 8 bits, RGB or grey
- * (a device space or an ICC profile), no Decode, no colour-key Mask, not another image's SMask.
+ * (a device space or an ICC profile), no Decode but the default, no colour-key Mask, not another image's SMask.
  */
 function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream }> {
   const smasks = new Set<string>();
@@ -236,14 +256,14 @@ function jpegImages(doc: PDFDocument): Array<{ ref: PDFRef; stream: PDFRawStream
     if (smask instanceof PDFRef) smasks.add(smask.toString());
     let filter = obj.dict.get(name("Filter"));
     if (filter instanceof PDFArray && filter.size() === 1) filter = filter.get(0);
-    const space = obj.dict.lookup(name("ColorSpace"));
+    const components = rgbOrGrey(obj.dict.lookup(name("ColorSpace")));
     const bits = obj.dict.get(name("BitsPerComponent"));
     if (
       filter === name("DCTDecode") &&
-      (space === name("DeviceRGB") || space === name("DeviceGray") || iccRgbOrGrey(space)) &&
+      components !== undefined &&
       bits instanceof PDFNumber &&
       bits.asNumber() === 8 &&
-      obj.dict.get(name("Decode")) === undefined &&
+      defaultDecode(obj.dict, components) &&
       !(obj.dict.lookup(name("Mask")) instanceof PDFArray)
     ) {
       images.push({ ref, stream: obj });
@@ -282,6 +302,8 @@ function shrinkImages(doc: PDFDocument, images: Array<{ ref: PDFRef; stream: PDF
     dict.set(name("Height"), PDFNumber.of(out.height));
     // jpeg-js writes three components.
     dict.set(name("ColorSpace"), name("DeviceRGB"));
+    // The default one, which for a grey image names one component.
+    dict.delete(name("Decode"));
     dict.set(name("Filter"), name("DCTDecode"));
     dict.delete(name("DecodeParms"));
     doc.context.assign(ref, PDFRawStream.of(dict, out.bytes));

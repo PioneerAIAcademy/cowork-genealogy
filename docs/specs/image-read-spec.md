@@ -394,7 +394,8 @@ undecoded:
    program, without which its glyphs are lost, and so does a simple font that shares
    one with it. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
    8 bits, `DeviceRGB`, `DeviceGray` or an `ICCBased` profile of 1 or 3 components,
-   no `Decode`, no colour-key `Mask` array, not another image's `SMask`) are
+   no `Decode` but the default (0 1 for each component), no colour-key `Mask` array, not
+   another image's `SMask`) are
    re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
    size: fitted to the model's limits first, then by the encoding steps of "Shrinking
    and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile gives way

@@ -918,6 +918,37 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
   });
 
+  const decode = (space: string, values: number[]) => (doc: PDFDocument, dict: PDFDict) => {
+    dict.set(PDFName.of("ColorSpace"), PDFName.of(space));
+    dict.set(PDFName.of("Decode"), doc.context.obj(values));
+  };
+
+  it.each([
+    ["DeviceRGB", [0, 1, 0, 1, 0, 1]],
+    ["DeviceGray", [0, 1]],
+  ])("shrinks a JPEG in %s whose Decode restates the default", async (space, values) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), decode(space, values)), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const image = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .find((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    // It comes back RGB, so a grey image's one pair would no longer fit it.
+    expect(image.dict.get(PDFName.of("Decode"))).toBeUndefined();
+  });
+
+  it.each([
+    ["inverts", "DeviceRGB", [1, 0, 1, 0, 1, 0]],
+    ["inverts one component", "DeviceRGB", [0, 1, 0, 1, 1, 0]],
+    ["narrows the range", "DeviceRGB", [0, 1, 0, 1, 0, 0.5]],
+    ["has too few pairs", "DeviceRGB", [0, 1]],
+    ["has too many pairs", "DeviceGray", [0, 1, 0, 1, 0, 1]],
+    ["is empty", "DeviceRGB", []],
+  ])("does not shrink a JPEG whose Decode %s", async (_, space, values) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), decode(space, values)), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
+  });
+
   it("keeps both the page's image and the form's when a form with no Resources inside it could mean either", async () => {
     const kept = await widthsKept("/Fm0 Do", (doc, { Im2, Im4 }) => {
       const inner = content(doc, "/Im3 Do", FORM);
