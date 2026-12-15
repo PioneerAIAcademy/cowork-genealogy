@@ -6,7 +6,8 @@ Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
 `memoryArtifactUrl`) and returns it for the caller's own model to read. A page
 comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
-comes back as the PDF. Any caller may use it: desktop, worker and connector.
+comes back as the PDF, or, when it is too large for one answer, as the longest
+run of its pages that fits. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -17,6 +18,7 @@ Requires FamilySearch authentication.
   ark?: string               // A FamilySearch document-image ARK, resolver URL, or resolved distribution URL
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
+  pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
   imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
@@ -55,6 +57,11 @@ page's width or height, read off the full-page image the caller was sent:
 caller maps its fractions through that crop's `region`; they are always of the
 whole page. A malformed crop is refused
 before any fetch. See "Shrinking and cropping" below.
+
+**`pages`** names the pages of a PDF Memory to return: `first`, a whole number
+from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
+`pages` are refused before any fetch; `pages` on anything that turns out not to
+be a PDF is refused once the file's type is known. See "A PDF Memory" below.
 
 ### imageId format
 
@@ -347,10 +354,35 @@ between decode and encode, one process holds one decoded page at a time:
 for about 1–2 s on a typical census page, and up to about 3 s on a very large,
 busy page (6000×7500 synthetic, 2026-12-06).
 
-**A PDF Memory** is returned whole as an embedded resource
-(`type: "resource"`, `blob` base64, `mimeType: "application/pdf"`) when it is
-at most `MAX_INLINE_IMAGE_BYTES`. A larger PDF, or a crop of one, is refused,
-naming the file's URL for the user to open.
+**A PDF Memory** is returned as an embedded resource (`type: "resource"`, `blob`
+base64, `mimeType: "application/pdf"`). `readPdfPages` (`src/utils/pdf-pages.ts`)
+decides what goes in it, with `pdf-lib`, which copies pages without decoding them:
+
+1. **The whole file**, when it is at most `MAX_INLINE_IMAGE_BYTES` and no `pages`
+   are asked, with its `pageCount`.
+2. **Otherwise the longest run of pages that fits the cap**, from `pages.first`
+   (default 1) to `pages.last` (default its last page; a `last` past the end is
+   read as the end), as a new PDF. `pages` gives the run returned, and `nextPage`
+   the page after it when the run stopped short of `last`: the caller passes it as
+   `pages.first` to go on. The run is found by halving, as a cut grows with each
+   page it holds. The resource's `uri` carries `#pages={first}-{last}`.
+3. **A cut over the cap is made smaller in steps**, each only when the last left it
+   over: first its embedded font programs (`FontFile`, `FontFile2`, `FontFile3`)
+   are left out (`fontsLeftOut`), and a viewer draws that text in a stand-in font;
+   then, for a one-page cut only, its JPEG images (one `DCTDecode` filter, 8 bits,
+   `DeviceRGB` or `DeviceGray`, no `Decode`, not another image's `SMask`) are
+   re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
+   size, by the steps of "Shrinking and cropping" (`imagesShrunk`; a grey image
+   comes back RGB). Up to three tries, each from the original images.
+4. A one-page cut still over the cap is refused, naming the page and its size. A
+   PDF `pdf-lib` cannot load is returned whole when it fits and no `pages` are
+   asked, without `pageCount`, and refused otherwise. A crop of a PDF is refused.
+
+Measured on the 39-page, 8.3 MB "Ulmer Family File" Memory (250011541,
+`dev/probe-pdf-memory-pages.ts`, 2026-12-15): an Acrobat header and footer on
+every page embed a 508,743-byte TrueType font, so every one-page cut was at least
+516,951 bytes and 13 of the 39 were over the cap. With the font left out, 37 of 39
+fit, and the two left, of two JPEG layers each, need their images shrunk.
 
 **Many images in one conversation.** Each image stays in the caller's
 conversation and is resent every turn. An e2e run once crashed after 17 reads
@@ -385,6 +417,11 @@ Two content blocks:
                        // could not be tied to the bytes returned.
   previousImageId?: string // The image ids either side of it; pass one as imageId to read
   nextImageId?: string     // that page. No previousImageId for a film's first image.
+  pageCount?: number   // A PDF's page count, when pdf-lib could read it
+  pages?: { first, last } // The PDF pages returned, when not the whole file
+  nextPage?: number    // The page after the returned run, when it stopped short of pages.last
+  fontsLeftOut?: true  // The returned PDF leaves out its embedded font programs
+  imagesShrunk?: number // How many of its JPEG images were re-encoded smaller
 }
 ```
 
@@ -411,7 +448,11 @@ Two content blocks:
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
 | A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
-| A PDF over the byte cap | "{label} is a PDF of {N} MB, too large to return (the limit is 700 KB). Open it at {url}." |
+| Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
+| `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
+| `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
+| One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
+| A PDF that `pdf-lib` cannot load, over the byte cap or with `pages` | "{label} is a PDF of {N} MB that could not be split into pages ({parser message}). Open it at {url}." |
 
 ## Auth
 

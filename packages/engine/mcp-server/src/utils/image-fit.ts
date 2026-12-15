@@ -219,6 +219,22 @@ export function encodeUnderCap(
 }
 
 /**
+ * A JPEG re-encoded at most `cap` bytes, by the same quality-then-size steps as a
+ * page; undefined when jpeg-js cannot decode it. For a JPEG inside a PDF page.
+ */
+export function shrinkJpeg(bytes: Uint8Array, cap: number): { bytes: Uint8Array; width: number; height: number } | undefined {
+  let src: Raster;
+  try {
+    src = decode(bytes, "image/jpeg", "a JPEG in the PDF");
+  } catch {
+    return undefined;
+  }
+  const rgba = resample(src, { x0: 0, y0: 0, x1: src.width, y1: src.height }, src.width, src.height);
+  const out = encodeUnderCap(rgba, src.width, src.height, cap);
+  return { bytes: out.bytes, width: out.width, height: out.height };
+}
+
+/**
  * The page, or the `crop` of it, ready to return: fitted to both model limits and
  * under `MAX_INLINE_IMAGE_BYTES`. A JPEG or PNG that already fits, with no crop, is
  * returned as fetched. Another type is returned as fetched when it fits the cap and

@@ -9,6 +9,8 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import { MAX_INLINE_IMAGE_BYTES } from "../../src/utils/image-fit.js";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -490,6 +492,248 @@ describe("imageReadTool — a PDF Memory", () => {
     await expect(
       imageReadTool({ memoryArtifactUrl: ART, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } }, LOCAL),
     ).rejects.toThrow(/PDF, which cannot be cropped/);
+  });
+});
+
+// ── A PDF Memory a run of pages at a time (#5233) ───────────────────────────
+//
+// A PDF too large for one answer comes back as the longest run of pages that
+// fits under MAX_INLINE_IMAGE_BYTES, copied into a smaller PDF with pdf-lib. A
+// cut still over the cap leaves out its embedded fonts, and a one-page cut still
+// over re-encodes its JPEG images smaller.
+
+describe("imageReadTool — a PDF Memory by pages", () => {
+  const ART = "https://sg30p0.familysearch.org/service/records/storage/a/dist.pdf";
+  const CAP = MAX_INLINE_IMAGE_BYTES;
+
+  /** `n` bytes from a fixed xorshift sequence: noise no compressor shrinks. */
+  function noise(n: number, seed = 0x9e3779b9): Uint8Array {
+    const out = new Uint8Array(n);
+    let x = seed | 0;
+    for (let i = 0; i < n; i++) {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      out[i] = x & 0xff;
+    }
+    return out;
+  }
+
+  const jpegs = new Map<number, Uint8Array>();
+  /** A JPEG of random pixels, at least `bytes` long: about 1.6 bytes a pixel at quality 90. */
+  function noiseJpeg(bytes: number): Uint8Array {
+    const cached = jpegs.get(bytes);
+    if (cached) return cached;
+    let side = Math.ceil(Math.sqrt(bytes / 1.6));
+    for (;;) {
+      const out = new Uint8Array(jpeg.encode({ data: noise(side * side * 4, side), width: side, height: side }, 90).data);
+      if (out.length >= bytes) {
+        jpegs.set(bytes, out);
+        return out;
+      }
+      side = Math.ceil(side * 1.1);
+    }
+  }
+
+  /** A PDF with one page per entry: a JPEG of about that many bytes, or 0 for a blank page. */
+  async function pdfOf(pageJpegBytes: number[], sharedFontBytes = 0): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    let fontRef: PDFRef | undefined;
+    if (sharedFontBytes > 0) {
+      const program = noise(sharedFontBytes, 7);
+      const file = doc.context.register(doc.context.stream(program, { Length1: sharedFontBytes }));
+      const descriptor = doc.context.register(
+        doc.context.obj({ Type: "FontDescriptor", FontName: "TimesNewRoman,Bold", Flags: 32, FontFile2: file }),
+      );
+      fontRef = doc.context.register(
+        doc.context.obj({ Type: "Font", Subtype: "TrueType", BaseFont: "TimesNewRoman,Bold", FontDescriptor: descriptor }),
+      );
+    }
+    for (const size of pageJpegBytes) {
+      const page = doc.addPage([600, 800]);
+      if (size > 0) {
+        const image = await doc.embedJpg(noiseJpeg(size));
+        page.drawImage(image, { x: 0, y: 0, width: 600, height: 800 });
+      }
+      if (fontRef) {
+        const fonts = doc.context.obj({ F9: fontRef });
+        if (!page.node.Resources()) page.node.set(PDFName.of("Resources"), doc.context.obj({}));
+        page.node.Resources()!.set(PDFName.of("Font"), fonts);
+      }
+    }
+    return doc.save({ useObjectStreams: true });
+  }
+
+  async function returnedPdf(result: Content): Promise<PDFDocument> {
+    const res = result.find((x) => x.type === "resource") as { resource: { blob: string } };
+    return PDFDocument.load(Buffer.from(res.resource.blob, "base64"));
+  }
+
+  it("returns a PDF that fits whole, with its pageCount", async () => {
+    mockImageResponse(await pdfOf([0, 0, 0]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 3 });
+    expect(meta(result).pages).toBeUndefined();
+    expect((await returnedPdf(result)).getPageCount()).toBe(3);
+  });
+
+  it("returns only the pages asked for, even from a PDF that fits whole", async () => {
+    mockImageResponse(await pdfOf([0, 0, 0]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2, last: 2 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 3, pages: { first: 2, last: 2 } });
+    expect(meta(result).nextPage).toBeUndefined();
+    expect((await returnedPdf(result)).getPageCount()).toBe(1);
+    const res = result.find((x) => x.type === "resource") as { resource: { uri: string } };
+    expect(res.resource.uri).toBe(`${ART}#pages=2-2`);
+  });
+
+  it("returns the longest run from page 1 that fits a PDF too large whole, and where to continue", async () => {
+    const pdf = await pdfOf([200_000, 200_000, 200_000, 200_000, 200_000, 200_000]);
+    expect(pdf.length).toBeGreaterThan(CAP);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    const m = meta(result);
+    expect(m.pageCount).toBe(6);
+    expect(m.pages.first).toBe(1);
+    expect(m.pages.last).toBeGreaterThanOrEqual(2);
+    expect(m.pages.last).toBeLessThan(6);
+    expect(m.nextPage).toBe(m.pages.last + 1);
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    expect((await returnedPdf(result)).getPageCount()).toBe(m.pages.last);
+    // One page more would not have fitted.
+    mockImageResponse(pdf, "application/pdf");
+    await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: m.pages.last + 1 } }, LOCAL).then((r) =>
+      expect(meta(r).pages.last).toBe(m.pages.last),
+    );
+  });
+
+  it("stops at pages.last and gives no nextPage when the run asked for fits", async () => {
+    mockImageResponse(await pdfOf([200_000, 200_000, 200_000, 200_000, 200_000, 200_000]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 5, last: 6 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 6, pages: { first: 5, last: 6 } });
+    expect(meta(result).nextPage).toBeUndefined();
+  });
+
+  it("follows nextPage to the last page, every page returned once", async () => {
+    const pdf = await pdfOf([250_000, 250_000, 250_000, 250_000, 250_000]);
+    const seen: number[] = [];
+    let first: number | undefined = 1;
+    while (first !== undefined) {
+      mockImageResponse(pdf, "application/pdf");
+      const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first } }, LOCAL));
+      for (let p = m.pages.first; p <= m.pages.last; p++) seen.push(p);
+      first = m.nextPage;
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("leaves out an embedded font that alone puts one page over the cap", async () => {
+    const pdf = await pdfOf([0, 0], CAP + 50_000);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 1, last: 2 }, fontsLeftOut: true });
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    const out = await returnedPdf(result);
+    const descriptors = [...out.context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("Type")) === PDFName.of("FontDescriptor"));
+    expect(descriptors.length).toBeGreaterThan(0);
+    for (const d of descriptors) expect(d.get(PDFName.of("FontFile2"))).toBeUndefined();
+  });
+
+  it("keeps the embedded fonts of a cut that fits with them", async () => {
+    mockImageResponse(await pdfOf([0, 0], 10_000), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL));
+    expect(m.fontsLeftOut).toBeUndefined();
+  });
+
+  it("shrinks the JPEG of a single page too large to return as it is", async () => {
+    const pdf = await pdfOf([CAP + 200_000, 0]);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 1, last: 1 }, nextPage: 2, imagesShrunk: 1 });
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    const images = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"));
+    expect(images).toHaveLength(1);
+    expect(images[0].dict.get(PDFName.of("Filter"))).toBe(PDFName.of("DCTDecode"));
+  });
+
+  it("refuses a page too large even with fonts left out and no JPEG to shrink", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    const raw = noise(CAP + 100_000, 11);
+    const xobject = doc.context.register(
+      doc.context.stream(raw, { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
+    );
+    page.node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { Im0: xobject } }));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
+      /Page 1 of .* is \d+ KB even with its fonts left out and its JPEG images shrunk, too large to return \(the limit is 700 KB\)\. Open it at /,
+    );
+  });
+
+  it("refuses pages.first past the last page, naming the page count", async () => {
+    mockImageResponse(await pdfOf([0, 0]), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 3 } }, LOCAL)).rejects.toThrow(
+      /has 2 pages; pages\.first 3 is past its last page/,
+    );
+  });
+
+  it("returns what remains when pages.last is past the last page", async () => {
+    mockImageResponse(await pdfOf([0, 0]), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2, last: 9 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 2, last: 2 } });
+    expect(m.nextPage).toBeUndefined();
+  });
+
+  it.each([
+    [{ first: 0 }],
+    [{ first: 1.5 }],
+    [{ first: 3, last: 2 }],
+    [{ last: 2 }],
+    [{ first: "1" }],
+    [[1, 2]],
+    [null],
+  ])("refuses pages %j before any fetch", async (pages) => {
+    await expect(
+      imageReadTool({ memoryArtifactUrl: ART, pages: pages as unknown as ImageReadInput["pages"] }, LOCAL),
+    ).rejects.toThrow(/pages needs first, a page number from 1/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses pages for an image that is not a PDF", async () => {
+    mockImageResponse();
+    await expect(imageReadTool({ imageId: "004884748_02613", pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /is image\/jpeg, not a PDF: pages is only for a PDF Memory/,
+    );
+  });
+
+  it("refuses a PDF too large whole that cannot be split into pages", async () => {
+    const junk = new Uint8Array(CAP + 10).fill(0x20);
+    junk.set(new TextEncoder().encode("%PDF-1.4 not really"));
+    mockImageResponse(junk, "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
+      /is a PDF of 0\.7 MB that could not be split into pages \(it has no %%EOF trailer\)\. Open it at https:\/\/sg30p0/,
+    );
+  });
+
+  it("refuses pages on a small PDF that cannot be split into pages", async () => {
+    mockImageResponse(new TextEncoder().encode("%PDF-1.4 tiny"), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /could not be split into pages \(it has no %%EOF trailer\)/,
+    );
+  });
+
+  it("refuses pages on a PDF with a trailer but no page tree", async () => {
+    mockImageResponse(new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<< >>\nendobj\n%%EOF\n"), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /could not be split into pages \(.+\)\. Open it at /,
+    );
   });
 });
 

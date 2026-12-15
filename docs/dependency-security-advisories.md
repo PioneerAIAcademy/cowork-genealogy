@@ -4,7 +4,10 @@ Tracking note for `npm audit` findings in the repo's JS dependency tree
 (`packages/engine/mcp-server`, npm) and for the Dependabot alerts on the Python trees.
 Re-run the audits after any dependency bump and update this file.
 
-Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree reported 0.
+Last reviewed: **2026-12-15**, when `pdf-lib` 1.17.1 joined the engine's dependencies.
+`npm audit --omit=dev` reported 1 (`cross-spawn`, under Open) and `npm audit` 8, the
+same counts as `main`'s lockfile before the change: `pdf-lib` and its four dependencies
+add none.
 
 > **This file is the mechanism, by decision.** @DallanQ ruled on 2026-09-09 (#2352)
 > that no CI job will audit any dependency tree: failing the build, warning without
@@ -14,10 +17,9 @@ Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree 
 > standing between a new advisory and a shipped artifact.
 
 **Reachability, once, up front.** The engine's production tree
-(`packages/engine/mcp-server`) audits clean — `found 0 vulnerabilities` on
-`npm audit --omit=dev`, restored 2026-11-03 after it had regressed to 8 (see the
-engine-tree re-fix under Fixed). Everything open lives in **devDependencies**, in
-`@anthropic-ai/mcpb`'s chain. The `.mcpb` is built with `npm ci --omit=dev`
+(`packages/engine/mcp-server`) has one finding on `npm audit --omit=dev`, `cross-spawn`,
+in code the server never loads (under Open). Everything else open lives in
+**devDependencies**, in `@anthropic-ai/mcpb`'s chain. The `.mcpb` is built with `npm ci --omit=dev`
 (`scripts/build-mcpb.mjs`), so dev-tree findings never reach **that** artifact.
 Weigh fix churn against that before treating a dev-only HIGH as urgent.
 
@@ -157,6 +159,21 @@ advisory database answers the same question (the backlog section has the command
   percent-encoded scheme normalization). Exploitability is still low, and the reason
   covers all four rather than only the SSRF pair: `ajv` uses it only to resolve
   `$id`/`$ref` in our own static tool schemas, never an attacker-supplied URL.
+
+## Open
+
+- **cross-spawn** (CRITICAL GHSA-ghv9-86vm-4v8m, HIGH GHSA-m6qr-m48x-3xhh and
+  GHSA-w3gc-668g-rf8f, command and argument injection on Windows) —
+  `packages/engine/mcp-server`, production: `cross-spawn@7.0.6` under
+  `@modelcontextprotocol/sdk@1.32.2`, which asks for `^7.0.5`. Patched at 7.1.1
+  (published 2026-11-28); 7.1.2 is inside the SDK's range, so the fix is a lockfile
+  update. The SDK loads it only in `client/stdio.js`, the stdio *client* transport, and
+  nothing in `src/` imports that, so neither shipped artifact runs it.
+
+- **node-forge** (MODERATE GHSA-w4xr-hqv8-ch44, GHSA-j8rw-jp99-435v and
+  GHSA-6cv4-p8m7-4r25; LOW GHSA-6889-vf6x-f3g5 and GHSA-w73w-hhm4-q25p) — dev-only,
+  `node-forge@1.4.2` under `@anthropic-ai/mcpb@2.1.2`. `npm audit` reports a fix
+  available.
 
 ## Deferred / no clean fix
 
