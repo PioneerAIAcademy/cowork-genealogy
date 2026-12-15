@@ -334,6 +334,32 @@ export async function placeSearch(
   return outcome;
 }
 
+/**
+ * The text the verdict is about (`text`, which placeAnswer's checks read) and
+ * the text resolved for it (`lookup`). With a contextName, a one-part place is
+ * read inside it: "Kent" in "Delaware" is "Kent, Delaware", never the one-word
+ * list's Kent, England. When the context's own name is the place's
+ * ("Shenandoah" in "Shenandoah, Schuylkill, Pennsylvania"), the context is the
+ * place. A place of two or more parts already names its own context.
+ */
+function verdictLookup(placeName: string, contextName?: string): { text: string; lookup: string } {
+  const context = contextName?.trim();
+  const segments = placeSegments(placeName);
+  if (!context || segments.length !== 1) return { text: placeName, lookup: placeName };
+  if (foldPlaceName(placeSegments(context)[0] ?? "") === foldPlaceName(segments[0])) {
+    return { text: placeName, lookup: context };
+  }
+  const composed = `${segments[0]}, ${context}`;
+  return { text: composed, lookup: composed };
+}
+
+/** Each of the context's parts is one of the standard place's parts (folded),
+ *  as namesContext reads a context place: "Kent" does not lie in Kentucky. */
+function liesInContext(standardPlace: string, context: string): boolean {
+  const own = new Set(placeSegments(standardPlace).map(foldPlaceName));
+  return placeSegments(context).map(foldPlaceName).every((s) => own.has(s));
+}
+
 export async function placeSearchTool(
   input: PlaceSearchToolInput
 ): Promise<PlaceSearchToolResponse> {
@@ -341,20 +367,20 @@ export async function placeSearchTool(
     input.placeName,
     input.contextName
   );
-  // The standard place for the query text (place-verdict.ts). `contextName`
-  // stands where a fact's other places stand, the context a bare one-part
-  // place is resolved against.
-  const context = input.contextName ? [input.contextName] : [];
-  const answer = await placeAnswer(input.placeName, [], () =>
-    resolveStandardPlace(input.placeName, { contextPlaces: context }),
-  );
+  const { text, lookup } = verdictLookup(input.placeName, input.contextName);
+  const answer = await placeAnswer(text, [], () => resolveStandardPlace(lookup));
+  const context = input.contextName?.trim();
+  const outside =
+    context && answer.standardPlace !== null && !liesInContext(answer.standardPlace, context);
   return {
     results: results.map(simplifyPlaceResult),
     matchType,
     verdict:
       answer.standardPlace === null
         ? { standardPlace: null, reason: answer.reason }
-        : qualifierOnly
+        : outside
+          ? { standardPlace: null, reason: `${answer.standardPlace} does not lie in ${context}` }
+          : qualifierOnly
           ? {
               standardPlace: answer.standardPlace,
               reason: `FamilySearch found no place named '${queryLeaf(input.placeName)}'; this answer is the place the rest of the text names`,

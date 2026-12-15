@@ -240,9 +240,26 @@ packaging fixture-shape test fails a new required field across the recorded
 
 `verdict` is the engine's verdict on the query text, beside the candidates: the
 standard place for `placeName`, or none, and why (`placeAnswer` in
-`src/utils/place-verdict.ts`). A bare one-part place is resolved against the
-context, so `contextName` stands where the other places of a fact would stand,
-and the lookup is `resolveStandardPlace(placeName, { contextPlaces: [contextName] })`.
+`src/utils/place-verdict.ts`). With a `contextName`, the lookup is
+`resolveStandardPlace(text)` with no options, where `text` is:
+1. `contextName` itself, when `placeName` has one part and `contextName`'s first
+   part is the same name (`foldPlaceName`): "Shenandoah" in "Shenandoah,
+   Schuylkill, Pennsylvania" is that borough;
+2. otherwise, for a one-part `placeName`, `"<placeName>, <contextName>"`, which
+   is also the text `placeAnswer` checks, so its country check reads the
+   context: "Kent" in "Delaware" is "Kent, Delaware", never the one-word list's
+   Kent, England;
+3. a `placeName` of two or more parts, as written.
+
+Then, whichever rule applied, an answer that does not lie in the context, where
+each of `contextName`'s parts is one of the answer's parts (folded, as step 2
+names a context place, so "Kent" does not lie in Kentucky), gives
+`{ "standardPlace": null, "reason": "<answer> does not lie in <contextName>" }`.
+The results list never falls back to unfiltered results for an explicit
+context either: step 2 refuses the call instead. So a verdict outside the
+context is never returned. Without a `contextName`, the lookup is
+`resolveStandardPlace(placeName)`, and the shared resolver's one-word rule for a
+one-part place applies as it does to a record fact.
 - `{ "standardPlace": "Bristol, England, United Kingdom" }`, or
 - `{ "standardPlace": "Germany", "reason": "FamilySearch found no place named 'Sierkopas'; this answer is the place the rest of the text names" }`
   when the exact query matched only a qualifier (`qualifierOnly`, step 1), or
@@ -250,9 +267,9 @@ and the lookup is `resolveStandardPlace(placeName, { contextPlaces: [contextName
   the reason naming a non-place phrase ("Same House", never looked up), a
   lookup that found nothing or failed (for a one-part text, telling the caller
   to write its parent jurisdictions into the place text, e.g. "Springfield,
-  Illinois"), an answer naming a different country than the text, or an answer
-  a prose text does not confirm. An answer a text written as a name does not
-  name is still the answer: "Phila., Pa." gives "Philadelphia,
+  Illinois"), an answer naming a different country than the text, an answer
+  outside `contextName`, or an answer a prose text does not confirm. An answer
+  a text written as a name does not name is still the answer: "Phila., Pa." gives "Philadelphia,
   Pennsylvania, United States". A text written as prose, whose first comma part
   has no capital letter, gives the lookup's answer only when the text confirms
   it: "at the home of her daughter, Mrs. John
@@ -541,6 +558,9 @@ npx tsx dev/try-place-search.ts Paris Kentucky  # Paris, Bourbon, Kentucky first
 npx tsx dev/try-place-search.ts Paris Kent      # no Kentucky place
 npx tsx dev/try-place-search.ts Boston USA      # refused, naming the places called Usa (Palau, Japan, Tanzania)
 npx tsx dev/try-place-search.ts Paris           # the first 10 Paris matches, unfiltered
+npx tsx dev/try-place-search.ts Kent Delaware   # verdict Kent, Delaware, not the one-word list's Kent, England
+npx tsx dev/try-place-search.ts Kent England    # verdict Kent, England
+npx tsx dev/try-place-search.ts Shenandoah "Shenandoah, Schuylkill, Pennsylvania"  # verdict that borough
 npx tsx dev/try-place-search.ts "Sierkopas, Germany"          # verdict Germany, with the "no place named 'Sierkopas'" reason
 npx tsx dev/try-place-search.ts "Pressburg, Hungary"          # verdict Pozsony, no reason
 npx tsx dev/try-place-search.ts "Hospital, Cincinnati, Ohio"  # verdict Cincinnati, with the reason
