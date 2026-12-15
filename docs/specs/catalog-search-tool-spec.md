@@ -376,10 +376,10 @@ that did not fit is skipped, and the entries after it are still listed (see
 listed.
 
 On a search by `filmNumber`, the entries for that film are tried before all
-others, so a cut does not leave out the film that was asked for. The film matches
-by microfilm number or DGS, leading zeros ignored. Measured 2026-12-15:
-`filmNumber: "007080132"` listed 163 of the 468 entries of `koha:361915` and not
-the one for DGS 7080132.
+others, so a cut lists the film that was asked for unless its own entry is larger
+than the hit's room. The film matches by microfilm number or DGS, leading zeros
+ignored. Measured 2026-12-15: before this, `filmNumber: "007080132"` listed 163 of
+the 468 entries of `koha:361915` and not the one for DGS 7080132.
 
 ### `hitsOmitted`
 
