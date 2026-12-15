@@ -32,6 +32,7 @@ import type {
   RecordSearchToolResponse,
   ResultsCutNote,
   PlaceField,
+  OtherParentLine,
   RelativeNamedScan,
   RelativeNamedStop,
 } from "../types/record-search.js";
@@ -1444,8 +1445,39 @@ export const RELATIVE_NAMED_MAX_PAGES = 5;
  *  when the answer is cut, since the kept rows are not consecutive in the pool. */
 const relativeNamedResume = new WeakMap<
   RelativeNamedScan,
-  { positions: number[]; cut: (nextOffset: number) => RelativeNamedScan }
+  { positions: number[]; terms: readonly KinTerm[]; cut: (nextOffset: number) => RelativeNamedScan }
 >();
+
+/** Most record IDs one `otherParents` line carries. */
+export const OTHER_PARENT_RECORDS = 3;
+
+/** `scan` with `otherParents` built from `rows`, the kept rows shown, before
+ *  its note. Only a search naming exactly one parent has an other parent:
+ *  each row's named parents other than the one `relativeTerms` matched, whose
+ *  name `parents` builds the same way. */
+function withOtherParents(
+  scan: RelativeNamedScan,
+  rows: readonly RecordSearchResult[],
+  terms: readonly KinTerm[],
+): RelativeNamedScan {
+  const parentTerms = terms.filter((t) => t.prefix === "father" || t.prefix === "mother" || t.prefix === "parent");
+  if (parentTerms.length !== 1) return scan;
+  const prefix = parentTerms[0]!.prefix;
+  const lines = new Map<string | null, OtherParentLine>();
+  for (const row of rows) {
+    const matched = row.relativeTerms?.[prefix]?.name;
+    const others = (row.parents ?? [])
+      .filter((p) => p.name && p.name !== matched)
+      .map((p) => p.name!);
+    const name = others.length > 0 ? others.join(" / ") : null;
+    const line = lines.get(name) ?? { name, count: 0, records: [] };
+    line.count++;
+    if (line.records.length < OTHER_PARENT_RECORDS) line.records.push(row.recordId);
+    lines.set(name, line);
+  }
+  const { note, ...rest } = scan;
+  return { ...rest, otherParents: [...lines.values()].sort((a, b) => b.count - a.count), note };
+}
 
 type RelativeNamedVerdict = "kept" | "absent" | "unknown";
 
@@ -1633,6 +1665,7 @@ async function scanForNamedRelatives(
   const cutStop: RelativeNamedStop = stop === "end" || stop === "depthLimit" ? "count" : stop;
   relativeNamedResume.set(scan, {
     positions,
+    terms,
     cut: (nextOffset) => relativeNamedCut(start, verdicts, nextOffset, cutStop, (c) => relativeNamedNote(cutStop, c)),
   });
   return { entries: kept, totalMatches, scan };
@@ -1694,7 +1727,7 @@ export function fitRecordSearchAnswer(
         returned: kept,
         hasMore: true,
         ...(scan && resume
-          ? { relativeNamed: resume.cut(nextOffset) }
+          ? { relativeNamed: withOtherParents(resume.cut(nextOffset), shown, resume.terms) }
           : {}),
         results: shown,
       },
@@ -2046,6 +2079,7 @@ async function searchOnce(
     relativeScan = { ...counts, note: relativeNamedNote("placeExpansion", counts, refusedAt(counts.nextOffset)) };
     relativeNamedResume.set(relativeScan, {
       positions,
+      terms: kinTerms,
       cut: (nextOffset) =>
         relativeNamedCut(offset, verdicts, nextOffset, "placeExpansion", (c) =>
           relativeNamedNote("placeExpansion", c, refusedAt(nextOffset)),
@@ -2084,7 +2118,12 @@ async function searchOnce(
     if (advice[key]) answer = withKeyBeforeResults(answer, key, advice[key]);
   }
   if (surnameHints) answer = withKeyBeforeResults(answer, "surnameVariantHints", surnameHints);
-  if (relativeScan !== undefined) answer = withKeyBeforeResults(answer, "relativeNamed", relativeScan);
+  if (relativeScan !== undefined) {
+    const resume = relativeNamedResume.get(relativeScan)!;
+    const block = withOtherParents(relativeScan, answer.results, kinTerms);
+    relativeNamedResume.set(block, resume);
+    answer = withKeyBeforeResults(answer, "relativeNamed", block);
+  }
   return answer;
 }
 

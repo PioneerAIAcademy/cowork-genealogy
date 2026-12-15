@@ -487,7 +487,19 @@ export interface RelativeNamedScan {
   /** No row of the pool is left unread past `nextOffset`. */
   poolExhausted: boolean;
   stoppedBy: RelativeNamedStop;
+  /** On a search naming one parent (father, mother or parent): the other
+   *  parent named on the rows shown, one line per name, largest count first. */
+  otherParents?: OtherParentLine[];
   note: string;
+}
+
+export interface OtherParentLine {
+  /** The other parent's name as indexed; `null` when the record names none. */
+  name: string | null;
+  /** Rows shown that name it. */
+  count: number;
+  /** The `recordId` of the first of them, at most OTHER_PARENT_RECORDS. */
+  records: string[];
 }
 
 export interface SubdivisionNameNote {

@@ -3750,6 +3750,75 @@ describe("#5160 relativeNamed", () => {
     expect(cut.relativeNamed!.note).toContain(`kept the ${shown} `);
   });
 
+  /** A row naming the father and a mother called `mother` (given and surname). */
+  function withMother(id: string, given: string, surname: string): FSSearchEntry {
+    const base = householdEntry({ father: "male", mother: "female", spouses: 0 });
+    return JSON.parse(
+      JSON.stringify(base).replaceAll("HHHH-1111", id).replaceAll('"Anna"', JSON.stringify(given)).replaceAll('"Kovacs"', JSON.stringify(surname)),
+    ) as FSSearchEntry;
+  }
+
+  it("sums up the other parent named on the kept rows, a different one on its own line", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      row("D1", "none"),
+      withMother("A2", "Anna", "Kovacs"),
+      row("N3", "named"),
+      withMother("M4", "Maria", "Sloane"),
+      withMother("A5", "Anna", "Kovacs"),
+      row("N6", "named"),
+      withMother("A7", "Anna", "Kovacs"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 8, false));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    const id = (x: string) => `ark:/61903/1:1:${x}`;
+    expect(out.relativeNamed!.otherParents).toEqual([
+      { name: "Anna Kovacs", count: 4, records: [id("A0"), id("A2"), id("A5")] },
+      { name: null, count: 2, records: [id("N3"), id("N6")] },
+      { name: "Maria Sloane", count: 1, records: [id("M4")] },
+    ]);
+    expect(Object.keys(out.relativeNamed!).slice(-2)).toEqual(["otherParents", "note"]);
+  });
+
+  it("sums up the fathers on a mother search", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const out = await recordSearchTool(
+      { surname: "Sugecz", motherGivenName: "Anna", motherSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(out.relativeNamed!.otherParents).toEqual([{ name: "Wm. Neal", count: 1, records: ["ark:/61903/1:1:A0"] }]);
+  });
+
+  it("gives no other parent when both parents, or no parent, are searched", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const both = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kovacs" }, LOCAL);
+    expect(both.relativeNamed!.otherParents).toBeUndefined();
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const spouse = await recordSearchTool(
+      { surname: "Sugecz", spouseGivenName: "Anna", spouseSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(spouse.relativeNamed!.otherParents).toBeUndefined();
+  });
+
+  it("sums up only the rows shown when a page is cut to fit one answer", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      withMother("A1", "Anna", "Kovacs"),
+      withMother("B2", "Berta", "Szabo"),
+      withMother("M3", "Maria", "Sloane"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 4, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed!.otherParents!.map((l) => l.name)).toEqual(["Anna Kovacs", "Berta Szabo", "Maria Sloane"]);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeLessThan(4);
+    const lines = cut.relativeNamed!.otherParents!;
+    expect(lines.reduce((n, l) => n + l.count, 0)).toBe(shown);
+    expect(lines.map((l) => l.name)).not.toContain("Maria Sloane");
+  });
+
   it("is refused without a relative's name to look for", () => {
     expect(() => validateInput({ surname: "Sugecz", relativeNamed: true })).toThrow(/needs at least one/);
     expect(() => validateInput({ surname: "Sugecz", fatherSurnameExact: true, relativeNamed: true })).toThrow(

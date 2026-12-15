@@ -1096,6 +1096,7 @@ whether any row of the pool is unread, and `totalMatches` the whole pool. A
 | `nextOffset` | The `offset` to send next to read on without skipping a row: just past the last kept row when the page filled. |
 | `poolExhausted` | No row is left unread past `nextOffset`. |
 | `stoppedBy` | `count`, `end`, `pageLimit`, `depthLimit`, `throttled`, `budget` or `placeExpansion`. |
+| `otherParents` | On a search naming exactly one of father, mother or parent: the other parent named on the rows shown, one line per name (`name`, `count`, and the `recordId` of up to 3 of them), largest count first, `name: null` for rows naming no other parent. Absent on any other search. |
 | `note` | The same in a sentence, with where to resume. |
 
 **Throttled pages.** While an account is over FamilySearch's record-search
@@ -1117,7 +1118,16 @@ consecutive in the pool, so `resultsCut.nextOffset` and the block's
 and both notes say to resend with `relativeNamed`. The block's counts and note
 cover only the rows up to that offset: `kept` is the rows shown, and `scanned`
 and the two dropped counts are the rows read before it, so a caller adding up
-`kept` over its calls counts each row once.
+`kept` over its calls counts each row once. `otherParents` is built from the
+rows shown.
+
+**Other parents.** A search for a person's children through one parent keeps
+every child of that name, whoever the other parent is, and a page can hold a
+hundred. `otherParents` puts each other parent named on the rows shown on a
+line of its own, so a child of another mother or father is not lost among the
+known spouse's children. The searched parent is left out of each row by the
+name `relativeTerms` matched, which `parents` builds the same way, not by sex,
+so an other parent whose sex is indexed wrongly is still listed.
 
 **Place expansion.** When the place is searched under several names, only the
 page's merged rows are filtered, with no further reading, because reading on
@@ -2175,6 +2185,10 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 111 | The budget spent before the first page fails the call; a page that fills on the pool's last row says `poolExhausted: true` | First-page budget; exhausted pool |
 | 112 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes; its block's counts and note cover only the rows up to there, whether every row read was kept or only some | Cut page |
 | 113 | Under a place expansion the note gives the next offset while that call fits, says how to read on with `recordCountry` when it would be refused as too deep, and says the pool ended at its end | Expansion resume |
+| 114 | A father search's `otherParents` gives each mother on the kept rows a line with its count and up to 3 record IDs, rows naming no mother under `name: null`, largest count first, just before `note` | Other parents |
+| 115 | A mother search's `otherParents` lists the fathers | Other parents, mother search |
+| 116 | A search naming both parents, or only a spouse, has no `otherParents` | No other parent |
+| 117 | A page cut by `resultsCut` has `otherParents` built from the rows shown only | Cut page summary |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also
