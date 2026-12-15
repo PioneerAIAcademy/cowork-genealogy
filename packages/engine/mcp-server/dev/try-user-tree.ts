@@ -44,8 +44,8 @@
  *    `characters`. Opens a second note and deletes it.
  * 5b. With --copy: reads that Family Tree person, then copies them with their
  *    parents and spouses (at most 5 people) with user_tree_copy, timed: the copy's
- *    time is what the spec's "Not yet measured" asks for, printed on a COPY TIME
- *    line. Reads them back with user_tree_read by their Family Tree ids and checks
+ *    time, printed on a COPY TIME line, is the one in the spec's "Writes that fail"
+ *    (RESULTS). Reads them back with user_tree_read by their Family Tree ids and checks
  *    each one's `family_tree_id`, each parent's link to the person, and that each
  *    copied couple carries the facts (type and date) Family Tree's own couple record
  *    holds, saying so when no spouse was copied; copies them again and checks nobody
@@ -54,7 +54,7 @@
  * 5c. Merges two invented people with user_tree_merge: the duplicate has a Birth
  *    that disagrees and a Burial the survivor lacks. Prints one raw entry of the
  *    merge analysis' `duplicateResources` and of its `conflictingResources` (their
- *    shape is not measured), then checks the merge was saved, the survivor gained
+ *    shape is in RESULTS), then checks the merge was saved, the survivor gained
  *    the Burial, the duplicate left the tree's person list, and `notCarried` names
  *    the Birth that disagreed.
  * 6. Removes every relationship it made with `removeRelationshipIds`, every
@@ -137,6 +137,22 @@
  * 270 requests (61 writes), no 429 or 503, median write 301 ms, median read 251 ms.
  * An earlier run the same day sent gender Unknown to b, then a wife and a mother:
  * FamilySearch answered 400 and the save put it in `refused`; gender moved to e.
+ *
+ * RESULTS — copy and merge (issue #5176), production, 2026-12-15, a user's own
+ * sign-in on an account with no AI Research tree, `--copy KWZZ-999` (deceased, with
+ * both parents and a spouse): every check passed (143).
+ * - COPY TIME: 11333 ms for 4 people (the person, both parents, the spouse), 41
+ *   requests (13 writes), 4 created. The couple carried Family Tree's one Marriage;
+ *   a second copy created nobody; the current tree read GLOBAL before and after.
+ * - MERGE ANALYSIS ENTRY SHAPE: a `duplicateResources` entry is
+ *   `{"resource": ".../persons/<duplicate>/conclusions/<fact id>"}`; a
+ *   `conflictingResources` entry is `{"duplicateResource": {"resource": …},
+ *   "survivorResource": {"resource": …}}`. Both are shapes `notCarried` reads, and it
+ *   named the Birth that disagreed. The merge: 1287 ms, 5 requests (1 write).
+ * - REMOVED PEOPLE STILL ON THE TREE'S PERSON LIST: none of the 10 removed (0 listed,
+ *   1 page), so no bulk read of a listed removed person was answered to measure.
+ * The whole run: 427 requests (89 writes), no 429 or 503, median write 299 ms,
+ * median read 250 ms.
  */
 import { LOCAL } from "../src/auth/principal.js";
 import { fsFetch } from "../src/utils/fs-fetch.js";
@@ -747,7 +763,7 @@ try {
   if (m1 && m2) {
     const analysis = (await rawJson(`/platform/tree/persons/${m1}/merges/${m2}`, "application/x-fs-v1+json")).mergeAnalyses?.[0];
     console.log(
-      `\n== MERGE ANALYSIS ENTRY SHAPE (the spec's "Not yet measured"): duplicateResources[0] ${JSON.stringify(analysis?.duplicateResources?.[0])}; ` +
+      `\n== MERGE ANALYSIS ENTRY SHAPE (RESULTS): duplicateResources[0] ${JSON.stringify(analysis?.duplicateResources?.[0])}; ` +
         `conflictingResources[0] ${JSON.stringify(analysis?.conflictingResources?.[0])}`,
     );
     const merged = await timed("merge: m2 folded into m1", () => userTreeMergeTool({ keep: m1, duplicate: m2 }, LOCAL));

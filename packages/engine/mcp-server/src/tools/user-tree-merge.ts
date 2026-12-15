@@ -61,7 +61,8 @@ function parseInput(input: UserTreeMergeInput): { keep: string; duplicate: strin
   return { keep, duplicate };
 }
 
-/** An entry of a merge analysis' lists. Not measured: its shape (spec, "Copying and merging"). */
+/** An entry of a merge analysis' lists: `{resource}`, or a conflict's nested
+ * `duplicateResource` and `survivorResource` (measured, `dev/try-user-tree.ts` RESULTS). */
 type Entry = { resource?: string; resourceId?: string; duplicateResource?: Entry; survivorResource?: Entry };
 
 interface MergeAnalysis {

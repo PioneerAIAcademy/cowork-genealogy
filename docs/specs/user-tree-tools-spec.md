@@ -1083,7 +1083,8 @@ What FamilySearch answers each of them for a saved person's id (measured:
   refused with nothing sent. The merge is sent once: a lost answer is reported as
   unconfirmed, with no read of the person list to see whether it landed. The
   answer lists the duplicate's facts that were not carried: those no
-  `duplicateResources` entry names, less any `keep` already holds the same (type,
+  `duplicateResources` entry names (an entry is a `resource` URL ending in the
+  fact's id; measured, 2026-12-15), less any `keep` already holds the same (type,
   date, place and value). When the analysis names none of the duplicate's other
   facts in any of its lists, which were carried is not known, and the answer
   says to read `keep`.
@@ -1125,7 +1126,10 @@ What FamilySearch answers each of them for a saved person's id (measured:
   budget). A save creating a family of 5 with 5 relationships (a couple with a
   Marriage and an `Engagement` note, two child-and-parents records with markers
   and sources tied to one parent's link), 3 sources and the tree took 13.6 s and
-  14.9 s (40 requests, 22 writes; `dev/try-user-tree.ts`, 2026-12-14).
+  14.9 s (40 requests, 22 writes; `dev/try-user-tree.ts`, 2026-12-14). A copy
+  of 4 people (a person, both parents and a spouse, with the couple's Marriage)
+  took 11.3 s (41 requests, 13 writes; `dev/try-user-tree.ts --copy KWZZ-999`,
+  2026-12-15).
 - **Rate limiting** (measured, same runs): 108 and 112 requests in about 30 s
   met no 429, no 503 and no `Retry-After`. The median write took 285 to 301 ms
   and the median read 234 to 244 ms.
@@ -1170,13 +1174,10 @@ scripts as the pattern, and writes the result into the probe's header.
 - Whether the browser in which the tools' sign-in was granted shares the tools'
   session, and with it the selection. A browser signed in apart from the tools
   does not (measured).
-- How long a copy of five people takes (`dev/try-user-tree.ts --copy`).
-- Whether a person removed from the tree stays on its person list, and what the
-  bulk read `?pids=` answers for one that does. A copy reads a listed person the
-  bulk read left out by id, and takes only a 404 or a 410 as removed.
-- The shape of an entry in a merge analysis' lists. `user_tree_merge` reads an
-  entry's `resourceId`, a `resource` URL ending in the id, and a nested
-  `duplicateResource` or `survivorResource`, the shapes the probes read.
+- What the bulk read `?pids=` answers for a removed person still on the tree's
+  person list. In the one run that looked, none of 10 removed people stayed listed
+  (`dev/try-user-tree.ts`, 2026-12-15). A copy reads a listed person the bulk read
+  left out by id, and takes only a 404 or a 410 as removed.
 
 ## What adding the tools touches
 
