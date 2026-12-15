@@ -39,14 +39,16 @@ const person = (id: string, d: Record<string, string>, living = false) => ({
 });
 
 // Route by URL fragment so call order does not matter. After the test's own
-// handlers: the Family Tree select, and the person read a given personId gets
-// first (a Family Tree person, so nothing is refused).
+// handlers: the Family Tree select, the person read a given personId gets first
+// (a Family Tree person, so nothing is refused), and an empty catalog. Left
+// unrouted, a catalog read retries in the background into the tests after it.
 function route(handlers: Record<string, () => unknown>) {
   mockFetch.mockImplementation(async (url: string) => {
     for (const [frag, fn] of Object.entries(handlers)) {
       if (String(url).includes(frag)) return fn();
     }
     if (url === SESSION_TREE_URL) return json({}, 204);
+    if (String(url).includes("/service/search/hr/v2/collections")) return json({ entries: [] });
     const read = String(url).match(/\/platform\/tree\/persons\/([^/?]+)$/);
     if (read) return json({ persons: [{ id: read[1] }] });
     throw new Error(`unrouted ${url}`);
@@ -148,6 +150,21 @@ describe("treeGapsTool", () => {
     expect(mockFetch.mock.calls.map((c) => String(c[0]))).toEqual([
       "https://api.familysearch.org/platform/tree/persons/PJPP-SAVE",
     ]);
+  });
+
+  it("fails, with nothing more sent, when the person read fails another way (a 5xx after its retries)", async () => {
+    route({
+      "/platform/tree/persons/R": () => json({}, 500),
+      "/tree/ancestry": () => json({ persons: [person("R", { ascendancyNumber: "1", name: "R", gender: "Male" })] }),
+      "/service/search/hr/v2/collections": () => json({ entries: [] }),
+    });
+    const err = await treeGapsTool({ personId: "R" }, LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err instanceof RoutineAnswer).toBe(false);
+    expect((err as Error).message).toMatch(/^FamilySearch answered 500\b.*reading person R\.$/);
+    const sent = mockFetch.mock.calls.map((c) => String(c[0]));
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every((u) => u.endsWith("/platform/tree/persons/R"))).toBe(true);
   });
 
   it("stops waiting for the lock at 48 s, with no tree read sent after the person read", async () => {

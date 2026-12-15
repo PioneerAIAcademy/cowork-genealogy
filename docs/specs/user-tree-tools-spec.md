@@ -934,14 +934,19 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **`user_tree_read`'s answer is held to `TOOL_RESULT_CHAR_BUDGET`** (40,000
   characters, `src/constants.ts`). People are returned whole, in the order asked
   for, while they fit, and `notRead` lists the ids of the rest. The first person
-  is returned whatever their size.
+  is returned whatever their size. The notes on ids that were not read (refused,
+  not found, or out of time: one short sentence each, at most 5) come after, and
+  can take a lone first person's answer past 40,000 characters, still well under
+  the client's 50,000. With two or more people, a last check leaves out the last
+  person, with every id asked that named them, until the answer, notes included,
+  fits.
 - **A person who alone would pass that limit is returned with their notes by
   title:** each note carries only `id`, `title` and `characters`, the length of
   its stored text. This holds wherever the person stands in the order, and
   the limit is then applied to them in that form. The answer carries `warning`,
   one sentence for each such person: their name and id, the total length of
-  their notes, that the notes are listed by title and one is read in full with
-  `noteIds`, and to tell the researcher and offer to shorten them. The warning is
+  their notes, that the notes are listed by title and up to 3 are read in full
+  with `noteIds`, and to tell the researcher and offer to shorten them. The warning is
   given only when the person, with their notes by title, then fits: a person
   still over the limit is too large for their facts and relatives, not their
   notes, and shortening the notes would not help. The model

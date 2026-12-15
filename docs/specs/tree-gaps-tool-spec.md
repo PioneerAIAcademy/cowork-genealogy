@@ -315,8 +315,10 @@ holes); a failed read of the root's own descendancy fails the call. A saved
 person's id is refused with a `RoutineAnswer` before anything is sent: `"tree_gaps:
 ${personId} is a person in the researcher's own tree, and tree_gaps reads
 FamilySearch's Family Tree. Read the person with user_tree_read, and pass their
-family_tree_id here when they have one."` A wait for the session-tree lock past
-48 s fails the call, as above.
+family_tree_id here when they have one."` A person read that fails any other
+way than 403 (a 5xx after its retries, a 429, a time-out) fails the call, with
+nothing more sent: going on could return the factless answer the refusal
+prevents. A wait for the session-tree lock past 48 s fails the call, as above.
 
 ## Not in scope
 

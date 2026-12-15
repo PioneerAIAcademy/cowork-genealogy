@@ -628,8 +628,8 @@ describe("user_tree_read's size limit", () => {
     const total = 45_000 + [...SMALL].length;
     expect(out.warning).toBe(
       `Zzprobe Alpha Aitestperson (${father.id}) has ${total.toLocaleString("en-US")} characters of notes, too many ` +
-        "to return in full, so they are listed by title and noteIds reads one in full: tell the researcher, and " +
-        "offer to shorten them.",
+        "to return in full, so they are listed by title and noteIds reads up to 3 of them in full: tell the " +
+        "researcher, and offer to shorten them.",
     );
     expect(out.warning).not.toMatch(/user_tree_note/);
     expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
@@ -684,6 +684,24 @@ describe("user_tree_read's size limit", () => {
     const asRelative = out.persons.find((p) => p.id === father.id);
     expect(asRelative?.notes).toBeUndefined();
     expect(asRelative?.facts?.some((f) => f.type === "Residence")).toBe(false);
+    expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+  });
+
+  it("a later id of a person kept through a Family Tree id leaves with them when the re-check drops them", async () => {
+    // KNDX-MKG keeps the father; his own id, asked after it, is that same person; then
+    // KWZZ-999 is refused, and the re-check leaves the father out.
+    const refusedNote = JSON.stringify(
+      "Not read: KWZZ-999, which is not in the researcher's AI Research tree and to which no saved person is linked.",
+    ).length + 1;
+    const later = JSON.stringify({ notRead: [father.id, "KWZZ-999"] }).length - 1;
+    const withNote = (size: number) => family({ notes: { [mother.id]: [layoutNote("m-note", "Mother", size)] } });
+    install(withNote(20_000));
+    const base = answerLength(await userTreeReadTool({ personIds: [mother.id, "KNDX-MKG"] }, LOCAL));
+    const target = TOOL_RESULT_CHAR_BUDGET - later - Math.floor((refusedNote - later) / 2);
+    install(withNote(20_000 + target - base));
+    const out = await userTreeReadTool({ personIds: [mother.id, "KNDX-MKG", father.id, "KWZZ-999"] }, LOCAL);
+    expect(out.notRead).toEqual(["KNDX-MKG", father.id]);
+    expect(out.notes?.some((n) => n.startsWith("Not read: KWZZ-999"))).toBe(true);
     expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
   });
 });

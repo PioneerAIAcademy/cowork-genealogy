@@ -279,7 +279,12 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
 
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i];
-    if (kept.some((k) => k.subjectId === id)) continue;
+    // Kept already, through a Family Tree id asked before: this id leaves with them too.
+    const keptAs = kept.find((k) => k.subjectId === id);
+    if (keptAs) {
+      if (!keptAs.asked.includes(id)) keptAs.asked.push(id);
+      continue;
+    }
     if (deadline - Date.now() <= 0) {
       timedOut.push(id);
       continue;
@@ -359,7 +364,7 @@ function warningFor(subject: UserTreePerson, stored: StoredNote[]): string {
   const total = stored.reduce((sum, x) => sum + characters(x.text), 0);
   return (
     `${name} (${subject.id}) has ${total.toLocaleString("en-US")} characters of notes, too many to return in full, ` +
-    "so they are listed by title and noteIds reads one in full: tell the researcher, and offer to shorten them."
+    "so they are listed by title and noteIds reads up to 3 of them in full: tell the researcher, and offer to shorten them."
   );
 }
 

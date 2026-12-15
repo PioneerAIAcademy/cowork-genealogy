@@ -14,6 +14,7 @@ import {
   FAMILY_TREE,
   LOCK_WAIT_MESSAGE,
   SESSION_TREE_URL,
+  SessionLockTimeout,
   restoreSwitchedSessionTrees,
   setSessionTree,
   withSessionLock,
@@ -231,6 +232,25 @@ describe("withSessionTree", () => {
     expect(bOutcome).toBe(LOCK_WAIT_MESSAGE);
     expect(cWhileA).toBe("resolved");
     expect(seen).toEqual(["a in", "c ran", "a out"]);
+  });
+
+  it("a shared turn behind a timed-out exclusive waiter does not start while another exclusive turn runs", async () => {
+    const order: string[] = [];
+    let releaseE!: () => void;
+    const e = withSessionLock(LOCAL, () => new Promise<void>((r) => {
+      order.push("E start");
+      releaseE = () => { order.push("E end"); r(); };
+    }));
+    await Promise.resolve();
+    const x = withSessionLock(LOCAL, async () => { order.push("X ran"); }, { waitUntil: Date.now() + 20 })
+      .catch((err) => { order.push(err instanceof SessionLockTimeout ? "X timed out" : "X error"); });
+    const s = withSessionLock(LOCAL, async () => { order.push("S start"); }, { shared: true });
+    await new Promise((r) => setTimeout(r, 60)); // X has timed out by now
+    releaseE();
+    await Promise.all([e, x, s]);
+    expect(order).toContain("X timed out");
+    expect(order).not.toContain("X ran");
+    expect(order.indexOf("S start")).toBeGreaterThan(order.indexOf("E end"));
   });
 
   it("with waitUntil and the lock free, runs the call", async () => {

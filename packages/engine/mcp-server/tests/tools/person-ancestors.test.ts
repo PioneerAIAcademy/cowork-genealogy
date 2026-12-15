@@ -354,6 +354,17 @@ describe("person_ancestors", () => {
     }
   });
 
+  it("fails, with nothing more sent, when the person read fails another way (a 5xx after its retries)", async () => {
+    mockPersonRead(500);
+    mockOk(leanResponse());
+    const err = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err instanceof RoutineAnswer).toBe(false);
+    expect((err as Error).message).toMatch(/^FamilySearch answered 500\b.*reading person LZJW-C31\.$/);
+    expect(urls().length).toBeGreaterThan(0);
+    expect(urls().map(kind).every((k) => k === "person")).toBe(true);
+  });
+
   it("a person read with no person, or a 403, refuses nothing", async () => {
     for (const status of [204, 404, 410, 403]) {
       mockFetch.mockClear();
