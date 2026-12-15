@@ -88,13 +88,16 @@ async function fetchAttachmentMap(
 
 /**
  * `opts.treeId` answers for that tree instead of the Family Tree. The endpoint
- * takes no tree parameter, so the session's current tree is switched for the
- * call (`withSessionTreeHeld`). Not advertised in the MCP schema: an agent has no
- * tree id to pass.
+ * takes no tree parameter, so the tree is selected for the call and Family Tree
+ * after it (`withSessionTreeHeld`). Not advertised in the MCP schema: an agent has
+ * no tree id to pass.
  *
- * Every call holds the session-tree lock, since the endpoint answers from
- * whichever tree is selected: a `user_tree_*` read that has the researcher's own
- * tree selected finishes and restores it before this reads.
+ * Every call holds a turn on the session-tree lock, since the endpoint answers
+ * from whichever tree is selected: a `user_tree_*` read that has the researcher's
+ * own tree selected finishes, and selects Family Tree, before this reads. With no
+ * `treeId` the call selects nothing and takes a shared turn, beside the other
+ * Family Tree readers, so a session another program left on a user tree answers
+ * from that tree.
  */
 export async function sourceAttachmentsTool(
   input: SourceAttachmentsInput,
@@ -116,10 +119,15 @@ export async function sourceAttachmentsTool(
     );
   }
   const { treeId } = opts;
-  return withSessionLock(principal, () =>
-    treeId
-      ? withSessionTreeHeld(principal, treeId, () => readAttachments(input, principal))
-      : readAttachments(input, principal),
+  // With no treeId nothing is selected: a shared turn, beside the other Family
+  // Tree readers. Selecting a tree needs the line to itself.
+  return withSessionLock(
+    principal,
+    () =>
+      treeId
+        ? withSessionTreeHeld(principal, treeId, () => readAttachments(input, principal))
+        : readAttachments(input, principal),
+    { shared: !treeId },
   );
 }
 

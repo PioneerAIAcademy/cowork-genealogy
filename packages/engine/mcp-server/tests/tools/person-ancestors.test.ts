@@ -17,53 +17,113 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { personAncestorsTool } from "../../src/tools/person-ancestors.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
+import { FAMILY_TREE as FAMILY_TREE_ID, LOCK_WAIT_MESSAGE, SESSION_TREE_URL, withSessionLock, withSessionTree } from "../../src/utils/session-tree.js";
 import type { FSAncestryResponse } from "../../src/types/person-ancestors.js";
+import { FAMILY_TREE, createFakeFamilySearch } from "../helpers/fake-user-tree-fs.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
+// ─── Response mocks ─────────────────────────────────────────────────────────
+//
+// Answered by URL, not by call order: every call with a personId reads the
+// person, selects Family Tree, then reads the ancestry. Each queue repeats its
+// last answer once it runs dry, so a retry gets the same answer.
+
+interface MockResponse {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  json: () => Promise<unknown>;
+  text: () => Promise<string>;
+  headers: Headers;
+}
+
+function answer(status: number, body: unknown = {}, headers = new Headers()): MockResponse {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText: "",
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(status === 204 ? "" : JSON.stringify(body)),
+    headers,
+  };
+}
+
+interface Queue {
+  items: MockResponse[];
+  last?: MockResponse;
+}
+let ancestryQueue: Queue = { items: [] };
+let currentUserQueue: Queue = { items: [] };
+let personAnswer: MockResponse | undefined;
+
+function next(queue: Queue, what: string): MockResponse {
+  if (queue.items.length > 0) queue.last = queue.items.shift();
+  if (!queue.last) throw new Error(`no ${what} answer queued`);
+  return queue.last;
+}
+
 beforeEach(() => {
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
   mockedGetValidToken.mockResolvedValue("test-token");
+  ancestryQueue = { items: [] };
+  currentUserQueue = { items: [] };
+  personAnswer = undefined;
+  mockFetch.mockImplementation(async (url: string) => {
+    if (url === SESSION_TREE_URL) return answer(204);
+    const person = url.match(/\/platform\/tree\/persons\/([^/?]+)/);
+    if (person) return personAnswer ?? answer(200, { persons: [{ id: person[1] }] });
+    if (url.includes("/platform/users/current")) return next(currentUserQueue, "users/current");
+    if (url.includes("/platform/tree/ancestry")) return next(ancestryQueue, "ancestry");
+    throw new Error(`unexpected request ${url}`);
+  });
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ─── Response mocks ─────────────────────────────────────────────────────────
-
 function mockOk(body: FSAncestryResponse): void {
-  mockFetch.mockResolvedValueOnce({
-    ok: true,
-    status: 200,
-    json: () => Promise.resolve(body),
-    headers: new Headers(),
-  });
+  ancestryQueue.items.push(answer(200, body));
 }
 
 function mockStatus(status: number, location?: string, body: unknown = {}): void {
   const headers = new Headers();
   if (location) headers.set("location", location);
-  mockFetch.mockResolvedValueOnce({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: "",
-    json: () => Promise.resolve(body),
-    headers,
-  });
+  ancestryQueue.items.push(answer(status, body, headers));
 }
 
 function mockCurrentUser(personId?: string): void {
-  mockFetch.mockResolvedValueOnce({
-    ok: true,
-    status: 200,
-    json: () => Promise.resolve({ users: [personId ? { personId } : {}] }),
-    headers: new Headers(),
-  });
+  currentUserQueue.items.push(answer(200, { users: [personId ? { personId } : {}] }));
 }
+
+function mockCurrentUserStatus(status: number): void {
+  currentUserQueue.items.push(answer(status));
+}
+
+/** The person read's answer, for every call until the next test. */
+function mockPersonRead(status: number, body: unknown = {}): void {
+  personAnswer = answer(status, body);
+}
+
+/** Every URL sent, in order. */
+function urls(): string[] {
+  return mockFetch.mock.calls.map((c) => String(c[0]));
+}
+
+const kind = (u: string): string =>
+  u === SESSION_TREE_URL
+    ? "session"
+    : u.includes("/platform/tree/persons/")
+      ? "person"
+      : u.includes("/platform/users/current")
+        ? "users/current"
+        : u.includes("/platform/tree/ancestry")
+          ? "ancestry"
+          : u;
 
 function lastCall(): [string, { headers: Record<string, string> }] {
   const call = mockFetch.mock.calls.at(-1);
@@ -212,13 +272,9 @@ describe("person_ancestors", () => {
     mockOk(leanResponse()); // ancestry on the resolved id
     const r = await personAncestorsTool({}, LOCAL);
     expect(r.persons.length).toBe(4);
-    expect(mockFetch.mock.calls[0][0] as string).toContain(
-      "/platform/users/current",
-    );
-    expect(mockFetch.mock.calls[1][0] as string).toContain(
-      "/platform/tree/ancestry",
-    );
-    expect(mockFetch.mock.calls[1][0] as string).toContain("person=LZJW-C31");
+    // The account's own person is a Family Tree person: no person read.
+    expect(urls().map(kind)).toEqual(["users/current", "session", "ancestry"]);
+    expect(urls()[2]).toContain("person=LZJW-C31");
   });
 
   it("treats empty/whitespace personId as 'use current user'", async () => {
@@ -231,19 +287,98 @@ describe("person_ancestors", () => {
   });
 
   // 4b — no needless lookup
-  it("with a provided personId, makes a single ancestry fetch (no current-user lookup)", async () => {
+  it("with a provided personId, reads the person, selects Family Tree, then reads the ancestry", async () => {
     mockOk(leanResponse());
     await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0][0] as string).toContain(
-      "/platform/tree/ancestry",
-    );
-    expect(mockFetch.mock.calls[0][0] as string).not.toContain("users/current");
+    expect(urls().map(kind)).toEqual(["person", "session", "ancestry"]);
+    expect(urls()[0]).toContain("/platform/tree/persons/LZJW-C31");
+    expect(JSON.parse(String(mockFetch.mock.calls[1][1].body))).toEqual({ treeId: "PRIVATE" });
+    expect(mockFetch.mock.calls[1][1].method).toBe("POST");
+  });
+
+  it("refuses a user-tree person's id before anything else is sent, naming user_tree_read", async () => {
+    mockPersonRead(200, { persons: [{ id: "PJPP-SAVE", personInfo: [{ treeId: "9NMM-TREE" }] }] });
+    mockOk(leanResponse());
+    const err = await personAncestorsTool({ personId: "PJPP-SAVE" }, LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect((err as Error).message).toMatch(/PJPP-SAVE is a person in the researcher's own tree/);
+    expect((err as Error).message).toMatch(/user_tree_read/);
+    expect((err as Error).message).toMatch(/family_tree_id/);
+    expect(urls().map(kind)).toEqual(["person"]);
+  });
+
+  it("runs while a Family Tree scan holds its turn", async () => {
+    mockOk(leanResponse());
+    let release!: () => void;
+    // tree_gaps' scan: a shared Family Tree turn, held until released.
+    const scan = withSessionTree(LOCAL, FAMILY_TREE_ID, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 5));
+    const call = personAncestorsTool({ personId: "LZJW-C31" }, LOCAL);
+    let done = false;
+    void call.then(() => (done = true), () => (done = true));
+    await new Promise((r) => setTimeout(r, 50));
+    const whileScan = done;
+    release();
+    await scan;
+    await call;
+    expect(whileScan).toBe(true);
+  });
+
+  it("stops waiting for the lock at its 40 s budget, with the ancestry read never sent", async () => {
+    mockOk(leanResponse());
+    let release!: () => void;
+    // A notebook read: an exclusive turn, held until released.
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    const realNow = Date.now.bind(Date);
+    let jump = 0;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + jump);
+    const base = mockFetch.getMockImplementation()!;
+    // The person read is answered, and then the clock passes the 40 s budget.
+    mockFetch.mockImplementation(async (url: string, init?: unknown) => {
+      const r = await base(url, init as never);
+      if (String(url).includes("/platform/tree/persons/")) jump = 40_001;
+      return r;
+    });
+    try {
+      // Bounded, so a call that never stops waiting fails the test instead of hanging it.
+      const outcome = await Promise.race([
+        personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).then(() => "resolved", (e: Error) => e.message),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 2_000)),
+      ]);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(urls().map(kind)).toEqual(["person"]);
+    } finally {
+      clock.mockRestore();
+      release();
+      await held;
+    }
+  });
+
+  it("fails, with nothing more sent, when the person read fails another way (a 5xx after its retries)", async () => {
+    mockPersonRead(500);
+    mockOk(leanResponse());
+    const err = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err instanceof RoutineAnswer).toBe(false);
+    expect((err as Error).message).toMatch(/^FamilySearch answered 500\b.*reading person LZJW-C31\.$/);
+    expect(urls().length).toBeGreaterThan(0);
+    expect(urls().map(kind).every((k) => k === "person")).toBe(true);
+  });
+
+  it("a person read with no person, or a 403, refuses nothing", async () => {
+    for (const status of [204, 404, 410, 403]) {
+      mockFetch.mockClear();
+      mockPersonRead(status);
+      mockOk(leanResponse());
+      const r = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL);
+      expect(r.persons.length, String(status)).toBe(4);
+      expect(urls().map(kind), String(status)).toEqual(["person", "session", "ancestry"]);
+    }
   });
 
   // 4c — lookup error handling
   it("surfaces current-user lookup errors", async () => {
-    mockStatus(401);
+    mockCurrentUserStatus(401);
     await expect(personAncestorsTool({}, LOCAL)).rejects.toThrow(/401|re-authenticate/i);
 
     mockCurrentUser(undefined); // 200 but no users[0].personId
@@ -266,6 +401,10 @@ describe("person_ancestors", () => {
 
   it("raises 404 and 410 as RoutineAnswer, and 403 and 401 as plain errors (#4865)", async () => {
     for (const [status, routine] of [[404, true], [410, true], [403, false], [401, false]] as const) {
+      // The status on the person read as well as on the ancestry read. A person
+      // read that throws leaves its ancestry answer unread, so start each case clean.
+      ancestryQueue = { items: [] };
+      mockPersonRead(status);
       mockStatus(status);
       const err = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).catch((e: unknown) => e);
       expect(err, String(status)).toBeInstanceOf(Error);
@@ -402,7 +541,9 @@ describe("person_ancestors", () => {
     mockOk(leanResponse());
     const r = await personAncestorsTool({ personId: "ABCD-123" }, LOCAL);
     expect(r.persons.length).toBe(4);
-    expect(mockFetch.mock.calls[1][0] as string).toContain("person=WXYZ-789");
+    // The follow-up read runs under the same select.
+    expect(urls().map(kind)).toEqual(["person", "session", "ancestry", "ancestry"]);
+    expect(urls()[3]).toContain("person=WXYZ-789");
   });
 
   // 14b
@@ -436,6 +577,10 @@ describe("person_ancestors", () => {
       [429, /rate limit/i],
     ];
     for (const [status, re] of cases) {
+      // The status on the person read as well as on the ancestry read. A person
+      // read that throws leaves its ancestry answer unread, so start each case clean.
+      ancestryQueue = { items: [] };
+      mockPersonRead(status);
       mockStatus(status);
       await expect(
         personAncestorsTool({ personId: "LZJW-C31" }, LOCAL),
@@ -551,4 +696,67 @@ describe("person_ancestors", () => {
     expect(r).not.toHaveProperty("notes");
   });
 
+});
+
+// ─── Against the fake FamilySearch: the session's current tree ─────────────
+
+describe("person_ancestors and the session's current tree", () => {
+  const TREE = "9NMM-TREE";
+  const people = () =>
+    createFakeFamilySearch({
+      groups: [{ id: "9MMN-GRP", name: "AI Research", treeIds: [TREE] }],
+      persons: [
+        {
+          id: "KFT-ROOT",
+          tree: FAMILY_TREE,
+          gender: "Male",
+          names: [{ id: "n1", given: "Root", surname: "Person", preferred: true }],
+          facts: [
+            { id: "f1", type: "Birth", date: "3 Feb 1801", place: "Boston, Massachusetts" },
+            { id: "f2", type: "Death", date: "1870" },
+          ],
+        },
+        {
+          id: "KFT-DAD1",
+          tree: FAMILY_TREE,
+          gender: "Male",
+          names: [{ id: "n2", given: "Dad", surname: "Person", preferred: true }],
+          facts: [{ id: "f3", type: "Birth", date: "1770" }],
+        },
+        {
+          id: "PJPP-SAVE",
+          tree: TREE,
+          gender: "Male",
+          familyTreeId: "KFT-ROOT",
+          names: [{ id: "n3", given: "Root", surname: "Person", preferred: true }],
+          facts: [{ id: "f4", type: "Birth", date: "1801" }],
+        },
+      ],
+      caprs: [{ id: "CAPR-1", child: "KFT-ROOT", parent1: "KFT-DAD1" }],
+    });
+
+  it("given a user-tree person's id, sends no ancestry read and names user_tree_read", async () => {
+    const fake = people();
+    mockFetch.mockImplementation(fake.fetch);
+    await expect(personAncestorsTool({ personId: "PJPP-SAVE", personDetails: true }, LOCAL)).rejects.toThrow(
+      /user_tree_read/,
+    );
+    expect(fake.sent("/platform/tree/ancestry")).toEqual([]);
+    expect(fake.posts()).toEqual([]);
+  });
+
+  it("given a Family Tree person's id while the AI Research tree is selected, selects Family Tree, returns their facts and leaves Family Tree selected", async () => {
+    const fake = people();
+    fake.state.current = TREE;
+    mockFetch.mockImplementation(fake.fetch);
+    const r = await personAncestorsTool({ personId: "KFT-ROOT", personDetails: true }, LOCAL);
+    const root = r.persons.find((p) => p.id === "KFT-ROOT");
+    expect(root?.facts?.map((f) => f.type)).toEqual(["Birth", "Death"]);
+    expect(r.persons.find((p) => p.id === "KFT-DAD1")?.facts?.map((f) => f.type)).toEqual(["Birth"]);
+    const ancestry = fake.sent("/platform/tree/ancestry");
+    expect(ancestry.map((x) => x.current)).toEqual([FAMILY_TREE]);
+    const session = fake.sent(SESSION_TREE_URL);
+    expect(session.map((x) => x.method)).toEqual(["POST"]);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
 });

@@ -14,6 +14,9 @@ import type {
 } from "../types/person-ancestors.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { fixtureAncestors, loadTreeFixture } from "../utils/tree-fixture.js";
+import { FAMILY_TREE, withSessionTree } from "../utils/session-tree.js";
+import { refuseUserTreePerson } from "../utils/user-tree-write.js";
+import { USER_TREE_BUDGET_MS } from "../utils/user-tree.js";
 
 const API_BASE = "https://api.familysearch.org/platform/tree/ancestry";
 const FS_CURRENT_USER_URL =
@@ -100,8 +103,19 @@ export async function personAncestorsTool(
     if (provided === "") throw new Error(FIXTURE_NEEDS_PERSON_ID);
     return fixtureAncestors(fixture, provided, input, input.generations ?? DEFAULT_GENERATIONS);
   }
+  // The person read and the wait for the session-tree lock share one budget.
+  const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const pid = provided !== "" ? provided : await getCurrentUserPersonId(principal);
-  return fetchAndMap(principal, input, pid, 0);
+  // A saved person's ancestry comes back without facts: refuse the id. The
+  // account's own person (no personId) is always a Family Tree person.
+  if (provided !== "") {
+    await refuseUserTreePerson(principal, "person_ancestors", pid, deadline);
+  }
+  // Facts come back only for the selected tree's people, so select Family Tree:
+  // a shared turn, beside any other Family Tree read.
+  return withSessionTree(principal, FAMILY_TREE, () => fetchAndMap(principal, input, pid, 0), {
+    waitUntil: deadline,
+  });
 }
 
 function validateInput(input: PersonAncestorsInput): void {
