@@ -333,7 +333,7 @@ export function noPlacePageMessage(standardPlace: string): string {
   const broader = broaderPlaces(standardPlace);
   const base = `No wiki page found for "${standardPlace}".`;
   if (broader.length === 0) return base;
-  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}. A country's 'home' page lists its record-type pages in topicPages.`;
+  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}. A broader place's 'home' page lists its record-type pages in topicPages.`;
 }
 
 const HOME_LINK = /\]\(https:\/\/www\.familysearch\.org\/en\/wiki\/([^)\s"]+)_Genealogy[\s")]/;
@@ -354,12 +354,16 @@ function linkParts(slug: string): string[] {
     .filter(Boolean);
 }
 
-/** The places the `{Place}_Genealogy` links in a page's first 2,000 characters (its breadcrumb)
- *  name, in order; null when the page is not text. */
+const BREADCRUMB_LINKS = 3;
+
+/** The places the first `BREADCRUMB_LINKS` `{Place}_Genealogy` links in a page's first 2,000
+ *  characters (its breadcrumb) name, in order; null when the page is not text. */
 function breadcrumbLinks(content: unknown): string[][] | null {
   if (typeof content !== "string") return null;
   const head = content.slice(0, HOME_LINK_SEARCH_CHARS);
-  return [...head.matchAll(new RegExp(HOME_LINK.source, "g"))].map((m) => linkParts(m[1]));
+  return [...head.matchAll(new RegExp(HOME_LINK.source, "g"))]
+    .slice(0, BREADCRUMB_LINKS)
+    .map((m) => linkParts(m[1]));
 }
 
 /**
@@ -375,16 +379,24 @@ export function topicPageFitsPlace(content: unknown, standardPlace: string): boo
 }
 
 /**
- * Whether a topic page found under `parts[i]` is that part's own page: a link in its breadcrumb
- * must name `parts[i]` and the parts after it, in order ("Ohio, United States" under "Ohio",
- * also when a "United States" link comes first). "Delaware, United States" (the state) fails
- * under "Delaware" for "Delaware, Ohio, United States".
+ * Whether a topic page found under `parts[i]` is that part's own page: a breadcrumb link must
+ * name `parts[i]` and the parts after it, in order ("Ohio, United States" under "Ohio", also
+ * when a "United States" link comes first); "Delaware, United States" (the state) does not fit
+ * under "Delaware" for "Delaware, Ohio, United States". A link naming `parts[i]` alone fits when
+ * the part is directly under the country ("British Columbia", "England") or another breadcrumb
+ * link names a part after it; a bare "Lebanon" does not fit for the town in "Lebanon,
+ * Pennsylvania, United States".
  */
 export function topicPageFitsAt(content: unknown, parts: string[], i: number): boolean {
   const own = parts.slice(i).map((p) => p.toLowerCase());
-  return (breadcrumbLinks(content) ?? []).some(
+  const links = breadcrumbLinks(content) ?? [];
+  const match = links.find(
     (link) => link.length > 0 && link.length <= own.length && link.every((p, k) => p === own[k]),
   );
+  if (match === undefined) return false;
+  if (match.length >= 2 || own.length === 2) return true;
+  const parents = new Set(own.slice(1));
+  return links.some((link) => link.length > 0 && parents.has(link[0]));
 }
 
 /** A topic page whose breadcrumb names a place outside `standardPlace` ("Georgia, United States" for
@@ -396,11 +408,11 @@ export function topicPageNamesOtherPlace(content: unknown, standardPlace: string
 
 /**
  * The record-type pages of the most specific place that has them: for each `WIKI_TOPIC_SUFFIXES`
- * entry, the first candidate, narrowest first, whose `{Candidate}_{Suffix}` page the server
- * returns, where a page found under a part narrower than the country must be that part's own
- * (`topicPageFitsAt`); the country's page, tried last, needs no check. A lookup that fails omits
- * that topic rather than failing the place page, and lookups still running at `deadlineAt` are
- * dropped; neither answer is cached.
+ * entry, candidates are tried narrowest first and the first `{Candidate}_{Suffix}` page that is
+ * a narrower part's own (`topicPageFitsAt`) is listed; else the country's page, tried last,
+ * unless its breadcrumb names a place elsewhere (`topicPageNamesOtherPlace`). A slug is fetched
+ * once per topic. A lookup that fails moves on to the next part, and lookups still running at
+ * `deadlineAt` are dropped; neither answer is cached.
  */
 async function topicPagesFor(
   standardPlace: string,
@@ -414,19 +426,29 @@ async function topicPagesFor(
   let failed = false;
   const { results, timedOut } = await settleByDeadline(
     WIKI_TOPIC_SUFFIXES.map((suffix) => async (stopped: () => boolean): Promise<WikiTopicPage | null> => {
+      const topic = suffix.replace(/_/g, " ");
+      const fetched = new Map<string, PageApiResponse | null>();
+      const last = candidates.length - 1;
       for (const [i, name] of candidates.entries()) {
         if (stopped()) return null;
         const slug = `${nameToSlug(name)}_${suffix}`;
-        let page: PageApiResponse | null;
-        try {
-          page = await fetchPage(baseUrl, slug);
-        } catch {
-          failed = true;
-          return null;
+        let page = fetched.get(slug);
+        if (page === undefined) {
+          try {
+            page = await fetchPage(baseUrl, slug);
+          } catch {
+            failed = true;
+            continue;
+          }
+          fetched.set(slug, page);
         }
-        if (page !== null && (i === candidates.length - 1 || topicPageFitsAt(page.content, candidates, i))) {
-          return { topic: suffix.replace(/_/g, " "), url: `${FS_WIKI_BASE}/${slug}` };
+        if (page === null) continue;
+        const hit = { topic, url: `${FS_WIKI_BASE}/${slug}` };
+        if (i === last) {
+          if (!topicPageNamesOtherPlace(page.content, standardPlace)) return hit;
+          continue;
         }
+        if (topicPageFitsAt(page.content, candidates, i)) return hit;
       }
       return null;
     }),
@@ -577,8 +599,8 @@ export const wikiPlacePageSchema = {
     "independent city. The other three sections exist only for a country or a " +
     "state/province: for a more specific place they return no page. " +
     "'home' also returns `topicPages`, the record-type pages of the most " +
-    "specific place that has them (a state, province or county before its " +
-    "country); 'research_tips' returns `searchHelp` when it " +
+    "specific place that has them, such as a state or province before its " +
+    "country; 'research_tips' returns `searchHelp` when it " +
     "links a page on searching the place's records. " +
     WIKI_PAGING_NOTE,
   inputSchema: {
