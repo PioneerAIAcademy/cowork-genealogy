@@ -614,10 +614,11 @@ describe("prose does not test shipped-ness with commit ancestry", () => {
  * heads other text; a file git does not track yet (CI checks the committed tree);
  * a citation split across template literals, a `\` continuation, wrapped `echo`
  * lines, separate one-line HTML or SQL comments, JSON escapes or table cells; a
- * line number after a comma (`e2e-test-spec.md, line 313`). A line number that
- * another file's name follows (`(lines 40-60 of \`run_lite.py\`)`) is that file's.
+ * line number after a comma (`e2e-test-spec.md, line 313`); a `##` comment inside a
+ * fenced code block of a markdown file. A prose line number that another file's
+ * name follows (`(lines 40-60 of \`run_lite.py\`)`) is that file's.
  * Two string literals on consecutive lines read as one string. A markdown heading
- * (`##`, in a `.md` file; elsewhere `##` is a comment mark), a line that opens
+ * (`##`, in a `.md` or `.mdx` file; elsewhere `##` is a comment mark), a line that opens
  * "Section N", and a blank line each start a new sentence. The tag also covers a
  * reverse citation it opens the sentence of ("At the `old-server` tag, §8 of …"),
  * and a plural group it follows ("§§8 and 9 at the `old-server` tag"). Each shape
@@ -765,7 +766,8 @@ function crossFileSpecCitations(
     const start = m.index!;
     let pos = start + m[0].length;
     const lineCite = LINE_AFTER_NAME.exec(flat.slice(pos));
-    if (lineCite && !OTHER_FILE_LINES.test(flat.slice(pos + lineCite[0].length))) {
+    // `:313` and `#L313` are fixed to the spec's name; only a prose "line N" can be another file's.
+    if (lineCite && (/^[:#]/.test(lineCite[0]) || !OTHER_FILE_LINES.test(flat.slice(pos + lineCite[0].length)))) {
       checked++;
       problems.push(`"${flat.slice(start, pos + lineCite[0].length)}" cites a line, which any edit moves: cite the section`);
       continue;
@@ -954,6 +956,9 @@ describe("e2e-test-spec.md § citations resolve", () => {
       "e2e-test-spec.md (line 313 in the table)",
       "e2e-test-spec.md (lines 313-323 of the spec)",
       "e2e-test-spec.md line 313 in v1.2",
+      "see docs/specs/e2e-test-spec.md:313 in eval/run_lite.py",
+      "docs/specs/e2e-test-spec.md#L313-L323 in `eval/run_lite.py`",
+      "e2e-test-spec.md L313 of `docs/specs/e2e-test-spec.md`",
     ]) {
       expect(bad(line), line).toEqual([expect.stringContaining("cites a line")]);
     }
