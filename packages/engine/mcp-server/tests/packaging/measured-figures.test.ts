@@ -364,6 +364,13 @@ const EXEMPT = new Map<number, { reason: string; scope?: readonly string[] }>([
     },
   ],
   [
+    1200,
+    {
+      reason: "the offset of the 2026-12-09 throttled-reset observation (batch M01048-5 answered from index 0), a single live sighting recorded on issue #5330, not a probe section",
+      scope: ["docs/specs/record-search-tool-spec-v2.md"],
+    },
+  ],
+  [
     1100,
     {
       reason: "the Brazil/Lapa/1880 pool that made the surname empty-field leg provable, from dev/explore-name-empty-field-leg-records.ts on 2026-08-20 — a session script, not a probe section, so no verdict records it; re-run the script to check it",
