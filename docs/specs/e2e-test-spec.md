@@ -1439,7 +1439,9 @@ behind. FamilySearch's selected tree is per sign-in and every run copies the sam
 so a lite e2e run runs alone: it refuses to start while any other lite run holds its
 lock, and a skill case refuses while an e2e run does (an e2e run's folder is named
 `lite-home-tree-*` from the start). One sign-in runs lite e2e runs on one machine at a
-time. The log names the tree in `tree_fixture`. A build without the
+time, and nothing else uses that sign-in while one runs: not the `.mcpb` in Claude
+Desktop, which reads the same `tokens.json`, so a save there could land in the run's
+tree or the run's in the operator's `AI Research`. The log names the tree in `tree_fixture`. A build without the
 switch is refused before the run, and a person tool answering with someone outside the
 starting tree ends the run unwritten (§17.2).
 
