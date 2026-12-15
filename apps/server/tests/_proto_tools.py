@@ -1,11 +1,11 @@
 """The real Streamable HTTP tool server (``packages/engine/mcp-server/build/http.js``) as a
 test fixture: spawned against a scratch database, called through the Python MCP client.
 
-test_proto_fencing_pg.py needs the engine's real claim fence and door (U4: the bearer's
-sha256 stamped on the open turn) and the worker's real claim and stamp SQL in one test, so
-it runs the built server as a process -- two of them, the way two instances would. Without ``node`` or the build the module skips, except under ``CI``,
-where it fails, so the job cannot pass by skipping; a build older than any engine source
-always fails, because it would test code that is no longer the code.
+test_proto_connector_auth_pg.py and test_malachi_signed_in_check_pg.py need the engine's real
+connector door, so they run the built server as a process. Without ``node`` or the build the
+module skips, except under ``CI``, where it fails, so the job cannot pass by skipping; a build
+older than any engine source always fails, because it would test code that is no longer the
+code.
 """
 
 from __future__ import annotations
@@ -91,11 +91,6 @@ def spawn_tool_server(dsn: str, home: Path, env: dict[str, str] | None = None) -
     env = {**inherited, **(env or {})}
     env.update({
         "GENEALOGY_PG_DSN": dsn_uri(dsn),
-        "GENEALOGY_S3_BUCKET": "projects",
-        "GENEALOGY_S3_ENDPOINT": "http://127.0.0.1:9",
-        "GENEALOGY_S3_ACCESS_KEY": "test",
-        "GENEALOGY_S3_SECRET_KEY": "test",
-        "GENEALOGY_ANCHOR_PATH": "/project",
         "HOME": str(home),
     })
     proc = subprocess.Popen([node, str(HTTP_JS), "--host", "127.0.0.1", "--port", "0"], cwd=ENGINE, env=env,
