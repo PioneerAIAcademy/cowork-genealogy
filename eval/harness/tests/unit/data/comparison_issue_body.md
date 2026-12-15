@@ -1,4 +1,4 @@
-**Run order:** MCP arm first
+**Run order:** Browser arm first
 **Model:** Opus 5.5
 **FamilySearch person:** LZZ9-YL3
 
