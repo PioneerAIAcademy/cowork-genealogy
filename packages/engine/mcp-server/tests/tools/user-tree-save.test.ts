@@ -25,7 +25,7 @@ import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { repIdToStandardPlace, resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
-import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { LOCK_WAIT_MESSAGE, SESSION_TREE_URL, withSessionLock } from "../../src/utils/session-tree.js";
 import type { UserTreeSaveResult } from "../../src/types/user-tree.js";
 import {
   FAMILY_TREE,
@@ -2035,5 +2035,34 @@ describe("faults", () => {
     expect(person("PSAV-JOHN").facts!.some((f) => f.type === "Occupation")).toBe(true);
     expect(out.notSent?.map((x) => x.what)).toEqual(["Religion: Quaker", "Cremation, 1870"]);
     expect(out.warnings?.[0]).toMatch(/The save stopped/);
+  });
+});
+
+// ─── Waiting for the session-tree lock ─────────────────────────────────────
+
+describe("waiting for the session-tree lock", () => {
+  it("a wait past the call's deadline rejects with the lock message and sends nothing", async () => {
+    install(base());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let release!: () => void;
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    try {
+      let outcome = "pending";
+      void save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Farmer" }] }] }).then(
+        () => (outcome = "resolved"),
+        (e: Error) => (outcome = e.message),
+      );
+      await vi.advanceTimersByTimeAsync(39_000);
+      expect(outcome).toBe("pending");
+      expect(fake.state.requests).toEqual([]);
+      // Read without awaiting the call: a call that never stops must not hang the test.
+      await vi.advanceTimersByTimeAsync(1_001);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(fake.state.requests).toEqual([]);
+    } finally {
+      release();
+      await held;
+      vi.useRealTimers();
+    }
   });
 });

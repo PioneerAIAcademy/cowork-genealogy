@@ -400,7 +400,7 @@ try {
   }
   check(recordDescriptions.size === 1, `one description for the record on a and b (${JSON.stringify([...recordDescriptions])})`);
   const current1 = await rawJson("/platform/trees/current", "application/json");
-  check(JSON.stringify(current1) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+  check(current1?.trees?.[0]?.id === "GLOBAL", "Family Tree selected");
 
   // ─── 3. Changes ─────────────────────────────────────────────────────────
   const a = readOf("a");
@@ -611,7 +611,7 @@ try {
   check(refsOf(linkOf(read9.relationships, d, c)) === "[]", "d's link to c has no source");
 
   const current2 = await rawJson("/platform/trees/current", "application/json");
-  check(JSON.stringify(current2) === JSON.stringify(startedOn.platform), "the session's current tree has not moved");
+  check(current2?.trees?.[0]?.id === "GLOBAL", "Family Tree selected");
 
   // ─── 5. A research note, a few lines at a time ──────────────────────────
   const noteOk = (o: UserTreeNoteResult) => !o.refused && !o.unconfirmed && !o.notSent;
@@ -908,7 +908,7 @@ try {
   } else console.log("\nThe AI Research tree was there before this run, so it was kept.");
   if (LINK) await linkChanges("after the cleanup").catch((e: Error) => console.log(`change history after the cleanup not read: ${e.message}`));
   const currentEnd = await rawJson("/platform/trees/current", "application/json");
-  console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${JSON.stringify(currentEnd) === JSON.stringify(startedOn.platform) ? "where it started" : "NOT where it started"})`);
+  console.log(`current tree at the end: ${JSON.stringify(currentEnd)} (${currentEnd?.trees?.[0]?.id === "GLOBAL" ? "Family Tree selected" : "NOT Family Tree"})`);
 }
 
 // ─── Rate limiting ──────────────────────────────────────────────────────────

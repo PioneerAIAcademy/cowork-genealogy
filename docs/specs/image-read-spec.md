@@ -154,8 +154,12 @@ and a 4.45 MB page 118 s in one stream. So the read is split into byte ranges:
    bearer on that cross-origin hop.
 2. A `206` answer gives the file's total size in `Content-Range`. The rest is
    fetched from the redirected URL in at most `IMAGE_PARALLEL_PARTS` (6)
-   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB), each tried
-   twice. A part on a FamilySearch host gets the caller's credential; a part on
+   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB). Each is
+   tried up to `IMAGE_PART_ATTEMPTS` (4) times, with a pause before each retry
+   that starts at `IMAGE_PART_RETRY_PAUSE_MS` (0.5 s) and doubles (1 s, 2 s);
+   a pause that would reach the deadline is not taken, and the part fails.
+   Two tries back to back failed a 1910 census page on "fetch failed" with most
+   of the budget left, and the same read worked when repeated (2026-12-11). A part on a FamilySearch host gets the caller's credential; a part on
    any other host gets none, since its URL is already signed.
 3. The parts are joined and the total length checked, so the bytes are the
    same as a single download's. A `200` answer (the server ignored the range)
@@ -402,7 +406,7 @@ Two content blocks:
 | FamilySearch returns **404** for an image id (an `imageId`, or a `dgs:` URL) | "FamilySearch image fetch failed: 404 {statusText}. No image {imageId}: it may be before the first image of film {film}, after its last, or in a gap. image_search with imageGroupNumber {film} gives the film's image ids." A `nextImageId` past a film's end lands here. |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
-| A part of a ranged download fails twice, or comes back the wrong length | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
+| A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |

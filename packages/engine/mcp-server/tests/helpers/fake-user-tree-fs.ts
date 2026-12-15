@@ -369,6 +369,90 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     });
   }
 
+  /** probe (`ancestry` and `tools`, dev/probe-user-tree.ts header): the ancestry and
+   *  descendancy reads with `personDetails=true` return the people and their
+   *  lifespans every time, and facts only for people of the selected tree. A
+   *  person's display carries birth and death only then too, which is why
+   *  `tree_gaps` reported a birth and a death missing for people who have them. */
+  function pedigreePerson(p: FakePerson, number: Record<string, string>, details: boolean) {
+    const selected = p.tree === state.current;
+    const fact = (type: string) => (p.facts ?? []).find((f) => f.type === type);
+    const birth = fact("Birth");
+    const death = fact("Death");
+    const year = (f?: FakeFact) => f?.date?.match(/\d{4}/)?.[0] ?? "";
+    const lifespan = birth || death ? `${year(birth)}-${death ? year(death) : p.living ? "Living" : ""}` : undefined;
+    return {
+      id: p.id,
+      living: p.living === true,
+      gender: { type: `${GX}${p.gender}` },
+      names: p.names.map(fsName),
+      ...(details && selected ? { facts: (p.facts ?? []).map(fsFact) } : {}),
+      display: {
+        name: `${p.names[0]?.given ?? ""} ${p.names[0]?.surname ?? ""}`.trim(),
+        gender: p.gender,
+        ...(lifespan ? { lifespan } : {}),
+        ...(selected && birth?.date ? { birthDate: birth.date } : {}),
+        ...(selected && birth?.place ? { birthPlace: birth.place } : {}),
+        ...(selected && death?.date ? { deathDate: death.date } : {}),
+        ...(selected && death?.place ? { deathPlace: death.place } : {}),
+        ...number,
+      },
+    };
+  }
+
+  /** GET /platform/tree/ancestry: the root, then each parent by ascendancy number
+   *  (father 2n, mother 2n+1), `generations` levels up. */
+  function ancestryRead(u: URL): Response {
+    const root = u.searchParams.get("person") ?? "";
+    const p = state.persons.get(root);
+    if (!p) return empty(state.deleted.has(root) ? 410 : 404);
+    const generations = Number(u.searchParams.get("generations") ?? 4);
+    const details = u.searchParams.get("personDetails") === "true";
+    const out = [pedigreePerson(p, { ascendancyNumber: "1" }, details)];
+    let level: Array<[number, string]> = [[1, root]];
+    for (let g = 0; g < generations; g++) {
+      const next: Array<[number, string]> = [];
+      for (const [n, id] of level) {
+        const capr = caprs.find((c) => c.child === id);
+        for (const [k, parent] of [[2 * n, capr?.parent1], [2 * n + 1, capr?.parent2]] as const) {
+          const pp = parent ? state.persons.get(parent) : undefined;
+          if (!pp) continue;
+          out.push(pedigreePerson(pp, { ascendancyNumber: String(k) }, details));
+          next.push([k, pp.id]);
+        }
+      }
+      level = next;
+    }
+    return json({ persons: out });
+  }
+
+  /** GET /platform/tree/descendancy: the root "1", a spouse "1-S1", children "1.1",
+   *  `generations` levels down. */
+  function descendancyRead(u: URL): Response {
+    const root = u.searchParams.get("person") ?? "";
+    const p = state.persons.get(root);
+    if (!p) return empty(state.deleted.has(root) ? 410 : 404);
+    const generations = Number(u.searchParams.get("generations") ?? 2);
+    const details = u.searchParams.get("personDetails") === "true";
+    const out: unknown[] = [];
+    const walk = (id: string, num: string, depth: number) => {
+      const me = state.persons.get(id);
+      if (!me) return;
+      out.push(pedigreePerson(me, { descendancyNumber: num }, details));
+      const spouses = couples.filter((c) => c.person1 === id || c.person2 === id).map((c) => (c.person1 === id ? c.person2 : c.person1));
+      spouses.forEach((sid, i) => {
+        const sp = state.persons.get(sid);
+        if (sp) out.push(pedigreePerson(sp, { descendancyNumber: `${num}-S${i + 1}` }, details));
+      });
+      if (depth >= generations) return;
+      caprs
+        .filter((c) => c.parent1 === id || c.parent2 === id)
+        .forEach((c, i) => walk(c.child, `${num}.${i + 1}`, depth + 1));
+    };
+    walk(root, "1", 0);
+    return json({ persons: out });
+  }
+
   // ─── Writes ─────────────────────────────────────────────────────────────
 
   /** probe (`vitalValue`, `reasons`): a main Birth, Christening, Death or Burial keeps
@@ -1046,6 +1130,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
         ...(start + size < all.length ? { links: { next: { href: `${API}${path}?${qs}` } } } : {}),
       });
     }
+    if (path === "/platform/tree/ancestry") return ancestryRead(u);
+    if (path === "/platform/tree/descendancy") return descendancyRead(u);
     if (path === "/platform/tree/persons" && u.searchParams.has("pids")) {
       return bulkRead((u.searchParams.get("pids") ?? "").split(",").filter(Boolean));
     }

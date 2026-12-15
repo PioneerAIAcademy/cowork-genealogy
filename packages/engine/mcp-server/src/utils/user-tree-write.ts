@@ -1,7 +1,8 @@
 // Writes to the researcher's `AI Research` tree: the tree itself (making it,
 // un-hiding it), one write, and the read rule 1 of "Only the `AI Research` tree is
 // written" checks before anything is sent (`checkTreePeople`, for user_tree_save and
-// user_tree_note). Spec: docs/specs/user-tree-tools-spec.md,
+// user_tree_note). The same read refuses a saved person's id to a tool that reads
+// Family Tree (`refuseUserTreePerson`). Spec: docs/specs/user-tree-tools-spec.md,
 // "Mapping to FamilySearch" and "Writes that fail". Every shape here was measured on
 // production (`dev/probe-user-tree*.ts`).
 //
@@ -409,6 +410,34 @@ export async function checkTreePeople(
   }
   if (why.length > 0) refuse(why.join(" "));
   return reads;
+}
+
+/**
+ * For a tool that reads Family Tree: refuses, before anything else is sent, an id
+ * whose read names a tree (a person saved in the researcher's own tree, whose
+ * Family Tree reads come back without facts). A read that names no tree is a
+ * Family Tree person (measured under either selection); one with no person (204,
+ * 404, 410) or a 403 refuses nothing, and the tool's own read reports it.
+ */
+export async function refuseUserTreePerson(
+  principal: Principal,
+  tool: string,
+  pid: string,
+  deadline: number,
+): Promise<void> {
+  let read: TreePersonRead | null;
+  try {
+    read = await readTreePerson(principal, pid, deadline);
+  } catch (e) {
+    if (e instanceof Error && /^FamilySearch answered 403\b/.test(e.message)) return;
+    throw e;
+  }
+  if (read && treeIdOf(read.person) !== undefined) {
+    throw new RoutineAnswer(
+      `${tool}: ${pid} is a person in the researcher's own tree, and ${tool} reads FamilySearch's Family Tree. ` +
+        "Read the person with user_tree_read, and pass their family_tree_id here when they have one.",
+    );
+  }
 }
 
 // ─── The tree ─────────────────────────────────────────────────────────────

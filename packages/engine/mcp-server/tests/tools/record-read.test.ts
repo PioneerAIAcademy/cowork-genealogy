@@ -1564,6 +1564,53 @@ describe("recordReadTool — birthRanges from the stated age", () => {
   });
 });
 
+// ─── parentBirthplaces (#5226) ────────────────────────────────────────────
+
+describe("recordReadTool — the parents' birthplaces as indexed (#5226)", () => {
+  // MZZ6-RF1 (1880 US census, Au Sable, read live 2026-12-15) indexes
+  // PR_FTHR_BIR_PLACE and PR_MTHR_BIR_PLACE as "Ireland" for Andrew Gordon. The
+  // comparison-test MCP arm read them off the page image because the answer
+  // left them out.
+  const field = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+  const withFields = (...byPersona: Array<Array<ReturnType<typeof field>>>): GedcomX => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    const template = body.persons[0];
+    body.persons = byPersona.map((fields, i) => ({
+      ...structuredClone(template),
+      id: `p${i + 1}`,
+      ...(fields.length > 0 ? { fields } : {}),
+    }));
+    return body;
+  };
+
+  it("gives each persona's indexed father's and mother's birthplaces", async () => {
+    mockOk(
+      withFields(
+        [field("PR_FTHR_BIR_PLACE", "Ireland"), field("PR_MTHR_BIR_PLACE", "Ireland")],
+        [field("PR_MTHR_BIR_PLACE_ORIG", " Ireland ")],
+        [field("PR_AGE", "21")],
+      ),
+    );
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.parentBirthplaces).toEqual({
+      p1: { father: "Ireland", mother: "Ireland" },
+      p2: { mother: "Ireland" },
+    });
+  });
+
+  it("gives none when no persona has either, and skips blank values", async () => {
+    mockOk(withFields([field("PR_FTHR_BIR_PLACE", "  ")], []));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("parentBirthplaces");
+  });
+
+  it("survives the MCP-boundary compaction", async () => {
+    mockOk(withFields([field("PR_FTHR_BIR_PLACE", "Ireland")]));
+    const result = await recordReadMcpTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.parentBirthplaces).toEqual({ p1: { father: "Ireland" } });
+  });
+});
+
 // ─── the answer is compacted at the MCP boundary only (#4415) ─────────────
 
 const RECORD_WITH_SOURCES: GedcomX = {

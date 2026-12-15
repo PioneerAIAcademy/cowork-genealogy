@@ -618,7 +618,8 @@ describe("user_tree_copy: refused with nothing sent", () => {
 
   it("a bulk read that answers 204 for ids the tree has just listed stops the copy with nothing sent", async () => {
     install(base({ bulkStatus: 204 }));
-    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/left out PSAV-JOHN, and a read of them by id did not say they are gone \(FamilySearch answered 200\).*Nothing was sent/);
+    // The shared bulk read takes a 204 as the selection having moved (#5399), so the copy stops there.
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/current tree changed during the read/);
     expect(fake.writes()).toEqual([]);
   });
 
@@ -706,7 +707,12 @@ describe("user_tree_copy: refused with nothing sent", () => {
 
   it("no new read by id starts once one person is found still in the tree", async () => {
     const saved = Array.from({ length: 30 }, (_, i): FakePerson => ({ ...john(), id: `PSAV-${String(i).padStart(3, "0")}` }));
-    install(base({ persons: [...saved, ...familyTree()], bulkStatus: 204 }));
+    // A bulk read that answers 200 and leaves every listed person out.
+    const bulkLeavesAllOut = async (r: FakeRequest, next: () => Promise<Response>) =>
+      r.method === "GET" && pathOf(r) === "/platform/tree/persons" && new URL(r.url).searchParams.has("pids")
+        ? new Response(JSON.stringify({ persons: [] }), { status: 200 })
+        : next();
+    install(base({ persons: [...saved, ...familyTree()], intercept: bulkLeavesAllOut }));
     await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/did not say they are gone \(FamilySearch answered 200\)/);
     expect(fake.sent("/platform/tree/persons/PSAV-").length).toBeLessThanOrEqual(8);
   });

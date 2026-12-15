@@ -110,6 +110,20 @@ export interface FSSearchResponse {
   index?: number;
   links?: { next?: FSLink };
   entries?: FSSearchEntry[];
+  /** Present when the request asked for a facet (`c.collectionId=on`,
+   *  `c.recordType=on`): one group per facet, each holding its buckets. */
+  facets?: FSSearchFacet[];
+}
+
+/** A facet group or one of its buckets. A group's `params` names the facet
+ *  (`c.collectionId=on`); a bucket's adds its filter (`f.collectionId=2026973`),
+ *  and its `displayName` is the collection's title or the record type's number.
+ *  Measured by dev/probe-record-search-survey.ts. */
+export interface FSSearchFacet {
+  count?: number;
+  displayName?: string;
+  params?: string;
+  facets?: FSSearchFacet[];
 }
 
 // Tool I/O Types
@@ -120,6 +134,9 @@ export interface RecordParent {
 }
 
 export interface RecordSearchInput {
+  /** Answer the total and the counts per collection and record type, with no
+   *  rows: a count-only search, outside FamilySearch's per-user limit. */
+  summary?: boolean;
   surname?: string;
   givenName?: string;
   surnameAlt?: string;
@@ -442,6 +459,19 @@ export interface RecordSearchToolResponse {
   // records at all under: the name it was searched under instead, or that the 0
   // says nothing. Same placement. See `recordSearchTool`.
   subdivisionName?: SubdivisionNameNote;
+  // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
+  // how many rows were kept and the offset for the rest. Same placement.
+  resultsCut?: ResultsCutNote;
+}
+
+export interface ResultsCutNote {
+  /** Rows the answer keeps, the first ones of the page. */
+  shown: number;
+  /** Rows the page had before the cut. */
+  of: number;
+  /** The `offset` that asks for the first row left out. */
+  nextOffset: number;
+  note: string;
 }
 
 export interface SubdivisionNameNote {
@@ -450,6 +480,56 @@ export interface SubdivisionNameNote {
   /** The first-level place name the answer was searched under instead. */
   searchedAs?: string;
   note: string;
+}
+
+/** One collection of a survey: its id, its title and the records it holds. */
+export interface SurveyCollection {
+  collectionId: string;
+  title: string;
+  count: number;
+}
+
+/** One record type of a survey, by the name `recordType` takes. */
+export interface SurveyRecordType {
+  recordType: string;
+  count: number;
+}
+
+/** The smallest collections a survey leaves out to fit one answer. */
+export interface SurveyCollectionsOmitted {
+  collections: number;
+  records: number;
+}
+
+/** One name's survey under a place expansion. */
+export interface SurveyExpansionSearch {
+  places: Partial<Record<PlaceField, string>>;
+  totalMatches: number;
+  collections: SurveyCollection[];
+  collectionsOmitted?: SurveyCollectionsOmitted;
+  recordTypes: SurveyRecordType[];
+  parentJurisdiction?: true;
+  error?: string;
+}
+
+/** `record_search` with `summary: true`. Under a place expansion each name's
+ *  counts are in `placeExpansion.searches`, never summed, and the top-level
+ *  `collections` and `recordTypes` are absent. */
+export interface RecordSearchSummaryResponse {
+  query: Partial<RecordSearchInput>;
+  totalMatches: number;
+  /** Set when a `collectionsOmitted` is: what was left out and how to list it. */
+  note?: string;
+  countryName?: CountryNameNote;
+  subdivisionName?: SubdivisionNameNote;
+  placeExpansion?: {
+    searches: SurveyExpansionSearch[];
+    truncated?: true;
+    note: string;
+  };
+  collections?: SurveyCollection[];
+  collectionsOmitted?: SurveyCollectionsOmitted;
+  recordTypes?: SurveyRecordType[];
 }
 
 export interface CountryNameNote {

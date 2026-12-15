@@ -107,13 +107,30 @@ export function noteOf(id: string, title: string, text: string): UserTreeNote {
   return fields ? { id, title, ...fields } : { id, title, text };
 }
 
-/** The notes on one person: `GET .../persons/{pid}/notes` (a person read carries none). */
-export async function readNotes(principal: Principal, pid: string, deadline: number): Promise<UserTreeNote[]> {
+/** A note as FamilySearch stores it: its id, its title (`subject`) and its text. */
+export interface StoredNote {
+  id: string;
+  title: string;
+  text: string;
+}
+
+/** The notes on one person as stored: `GET .../persons/{pid}/notes` (a person read carries none). */
+export async function readStoredNotes(principal: Principal, pid: string, deadline: number): Promise<StoredNote[]> {
   const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}/notes`, GX_MEDIA, deadline);
   if (res.status === 204) return [];
   if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on ${pid}.`);
   const body = (await res.json()) as { persons?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
   return (body.persons?.[0]?.notes ?? [])
     .filter((n) => typeof n.id === "string")
-    .map((n) => noteOf(n.id!, n.subject ?? "", n.text ?? ""));
+    .map((n) => ({ id: n.id!, title: n.subject ?? "", text: n.text ?? "" }));
+}
+
+/** The notes on one person, each as the model reads it (`noteOf`). */
+export async function readNotes(principal: Principal, pid: string, deadline: number): Promise<UserTreeNote[]> {
+  return (await readStoredNotes(principal, pid, deadline)).map((n) => noteOf(n.id, n.title, n.text));
+}
+
+/** A note listed by title: its id, its title and its stored text's length (`characters`). */
+export function noteByTitle(n: StoredNote): UserTreeNote {
+  return { id: n.id, title: n.title, characters: characters(n.text) };
 }

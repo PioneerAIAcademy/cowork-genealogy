@@ -455,13 +455,20 @@ or `notSent` with the reason. A refusal before anything is sent throws a
   the researcher signed in to are two sessions: a tree chosen in the website's
   tree picker did not change the tools' selection, and a tree the tools selected
   did not change the website's (measured both ways, 2026-12-10). A bulk read,
-  holding `session-tree.ts`'s per-user lock throughout, selects the `AI Research`
-  tree, reads, and selects Family Tree. It reads the selection neither before nor
-  after. A bulk read that answers 204 for ids the tree has just listed is an
-  error, since a person of another tree reads 204 (measured). Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call, and
-  `person_ancestors` and `tree_gaps` make their reads with Family Tree selected
-  ("Other tools and a saved person"). A save
+  holding an exclusive turn on `session-tree.ts`'s per-user lock throughout,
+  selects the `AI Research` tree, reads, and selects Family Tree. It reads the
+  selection neither before nor after. A bulk read that answers 204 for ids the
+  tree has just listed is an error, since a person of another tree reads 204
+  (measured). Every tool that answers from the current tree takes a turn on that
+  lock: `source_attachments` does on every call, and `person_ancestors` and
+  `tree_gaps` make their reads with Family Tree selected ("Other tools and a
+  saved person"). Those that read with Family Tree selected take shared turns and
+  run side by side; a bulk read, a save and a note take exclusive turns and run
+  alone. Turns start in the order asked for, and every caller stops waiting at
+  its own deadline: a bulk read then reads no one and answers as if its deadline
+  passed (`user_tree_find` answers `truncated`), and a save or a note sends
+  nothing and fails with "The time limit was reached while another call on this
+  FamilySearch sign-in held the session's current tree. Try again." A save
   and a merge never touch the selection, and a copy touches it only for that
   read: each create names its tree (rule 2 of "Only the `AI Research` tree is
   written"), and every other write goes by id.
@@ -957,14 +964,22 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **`user_tree_read`'s answer is held to `TOOL_RESULT_CHAR_BUDGET`** (40,000
   characters, `src/constants.ts`). People are returned whole, in the order asked
   for, while they fit, and `notRead` lists the ids of the rest. The first person
-  is returned whatever their size.
+  is returned whatever their size. The notes on ids that were not read (refused,
+  not found, or out of time: one short sentence each, at most 5) come after, and
+  can take a lone first person's answer past 40,000 characters, still well under
+  the client's 50,000. With two or more people, a last check leaves out the last
+  person, with every id asked that named them, until the answer, notes included,
+  fits.
 - **A person who alone would pass that limit is returned with their notes by
   title:** each note carries only `id`, `title` and `characters`, the length of
   its stored text. This holds wherever the person stands in the order, and
   the limit is then applied to them in that form. The answer carries `warning`,
   one sentence for each such person: their name and id, the total length of
-  their notes, that the notes are listed by title and one is read in full with
-  `noteIds`, and to tell the researcher and offer to shorten them. The model
+  their notes, that the notes are listed by title and up to 3 are read in full
+  with `noteIds`, and to tell the researcher and offer to shorten them. The warning is
+  given only when the person, with their notes by title, then fits: a person
+  still over the limit is too large for their facts and relatives, not their
+  notes, and shortening the notes would not help. The model
   shortens a note by reading it in full and, with `user_tree_note`, removing old
   items and adding one line that condenses them.
 - **`noteIds` reads notes in full.** It names 1 to 3 notes of the one person in
@@ -980,7 +995,7 @@ The latest possible birth year is the earliest of these that the tree gives:
 The `user_tree_*` tools are the only tools for a person in a user tree. Every
 other tool that takes a person id reads Family Tree and takes a Family Tree id.
 What FamilySearch answers each of them for a saved person's id (measured:
-`probe-user-tree-save.ts tools` and `ancestry`), and what the tool does:
+`probe-user-tree-save.ts tools`, `ancestry` and `screen`), and what the tool does:
 
 | Tool | FamilySearch's answer for a user-tree person's id | The tool |
 |---|---|---|
@@ -988,6 +1003,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
 | `person_read`, `person_warnings` | in full, whichever tree the session has selected | unchanged |
 | `person_quality` | refused (`FORBIDDEN`) under either selection | unchanged |
 | `person_record_matches`, `person_person_matches` | no matches under either selection | unchanged |
+| `source_screen` | in full under either selection: the person's one source on a real record read and scored, with the same verdict and score with Family Tree or the user tree selected (measured 2026-12-14) | unchanged |
 
 - **`person_ancestors` and `tree_gaps` refuse a user-tree person's id.** Each
   reads the person by id, as rule 1 of "Only the `AI Research` tree is written"
@@ -1002,7 +1018,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
   service the helper uses (a `POST` of `{treeId: "PRIVATE"}`, measured), as
   `{trees: [{id: "GLOBAL"}]}` is to `POST /platform/trees/current`. Under the
   lock, neither a bulk read nor one of these reads runs while the other has its
-  tree selected.
+  tree selected. These two take shared turns, so they run beside each other.
 - **A user-tree person has no record matches and no person matches.** A copy of
   a Family Tree person who has record matches there, saved in an un-hidden tree
   with the same names, facts, parents and spouse and no sources, had neither

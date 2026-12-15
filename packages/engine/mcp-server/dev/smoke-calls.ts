@@ -30,7 +30,7 @@ export const EXCLUDED_TOOLS: Readonly<Record<string, string>> = {
   logout: "a bearer principal has no token file: answers HOSTED_SESSION_MANAGED_MESSAGE without touching tokens.json",
   auth_status: "answers {loggedIn: token.length > 0} from the bearer alone, but is excluded with the other auth tools",
   user_tree_find: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree to do it; the smoke run has no such tree",
-  user_tree_read: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree to do it; the smoke run has no such tree",
+  user_tree_read: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree only for a Family Tree id; the smoke run has no such tree",
   user_tree_copy: "writes to the signed-in researcher's own AI Research tree, making it public when it makes it; the smoke run writes nothing",
   user_tree_save: "writes to the signed-in researcher's own AI Research tree, making it public when it makes it; the smoke run writes nothing",
   user_tree_note: "writes a research note on a person in the signed-in researcher's own AI Research tree; the smoke run writes nothing",
