@@ -738,6 +738,15 @@ relationship in the subject's own read that has no refs takes those of the same 
 id (see "5. Relationships"). That adds nothing the subject's read does not already hold, so
 it leaves the rule above as it is.
 
+**Why `/families` does not replace the parent reads.** `GET /platform/tree/persons/{pid}/families`
+returns the same family in one call, but not those refs. Measured 2026-12-15 by
+`npx tsx dev/probe-person-families.ts` on 14 subjects (35 parents, 7 subjects with three or
+more): the persons, siblings, parent-child edges, Couples and facts were identical to the
+fan-out's, and the calls fell from 49 to 28. But 17 of the 36 relationships that carry refs
+came back without them, on 7 of the 14 subjects: 9 Couples of a parent and 8 siblings'
+child-and-parents relationships, none naming the subject. Asking `/families` for
+`sourceDescriptions=true` restores none.
+
 **Every endpoint of every relationship in the response is a person in
 `persons[]`.** The response is endpoint-closed: a caller can resolve any
 `parent`, `child`, `person1` or `person2` against `persons[]` and will always
