@@ -614,8 +614,10 @@ describe("prose does not test shipped-ness with commit ancestry", () => {
  * heads other text; a file git does not track yet (CI checks the committed tree);
  * a citation split across template literals, a `\` continuation, wrapped `echo`
  * lines, separate one-line HTML or SQL comments, JSON escapes or table cells; a
- * line number after a comma (`e2e-test-spec.md, line 313`). Two string literals on
- * consecutive lines read as one string. A markdown heading, a line that opens
+ * line number after a comma (`e2e-test-spec.md, line 313`). A line number that
+ * another file's name follows (`(lines 40-60 of \`run_lite.py\`)`) is that file's.
+ * Two string literals on consecutive lines read as one string. A markdown heading
+ * (`##`, in a `.md` file; elsewhere `##` is a comment mark), a line that opens
  * "Section N", and a blank line each start a new sentence. The tag also covers a
  * reverse citation it opens the sentence of ("At the `old-server` tag, §8 of …"),
  * and a plural group it follows ("§§8 and 9 at the `old-server` tag"). Each shape
@@ -629,7 +631,7 @@ const NAME = String.raw`\[?[\`'"“‘]?(?:[\w.-]+/)*e2e-test-spec(?:\.md)?`;
  * one may also be a bare number after a plural (`§§6 and 7`, `sections 6 and 7`)
  * that ends there (`BARE_TOKEN`). */
 const TOKEN = new RegExp(String.raw`^(?:§§?|sections? )\s?${NUM}(?:\s?[–-]\s?§?\s?${NUM})?`, "i");
-const BARE_TOKEN = new RegExp(String.raw`^${NUM}(?=$|[).,;:]| and | or | of | in | from | at the \`?old-server| \()`);
+const BARE_TOKEN = new RegExp(String.raw`^${NUM}(?=$|[).,;:]| and | or | of | in | from | at (?!most\b|least\b)| \()`);
 /** Between two sections of one run: closing marks, then a list separator. */
 const LIST_SEP = /^[`*)\]_’”]*(?:, and |, or |, | and | or | & |; | ?\/ ?)(?:[(*`_[“‘]\s?)*/;
 /** What may sit between the spec's name and its first section: closing quotes or
@@ -649,6 +651,8 @@ const OTHER_DOC_BEFORE = /(?:\b[\w./-]+\.md|\b[\w-]+-spec|\bADR-\d{4}[\w.-]*|\bt
 const REVERSE_TAIL = new RegExp(String.raw`^[\`*)\]_]* ?(?:(?:of|in|from) (?:the )?|\()${NAME}`, "i");
 const LINE_AFTER_NAME = /^(?::L?|#L|[`'")\]’”]* ?(?:\(?(?:at )?lines? |L))(\d+)/;
 const LINE_BEFORE_NAME = new RegExp(String.raw`\blines? \d+(?:\s?[–-]\s?\d+)? (?:of|in) (?:the )?${NAME}`, "gi");
+/** After a line number: another file's name, so the lines are that file's. */
+const OTHER_FILE_LINES = /^(?:\s?[–-]\s?L?\d+)? (?:of|in) (?:the )?[`'"(\[“‘]*(?![\w./-]*e2e-test-spec)[\w./-]+\.[a-z]{1,5}\b/i;
 
 /** One line of prose from any file: a citation may wrap onto a comment line (`#`,
  * `//`, ` * `, `rem`, `::`, a `>` quote) or across adjacent string literals (`"… spec.md "`
@@ -656,13 +660,14 @@ const LINE_BEFORE_NAME = new RegExp(String.raw`\blines? \d+(?:\s?[–-]\s?\d+)? 
 const LITERAL_PREFIX = String.raw`(?:[rR][bBfF]?|[bBfF][rR]?|[uU])?`;
 const JOIN_ON_LINE = new RegExp(String.raw`["'][ \t]*\+[ \t]*${LITERAL_PREFIX}["']`, "g");
 const JOIN_ACROSS_LINE = new RegExp(String.raw`["'][ \t]*(?:\+[ \t]*)?\r?\n[ \t]*(?:\+[ \t]*)?${LITERAL_PREFIX}["']`, "g");
-const flatten = (text: string): string =>
+const flatten = (text: string, markdown = true): string =>
   text
     .replace(JOIN_ON_LINE, "")
     .replace(JOIN_ACROSS_LINE, "")
     .split(/\r?\n/)
     // A markdown heading (`##` and deeper) starts a sentence, whatever it opens with.
-    .map((line) => (/^\s*#{2,6}\s/.test(line) ? ` \u00b6 ${line}` : line))
+    // Outside markdown, `##` is a comment mark like `#`.
+    .map((line) => (markdown && /^\s*#{2,6}\s/.test(line) ? ` \u00b6 ${line}` : line))
     .map((line) => line.replace(/^\s*(?:#+|\/\/+|\*(?=\s|$)|rem\s|::|>)\s?/i, ""))
     // A line that opens "Section N" (a heading, or a comment's first word) starts a sentence.
     .map((line) => (/^\s*Sections? \d/.test(line) ? ` \u00b6 ${line}` : line))
@@ -748,15 +753,19 @@ function checkToken(flat: string, t: Token, headings: Set<string>, label: string
  * one. Returns how many section numbers were checked, for the reach assertion,
  * and what does not resolve.
  */
-function crossFileSpecCitations(text: string, headings: Set<string>): { checked: number; problems: string[] } {
-  const flat = flatten(text);
+function crossFileSpecCitations(
+  text: string,
+  headings: Set<string>,
+  markdown = true,
+): { checked: number; problems: string[] } {
+  const flat = flatten(text, markdown);
   const problems: string[] = [];
   let checked = 0;
   for (const m of flat.matchAll(/e2e-test-spec(?:\.md)?/g)) {
     const start = m.index!;
     let pos = start + m[0].length;
     const lineCite = LINE_AFTER_NAME.exec(flat.slice(pos));
-    if (lineCite) {
+    if (lineCite && !OTHER_FILE_LINES.test(flat.slice(pos + lineCite[0].length))) {
       checked++;
       problems.push(`"${flat.slice(start, pos + lineCite[0].length)}" cites a line, which any edit moves: cite the section`);
       continue;
@@ -862,6 +871,10 @@ describe("e2e-test-spec.md § citations resolve", () => {
     expect(ok("e2e-test-spec.md, lines 40-60 of `run_lite.py`")).toEqual([]);
     expect(ok("Spec: `docs/specs/e2e-test-spec.md`\n## §2 Setup")).toEqual([]);
     expect(ok("e2e-test-spec.md sections 17 and 9 at most")).toEqual([]);
+    expect(ok("e2e-test-spec.md sections 17 and 9 at least")).toEqual([]);
+    expect(ok("e2e-test-spec.md §§8 and 9 at `old-server` tag")).toEqual([]);
+    expect(ok("e2e-test-spec.md (lines 40-60 of `run_lite.py`)")).toEqual([]);
+    expect(ok("e2e-test-spec.md line 40 in eval/run_lite.py")).toEqual([]);
     expect(crossFileSpecCitations("e2e-test-spec.md §17 and §3.4.1", PLANTED).checked).toBe(2);
   });
 
@@ -915,6 +928,14 @@ describe("e2e-test-spec.md § citations resolve", () => {
     names("e2e-test-spec.md §§99 and 98, §8 at the `old-server` tag", "99", "98");
     names('msg = ("see docs/specs/e2e-test-spec.md "\n  + "§9 for it")', "9");
     names("msg = (U'see docs/specs/e2e-test-spec.md '\n  U'§9')", "9");
+    names("e2e-test-spec.md sections 17 and 99 at HEAD", "99");
+    names("e2e-test-spec.md §§99 and 98 at `old-main`", "99", "98");
+    // Outside markdown, `##` is a comment mark, so the citation wraps onto it.
+    const code = (t: string) => crossFileSpecCitations(t, PLANTED, false).problems;
+    expect(code("## see docs/specs/e2e-test-spec.md\n##   §6.1 for the block")).toEqual([
+      expect.stringContaining("names §6.1,"),
+    ]);
+    expect(bad("## see docs/specs/e2e-test-spec.md\n##   §6.1 for the block")).toEqual([]);
     for (const line of [
       "(e2e-test-spec.md:313-323)",
       "docs/specs/e2e-test-spec.md#L313-L323",
@@ -931,6 +952,8 @@ describe("e2e-test-spec.md § citations resolve", () => {
       "e2e-test-spec.md at line 313 of the spec",
       "e2e-test-spec.md L313 of it",
       "e2e-test-spec.md (line 313 in the table)",
+      "e2e-test-spec.md (lines 313-323 of the spec)",
+      "e2e-test-spec.md line 313 in v1.2",
     ]) {
       expect(bad(line), line).toEqual([expect.stringContaining("cites a line")]);
     }
@@ -984,7 +1007,7 @@ describe("e2e-test-spec.md § citations resolve", () => {
     let checked = 0;
     const problems: string[] = [];
     for (const rel of files) {
-      const r = crossFileSpecCitations(readFileSync(join(projectRoot, rel), "utf8"), headings);
+      const r = crossFileSpecCitations(readFileSync(join(projectRoot, rel), "utf8"), headings, /\.mdx?$/i.test(rel));
       checked += r.checked;
       problems.push(...r.problems.map((p) => `${rel}: ${p}`));
     }
