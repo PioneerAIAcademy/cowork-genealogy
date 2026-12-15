@@ -6,9 +6,11 @@ does and how to install it, start at the [README](../README.md).
 The tools ship in one server: the **MCP server**
 (`packages/engine/mcp-server/`), a TypeScript MCP server packaged as a Claude
 Desktop Extension (`.mcpb`) and served as the `Genealogy Research` connector.
-It wraps the genealogy and reference APIs as stateless MCP tools: each call
-reads from FamilySearch or another service and returns the answer, and Claude
-does the reasoning. An optional skills plugin is built separately (see
+It wraps the genealogy and reference APIs as MCP tools: each call reads from
+FamilySearch or another service and returns the answer, and Claude does the
+reasoning. Six of them (`user_tree_*`) also keep the research in a tree of the
+researcher's own, a FamilySearch user tree named `AI Research`: four write to
+it, and none writes to Family Tree. An optional skills plugin is built separately (see
 "Skills" below).
 
 The old research stack (the project and writer tools, and the plugin's agents
@@ -16,7 +18,7 @@ and hooks) lives only at the `old-server` tag ([old-server.md](old-server.md)).
 
 ## MCP tools
 
-The MCP server exposes 40 tools, the same list on every surface. One more is
+The MCP server exposes 44 tools, the same list on every surface. One more is
 built and tested but hidden (below).
 
 ### FamilySearch records and places
@@ -39,11 +41,15 @@ built and tested but hidden (below).
 | `person_person_matches` | Possible-duplicate tree-person matches for a tree person | OAuth |
 | `record_record_matches` | Other historical records describing the same individual | OAuth |
 | `person_read` | FamilySearch Family Tree person data — relatives (including **siblings**, fetched via each parent) and the subject's attached sources (relatives carry only names and vital facts and no sources, and a source with a record link carries the link but no citation, which `record_read` returns), and for a non-living subject their source-style **memories** (scanned wills, certificates, obituaries) as a title and links, with no text (`image_read` shows one) | OAuth |
-| `tree_gaps` | Survey a FamilySearch tree for holes it likely has records for (parents missing before a line ends, couples with no children, gaps between births, a wife with no surname, a person with no birth date or place, a deceased adult with no spouse or death date) across up to 8 generations of ancestors and 4 of descendants; returns the holes with a search year range, place, one single-fact research `question` per hole, collection coverage (with census years and place level) and `pendingHints` (how many of FamilySearch's pending record hints are about the event the hole is missing, read from the collection title, with a census counted only if taken in the hole's window), holes with a fitting hint first, never the tree; living people never carry a hole | OAuth |
-| `person_ancestors` | FamilySearch Family Tree pedigree — a person (or, when no ID is given, the logged-in user) plus up to N generations of ancestors, each tagged with its Ahnentafel (ascendancy) number; relationships are endpoint-closed, and `notes[]` reports any edge dropped for naming a person not returned | OAuth |
+| `tree_gaps` | Survey a FamilySearch tree for holes it likely has records for (parents missing before a line ends, couples with no children, gaps between births, a wife with no surname, a person with no birth date or place, a deceased adult with no spouse or death date) across up to 8 generations of ancestors and 4 of descendants; returns the holes with a search year range, place, one single-fact research `question` per hole, collection coverage (with census years and place level) and `pendingHints` (how many of FamilySearch's pending record hints are about the event the hole is missing, read from the collection title, with a census counted only if taken in the hole's window), holes with a fitting hint first, never the tree; living people never carry a hole; refuses a saved person's id (give their Family Tree id) | OAuth |
+| `person_ancestors` | FamilySearch Family Tree pedigree — a person (or, when no ID is given, the logged-in user) plus up to N generations of ancestors, each tagged with its Ahnentafel (ascendancy) number; relationships are endpoint-closed, and `notes[]` reports any edge dropped for naming a person not returned; refuses a saved person's id (give their Family Tree id) | OAuth |
 | `source_attachments` | Check whether source ARKs are already attached to tree persons | OAuth |
 | `user_tree_find` | Find people in the researcher's own `AI Research` tree (what earlier conversations saved, not Family Tree) by name, Family Tree id, birth year or place, or with no arguments the people changed most recently: up to 25 rows with parents and spouses, `truncated`, and `treeExists: false` when nothing has been saved. Writes nothing; creates no tree | OAuth |
-| `user_tree_read` | Read 1 to 5 people of the researcher's own `AI Research` tree in full, by their id or the Family Tree id they were copied from: the id of every fact, name and note, the sources that support each fact and name, the person's notes, and `family_tree_id`; a couple's facts include those saved as notes on it; relatives carry names and vital facts. Writes nothing | OAuth |
+| `user_tree_read` | Read 1 to 5 people of the researcher's own `AI Research` tree in full, by their id or the Family Tree id they were copied from: the id of every fact, name and note, the sources that support each fact and name, the person's notes, and `family_tree_id`; a couple's facts include those saved as notes on it; relatives carry names and vital facts. Held to 40,000 characters: people left out are listed in `notRead`, a person whose notes are too long gets them by title with a `warning`, and `noteIds` reads up to 3 notes in full. Writes nothing | OAuth |
+| `user_tree_copy` | Copy 1 to 5 Family Tree people into the researcher's own `AI Research` tree: names, sex and birth, christening, death and burial facts (no sources), each linked to its Family Tree id, plus the Family Tree relationships among the people copied or already in the tree; a living person is copied too, hidden from everyone but the researcher, and someone already copied is left unchanged. Makes and un-hides the tree on first use (`treeCreated`) | OAuth |
+| `user_tree_save` | Add to or change the researcher's own `AI Research` tree: people, names, facts, relationships and the sources that support each, and removals. Never writes to Family Tree; refuses a Family Tree id. Makes and un-hides the tree on first use (`treeCreated`) | OAuth |
+| `user_tree_note` | Open, change or delete a research note on a person in the researcher's own `AI Research` tree, a few lines at a time: one note per research question, with its conclusion, conflicts, candidates, people ruled out, searches and next steps | OAuth |
+| `user_tree_merge` | Merge two people of the researcher's own `AI Research` tree who are the same person, keeping `keep`'s value where they disagree and listing the duplicate's facts not carried; it cannot be undone | OAuth |
 | `volume_search` | Search FamilySearch's Records Management Service for digitized volumes (image groups) by place and year range, optionally filtered to one or more `recordTypeGroups` (selecting a group also returns the groups nested beneath it) — returns coverage metadata, `recordSearchablePercent`, and `fulltextSearchable` per volume, plus `imagesViewable: false` on a volume whose images this user cannot view online (kept, possibly viewable at a FamilySearch Center or an affiliate library), 50 volumes a page by default (`pageSize` 1–50). With `summary: true` on the first page it also counts every matching volume by record-type group (browse-only and full-text-only included) and says how many this user cannot view (`notViewable`), and the page defaults to 10 volumes. With `omitSearchable: true` it drops already-searchable volumes out of `results` into one-line entries in `searchableOmitted`, for a caller planning a browse. It also searches the same town filed under another FamilySearch place (an earlier jurisdiction within about 2 km that shares a name), named in `alsoSearched`, and lists up to 10 items of the page's films that the page did not return (`otherItemsOnFilm`). A volume's places, dates and record types are FamilySearch's and can be wrong: check its first images | OAuth |
 | `external_links_search` | FS-curated third-party genealogy URLs by place; optional year filter | None |
 

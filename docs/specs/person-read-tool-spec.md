@@ -304,6 +304,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "To keep what you find about a Family Tree person, copy them into the " +
+    "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
