@@ -1,6 +1,6 @@
 ---
 name: search-images
-description: Read a register's page images where the index thins out. Load it when a record set exists only as images, and also when the answer depends on what a register does NOT hold, even if it is indexed - whether a couple had any other child, whether a person has no baptism, marriage or burial in a parish, whether a family is complete, or any conclusion that rests on an index search finding nothing. The index can miss or misread entries, and the register itself can have missing pages, damaged leaves or gaps in filming that no index search reveals.
+description: Read a register's page images page by page. Load it when a record set exists only as images, and also when the answer depends on what a register does NOT hold, even if it is indexed - whether a couple had any other child, whether a person has no baptism, marriage or burial in a parish, whether a family is complete, or any conclusion that rests on an index search finding nothing. The index can miss or misread entries, and the register itself can have missing pages, damaged leaves or gaps in filming that no index search reveals.
 ---
 
 # Search images
