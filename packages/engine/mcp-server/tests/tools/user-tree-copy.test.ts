@@ -17,6 +17,7 @@ import { LOCAL } from "../../src/auth/principal.js";
 import { userTreeCopyTool } from "../../src/tools/user-tree-copy.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
+import { markFsRefusal } from "../../src/utils/fs-budget.js";
 import { repIdToStandardPlace, resolveStandardPlace, standardPlaceToRepId } from "../../src/utils/place-resolver.js";
 import type { UserTreeCopyResult } from "../../src/types/user-tree.js";
 import {
@@ -617,8 +618,97 @@ describe("user_tree_copy: refused with nothing sent", () => {
 
   it("a bulk read that answers 204 for ids the tree has just listed stops the copy with nothing sent", async () => {
     install(base({ bulkStatus: 204 }));
-    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/read 0 of the 1 people the tree lists.*Nothing was sent/);
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/left out PSAV-JOHN, and a read of them by id did not say they are gone \(FamilySearch answered 200\).*Nothing was sent/);
     expect(fake.writes()).toEqual([]);
+  });
+
+  it("a person the tree still lists but FamilySearch no longer has is taken as removed, and the copy goes on", async () => {
+    install(
+      base({
+        listAlso: ["PDEL-001", "PDEL-002"],
+        // One removed person reads 404 by id (the fake has no such person), the other 410.
+        intercept: async (r, next) => (r.method === "GET" && pathOf(r) === "/platform/tree/persons/PDEL-002" ? new Response(null, { status: 410 }) : next()),
+      }),
+    );
+    const out = await copy({ familyTreeIds: ["KCHL-003"] });
+    expect(out.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+    expect(fake.sent("/platform/tree/persons/PDEL-001")).toHaveLength(1);
+    expect(fake.sent("/platform/tree/persons/PDEL-002")).toHaveLength(1);
+  });
+
+  it("a person the bulk read left out who answers 204 by id stops the copy: only a 404 or a 410 says they are gone", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()], listAlso: ["PLNK-FAT"], hiddenFromResearcher: ["KHID-005", "PLNK-FAT"] }));
+    await expect(copy({ familyTreeIds: ["KFAT-001"] })).rejects.toThrow(/left out PLNK-FAT, and a read of them by id did not say they are gone \(FamilySearch answered 204\).*Nothing was sent/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("a call whose time runs out before the bulk read of the tree says so, with nothing sent", async () => {
+    let shift = 0;
+    const realNow = Date.now.bind(Date);
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + shift);
+    try {
+      install(base({ intercept: async (r, next) => (pathOf(r) === `/platform/trees/${TREE}/persons` ? ((shift = 60_000), next()) : next()) }));
+      await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/time ran out before the bulk read of the researcher's AI Research tree read the 1 person it lists.*Nothing was sent/);
+      expect(fake.writes()).toEqual([]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("a call whose time runs out reading the left-out people by id says so, with nothing sent", async () => {
+    let shift = 0;
+    const realNow = Date.now.bind(Date);
+    const now = vi.spyOn(Date, "now").mockImplementation(() => realNow() + shift);
+    const gone = Array.from({ length: 10 }, (_, i) => `PDX-${String(i).padStart(3, "0")}`);
+    try {
+      install(
+        base({
+          listAlso: gone,
+          intercept: async (r, next) => {
+            if (r.method === "GET" && pathOf(r).startsWith("/platform/tree/persons/PDX-")) {
+              shift = 60_000;
+              return new Response(null, { status: 410 });
+            }
+            return next();
+          },
+        }),
+      );
+      await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/time ran out reading by id the 10 people .* bulk read left out.*Nothing was sent/);
+      expect(fake.writes()).toEqual([]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("no new read by id starts once one has failed, and none runs after the copy answers", async () => {
+    const gone = Array.from({ length: 30 }, (_, i) => `PDX-${String(i).padStart(3, "0")}`);
+    install(
+      base({
+        listAlso: gone,
+        intercept: async (r, next) => {
+          // The server's shared request budget refusing a read: not retried, so it fails at once.
+          if (r.method === "GET" && pathOf(r) === "/platform/tree/persons/PDX-000") throw markFsRefusal(new Error("the request budget is spent"));
+          if (r.method === "GET" && pathOf(r).startsWith("/platform/tree/persons/PDX-")) {
+            await new Promise((x) => setTimeout(x, 20));
+            return new Response(null, { status: 410 });
+          }
+          return next();
+        },
+      }),
+    );
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/the request budget is spent/);
+    const atAnswer = fake.sent("/platform/tree/persons/PDX-").length;
+    await new Promise((x) => setTimeout(x, 100));
+    expect(atAnswer).toBeLessThanOrEqual(8);
+    expect(fake.sent("/platform/tree/persons/PDX-")).toHaveLength(atAnswer);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("no new read by id starts once one person is found still in the tree", async () => {
+    const saved = Array.from({ length: 30 }, (_, i): FakePerson => ({ ...john(), id: `PSAV-${String(i).padStart(3, "0")}` }));
+    install(base({ persons: [...saved, ...familyTree()], bulkStatus: 204 }));
+    await expect(copy({ familyTreeIds: ["KCHL-003"] })).rejects.toThrow(/did not say they are gone \(FamilySearch answered 200\)/);
+    expect(fake.sent("/platform/tree/persons/PSAV-").length).toBeLessThanOrEqual(8);
   });
 
   it("refuses more than 5 ids, none, a blank one and a key it does not take", async () => {

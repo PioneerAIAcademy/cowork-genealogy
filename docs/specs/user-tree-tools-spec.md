@@ -1045,7 +1045,9 @@ What FamilySearch answers each of them for a saved person's id (measured:
   found, since finding them would take a Family Tree read of every saved
   person's link. A read that
   fails, does not finish, or answers for fewer people than the tree's list names
-  stops the copy with nothing sent. The copy then writes through the save's own
+  stops the copy with nothing sent; a listed person the read left out is first
+  read by id, and one FamilySearch no longer has (404 or 410, a person removed)
+  does not count. The copy then writes through the save's own
   pipeline: each create names the tree, and the link to the Family Tree person is
   an update right after the create.
 - **What a copy answers.** A person copy could not create comes back in their row
@@ -1169,6 +1171,9 @@ scripts as the pattern, and writes the result into the probe's header.
   session, and with it the selection. A browser signed in apart from the tools
   does not (measured).
 - How long a copy of five people takes (`dev/try-user-tree.ts --copy`).
+- Whether a person removed from the tree stays on its person list, and what the
+  bulk read `?pids=` answers for one that does. A copy reads a listed person the
+  bulk read left out by id, and takes only a 404 or a 410 as removed.
 - The shape of an entry in a merge analysis' lists. `user_tree_merge` reads an
   entry's `resourceId`, a `resource` URL ending in the id, and a nested
   `duplicateResource` or `survivorResource`, the shapes the probes read.

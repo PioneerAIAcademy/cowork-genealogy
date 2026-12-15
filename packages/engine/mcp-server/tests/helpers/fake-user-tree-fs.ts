@@ -164,6 +164,11 @@ export interface FakeOptions {
   /** A merged person's id and the survivor's: a read by id answers 301 with the
    *  survivor in `Location`, which `readPerson` follows (person-read.ts, "301: merged"). */
   mergedInto?: Record<string, string>;
+  /** Ids the tree's person list names, which the bulk read leaves out of a 200: a
+   *  deleted person, or one the read misses. Not measured: whether a deleted person
+   *  stays on the list, and what the bulk read answers for one that does
+   *  (`dev/try-user-tree.ts` checks the first live and prints the second). */
+  listAlso?: string[];
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -347,6 +352,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (pids.length > 200) {
       return json({ errors: [{ code: 400 }] }, 400, { warning: '400 FamilySearch "A maximum of 200 person ids are allowed."' });
     }
+    pids = pids.filter((id) => !opts.listAlso?.includes(id));
     const foreign = pids.filter((id) => state.persons.get(id)?.tree !== state.current);
     if (foreign.length > 0) {
       return empty(204, { warning: foreign.map((id) => `403 FamilySearch "${id} Forbidden"`).join(", ") });
@@ -1003,7 +1009,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (m) {
       // probe: "GET /platform/trees/{id}/persons needs Accept: application/json … and
       // returns ids only". Paging with a next link is documented (100 a page).
-      const ids = [...state.persons.values()].filter((p) => p.tree === m![1]).map((p) => p.id);
+      const ids = [...[...state.persons.values()].filter((p) => p.tree === m![1]).map((p) => p.id), ...(opts.listAlso ?? [])];
       if (ids.length === 0) return empty(204);
       const size = opts.listPageSize ?? 100;
       const start = Number(u.searchParams.get("start") ?? 0);

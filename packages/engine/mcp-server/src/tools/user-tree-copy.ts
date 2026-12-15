@@ -27,12 +27,24 @@ import type {
 import { withSessionLock } from "../utils/session-tree.js";
 import { PARENT_SUBTYPES, type ParentSubtype } from "../utils/user-tree-relationships.js";
 import { alternateLabel, treeIdOf, vitalKind, type VitalKind } from "../utils/user-tree-write.js";
-import { AI_RESEARCH_TREE_LABEL, USER_TREE_BUDGET_MS, findResearchGroup, normalizePersonId, treePeople } from "../utils/user-tree.js";
+import {
+  AI_RESEARCH_TREE_LABEL,
+  FS_MEDIA,
+  USER_TREE_BUDGET_MS,
+  UserTreeTimeout,
+  findResearchGroup,
+  normalizePersonId,
+  treeGet,
+  treePeople,
+} from "../utils/user-tree.js";
 import { readPerson, type PersonReadOutcome } from "./person-read.js";
 import { GENDERS, saveCopy, type CopyEnd, type CopyPlan, type CopyRelationship } from "./user-tree-save.js";
 
 /** "Required, 1 to 5 Family Tree person ids." */
 export const USER_TREE_COPY_MAX_PERSONS = 5;
+
+/** Listed people the bulk read left out are read by id, at most this many at a time. */
+const LEFT_OUT_READS = 8;
 
 export const userTreeCopySchema = {
   name: "user_tree_copy",
@@ -242,12 +254,46 @@ export async function userTreeCopyTool(input: UserTreeCopyInput, principal: Prin
       const people = await treePeople(principal, group.treeId, deadline, { lockHeld: true });
       const bulk = await people.read();
       const got = new Set(bulk.persons.map((p) => p.id));
-      const missing = people.ids.filter((id) => !got.has(id));
-      if (!bulk.complete || missing.length > 0) {
+      const people_ = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+      if (!bulk.complete) {
         throw new Error(
-          `user_tree_copy: the bulk read of ${AI_RESEARCH_TREE_LABEL} read ${people.ids.length - missing.length} of the ` +
-            `${people.ids.length} people the tree lists${bulk.complete ? "" : " before the call's time ran out"}, so who is ` +
-            "already copied is not known. Nothing was sent. Try again.",
+          `user_tree_copy: the call's time ran out before the bulk read of ${AI_RESEARCH_TREE_LABEL} read the ` +
+            `${people_(people.ids.length)} it lists, so who is already copied is not known. Nothing was sent. Try again.`,
+        );
+      }
+      // A listed person the bulk read left out is read by id, a few at a time. Only a
+      // 404 or a 410 says they are gone (removed); with any other answer, a 204 among
+      // them, the copy cannot tell whether they are someone already copied, and stops.
+      // No new read starts once one has failed or the copy knows it will stop.
+      const left = people.ids.filter((x) => !got.has(x));
+      let unsure: { id: string; status: number } | undefined;
+      let failed: { error: unknown } | undefined;
+      let next = 0;
+      const reader = async (): Promise<void> => {
+        while (!unsure && !failed && next < left.length) {
+          const id = left[next++];
+          try {
+            const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(id)}`, FS_MEDIA, deadline);
+            await res.text().catch(() => "");
+            if (res.status !== 404 && res.status !== 410) unsure ??= { id, status: res.status };
+          } catch (error) {
+            failed ??= { error };
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(LEFT_OUT_READS, left.length) }, reader));
+      if (failed) {
+        if (!(failed.error instanceof UserTreeTimeout)) throw failed.error;
+        throw new Error(
+          `user_tree_copy: the call's time ran out reading by id the ${people_(left.length)} ${AI_RESEARCH_TREE_LABEL} ` +
+            "lists and its bulk read left out, so who is already copied is not known. Nothing was sent. Try again.",
+        );
+      }
+      if (unsure) {
+        throw new Error(
+          `user_tree_copy: the bulk read of ${AI_RESEARCH_TREE_LABEL} left out ${unsure.id}, and a read of them by id ` +
+            `did not say they are gone (FamilySearch answered ${unsure.status}), so who is already copied is not known. ` +
+            "Nothing was sent. Try again.",
         );
       }
       for (const p of bulk.persons) {
