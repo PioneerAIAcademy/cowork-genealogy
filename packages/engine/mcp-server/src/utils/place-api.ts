@@ -151,7 +151,7 @@ export function sanitizeForNameQuery(name: string): string {
 
 export async function searchPlace(
   name: string,
-  opts: { date?: number } & PlaceFetchOptions = {},
+  opts: { date?: number; count?: number; parentRepId?: string } & PlaceFetchOptions = {},
 ): Promise<SearchPlaceResult[]> {
   // Phrase-quote the value: an unquoted multi-word `name:` query is parsed by
   // FamilySearch's search as an OR of tokens, so a place literally named just
@@ -166,11 +166,19 @@ export async function searchPlace(
   // is not otherwise unchanged, since sanitizeForNameQuery collapses runs of
   // whitespace and trims on every input (six corpus place strings carry doubled
   // spaces). https://developers.familysearch.org/main/docs/search-for-places
+  // `+parentId:{repId}~` keeps only places inside that jurisdiction. It takes
+  // the parent's REP id (`placeRepId`), not its Primary id: measured
+  // 2026-12-10, `+parentId:333~` (Maine's rep) gives Paris, Oxford, Maine
+  // first, `+parentId:16~` (Maine's Primary id) gives 204, and dropping the `~`
+  // gives 204. `count` raises the default page of 10; omitted, none is sent.
   const dateQualifier =
     opts.date === undefined ? "" : encodeURIComponent(` +date:+${opts.date}`);
+  const parentQualifier =
+    opts.parentRepId === undefined ? "" : encodeURIComponent(` +parentId:${opts.parentRepId}~`);
   const safeName = sanitizeForNameQuery(name);
   if (!safeName) return [];
-  const url = `${FS_API_BASE}/search?q=name:${encodeURIComponent(`"${safeName}"`)}${dateQualifier}`;
+  const countParam = opts.count === undefined ? "" : `&count=${opts.count}`;
+  const url = `${FS_API_BASE}/search?q=name:${encodeURIComponent(`"${safeName}"`)}${dateQualifier}${parentQualifier}${countParam}`;
 
   const response = await fetchWithRetry(url, {
     headers: {

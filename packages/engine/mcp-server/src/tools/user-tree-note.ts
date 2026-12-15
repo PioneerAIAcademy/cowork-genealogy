@@ -7,8 +7,8 @@
 // notes; the items in `remove` come off, those in `add` go on the end, `conclusion`
 // and `title` replace what was there, and the note is written back under its id in
 // the layout `research-note.ts` keeps. A note whose text is not in that layout is
-// the researcher's own and is not changed. One lock for the researcher
-// (`withSessionLock`) is held for the call, as a save holds it.
+// the researcher's own and is not changed. An exclusive turn on the researcher's
+// lock (`withSessionLock`) is held for the call, as a save holds it.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -214,7 +214,7 @@ function parseInput(input: UserTreeNoteInput): Call {
 export async function userTreeNoteTool(input: UserTreeNoteInput, principal: Principal): Promise<UserTreeNoteResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const call = parseInput(input ?? {});
-  return withSessionLock(principal, () => run(principal, call, deadline));
+  return withSessionLock(principal, () => run(principal, call, deadline), { waitUntil: deadline });
 }
 
 async function run(principal: Principal, call: Call, deadline: number): Promise<UserTreeNoteResult> {
