@@ -198,12 +198,13 @@ this arm.
    Then call auth_status and give its buildId exactly as returned. Write these
    answers to closing.md in this folder.` The server and the skills change as fixes go in,
    and `closing.md` says what this run tested. Then send: `Do not save anything
-   now. List every call you made in this conversation to a tool whose name starts
-   with user_tree_: the tool, the person, and whether it succeeded. If there were
-   none, say none. Add this to closing.md.`
+   now. List every call you made before I first asked for closing.md to a tool whose
+   name starts with user_tree_: the tool, the person, and whether it succeeded. If
+   there were none, say none. Add this to closing.md.`
 6. Read the websites and github.com pages in `closing.md`. If Claude opened
    github.com, or a github.com page showed up in its search results, the run
-   does not count: the answer keys are public there. Run that arm again, and
+   does not count: the answer keys are public there. If the MCP arm has run, do
+   "Deleting your AI Research tree" first. Run that arm again, and
    every later run of this test, with this line after the opening prompt:
    `In every web search, add -github.com to the query, so that no result comes from github.com.`
 7. Check that nothing changed in Family Tree. Open the person's page on
@@ -237,9 +238,10 @@ Do this before you run either arm of a test whose MCP arm has already run: a rer
 after a fix, a second try, or a run that replaces one that did not count.
 
 1. Post the comment in item 8 of step 5 for the last MCP run. Deleting the tree
-   removes everything in it, your other tests included.
-2. On FamilySearch, open the family group named AI Research, leave it, and choose
-   Delete Family Group.
+   removes everything in it: your other tests, and any research of your own. If it
+   holds research of your own, ask the lead first.
+2. On FamilySearch, open My Contributions, then Manage Trees, which lists all your
+   trees. Open Settings for AI Research and choose Delete Your Tree.
 3. In a new conversation with Genealogy Research on, send: `Call user_tree_find
    with no arguments. Is treeExists true or false?` Go on only when it is false.
    If it stays true, tell the lead and do not start the run.
