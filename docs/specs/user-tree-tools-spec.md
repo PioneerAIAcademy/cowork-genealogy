@@ -1350,9 +1350,15 @@ import glob, json
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
-print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note')
+bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.get('tool_calls') or [])
+print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note;', sum(bare(r) for r in runs), 'called a user_tree tool by its bare name')
 "
 ```
+
+The model sometimes calls a tool by its bare name (`user_tree_find`, not
+`mcp__genealogy__user_tree_find`). The CLI answers "No such tool available", and the
+model may then give up on the user tree for the rest of the run and say the tool was
+missing. Such a run counts as not saving; the last figure says how many runs did this.
 
 The number is written here once at least 20 such runs exist. Whether saving helps, and
 how often a save adds someone already in the tree, are not measured yet.
