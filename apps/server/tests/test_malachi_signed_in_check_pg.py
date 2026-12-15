@@ -50,7 +50,7 @@ async def _user(dsn: str, email: str = EMAIL, *, signed_in: bool = True) -> str:
     store = PgStore(dsn)
     user = await store.upsert_user(email, "FS-" + email[:4], accept_terms=True)
     if signed_in:
-        await store.store_grant(user.id, auth.encrypt("fs-access"), None, datetime.now(timezone.utc) + timedelta(hours=1))
+        await store.store_grant(user.id, auth.encrypt("fs-access"), datetime.now(timezone.utc) + timedelta(hours=1))
     return user.id
 
 

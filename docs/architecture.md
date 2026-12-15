@@ -269,7 +269,7 @@ again reds CI.
 
 The connector runs on one host, `malachi`, from `apps/server/proto/`: the web tier
 (connector sign-in), the tool server (`build/http.js` in the image from
-`apps/server/proto/tools/Dockerfile`), Postgres, MinIO and an nginx edge
+`apps/server/proto/tools/Dockerfile`), Postgres and an nginx edge
 (`apps/server/proto/malachi/README.md`). There is no test server. Only the lead deploys,
 with `make malachi-deploy REF=<sha>`, after `make malachi-backup`; a bad deploy is undone
 by redeploying the previous commit. `make malachi-check` probes the live stack.

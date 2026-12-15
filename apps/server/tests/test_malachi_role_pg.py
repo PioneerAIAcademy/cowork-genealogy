@@ -21,8 +21,6 @@ sys.path.insert(0, str(PROTO))
 sys.path.insert(0, str(PROTO / "malachi"))
 
 import dml_role  # noqa: E402
-import openrouter_seed  # noqa: E402
-from web import auth  # noqa: E402
 
 PASSWORD = "dml-role-test-password"
 
@@ -52,14 +50,14 @@ def test_the_role_writes_the_tables_the_tiers_write(owner_dsn):
     _apply(owner_dsn)
     with psycopg.connect(_as_role(owner_dsn), autocommit=True) as conn:
         conn.execute("INSERT INTO users (id, email) VALUES ('u1', 'a@example.test')")
-        conn.execute("INSERT INTO documents (project_id, name, doc) VALUES ('p1', 'research.json', '{}')")
-        conn.execute("UPDATE documents SET version = 2 WHERE project_id = 'p1'")
+        conn.execute("INSERT INTO familysearch_tokens (user_id, access_token_enc, expires_at, granted_at) "
+                     "VALUES ('u1', 'enc', now(), now())")
+        conn.execute("UPDATE familysearch_tokens SET access_token_enc = 'enc2'")
         conn.execute("INSERT INTO connector_tokens (token_sha256, user_id, client_id, scopes, expires_at) "
                      "VALUES ('h', 'u1', 'c', '{}', now())")
         conn.execute("UPDATE connector_tokens SET ended_at = now()")
         conn.execute("DELETE FROM connector_tokens")
-        conn.execute("DELETE FROM documents")
-        assert conn.execute("SELECT next_session_seq('s1')").fetchone()[0] == 1
+        conn.execute("DELETE FROM users")
 
 
 def test_the_role_reads_the_ledger_and_cannot_write_it(owner_dsn):
@@ -74,9 +72,9 @@ def test_the_role_reads_the_ledger_and_cannot_write_it(owner_dsn):
 
 @pytest.mark.parametrize("statement", [
     "CREATE TABLE intruder (i int)",
-    "DROP TABLE documents",
-    "ALTER TABLE documents ADD COLUMN intruder int",
-    "TRUNCATE documents",
+    "DROP TABLE users",
+    "ALTER TABLE users ADD COLUMN intruder int",
+    "TRUNCATE users",
 ])
 def test_the_role_cannot_run_ddl(owner_dsn, statement):
     _apply(owner_dsn)
@@ -99,7 +97,7 @@ def test_a_re_run_covers_a_table_added_since(owner_dsn):
 def test_a_second_run_changes_nothing(owner_dsn):
     assert _apply(owner_dsn) == _apply(owner_dsn)
     with psycopg.connect(_as_role(owner_dsn), autocommit=True) as conn:
-        assert conn.execute("SELECT 1 FROM documents LIMIT 1").fetchall() == []
+        assert conn.execute("SELECT 1 FROM users LIMIT 1").fetchall() == []
 
 
 def test_a_new_password_replaces_the_old_one(owner_dsn):
@@ -116,16 +114,3 @@ def test_the_ledger_read_survives_a_restore_with_no_acl(owner_dsn):
     _apply(owner_dsn)
     with psycopg.connect(_as_role(owner_dsn), autocommit=True) as conn:
         assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] > 0
-
-
-def test_the_seed_writes_ciphertext_through_the_role(owner_dsn, monkeypatch):
-    monkeypatch.setenv("FS_TOKEN_ENC_KEY", "k" * 32)
-    _apply(owner_dsn)
-    with psycopg.connect(_as_role(owner_dsn), autocommit=True) as conn:
-        conn.execute("INSERT INTO users (id, email) VALUES ('u1', 'a@example.test')")
-    assert openrouter_seed.seed(_as_role(owner_dsn), "A@Example.test", "sk-or-secret") is True
-    assert openrouter_seed.seed(_as_role(owner_dsn), "nobody@example.test", "sk-or-secret") is False
-    with psycopg.connect(_as_role(owner_dsn), autocommit=True) as conn:
-        stored = conn.execute("SELECT openrouter_key_enc FROM users WHERE id = 'u1'").fetchone()[0]
-    assert stored.startswith("gAAAAA") and "sk-or-secret" not in stored
-    assert auth.decrypt(stored) == "sk-or-secret"
