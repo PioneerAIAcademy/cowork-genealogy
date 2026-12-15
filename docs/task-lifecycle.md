@@ -90,7 +90,7 @@ specs and the code. Don't go read it all yourself; have Claude do it:
 > Read GitHub issue #N and the code it touches. Also read: the spec in
 > `docs/specs/` if one covers what I'm changing, the "If you're asked to…"
 > blocks in `docs/architecture.md`, `CLAUDE.md`, and `packages/engine/CLAUDE.md` if I'm
-> changing a tool or a skill. Also check whether any open
+> changing anything under `packages/engine/`. Also check whether any open
 > PR already touches the files I'll change (`gh search prs`, or `gh pr list`) —
 > a collision on a shared file means a rebase later, so flag it now. Summarize
 > what you found in a few sentences. Then ask me the questions where a different
@@ -154,7 +154,8 @@ to do any of these:
   the matching `Simplified*` interface in
   `packages/engine/mcp-server/src/types/gedcomx.ts`.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
-- Reverses something in [`docs/adrs/`](./adrs/) or contradicts a `CLAUDE.md` rule.
+- Reverses something in [`docs/adrs/`](./adrs/) or contradicts a rule in
+  `CLAUDE.md`, `packages/engine/CLAUDE.md` or `eval/CLAUDE.md`.
 - Is hard to undo: a data migration, a write to user state, anything
   user-facing or talking to an external service.
 

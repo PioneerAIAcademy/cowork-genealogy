@@ -63,11 +63,12 @@ Patterns that match the existing style (read surrounding text first):
   do, its known limits, or the install steps change: the "What you can
   do" bullets, "Known limits", "What you need", "Install". Never add a
   tool, skill or agent catalog to it.
-- **CLAUDE.md** — only a rule a correct change must follow anywhere in the
-  repo. It loads in every session, so a rule for one directory goes in
-  `packages/engine/CLAUDE.md` (tools, skills, auth, config) or
-  `eval/CLAUDE.md`. Never add a tool list, a folder layout or anything a
-  session can read from the code; the tool tables are `docs/catalog.md`.
+- **CLAUDE.md** — the rules a correct change follows, and every rule no test
+  catches: it is the only file sure to load. Detail for one directory, and a
+  rule a test enforces, go in `packages/engine/CLAUDE.md` (adding a tool,
+  services, auth, config, shared modules) or `eval/CLAUDE.md`. Never add a
+  tool list, a folder layout or anything a session can read from the code;
+  the tool tables are `docs/catalog.md`.
 - **DEVELOPMENT.md** — build commands, smoke-test recipes, the
   "How to add a new feature" walkthrough, eval harness instructions.
   Only edit if the dev confirmed it in Step 2.

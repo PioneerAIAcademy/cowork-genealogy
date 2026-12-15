@@ -85,7 +85,7 @@ uv.lock @PioneerAIAcademy/senior-developers @PioneerAIAcademy/senior-genealogist
 # --- extension rules above.                                            ---
 
 # Cowork plugin skills — SKILL.md prose, templates, references, and their
-# stdlib-only Python scripts (packages/engine/CLAUDE.md § "Skills") are genealogist-
+# stdlib-only Python scripts (CLAUDE.md § "Skills") are genealogist-
 # reviewed content, not developer infrastructure, even though scripts/
 # holds .py files. Scoped to the plugin: the process skills under
 # .claude/skills/ are the lead's, not genealogist content.

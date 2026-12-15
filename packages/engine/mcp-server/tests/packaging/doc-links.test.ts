@@ -534,6 +534,7 @@ describe("specs state the fact, not the ticket", () => {
       "README.md",
       "docs/catalog.md",
       "CLAUDE.md",
+      "packages/engine/CLAUDE.md",
     ];
     const drift: string[] = [];
     for (const rel of scanned) {

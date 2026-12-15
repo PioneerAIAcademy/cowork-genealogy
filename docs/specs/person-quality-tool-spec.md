@@ -353,7 +353,7 @@ confuse:
 
 ## Wiring
 
-Standard MCP-tool scaffold (see `CLAUDE.md` and `docs/architecture.md` §3 for
+Standard MCP-tool scaffold (see `packages/engine/CLAUDE.md` and `docs/architecture.md` §3 for
 the site list; copy `src/tools/wikipedia.ts`), plus two specifics:
 - An extra `src/tools/person-quality-templates.ts` — the static
   `(issueType, conclusionType) → sentence` map (not part of the standard scaffold).

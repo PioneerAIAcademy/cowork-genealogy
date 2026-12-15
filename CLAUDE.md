@@ -2,11 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-It holds the rules a correct change follows anywhere in the repo. Two more files hold the
-rules for one directory, and load when you read a file there:
-[packages/engine/CLAUDE.md](./packages/engine/CLAUDE.md) (tools, skills, auth, config, shared
-modules) and [eval/CLAUDE.md](./eval/CLAUDE.md) (lite runs, skill cases, grading). Read the
-one that applies before you plan or review a change there.
+It holds the rules a correct change follows anywhere in the repo. Two more files hold one
+directory's detail: [packages/engine/CLAUDE.md](./packages/engine/CLAUDE.md) (adding a tool,
+external services, auth, config fields, shared modules) and [eval/CLAUDE.md](./eval/CLAUDE.md)
+(lite runs, skill cases, grading). Each loads when you open a file in its directory with the
+Read tool; shell commands often do not load it. So read the one that applies before you plan,
+make or review a change there.
 [DEVELOPMENT.md](./DEVELOPMENT.md) holds the build, test and deploy recipes.
 [docs/architecture.md](./docs/architecture.md) is the map: what the pieces are, where a
 change lands, and what nothing checks. On conflict, the CLAUDE.md files win.
@@ -33,7 +34,7 @@ It ships two ways from one `src/`:
 (`make plugin`). A new capability is a skill, never an agent, added only by the steps in
 `docs/comparison-testing-guide.md`, "Adding or improving a skill". Each skill has regression
 cases in `eval/tests/skills/<skill>/`, and any change to a skill runs them:
-`make skill-cases SKILL=<skill>` (`packages/engine/CLAUDE.md`, "Skills").
+`make skill-cases SKILL=<skill>` ("Skills" below).
 
 **The old research stack is at the `old-server` tag.** The project tools, the writer
 tools, the plugin's agents and hooks, the hosted web alpha, the prototype worker and the
@@ -142,7 +143,56 @@ body, and the hook that gates filing are in [DEVELOPMENT.md](./DEVELOPMENT.md), 
 work you find along the way". The order above is the rule; that section owns only the
 mechanics.
 
+## Skills
+
+A skill is `packages/engine/plugin/skills/<name>/SKILL.md`: frontmatter with `name` (the
+folder's name) and `description`, then the instructions. The `description` decides when
+Claude loads the skill, so say there when it applies. It stays under 1024 characters with
+no `<` or `>`; `check_skill_frontmatter.py` fails the build otherwise, and over the cap
+the skill fails to load silently.
+
+- **A new capability is a skill, never an agent** (lead, 2026-12-09). What an old agent
+  did comes back as a skill or a tool, by `docs/comparison-testing-guide.md`, "Adding or
+  improving a skill". A tool change comes first; a skill is for method no tool can supply.
+- **Write it for any family.** It names no person, place, date, ID or collection from a
+  test, and never states an answer.
+- **No explanatory prose in a `SKILL.md`.** Every line is a billed prompt token on every
+  load. No comments, no rationale, no note of what was tried before. Write the
+  instruction; the reasoning goes in the PR or the issue.
+- **Any change to a skill runs that skill's cases.** A case is one research question
+  with checks on what the run did: `eval/tests/skills/<skill>/<case>/`, outside the
+  plugin, which ships skills only. `make skill-cases SKILL=<skill>` (Windows:
+  `eval\RunSkillCases.bat`) runs each case three times with the plugin's skills and three
+  times without them, on live FamilySearch, billed, and prints a table. Put the table in
+  the PR body and commit none of the run's files. Every case must end in `PASS`: `FAIL`
+  means the skill did not load or a check failed, and `NO LIFT` means the runs without
+  the skills passed too, so the case does not measure the skill. A new skill ships with
+  at least one case, made from the test that showed the need for it
+  (`tests/packaging/skills-plugin.test.ts` fails a skill with none). A changed
+  `description` runs every skill's cases. How to write a case:
+  `docs/comparison-testing-guide.md`, "Adding or improving a skill". The contract:
+  `docs/specs/e2e-test-spec.md` §18.
+- **A skill change is also verified by the comparison runs** in
+  `docs/comparison-testing-guide.md`, and by lite runs with and without the skill
+  (`make e2e-lite-run TEST=<slug>` and `SKILLS=0`, per `eval/CLAUDE.md`).
+- **Backticks in a skill are for the server's own names**: a tool, a parameter or a
+  value, spelled as the server spells it. `tests/packaging/skill-names.test.ts` fails on
+  any other backticked word, which is how a renamed tool or parameter is caught.
+- **Prose is the last resort.** Before writing a rule into a skill, ask whether a tool can
+  enforce it: a tool contract binds everywhere and cannot be argued with; a rule the model
+  reads is not a rule the model follows.
+
 ## Important conventions
+
+### Identifier casing
+
+**A tool parameter is camelCase** (`birthPlace`, `personId`, `collectionId`), and so are
+`config.json` keys and the upstream full GedcomX FamilySearch returns. The simplified
+GedcomX a tool returns is snake_case (`standard_date`, `couple_relationship`);
+`src/utils/gedcomx-convert.ts` does that rename once, in tested code behind
+`docs/specs/simplified-gedcomx-spec.md`. A camelCase field on a flat tool response with no
+snake_case neighbours is correct and stays (`imageRef` on `image_read`). The thing to
+avoid is mixing both conventions within one object.
 
 ### A new lint must be proven to fail
 
@@ -199,8 +249,19 @@ divergences from upstream" note.
 
 Before writing new logic, check whether it exists. If it does, call it. If it is close,
 extend it (add a parameter, widen the return type) rather than copy it. If you find
-yourself pasting code from one tool into another, lift the shared piece into a module. The
-engine's shared modules are listed in `packages/engine/CLAUDE.md`, "Code reuse".
+yourself pasting code from one tool into another, lift the shared piece into a module.
+
+Where the engine's shared code is, under `packages/engine/mcp-server/src/` (what each one
+exports is in `packages/engine/CLAUDE.md`, "Shared modules"):
+
+- `auth/` — tokens, config and PKCE.
+- `utils/http.ts` — every external call; `utils/fs-fetch.ts` — every authenticated
+  FamilySearch call. Both send no user agent of their own: pass `BROWSER_USER_AGENT` from
+  `constants.ts`, since FamilySearch 403s any other.
+- `utils/place-resolver.ts` and `utils/place-api.ts` — places.
+- `utils/gedcomx-convert.ts` — full GedcomX to simplified and back.
+- `utils/search-helpers.ts` — validators, output shaping and error parsing for search tools.
+- `types/` — response shapes two tools share.
 
 Don't pre-extract for hypothetical reuse. Two near-duplicates is the signal to
 consolidate; one is not.
@@ -225,4 +286,5 @@ and it reads neither this repo's suites nor the human reviews on the PR.
 - Don't read a FamilySearch token or per-user config except through
   `packages/engine/mcp-server/src/auth/`, passing the caller's `Principal`. A module-level
   or async-local default is cross-user impersonation.
-- Don't add an env-var fallback for per-user config.
+- Don't add an env-var fallback for per-user config or for the FamilySearch client ID, whose
+  sole source is the bundled `packages/engine/mcp-server/config/familysearch.json`.

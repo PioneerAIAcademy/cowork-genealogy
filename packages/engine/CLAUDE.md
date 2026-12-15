@@ -1,8 +1,9 @@
-# The engine: tools and skills
+# The engine
 
-The rules for `packages/engine/`: the MCP server (`mcp-server/`) and the skills-only plugin
-(`plugin/`). The root [CLAUDE.md](../../CLAUDE.md) holds the rules that apply everywhere. A
-path below that starts with `src/`, `dev/`, `tests/` or `config/` is under `mcp-server/`.
+The detail for `packages/engine/`: adding or hiding a tool, the external services, auth, the
+config fields and the shared modules. The rules for skills, identifier casing and code reuse
+are in the root [CLAUDE.md](../../CLAUDE.md). A path below that starts with `src/`, `dev/`,
+`tests/` or `config/` is under `mcp-server/`.
 
 `mcp-server/` is not a pnpm workspace member: both shipped artifacts install from its
 `package-lock.json` with `npm ci --omit=dev`, so that lockfile stays npm's. Internal and
@@ -43,55 +44,6 @@ To hide a tool without deleting it, add its name to `HIDDEN_TOOLS` and take it o
 Use generic tool names with provider parameters when scaling, not one tool per provider:
 `search({ provider: "familysearch", ... })`, not `familysearch_search`. This keeps the tool
 count low and Claude's context window lean.
-
-### Identifier casing
-
-**A tool parameter is camelCase** (`birthPlace`, `personId`, `collectionId`), and so are
-`config.json` keys and the upstream full GedcomX FamilySearch returns. The simplified
-GedcomX a tool returns is snake_case (`standard_date`, `couple_relationship`);
-`src/utils/gedcomx-convert.ts` does that rename once, in tested code behind
-`docs/specs/simplified-gedcomx-spec.md`. A camelCase field on a flat tool response with no
-snake_case neighbours is correct and stays (`imageRef` on `image_read`). The thing to
-avoid is mixing both conventions within one object.
-
-## Skills
-
-A skill is `packages/engine/plugin/skills/<name>/SKILL.md`: frontmatter with `name` (the
-folder's name) and `description`, then the instructions. The `description` decides when
-Claude loads the skill, so say there when it applies. It stays under 1024 characters with
-no `<` or `>`; `check_skill_frontmatter.py` fails the build otherwise, and over the cap
-the skill fails to load silently.
-
-- **A new capability is a skill, never an agent** (lead, 2026-12-09). What an old agent
-  did comes back as a skill or a tool, by `docs/comparison-testing-guide.md`, "Adding or
-  improving a skill". A tool change comes first; a skill is for method no tool can supply.
-- **Write it for any family.** It names no person, place, date, ID or collection from a
-  test, and never states an answer.
-- **No explanatory prose in a `SKILL.md`.** Every line is a billed prompt token on every
-  load. No comments, no rationale, no note of what was tried before. Write the
-  instruction; the reasoning goes in the PR or the issue.
-- **Any change to a skill runs that skill's cases.** A case is one research question
-  with checks on what the run did: `eval/tests/skills/<skill>/<case>/`, outside the
-  plugin, which ships skills only. `make skill-cases SKILL=<skill>` (Windows:
-  `eval\RunSkillCases.bat`) runs each case three times with the plugin's skills and three
-  times without them, on live FamilySearch, billed, and prints a table. Put the table in
-  the PR body and commit none of the run's files. Every case must end in `PASS`: `FAIL`
-  means the skill did not load or a check failed, and `NO LIFT` means the runs without
-  the skills passed too, so the case does not measure the skill. A new skill ships with
-  at least one case, made from the test that showed the need for it
-  (`tests/packaging/skills-plugin.test.ts` fails a skill with none). A changed
-  `description` runs every skill's cases. How to write a case:
-  `docs/comparison-testing-guide.md`, "Adding or improving a skill". The contract:
-  `docs/specs/e2e-test-spec.md` §18.
-- **A skill change is also verified by the comparison runs** in
-  `docs/comparison-testing-guide.md`, and by lite runs with and without the skill
-  (`make e2e-lite-run TEST=<slug>` and `SKILLS=0`, per `eval/CLAUDE.md`).
-- **Backticks in a skill are for the server's own names**: a tool, a parameter or a
-  value, spelled as the server spells it. `tests/packaging/skill-names.test.ts` fails on
-  any other backticked word, which is how a renamed tool or parameter is caught.
-- **Prose is the last resort.** Before writing a rule into a skill, ask whether a tool can
-  enforce it: a tool contract binds everywhere and cannot be argued with; a rule the model
-  reads is not a rule the model follows.
 
 ## External service dependencies
 
@@ -172,7 +124,7 @@ The connector's tool server builds each request's config from its own environmen
 Each `get*` helper throws an LLM-instruction error when a required field is missing,
 telling Claude what to put in the file.
 
-## Code reuse
+## Shared modules
 
 Where to look first (paths under `src/`):
 

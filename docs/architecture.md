@@ -32,7 +32,7 @@ not show, and which of them nothing checks.
 
 | Tier | Owns | Read when |
 |---|---|---|
-| [`CLAUDE.md`](../CLAUDE.md) | **The imperative**: the rules a correct change follows. [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) and [`eval/CLAUDE.md`](../eval/CLAUDE.md) hold the rules for those directories. | Always; it is auto-loaded into every session. The other two load when Claude reads a file in their directory. |
+| [`CLAUDE.md`](../CLAUDE.md) | **The imperative**: the rules a correct change follows. [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) and [`eval/CLAUDE.md`](../eval/CLAUDE.md) hold the detail for those directories. | Always; it is auto-loaded into every session. The other two load when Claude opens a file in their directory with the Read tool, and often not from shell commands, so a rule no test catches belongs in the root file. |
 | **This guide** | **The map**: the pieces, how they bind, where a change lands, what nothing checks. On conflict, `CLAUDE.md` wins. | Before a change whose blast radius you don't know. |
 | [`docs/adrs/`](adrs/) | **The why**: one decision per file, with the alternatives rejected. | A rule looks arbitrary, or you want to change it. |
 
@@ -409,7 +409,7 @@ These gaps change how a correct change is made:
 |---|---|
 | How does a task get from issue to merge? | [`docs/task-lifecycle.md`](task-lifecycle.md) |
 | How do I build, run, test, deploy? | [`DEVELOPMENT.md`](../DEVELOPMENT.md) |
-| What rule must I follow? | [`CLAUDE.md`](../CLAUDE.md), and [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) for a tool or a skill |
+| What rule must I follow? | [`CLAUDE.md`](../CLAUDE.md), and [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) for a tool |
 | What does tool X do? | `docs/specs/<tool>-tool-spec.md`, which wins over this guide |
 | What tools and skills exist? | [`docs/catalog.md`](catalog.md) |
 | Why is it built this way? | [`docs/adrs/`](adrs/), index in §0 |

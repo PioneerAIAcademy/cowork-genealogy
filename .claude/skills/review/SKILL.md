@@ -315,8 +315,8 @@ the plan** line is silent — meaning nobody raised it.
 - An ADR amended by strikethrough or a dated "update" section instead of being
   rewritten to say what is true now — and any `Alternatives considered` row
   deleted rather than demoted into.
-- Duplicated logic where something equivalent already exists
-  (`packages/engine/CLAUDE.md` § "Code reuse"), or a second mechanism doing a job the first already does.
+- Duplicated logic where something equivalent already exists (CLAUDE.md
+  § "Code reuse"), or a second mechanism doing a job the first already does.
 - **Cost, in the two places it is real here.** An MCP tool called once per item
   where a batched call exists — that is what regressed e2e latency when
   `materialize_facts` shipped unbatched. And prose added to a `SKILL.md` or an
