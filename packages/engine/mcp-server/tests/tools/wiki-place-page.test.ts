@@ -1158,6 +1158,31 @@ describe("wikiPlacePageTool, topic pages (issue #4516)", () => {
     expect(triedFor("Census")).toEqual([`${API_BASE}/page/Essex_Census`]);
   });
 
+  it("passes over a county's near-empty page for the next part's, and keeps a full one", async () => {
+    serveCounty("Essex, England Genealogy", {
+      Essex_Cemeteries: crumbed("Essex, England", "# Essex Cemeteries") + "x".repeat(1_000),
+      England_Cemeteries: crumbed("England", "# England Cemeteries") + "x".repeat(8_000),
+      Essex_Probate_Records: crumbed("Essex, England", "# Essex Probate") + "x".repeat(2_500),
+      England_Probate_Records: crumbed("England", "# England Probate") + "x".repeat(20_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Essex, England, United Kingdom", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Essex_Probate_Records" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/England_Cemeteries" },
+    ]);
+  });
+
+  it("keeps a state or province page however short it is", async () => {
+    serveCounty("Victoria, British Columbia Genealogy", {
+      British_Columbia_Probate_Records: crumbed("British Columbia", "# BC Probate") + "x".repeat(500),
+      Canada_Probate_Records: "# Canada Probate\n" + "x".repeat(9_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Victoria, British Columbia, Canada", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/British_Columbia_Probate_Records" },
+    ]);
+  });
+
   it("lists a state's own page instead of its country's when both exist", async () => {
     serveCounty("Polk County, Iowa Genealogy", {
       Iowa_Probate_Records: crumbed("Iowa, United States"),

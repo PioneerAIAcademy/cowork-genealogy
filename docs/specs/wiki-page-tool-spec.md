@@ -231,7 +231,13 @@ listed. A link that names the part alone fits when the part is directly under th
 does not, so a bare `Lebanon` (the country) is not listed for the town in `Lebanon,
 Pennsylvania, United States`, which gets Pennsylvania's pages. A part directly under the
 country that shares a sovereign country's name and whose pages name it alone gets that
-country's pages: the breadcrumb cannot tell them apart. The
+country's pages: the breadcrumb cannot tell them apart. A page two or more parts below the
+country with under 2,000 characters of text, sidebar removed (`THIN_TOPIC_PAGE_CHARS`),
+counts as no page, so the next part's is tried: for Chelmsford, Essex's Cemeteries, Land and
+Property, Military and Emigration pages (283 to 1,984 characters, measured 2026-12-15) give
+way to England's (8,000 to 44,000), and Essex's Probate, Newspapers and Civil Registration
+pages (4,800 or more) stay. A state's or province's page is never measured:
+`British_Columbia_Probate_Records` has 1,715 characters and two FamilySearch collections. The
 country's page is tried last and listed unless its breadcrumb names a place elsewhere
 (`topicPageNamesOtherPlace`: `Georgia_Vital_Records`, breadcrumb `Georgia,_United_States`,
 is not listed for `Tbilisi, Georgia`). A slug is fetched once per topic, so `New York, New

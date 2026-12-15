@@ -399,6 +399,13 @@ export function topicPageFitsAt(content: unknown, parts: string[], i: number): b
   return links.some((link) => link.length > 0 && parents.has(link[0]));
 }
 
+/** Below this many characters of text (sidebar removed), a county's topic page counts as no page:
+ *  measured 2026-12-15, England's counties had 283–1,984 on the types England covers in
+ *  8,000–44,000, and their Probate, Newspapers and Civil Registration pages had 2,600 or more. A
+ *  state or province page is never measured: British Columbia's Probate Records has 1,715,
+ *  with two FamilySearch collections. */
+const THIN_TOPIC_PAGE_CHARS = 2_000;
+
 /** A topic page whose breadcrumb names a place outside `standardPlace` ("Georgia, United States" for
  *  "Tbilisi, Georgia"). A page with no breadcrumb names none. */
 export function topicPageNamesOtherPlace(content: unknown, standardPlace: string): boolean {
@@ -409,7 +416,8 @@ export function topicPageNamesOtherPlace(content: unknown, standardPlace: string
 /**
  * The record-type pages of the most specific place that has them: for each `WIKI_TOPIC_SUFFIXES`
  * entry, candidates are tried narrowest first and the first `{Candidate}_{Suffix}` page that is
- * a narrower part's own (`topicPageFitsAt`) is listed; else the country's page, tried last,
+ * a narrower part's own (`topicPageFitsAt`) is listed, passing over a county's page under
+ * `THIN_TOPIC_PAGE_CHARS`; else the country's page, tried last,
  * unless its breadcrumb names a place elsewhere (`topicPageNamesOtherPlace`). A slug is fetched
  * once per topic. A lookup that fails moves on to the next part, and lookups still running at
  * `deadlineAt` are dropped; neither answer is cached.
@@ -448,7 +456,9 @@ async function topicPagesFor(
           if (!topicPageNamesOtherPlace(page.content, standardPlace)) return hit;
           continue;
         }
-        if (topicPageFitsAt(page.content, candidates, i)) return hit;
+        if (!topicPageFitsAt(page.content, candidates, i)) continue;
+        if (i < last - 1 && stripWikiSidebar(String(page.content)).length < THIN_TOPIC_PAGE_CHARS) continue;
+        return hit;
       }
       return null;
     }),
