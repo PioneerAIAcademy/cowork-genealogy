@@ -29,6 +29,11 @@ export interface FakeFact {
   place?: string;
   /** The place's `description` link, when one was sent. */
   placeLink?: string;
+  /** The standard place a read names (`place.normalized`), as Family Tree gives a
+   *  standardized place: `person_read` then makes no lookup for it. */
+  standardPlace?: string;
+  /** Family Tree's mark on the one fact of a type it shows first (`primary: true`). */
+  primary?: boolean;
   value?: string;
   /** The fact's own reason (`attribution.changeMessage`). */
   reason?: string;
@@ -57,6 +62,9 @@ export interface FakePerson {
   facts?: FakeFact[];
   sources?: FakeSourceRef[];
   familyTreeId?: string;
+  /** Links after the first: a merge leaves the survivor the duplicate's too (spec,
+   *  "Copying and merging"). Not measured: their order; modelled after its own. */
+  moreFamilyTreeIds?: string[];
 }
 
 export interface FakeCouple {
@@ -153,6 +161,14 @@ export interface FakeOptions {
   /** Family Tree people a read by id answers 204 for: Family Tree shows this
    *  researcher nothing of them (`readPerson` reads a 204 as living). */
   hiddenFromResearcher?: string[];
+  /** A merged person's id and the survivor's: a read by id answers 301 with the
+   *  survivor in `Location`, which `readPerson` follows (person-read.ts, "301: merged"). */
+  mergedInto?: Record<string, string>;
+  /** Ids the tree's person list names, which the bulk read leaves out of a 200: a
+   *  deleted person, or one the read misses. Not measured: whether a deleted person
+   *  stays on the list, and what the bulk read answers for one that does
+   *  (`dev/try-user-tree.ts` checks the first live and prints the second). */
+  listAlso?: string[];
 }
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -183,6 +199,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     caprs: structuredClone(opts.caprs ?? []) as FakeCapr[],
     /** Couples and records deleted by id: a read answers 410 (probe: "both then read 410"). */
     deletedRelationships: new Set<string>(),
+    /** A merged person's id to the survivor's: those given, and each merge's duplicate. */
+    mergedInto: new Map(Object.entries(opts.mergedInto ?? {})),
   };
   for (const g of state.groups) {
     for (const t of g.treeIds) state.trees.set(t, { id: t, name: g.name, hidden: false, private: false, groupIds: [g.id] });
@@ -216,8 +234,17 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     id: f.id,
     // probe: a custom fact's type is `data:,<label>`.
     type: f.type.startsWith("data:") || f.type.startsWith("http") ? f.type : `${GX}${f.type}`,
+    ...(f.primary ? { primary: true } : {}),
     ...(f.date ? { date: { original: f.date } } : {}),
-    ...(f.place ? { place: { original: f.place, ...(f.placeLink ? { description: f.placeLink } : {}) } } : {}),
+    ...(f.place
+      ? {
+          place: {
+            original: f.place,
+            ...(f.placeLink ? { description: f.placeLink } : {}),
+            ...(f.standardPlace ? { normalized: [{ lang: "en", value: f.standardPlace }] } : {}),
+          },
+        }
+      : {}),
     ...(f.value ? { value: f.value } : {}),
     ...(f.reason ? { attribution: { changeMessage: f.reason } } : {}),
   });
@@ -238,7 +265,14 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     ...(opts.withSources && p.sources ? { sources: p.sources.map((r) => fsRef(r, opts.withTags)) } : {}),
     // probe: "A `tree-person-references` entry … came back on the person read";
     // the bulk read returned it too.
-    ...(p.familyTreeId ? { "tree-person-references": [{ id: `tpr-${p.id}`, treePerson: { resourceId: p.familyTreeId } }] } : {}),
+    ...(p.familyTreeId
+      ? {
+          "tree-person-references": [p.familyTreeId, ...(p.moreFamilyTreeIds ?? [])].map((ft, i) => ({
+            id: i === 0 ? `tpr-${p.id}` : `tpr-${p.id}-${i}`,
+            treePerson: { resourceId: ft },
+          })),
+        }
+      : {}),
     // probe (2026-12-09): a user-tree person's read names their tree in
     // `personInfo`; a Family Tree person's read carries no `treeId` at all.
     ...(p.tree === FAMILY_TREE ? {} : { personInfo: [{ treeId: p.tree }] }),
@@ -288,6 +322,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
    *  (measured 2026-12-09 and 2026-12-10); the relationship records come always. */
   function readById(pid: string, withDescriptions: boolean, withRelatives: boolean): Response {
     if (opts.hiddenFromResearcher?.includes(pid)) return empty(204);
+    const survivor = state.mergedInto.get(pid);
+    if (survivor) return empty(301, { location: `${API}/platform/tree/persons/${survivor}` });
     const p = state.persons.get(pid);
     if (!p) return empty(state.deleted.has(pid) ? 410 : 404);
     const myCouples = couples.filter((c) => c.person1 === pid || c.person2 === pid);
@@ -316,6 +352,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (pids.length > 200) {
       return json({ errors: [{ code: 400 }] }, 400, { warning: '400 FamilySearch "A maximum of 200 person ids are allowed."' });
     }
+    pids = pids.filter((id) => !opts.listAlso?.includes(id));
     const foreign = pids.filter((id) => state.persons.get(id)?.tree !== state.current);
     if (foreign.length > 0) {
       return empty(204, { warning: foreign.map((id) => `403 FamilySearch "${id} Forbidden"`).join(", ") });
@@ -539,6 +576,85 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     return undefined;
   }
 
+  // ─── Merging ────────────────────────────────────────────────────────────
+  // probe (dev/probe-user-tree.ts:78-79, :131-135): "POST .../persons/{pid}/merges/{dpid}
+  // with the analysis' duplicateResources as resourcesToCopy answered 204; the duplicate
+  // left the tree's person list"; "the survivor gained the duplicate's note, its couple and
+  // its child record, and the Burial fact it lacked. Conflicting facts, and a source both
+  // people cited, kept the survivor's side (the duplicate's Burial tag on that source was
+  // lost)." Not measured: an analysis entry's shape. Modelled as the probe reads one
+  // (`r.resource ?? r.duplicateResource?.resource`, probe-user-tree-open.ts:149): a
+  // `resource` URL ending in the id, with `resourceId`, and a conflict as
+  // `{survivorResource, duplicateResource}`. Not measured: names; none is listed.
+  const personPart = (pid: string, part: string, id: string) => ({
+    resource: `${API}/platform/tree/persons/${pid}/${part}/${id}`,
+    resourceId: id,
+  });
+  const sameFact = (a: FakeFact, b: FakeFact) => a.type === b.type && a.date === b.date && a.place === b.place && a.value === b.value;
+  function mergeAnalysis(keepId: string, dupId: string): Response {
+    const keep = state.persons.get(keepId);
+    const dup = state.persons.get(dupId);
+    if (!keep || !dup) return empty(404);
+    const kept = keep.facts ?? [];
+    const duplicateResources: unknown[] = [];
+    const conflictingResources: unknown[] = [];
+    for (const f of dup.facts ?? []) {
+      // A fact both hold as one is listed nowhere (probe: one fact twice is stored once).
+      if (kept.some((k) => sameFact(k, f))) continue;
+      const clash = VITALS.has(f.type) ? kept.find((k) => k.type === f.type) : undefined;
+      if (clash) {
+        conflictingResources.push({ survivorResource: personPart(keepId, "conclusions", clash.id), duplicateResource: personPart(dupId, "conclusions", f.id) });
+      } else duplicateResources.push(personPart(dupId, "conclusions", f.id));
+    }
+    const cited = new Set((keep.sources ?? []).map((r) => r.descriptionId));
+    for (const r of dup.sources ?? []) if (!cited.has(r.descriptionId)) duplicateResources.push(personPart(dupId, "source-references", r.id));
+    for (const n of state.notes[dupId] ?? []) duplicateResources.push(personPart(dupId, "notes", n.id));
+    for (const c of couples) if (c.person1 === dupId || c.person2 === dupId) duplicateResources.push({ resource: `${API}/platform/tree/couple-relationships/${c.id}`, resourceId: c.id });
+    for (const c of caprs) {
+      if ([c.child, c.parent1, c.parent2].includes(dupId)) duplicateResources.push({ resource: `${API}/platform/tree/child-and-parents-relationships/${c.id}`, resourceId: c.id });
+    }
+    if (dup.familyTreeId) duplicateResources.push(personPart(dupId, "tree-person-references", `tpr-${dupId}`));
+    return json({
+      mergeAnalyses: [
+        {
+          survivorResources: kept.map((f) => personPart(keepId, "conclusions", f.id)),
+          duplicateResources,
+          conflictingResources,
+          survivor: { resource: `${API}/platform/tree/persons/${keepId}`, resourceId: keepId },
+          duplicate: { resource: `${API}/platform/tree/persons/${dupId}`, resourceId: dupId },
+        },
+      ],
+    });
+  }
+  function merge(keepId: string, dupId: string, body: any): Response {
+    const keep = state.persons.get(keepId);
+    const dup = state.persons.get(dupId);
+    if (!keep || !dup) return empty(404);
+    const named = new Set<string>(
+      (body?.merges?.[0]?.resourcesToCopy ?? []).map((r: any) => String(r.resourceId ?? String(r.resource ?? "").split("/").pop())),
+    );
+    for (const f of dup.facts ?? []) if (named.has(f.id)) (keep.facts ??= []).push({ ...f });
+    for (const r of dup.sources ?? []) if (named.has(r.id)) (keep.sources ??= []).push({ ...r });
+    const moved = (state.notes[dupId] ?? []).filter((n) => named.has(n.id));
+    if (moved.length > 0) (state.notes[keepId] ??= []).push(...moved);
+    for (const c of couples) {
+      if (!named.has(c.id)) continue;
+      if (c.person1 === dupId) c.person1 = keepId;
+      if (c.person2 === dupId) c.person2 = keepId;
+    }
+    for (const c of caprs) {
+      if (!named.has(c.id)) continue;
+      for (const slot of ["child", "parent1", "parent2"] as const) if (c[slot] === dupId) c[slot] = keepId;
+    }
+    if (dup.familyTreeId && named.has(`tpr-${dupId}`)) {
+      if (keep.familyTreeId) keep.moreFamilyTreeIds = [...(keep.moreFamilyTreeIds ?? []), dup.familyTreeId];
+      else keep.familyTreeId = dup.familyTreeId;
+    }
+    state.persons.delete(dupId);
+    state.mergedInto.set(dupId, keepId);
+    return empty(204);
+  }
+
   function write(u: URL, method: string, raw: string | undefined): Response {
     const path = u.pathname;
     const body = raw ? JSON.parse(raw) : undefined;
@@ -608,6 +724,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
       state.persons.set(id, p);
       return empty(201, { "x-entity-id": id, ...placeWarning(facts) });
     }
+    if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/merges\/([^/]+)$/)) && method === "POST") return merge(m[1], m[2], body);
     if ((m = path.match(/^\/platform\/tree\/persons\/([^/]+)$/))) {
       const p = state.persons.get(m[1]);
       if (!p) return empty(state.deleted.has(m[1]) ? 410 : 404);
@@ -976,7 +1093,7 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (m) {
       // probe: "GET /platform/trees/{id}/persons needs Accept: application/json … and
       // returns ids only". Paging with a next link is documented (100 a page).
-      const ids = [...state.persons.values()].filter((p) => p.tree === m![1]).map((p) => p.id);
+      const ids = [...[...state.persons.values()].filter((p) => p.tree === m![1]).map((p) => p.id), ...(opts.listAlso ?? [])];
       if (ids.length === 0) return empty(204);
       const size = opts.listPageSize ?? 100;
       const start = Number(u.searchParams.get("start") ?? 0);
@@ -1018,6 +1135,8 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     if (path === "/platform/tree/persons" && u.searchParams.has("pids")) {
       return bulkRead((u.searchParams.get("pids") ?? "").split(",").filter(Boolean));
     }
+    m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/merges\/([^/]+)$/);
+    if (m) return mergeAnalysis(m[1], m[2]);
     m = path.match(/^\/platform\/tree\/persons\/([^/]+)\/notes$/);
     if (m) {
       // probe: "A person read carries no notes; they come from .../persons/{pid}/notes".
@@ -1062,7 +1181,11 @@ export function createFakeFamilySearch(opts: FakeOptions = {}) {
     state.requests.push(req);
     await opts.onRequest?.(req);
     const next = () => handle(url, method, raw);
-    return opts.intercept ? opts.intercept(req, next) : next();
+    const res = await (opts.intercept ? opts.intercept(req, next) : next());
+    // fetch follows a 301 unless the caller asked for `redirect: "manual"`, as readPerson does.
+    const location = res.headers.get("location");
+    if (res.status === 301 && init.redirect !== "manual" && location) return fetch(location, { ...init, method: "GET" });
+    return res;
   };
 
   return {

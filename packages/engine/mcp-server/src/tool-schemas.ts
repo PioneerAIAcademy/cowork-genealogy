@@ -49,11 +49,16 @@ import { buildExternalSearchUrlSchema } from "./tools/build-external-search-url.
 import { getNameVariantsSchema } from "./tools/name-variants.js";
 import { userTreeFindSchema } from "./tools/user-tree-find.js";
 import { userTreeReadSchema } from "./tools/user-tree-read.js";
+import { userTreeCopySchema } from "./tools/user-tree-copy.js";
+import { userTreeSaveSchema } from "./tools/user-tree-save.js";
+import { userTreeNoteSchema } from "./tools/user-tree-note.js";
+import { userTreeMergeSchema } from "./tools/user-tree-merge.js";
 
 // Tools exempt from ToolSearch deferral: their schemas load up front instead of
 // costing a ToolSearch turn each time. Sized against the September 2026 e2e corpus.
 export const ALWAYS_LOAD: ReadonlySet<string> = new Set([
   "record_read", // 3.5 KB and loaded in 31/34 runs. record_search stays deferred at 20.6 KB
+  "user_tree_note", // in view before the model chooses it (user-tree-tools-spec.md, "Keeping research notes")
 ]);
 
 // Tools Claude Code may run side by side (annotations.readOnlyHint): concurrent calls cannot corrupt
@@ -141,6 +146,10 @@ export const everyToolSchema = [
   getNameVariantsSchema,
   userTreeFindSchema,
   userTreeReadSchema,
+  userTreeCopySchema,
+  userTreeSaveSchema,
+  userTreeNoteSchema,
+  userTreeMergeSchema,
 ];
 
 // Implemented tools no surface advertises: their code, tests and specs stay, and

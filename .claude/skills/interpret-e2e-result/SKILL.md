@@ -1,7 +1,7 @@
 ---
 name: interpret-e2e-result
 model: claude-sonnet-4-6
-description: Reads an e2e benchmark run log and explains what happened — which expected findings the agent recovered and which it missed (read from its final tree, not the judge's grade), what proof conclusion it wrote, why it stopped, and the most likely cause (agent reasoning regression, /research routing regression, sub-skill regression, FamilySearch data drift, or single-run jitter). Points the user at the exact tool call and narration turn to read next. Use when the user says "what happened in this e2e run", "interpret this e2e result", "why did this fixture fail", or "read the latest e2e runlog". Do NOT use to author or modify a fixture (use author-e2e-fixture), to interpret a unit-test scratch run (those are developer-facing — read the run log directly), to grade a single research question in a live project (use the relevant analysis skills like timeline or conflict-resolution), or to grade this run into its calibration annotation (use grade-e2e-run — this skill only explains the result and never writes the .ann.json).
+description: Reads an e2e benchmark run log and explains what happened: which expected findings the agent recovered and which it missed (read from its final tree, not the judge's grade), what proof conclusion it wrote, why it stopped, and the most likely cause (agent reasoning regression, /research routing regression, sub-skill regression, FamilySearch data drift, or single-run jitter). Points the user at the exact tool call and narration turn to read next. Use when the user says "what happened in this e2e run", "interpret this e2e result", "why did this fixture fail", or "read the latest e2e runlog". Do NOT use for a lite run (eval/runlogs/e2e-lite/, which has no final tree), to author or modify a fixture (use author-e2e-fixture), to grade a single research question in a live project (use the relevant analysis skills like timeline or conflict-resolution), or to grade this run into its calibration annotation (use grade-e2e-run; this skill only explains the result and never writes the .ann.json).
 ---
 
 # Interpret E2E Result
@@ -263,7 +263,7 @@ Translate `stop_reason` into something a researcher can act on:
   reads mean it was still working.
 - `cost_cap` — spent past the cost threshold. **Not an interruption** — it
   is a post-hoc label (the cost-cap row of the stop-reason table in
-  `docs/specs/e2e-test-spec.md`); on a step-mode run the host keeps replying
+  `docs/specs/e2e-test-spec.md` §6 at the `old-server` tag); on a step-mode run the host keeps replying
   past it. Read `usage.stop_reason` to see how the run actually ended before
   calling it unfinished.
 - `max_turns` — SDK turn limit fired. Rare; usually means a
@@ -284,8 +284,8 @@ Translate `stop_reason` into something a researcher can act on:
   not to re-research the case**, and to run `make e2e-preflight` for the
   server's own error text.
   **You will not be handed a run log for this**: such a run writes no
-  files at all (e2e-test-spec.md §6, the retention rule under the
-  `stop_reason` table), so it reaches a genealogist as terminal output.
+  files at all (e2e-test-spec.md §6 at the `old-server` tag, the retention rule under
+  the `stop_reason` table), so it reaches a genealogist as terminal output.
   If you are asked to interpret one, the whole interpretation is the
   paragraph above — do not go looking for missing findings, and do not
   read the starting tree as the agent's output.

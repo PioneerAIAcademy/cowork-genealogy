@@ -10,7 +10,7 @@ import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
-import { SessionLockTimeout, withSessionTree } from "./session-tree.js";
+import { SessionLockTimeout, withSessionTree, withSessionTreeHeld } from "./session-tree.js";
 import type {
   FSChildAndParentsRelationship,
   FSRelationship,
@@ -125,9 +125,9 @@ async function listTreePersonIds(principal: Principal, treeId: string, deadline:
 }
 
 /**
- * The tree's people, as `user_tree_find` and `user_tree_read` get them: the person
- * list, and a bulk read of some or all of them. The one way the tools reach the
- * tree's people. Every call reads the tree.
+ * The tree's people, as `user_tree_find`, `user_tree_read` and `user_tree_copy` get
+ * them: the person list, and a bulk read of some or all of them. The one way the
+ * tools reach the tree's people. Every call reads the tree.
  */
 export interface TreePeople {
   /** Every person id in the tree's own person list. */
@@ -136,13 +136,24 @@ export interface TreePeople {
   read(only?: readonly string[]): Promise<BulkRead>;
 }
 
-export async function treePeople(principal: Principal, treeId: string, deadline: number): Promise<TreePeople> {
+/**
+ * `lockHeld`: the caller already holds the session lock (`user_tree_copy` holds it for
+ * the whole call), so the bulk read selects the tree with `withSessionTreeHeld`: the
+ * lock is not re-entrant, and `withSessionTree` would wait on the caller until the
+ * deadline and read nobody (`complete: false`).
+ */
+export async function treePeople(
+  principal: Principal,
+  treeId: string,
+  deadline: number,
+  opts: { lockHeld?: boolean } = {},
+): Promise<TreePeople> {
   const ids = await listTreePersonIds(principal, treeId, deadline);
   const listed = new Set(ids);
   return {
     ids,
     read: (only) =>
-      bulkReadTreePersons(principal, treeId, only === undefined ? ids : only.filter((id) => listed.has(id)), deadline),
+      bulkReadTreePersons(principal, treeId, only === undefined ? ids : only.filter((id) => listed.has(id)), deadline, opts),
   };
 }
 
@@ -157,7 +168,8 @@ export interface BulkRead {
 /**
  * The tree's people by the bulk read `?pids=`, which answers only for people of the
  * session's current tree (measured): run inside `withSessionTree`, which selects
- * the tree and then Family Tree. A wait for the session-tree lock that reaches the
+ * the tree and then Family Tree; or `withSessionTreeHeld`, which does the same, when
+ * the caller holds the lock. A wait for the session-tree lock that reaches the
  * deadline reads nobody and answers `complete: false`, as the deadline does.
  */
 async function bulkReadTreePersons(
@@ -165,9 +177,11 @@ async function bulkReadTreePersons(
   treeId: string,
   ids: string[],
   deadline: number,
+  opts: { lockHeld?: boolean } = {},
 ): Promise<BulkRead> {
   const out: BulkRead = { persons: [], relationships: [], childAndParentsRelationships: [], complete: true };
   if (ids.length === 0) return out;
+  if (opts.lockHeld) return withSessionTreeHeld(principal, treeId, () => bulkReadBatches(principal, ids, deadline, out));
   try {
     return await withSessionTree(principal, treeId, () => bulkReadBatches(principal, ids, deadline, out), {
       waitUntil: deadline,

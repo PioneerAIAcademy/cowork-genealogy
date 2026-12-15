@@ -292,11 +292,12 @@ call takes a turn on the per-user lock (`withSessionLock`). A call with a
 `treeId` takes an exclusive turn and runs alone. A plain call selects nothing
 and takes a shared turn: it runs beside the other callers that read with Family
 Tree selected (`person_ancestors`, `tree_gaps`), and a plain call made while
-`user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from
-Family Tree, which that read selects when it is done. A session another program
-left on a user tree answers a plain call from that tree, with no error. Those two
-tools' bulk read (`?pids=`) is the other caller that switches the tree
-(`user-tree-tools-spec.md`). `src/index.ts`
+`user_tree_find`, `user_tree_read` or `user_tree_copy` holds a bulk read waits,
+and answers from Family Tree, which that read selects when it is done. A session another program
+left on a user tree answers a plain call from that tree, with no error. Those three
+tools' bulk read (`?pids=`) is the other caller that switches the tree, and
+`user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge` hold an
+exclusive turn for the whole call (`user-tree-tools-spec.md`). `src/index.ts`
 and `src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
 in-process only, so two processes sharing a session can still interleave.
 

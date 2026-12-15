@@ -9,12 +9,14 @@ wins.
 
 ## What this project is
 
-**The MCP-lite server.** One TypeScript MCP server of 40 stateless genealogy tools, used on
-its own in Claude: the model holds the tools, and there are no agents, no hooks, no project
-and no project files (`docs/specs/e2e-test-spec.md` §17). The server writes no research
-state and holds no research logic. A tool reads FamilySearch, the FamilySearch wiki or
-another service, and answers; the research method is the model's and the skills'. It
-handles research tasks and verify tasks.
+**The MCP-lite server.** One TypeScript MCP server of 44 genealogy tools, used on its own
+in Claude: the model holds the tools, and there are no agents, no hooks, no project and no
+project files (`docs/specs/e2e-test-spec.md` §17). The server holds no research logic. A
+tool reads FamilySearch, the FamilySearch wiki or another service, and answers; the
+research method is the model's and the skills'. The one research state is the
+researcher's own `AI Research` tree, a FamilySearch user tree in their account, which the
+six `user_tree_*` tools read and write (`docs/specs/user-tree-tools-spec.md`); no tool
+writes to Family Tree. It handles research tasks and verify tasks.
 
 It ships two ways from one `src/`:
 
@@ -475,6 +477,7 @@ and it reads neither this repo's suites nor the human reviews on the PR.
 - Don't create one MCP tool per provider or endpoint. Use generic tools with parameters.
 - Don't add an agent or a hook to the plugin. A new capability is a skill.
 - Don't give a tool a project, a project path or a write to the user's disk. The server
-  keeps no research state.
+  keeps no research state but the researcher's `AI Research` tree on FamilySearch, which
+  only the `user_tree_*` tools write.
 - Don't build on, file work for, or recommend work for the old stack. It is at the
   `old-server` tag.
