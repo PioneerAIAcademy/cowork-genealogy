@@ -183,6 +183,7 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
   const notRead: string[] = [];
   const couples = new Map<string, UserTreeFact[] | null>();
   let saved: FSUserTreePerson[] | undefined;
+  let lookupComplete = true;
   const readOpts = { deadline, relativeSources: false, subjectEdgeSourcesOnly: true, memories: false, treeName: AI_RESEARCH_TREE_LABEL };
 
   const toolNotes = (): string[] => [
@@ -215,7 +216,10 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
   const copyOf = async (id: string): Promise<string | undefined> => {
     if (!saved) {
       const all = await (await treePeople(principal, tree.treeId, deadline)).read();
-      if (!all.complete) listing.push("The call ran out of time before every saved person's Family Tree link was read.");
+      if (!all.complete) {
+        lookupComplete = false;
+        listing.push("The call ran out of time before every saved person's Family Tree link was read.");
+      }
       saved = all.persons;
     }
     return saved.find((p) => p.id && matches(p, { familyTreeId: id }))?.id;
@@ -255,7 +259,12 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
     const person: Kept = { subjectId, asked: [asked], converted: form("all"), entries: entry ? [entry] : [] };
     const alone = stored.length > 0 && !fits([person], [], []);
     if (!alone && !noteIds) return person;
-    if (alone) person.warning = warningFor(base.subject, stored);
+    person.converted = form(new Set());
+    if (alone) {
+      // Only when the notes are what made the person too big: listed by title, they fit.
+      person.warning = warningFor(base.subject, stored);
+      if (!fits([person], [], [])) delete person.warning;
+    }
     const full = new Set<string>();
     for (const n of noteIds ?? []) {
       full.add(n);
@@ -282,7 +291,9 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
     if (named === undefined) {
       const copy = await copyOf(id);
       if (!copy) {
-        refused.push(id);
+        // A lookup that ran out of time cannot say no one was copied from this id.
+        if (lookupComplete) refused.push(id);
+        else timedOut.push(id);
         continue;
       }
       entry = `${id} is a Family Tree id; the saved person copied from it is ${copy}.`;

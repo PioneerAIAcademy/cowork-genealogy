@@ -598,6 +598,16 @@ describe("user_tree_read's size limit", () => {
     expect(out.warning).toBeUndefined();
   });
 
+  it("lists notes by title with no warning when the facts, not the notes, pass the limit", async () => {
+    const facts = Array.from({ length: 45 }, (_, i) => ({ id: `f-big-${i}`, type: "Occupation", date: "1850", value: "x".repeat(1_000) }));
+    const big: FakePerson = { ...father, facts, sources: [] };
+    const small = { id: "note-s", subject: "Small", text: "Conclusion:\nShort." };
+    install(family({ persons: [big, mother, child, familyTreeOnly, linkedFamilyTreePerson], notes: { [father.id]: [small] } }));
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons[0].notes).toEqual([{ id: "note-s", title: "Small", characters: small.text.length }]);
+    expect(out.warning).toBeUndefined();
+  });
+
   // Five notes over the limit together, and one small note whose length counts
   // differently three ways: code points, UTF-16 units, and its re-rendered layout.
   const SMALL = "Conclusion:  \nBorn at sea \u{1F6A2} in 1801.";
@@ -780,6 +790,54 @@ describe("the session's current tree", () => {
       release();
       await held;
     }
+  });
+
+  it("user_tree_read does not refuse a Family Tree id when the copy lookup's wait for the lock runs out", async () => {
+    const realNow = Date.now.bind(Date);
+    let jump = 0;
+    // The tree's person list is read, and then the clock passes the call's 40 s budget.
+    install(family({ onRequest: (r) => { if (r.url.includes(`/platform/trees/${TREE}/persons`)) jump = 40_001; } }));
+    let release!: () => void;
+    // Another notebook read: an exclusive turn, held until released.
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + jump);
+    try {
+      // KNDX-MKG has a saved copy (the father): a lookup that never ran cannot say it has none.
+      const out = await Promise.race([
+        userTreeReadTool({ personIds: ["KNDX-MKG"] }, LOCAL).catch((e: Error) => e.message),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 2_000)),
+      ]);
+      expect(typeof out).toBe("object");
+      const notes = (out as { notes?: string[] }).notes ?? [];
+      expect(notes).toContain("Not read: KNDX-MKG, because the call ran out of time.");
+      expect(notes.some((n) => n.includes("not in the researcher's AI Research tree"))).toBe(false);
+      expect(fake.sent("?pids=")).toEqual([]);
+    } finally {
+      clock.mockRestore();
+      release();
+      await held;
+    }
+  });
+
+  it("source_attachments with a treeId waits for a Family Tree read in progress", async () => {
+    const uri = "ark:/61903/1:1:TEST-0001";
+    const key = "https://www.familysearch.org/ark:/61903/1:1:TEST-0001";
+    install(family({ attachments: { [TREE]: { [key]: [{ persons: [{ entityId: "TREE-PERSON", tags: [] }] }] } } }));
+    let release!: () => void;
+    // tree_gaps' scan: a shared Family Tree turn, held until released.
+    const scan = withSessionTree(LOCAL, FAMILY_TREE_ID, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 5));
+    let answered = false;
+    const call = sourceAttachmentsTool({ uris: [uri] }, LOCAL, { treeId: TREE }).then((x) => ((answered = true), x));
+    await new Promise((r) => setTimeout(r, 50));
+    const whileScan = answered;
+    const selectedDuringScan = fake.sent(SESSION_TREE_URL).filter((r) => r.body?.treeId === TREE).length;
+    release();
+    await scan;
+    expect(whileScan).toBe(false);
+    expect(selectedDuringScan).toBe(0);
+    expect((await call).attachments[uri]).toEqual([{ personId: "TREE-PERSON", tags: [] }]);
+    expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
   it("sourceAttachmentsTool with a treeId still returns, answering from that tree", async () => {

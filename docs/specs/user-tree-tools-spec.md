@@ -941,7 +941,10 @@ The latest possible birth year is the earliest of these that the tree gives:
   the limit is then applied to them in that form. The answer carries `warning`,
   one sentence for each such person: their name and id, the total length of
   their notes, that the notes are listed by title and one is read in full with
-  `noteIds`, and to tell the researcher and offer to shorten them. The model
+  `noteIds`, and to tell the researcher and offer to shorten them. The warning is
+  given only when the person, with their notes by title, then fits: a person
+  still over the limit is too large for their facts and relatives, not their
+  notes, and shortening the notes would not help. The model
   shortens a note by reading it in full and, with `user_tree_note`, removing old
   items and adding one line that condenses them.
 - **`noteIds` reads notes in full.** It names 1 to 3 notes of the one person in
@@ -957,7 +960,7 @@ The latest possible birth year is the earliest of these that the tree gives:
 The `user_tree_*` tools are the only tools for a person in a user tree. Every
 other tool that takes a person id reads Family Tree and takes a Family Tree id.
 What FamilySearch answers each of them for a saved person's id (measured:
-`probe-user-tree-save.ts tools` and `ancestry`), and what the tool does:
+`probe-user-tree-save.ts tools`, `ancestry` and `screen`), and what the tool does:
 
 | Tool | FamilySearch's answer for a user-tree person's id | The tool |
 |---|---|---|
@@ -965,6 +968,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
 | `person_read`, `person_warnings` | in full, whichever tree the session has selected | unchanged |
 | `person_quality` | refused (`FORBIDDEN`) under either selection | unchanged |
 | `person_record_matches`, `person_person_matches` | no matches under either selection | unchanged |
+| `source_screen` | in full under either selection: the person's one source on a real record read and scored, with the same verdict and score with Family Tree or the user tree selected (measured 2026-12-14) | unchanged |
 
 - **`person_ancestors` and `tree_gaps` refuse a user-tree person's id.** Each
   reads the person by id, as rule 1 of "Only the `AI Research` tree is written"
@@ -979,7 +983,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
   service the helper uses (a `POST` of `{treeId: "PRIVATE"}`, measured), as
   `{trees: [{id: "GLOBAL"}]}` is to `POST /platform/trees/current`. Under the
   lock, neither a bulk read nor one of these reads runs while the other has its
-  tree selected.
+  tree selected. These two take shared turns, so they run beside each other.
 - **A user-tree person has no record matches and no person matches.** A copy of
   a Family Tree person who has record matches there, saved in an un-hidden tree
   with the same names, facts, parents and spouse and no sources, had neither
