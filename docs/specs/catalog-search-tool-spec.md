@@ -375,6 +375,12 @@ that did not fit is skipped, and the entries after it are still listed (see
 **Answer size**). `filmNotesTotal` is the item's entry count, whichever were
 listed.
 
+On a search by `filmNumber`, the entries for that film are tried before all
+others, so a cut does not leave out the film that was asked for. The film matches
+by microfilm number or DGS, leading zeros ignored. Measured 2026-12-15:
+`filmNumber: "007080132"` listed 163 of the 468 entries of `koha:361915` and not
+the one for DGS 7080132.
+
 ### `hitsOmitted`
 
 An answer carries this field only when hits were left off the end of
@@ -902,6 +908,7 @@ readers and every access uses one of them:
 | ten hits of two entries of about 150 characters each, offered 250 each, are all listed whole; on saved answers padded to count 100, no cut hit is bigger than the same hit whole | a cut that adds a field can cost more than the entries it removes |
 | a cut skips an entry that does not fit and goes on listing the ones after it; it tries the first entry of every reel before a reel's later ones; it lists a reel by a later entry when its first does not fit; what it lists is whole and in the item's order | a large entry ended the list while room stayed, and a dense reel could take the room another reel's numbers needed |
 | the exact size of 10 entries lists them all and one character less lists one fewer, and the same at 100 | every character is counted, so the tenth and the hundredth entry go in only when they fit to the character |
+| a search by film number lists that film's entry when the list is cut, by microfilm number, DGS or zero-padded DGS, given as text or a number, within the budget and in the item's order; a film number no entry has changes nothing | the cut left out the film that was searched for |
 | a cut keeps at least one entry when the rest of the answer already exceeds the budget; a single huge entry is listed whole and is not called cut, and the hit beside it is listed at its floor; one hit whose fields other than the film notes pass the budget is listed whole with the rest left off | the two cases the bound allows to go over |
 | every character is counted, the field a cut hit adds included, at five budgets; over random answers the answer is its base plus what the lists cost | the serialized answer is at most the budget |
 | over random answers the answer ends within the budget whenever a brute-force search finds a listing within it, and otherwise hits are left off the end only as far as it takes with every hit at its floor, and the hits that stay are then fitted into the room the others freed; an answer that fits is left exactly as it came | the floors are reserved, nothing is left off that need not be, and the room a hit left off frees is not wasted |
