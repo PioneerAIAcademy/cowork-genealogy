@@ -35,7 +35,7 @@ document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
 here. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
-`externalImageUrl`, `filmCitation` and `birthRanges` (§4). On a record read a
+`externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
 fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 "A record read's fuller date").
 
@@ -132,6 +132,14 @@ The handler throws; the server returns `{ error }` with `isError: true`.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
+- **`parentBirthplaces`** — persona id → `{ father?, mother? }`, the persona's
+  father's and mother's birthplaces as the record indexes them: the per-persona
+  `PR_FTHR_BIR_PLACE` and `PR_MTHR_BIR_PLACE` fields (or their `_ORIG` forms),
+  read by `recordIndexFields`, trimmed, blanks left out. The 1880 US census
+  indexes both columns (`MZZ6-RF1`: "Ireland", "Ireland"). A persona has an entry
+  only when one of the two is indexed; absent when no persona has one. Top level
+  only. `toSimplified` drops `fields[]`, so without this a researcher had to read
+  the page image for columns FamilySearch had already indexed.
 ## 6. The answer
 
 What the caller receives is the handler's document after
@@ -173,7 +181,8 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A fact's `place` goes when it equals its `standard_place`.
 
 Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `imageArk`,
-`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`, `volume`.
+`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`,
+`parentBirthplaces`, `volume`.
 
 ### 6.2 The persona cap
 
@@ -190,8 +199,8 @@ When a record has more than `RECORD_READ_FULL_PERSONAS` personas:
 3. The next `RECORD_READ_STUB_PERSONAS` become stubs, `{ id, ark?, gender?,
    names }`, with no facts.
 4. The rest are left out of `persons`, and `personsOmitted` counts them. Every
-   relationship naming an omitted persona, and its `birthRanges` key, go too (an
-   emptied `birthRanges` goes).
+   relationship naming an omitted persona, and its `birthRanges` and
+   `parentBirthplaces` keys, go too (an emptied map goes).
 
 `persons` keeps document order. With no persona matching `recordId`, and
 always for a `1:2:` `recordId`, step 1 has no requested-persona slot.

@@ -403,6 +403,7 @@ describe("compactRecordReadAnswer", () => {
       }
     }
     for (const id of Object.keys(out.birthRanges)) expect(ids.has(id)).toBe(true);
+    expect(Object.keys(out.parentBirthplaces).sort()).toEqual([...ids].sort());
     const stubs = out.persons.filter((p: any) => p.facts === undefined);
     expect(stubs).toHaveLength(RECORD_READ_STUB_PERSONAS);
     for (const s of stubs) expect(Object.keys(s).sort()).toEqual(["ark", "gender", "id", "names"]);
