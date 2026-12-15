@@ -45,12 +45,14 @@ export interface ResearchNoteFields {
 
 /**
  * A note on a person: its fields when its text is in the tools' layout, else its
- * `text` as stored (a note the researcher wrote on the website).
+ * `text` as stored (a note the researcher wrote on the website). A note listed by
+ * title carries only `id`, `title` and `characters`, its stored text's length.
  */
 export interface UserTreeNote extends ResearchNoteFields {
   id: string;
   title: string;
   text?: string;
+  characters?: number;
 }
 
 export interface UserTreePerson {
@@ -81,6 +83,7 @@ export interface UserTreeRelationship {
 
 export interface UserTreeReadInput {
   personIds?: unknown;
+  noteIds?: unknown;
   includeCitations?: unknown;
 }
 
@@ -90,6 +93,10 @@ export interface UserTreeReadResult {
   sources: TreeSource[];
   /** What was not read, or was dropped, and why. Absent on a clean read. */
   notes?: string[];
+  /** Ids asked for and left out because the answer was full. */
+  notRead?: string[];
+  /** For a person whose notes are listed by title: what to tell the researcher. */
+  warning?: string;
 }
 
 export interface UserTreeFindInput {
@@ -276,6 +283,59 @@ export interface UserTreeNoteResult {
   unconfirmed?: string;
   notSent?: string;
   /** The `Warning` a saved write came back with. */
+  warnings?: string[];
+}
+
+// ─── user_tree_copy ───────────────────────────────────────────────────────
+
+export interface UserTreeCopyInput {
+  familyTreeIds?: unknown;
+}
+
+/**
+ * One Family Tree id asked for: the saved person it is now, whether this call made
+ * them, and, when it did not or something about them was not saved, why.
+ */
+export interface UserTreeCopyRow {
+  familyTreeId: string;
+  /** The saved person: made by this call, or already linked to the Family Tree person. */
+  id?: string;
+  created: boolean;
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
+}
+
+export interface UserTreeCopyResult {
+  /** One row per id asked for, in the order asked. */
+  persons: UserTreeCopyRow[];
+  /** What was refused, unconfirmed or not sent that is not one person: a relationship, the tree. */
+  refused?: UserTreeSaveProblem[];
+  unconfirmed?: UserTreeSaveProblem[];
+  notSent?: UserTreeSaveProblem[];
+  /** Present when this call made the tree: what to tell the researcher. */
+  treeCreated?: string;
+  warnings?: string[];
+}
+
+// ─── user_tree_merge ──────────────────────────────────────────────────────
+
+export interface UserTreeMergeInput {
+  keep?: unknown;
+  duplicate?: unknown;
+}
+
+/** What became of the merge: sent once, and saved (`merged`), or refused, unconfirmed or not sent. */
+export interface UserTreeMergeResult {
+  /** The person that survives. */
+  id: string;
+  duplicate: string;
+  merged?: true;
+  /** The duplicate's facts the merge did not carry to `id`: `id` held its own of that kind. */
+  notCarried?: UserTreeFact[];
+  refused?: string;
+  unconfirmed?: string;
+  notSent?: string;
   warnings?: string[];
 }
 

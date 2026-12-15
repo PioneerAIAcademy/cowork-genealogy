@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use before merging a PR in this repo — "review this PR", "review PR 1219", "code review", "check my diff", "is this ready to merge", or a bare "/review". Reads the PR and its CI checks, diffs the branch against the merge with main rather than against its own head, applies the structural checklist below, and verifies every claim by running the real suites — including breaking a new lint to watch it fail. Read-only: it writes the edits out for you to post in your own words, and never touches the code. Do NOT use to vet an issue before work starts (that is review-ready), to audit the whole board (audit-board), or to interpret an eval run (interpret-e2e-result). Never edits, never merges.
+description: Use before merging a PR in this repo: "review this PR", "review PR 1219", "code review", "check my diff", "is this ready to merge", or a bare "/review". Reads the PR and its CI checks, diffs the branch against the merge with main rather than against its own head, applies the structural checklist below, and verifies every claim by running the real suites, including breaking a new lint to watch it fail. Read-only: it writes the edits out for you to post in your own words, and never touches the code. Do NOT use to vet an issue before work starts (that is review-ready), or to interpret an old-stack eval run (interpret-e2e-result). Never edits, never merges.
 allowed-tools:
   - AskUserQuestion
   - Bash

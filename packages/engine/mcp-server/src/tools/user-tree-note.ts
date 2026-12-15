@@ -1,14 +1,13 @@
 // user_tree_note: opens, changes and deletes a research note on a person in the
 // researcher's own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md,
-// "Keeping research notes", "user_tree_note" and "Notes". The tool is not advertised
-// until issue #5176.
+// "Keeping research notes", "user_tree_note" and "Notes".
 //
 // A change is read, made and written whole: the person is read (rule 1), then their
 // notes; the items in `remove` come off, those in `add` go on the end, `conclusion`
 // and `title` replace what was there, and the note is written back under its id in
 // the layout `research-note.ts` keeps. A note whose text is not in that layout is
-// the researcher's own and is not changed. One lock for the researcher
-// (`withSessionLock`) is held for the call, as a save holds it.
+// the researcher's own and is not changed. An exclusive turn on the researcher's
+// lock (`withSessionLock`) is held for the call, as a save holds it.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -54,7 +53,7 @@ const listsShape = {
 } as const;
 
 export const userTreeNoteSchema = {
-  name: TOOL,
+  name: "user_tree_note",
   description:
     "Keep your research thinking on the person it is about, one note per research " +
     "question, so the researcher can follow it later and a later conversation can " +
@@ -214,7 +213,7 @@ function parseInput(input: UserTreeNoteInput): Call {
 export async function userTreeNoteTool(input: UserTreeNoteInput, principal: Principal): Promise<UserTreeNoteResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const call = parseInput(input ?? {});
-  return withSessionLock(principal, () => run(principal, call, deadline));
+  return withSessionLock(principal, () => run(principal, call, deadline), { waitUntil: deadline });
 }
 
 async function run(principal: Principal, call: Call, deadline: number): Promise<UserTreeNoteResult> {

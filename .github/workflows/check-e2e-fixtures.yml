@@ -14,9 +14,10 @@ name: Check e2e fixtures + grading + annotation validation
 # (eval/runlogs/e2e-lite/), added, renamed or modified in this PR that carries
 # a live FamilySearch, OpenRouter or Anthropic credential.
 #
-# Fixture *validity* (a fixture having a committed passing run log — spec §14)
+# Fixture *validity* (a committed run that passed: by its grade for a lite run, by
+# its verdict for an old-stack one; spec §14)
 # is NOT gated here: it is a recommended authoring practice, not a CI check, so
-# a fixture can land without a passing run. It used to be an advisory warning;
+# a fixture can land without one. It used to be an advisory warning;
 # that was removed (it flagged every un-run fixture repo-wide as noise).
 #
 # This check only reads committed files; it does NOT run a live e2e test

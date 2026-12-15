@@ -2,8 +2,8 @@
 // researcher's own `AI Research` tree. Spec: docs/specs/user-tree-tools-spec.md,
 // "user_tree_save", "Only the `AI Research` tree is written", "The tree",
 // "People", "Sources and which fact each supports" and "Writes that fail".
-// Relationships and couple notes are issue #5188; a person's notes are
-// user_tree_note's. The tool is not advertised until issue #5176.
+// A person's notes are user_tree_note's. user_tree_copy writes through this
+// pipeline in a copy mode (`saveCopy`, spec "Copying and merging").
 //
 // Sources: the descriptions a save makes go first, one per `key` and per record
 // ARK. A reference's tags are rewritten from rule 1's read: the re-tying of a fact
@@ -23,8 +23,9 @@
 //
 // Nothing is read to see whether a write landed: an update answers with what it
 // wrote, and the answer is built from rule 1's read, the read after each create and
-// each write's answer. One lock for the researcher (`withSessionLock`) is held for
-// the whole save. It never reads, sets or restores the session's current tree.
+// each write's answer. An exclusive turn on the researcher's lock (`withSessionLock`)
+// is held for the whole save, and the wait for it ends at the save's deadline. It
+// never reads, sets or restores the session's current tree.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -807,7 +808,67 @@ function coupleYearsOf(read: TreePersonRead): number[] {
 export async function userTreeSaveTool(input: UserTreeSaveInput, principal: Principal): Promise<UserTreeSaveResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
   const parsed = parseInput(input ?? {});
-  return withSessionLock(principal, () => new Save(principal, parsed, deadline).run());
+  return withSessionLock(principal, () => new Save(principal, parsed, deadline).run(), { waitUntil: deadline });
+}
+
+// ─── The copy's writes ────────────────────────────────────────────────────
+
+/** A relationship's end in a copy: a saved person's id, or the `key` of a person the copy creates. */
+export type CopyEnd = { id: string } | { key: string };
+
+/** A relationship a copy adds, as Family Tree records it. */
+export type CopyRelationship =
+  | { type: "Couple"; person1: CopyEnd; person2: CopyEnd; facts: UserTreeSaveFact[] }
+  | { type: "ParentChild"; parent: CopyEnd; child: CopyEnd; subtype?: ParentSubtype };
+
+/** What user_tree_copy hands the save (spec, "Copying and merging"). */
+export interface CopyPlan {
+  /** The people to create: each entry has a `key`, `gender`, names and facts. */
+  persons: Array<{ entry: UserTreeSavePerson; familyTreeId: string; living: boolean }>;
+  relationships: CopyRelationship[];
+  /** Each copied fact's place as Family Tree standardized it, by the fact entry. */
+  places: Map<UserTreeSaveFact, { original: string; description?: string }>;
+  /** The `AI Research` group the copy found, with its tree when it has one. */
+  group: { groupId: string; treeId?: string } | null;
+}
+
+/** The save's copy mode: each difference from a save is behind it (issue #5176). */
+interface CopyMode {
+  persons: Map<UserTreeSavePerson, { familyTreeId: string; living: boolean }>;
+  places: CopyPlan["places"];
+  group: CopyPlan["group"];
+}
+
+/**
+ * user_tree_copy's writes, through the save's pipeline in copy mode: a new person is
+ * linked to their Family Tree person by an update right after the create (a link
+ * sent in a create is dropped, measured); nobody is read after a create; `living`
+ * goes as Family Tree gave it and the living rule does not run; a fact's place goes
+ * as Family Tree standardized it, with no lookup and no reason. The caller holds the
+ * researcher's lock for the whole call: this takes none (the lock is not re-entrant).
+ */
+export async function saveCopy(principal: Principal, plan: CopyPlan, deadline: number): Promise<UserTreeSaveResult> {
+  const end = (e: CopyEnd): End => ("id" in e ? { id: e.id } : { key: e.key });
+  const relationships = plan.relationships.map(
+    (r, i): RelEntry => ({
+      where: `relationships[${i}]`,
+      kind: r.type,
+      ...(r.type === "Couple"
+        ? { a: end(r.person1), b: end(r.person2) }
+        : { a: end(r.parent), b: end(r.child), ...(r.subtype ? { subtype: r.subtype } : {}) }),
+      facts: r.type === "Couple" ? r.facts : [],
+      sources: [],
+      removeSources: [],
+      remove: [],
+    }),
+  );
+  const copy: CopyMode = {
+    persons: new Map(plan.persons.map((p) => [p.entry, { familyTreeId: p.familyTreeId, living: p.living }])),
+    places: plan.places,
+    group: plan.group,
+  };
+  const parsed: Parsed = { persons: plan.persons.map((p) => p.entry), relationships, sources: [], removePersonIds: [], removeRelationshipIds: [] };
+  return new Save(principal, parsed, deadline, copy).run();
 }
 
 /** A fact on a saved person, as rule 1's read gives it. */
@@ -1137,16 +1198,25 @@ class Save {
     private readonly principal: Principal,
     private readonly input: Parsed,
     private readonly deadline: number,
+    /** user_tree_copy's mode (`saveCopy`); a save has none. */
+    private readonly copy?: CopyMode,
   ) {
     this.w = new TreeWriter(principal, deadline - ANSWER_RESERVE_MS);
   }
 
+  /** What this call is, in what it says. */
+  private get kind(): string {
+    return this.copy ? "copy" : "save";
+  }
+
   async run(): Promise<UserTreeSaveResult> {
-    const group = await findResearchGroup(this.principal, this.deadline);
+    // A copy found the group already, inside the lock it holds.
+    const group = this.copy ? this.copy.group : await findResearchGroup(this.principal, this.deadline);
     this.groupId = group?.groupId;
     if (group?.treeId) this.tree = { groupId: group.groupId, treeId: group.treeId };
     await this.checkNamed();
-    for (const s of this.saved.values()) await this.planLiving(s);
+    // A copy keeps Family Tree's living status: the living rule does not run (spec, "Living").
+    if (!this.copy) for (const s of this.saved.values()) await this.planLiving(s);
     await this.planSources();
 
     try {
@@ -1167,7 +1237,7 @@ class Save {
       await this.removePeople();
     } catch (e) {
       if (!this.w.sent) throw e;
-      this.stop(`FamilySearch failed part-way through the save (${message(e)})`);
+      this.stop(`FamilySearch failed part-way through the ${this.kind} (${message(e)})`);
     }
     const made = this.input.sources.flatMap((x) => {
       const id = this.descs.get(`key:${x.key}`)?.id;
@@ -1196,11 +1266,11 @@ class Save {
     const named = [...new Set([...this.input.persons.filter((p) => p.id).map((p) => p.id!), ...this.input.removePersonIds, ...relPeople, ...ends])];
     const removing = new Set(this.input.removePersonIds);
     const reads = await checkTreePeople(this.principal, {
-      tool: "user_tree_save",
+      tool: this.copy ? "user_tree_copy" : "user_tree_save",
       tree: this.tree,
       pids: named,
       deadline: this.deadline,
-      offerNew: true,
+      offerNew: !this.copy,
       sourceDescriptions: new Set(this.input.persons.filter((p) => p.id && namesSource(p)).map((p) => p.id!)),
     });
     this.reads = reads;
@@ -1476,7 +1546,7 @@ class Save {
   private stop(reason: string): void {
     if (this.stopped) return;
     this.stopped = reason;
-    this.warnings.push(`The save stopped: ${reason}. What is listed as not sent was not sent.`);
+    this.warnings.push(`The ${this.kind} stopped: ${reason}. What is listed as not sent was not sent.`);
   }
 
   /**
@@ -1548,12 +1618,13 @@ class Save {
       this.fresh.push(f);
       await this.createPerson(f, treeId);
     }
-    // Un-hidden once a person's read after their create names the tree; until then
-    // it stays hidden, and the next save that adds a person tries again.
-    const first = this.fresh.find((f) => f.read)?.id;
+    // Un-hidden once a person's read after their create names the tree (in a copy,
+    // which reads nobody after a create, once a create answered with the person's id);
+    // until then it stays hidden, and the next save or copy that adds a person tries again.
+    const first = this.fresh.find((f) => f.read || (this.copy && f.id))?.id;
     let problem: UnhideProblem | undefined;
     if (!first) problem = { reason: "no person was confirmed saved in it", mayBePublic: false };
-    else if (this.stopped) problem = { reason: "the save stopped before it was made public", mayBePublic: false };
+    else if (this.stopped) problem = { reason: `the ${this.kind} stopped before it was made public`, mayBePublic: false };
     else {
       try {
         problem = await unhideTree(this.w, treeId, first, (m) => this.warnings.push(m));
@@ -1561,25 +1632,27 @@ class Save {
         problem = { reason: message(e), mayBePublic: false };
       }
     }
+    // A save and a copy each make and un-hide the tree, so the answer names both.
+    const next = "next save or copy";
     if (problem && first && !madeTree) {
       this.warnings.push(
         problem.mayBePublic
-          ? `The tree may not have been made public: ${problem.reason}. The next save that adds a person makes sure.`
-          : `The tree was not made public: ${problem.reason}. The next save that adds a person tries again.`,
+          ? `The tree may not have been made public: ${problem.reason}. The ${next} that adds a person makes sure.`
+          : `The tree was not made public: ${problem.reason}. The ${next} that adds a person tries again.`,
       );
     }
     if (madeTree) {
       const state = problem?.mayBePublic
-        ? `It may already be public: the change that makes it public got no answer (${problem.reason}), and the next save that adds a person makes sure.`
-        : `It is still hidden (${problem?.reason}): the next save that adds a person makes it public.`;
+        ? `It may already be public: the change that makes it public got no answer (${problem.reason}), and the ${next} that adds a person makes sure.`
+        : `It is still hidden (${problem?.reason}): the ${next} that adds a person makes it public.`;
       this.treeCreated = problem
         ? "This call made a tree named AI Research in the researcher's FamilySearch account, to keep what " +
           `this research finds. ${state} Tell the researcher: once public, its living people are hidden from ` +
-          "everyone but them, and every conversation adds to it. Renaming it makes the next save start a new one."
+          "everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one."
         : "This call made a tree named AI Research in the researcher's FamilySearch account, to keep " +
           "what this research finds. Tell the researcher: it is public on FamilySearch, its living people " +
           "are hidden from everyone but them, and every conversation adds to it. Renaming it makes the " +
-          "next save start a new one.";
+          "next save or copy start a new one.";
     }
   }
 
@@ -1598,16 +1671,20 @@ class Save {
     const facts = p.facts ?? [];
     const context = placesOf(facts);
     const preferredAt = Math.max(0, (p.names ?? []).findIndex((n) => n.preferred === true));
-    const deceased = isDeceased(
-      facts.map((x) => ({ label: x.type!, ...(x.date ? { date: x.date } : {}) })),
-      p.key ? this.relativeLimits({ key: p.key }) : [],
-      this.thisYear,
-    );
+    // A copy sends Family Tree's own `living`; a save decides by the living rule.
+    const copied = this.copy?.persons.get(p);
+    const living = copied
+      ? copied.living
+      : !isDeceased(
+          facts.map((x) => ({ label: x.type!, ...(x.date ? { date: x.date } : {}) })),
+          p.key ? this.relativeLimits({ key: p.key }) : [],
+          this.thisYear,
+        );
     const body = {
       persons: [
         {
           personInfo: [{ treeId }],
-          living: !deceased,
+          living,
           gender: { type: GX + p.gender },
           names: (p.names ?? []).map((n, i) => nameBody({ ...n, preferred: i === preferredAt })),
           facts: await Promise.all(facts.map((x) => this.factBody({ label: x.type!, change: x }, context))),
@@ -1638,9 +1715,12 @@ class Save {
       this.unconfirmed.push({
         person: who,
         what: "the new person",
-        reason:
-          "sent once with no answer, so it was not sent again. Look for them with user_tree_find: if they " +
-          "are there, save the rest onto that id; do not add them again.",
+        reason: copied
+          ? "sent once with no answer, so it was not sent again. They may have been created, with no link to Family " +
+            `Tree: look for them with user_tree_find by name before copying ${copied.familyTreeId} again, and if they ` +
+            `are there, save their family_tree_id as ${copied.familyTreeId} with user_tree_save rather than copy them again.`
+          : "sent once with no answer, so it was not sent again. Look for them with user_tree_find: if they " +
+            "are there, save the rest onto that id; do not add them again.",
       });
       this.skipSources(p, "the person's create was not confirmed");
       return;
@@ -1648,6 +1728,11 @@ class Save {
     for (const w of out.warnings ?? []) this.warnings.push(`${who}: the new person: FamilySearch said "${w}".`);
     const id = out.entityId;
     f.id = id;
+    if (copied) {
+      // A copy needs only the id the create answered with, and reads nobody.
+      await this.linkCopied(id, copied.familyTreeId);
+      return;
+    }
     let read: TreePersonRead | null = null;
     let failed: string | undefined;
     try {
@@ -1674,6 +1759,20 @@ class Save {
       return;
     }
     f.read = read;
+  }
+
+  /**
+   * A copied person's link to their Family Tree person (`tree-person-references`), on
+   * an update right after the create: one sent in a create is dropped (measured). Sent
+   * once: it makes something new.
+   */
+  private async linkCopied(pid: string, ftid: string): Promise<void> {
+    await this.write(pid, `the link to Family Tree person ${ftid}`, this.linkRequest(pid, ftid), "new");
+  }
+
+  /** The update that links a person to a Family Tree person: a `tree-person-references` entry. */
+  private linkRequest(pid: string, ftid: string): WriteRequest {
+    return { method: "POST", path: this.path(pid), body: { persons: [{ id: pid, "tree-person-references": [{ treePerson: { resourceId: ftid } }] }] } };
   }
 
   /** What a new person who was not created carried beside their names and facts: their sources. */
@@ -1843,12 +1942,7 @@ class Save {
    * saved leaves the old one.
    */
   private async link(s: Saved, ftid: string): Promise<void> {
-    const out = await this.write(
-      s.pid,
-      `the link to Family Tree person ${ftid}`,
-      { method: "POST", path: this.path(s.pid), body: { persons: [{ id: s.pid, "tree-person-references": [{ treePerson: { resourceId: ftid } }] }] } },
-      "new",
-    );
+    const out = await this.write(s.pid, `the link to Family Tree person ${ftid}`, this.linkRequest(s.pid, ftid), "new");
     if (out?.kind !== "ok") return;
     s.out.family_tree_id = ftid;
     const oldRef = (s.read.person["tree-person-references"] ?? []).find((r) => r.id)?.id;
@@ -2345,7 +2439,13 @@ class Save {
         continue;
       }
       const f = this.fresh.find((x) => x.input === p);
-      if (!f?.read || !f.id) continue;
+      if (!f?.id) continue;
+      // A copy read nobody after a create: the id is what it answers with.
+      if (this.copy) {
+        out.push({ id: f.id, ...(p.key ? { key: p.key } : {}), created: true });
+        continue;
+      }
+      if (!f.read) continue;
       const person = f.read.person;
       const saved: UserTreeSavedPerson = {
         id: f.id,
@@ -2480,11 +2580,12 @@ class Save {
     return e.id ?? `"${e.key}"`;
   }
 
-  /** An end's person id: theirs, or the id a new person was created under. */
+  /** An end's person id: theirs, or the id a new person was created under (confirmed
+   *  by the read after the create, or, in a copy, by the create's answer). */
   private endId(e: End): string | undefined {
     if (e.id !== undefined) return e.id;
     const f = this.fresh.find((x) => x.input.key === e.key);
-    return f?.read ? f.id : undefined;
+    return f?.read || (this.copy && f?.id) ? f?.id : undefined;
   }
 
   /** Why an end has no id: a new person who was not created. */
@@ -3664,7 +3765,11 @@ class Save {
     const id = row?.id ?? f.underId;
     const date = change.date !== undefined ? (change.date.trim() !== "" ? { original: change.date.trim() } : undefined) : row?.raw.date;
     let place: FSFact["place"];
-    if (change.place !== undefined || change.standard_place !== undefined) {
+    // A copy sends the place as Family Tree standardized it, with no lookup.
+    const copiedPlace = this.copy?.places.get(change);
+    if (copiedPlace) {
+      place = { ...copiedPlace };
+    } else if (change.place !== undefined || change.standard_place !== undefined) {
       // A change by id that sends only `standard_place` keeps the place as written.
       const text = (change.place ?? row?.raw.place?.original ?? change.standard_place ?? "").trim();
       if (text !== "") place = await this.placeOf(text, change.standard_place?.trim() || undefined, context, change.date);
@@ -3985,7 +4090,7 @@ function namesOf(p: FSUserTreePerson): UserTreeName[] {
 
 /** A stored fact as the model reads it: its type, as stored, its standard place in
  *  English as user_tree_read gives it, and a vital's `value` from its reason. */
-function factOf(f: FSFact): UserTreeFact {
+export function factOf(f: FSFact): UserTreeFact {
   const standard = pickNormalizedPlace(f.place?.normalized);
   const std = f.date?.original ? stdDate(f.date.original) : "";
   const value = storedValue(f);

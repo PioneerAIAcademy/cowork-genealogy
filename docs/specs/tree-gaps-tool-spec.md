@@ -9,8 +9,11 @@ can check what FamilySearch holds for the strongest holes and suggest
 3–5 people and research questions for the user to pick from.
 
 Requires authentication (OAuth tokens from the `login` tool). Reads
+`GET /platform/tree/persons/{personId}` (to refuse a saved person),
 `GET /platform/tree/ancestry` and `GET /platform/tree/descendancy`, plus the
-cached collections catalog `collections_search` already uses.
+cached collections catalog `collections_search` already uses, and sends the
+session service's `POST` that selects Family Tree
+(`https://www.familysearch.org/service/tree/tree-data/user/CURRENT/tree/session`).
 
 It returns **the holes it computed, not the tree.**
 
@@ -46,6 +49,28 @@ reads and ~1,100–1,700 persons; a small personal tree 6 s with 16 reads.)
 
 ## What it reads
 
+0. **The person, by id**, before anything else is sent, the catalog read included,
+   and only when `personId` is given (`refuseUserTreePerson`,
+   `src/utils/user-tree-write.ts`). When the read names a tree
+   (`persons[0].personInfo[0].treeId`), the id is a person saved in the
+   researcher's own `AI Research` tree: the ancestry and descendancy reads return
+   their lifespans and no facts, so every birth and death would be reported
+   missing (measured 2026-12-10, `dev/probe-user-tree.ts`, its `tools` and
+   `ancestry` bullets). Nothing more is sent, and the tool throws a
+   `RoutineAnswer` naming `user_tree_read` and the person's `family_tree_id`. A
+   read that names no tree is a Family Tree person; a read with no person (204,
+   404, 410) or a 403 refuses nothing, and the ancestry read reports it as before.
+   With `personId` omitted the root is the account's own Family Tree person, and
+   there is no person read.
+
+   The ancestry read and every descendancy wave then run with **Family Tree
+   selected**, under one `withSessionTree(principal, "PRIVATE", …)` for the whole
+   scan (`src/utils/session-tree.ts`): one select, no closing one. Those reads
+   return facts only for the selected tree's people, and a `user_tree_*` read
+   selects the `AI Research` tree for its bulk read. The catalog and pending-hint
+   reads stay outside the lock: a Family Tree person's record matches answer the
+   same under either selection.
+
 1. **Ancestry**, one call: `generations=ancestorGenerations`, `personDetails=true`.
 2. **Descendancy** with `personDetails=true`:
    - the **root** with `descendantGenerations` levels (the root's own
@@ -79,7 +104,21 @@ raising the timeout:
 - A **50 s** hard deadline for everything. Each FamilySearch read gets half the
   time left as its timeout and half as its retry budget, so a read started at 39.9 s
   cannot run past it, and a read with under 2 s left is not started. The catalog
-  wait is the lesser of 15 s and the time left.
+  wait is the lesser of 15 s and the time left. The person read, sent first, has
+  half the time left as its deadline and `treeGet`'s default retry budget; the
+  select gets half the time left as its timeout and its retry budget.
+- The scan holds a shared turn on the per-user session-tree lock for its whole
+  length. Other Family Tree readers for the same user (`person_ancestors`, a
+  second `tree_gaps`, `source_attachments` with no tree) take shared turns too and
+  run beside it. A call that selects the `AI Research` tree or writes to it (a
+  `user_tree_*` bulk read, a save, a note) takes an exclusive turn: it waits for
+  the scan, and the scan waits for it. Turns start in the order asked for, so a
+  reader asked for after a waiting exclusive turn waits for that turn too. The
+  clock starts before the lock, so a wait counts against the 50 s. The wait itself
+  ends at 48 s, when under 2 s would be left for a read: the call then fails with
+  "The time limit was reached while another call on this FamilySearch sign-in held
+  the session's current tree. Try again.", and no read of the tree follows. A
+  shorter wait may still end the scan on `timeBudget`.
 - The catalog is fetched in parallel from the start and waited on for at most
   15 s; if it is late the holes are returned with `coverage: null` and a note.
   `pendingHints` does not need it.
@@ -272,7 +311,14 @@ person is restricted / not found / deleted (404, 410 and a root missing from the
 are a `RoutineAnswer`; 403 stays a plain error, since FamilySearch's firewall also answers 403); 429 → wait and retry; 400 → the
 upstream message. A root that cannot be read fails the call. A failed
 descendancy read of an ancestor's household is skipped and counted in `notes` (that household adds no
-holes); a failed read of the root's own descendancy fails the call.
+holes); a failed read of the root's own descendancy fails the call. A saved
+person's id is refused with a `RoutineAnswer` before anything is sent: `"tree_gaps:
+${personId} is a person in the researcher's own tree, and tree_gaps reads
+FamilySearch's Family Tree. Read the person with user_tree_read, and pass their
+family_tree_id here when they have one."` A person read that fails any other
+way than 403 (a 5xx after its retries, a 429, a time-out) fails the call, with
+nothing more sent: going on could return the factless answer the refusal
+prevents. A wait for the session-tree lock past 48 s fails the call, as above.
 
 ## Not in scope
 
@@ -286,5 +332,7 @@ holes); a failed read of the root's own descendancy fails the call.
 
 `src/tools/tree-gaps.ts` (fetch, budget, coverage), `src/utils/tree-gap-detect.ts`
 (pure detection), `src/types/tree-gaps.ts`, `src/tools/collections-search.ts`
-(`collectionCoverage`), `src/tools/match-by-id.ts` (the per-read window), `dev/probe-descendancy.ts`, `dev/try-tree-gaps.ts`,
+(`collectionCoverage`), `src/tools/match-by-id.ts` (the per-read window),
+`src/utils/user-tree-write.ts` (`refuseUserTreePerson`), `src/utils/session-tree.ts`
+(the Family Tree select and the lock), `dev/probe-descendancy.ts`, `dev/try-tree-gaps.ts`,
 `tests/utils/tree-gap-detect.test.ts`, `tests/tools/tree-gaps.test.ts`.

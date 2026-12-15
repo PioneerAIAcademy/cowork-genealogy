@@ -517,7 +517,7 @@ def finding_shape_errors(expected_findings: dict[str, Any]) -> list[str]:
                 f"{where} (avoid) has a non-string `description`: "
                 f"{finding['description']!r} -- cannot be checked for the "
                 f"tree/research conflation this guard exists to catch "
-                f"(e2e-test-spec.md:313-323); the field must be a string."
+                f"(e2e-test-spec.md §3.4.1); the field must be a string."
             )
         elif polarity == "avoid" and isinstance(finding.get("description"), str):
             description = finding["description"]

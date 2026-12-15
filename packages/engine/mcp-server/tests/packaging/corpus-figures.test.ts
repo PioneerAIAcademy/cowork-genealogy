@@ -23,10 +23,9 @@ import { execFileSync } from "node:child_process";
  * absence claim) left with the old research writer, the tool whose rule they held, and
  * with the unit run logs their scenario lookup read.
  *
- * `e2e-test-spec.md` holds one guarded figure today (its `over the N committed
- * e2e runs` figure, stamped). Its `6 and 1 of 7` routed figure is stamped too,
- * but no alternative here matches it. The file accrues corpus figures, so a
- * future unstamped one of a guarded shape reds here rather than nowhere.
+ * `e2e-test-spec.md` holds no guarded figure today: its stamped ones described
+ * the old stack's runs and went with those sections. It stays listed so a future
+ * unstamped corpus figure of a guarded shape reds here rather than nowhere.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -249,9 +248,8 @@ describe("the specs' corpus claims survive main moving", () => {
     // figures already guarded.
     // Most of the figures above lived in the guardrail-enforcement spec, deleted
     // from main (see docs/old-server.md). Over the kept specs these alternatives
-    // match one figure today, the `over the N committed e2e runs` one in
-    // e2e-test-spec.md. The other five shapes match nothing today and stay so
-    // a figure written that way again still needs its stamp.
+    // match nothing today; they stay so a figure written that way again still
+    // needs its stamp.
     const FIGURE =
       /\b(?:of|fires on) [\d,]{1,7} (?:corpus )?plan(?:s|items) (?:append|update) ops|\b[\d,]{1,7} of [\d,]{1,7} \(\d+(?:\.\d+)?%\)|\bover (?:the )?[\d,]{1,7} committed e2e runs\b|\b[\d,]{1,7} of [\d,]{1,7} eligible runs\b|\b[\d,]{1,7} of [\d,]{1,7} collection-scoped entries\b|\b[\d,]{1,7} of [\d,]{1,7} committed external_?links_?search calls\b/gi;
     const STAMP = /measured at [0-9a-f]{7,40}\b/i;

@@ -1,5 +1,5 @@
 import { LOCAL } from "../src/auth/principal.js";
-import { recordSearchTool } from "../src/tools/record-search.js";
+import { recordSearchTool, recordSearchSummaryTool } from "../src/tools/record-search.js";
 import type { RecordSearchInput } from "../src/types/record-search.js";
 
 function usage(): never {
@@ -24,6 +24,8 @@ function usage(): never {
   console.error("  --<birth|death|marriage|residence|any>-place-exact   *PlaceExact for that place");
   console.error("  --no-expand               Search the place as typed only (no place expansion, #4067)");
   console.error("  --summary                 Print totals, placeExpansion and record ids, not the full JSON");
+  console.error("  --survey                  record_search's summary: counts per collection and record type, no rows;");
+  console.error("                            prints whether the record types add up to the total");
   console.error("  --alt <surnameAlt>        Alternate surname (auto-pairs givenNameAlt)");
   console.error("  --sex <Male|Female|Unknown>");
   console.error("  --principal               isPrincipal=true");
@@ -83,6 +85,9 @@ function parseArgs(argv: string[]): { input: RecordSearchInput; termsOnly: boole
       }
       case "--terms":
         termsOnly = true;
+        break;
+      case "--survey":
+        input.summary = true;
         break;
       case "--summary":
         summary = true;
@@ -202,6 +207,17 @@ const argv = process.argv.slice(2);
 if (argv.length === 0) usage();
 
 const { input, termsOnly, summary, expandPlaces } = parseArgs(argv);
+if (input.summary) {
+  const started = Date.now();
+  const survey = await recordSearchSummaryTool(input, LOCAL, { expandPlaces });
+  console.error(`wall-clock: ${Date.now() - started} ms`);
+  console.log(JSON.stringify(survey, null, 2));
+  const typed = survey.recordTypes ?? survey.placeExpansion?.searches[0]?.recordTypes ?? [];
+  const sum = typed.reduce((n, t) => n + t.count, 0);
+  const total = survey.placeExpansion?.searches[0]?.totalMatches ?? survey.totalMatches;
+  console.error(`record types add up to ${sum} of ${total}${sum === total ? "" : " (NOT EQUAL)"}`);
+  process.exit(0);
+}
 const started = Date.now();
 const result = await recordSearchTool(input, LOCAL, { expandPlaces });
 console.error(`wall-clock: ${Date.now() - started} ms`);

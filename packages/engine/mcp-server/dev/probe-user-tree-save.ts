@@ -13,6 +13,7 @@
 //   npx tsx dev/probe-user-tree-save.ts living     # `living` sent on an update
 //   npx tsx dev/probe-user-tree-save.ts otherTree  # an update and a delete that name another tree
 //   npx tsx dev/probe-user-tree-save.ts tools      # how each person-taking tool answers for a probe-tree person
+//   npx tsx dev/probe-user-tree-save.ts screen     # source_screen for a probe-tree person with a source on a real record
 //   npx tsx dev/probe-user-tree-save.ts ancestry <Family Tree person id>   # Family Tree is only read
 //   npx tsx dev/probe-user-tree-save.ts subtype     # each parent's marker on a child-and-parents record
 //   npx tsx dev/probe-user-tree-save.ts parentTag   # a source on that record tagged to one parent (after `subtype`)
@@ -31,8 +32,8 @@
 //
 // Each phase sends its writes once: run again in the same tree, it stops before
 // writing. Every create names the probe tree in its body, so the session stays
-// on Family Tree. `tools` and `ancestry` alone switch the selection, and end on
-// Family Tree. `otherTree` makes a second hidden tree and deletes it before it
+// on Family Tree. `tools`, `screen` and `ancestry` alone switch the selection, and
+// end on Family Tree. `otherTree` makes a second hidden tree and deletes it before it
 // returns.
 
 import { LOCAL } from "../src/auth/principal.js";
@@ -41,6 +42,7 @@ import { personAncestorsTool } from "../src/tools/person-ancestors.js";
 import { personQualityTool } from "../src/tools/person-quality.js";
 import { personReadTool } from "../src/tools/person-read.js";
 import { personWarningsTool } from "../src/tools/person-warnings.js";
+import { sourceScreenTool } from "../src/tools/source-screen.js";
 import { treeGapsTool } from "../src/tools/tree-gaps.js";
 import { API, GX, backToFamilyTree, call, currentTree, ensureOurs, fact, loadState, person, saveState, type State } from "./probe-user-tree.js";
 
@@ -493,6 +495,45 @@ async function tools(state: State): Promise<void> {
       await answer("person_person_matches", () => personPersonMatches({ id: pid }, LOCAL), cut);
       await answer("person_ancestors", () => personAncestorsTool({ personId: pid, generations: 2, personDetails: true }, LOCAL), (r) => `facts per person ${JSON.stringify((r?.persons ?? []).map((p: any) => (p.facts ?? []).length))}`);
       await answer("tree_gaps", () => treeGapsTool({ personId: pid, ancestorGenerations: 2, descendantGenerations: 0 }, LOCAL), (r) => `${(r?.gaps ?? []).length} gaps: ${JSON.stringify((r?.gaps ?? []).map((g: any) => g.detail))}`);
+    }
+  } finally {
+    await backToFamilyTree();
+  }
+}
+
+/** A real indexed record, the one the smoke rows read (dev/smoke-calls.ts): `source_screen` can score it. */
+const SCREEN_RECORD = "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB";
+
+/**
+ * How `source_screen` answers for a probe-tree person, deceased with a birth and
+ * a death, whose one source is a real indexed record: with Family Tree selected
+ * and with the probe tree selected.
+ */
+async function screen(state: State): Promise<void> {
+  if (!state.persons.saveScreen) {
+    once(state, "screen");
+    const pid = await make(state, "saveScreen", "Zzprobe Screen", [fact("Birth", "1820"), fact("Death", "1890")]);
+    const s = await call("screen-source", "POST", "/platform/sources/descriptions", {
+      media: GX,
+      body: { sourceDescriptions: [{ about: SCREEN_RECORD, titles: [{ value: "Probe record source" }], citations: [{ value: "Probe citation." }] }] },
+    });
+    if (failed(s) || !s.entityId) throw new Error(`The source description was not created: ${s.status}`);
+    state.sources.push(s.entityId);
+    saveState(state);
+    const at = await update("screen-attach", pid, { sources: [{ description: `${API}/platform/sources/descriptions/${s.entityId}` }] }, GX);
+    if (failed(at)) throw new Error(`The source was not attached: ${at.status}${why(at)}`);
+  }
+  const pid = state.persons.saveScreen;
+  try {
+    for (const selected of ["Family Tree", "the probe tree"]) {
+      if (selected === "Family Tree") await backToFamilyTree();
+      else await ensureOurs(state);
+      say(`${selected} selected`);
+      try {
+        say(`  source_screen: ${JSON.stringify(await sourceScreenTool({ personId: pid }, LOCAL)).slice(0, 1_200)}`);
+      } catch (e) {
+        say(`  source_screen threw: ${(e instanceof Error ? e.message : String(e)).replace(/\s+/g, " ").slice(0, 400)}`);
+      }
     }
   } finally {
     await backToFamilyTree();
@@ -1054,6 +1095,7 @@ async function main(): Promise<void> {
   if (phase !== "ancestry" && phase !== "tools" && (await currentTree()) !== "GLOBAL") throw new Error("Family Tree is not the session's current tree; stopping before any write.");
   if (phase === "dates") await dates(state);
   else if (phase === "tools") await tools(state);
+  else if (phase === "screen") await screen(state);
   else if (phase === "answers") await answers(state);
   else if (phase === "swap") await swap(state);
   else if (phase === "swapWhole") await swapWhole(state);
@@ -1077,7 +1119,7 @@ async function main(): Promise<void> {
   else if (phase === "nameTypeSwap") await nameTypeSwap(state);
   else if (phase === "noteCrossPerson") await noteCrossPerson(state);
   else if (phase === "retype") await retypeInPlace(state);
-  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice|nameTypeSwap|noteCrossPerson|retype");
+  else throw new Error("Usage: probe-user-tree-save.ts dates|answers|swap|swapWhole|vitalValue|reasons|names|living|otherTree|tools|screen|ancestry <Family Tree person id>|subtype|parentTag|parentSlots|slotMarker|parentRetag|residence|genderAndParts|relationshipRemovals|changeKinds|nameSwap|deleteTwice|nameTypeSwap|noteCrossPerson|retype");
 }
 
 main().catch((e) => {
