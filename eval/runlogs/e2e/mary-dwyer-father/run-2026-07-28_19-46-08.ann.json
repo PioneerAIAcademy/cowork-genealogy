@@ -4,11 +4,13 @@
     "f2": "true",
     "f3": "false"
   },
+  "proof_quality_score": 1,
   "notes": {
-    "f1": "No James Connor and no Holyoke 1866 marriage anywhere in the tree or research; the tree names Michael Reagan as father instead.",
+    "f1": "No James Connor and no Holyoke 1866 marriage anywhere in the tree or research; the tree names Michael Reagan as father instead. Proof score 1: the proof (ps_001, Michael Reagan, probable) rests on the 1922 death certificate and 1880 Greenfield census of a different Michael and Mary (Reagan) Dwyer couple (L5YQ-6BV / L5YQ-DWD); it never tests that identity against her children, the 1866 marriage or the Holyoke household.",
     "f2": "No Patrick Dwyer and no FHHH-* (Chicopee 1854) record in the tree. The 1854 Greenfield couple marriage fact (FC61-HM9) is starting-tree data and is not one of f2's records.",
     "f3": "Tree adds Michael Reagan (I2) as Mary's parent from 6PX3-ZXF8 and attaches both 6PX3-ZXF8 and MH6J-DFT to MNFL-T24 (Reagan birth name, 1922 Boston death, 1880 Greenfield residence, Margret Reagan parent)."
   },
-  "findings_hash": "ee4ca4aa2a62cd5d200201583b1ee79220707e2fb0176ae3ee426ee1007a8741",
-  "blind_bundle_digest": "e2893cd1393c3662a3ca4697e51d9955b4d7867ac5612ccb3c10f3efdc353e4a"
+  "annotator": "johnmarkpeterbrown",
+  "findings_hash": "279cc562d8b6949f658e5ef0313c02e783933b29fdaf46cea7f0c3f4b7217980",
+  "blind_bundle_digest": "8b7df4ae9cfaa72334bdc4ad92f6e8ef0a6020bf5f3ba0e2ad9b17261e332a1d"
 }
