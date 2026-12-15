@@ -61,12 +61,14 @@ const projectRoot = join(engineRoot, "..", ".."); // repo root
 /**
  * Process docs that get all four checks. A list rather than a directory walk:
  * these are the docs read while someone is working. `CLAUDE.md` is here because
- * it is the always-loaded tier — a path that rots there rots for every session.
+ * it is the always-loaded tier — a path that rots there rots for every session —
+ * and `packages/engine/CLAUDE.md` because it loads for every change to the engine.
  * The rest of `docs/` is walked separately (`proseFiles`).
  */
 const LINTED_DOCS = [
   "docs/task-lifecycle.md",
   "CLAUDE.md",
+  "packages/engine/CLAUDE.md",
 ];
 
 /**
@@ -96,7 +98,7 @@ const LINTED_DIRS = [".claude/agents", ".claude/commands", ".claude/skills"];
  */
 const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
   {
-    file: "CLAUDE.md",
+    file: "packages/engine/CLAUDE.md",
     path: "packages/engine/mcp-server/scripts/",
     why: "named because nothing may be put there; the directory does not exist",
   },

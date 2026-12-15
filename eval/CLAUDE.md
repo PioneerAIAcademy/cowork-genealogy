@@ -11,24 +11,12 @@ single-ask runs and the feedback-case tooling. They are at the `old-server` tag
 (`docs/old-server.md`). `eval/harness/harness/` keeps only the modules the lite runner
 uses: `auth`, `dates`, `redact`, `schema_validator`, `sdk_query` and `snapshot`.
 
-## Directory layout
+## What is committed under `runlogs/`
 
-```
-eval/
-  CLAUDE.md, README.md   This file and the human quick-start
-  *.bat                  Windows wrappers, one per make target (Setup.bat, RunE2E.bat, …)
-  harness/               Python, run with uv (pyproject.toml)
-    e2e/                 The lite runner, the judge, fixture authoring and grading tools
-    scripts/             CI and comparison helpers (check_e2e_fixtures.py, import_comparison_issue.py, …)
-    tests/               The harness's own pytest suite (make harness-test)
-  tests/e2e/<slug>/      E2e fixtures: the question, the starting tree, the expected findings
-  tests/skills/<skill>/<case>/   Skill cases: prompt.md and graders/<check>.md
-  runlogs/
-    skill-cases/<skill>/<ts>/    Skill-case results: gitignored, never committed
-    e2e-lite/<slug>/     Lite runs: run-<ts>.json, run-<ts>.final-reply.md, run-<ts>.ann.json
-    e2e/<slug>/          Old-stack runs: the baseline, read only
-    comparison/          Comparison rounds: <test>/<date closed>/, written by make comparison-import
-```
+- `e2e-lite/<slug>/`: lite runs, committed.
+- `e2e/<slug>/`: old-stack runs, the baseline. Read only.
+- `comparison/<test>/<date closed>/`: written by `make comparison-import`.
+- `skill-cases/<skill>/<ts>/`: gitignored, never committed.
 
 ## Lite runs
 
@@ -104,6 +92,18 @@ The contract is `docs/specs/e2e-test-spec.md` §18. Read it before changing
 
 **Nothing a run writes is committed.** `eval/runlogs/skill-cases/` is gitignored, and
 its traces hold raw FamilySearch responses.
+
+## Auto-memory in the lite runner
+
+The lite runner's session environment comes from `env_for_sdk` in
+`eval/harness/harness/auth.py`, which sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` beside
+`CLAUDE_CODE_FORK_SUBAGENT=0`. **The value is `"1"`, and its neighbour is `"0"`**: on
+this variable a falsy value is not a weaker disable, it is `forced_on`, which overrides
+even a settings-level `autoMemoryEnabled: false`. Copying the neighbour's value turns
+memory on with every dict assertion still green, so
+`eval/harness/tests/unit/test_auto_memory_off.py` captures the CLI's own system prompt
+keylessly and pins both the binding and the polarity. A new SDK entrypoint sets this key
+too.
 
 ## Grading
 

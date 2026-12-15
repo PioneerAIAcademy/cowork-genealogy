@@ -63,12 +63,11 @@ Patterns that match the existing style (read surrounding text first):
   do, its known limits, or the install steps change: the "What you can
   do" bullets, "Known limits", "What you need", "Install". Never add a
   tool, skill or agent catalog to it.
-- **CLAUDE.md** — "Implemented tools" for shipped tools (mirror the
-  existing `collections` entry: signature, returns, spec link);
-  "Specced tools (not yet implemented)" for shipped specs whose code
-  isn't merged yet. Move a tool between these sections when its
-  status changes — don't leave it in both. If the change is to the
-  auth module, "Auth architecture" is the section to edit.
+- **CLAUDE.md** — only a rule a correct change must follow anywhere in the
+  repo. It loads in every session, so a rule for one directory goes in
+  `packages/engine/CLAUDE.md` (tools, skills, auth, config) or
+  `eval/CLAUDE.md`. Never add a tool list, a folder layout or anything a
+  session can read from the code; the tool tables are `docs/catalog.md`.
 - **DEVELOPMENT.md** — build commands, smoke-test recipes, the
   "How to add a new feature" walkthrough, eval harness instructions.
   Only edit if the dev confirmed it in Step 2.
@@ -107,7 +106,5 @@ again.
   extend existing ones.
 - When citing a spec, link to `docs/specs/<tool>-spec.md` exactly
   as the existing entries do.
-- If a tool has shipped, move it from "Specced tools (not yet
-  implemented)" to "Implemented tools" in CLAUDE.md.
 - Don't add backwards-compatibility hedges ("formerly known as X")
   unless renames are user-visible and the dev asks for it.

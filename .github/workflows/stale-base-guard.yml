@@ -50,6 +50,7 @@ jobs:
             "docs/architecture.md"
             "CLAUDE.md"
             "eval/CLAUDE.md"
+            "packages/engine/CLAUDE.md"
             "Makefile"
           )
 

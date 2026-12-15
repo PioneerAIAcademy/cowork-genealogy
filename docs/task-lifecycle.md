@@ -89,7 +89,8 @@ specs and the code. Don't go read it all yourself; have Claude do it:
 
 > Read GitHub issue #N and the code it touches. Also read: the spec in
 > `docs/specs/` if one covers what I'm changing, the "If you're asked to…"
-> blocks in `docs/architecture.md`, and `CLAUDE.md`. Also check whether any open
+> blocks in `docs/architecture.md`, `CLAUDE.md`, and `packages/engine/CLAUDE.md` if I'm
+> changing a tool or a skill. Also check whether any open
 > PR already touches the files I'll change (`gh search prs`, or `gh pr list`) —
 > a collision on a shared file means a rebase later, so flag it now. Summarize
 > what you found in a few sentences. Then ask me the questions where a different
@@ -448,7 +449,7 @@ gh pr checkout <N>
 |---|---|
 | Build, test, and feature-addition recipes | [`DEVELOPMENT.md`](../DEVELOPMENT.md) |
 | Which sites a change touches | [`docs/architecture.md`](./architecture.md) |
-| The rules that override normal defaults | [`CLAUDE.md`](../CLAUDE.md) |
+| The rules that override normal defaults | [`CLAUDE.md`](../CLAUDE.md), [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md), [`eval/CLAUDE.md`](../eval/CLAUDE.md) |
 | Why something is the way it is | [`docs/adrs/`](./adrs/) |
 | Adding or improving a skill | [`docs/comparison-testing-guide.md`](./comparison-testing-guide.md), "Adding or improving a skill" |
 | Contributing a skill or an MCP server | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |

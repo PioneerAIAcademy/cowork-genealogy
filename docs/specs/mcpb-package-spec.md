@@ -58,8 +58,8 @@ extension directory.
 
 The manifest has no `user_config` and no `mcp_config.env`: the `.mcpb` asks
 nothing at install. Every per-user setting (`wikiApiUrl`, `popStatsUrl`, …) is
-read only from `~/.familysearch-mcp/config.json` (CLAUDE.md, "Secrets/config
-convention").
+read only from `~/.familysearch-mcp/config.json` (`packages/engine/CLAUDE.md`,
+"Secrets/config convention").
 
 ### `compatibility`
 
@@ -203,5 +203,5 @@ Two layers, deliberately separate:
 
 - MCPB manifest schema: https://github.com/anthropics/mcpb/blob/main/MANIFEST.md
 - MCPB CLI commands: https://github.com/anthropics/mcpb/blob/main/CLI.md
-- Bundled clientId convention: `CLAUDE.md` → "Secrets/config convention"
+- Bundled clientId convention: `packages/engine/CLAUDE.md` → "Secrets/config convention"
 - Per-user config (`wikiApiUrl`, `wikiMarkdownDir`): `src/auth/config.ts`
