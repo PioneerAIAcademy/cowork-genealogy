@@ -45,12 +45,14 @@ export interface ResearchNoteFields {
 
 /**
  * A note on a person: its fields when its text is in the tools' layout, else its
- * `text` as stored (a note the researcher wrote on the website).
+ * `text` as stored (a note the researcher wrote on the website). A note listed by
+ * title carries only `id`, `title` and `characters`, its stored text's length.
  */
 export interface UserTreeNote extends ResearchNoteFields {
   id: string;
   title: string;
   text?: string;
+  characters?: number;
 }
 
 export interface UserTreePerson {
@@ -81,6 +83,7 @@ export interface UserTreeRelationship {
 
 export interface UserTreeReadInput {
   personIds?: unknown;
+  noteIds?: unknown;
   includeCitations?: unknown;
 }
 
@@ -90,6 +93,10 @@ export interface UserTreeReadResult {
   sources: TreeSource[];
   /** What was not read, or was dropped, and why. Absent on a clean read. */
   notes?: string[];
+  /** Ids asked for and left out because the answer was full. */
+  notRead?: string[];
+  /** For a person whose notes are listed by title: what to tell the researcher. */
+  warning?: string;
 }
 
 export interface UserTreeFindInput {
