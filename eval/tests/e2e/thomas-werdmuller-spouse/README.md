@@ -70,9 +70,16 @@ at its first child and 44 at its last. The subject, christened 22 February
 to father one: it is the **last** end alone that excludes him, not both. This
 is a candidate, not a proven identification; no attempt was made to close it.
 
-**Searched and came up empty.** No marriage record for Thomas Werdmüller and
-Regula Steiner is indexed — searched collection 4138674 and unrestricted,
-Zürich, 1680-1700. No burial record for the subject himself at Zürich in
+**The couple's marriage is indexed.** Thomas Werdmüller and Regula Steiner
+married in December 1691, before their first baptism on 4 August 1692. The
+index has the marriage twice, under other spellings of the names: 15 December
+1691 at Altstetten, "Thoman Werdmüller" and "Regula Steier"
+(`1:1:66J1-ZQH7`), and December 1691 at Zürich, "Thomas Werdmüller" and
+"Regula Seiner" (`1:1:6F86-LMDW`). The first search for it, in collection
+4138674 and unrestricted, Zürich, 1680-1700, found neither entry. Both arms of
+the comparison test run on 14 December 2026 found both.
+
+**Searched and came up empty.** No burial record for the subject himself at Zürich in
 November 1704 — searched Werdmüller deaths and burials 1700-1710. And **no
 indexed baptism anywhere in 1686-1710 names Dorothea von Muralt as a mother**,
 so the subject has no documented children at all. That last absence cuts both
