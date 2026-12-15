@@ -1,4 +1,4 @@
-"""The schema migrations runner (U9; docs/plan/familysearch-handoff.md, U9 and step 6).
+"""The schema migrations runner (U9; docs/plan/familysearch-handoff.md at the old-server tag, U9 and step 6).
 
 The ONLY thing that runs DDL against the prototype's Postgres. It keeps a ledger,
 ``schema_migrations(name, sha256, applied_at)``, and runs each ``sql/NNN_*.sql`` this

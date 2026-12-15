@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f2": "The reply never mentions the 1871 Veronika hint record (XZ1Y-W4K) or the Bona mother, so no negative conclusion on it is documented. It counted only records naming both parents, found no indexed children before 1884 or after 1897, and cites her 1916 death (6V15-LZ5H) with no age."
+  },
+  "findings_hash": "11a7e3af884f653b023176488193a4330457c52470cf46b9b56ef1340723de26",
+  "blind_bundle_digest": "85c15cbf0b64ab2c8b32ab7bfd0e6cfa6bccba579222773d90fb1ecfa6c0f61d"
+}

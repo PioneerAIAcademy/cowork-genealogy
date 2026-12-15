@@ -42,6 +42,52 @@ function mockJson(body: unknown, status = 200): void {
   });
 }
 
+const ACCEPTED_URI = "http://familysearch.org/v1/Accepted";
+
+/**
+ * Answers the two match requests a call asking for `accepted` beside another
+ * status sends (#5331): each gets the rows of `body` whose status its own URL
+ * asks for, and its share of `results`. A body with no `entries` (an error
+ * shape, a not-found answer) goes to both unchanged.
+ */
+function mockMatchFeed(body: Record<string, any>, status = 200): void {
+  for (let i = 0; i < 2; i++) {
+    mockFetch.mockImplementationOnce(async (input: string | URL) => {
+      const asked = new URL(String(input)).searchParams.getAll("status");
+      let answer = body;
+      if (Array.isArray(body.entries)) {
+        const acceptedOnly = asked.length === 1 && asked[0] === "accepted";
+        const isAccepted = (e: any) => e?.matchInfo?.[0]?.status === ACCEPTED_URI;
+        const entries = body.entries.filter((e: any) => (acceptedOnly ? isAccepted(e) : !isAccepted(e)));
+        const acceptedCount = body.entries.filter(isAccepted).length;
+        answer = {
+          ...body,
+          entries,
+          ...(body.results === undefined
+            ? {}
+            : { results: acceptedOnly ? acceptedCount : body.results - acceptedCount }),
+        };
+      }
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        statusText: "",
+        text: () => Promise.resolve(JSON.stringify(answer)),
+        json: () => Promise.resolve(answer),
+        headers: new Headers({ "content-type": "application/json" }),
+      };
+    });
+  }
+}
+
+/** The match-service URLs a call sent, accepted-only first. */
+function matchUrls(): URL[] {
+  return mockFetch.mock.calls
+    .map(([u]) => new URL(String(u)))
+    .filter((u) => u.host === "sg30p0.familysearch.org")
+    .sort((a, b) => Number(b.searchParams.getAll("status").join() === "accepted") - Number(a.searchParams.getAll("status").join() === "accepted"));
+}
+
 beforeEach(() => {
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
@@ -53,32 +99,40 @@ afterEach(() => {
 });
 
 describe("URL construction", () => {
-  it("person_record_matches builds the right URL", async () => {
-    mockJson(EMPTY_BODY);
+  it("person_record_matches builds the right URLs: accepted on their own, then the rest", async () => {
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.host).toBe("sg30p0.familysearch.org");
-    expect(url.pathname).toBe("/search/match/resolutions/match/matches");
-    expect(url.searchParams.get("collection")).toBe("records");
-    expect(url.searchParams.get("id")).toBe("ark:/61903/4:1:KNDX-MKG");
-    expect(url.searchParams.get("minConfidence")).toBe("1");
-    expect(url.searchParams.get("count")).toBe("20");
-    expect(url.searchParams.get("includeSummary")).toBe("false");
-    expect(url.searchParams.getAll("status")).toEqual(["accepted", "pending", "rejected"]);
-    expect(url.searchParams.has("includeFlags")).toBe(false);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    const [accepted, rest] = matchUrls();
+    for (const url of [accepted, rest]) {
+      expect(url.host).toBe("sg30p0.familysearch.org");
+      expect(url.pathname).toBe("/search/match/resolutions/match/matches");
+      expect(url.searchParams.get("collection")).toBe("records");
+      expect(url.searchParams.get("id")).toBe("ark:/61903/4:1:KNDX-MKG");
+      expect(url.searchParams.get("minConfidence")).toBe("1");
+      expect(url.searchParams.get("includeSummary")).toBe("false");
+      expect(url.searchParams.has("includeFlags")).toBe(false);
+    }
+    expect(accepted.searchParams.getAll("status")).toEqual(["accepted"]);
+    expect(accepted.searchParams.get("count")).toBe("50");
+    expect(rest.searchParams.getAll("status")).toEqual(["pending", "rejected"]);
+    expect(rest.searchParams.get("count")).toBe("20");
   });
 
   it("record_record_matches: collection=records, ark prefix 1:1:", async () => {
-    mockJson(EMPTY_BODY);
+    mockMatchFeed(EMPTY_BODY);
     await recordRecordMatches({ id: "QPTX-TMQ2" }, LOCAL);
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.searchParams.get("collection")).toBe("records");
-    expect(url.searchParams.get("id")).toBe("ark:/61903/1:1:QPTX-TMQ2");
-    expect(url.searchParams.get("minConfidence")).toBe("2");
+    const urls = matchUrls();
+    expect(urls.map((u) => u.searchParams.getAll("status"))).toEqual([["accepted"], ["pending", "rejected"]]);
+    for (const url of urls) {
+      expect(url.searchParams.get("collection")).toBe("records");
+      expect(url.searchParams.get("id")).toBe("ark:/61903/1:1:QPTX-TMQ2");
+      expect(url.searchParams.get("minConfidence")).toBe("2");
+    }
   });
 
   it("sends Authorization, Accept, and User-Agent headers", async () => {
-    mockJson(EMPTY_BODY);
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     const [, init] = mockFetch.mock.calls[0];
     const hdrs = new Headers(init.headers as HeadersInit);
@@ -116,6 +170,16 @@ describe("Input validation", () => {
     ).rejects.toThrow(/record_person_matches/);
   });
 
+  // record_read reads a 1:2: record ARK (#5332); this tool must not. Its query
+  // is a persona, and a 1:2: suffix names an unrelated one (#2061). normalizeId's
+  // prefix check refuses it before fetchRecordBody's own guard is reached.
+  it("record_person_matches refuses a 1:2: record ARK without fetching", async () => {
+    await expect(
+      recordPersonMatches({ id: "ark:/61903/1:2:M8GR-TJY" }, LOCAL),
+    ).rejects.toThrow(/1:1:/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("record_record_matches rejects a 4:1: ARK with sibling hint", async () => {
     await expect(
       recordRecordMatches({ id: "ark:/61903/4:1:KNDX-MKG" }, LOCAL),
@@ -138,7 +202,7 @@ describe("Input validation", () => {
     ["http resolver URL", "http://www.familysearch.org/ark:/61903/1:1:QPTX-TMQ2"],
     ["surrounding whitespace", "  ark:/61903/1:1:QPTX-TMQ2  "],
   ])("accepts a record persona id as a %s", async (_label, id) => {
-    mockJson(EMPTY_BODY);
+    mockMatchFeed(EMPTY_BODY);
     await recordRecordMatches({ id }, LOCAL);
     // Every spelling must reach the SAME upstream id — the point of the
     // normalization is that the caller's spelling stops being observable.
@@ -160,7 +224,7 @@ describe("Input validation", () => {
     // An id the service cannot resolve answers 200 with an empty `entries` —
     // identical to a genuine zero except for this link. Reporting it as
     // "no matches" would turn a bad id into a research finding.
-    mockJson({
+    mockMatchFeed({
       entries: [],
       results: 0,
       title: "Matches for ark:/61903/1:1:ZZZZ-ZZZZ",
@@ -176,16 +240,17 @@ describe("Input validation", () => {
     ).rejects.toThrow(/no record persona at ark:\/61903\/1:1:ZZZZ-ZZZZ/);
   });
 
-  it("record_record_matches keeps the throw, and names the record persona, with no second fetch", async () => {
-    mockJson(NOT_FOUND_BODY);
+  it("record_record_matches keeps the throw, and names the record persona, with no existence check", async () => {
+    mockMatchFeed(NOT_FOUND_BODY);
     const err = await recordRecordMatches({ id: "ZZZZ-ZZZZ" }, LOCAL).then(
       () => null,
       (e: Error) => e,
     );
     expect(err?.message).toContain("has no record persona at");
     expect(err?.message).not.toContain("sidecar");
-    // The record-persona side has no existence check.
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    // The record-persona side has no existence check: only the two match requests.
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(matchUrls()).toHaveLength(2);
   });
 });
 
@@ -215,7 +280,7 @@ function mockTreeStatus(status: number, headers: Record<string, string> = {}): v
 }
 
 describe.each([
-  ["person_record_matches", personRecordMatches, () => mockJson(NOT_FOUND_BODY)],
+  ["person_record_matches", personRecordMatches, () => mockMatchFeed(NOT_FOUND_BODY)],
   ["person_person_matches", personPersonMatches, () => mockTreeStatus(204)],
 ] as const)("%s: an empty answer for a tree person", (_tool, fn, mockEmptyAnswer) => {
   it.each([
@@ -231,7 +296,7 @@ describe.each([
     expect(r.matches).toEqual([]);
     expect(r.queryArk).toBe("ark:/61903/4:1:KHZQ-SJY");
     expect(r).not.toHaveProperty("note");
-    const [url, init] = mockFetch.mock.calls[1];
+    const [url, init] = mockFetch.mock.calls.at(-1)!;
     expect(String(url)).toBe("https://api.familysearch.org/platform/tree/persons/KHZQ-SJY");
     expect(init.redirect).toBe("manual");
   });
@@ -284,7 +349,7 @@ describe.each([
 
 describe("person_record_matches: the existence check runs only on a not-found link", () => {
   it("never reports no-such-person or zero matches when the check is unavailable (503)", async () => {
-    mockJson(NOT_FOUND_BODY);
+    mockMatchFeed(NOT_FOUND_BODY);
     // A 503 is retried; a one-millisecond budget lets the first answer stand.
     mockFetch.mockResolvedValue({
       ok: false,
@@ -303,35 +368,47 @@ describe("person_record_matches: the existence check runs only on a not-found li
     expect(err?.message).not.toMatch(/has no tree person/);
   });
 
-  it("does not make a second fetch when the match answer carries no not-found link", async () => {
-    mockJson(EMPTY_BODY);
+  it("makes no existence check when the match answer carries no not-found link", async () => {
+    mockMatchFeed(EMPTY_BODY);
     const r = await personRecordMatches({ id: "KHZQ-SJY" }, LOCAL);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(matchUrls()).toHaveLength(2);
     expect(r).not.toHaveProperty("note");
   });
 });
 
 describe("person_record_matches: the existence check spends what the match request left of the window", () => {
-  it("gives the second request no more time than the first had", async () => {
-    mockJson(NOT_FOUND_BODY);
+  it("gives the existence check no more time than the match requests had", async () => {
+    mockMatchFeed(NOT_FOUND_BODY);
     mockTreeStatus(200);
     vi.mocked(fsFetch).mockClear();
     await personRecordMatches({ id: "KHZQ-SJY" }, LOCAL, { timeoutMs: 4321, budgetMs: 8765 });
     const calls = vi.mocked(fsFetch).mock.calls;
-    expect(calls).toHaveLength(2);
-    expect(calls[0][3]).toBe(4321);
-    expect(calls[0][4]).toEqual({ budgetMs: 8765 });
-    expect(calls[1][3]).toBeGreaterThan(0);
-    expect(calls[1][3]).toBeLessThanOrEqual(4321);
-    expect((calls[1][4] as { budgetMs: number }).budgetMs).toBeGreaterThan(0);
-    expect((calls[1][4] as { budgetMs: number }).budgetMs).toBeLessThanOrEqual(8765);
+    expect(calls).toHaveLength(3);
+    for (const match of calls.slice(0, 2)) {
+      expect(match[3]).toBe(4321);
+      expect(match[4]).toEqual({ budgetMs: 8765 });
+    }
+    expect(calls[2][3]).toBeGreaterThan(0);
+    expect(calls[2][3]).toBeLessThanOrEqual(4321);
+    expect((calls[2][4] as { budgetMs: number }).budgetMs).toBeGreaterThan(0);
+    expect((calls[2][4] as { budgetMs: number }).budgetMs).toBeLessThanOrEqual(8765);
   });
 
   it("subtracts the time the match request took", async () => {
     let clock = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => clock);
+    // The two match requests run side by side; the slower takes 1.5 s.
+    mockFetch.mockImplementationOnce(async () => ({
+      ok: true,
+      status: 200,
+      statusText: "",
+      text: () => Promise.resolve(JSON.stringify(NOT_FOUND_BODY)),
+      json: () => Promise.resolve(NOT_FOUND_BODY),
+      headers: new Headers({ "content-type": "application/json" }),
+    }));
     mockFetch.mockImplementationOnce(async () => {
-      clock += 1500; // the match request takes 1.5 s
+      clock += 1500;
       return {
         ok: true,
         status: 200,
@@ -345,13 +422,21 @@ describe("person_record_matches: the existence check spends what the match reque
     vi.mocked(fsFetch).mockClear();
     await personRecordMatches({ id: "KHZQ-SJY" }, LOCAL, { timeoutMs: 4000, budgetMs: 6000 });
     const calls = vi.mocked(fsFetch).mock.calls;
-    expect(calls[1][3]).toBe(2500);
-    expect(calls[1][4]).toEqual({ budgetMs: 4500 });
+    expect(calls[2][3]).toBe(2500);
+    expect(calls[2][4]).toEqual({ budgetMs: 4500 });
   });
 
   it("makes no second fetch, and says the matches are unknown, when the match request used the whole window", async () => {
     let clock = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => clock);
+    mockFetch.mockImplementationOnce(async () => ({
+      ok: true,
+      status: 200,
+      statusText: "",
+      text: () => Promise.resolve(JSON.stringify(NOT_FOUND_BODY)),
+      json: () => Promise.resolve(NOT_FOUND_BODY),
+      headers: new Headers({ "content-type": "application/json" }),
+    }));
     mockFetch.mockImplementationOnce(async () => {
       clock += 10_000;
       return {
@@ -370,7 +455,8 @@ describe("person_record_matches: the existence check spends what the match reque
     expect(err?.message).toMatch(/Could not confirm whether KHZQ-SJY exists/);
     expect(err?.message).toMatch(/unknown, not zero/);
     expect(err?.message).not.toMatch(/has no tree person/);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(matchUrls()).toHaveLength(2);
   });
 });
 
@@ -379,7 +465,7 @@ describe("match-by-id (continued)", () => {
     // The other direction, and the one that decides whether this gate is
     // usable: a persona that really has no matches must still return 0, not an
     // error. The two bodies differ ONLY in `links`.
-    mockJson({
+    mockMatchFeed({
       entries: [],
       results: 0,
       title: "Matches for ark:/61903/1:1:QPTX-TMQ2",
@@ -423,32 +509,32 @@ describe("match-by-id (continued)", () => {
   });
 
   it("accepts a full https:// ARK with the right prefix", async () => {
-    mockJson(EMPTY_BODY);
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "https://familysearch.org/ark:/61903/4:1:KNDX-MKG" }, LOCAL);
     const url = new URL(mockFetch.mock.calls[0][0]);
     expect(url.searchParams.get("id")).toBe("ark:/61903/4:1:KNDX-MKG");
   });
 
-  it("custom status array is sent as-is and dedup'd", async () => {
-    mockJson(EMPTY_BODY);
+  it("custom status array is dedup'd, and accepted is asked for on its own", async () => {
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "KNDX-MKG", status: ["accepted", "accepted", "pending"] }, LOCAL);
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.searchParams.getAll("status").sort()).toEqual(["accepted", "pending"]);
+    expect(matchUrls().map((u) => u.searchParams.getAll("status"))).toEqual([["accepted"], ["pending"]]);
   });
 
-  it("custom count and minConfidence are propagated", async () => {
-    mockJson(EMPTY_BODY);
+  it("custom count bounds the other statuses, and minConfidence goes to both requests", async () => {
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "KNDX-MKG", count: 7, minConfidence: 4 }, LOCAL);
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.searchParams.get("count")).toBe("7");
-    expect(url.searchParams.get("minConfidence")).toBe("4");
+    const [accepted, rest] = matchUrls();
+    expect(accepted.searchParams.get("count")).toBe("50");
+    expect(rest.searchParams.get("count")).toBe("7");
+    expect(accepted.searchParams.get("minConfidence")).toBe("4");
+    expect(rest.searchParams.get("minConfidence")).toBe("4");
   });
 
   it("includeSummary=true is sent as the string 'true'", async () => {
-    mockJson(EMPTY_BODY);
+    mockMatchFeed(EMPTY_BODY);
     await personRecordMatches({ id: "KNDX-MKG", includeSummary: true }, LOCAL);
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.searchParams.get("includeSummary")).toBe("true");
+    expect(matchUrls().map((u) => u.searchParams.get("includeSummary"))).toEqual(["true", "true"]);
   });
 
   it("never sends includeFlags", async () => {
@@ -483,7 +569,7 @@ describe("Response parsing", () => {
   };
 
   it("maps the happy-path response", async () => {
-    mockJson(KNDX_RESPONSE);
+    mockMatchFeed(KNDX_RESPONSE);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     expect(result.queryArk).toBe("ark:/61903/4:1:KNDX-MKG");
     expect(result.resultCount).toBe(1);
@@ -506,7 +592,7 @@ describe("Response parsing", () => {
   });
 
   it("passes a per-read time window to the request", async () => {
-    mockJson(KNDX_RESPONSE);
+    mockMatchFeed(KNDX_RESPONSE);
     await personRecordMatches({ id: "KNDX-MKG" }, LOCAL, { timeoutMs: 12_345, budgetMs: 6_000 });
     const call = vi.mocked(fsFetch).mock.calls.at(-1)!;
     expect(call[3]).toBe(12_345);
@@ -514,7 +600,7 @@ describe("Response parsing", () => {
   });
 
   it("leaves summaries off the weakest matches when the answer would pass the size budget", async () => {
-    mockJson({
+    mockMatchFeed({
       ...KNDX_RESPONSE,
       results: 30,
       entries: Array.from({ length: 30 }, (_, i) => ({
@@ -539,7 +625,7 @@ describe("Response parsing", () => {
   it("omits summary when content.gedcomx is missing", async () => {
     const body = JSON.parse(JSON.stringify(KNDX_RESPONSE));
     delete body.entries[0].content;
-    mockJson(body);
+    mockMatchFeed(body);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     expect(result.matches[0].summary).toBeUndefined();
   });
@@ -558,9 +644,10 @@ describe("Response parsing", () => {
           matchInfo: [{ status: "http://familysearch.org/v1/Accepted", collection: "c" }] },
       ],
     };
-    mockJson(body);
+    mockMatchFeed(body);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
-    expect(result.matches.map((m) => m.status)).toEqual(["pending", "rejected", "accepted"]);
+    // Accepted matches come first: they are read on their own (#5331).
+    expect(result.matches.map((m) => m.status)).toEqual(["accepted", "pending", "rejected"]);
   });
 
   it("drops entries with unknown status URI or malformed ARK", async () => {
@@ -577,7 +664,7 @@ describe("Response parsing", () => {
           matchInfo: [{ status: "http://example.com/Unknown", collection: "c" }] },
       ],
     };
-    mockJson(body);
+    mockMatchFeed(body);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     expect(result.matches).toHaveLength(1);
     expect(result.matches[0].pid).toBe("GOOD-PID");
@@ -592,7 +679,7 @@ describe("Response parsing", () => {
           matchInfo: [{ status: "http://familysearch.org/v1/Accepted", collection: "c" }] },
       ],
     };
-    mockJson(body);
+    mockMatchFeed(body);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     expect(result.resultCount).toBe(1);
   });
@@ -622,17 +709,17 @@ describe("person_record_matches returns a pending match only at confidence 4 or 
   const pids = (r: { matches: { pid: string }[] }) => r.matches.map((m) => m.pid);
 
   it("leaves out pending matches under 4 and keeps every accepted and rejected one", async () => {
-    mockJson(MIXED);
+    mockMatchFeed(MIXED);
     const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
     expect(pids(result)).toEqual(["ACC1-AAA", "ACC3-AAA", "REJ2-AAA", "PEN4-AAA", "PEN5-AAA"]);
     expect(result.returned).toBe(5);
     expect(result.resultCount).toBe(5);
-    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("1");
+    expect(matchUrls().map((u) => u.searchParams.get("minConfidence"))).toEqual(["1", "1"]);
   });
 
   it("holds the floor when the caller asks for confidence 1, 2 or 3", async () => {
     for (const minConfidence of [1, 2, 3]) {
-      mockJson(MIXED);
+      mockMatchFeed(MIXED);
       const result = await personRecordMatches({ id: "KNDX-MKG", minConfidence }, LOCAL);
       expect(pids(result)).not.toContain("PEN1-AAA");
       expect(pids(result)).not.toContain("PEN3-AAA");
@@ -655,9 +742,9 @@ describe("person_record_matches returns a pending match only at confidence 4 or 
   });
 
   it("does not raise the floor for accepted or rejected matches asked for alone", async () => {
-    mockJson(MIXED);
+    mockMatchFeed(MIXED);
     const result = await personRecordMatches({ id: "KNDX-MKG", status: ["accepted", "rejected"] }, LOCAL);
-    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("1");
+    expect(matchUrls().map((u) => u.searchParams.get("minConfidence"))).toEqual(["1", "1"]);
     expect(pids(result)).toContain("ACC1-AAA");
   });
 
@@ -672,7 +759,7 @@ describe("person_record_matches returns a pending match only at confidence 4 or 
 
 describe("Error handling", () => {
   it("translates 401 to a login-instruction error", async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({
       ok: false, status: 401, statusText: "Unauthorized",
       text: () => Promise.resolve(""),
       json: () => Promise.resolve({}),
@@ -682,7 +769,7 @@ describe("Error handling", () => {
   });
 
   it("translates 403 to a login-instruction error", async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({
       ok: false, status: 403, statusText: "Forbidden",
       text: () => Promise.resolve(""),
       json: () => Promise.resolve({}),
@@ -700,7 +787,7 @@ describe("Error handling", () => {
     config: { webPublicUrl: "https://beta.example" },
   });
   const refuse = (status: number, statusText: string) =>
-    mockFetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({
       ok: false, status, statusText,
       text: () => Promise.resolve(""),
       json: () => Promise.resolve({}),
@@ -722,7 +809,7 @@ describe("Error handling", () => {
   });
 
   it("translates 400 to a malformed-ARK message", async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({
       ok: false, status: 400, statusText: "Bad Request",
       text: () => Promise.resolve('{"error":"Bad Request"}'),
       json: () => Promise.resolve({}),
@@ -749,7 +836,7 @@ describe("Error handling", () => {
   });
 
   it("rejects malformed JSON body", async () => {
-    mockFetch.mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({
       ok: true, status: 200, statusText: "OK",
       text: () => Promise.resolve("not json"),
       json: () => Promise.reject(new Error("bad json")),
@@ -759,7 +846,7 @@ describe("Error handling", () => {
   });
 
   it("rejects body with no entries array", async () => {
-    mockJson({ results: 0, title: "x", updated: "t" });
+    mockMatchFeed({ results: 0, title: "x", updated: "t" });
     await expect(personRecordMatches({ id: "KNDX-MKG" }, LOCAL)).rejects.toThrow(/unexpected response body/);
   });
 });
@@ -1252,5 +1339,96 @@ describe("status is a parameter of the record-returning tools only", () => {
 
   it.each(["person_record_matches", "record_record_matches"])("%s takes one", (tool) => {
     expect(rejectUnknownArgs(tool, { id: "KNDX-MKG", status: ["pending"] })).toBeNull();
+  });
+});
+
+// #5331: asked for every status, FamilySearch fills one page and the accepted
+// matches ranked past it were cut, so a person's attached records went
+// missing (LZJW-C31, 2026-12-10: 20 rows, 0 accepted; accepted alone: 3).
+describe("accepted matches are read on their own when another status is asked for too", () => {
+  const row = (pid: string, status: "Accepted" | "Pending" | "Rejected", confidence = 5) => ({
+    id: `https://familysearch.org/ark:/61903/1:1:${pid}`,
+    confidence,
+    score: confidence / 10,
+    matchInfo: [{ status: `http://familysearch.org/v1/${status}`, collection: "c" }],
+  });
+  const OTHERS = Array.from({ length: 20 }, (_, i) =>
+    row(`OTH${String(i).padStart(2, "0")}-AAA`, i % 2 === 0 ? "Pending" : "Rejected"),
+  );
+  const ACCEPTED = [row("ACC1-AAA", "Accepted", 2), row("ACC2-AAA", "Accepted", 3), row("ACC3-AAA", "Accepted", 1)];
+
+  /** FamilySearch as measured: the accepted rows sit past the first page of others. */
+  function upstream(): void {
+    mockFetch.mockImplementation(async (input: string | URL) => {
+      const url = new URL(String(input));
+      const statuses = url.searchParams.getAll("status");
+      const count = Number(url.searchParams.get("count"));
+      const pool = [...OTHERS, ...ACCEPTED].filter((e) =>
+        statuses.includes(e.matchInfo[0].status.split("/").pop()!.toLowerCase()),
+      );
+      const body = { title: "t", updated: "u", results: pool.length, entries: pool.slice(0, count) };
+      return {
+        ok: true, status: 200, statusText: "",
+        text: () => Promise.resolve(JSON.stringify(body)),
+        json: () => Promise.resolve(body),
+        headers: new Headers({ "content-type": "application/json" }),
+      };
+    });
+  }
+  const pids = (r: { matches: { pid: string }[] }) => r.matches.map((m) => m.pid);
+
+  it("person_record_matches lists every accepted match first, past a full page of others", async () => {
+    upstream();
+    const r = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
+    expect(pids(r).slice(0, 3)).toEqual(["ACC1-AAA", "ACC2-AAA", "ACC3-AAA"]);
+    expect(r.matches.filter((m) => m.status === "accepted")).toHaveLength(3);
+    // Ten pending rows at confidence 5 and ten rejected: count bounds these.
+    expect(r.returned).toBe(23);
+    expect(r.resultCount).toBe(23);
+  });
+
+  it("record_record_matches splits the same way", async () => {
+    upstream();
+    const r = await recordRecordMatches({ id: "QPTX-TMQ2" }, LOCAL);
+    expect(pids(r).slice(0, 3)).toEqual(["ACC1-AAA", "ACC2-AAA", "ACC3-AAA"]);
+    expect(matchUrls().map((u) => u.searchParams.getAll("status"))).toEqual([["accepted"], ["pending", "rejected"]]);
+  });
+
+  it("never cuts the accepted matches to the caller's count", async () => {
+    upstream();
+    const r = await personRecordMatches({ id: "KNDX-MKG", count: 2 }, LOCAL);
+    expect(r.matches.filter((m) => m.status === "accepted")).toHaveLength(3);
+    expect(r.matches.filter((m) => m.status !== "accepted")).toHaveLength(2);
+    const [accepted, rest] = matchUrls();
+    expect(accepted.searchParams.get("count")).toBe("50");
+    expect(rest.searchParams.get("count")).toBe("2");
+  });
+
+  it("counts every match FamilySearch holds, less the pending ones under the floor", async () => {
+    upstream();
+    const r = await personRecordMatches({ id: "KNDX-MKG", count: 2 }, LOCAL);
+    // 3 accepted + 20 others; none under the pending floor of 4.
+    expect(r.resultCount).toBe(23);
+    expect(r.returned).toBe(5);
+  });
+
+  it.each([
+    [["accepted"]],
+    [["pending"]],
+    [["rejected"]],
+    [["pending", "rejected"]],
+  ] as const)("asks once when %j is asked for", async (status) => {
+    upstream();
+    await personRecordMatches({ id: "KNDX-MKG", status: [...status] }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(matchUrls()[0].searchParams.getAll("status")).toEqual([...status]);
+  });
+
+  it("raises the pending floor on the other request when pending is all that is left", async () => {
+    upstream();
+    await personRecordMatches({ id: "KNDX-MKG", status: ["accepted", "pending"] }, LOCAL);
+    const [accepted, rest] = matchUrls();
+    expect(accepted.searchParams.get("minConfidence")).toBe("1");
+    expect(rest.searchParams.get("minConfidence")).toBe("4");
   });
 });

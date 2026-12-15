@@ -14,9 +14,7 @@ SimplifiedGedcomX (from LLM) → toGedcomX     → GedcomX (to FamilySearch)
 
 The output schema is normatively defined in
 [`simplified-gedcomx-spec.md`](./simplified-gedcomx-spec.md). The functions
-must produce output that conforms to that schema. `research.json`
-(`docs/specs/schemas/research.schema.json`) references the simplified format by ID as a
-foreign-key target, so the produced shape is part of an existing contract.
+must produce output that conforms to that schema.
 
 ---
 
@@ -197,11 +195,11 @@ export type SimplifiedFact = {
   standard_date?: string;    // GEDCOM-canonical form of `date` (set by toSimplified when parseable)
   place?: string;            // Verbatim from GedcomX place.original
   standard_place?: string;   // Standardized place name (snake_case form of standardPlace). See Rule 7.
-  assertion_id?: string;     // Backlink to the research.json assertion this fact was minted from.
+  assertion_id?: string;     // Backlink to the assertion this fact was minted from.
                              // A third simplified-format-only sidecar, like standard_date and
                              // standard_place: `expandFact`'s allow-list drops it on the reverse
                              // path by construction. Never produced by toSimplified (raw GedcomX
-                             // has no such concept) — only materialize_facts stamps it.
+                             // has no such concept); only `persona-copy.ts` sets it.
   sources?: SimplifiedSourceReference[];
 };
 
@@ -386,9 +384,9 @@ typed, so it arrives however they wrote it. One live tree (KNDX-MKG and its
 parents' reads, 2026-10-09) held the same label as both `Previous+Residence`
 and `Previous%20Residence`, and held `will`, `scholastic-achievement`,
 `"Presented to Society"` and `100% english`. The tree requires a fact type to
-start with an uppercase letter (`checkTreeFact`, simplified-gedcomx-spec.md),
-and one such fact on any relative made `project_create` refuse the whole
-starting tree. The `Custom ` prefix keeps a label that cannot be tidied
+start with an uppercase letter (the `^[A-Z]` pattern on `gedcomx_fact_type_recommended`
+in `enums.schema.json`; simplified-gedcomx-spec.md), and one such fact on any relative
+made the whole tree fail it. The `Custom ` prefix keeps a label that cannot be tidied
 whole rather than drop the fact.
 
 `toGedcomX` re-prepends `http://gedcomx.org/` on the reverse path. Custom
@@ -406,6 +404,8 @@ equivalent.
 ```
 
 `date` is `fact.date.original` verbatim — whatever a contributor typed. `standard_date` is the GEDCOM-canonical form produced by `stdDate(date.original)`; it is omitted when the standardizer cannot parse the input.
+
+**A record read's fuller date** (`toSimplifiedRecordRead` only). Some collections index only the year as written while FamilySearch's `Interpreted` value of the fact's `Date` field gives the day and month (VJRW-GQY: `date.original` `1881`, interpreted `22 Oct 1881`, the baptism day on the register). There `standard_date` is that interpreted date, standardized, when all of these hold: `stdDate(date.original)` gives no day; every `Interpreted` value of the `Date` field that standardizes to a day, month and year standardizes to the same one; its year is the only 3- or 4-digit number in `date.original`; and when `stdDate(date.original)` gives a month and year, the months agree. Otherwise `standard_date` is `stdDate(date.original)` as above. `date` is always `date.original`. Search and tree responses (`toSimplified`) never take it.
 
 `date.formal` is dropped — the standardized sidecar replaces its role. `toGedcomX` writes only `{ original: dateString }` from `date`; `standard_date` is ignored on the reverse path (it is a simplified-format-only sidecar).
 
@@ -513,7 +513,7 @@ A one-segment place ("Kent") is the exception: it is standardized only from
 the bundled one-word list, with no search, and is otherwise left unset — the
 converter passes no record context and no record country, so the resolver's
 sibling route never applies and only the list's entries that hold on every
-record do (`research-append-tool-spec.md`, lever B).
+record do.
 A resolved value is also omitted when `countryConsistency(place, resolved)`
 returns `contradiction`: this is a read path with no warning channel to the
 model, so an unset field is the only honest outcome.
@@ -530,8 +530,7 @@ callers that want no I/O. Exception — `record_read`'s live path never calls
 `recordReadDocument` (`tools/record-read.ts`): `toSimplifiedRecordRead`, then
 each `placeIds` fact named by its id, then each coverage place named by its id.
 The step-2 text is in the record's language, and the engine compares standard
-places as English text (`factsEquivalent` in `merge-gedcomx.ts`,
-`standardPlaceCountry` in `research-append.ts`), so each fact's
+places as English text (`factsEquivalent` in `merge-gedcomx.ts`), so each fact's
 `standard_place` is replaced by `repIdToStandardPlaceAt(placeId, years, place)`
 (`place-resolver.ts`): the English name of that FamilySearch place at the
 fact's date. A place has one representation per era, and the chosen id's own
@@ -555,13 +554,7 @@ place.** Any doubt names nothing:
   or suburb, Locality or Dispersed Settlement. KF9R-VTB's 1847 death, written
   "Троицкая церковь, Крымки, Чигирин, Киев, Украина", was given the city of
   Kyiv. Over the matcher corpus this names 872 facts fewer and 3 more (the
-  rename rule below reads the same parts). `research_append` geocodes each fact
-  it leaves unnamed, so end to end what `extraction_append` saves changes only
-  where its geocode differs: on the 40 records whose village text was named
-  the city of Kyiv, 44 assertions go from the city (1 right) to 37 right or
-  coarser and 7 wrong; for 60 of the 872 facts drawn at random, every one keeps
-  a standard, 49 the same one, 9 another right one, 1 goes from wrong to right
-  and 1 from one wrong place to another. Otherwise FamilySearch's
+  rename rule below reads the same parts). Otherwise FamilySearch's
   choice of place is in doubt: Q2W9-1GVF's 1881 census, written
   "Llanbadarn-Tref-Eglwys, Cardiganshire, Wales", was given the town of
   Aberayron, its registration district, and SGZQ-Y3L's "Saint Peter,
@@ -631,8 +624,7 @@ place.** Any doubt names nothing:
 When nothing is named, or the name contradicts the fact's `place`, the fact
 gets what `toSimplified` gives it: `place.original` and no `standard_place`.
 FamilySearch's own text is never kept. A name contradicts the `place` when it
-names another country (`countryConsistency`, the check `research_append`
-refuses a record on), or another US state, Puerto Rico or Canadian province
+names another country (`countryConsistency`), or another US state, Puerto Rico or Canadian province
 (`divisionContradiction`): the `place`'s last part, after a trailing "United
 States", "Canada" or "British North America", names one by name or postal code
 ("Quebec", "Utah Territory", "Canada East", "QC") or by an abbreviation the
@@ -695,11 +687,11 @@ when the simplified fact has no `value`.
   "person1": { "resource": "#I2" },
   "person2": { "resource": "#I1" },
   "facts": [
-    { "type": "http://gedcomx.org/BiologicalParent" }
+    { "type": "http://gedcomx.org/StepParent" }
   ]
 }
 ↓
-{ "type": "ParentChild", "parent": "I2", "child": "I1", "subtype": "Biological" }
+{ "type": "ParentChild", "parent": "I2", "child": "I1", "subtype": "Step" }
 ```
 
 - `person1` → `parent` (strip leading `#`)
@@ -718,9 +710,11 @@ GedcomX fact URIs are:
 | `Foster` | `http://gedcomx.org/FosterParent` |
 | `Guardian` | `http://gedcomx.org/GuardianParent` |
 
-- `toSimplified` on a ParentChild relationship: scan `facts[]` for the first
-  fact whose `type` matches one of the five URIs above. Strip the `Parent`
-  suffix and lift the short name to `subtype`. **The matched fact is
+- `toSimplified` on a ParentChild relationship: the `subtype` is the first
+  fact, in order, whose `type` is one of the four URIs other than
+  `BiologicalParent`, with the `Parent` suffix stripped. A `BiologicalParent`
+  fact reads as no `subtype` (lead, 2026-12-11): `Biological` is written
+  (`toGedcomX`) but never read. **Every fact matching one of the five URIs is
   removed from the `facts[]` carried into simplified output** so the
   information lives in exactly one place. Other facts (e.g. an adoption
   date) stay in `facts[]`.
@@ -850,9 +844,8 @@ format as `resource_type` and `coverage`:
   n=12 records across 4 families (2 returned 404). The probe changes no
   behaviour and writes nothing.
 
-These fields are record-only: `sanitizeCandidate` strips both before a merge
-write (§5b.2 of `merge-gedcomx-spec.md`), and the tree validator rejects them
-on tree sources (`TREE_SOURCE_FIELDS` does not include them).
+These fields are record-only: `TREE_SOURCE_FIELDS` does not include them, so
+`pickSourceFields` (`src/utils/person-read-tree.ts`) drops them from a tree source.
 
 #### Persona role fields carried through simplification
 
@@ -861,8 +854,7 @@ The raw GedcomX persons from FamilySearch carry role information:
 - **`principal`** — boolean marking the record's principal subject, now carried
   through `toSimplified` onto `SimplifiedPerson.principal`. Present on
   **100% of both endpoints** (50/50 recapi, 2,655/2,655 search).
-  `sanitizeCandidate` strips it before a merge write; the tree validator
-  rejects it on tree persons (`TREE_PERSON_FIELDS` does not include it).
+  It is not tree-shaped (`TREE_PERSON_FIELDS` does not include it).
 
 - **`display.role`** — the persona's role on the record (`"Principal"`,
   `"Father"`, `"Mother"`, `"Spouse"`, `"Other"`). Present on **100% of search
@@ -1260,7 +1252,7 @@ fall into the `fullText` fallback path and emit a warning.
 | 17 | `fsmcp:quality` qualifier → `quality` as integer; non-integer values dropped | Rule 10 |
 | 18 | Source descriptions round-trip with `title`, `citation`, `url` | Rule 11 |
 | 19 | Top-level `places[]` array round-trips | Rule 12 |
-| 20 | Each of the five subtype URIs (Biological/Adoptive/Step/Foster/Guardian) round-trips correctly | Rule 8 |
+| 20 | Each of the four subtype URIs (Adoptive/Step/Foster/Guardian) round-trips correctly; `BiologicalParent` reads as no subtype and is lifted out of `facts[]`, and `Biological` is written as `BiologicalParent` | Rule 8 |
 | 21 | ParentChild with subtype-fact + unrelated facts: subtype lifted, unrelated facts preserved in `facts[]` | Rule 8 |
 | 22 | ParentChild with no recognized subtype-fact has no `subtype` field; other facts pass through | Rule 8 |
 | 23 | Note `text` content is preserved on relationships; entries without `text` are dropped | Rule 13 |

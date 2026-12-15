@@ -6,7 +6,7 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout, isFetchTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
-import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { toArk, isDocumentImageArk, findDocumentImageArk, dgsImageId, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
 import { RoutineAnswer } from "../tool-result.js";
 
 // The whole read of one image, every attempt and every part included, must
@@ -27,6 +27,13 @@ export const IMAGE_FIRST_PART_BYTES = 64 * 1024;
 
 // No part smaller than this, so a small image is not split into many requests.
 export const IMAGE_MIN_PART_BYTES = 256 * 1024;
+
+// How many times one byte range is asked for, and the pause before the first
+// retry, doubled before each later one (0.5 s, 1 s, 2 s). Two tries back to back
+// failed a 1910 census page on "fetch failed" with most of the budget left, and
+// the same read worked when repeated (2026-12-11).
+export const IMAGE_PART_ATTEMPTS = 4;
+export const IMAGE_PART_RETRY_PAUSE_MS = 500;
 
 // `ark` accepts either an already-resolved distribution URL (the pre-#267
 // input shapes, for callers that already have one) or a FamilySearch
@@ -123,13 +130,28 @@ function imageIdToUrl(imageId: string): string {
   return `https://familysearch.org/das/v2/dgs:${imageId}/dist.jpg`;
 }
 
+// The host a document-image ARK's bytes are fetched from. On
+// www.familysearch.org the ARK resolver now answers a 200 with a 6 KB HTML
+// bot check ("Pardon Our Interruption") in place of the image, for 3:1: and
+// 3:2: ARKs alike, with or without a Range header and with or without
+// i=/cc=/groupId=; on familysearch.org the same ARKs redirect to the image
+// bytes (measured 2026-12-12, four ARKs). A www request sometimes still
+// gets the image, so the failure is intermittent. image ids already go to
+// familysearch.org (imageIdToUrl). The viewer links a person opens stay on
+// www; only the fetch moves.
+const IMAGE_ARK_HOST = "https://familysearch.org/";
+
+function imageArkFetchUrl(canonicalArk: string): string {
+  return IMAGE_ARK_HOST + canonicalArk;
+}
+
 function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   if (ARK_PATTERN.test(ark) || DGS_URL_PATTERN.test(ark)) {
     return { url: ark };
   }
   const canonical = toArk(ark);
   if (isDocumentImageArk(canonical)) {
-    const base = arkToUrl(canonical);
+    const base = imageArkFetchUrl(canonical);
     const query = extractImageContextQuery(ark);
     // Only offer a fallback when we actually appended context params — if
     // there's nothing to strip, primary and fallback would be identical.
@@ -137,7 +159,7 @@ function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   }
   const unprefixed = ark.trim();
   if (UNPREFIXED_IMAGE_ID_RE.test(unprefixed)) {
-    return { url: arkToUrl(`ark:/61903/3:1:${unprefixed}`) };
+    return { url: imageArkFetchUrl(`ark:/61903/3:1:${unprefixed}`) };
   }
   throw new RoutineAnswer(
     "Unrecognized ark. Expected a FamilySearch document-image ARK " +
@@ -316,6 +338,11 @@ export interface FetchedFsImage {
    *  that report the URL back (e.g. image_read's metadata.url) don't cite
    *  a URL that actually failed when the fallback is what worked. */
   resolvedUrl: string;
+  /** Where the bytes finally came from, after FamilySearch's redirects: the
+   *  response's own `url`. It names the stored image (`…/<apid>/dist.jpg`),
+   *  which is what `lookUpImageId` checks an image id against. Undefined when
+   *  the response carried none. */
+  finalUrl?: string;
 }
 
 interface FetchAttempt {
@@ -324,6 +351,8 @@ interface FetchAttempt {
   statusText: string;
   contentType?: string;
   bytes?: Uint8Array;
+  /** The response's own `url`, after redirects. */
+  finalUrl?: string;
   /** Set only when the response was 2xx but not an image — distinguished from
    *  a plain HTTP failure so the final error message stays specific about
    *  which one happened, per the last attempt made. */
@@ -380,9 +409,11 @@ export function planImageParts(from: number, total: number): Array<[number, numb
 }
 
 /**
- * One byte range of the image, tried twice. A FamilySearch host gets the
- * caller's credential; any other host (the signed storage link a resolver
- * redirects to) gets none, since its URL already carries its own signature.
+ * One byte range of the image, tried up to IMAGE_PART_ATTEMPTS times with a
+ * growing pause between tries; a pause that would reach the deadline is not
+ * taken, and the range fails. A FamilySearch host gets the caller's credential;
+ * any other host (the signed storage link a resolver redirects to) gets none,
+ * since its URL already carries its own signature.
  */
 async function fetchImagePart(
   url: string,
@@ -390,11 +421,17 @@ async function fetchImagePart(
   principal: Principal | null,
   headers: Record<string, string>,
   deadline: number,
-  progress: ImageReadProgress
+  progress: ImageReadProgress,
+  retryPauseMs: number
 ): Promise<Uint8Array> {
   const want = end - start + 1;
   let lastProblem = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < IMAGE_PART_ATTEMPTS; attempt++) {
+    if (attempt > 0) {
+      const pause = retryPauseMs * 2 ** (attempt - 1);
+      if (Date.now() + pause >= deadline) break;
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
     const init = { headers: { ...headers, Range: `bytes=${start}-${end}` } };
     try {
       const response =
@@ -428,7 +465,8 @@ async function attemptFsImageFetch(
   principal: Principal | null,
   memoryShape: boolean,
   deadline: number,
-  progress: ImageReadProgress
+  progress: ImageReadProgress,
+  retryPauseMs: number
 ): Promise<FetchAttempt> {
   // A memory artifact is served publicly: measured 2026-09-15, the same
   // artifact returned 200 with no headers at all, with a UA only, and
@@ -477,10 +515,13 @@ async function attemptFsImageFetch(
   }
   // A mid-stream abort is translated by fetchWithTimeout itself — it wraps the
   // body readers, not just the fetch — so this needs no local handling.
+  // Where the bytes finally came from, past any redirect: it names the stored
+  // image, which lookUpImageId checks an image id against.
+  const finalUrl = typeof response.url === "string" && response.url ? { finalUrl: response.url } : {};
   const first = new Uint8Array(await response.arrayBuffer());
   if (!range) {
     progress.received = first.byteLength;
-    return { ok: true, status: response.status, statusText: response.statusText, contentType, bytes: first };
+    return { ok: true, status: response.status, statusText: response.statusText, contentType, bytes: first, ...finalUrl };
   }
   if (first.byteLength !== range.end + 1) {
     throw new Error(
@@ -493,7 +534,7 @@ async function attemptFsImageFetch(
   const partsUrl = response.url || url;
   const parts = await Promise.all(
     planImageParts(first.byteLength, range.total).map((part) =>
-      fetchImagePart(partsUrl, part, principal, fetchHeaders, deadline, progress)
+      fetchImagePart(partsUrl, part, principal, fetchHeaders, deadline, progress, retryPauseMs)
     )
   );
   const bytes = new Uint8Array(range.total);
@@ -508,7 +549,7 @@ async function attemptFsImageFetch(
       `FamilySearch image fetch failed: the image's parts add up to ${offset} bytes, not ${range.total}.`
     );
   }
-  return { ok: true, status: 200, statusText: response.statusText, contentType, bytes };
+  return { ok: true, status: 200, statusText: response.statusText, contentType, bytes, ...finalUrl };
 }
 
 function outOfTimeMessage(url: string, budgetMs: number, progress: ImageReadProgress): string {
@@ -565,8 +606,9 @@ export async function fetchFsImageBytes(
   principal: Principal,
   memoryShape = false,
   /** The time budget for the whole read, every attempt and part included;
-   *  IMAGE_FETCH_BUDGET_MS when not given. */
-  opts: { timeoutMs?: number } = {}
+   *  IMAGE_FETCH_BUDGET_MS when not given. `retryPauseMs` is the pause before
+   *  a byte range's first retry; IMAGE_PART_RETRY_PAUSE_MS when not given. */
+  opts: { timeoutMs?: number; retryPauseMs?: number } = {}
 ): Promise<FetchedFsImage> {
   // A memory artifact needs no credential (measured), and asking for one would
   // make a public read fail for an unauthenticated caller with an auth error.
@@ -576,7 +618,10 @@ export async function fetchFsImageBytes(
   const progress: ImageReadProgress = { received: 0 };
   const attemptWithin = async (target: string): Promise<FetchAttempt> => {
     try {
-      return await attemptFsImageFetch(target, authedPrincipal, memoryShape, deadline, progress);
+      return await attemptFsImageFetch(
+        target, authedPrincipal, memoryShape, deadline, progress,
+        opts.retryPauseMs ?? IMAGE_PART_RETRY_PAUSE_MS
+      );
     } catch (err) {
       if (err instanceof ImageReadOutOfTime || isFetchTimeout(err)) {
         throw new Error(outOfTimeMessage(url, budgetMs, progress));
@@ -629,8 +674,8 @@ export async function fetchFsImageBytes(
     // the same defect.
     //
     // Memory artifacts are excluded for the same reason: person_read's
-    // artifact_url carries a 3:1: ARK (eval/fixtures/mcp/
-    // person-read-flynn-family.json) that appears in neither record_read's
+    // artifact_url carries a 3:1: ARK (person-read-flynn-family.json, a fixture at
+    // the old-server tag) that appears in neither record_read's
     // imageArk nor image_search, so naming those two would be a dead end.
     // statusText is routinely EMPTY on the very failure this targets: the
     // corpus records the live text as "FamilySearch image fetch failed: 400 "
@@ -672,6 +717,19 @@ export async function fetchFsImageBytes(
             "arks, and needs an imageGroupNumber from volume_search.)"
         );
       }
+      // An image id is a film number and a place on the film, so a 404 on one
+      // is a place the film does not have: past its last image, before its
+      // first, or in a gap between two runs. Measured 2026-12-10 (#5219): one
+      // past a film's end and sequence 00000 both answer 404.
+      const imageId = attempt.status === 404 ? dgsImageId(resolvedUrl) : undefined;
+      if (imageId) {
+        const film = imageId.split("_")[0];
+        throw new Error(
+          `${failed}. No image ${imageId}: it may be before the first image of film ` +
+            `${film}, after its last, or in a gap. image_search with imageGroupNumber ` +
+            `${film} gives the film's image ids.`
+        );
+      }
     }
     throw new Error(failed);
   }
@@ -681,5 +739,95 @@ export async function fetchFsImageBytes(
     contentType: attempt.contentType,
     resolvedUrl,
     sizeBytes: attempt.bytes.byteLength,
+    ...(attempt.finalUrl ? { finalUrl: attempt.finalUrl } : {}),
   };
+}
+
+/** The lookup is one small JSON answer (0.4 to 1.4 s measured); this is a
+ *  hang-catcher, kept short because the image is already in hand. */
+const IMAGE_ID_LOOKUP_TIMEOUT_MS = 10_000;
+
+/** True for a document-image ARK's resolver URL on familysearch.org, the one
+ *  URL that answers a JSON request with the stored image's `name`. A `/$dist`
+ *  URL and a Memory's file URL are on another host and are not asked. */
+function isArkResolverUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      /^(www\.)?familysearch\.org$/.test(parsed.hostname) &&
+      isDocumentImageArk(decodeURIComponent(parsed.pathname).replace(/^\//, ""))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** True when `apid` is one whole segment of the URL's path. */
+function pathHasSegment(url: string, apid: string): boolean {
+  try {
+    return new URL(url).pathname.split("/").includes(apid);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The image id (NUMBER_NUMBER) of the page an image ARK's bytes came from,
+ * or undefined.
+ *
+ * Asked for JSON, a 3:1:/3:2: ARK's resolver URL answers with the stored image's
+ * `name` (its image id) and `apid`. `url` is the URL the bytes were fetched from
+ * and `finalUrl` where they finally came from, which names the stored image as
+ * `…/<apid>/dist.jpg`. The id is returned only when the two `apid`s are the
+ * same, so it is the id of the page returned and not of another page of a
+ * multi-image ARK (image-read-spec.md, "The pages before and after").
+ *
+ * Never throws and never fails the read: any answer it cannot use is undefined.
+ */
+export async function lookUpImageId(
+  url: string,
+  finalUrl: string | undefined,
+  principal: Principal,
+): Promise<string | undefined> {
+  if (!finalUrl) return undefined;
+  if (!isArkResolverUrl(url)) return undefined;
+  try {
+    const response = await fsFetchWithTimeout(
+      principal,
+      url,
+      { headers: { Accept: "application/json", "User-Agent": BROWSER_USER_AGENT } },
+      IMAGE_ID_LOOKUP_TIMEOUT_MS,
+    );
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("json")) {
+      // An unread body holds its socket until it is collected.
+      await response.text().catch(() => "");
+      return undefined;
+    }
+    const body = (await response.json()) as { name?: unknown; apid?: unknown; childCount?: unknown } | null;
+    if (body === null || typeof body !== "object") return undefined;
+    const { name, apid, childCount } = body;
+    if (typeof name !== "string" || !IMAGE_ID_PATTERN.test(name)) return undefined;
+    // A node with children is a folder of images, not one page.
+    if (typeof childCount === "number" && childCount > 0) return undefined;
+    if (typeof apid !== "string" || apid === "" || !pathHasSegment(finalUrl, apid)) return undefined;
+    return name;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The image ids one place before and after `imageId` on its film: the sequence
+ * part lowered and raised by one, at its own width. No `previousImageId` for
+ * the first image. They are places on the film, not checked against it: one
+ * past the film's end answers 404 (see fetchFsImageBytes).
+ */
+export function neighbourImageIds(imageId: string): { previousImageId?: string; nextImageId?: string } {
+  if (!IMAGE_ID_PATTERN.test(imageId)) return {};
+  const [film, sequence] = imageId.split("_");
+  const n = Number(sequence);
+  if (!Number.isSafeInteger(n)) return {};
+  const at = (value: number): string => `${film}_${String(value).padStart(sequence.length, "0")}`;
+  return { ...(n > 1 ? { previousImageId: at(n - 1) } : {}), nextImageId: at(n + 1) };
 }

@@ -9,10 +9,13 @@
 // their tags (measured), so each person is read by id. A couple fact FamilySearch
 // does not store on the couple is a note on it ("Relationships"), so each couple's
 // notes are read and returned as facts in its `facts`.
+// A person's notes are read by `readNotes` (research-note.ts), which returns a
+// research note in the tools' layout as its fields.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type {
+  FSChildAndParentsRelationship,
   FSTreeResponse,
   PersonReadResult,
   TreeFact,
@@ -33,7 +36,11 @@ import type {
   UserTreeRelationship,
   UserTreeSourceRef,
 } from "../types/user-tree.js";
+import { recordArkOf } from "../utils/ark.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
+import { readNotes } from "../utils/research-note.js";
+import { coupleNoteFact, linkSources, parentChildId, subtypeOf } from "../utils/user-tree-relationships.js";
+import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
@@ -54,18 +61,20 @@ const GX = "http://gedcomx.org/";
  *  or, for `Name`, the preferred name. `Gender` names no field here. */
 const VITAL_TAG_TYPES: ReadonlySet<string> = new Set(["Birth", "Christening", "Death", "Burial"]);
 const RELATIVE_FACT_TYPES: ReadonlySet<string> = new Set([...VITAL_PRIMARY_TYPES, "Baptism"]);
+/** A relative carries names and vital facts only, the alternate ones included. */
+const isRelativeFact = (f: UserTreeFact): boolean => RELATIVE_FACT_TYPES.has(f.type) || alternateKind(f.type) !== undefined;
 
 export const userTreeReadSchema = {
   name: "user_tree_read",
   description:
     "Read people from the researcher's own tree in full: names, facts, the sources " +
     "that support each fact, parents, spouses and children, and every note on the " +
-    "person. Read the notes before searching: they hold candidates still being " +
-    "weighed, people ruled out and why, searches that found nothing, and what to try " +
-    "next. A fact with no source has not been checked against a record. Returns " +
+    "person. Read the notes before searching: each is one research question, with " +
+    "its conclusion so far, conflicts, candidates, people ruled out, searches made " +
+    "and next steps. A fact with no source has not been checked against a record. Returns " +
     "simplified GEDCOMX (persons, relationships, sources) as person_read does, with " +
     "the id of every fact, name and note; relatives carry names and vital facts " +
-    "only. Writes nothing.",
+    "only, the alternate ones included. Writes nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -198,44 +207,7 @@ async function readCoupleNoteFacts(principal: Principal, coupleId: string, deadl
     .map((n) => coupleNoteFact(n.id!, n.subject ?? "", n.text ?? ""));
 }
 
-const NOTE_LINES: ReadonlyArray<[string, "date" | "place" | "standard_place"]> = [
-  ["Date:", "date"],
-  ["Place:", "place"],
-  ["Standard place:", "standard_place"],
-];
-
-/**
- * One couple note as a fact: `type` from the subject; `date`, `place` and
- * `standard_place` from the leading lines that name them, each once; the rest of the
- * text as `value`. A note written on the website, with no such lines, reads as a
- * fact whose `value` is its text.
- */
-export function coupleNoteFact(id: string, subject: string, text: string): UserTreeFact {
-  const fact: UserTreeFact = { id, type: subject.trim() };
-  const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  let i = 0;
-  for (; i < lines.length; i++) {
-    const line = lines[i];
-    const hit = NOTE_LINES.find(([label, key]) => line.startsWith(label) && fact[key] === undefined);
-    if (!hit) break;
-    const v = line.slice(hit[0].length).trim();
-    if (v) fact[hit[1]] = v;
-  }
-  const value = lines.slice(i).join("\n").trim();
-  if (value) fact.value = value;
-  return fact;
-}
-
-/** The notes on one person: `GET .../persons/{pid}/notes` (a person read carries none). */
-async function readNotes(principal: Principal, pid: string, deadline: number): Promise<UserTreeNote[]> {
-  const res = await treeGet(principal, `/platform/tree/persons/${encodeURIComponent(pid)}/notes`, GX_MEDIA, deadline);
-  if (res.status === 204) return [];
-  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} ${res.statusText} reading the notes on ${pid}.`);
-  const body = (await res.json()) as { persons?: Array<{ notes?: Array<{ id?: string; subject?: string; text?: string }> }> };
-  return (body.persons?.[0]?.notes ?? [])
-    .filter((n) => typeof n.id === "string")
-    .map((n) => ({ id: n.id!, title: n.subject ?? "", text: n.text ?? "" }));
-}
+export { coupleNoteFact };
 
 // ─── Conversion ───────────────────────────────────────────────────────────
 
@@ -245,6 +217,8 @@ interface Converted {
   relationships: UserTreeRelationship[];
   sources: TreeSource[];
   notes: string[];
+  /** Each couple's attached sources, as the read names them: a note fact's `Sources:` line keeps these. */
+  coupleRefs: Map<string, Set<string>>;
 }
 
 function convert(
@@ -256,13 +230,21 @@ function convert(
   const rawPersons = new Map(
     ((raw?.persons ?? []) as FSUserTreePerson[]).filter((p) => p.id).map((p) => [p.id!, p]),
   );
-  const known = new Set(result.sources.map((s) => s.id));
+  // A description whose `about` is a FamilySearch record or image reads under that
+  // ARK, so one record has one id on every person who cites it (spec, "Sources and
+  // which fact each supports"); any other under its own id.
+  const known = new Map(result.sources.map((s) => [s.id, recordArkOf(s.url) ?? s.id]));
+  const sources: TreeSource[] = [];
+  for (const s of result.sources) {
+    const id = known.get(s.id)!;
+    if (!sources.some((x) => x.id === id)) sources.push({ ...s, id });
+  }
   const subjectRead = result.persons.find((p) => p.id === subjectId) ?? result.persons[0];
   const rawSubject = rawPersons.get(subjectRead.id);
 
   const subject: UserTreePerson = baseOf(subjectRead, rawSubject);
-  subject.names = subjectRead.names.map(nameOf);
-  const facts = mainFirst((subjectRead.facts ?? []).map(factOf));
+  subject.names = namesOf(subjectRead.names);
+  const facts = withReasons((subjectRead.facts ?? []).map(factOf), rawSubject);
   const own = invertTags(rawSubject?.sources ?? [], facts, subject.names, known, true);
   if (facts.length > 0) subject.facts = facts;
   if (own.length > 0) subject.sources = own;
@@ -272,14 +254,27 @@ function convert(
     .filter((p) => p.id !== subjectRead.id)
     .map((p) => {
       const r = baseOf(p, rawPersons.get(p.id));
-      r.names = p.names.map(nameOf);
-      const vitals = mainFirst((p.facts ?? []).map(factOf)).filter((f) => RELATIVE_FACT_TYPES.has(f.type));
+      r.names = namesOf(p.names);
+      const vitals = withReasons((p.facts ?? []).map(factOf), rawPersons.get(p.id)).filter(isRelativeFact);
       if (vitals.length > 0) r.facts = vitals;
       return r;
     });
 
-  const relationships = result.relationships.map((r) => relationshipOf(r, raw, known));
-  return { subject, relatives, relationships, sources: result.sources, notes: result.notes ?? [] };
+  const coupleRefs = new Map<string, Set<string>>();
+  // A parent in two records of one child has a link in each: ParentChild links come
+  // from the records themselves, one per filled slot.
+  // A parent or child the read returned no person for is dropped, as every other edge is.
+  const inRead = new Set(result.persons.map((p) => p.id));
+  const links = (raw?.childAndParentsRelationships ?? [])
+    .flatMap((c) => linksOf(c, known))
+    .filter((l) => inRead.has(l.parent!) && inRead.has(l.child!));
+  const relationships = [
+    ...result.relationships
+      .filter((r) => r.type !== "ParentChild" || !links.some((l) => l.parent === r.parent && l.child === r.child))
+      .map((r) => relationshipOf(r, raw, known, coupleRefs)),
+    ...links,
+  ];
+  return { subject, relatives, relationships, sources, notes: result.notes ?? [], coupleRefs };
 }
 
 function baseOf(p: TreePerson, raw: FSUserTreePerson | undefined): UserTreePerson {
@@ -291,6 +286,28 @@ function baseOf(p: TreePerson, raw: FSUserTreePerson | undefined): UserTreePerso
     names: [],
     ...(ft ? { family_tree_id: ft } : {}),
   };
+}
+
+/** The preferred name first (the read's order), marked `preferred: true` where there is more than one. */
+function namesOf(names: TreeName[]): UserTreeName[] {
+  const several = names.length > 1;
+  return names.map((n) => ({ ...nameOf(n), ...(several && n.preferred === true ? { preferred: true } : {}) }));
+}
+
+/**
+ * A main birth, christening, death or burial keeps its `value` in its reason
+ * (spec, "A `value` on a vital"): its `value` is the raw fact's reason.
+ */
+function withReasons(facts: UserTreeFact[], raw: FSUserTreePerson | undefined): UserTreeFact[] {
+  const byId = new Map((raw?.facts ?? []).filter((f) => f.id).map((f) => [f.id!, f]));
+  return facts.map((f) => {
+    if (vitalKind(f.type) === undefined || !f.id) return f;
+    const rawFact = byId.get(f.id);
+    if (!rawFact) return f;
+    const { value: _dropped, ...rest } = f;
+    const reason = storedValue(rawFact);
+    return reason ? { ...rest, value: reason } : rest;
+  });
 }
 
 function nameOf(n: TreeName): UserTreeName {
@@ -305,53 +322,17 @@ function nameOf(n: TreeName): UserTreeName {
 }
 
 function factOf(f: TreeFact): UserTreeFact {
+  // The four alternates read in one spelling, whatever capitalization they were saved with.
+  const alt = alternateKind(f.type);
   return {
     ...(f.id ? { id: f.id } : {}),
-    type: f.type,
+    type: alt ? alternateLabel(alt) : f.type,
     ...(f.date !== undefined ? { date: f.date } : {}),
     ...(f.place !== undefined && f.place !== f.standard_place ? { place: f.place } : {}),
     ...(f.standard_date !== undefined ? { standard_date: f.standard_date } : {}),
     ...(f.standard_place !== undefined ? { standard_place: f.standard_place } : {}),
     ...(f.value !== undefined ? { value: f.value } : {}),
   };
-}
-
-/** `Birth (alternate)` and its kin: the custom fact a second vital is stored as. */
-const ALTERNATE_VITAL = /^(birth|christening|death|burial) \(alternate\)$/i;
-
-/**
- * A second `Birth`, `Christening`, `Death` or `Burial` is stored as a custom fact
- * `Birth (alternate)` (spec, "People": "The main one of a kind"). A read gives it
- * the main one's `type` and lists it after the main one, with no flag: the first
- * of a kind is the one FamilySearch holds. An alternate with no main one stays
- * where it is.
- */
-const ALTERNATES = new WeakSet<UserTreeFact>();
-
-function mainFirst(facts: UserTreeFact[]): UserTreeFact[] {
-  const alternateOf = (f: UserTreeFact): string | undefined => {
-    const m = ALTERNATE_VITAL.exec(f.type.trim());
-    return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : undefined;
-  };
-  const mains = new Set(facts.filter((f) => alternateOf(f) === undefined).map((f) => f.type));
-  const out: UserTreeFact[] = [];
-  for (const f of facts) {
-    const kind = alternateOf(f);
-    if (kind !== undefined) {
-      if (!mains.has(kind)) out.push(alternate(f, kind));
-      continue;
-    }
-    out.push(f);
-    for (const a of facts) if (alternateOf(a) === f.type) out.push(alternate(a, f.type));
-  }
-  return out;
-}
-
-/** An alternate under its kind's `type`, remembered so a tag by type never names it. */
-function alternate(f: UserTreeFact, type: string): UserTreeFact {
-  const out = { ...f, type };
-  ALTERNATES.add(out);
-  return out;
 }
 
 function addSource(holder: { sources?: UserTreeSourceRef[] }, ref: string): void {
@@ -365,18 +346,22 @@ function addSource(holder: { sources?: UserTreeSourceRef[] }, ref: string): void
  * fact of that type, `Name` the preferred name, and `{conclusionId}` a fact or name
  * by id. A tag whose fact is gone, and a `Gender` tag, are ignored. A reference left
  * naming no fact or name is returned: it belongs in the holder's own `sources`.
+ * References are named by `known`'s id, so two descriptions of one record read as
+ * one source: on a fact when either is.
  */
 function invertTags(
   refs: FSTaggedSourceReference[],
   facts: UserTreeFact[],
   names: UserTreeName[],
-  known: Set<string>,
+  known: Map<string, string>,
   vitalTags: boolean,
 ): UserTreeSourceRef[] {
   const own: UserTreeSourceRef[] = [];
+  const tied = new Set<string>();
   for (const r of refs) {
-    const ref = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
-    if (!ref || !known.has(ref)) continue;
+    const descriptionId = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
+    const ref = descriptionId ? known.get(descriptionId) : undefined;
+    if (!ref) continue;
     let placed = false;
     for (const tag of r.tags ?? []) {
       let target: { sources?: UserTreeSourceRef[] } | undefined;
@@ -385,22 +370,34 @@ function invertTags(
       } else if (vitalTags && typeof tag.resource === "string" && tag.resource.startsWith(GX)) {
         const type = tag.resource.slice(GX.length);
         if (type === "Name") target = names[0];
-        // A tag by type names the one FamilySearch holds, never an alternate: one
-        // left behind by a deleted main fact (measured) belongs to the person.
-        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type && !ALTERNATES.has(f));
+        // A tag by type names the one fact of that type, never an alternate: one
+        // left behind by a deleted fact (measured) belongs to the person.
+        else if (VITAL_TAG_TYPES.has(type)) target = facts.find((f) => f.type === type);
       }
       if (target) {
         addSource(target, ref);
         placed = true;
+        tied.add(ref);
       }
     }
     if (!placed && !own.some((s) => s.ref === ref)) own.push({ ref });
   }
-  return own;
+  return own.filter((s) => !tied.has(s.ref));
 }
 
 
-function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, known: Set<string>): UserTreeRelationship {
+/** A reference's id as the read names it: its record's ARK, else its description's id. */
+function knownRef(r: { description?: string; descriptionId?: string }, known: Map<string, string>): string | undefined {
+  const descriptionId = r.descriptionId ?? (typeof r.description === "string" ? r.description.split("/").pop() : undefined);
+  return descriptionId ? known.get(descriptionId) : undefined;
+}
+
+function relationshipOf(
+  r: TreeRelationship,
+  raw: FSTreeResponse | undefined,
+  known: Map<string, string>,
+  coupleRefs: Map<string, Set<string>>,
+): UserTreeRelationship {
   const out: UserTreeRelationship = { type: r.type };
   if (r.type === "Couple") {
     const rawCouple = (raw?.relationships ?? []).find((x) => {
@@ -416,19 +413,44 @@ function relationshipOf(r: TreeRelationship, raw: FSTreeResponse | undefined, kn
     if (facts.length > 0) out.facts = facts;
     if (rawCouple?.sources) {
       if (own.length > 0) out.sources = own;
+      if (rawCouple.id) {
+        const ids = (rawCouple.sources as FSTaggedSourceReference[]).map((x) => knownRef(x, known)).filter((x): x is string => !!x);
+        coupleRefs.set(rawCouple.id, new Set(ids));
+      }
     } else {
-      for (const s of r.sources ?? []) addSource(out, s.ref);
+      for (const s of r.sources ?? []) addSource(out, known.get(s.ref) ?? s.ref);
     }
     return out;
   }
-  const capr = (raw?.childAndParentsRelationships ?? []).find(
-    (c) => refId(c.child) === r.child && (refId(c.parent1) === r.parent || refId(c.parent2) === r.parent),
-  );
-  if (capr?.id) out.id = `${capr.id}.${refId(capr.parent1) === r.parent ? 1 : 2}`;
+  // A ParentChild is one parent's link in a child-and-parents record: its id names the
+  // parent, its subtype is that parent's marker, and its sources are the references
+  // tagged to that marker or to no marker (spec, "Relationships").
+  // Only an edge no record holds reaches here: the records give every other link.
   out.parent = r.parent;
   out.child = r.child;
-  if (r.subtype) out.subtype = r.subtype;
-  for (const s of r.sources ?? []) addSource(out, s.ref);
+  return out;
+}
+
+/** Each parent's link in one child-and-parents record (spec, "Relationships"). */
+function linksOf(capr: FSChildAndParentsRelationship, known: Map<string, string>): UserTreeRelationship[] {
+  const child = refId(capr.child);
+  if (!capr.id || !child) return [];
+  const out: UserTreeRelationship[] = [];
+  for (const parent of [refId(capr.parent1), refId(capr.parent2)]) {
+    if (!parent) continue;
+    out.push(linkOf(capr, parent, child, known));
+  }
+  return out;
+}
+
+function linkOf(capr: FSChildAndParentsRelationship, parent: string, child: string, known: Map<string, string>): UserTreeRelationship {
+  const out: UserTreeRelationship = { type: "ParentChild", ...(capr.id ? { id: parentChildId(capr.id, parent) } : {}), parent, child };
+  const subtype = subtypeOf(capr, parent);
+  if (subtype) out.subtype = subtype;
+  for (const s of linkSources(capr, parent, (capr.sources ?? []) as FSTaggedSourceReference[])) {
+    const ref = knownRef(s, known);
+    if (ref) addSource(out, ref);
+  }
   return out;
 }
 
@@ -440,6 +462,7 @@ class Merge {
   private relationships = new Map<string, UserTreeRelationship>();
   private sources = new Map<string, TreeSource>();
   private notes: string[] = [];
+  private coupleRefs = new Map<string, Set<string>>();
 
   constructor(private includeCitations: boolean) {}
 
@@ -456,9 +479,14 @@ class Merge {
     }
     for (const s of c.sources) if (!this.sources.has(s.id)) this.sources.set(s.id, s);
     for (const n of c.notes) if (!this.notes.includes(n)) this.notes.push(n);
+    for (const [id, refs] of c.coupleRefs) if (!this.coupleRefs.has(id)) this.coupleRefs.set(id, refs);
   }
 
-  /** Adds each couple's notes, read by `read`, to its `facts`. */
+  /**
+   * Adds each couple's notes, read by `read`, to its `facts`. A note fact's sources
+   * are the ids on its `Sources:` line still attached to the couple; each leaves the
+   * couple's own `sources`. An id no longer attached is ignored.
+   */
   async addCoupleNoteFacts(read: (coupleId: string) => Promise<UserTreeFact[]>, notes: string[]): Promise<void> {
     for (const r of this.relationships.values()) {
       if (r.type !== "Couple" || !r.id) continue;
@@ -470,7 +498,21 @@ class Merge {
         notes.push(`The notes on couple ${r.id} were not read, because the call ran out of time.`);
         continue;
       }
-      if (facts.length > 0) r.facts = [...(r.facts ?? []), ...facts];
+      if (facts.length === 0) continue;
+      const attached = this.coupleRefs.get(r.id) ?? new Set((r.sources ?? []).map((s) => s.ref));
+      const onNotes = new Set<string>();
+      for (const f of facts) {
+        const kept = (f.sources ?? []).filter((s) => attached.has(s.ref));
+        if (kept.length > 0) f.sources = kept;
+        else delete f.sources;
+        for (const s of kept) onNotes.add(s.ref);
+      }
+      r.facts = [...(r.facts ?? []), ...facts];
+      if (r.sources) {
+        const own = r.sources.filter((s) => !onNotes.has(s.ref));
+        if (own.length > 0) r.sources = own;
+        else delete r.sources;
+      }
     }
   }
 

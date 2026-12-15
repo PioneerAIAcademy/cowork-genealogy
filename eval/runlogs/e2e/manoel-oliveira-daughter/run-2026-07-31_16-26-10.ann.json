@@ -1,10 +1,14 @@
 {
   "per_finding": {
-    "f1": "false"
+    "f1": "false",
+    "f2": "false"
   },
-  "proof_quality_score": 2,
+  "proof_quality_score": 1,
   "notes": {
-    "f1": "Person correctly identified and sourced (I1: Josefa Dias Da Conceição, sourced to S1), but the tree contains no relationship connecting her to Manoel Melquiades de Oliveira / Cândida de Oliveira as parents, and no Couple/Marriage relationship to Elfridio Justino Da Silva (who is not a tree person at all). The finding requires both the parent-child relationship and the marriage fact; neither was encoded."
+    "f1": "Josefa Dias Da Conceição is in the final tree (I1) with her name citing S1 = index entry 6XWH-BNG7, one of the two entries the key forbids. She has no parent-child link to Manoel or Cândida, but the citation fails the key's test, and research.json rates her parentage probable with the hypothesis still open.",
+    "f2": "Concluded 'Probable' that Josefa was the couple's daughter, the opposite of the negative conclusion. Never opened the page images (left 'examine the original image of 6XWH-BNG7' as a path-to-proved step) and never consulted the register on film 008162565."
   },
-  "annotator": "Ikennaya1"
+  "annotator": "taiwo-stack",
+  "findings_hash": "2c34a70311a0cfcff508c8c151d0e9e6b5366399b68d7ff21732f51b36a5c640",
+  "blind_bundle_digest": "3b68f7e9242f12176bf0018e943c158cc9c1216020d1e48027f2b80a3e5ec17f"
 }

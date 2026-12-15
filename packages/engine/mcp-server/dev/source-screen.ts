@@ -11,7 +11,7 @@
  *
  * `screen` builds each copy's project after planting, in the copy's own
  * directory: a fresh research.json skeleton, then person mode
- * (`extraction_append({ personId })`) over the snapshot's records, the copy's
+ * (the old extraction writer's personId mode) over the snapshot's records, the copy's
  * `records/` first. It then calls `source_screen` and writes the raw answer to
  * `<stem>/<copy>.json` and the flagged attachments to `<stem>.jsonl`, where
  * `<stem>` is `screen`, or `screen-without-<checks>` with `--without`. The

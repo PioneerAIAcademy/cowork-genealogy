@@ -50,7 +50,7 @@ from web.app import PgStore, create_app  # noqa: E402
 
 DOOR_SOURCE = PROTO.parents[2] / "packages/engine/mcp-server/src/store/pg-connector.ts"
 ID_COLUMNS = ("user_id", "owner_id", "project_id", "session_id", "project_key")
-AUTH_ENV = ("PUBLIC_URL", "WEB_ORIGIN", "FS_TOKEN_ENC_KEY", "ALLOWED_EMAILS", "FAMILYSEARCH_WEB_ENABLED",
+AUTH_ENV = ("PUBLIC_URL", "WEB_ORIGIN", "FS_TOKEN_ENC_KEY", "FAMILYSEARCH_WEB_ENABLED",
             "FAMILYSEARCH_CONFIG", "GENEALOGY_MAX_USERS", "UPLOADS_ENABLED", "OPENROUTER_LINKING_ENABLED",
             "FS_REDIRECT_URI", "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "OAUTH_ISSUER",
             "OPENROUTER_SEED_AT_CONNECT", "OPENROUTER_SEED_KEY")
@@ -208,7 +208,7 @@ async def test_delete_leaves_no_row_and_no_object_of_the_user_and_all_of_the_oth
     assert objects(s3, kept) == kept_objects == kept["keys"]
     assert report.read_text(encoding="utf-8").split() == gone["projects"]
     out = capsys.readouterr().out
-    assert "Backups taken before now" in out and "allowlist" in out and code_of(gone) not in out
+    assert "Backups taken before now" in out and "new, empty account" in out and code_of(gone) not in out
 
 
 async def test_the_walk_finds_a_table_the_delete_does_not_know(pg_dsn, role_dsn, s3):

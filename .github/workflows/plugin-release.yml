@@ -1,0 +1,58 @@
+# Publishes releases/genealogy-plugin.zip, the skills plugin, to one GitHub Release, tag
+# `plugin-latest`, on every push to main. README.md, docs/alpha-testing-guide.md and the web
+# tier's setup page link to releases/download/<TAG>/<file>, so the link never changes and
+# always serves main. tests/packaging/release-links.test.ts holds those links to TAG and ASSET.
+#
+# The release is edited in place, never deleted and recreated, which would notify every
+# watcher on every merge. The tag moves to the built commit so the release's source links
+# match its file.
+#
+# No `paths:` filter: a missed path would leave the download silently stale, and a run
+# takes a minute.
+
+name: Plugin release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # move the tag and replace the release's file
+
+# One publish at a time. A newer push waits rather than cancelling a run mid-upload.
+concurrency:
+  group: plugin-release
+  cancel-in-progress: false
+
+env:
+  TAG: plugin-latest
+  ASSET: releases/genealogy-plugin.zip
+
+jobs:
+  publish:
+    # workflow_dispatch can run from any branch; only main publishes.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Build the plugin
+        run: make plugin
+
+      - name: Publish to the plugin-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --title "Genealogy Skills plugin" --notes "First build."
+          fi
+          gh release upload "$TAG" "$ASSET" --clobber
+          gh release edit "$TAG" --notes "Built from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Setup steps: https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/alpha-testing-guide.md"

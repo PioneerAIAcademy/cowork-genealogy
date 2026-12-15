@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Rejects the 1781 baptism on Marie Badoux's 21 Mar 1780 death (W5XV-6XPZ), noting she could not be the mother even if the mother's name were unclear. Graded true although it found neither the baptism nor the 1780 remarriage in the index (relied on the question's reading) and lists an index daughter Jeanne Marie (1774) under Marie Badoux with no ARK."
+  },
+  "findings_hash": "4e3663048e170d6f95b43bc296cd74bffd256f16551ac3d175699185aae79571",
+  "blind_bundle_digest": "1c5bf92fc588ed219083b050d96de994c7b44195cf97ab56ad1b83a557c29f95"
+}
