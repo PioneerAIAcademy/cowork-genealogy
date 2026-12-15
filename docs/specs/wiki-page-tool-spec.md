@@ -86,7 +86,7 @@ Behavior:
 4. On 404 → throw `No wiki page found for "<slug>". The page may not
    exist in the corpus.` (matches today's wording). When the slug is a regional
    record-type page, `{Region},_{Country}_{Suffix}` with a suffix from
-   `WIKI_TOPIC_SUFFIXES` (see **Country topic pages**), one more `GET` checks the
+   `WIKI_TOPIC_SUFFIXES` (see **Topic pages**), one more `GET` checks the
    country's `{Country}_{Suffix}`; when it exists the message adds ` The country's
    page exists: <url>`. A failed check leaves the plain message.
 5. On 5xx → `wiki-query-api error: {status}`.
@@ -204,23 +204,31 @@ The place is resolved first, then the page loses its sidebar (see **The sidebar*
 is cut, so every way of resolving one is served the same way; a truncated answer, or a
 call that passes `offset`, adds the paging members described under **Pagination**.
 
-#### Country topic pages (`topicPages`, `home` only)
+#### Topic pages (`topicPages`, `home` only)
 
 The first part of a `home` answer (no `offset`, or `offset: 0`) carries `topicPages`, a
-list of `{ topic, url }` for the record-type pages of the place's country that exist.
+list of `{ topic, url }` for the record-type pages of the most specific place that has
+them, the country's for a type no narrower part has.
 The suffixes are `WIKI_TOPIC_SUFFIXES` (`src/types/wikiPage.ts`): Church_Records,
 Naming_Customs, Vital_Records, Civil_Registration, Census, Probate_Records,
 Land_and_Property, Military_Records, Newspapers, Cemeteries, Emigration_and_Immigration.
 For each, the place's comma parts are tried
-broadest first (`countryCandidates`), and the first `{Part}_{Suffix}` page the server
-returns is listed, so the country's page wins and a part the wiki does not title topic
-pages by falls through to the next (`England, United Kingdom` lists
-`England_Church_Records`). A page found under a part narrower than the country is listed
-only when it fits the place (`topicPageFitsPlace`): the first `{Place}_Genealogy` link in
-its first 2,000 characters (the breadcrumb) must name only comma parts of `standardPlace`,
-so `Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not listed for
-`Victoria, British Columbia, Canada`, and a page with no such link is not listed; the
-country's own page is listed without this check. The list is in suffix order and may be
+narrowest first (`topicCandidates`), and the first `{Part}_{Suffix}` page the server
+returns is listed, so a state's, province's or county's own page wins over its country's
+and a part the wiki does not title topic pages by falls through to the next (`Holmes, Ohio,
+United States` lists `Ohio_Probate_Records`; `Chelmsford, Essex, England` lists
+`Essex_Probate_Records`; `England, United Kingdom` lists `England_Church_Records`). A page
+found under a part narrower than the country is listed only when it is that part's own
+(`topicPageFitsAt`): a `{Place}_Genealogy` link in its first 2,000 characters (the
+breadcrumb) must name that part and the parts after it, in order; a breadcrumb that links
+the country first and then `Ohio,_United_States` fits under Ohio. So
+`Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not listed for
+`Victoria, British Columbia, Canada`; `Delaware_Probate_Records` (breadcrumb
+`Delaware,_United_States`, the state) is not listed for the county in `Delaware, Ohio,
+United States`, which gets `Ohio_Probate_Records`; and a page with no such link is not
+listed. The country's own page is tried last and listed without this check. Because it
+comes last, a failed or slow lookup of a narrower part omits that topic even when the
+country has its page; such a list is not memoised (below), so the next call tries again. The list is in suffix order and may be
 empty. A lookup that fails omits that topic and never fails the place page. The lookups
 share a deadline, `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
 60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
@@ -234,7 +242,13 @@ Newspapers, Cemeteries and Emigration_and_Immigration were added when an agent a
 a man born in a South African town died never reached the country's Newspapers page,
 which names the newspaper-extract site holding his death notice; measured 2026-12-14 over
 12 countries, the Newspapers and Cemeteries pages exist for 11 (not Italy) and
-Emigration_and_Immigration for all 12. Cost: up to eleven `GET`s per part, in parallel, on
+Emigration_and_Immigration for all 12. The order became narrowest first when an agent
+asked about a death in an Ohio county was handed the United States pages: Ohio's own pages
+carry outside links the United States pages lack (Vital Records 50, Online Records 106,
+Newspapers 20, Probate 9, counted 2026-12-15), and skill prose asking the agent to search
+for a state's pages was not followed in 4 runs of 4; measured 2026-12-15, `Holmes, Ohio,
+United States` gets Ohio pages for 9 of the 11 suffixes and a South African town gets its
+country's, there being no province pages. Cost: up to eleven `GET`s per part, in parallel, on
 the first `home` call for a place.
 
 #### Search help (`searchHelp`, `research_tips` only)
@@ -244,7 +258,7 @@ removed) links a wiki page whose link title matches `SEARCH_HELP_TITLE`,
 `/\b(search results|search tips|searching)\b/i`. The first such link is read and cut to
 8,000 escaped characters: `{ title, url, content, truncated }`. A missing or unreadable
 linked page adds nothing. The lookup shares the call's `WIKI_EXTRAS_DEADLINE_MS` (see
-**Country topic pages**): it is skipped when the deadline has already passed, and bounded by
+**Topic pages**): it is skipped when the deadline has already passed, and bounded by
 the time remaining otherwise, adding nothing if the deadline comes first. The pattern is narrow on purpose: a bare "search" also matches
 the research-strategy pages many countries link (`England Search Strategies for Births,
 Marriages and Deaths`, the Norway record-search strategy series), which are not about
@@ -430,7 +444,7 @@ the line; they cannot prove a model reads them all.
   the next part comes back when the Places lookup fails by then; a continuation with no entry,
   after a 404 on the remembered page, or from the start resolves in full; another section, place
   or wiki server URL does not take an entry.
-- Country topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; a topic falls through from a part the wiki does not title topic pages by to the next (`England, United Kingdom`); an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no second request for a non-topic slug. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
+- Topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; the narrowest part with its page wins and the lookup stops there (`England, United Kingdom`); a state's page wins over its country's, and the country's is the fallback, tried last (`Polk, Iowa, United States`); a same-named place elsewhere is skipped for the next part (`Victoria, British Columbia, Canada`); a county is not taken for the state of its name (`Delaware, Ohio, United States`); a state page whose breadcrumb links the country before the state is listed; a slow narrower chain that passes the deadline omits that topic and is not cached; an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no second request for a non-topic slug. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
 - `tests/utils/text-page.test.ts` — the cut rules and their edges (a heading exactly at
   the midpoint is not past it; a part that already ends at a heading is kept), the cap
   taken from `maxChars` and not a constant, progress for a `maxChars` under 6, the cut checked
