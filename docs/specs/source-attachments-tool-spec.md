@@ -278,21 +278,25 @@ The current tree is read with `GET` and set with `POST {"treeId": …}` (204) on
 `/service/tree/tree-data/user/CURRENT/tree/session`.
 
 So the tool function takes an optional third argument, `{ treeId }`. With it,
-`withSessionTree` (`src/utils/session-tree.ts`) reads the current tree, switches
-to `treeId`, reads the selection back (another tree read back throws, with nothing
-sent), makes the call, and restores the original whether the call succeeds
-or throws. A failed restore is an error, never silent. A switch still in flight
-is recorded, and `source-screen`'s SIGINT handlers call
-`restoreSwitchedSessionTrees()` before exiting, so Ctrl-C does not leave the
-session on the researcher tree. Callers on one principal
-run one at a time, because the selection is per session, not per request: while
-it is switched, every other caller on the session (the user's open browser tabs
-included) sees the researcher tree. So every call takes the lock
+`withSessionTree` (`src/utils/session-tree.ts`) selects `treeId`, makes the call,
+and then selects Family Tree (`PRIVATE`) whether the call succeeds or throws. It
+never reads the selection, so there is nothing to put back: a browser signed in
+apart from the tools is its own session and does not share the selection
+(measured both ways, 2026-12-10, `dev/probe-user-tree.ts`). A failed closing
+select is an error, never silent. A switch still in flight is recorded, and
+`source-screen`'s SIGINT handlers call `restoreSwitchedSessionTrees()`, which
+selects Family Tree, before exiting, so Ctrl-C does not leave the session on the
+researcher tree. Callers on one principal run one at a time, because the
+selection is per session, not per request: while it is switched, every other
+caller on the session sees the researcher tree. So every call takes the lock
 (`withSessionLock`), with a `treeId` or without one: a plain call made while
-`user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from the
-tree the session was on before. Those two tools' bulk read (`?pids=`) is the other
-caller that switches the tree (`user-tree-tools-spec.md`); `src/index.ts` and
-`src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
+`user_tree_find` or `user_tree_read` holds a bulk read waits, and answers from
+Family Tree, which that read selects when it is done. A plain call selects
+nothing, so a session another program left on a user tree answers it from that
+tree, with no error. Those two tools' bulk read (`?pids=`) is the other caller
+that switches the tree (`user-tree-tools-spec.md`); `person_ancestors` and
+`tree_gaps` take the lock to select Family Tree for their reads. `src/index.ts`
+and `src/http.ts` call `restoreSwitchedSessionTrees()` on shutdown. The lock is
 in-process only, so two processes sharing a session can still interleave.
 
 `treeId` is **not** in the MCP schema. An agent has no tree id to pass, and the

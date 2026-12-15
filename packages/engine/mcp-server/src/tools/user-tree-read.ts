@@ -6,13 +6,19 @@
 // sources, not on `person_read`'s answer, which drops the fact and name ids. The
 // source tags, the Family Tree link and the relationship ids come from the raw
 // body `readPerson` returns; the bulk read carries source references without
-// their tags (measured), so each person is read by id. A couple fact FamilySearch
-// does not store on the couple is a note on it ("Relationships"), so each couple's
-// notes are read and returned as facts in its `facts`.
-// A person's notes are read by `readNotes` (research-note.ts), which returns a
-// research note in the tools' layout as its fields.
+// their tags (measured), so each person is read by id. That read names the tree
+// that holds the person, so it also says whether an id is a saved person's: no
+// tree list is read. An id whose read names no tree is a Family Tree id, and its
+// saved copy is found as `user_tree_find` matches `familyTreeId`. A couple fact
+// FamilySearch does not store on the couple is a note on it ("Relationships"), so
+// each couple's notes are read and returned as facts in its `facts`.
+// A person's notes are read once as stored (`readStoredNotes`, research-note.ts)
+// and returned as their fields, or by title when the person alone would pass
+// `TOOL_RESULT_CHAR_BUDGET`. The answer is held to that budget: people whole, in
+// the order asked, while they fit, and the rest in `notRead`.
 
 import type { Principal } from "../auth/principal.js";
+import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type {
   FSChildAndParentsRelationship,
@@ -38,9 +44,9 @@ import type {
 } from "../types/user-tree.js";
 import { recordArkOf } from "../utils/ark.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
-import { readNotes } from "../utils/research-note.js";
+import { characters, noteByTitle, noteOf, readStoredNotes, type StoredNote } from "../utils/research-note.js";
 import { coupleNoteFact, linkSources, parentChildId, subtypeOf } from "../utils/user-tree-relationships.js";
-import { alternateKind, alternateLabel, storedValue, vitalKind } from "../utils/user-tree-write.js";
+import { alternateKind, alternateLabel, storedValue, treeIdOf, vitalKind } from "../utils/user-tree-write.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   GX_MEDIA,
@@ -48,14 +54,16 @@ import {
   UserTreeTimeout,
   familyTreeIdOf,
   findResearchTree,
+  matches,
   normalizePersonId,
   refId,
   treeGet,
   treePeople,
 } from "../utils/user-tree.js";
-import { readPerson } from "./person-read.js";
+import { readPerson, type PersonReadOutcome } from "./person-read.js";
 
 export const USER_TREE_READ_MAX_IDS = 5;
+export const USER_TREE_READ_MAX_NOTE_IDS = 3;
 const GX = "http://gedcomx.org/";
 /** The vital tags by type (measured): each names the person's one fact of that type,
  *  or, for `Name`, the preferred name. `Gender` names no field here. */
@@ -74,7 +82,12 @@ export const userTreeReadSchema = {
     "and next steps. A fact with no source has not been checked against a record. Returns " +
     "simplified GEDCOMX (persons, relationships, sources) as person_read does, with " +
     "the id of every fact, name and note; relatives carry names and vital facts " +
-    "only, the alternate ones included. Writes nothing.",
+    "only, the alternate ones included. A person's `id` works only with the user_tree tools: give their " +
+    "`family_tree_id` to any other tool. `notRead` lists people left out because " +
+    "the answer was full: read them in another call. When a person's notes are too " +
+    "long to return, each note has only `id`, `title` and `characters`, and `warning` " +
+    "says what to tell the researcher: read a note in full with `noteIds`. Writes " +
+    "nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -85,6 +98,15 @@ export const userTreeReadSchema = {
         maxItems: USER_TREE_READ_MAX_IDS,
         description: "Required, 1 to 5. Ids from this tree, or Family Tree ids of people copied into it.",
       },
+      noteIds: {
+        type: "array",
+        items: { type: "string" },
+        minItems: 1,
+        maxItems: USER_TREE_READ_MAX_NOTE_IDS,
+        description:
+          "1 to 3 ids of notes on the one person in `personIds`. Those notes are returned in full, " +
+          "and that person's other notes by title.",
+      },
       includeCitations: {
         type: "boolean",
         description: "Default false: a source carries `id`, `title` and `url`. True adds `citation`.",
@@ -94,7 +116,7 @@ export const userTreeReadSchema = {
   },
 };
 
-function parseInput(input: UserTreeReadInput): { ids: string[]; includeCitations: boolean } {
+function parseInput(input: UserTreeReadInput): { ids: string[]; includeCitations: boolean; noteIds?: string[] } {
   const raw = input?.personIds;
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > USER_TREE_READ_MAX_IDS) {
     throw new Error(`user_tree_read: personIds must be a list of 1 to ${USER_TREE_READ_MAX_IDS} person ids.`);
@@ -111,12 +133,41 @@ function parseInput(input: UserTreeReadInput): { ids: string[]; includeCitations
   if (ic !== undefined && ic !== null && typeof ic !== "boolean") {
     throw new Error("user_tree_read: includeCitations must be true or false.");
   }
-  return { ids, includeCitations: ic === true };
+  const rawNotes = input.noteIds;
+  if (rawNotes === undefined || rawNotes === null) return { ids, includeCitations: ic === true };
+  if (
+    !Array.isArray(rawNotes) ||
+    rawNotes.length === 0 ||
+    rawNotes.length > USER_TREE_READ_MAX_NOTE_IDS ||
+    rawNotes.some((n) => typeof n !== "string" || n.trim() === "")
+  ) {
+    throw new Error(`user_tree_read: noteIds must be a list of 1 to ${USER_TREE_READ_MAX_NOTE_IDS} note ids.`);
+  }
+  if (ids.length !== 1) {
+    throw new Error("user_tree_read: noteIds names notes of one person: give exactly one id in personIds.");
+  }
+  const noteIds = [...new Set((rawNotes as string[]).map((n) => n.trim()))];
+  return { ids, includeCitations: ic === true, noteIds };
 }
+
+/** One person the answer returns, with the entries that leave with them. */
+interface Kept {
+  /** The saved person's id. */
+  subjectId: string;
+  /** The ids asked for that named them: a Family Tree id stays one. */
+  asked: string[];
+  converted: Converted;
+  /** Notes about this person alone: how a Family Tree id led to them. */
+  entries: string[];
+  /** Set when their notes are listed by title. */
+  warning?: string;
+}
+
+const READ_LIMIT = (answer: UserTreeReadResult): boolean => JSON.stringify(answer).length <= TOOL_RESULT_CHAR_BUDGET;
 
 export async function userTreeReadTool(input: UserTreeReadInput, principal: Principal): Promise<UserTreeReadResult> {
   const deadline = Date.now() + USER_TREE_BUDGET_MS;
-  const { ids, includeCitations } = parseInput(input);
+  const { ids, includeCitations, noteIds } = parseInput(input);
   const tree = await findResearchTree(principal, deadline);
   if (!tree) {
     throw new RoutineAnswer(
@@ -124,64 +175,200 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
     );
   }
 
-  // Only people in the tree's own list are read: a read by id answers for a person
-  // of any tree (measured), Family Tree included. An id not in the list is looked up
-  // as a Family Tree id among the saved people's links.
-  const people = await treePeople(principal, tree.treeId, deadline);
-  const listed = new Set(people.ids);
-  const notes: string[] = [];
-  const subjects: string[] = [];
-  const unlisted = ids.filter((id) => !listed.has(id));
-  const linkedTo = new Map<string, string>();
-  if (unlisted.length > 0 && listed.size > 0) {
-    const all = await people.read();
-    for (const p of all.persons) {
-      const ft = familyTreeIdOf(p);
-      if (p.id && ft && listed.has(p.id) && !linkedTo.has(normalizePersonId(ft))) linkedTo.set(normalizePersonId(ft), p.id);
-    }
-    if (!all.complete) notes.push("The call ran out of time before every saved person's Family Tree link was read.");
-  }
+  const listing: string[] = [];
   const refused: string[] = [];
-  for (const id of ids) {
-    const saved = listed.has(id) ? id : linkedTo.get(id);
+  const nobody: string[] = [];
+  const timedOut: string[] = [];
+  const kept: Kept[] = [];
+  const notRead: string[] = [];
+  const couples = new Map<string, UserTreeFact[] | null>();
+  let saved: FSUserTreePerson[] | undefined;
+  const readOpts = { deadline, relativeSources: false, subjectEdgeSourcesOnly: true, memories: false, treeName: AI_RESEARCH_TREE_LABEL };
+
+  const toolNotes = (): string[] => [
+    ...listing,
+    ...(refused.length > 0
+      ? [
+          `Not read: ${refused.join(", ")}, which ${refused.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL} ` +
+            "and to which no saved person is linked.",
+        ]
+      : []),
+    ...nobody.map((m) => `Not read: ${m}`),
+    ...timedOut.map((id) => `Not read: ${id}, because the call ran out of time.`),
+  ];
+  const answer = (people: Kept[], left: string[], notes = toolNotes()) =>
+    answerOf(people, left, notes, couples, includeCitations);
+  const fits = (people: Kept[], left: string[], notes?: string[]) => READ_LIMIT(answer(people, left, notes));
+
+  /** The read of `pid`, or undefined when FamilySearch holds no such person (noted). */
+  const read = async (pid: string): Promise<PersonReadOutcome | undefined> => {
+    try {
+      return await readPerson(pid, readOpts, principal);
+    } catch (e) {
+      if (!(e instanceof RoutineAnswer)) throw e;
+      nobody.push(e.message);
+      return undefined;
+    }
+  };
+
+  /** The saved person copied from Family Tree person `id`: the tree is read once a call. */
+  const copyOf = async (id: string): Promise<string | undefined> => {
     if (!saved) {
+      const all = await (await treePeople(principal, tree.treeId, deadline)).read();
+      if (!all.complete) listing.push("The call ran out of time before every saved person's Family Tree link was read.");
+      saved = all.persons;
+    }
+    return saved.find((p) => p.id && matches(p, { familyTreeId: id }))?.id;
+  };
+
+  /** Each couple's notes as facts, read once a call; null when time ran out. */
+  const readCouples = async (c: Converted): Promise<void> => {
+    for (const r of c.relationships) {
+      if (r.type !== "Couple" || !r.id || couples.has(r.id)) continue;
+      try {
+        couples.set(r.id, await readCoupleNoteFacts(principal, r.id, deadline));
+      } catch (e) {
+        if (!(e instanceof UserTreeTimeout)) throw e;
+        couples.set(r.id, null);
+      }
+    }
+  };
+
+  /** A person as the answer returns them: their notes in full, or by title when they alone pass the limit. */
+  const personOf = async (outcome: PersonReadOutcome, asked: string, entry: string | undefined): Promise<Kept> => {
+    const subjectId = outcome.resolvedId;
+    const stored = await readStoredNotes(principal, subjectId, deadline);
+    const unknown = (noteIds ?? []).filter((n) => !stored.some((x) => x.id === n));
+    if (unknown.length > 0) {
+      throw new RoutineAnswer(
+        `user_tree_read: ${unknown.join(", ")} ${unknown.length === 1 ? "is not a note" : "are not notes"} on ${subjectId}. ` +
+          "Read the person without noteIds to see their notes' ids.",
+      );
+    }
+    const base = convert(outcome.result, subjectId, outcome.raw, []);
+    await readCouples(base);
+    const form = (full: ReadonlySet<string> | "all"): Converted =>
+      withNotes(
+        base,
+        stored.map((n) => (full === "all" || full.has(n.id) ? noteOf(n.id, n.title, n.text) : noteByTitle(n))),
+      );
+    const person: Kept = { subjectId, asked: [asked], converted: form("all"), entries: entry ? [entry] : [] };
+    const alone = stored.length > 0 && !fits([person], [], []);
+    if (!alone && !noteIds) return person;
+    if (alone) person.warning = warningFor(base.subject, stored);
+    const full = new Set<string>();
+    for (const n of noteIds ?? []) {
+      full.add(n);
+      if (!fits([{ ...person, converted: form(full) }], [], [])) {
+        full.delete(n);
+        break;
+      }
+    }
+    person.converted = form(full);
+    return person;
+  };
+
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    if (kept.some((k) => k.subjectId === id)) continue;
+    if (deadline - Date.now() <= 0) {
+      timedOut.push(id);
+      continue;
+    }
+    let outcome = await read(id);
+    if (!outcome) continue;
+    const named = treeIdOf(rawSubjectOf(outcome));
+    let entry: string | undefined;
+    if (named === undefined) {
+      const copy = await copyOf(id);
+      if (!copy) {
+        refused.push(id);
+        continue;
+      }
+      entry = `${id} is a Family Tree id; the saved person copied from it is ${copy}.`;
+      const already = kept.find((k) => k.subjectId === copy);
+      if (already) {
+        already.asked.push(id);
+        already.entries.push(entry);
+        continue;
+      }
+      if (deadline - Date.now() <= 0) {
+        timedOut.push(id);
+        continue;
+      }
+      outcome = await read(copy);
+      if (!outcome) continue;
+    } else if (named !== tree.treeId) {
       refused.push(id);
       continue;
     }
-    if (saved !== id) notes.push(`${id} is a Family Tree id; the saved person copied from it is ${saved}.`);
-    if (!subjects.includes(saved)) subjects.push(saved);
-  }
-  if (subjects.length === 0) {
-    throw new RoutineAnswer(
-      `${refused.join(", ")} ${refused.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL}, ` +
-        "and no saved person is linked to " +
-        (refused.length === 1 ? "that Family Tree id" : "those Family Tree ids") +
-        ". user_tree_find lists the people saved there.",
-    );
-  }
-  if (refused.length > 0) {
-    notes.push(
-      `Not read: ${refused.join(", ")}, which ${refused.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL} ` +
-        "and to which no saved person is linked.",
-    );
+    const person = await personOf(outcome, id, entry);
+    // The first person is returned whatever their size; a later one only when the
+    // answer with them, and with every id after them left out, fits.
+    if (kept.length === 0 || fits([...kept, person], ids.slice(i + 1))) {
+      kept.push(person);
+    } else {
+      notRead.push(...ids.slice(i));
+      break;
+    }
   }
 
-  const merged = new Merge(includeCitations);
-  for (const pid of subjects) {
-    if (deadline - Date.now() <= 0) {
-      notes.push(`Not read: ${pid}, because the call ran out of time.`);
-      continue;
+  // A refusal or a time-out after the last person kept adds a note the measure
+  // above could not see: leave out the last person until the answer fits.
+  while (kept.length > 1 && !fits(kept, notRead)) notRead.unshift(...kept.pop()!.asked);
+
+  if (kept.length === 0 && timedOut.length === 0 && (refused.length > 0 || nobody.length > 0)) {
+    const why: string[] = [];
+    if (refused.length > 0) {
+      why.push(
+        `${refused.join(", ")} ${refused.length === 1 ? "is" : "are"} not in ${AI_RESEARCH_TREE_LABEL}, ` +
+          "and no saved person is linked to " +
+          (refused.length === 1 ? "that Family Tree id" : "those Family Tree ids") +
+          ". user_tree_find lists the people saved there.",
+      );
     }
-    const outcome = await readPerson(
-      pid,
-      { deadline, relativeSources: false, subjectEdgeSourcesOnly: true, memories: false, treeName: AI_RESEARCH_TREE_LABEL },
-      principal,
-    );
-    const personNotes = await readNotes(principal, outcome.resolvedId, deadline);
-    merged.add(convert(outcome.result, outcome.resolvedId, outcome.raw, personNotes));
+    why.push(...nobody);
+    throw new RoutineAnswer(why.join(" "));
   }
-  await merged.addCoupleNoteFacts((id) => readCoupleNoteFacts(principal, id, deadline), notes);
-  return merged.result(notes);
+  return answer(kept, notRead);
+}
+
+/** The raw person `readPerson` resolved the id to: its `personInfo` names its tree. */
+function rawSubjectOf(outcome: PersonReadOutcome): FSUserTreePerson | undefined {
+  return ((outcome.raw?.persons ?? []) as FSUserTreePerson[]).find((p) => p.id === outcome.resolvedId);
+}
+
+function withNotes(c: Converted, notes: UserTreeNote[]): Converted {
+  return { ...c, subject: { ...c.subject, ...(notes.length > 0 ? { notes } : {}) } };
+}
+
+function warningFor(subject: UserTreePerson, stored: StoredNote[]): string {
+  const n = subject.names[0];
+  const name = n ? `${n.given ?? ""} ${n.surname ?? ""}`.trim() || subject.id : subject.id;
+  const total = stored.reduce((sum, x) => sum + characters(x.text), 0);
+  return (
+    `${name} (${subject.id}) has ${total.toLocaleString("en-US")} characters of notes, too many to return in full, ` +
+    "so they are listed by title and noteIds reads one in full: tell the researcher, and offer to shorten them."
+  );
+}
+
+/** The answer for these people, built afresh: nothing it builds from is changed. */
+function answerOf(
+  people: Kept[],
+  notRead: string[],
+  toolNotes: string[],
+  couples: ReadonlyMap<string, UserTreeFact[] | null>,
+  includeCitations: boolean,
+): UserTreeReadResult {
+  const merged = new Merge(includeCitations);
+  for (const k of people) merged.add(k.converted);
+  const out = merged.result([...people.flatMap((k) => k.entries), ...toolNotes], couples);
+  const warnings = people.map((k) => k.warning).filter((w): w is string => w !== undefined);
+  return {
+    ...out,
+    ...(notRead.length > 0 ? { notRead } : {}),
+    ...(warnings.length > 0 ? { warning: warnings.join(" ") } : {}),
+  };
 }
 
 /**
@@ -483,42 +670,35 @@ class Merge {
   }
 
   /**
-   * Adds each couple's notes, read by `read`, to its `facts`. A note fact's sources
-   * are the ids on its `Sources:` line still attached to the couple; each leaves the
-   * couple's own `sources`. An id no longer attached is ignored.
+   * The answer, with each couple's notes from `couples` added to its `facts`. A
+   * note fact's sources are the ids on its `Sources:` line still attached to the
+   * couple; each leaves the couple's own `sources`. An id no longer attached is
+   * ignored. Copies what it changes, so a second build is the same.
    */
-  async addCoupleNoteFacts(read: (coupleId: string) => Promise<UserTreeFact[]>, notes: string[]): Promise<void> {
-    for (const r of this.relationships.values()) {
-      if (r.type !== "Couple" || !r.id) continue;
-      let facts: UserTreeFact[];
-      try {
-        facts = await read(r.id);
-      } catch (e) {
-        if (!(e instanceof UserTreeTimeout)) throw e;
-        notes.push(`The notes on couple ${r.id} were not read, because the call ran out of time.`);
-        continue;
-      }
-      if (facts.length === 0) continue;
+  result(extra: string[], couples: ReadonlyMap<string, UserTreeFact[] | null>): UserTreeReadResult {
+    const persons = [...this.subjects.values(), ...this.relatives.values()];
+    const late: string[] = [];
+    const relationships = [...this.relationships.values()].map((r) => {
+      if (r.type !== "Couple" || !r.id) return r;
+      const read = couples.get(r.id);
+      if (read === null) late.push(`The notes on couple ${r.id} were not read, because the call ran out of time.`);
+      if (!read || read.length === 0) return r;
       const attached = this.coupleRefs.get(r.id) ?? new Set((r.sources ?? []).map((s) => s.ref));
       const onNotes = new Set<string>();
-      for (const f of facts) {
-        const kept = (f.sources ?? []).filter((s) => attached.has(s.ref));
-        if (kept.length > 0) f.sources = kept;
-        else delete f.sources;
+      const facts = read.map((f) => {
+        const { sources, ...rest } = f;
+        const kept = (sources ?? []).filter((s) => attached.has(s.ref));
         for (const s of kept) onNotes.add(s.ref);
-      }
-      r.facts = [...(r.facts ?? []), ...facts];
+        return kept.length > 0 ? { ...rest, sources: kept } : rest;
+      });
+      const copy: UserTreeRelationship = { ...r, facts: [...(r.facts ?? []), ...facts] };
       if (r.sources) {
         const own = r.sources.filter((s) => !onNotes.has(s.ref));
-        if (own.length > 0) r.sources = own;
-        else delete r.sources;
+        if (own.length > 0) copy.sources = own;
+        else delete copy.sources;
       }
-    }
-  }
-
-  result(extra: string[]): UserTreeReadResult {
-    const persons = [...this.subjects.values(), ...this.relatives.values()];
-    const relationships = [...this.relationships.values()];
+      return copy;
+    });
     const cited = new Set<string>();
     const cite = (h: { sources?: UserTreeSourceRef[] }) => (h.sources ?? []).forEach((s) => cited.add(s.ref));
     for (const p of persons) {
@@ -538,7 +718,7 @@ class Merge {
         ...(s.url !== undefined ? { url: s.url } : {}),
         ...(this.includeCitations && s.citation !== undefined ? { citation: s.citation } : {}),
       }));
-    const notes = [...this.notes, ...extra];
+    const notes = [...this.notes, ...extra, ...late];
     return { persons, relationships, sources, ...(notes.length > 0 ? { notes } : {}) };
   }
 }

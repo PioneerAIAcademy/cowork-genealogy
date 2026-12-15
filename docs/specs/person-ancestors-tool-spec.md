@@ -456,6 +456,39 @@ identifiable as `ascendancyNumber === "1"`.
 
 ---
 
+## A saved person, and the session's current tree
+
+FamilySearch's ancestry read (`GET /platform/tree/ancestry`) returns the
+people and their lifespans whichever tree the session has selected, and facts
+only for people of the selected tree (measured 2026-12-10,
+`dev/probe-user-tree.ts`, its `ancestry` bullet). A person saved in the
+researcher's own `AI Research` tree therefore comes back with no facts while
+Family Tree is selected, and a Family Tree person comes back with none while
+the `AI Research` tree is selected (8 people and 0 facts, against 54 with
+Family Tree selected). Two rules follow:
+
+1. **A saved person's id is refused.** With a `personId` given, the tool first
+   reads the person by id (`GET /platform/tree/persons/{id}`,
+   `refuseUserTreePerson` in `src/utils/user-tree-write.ts`). When that read
+   names a tree (`persons[0].personInfo[0].treeId`), nothing more is sent and
+   the tool throws a `RoutineAnswer`: the id is a person in the researcher's
+   own tree, this tool reads Family Tree, read the person with
+   `user_tree_read` and pass their `family_tree_id` here. A read that names no
+   tree is a Family Tree person. A read with no person (204, 404, 410) and a
+   403 refuse nothing: the ancestry read reports them as it does today, a
+   merged id's 301 included.
+2. **The ancestry read runs with Family Tree selected**, inside
+   `withSessionTree(principal, "PRIVATE", …)` (`src/utils/session-tree.ts`):
+   under the per-user lock, one `POST` that selects Family Tree, then the read,
+   and no closing select. A 301's follow-up read runs under the same select.
+
+Neither applies to a call answered from `treeFixture`, which sends nothing. With
+`personId` omitted the id is the account's own Family Tree person
+(`/platform/users/current`), so there is no person read; the select is still
+sent. The tool stays in `READ_ONLY`.
+
+---
+
 ## Error Handling
 
 Mirrors `person_read`'s status handling (shared host contract).
@@ -468,6 +501,8 @@ Mirrors `person_read`'s status handling (shared host contract).
 | **Current-user lookup** 401 | Throw the same re-auth message as the ancestry 401 below. |
 | **Current-user lookup** 200 but `users[0].personId` absent | Throw: `"Could not determine your FamilySearch tree person (your account may not be linked to one). Pass a personId explicitly."` |
 | **Current-user lookup** other non-OK | Throw: `"FamilySearch could not read your current user: HTTP ${status}."` |
+| `personId` is a person in the researcher's own tree | Throw a `RoutineAnswer` before the ancestry read: `"person_ancestors: ${personId} is a person in the researcher's own tree, and person_ancestors reads FamilySearch's Family Tree. Read the person with user_tree_read, and pass their family_tree_id here when they have one."` |
+| The person read answers 401 or 429 | The same 401 and 429 messages as the ancestry read. Any other status but 204, 404, 410 and 403 throws `"FamilySearch answered ${status} … reading person ${personId}."` |
 | API returns 204 (no body) | Return `{ persons: [] }`. |
 | API returns 301 (person merged) | Follow the `Location` header to the new ID and re-fetch, capped at **1** redirect. Missing `Location` or a second redirect → throw a `"redirect loop"` / `"missing Location"` error. |
 | API returns 401 | Throw: `"FamilySearch rejected the access token (401). The session may have expired or been revoked — call the login tool to re-authenticate."` In hosted mode (`isHostedMode`), the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`) instead, since `login` cannot open a sign-in page there (`rejectedTokenMessage`). |
@@ -552,6 +587,11 @@ Reuse shared GedcomX types from `src/types/gedcomx.ts`
 - `extractPersonId(location)` — bare-ID parse from a `…/persons/<id>`
   redirect/ref (same shape as `person_read`).
 
+- The person read and the Family Tree select (see "A saved person, and the
+  session's current tree"): `refuseUserTreePerson` from
+  `src/utils/user-tree-write.ts`, `withSessionTree` and `FAMILY_TREE` from
+  `src/utils/session-tree.ts`.
+
 ### `packages/engine/mcp-server/src/tool-schemas.ts`
 Add `personAncestorsToolSchema` to `allToolSchemas`.
 
@@ -583,8 +623,10 @@ a trimmed Lincoln ancestry response (root `1`, spouse `1-S`, parents
 | 1 | Returns `{ persons }` for a valid `personId` (default generations) | Happy path |
 | 2 | Each person carries `ascendancyNumber` (`"1"`, `"2"`, `"1-S"`) | Ancestry-field re-attach |
 | 3 | No envelope: result is the graph directly; `persons.length` matches | Output shape |
-| 4 | No `personId` → first fetch is `/platform/users/current`, second is ancestry on `users[0].personId`; result is the pedigree. Empty/whitespace `personId` behaves the same | Current-user default |
-| 4b | Provided `personId` makes a single fetch (ancestry only — no `/users/current` lookup) | No needless lookup |
+| 4 | No `personId` → `/platform/users/current`, the Family Tree select, then ancestry on `users[0].personId`; result is the pedigree. Empty/whitespace `personId` behaves the same | Current-user default |
+| 4b | Provided `personId` → the person read, the select (`{treeId: "PRIVATE"}`), then the ancestry read; no `/users/current` lookup | No needless lookup |
+| 4d | A user-tree person's id is refused with a `RoutineAnswer` naming `user_tree_read`, with only the person read sent; a person read of 204, 404, 410 or 403 refuses nothing | Saved person refused |
+| 4e | Against the fake FamilySearch: a user-tree person's id sends no ancestry read; a Family Tree person's id with the `AI Research` tree selected selects Family Tree, returns the facts, and leaves Family Tree selected | The session's current tree |
 | 4c | Current-user lookup 401 → re-auth error; 200 without `users[0].personId` → "Pass a personId explicitly"; other non-OK → generic | Lookup error handling |
 | 5 | Throws when `generations` is 0, 9, or non-integer | Range validation |
 | 6 | `buildUrl` maps `personId→person`, `generations`, `spouse`, `personDetails`, `marriageDetails`, `descendants`; omits absent params | Param mapping |
@@ -597,7 +639,7 @@ a trimmed Lincoln ancestry response (root `1`, spouse `1-S`, parents
 | 13 | 204 returns `{ persons: [] }` | Empty handling |
 | 14 | 301 follows `Location` and reads the merged-to person; second redirect throws | Merge redirect |
 | 15 | Throws auth error when not authenticated | Auth propagation |
-| 16 | 401 / 403 / 404 / 410 / 429 each throw their specific message | Status handling |
+| 16 | 401 / 403 / 404 / 410 / 429 each throw their specific message, answered on the person read as well as the ancestry read | Status handling |
 | 17 | 400 throws with the extracted `errors[0].message` detail | Upstream-error surfacing |
 
 ### Smoke test

@@ -15,10 +15,14 @@ import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { sourceAttachmentsTool } from "../../src/tools/source-attachments.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { changedPersonIds } from "../../src/utils/user-tree.js";
+import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { noteText, parseNote } from "../../src/utils/research-note.js";
+import { TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import {
   FAMILY_TREE,
   createFakeFamilySearch,
   type FakeFamilySearch,
+  type FakeNote,
   type FakeOptions,
   type FakePerson,
 } from "../helpers/fake-user-tree-fs.js";
@@ -155,7 +159,6 @@ describe("user_tree_read", () => {
     const read = userTreeReadTool({ personIds: ["KWZZ-999"] }, LOCAL);
     await expect(read).rejects.toBeInstanceOf(RoutineAnswer);
     await expect(read).rejects.toThrow(/KWZZ-999 is not in the researcher's AI Research tree/);
-    expect(fake.sent("/platform/tree/persons/KWZZ-999")).toEqual([]);
   });
 
   it("reads the saved person linked to a Family Tree id, and says so", async () => {
@@ -164,7 +167,6 @@ describe("user_tree_read", () => {
     expect(out.persons[0].id).toBe(father.id);
     expect(out.persons[0].family_tree_id).toBe("KNDX-MKG");
     expect(out.notes).toContain(`KNDX-MKG is a Family Tree id; the saved person copied from it is ${father.id}.`);
-    expect(fake.sent("/platform/tree/persons/KNDX-MKG")).toEqual([]);
   });
 
   it("reads the people it can and names the id it refused", async () => {
@@ -172,6 +174,31 @@ describe("user_tree_read", () => {
     const out = await userTreeReadTool({ personIds: [mother.id, "KWZZ-999"] }, LOCAL);
     expect(out.persons[0].id).toBe(mother.id);
     expect(out.notes?.some((n) => n.includes("Not read: KWZZ-999"))).toBe(true);
+  });
+
+  it("reads a saved person by id alone: no GET /platform/trees/{id}/persons and no bulk read", async () => {
+    install(family());
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons[0].id).toBe(father.id);
+    expect(fake.sent(`/platform/trees/${TREE}/persons`)).toEqual([]);
+    expect(fake.sent("?pids=")).toEqual([]);
+    expect(fake.posts()).toEqual([]);
+  });
+
+  it("reads the people it can and names an id FamilySearch holds no person for", async () => {
+    const other: FakePerson = { id: "POTH-111", tree: "OTHER-TREE", gender: "Female", names: [{ id: "o", given: "Other", surname: "Tree", preferred: true }] };
+    install(family({ persons: [father, mother, child, familyTreeOnly, linkedFamilyTreePerson, other] }));
+    const out = await userTreeReadTool({ personIds: [mother.id, "KZZZ-404", "POTH-111"] }, LOCAL);
+    expect(out.persons[0].id).toBe(mother.id);
+    expect(out.notes?.some((n) => /^Not read: Person KZZZ-404 not found/.test(n))).toBe(true);
+    expect(out.notes?.some((n) => n.startsWith("Not read: POTH-111"))).toBe(true);
+  });
+
+  it("refuses one id FamilySearch holds no person for, naming it", async () => {
+    install(family());
+    const read = userTreeReadTool({ personIds: ["KZZZ-404"] }, LOCAL);
+    await expect(read).rejects.toBeInstanceOf(RoutineAnswer);
+    await expect(read).rejects.toThrow(/^Person KZZZ-404 not found/);
   });
 
   it("requests no memories and returns the id of every fact, name and note", async () => {
@@ -458,7 +485,7 @@ describe("user_tree_find", () => {
     expect(await ids({ place: "Boston", name: "Gamma" })).toEqual([]);
   });
 
-  it("reads only the tree's own people, with the tree selected, and restores the selection", async () => {
+  it("reads only the tree's own people, with the tree selected, and selects Family Tree after", async () => {
     install(family());
     await userTreeFindTool({ name: "Aitestperson" }, LOCAL);
     const bulk = fake.sent("?pids=");
@@ -538,11 +565,124 @@ describe("user_tree_find", () => {
   });
 });
 
+/** A note in the tools' layout whose stored text is `size` characters long. */
+function layoutNote(id: string, title: string, size: number): FakeNote {
+  const text = noteText({ conclusion: "C".repeat(size - "Conclusion:\n".length) });
+  expect(text.length).toBe(size);
+  return { id, subject: title, text };
+}
+
+const answerLength = (out: unknown) => JSON.stringify(out).length;
+
+describe("user_tree_read's size limit", () => {
+  it("returns people whole while they fit, and lists the rest in notRead", async () => {
+    const two = (pid: string) => [layoutNote(`${pid}-a`, "A", 7_000), layoutNote(`${pid}-b`, "B", 7_000)];
+    install(family({ notes: { [father.id]: two(father.id), [mother.id]: two(mother.id), [child.id]: two(child.id) } }));
+    const out = await userTreeReadTool({ personIds: [father.id, mother.id, child.id] }, LOCAL);
+    expect(out.persons.slice(0, 2).map((p) => p.id)).toEqual([father.id, mother.id]);
+    expect(out.persons[0].notes?.map((n) => n.conclusion?.length)).toEqual([6_988, 6_988]);
+    expect(out.persons[1].notes?.map((n) => n.conclusion?.length)).toEqual([6_988, 6_988]);
+    expect(out.notRead).toEqual([child.id]);
+    expect(out.warning).toBeUndefined();
+    expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+  });
+
+  it("returns one person over the limit for their facts whole, and lists the next in notRead", async () => {
+    const facts = Array.from({ length: 45 }, (_, i) => ({ id: `f-big-${i}`, type: "Occupation", date: "1850", value: "x".repeat(1_000) }));
+    const big: FakePerson = { ...father, facts, sources: [] };
+    install(family({ persons: [big, mother, child, familyTreeOnly, linkedFamilyTreePerson], notes: {} }));
+    const out = await userTreeReadTool({ personIds: [father.id, mother.id] }, LOCAL);
+    expect(out.persons[0].id).toBe(father.id);
+    expect(out.persons[0].facts).toHaveLength(45);
+    expect(out.notRead).toEqual([mother.id]);
+    expect(out.warning).toBeUndefined();
+  });
+
+  // Five notes over the limit together, and one small note whose length counts
+  // differently three ways: code points, UTF-16 units, and its re-rendered layout.
+  const SMALL = "Conclusion:  \nBorn at sea \u{1F6A2} in 1801.";
+  const bigNotes = (): FakeNote[] => [
+    ...[1, 2, 3, 4, 5].map((i) => layoutNote(`note-${i}`, `Question ${i}`, 9_000)),
+    { id: "note-6", subject: "Small", text: SMALL },
+  ];
+
+  it("lists the notes of a person over the limit by title, with characters, and warns", async () => {
+    expect([...SMALL].length).not.toBe(SMALL.length);
+    expect([...SMALL].length).not.toBe(noteText(parseNote(SMALL)!).length);
+    install(family({ notes: { [father.id]: bigNotes() } }));
+    const out = await userTreeReadTool({ personIds: [father.id] }, LOCAL);
+    expect(out.persons[0].notes).toEqual([
+      ...[1, 2, 3, 4, 5].map((i) => ({ id: `note-${i}`, title: `Question ${i}`, characters: 9_000 })),
+      { id: "note-6", title: "Small", characters: [...SMALL].length },
+    ]);
+    const total = 45_000 + [...SMALL].length;
+    expect(out.warning).toBe(
+      `Zzprobe Alpha Aitestperson (${father.id}) has ${total.toLocaleString("en-US")} characters of notes, too many ` +
+        "to return in full, so they are listed by title and noteIds reads one in full: tell the researcher, and " +
+        "offer to shorten them.",
+    );
+    expect(out.warning).not.toMatch(/user_tree_note/);
+    expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(fake.sent(`/platform/tree/persons/${father.id}/notes`)).toHaveLength(1);
+  });
+
+  it("noteIds returns the named note in full and the others by title", async () => {
+    const notes = bigNotes();
+    install(family({ notes: { [father.id]: notes } }));
+    const out = await userTreeReadTool({ personIds: [father.id], noteIds: ["note-3"] }, LOCAL);
+    const got = out.persons[0].notes!;
+    expect(got.find((n) => n.id === "note-3")).toEqual({ id: "note-3", title: "Question 3", ...parseNote(notes[2].text) });
+    expect(got.filter((n) => n.id !== "note-3").every((n) => n.characters !== undefined && n.conclusion === undefined && n.text === undefined)).toBe(true);
+    expect(got).toHaveLength(6);
+    expect(out.warning).toMatch(new RegExp(`\\(${father.id}\\) has`));
+    expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(fake.sent(`/platform/tree/persons/${father.id}/notes`)).toHaveLength(1);
+  });
+
+  it("refuses noteIds with two people, and an id that is not that person's note", async () => {
+    install(family());
+    await expect(userTreeReadTool({ personIds: [father.id, mother.id], noteIds: ["note-1"] }, LOCAL)).rejects.toThrow(/noteIds/);
+    await expect(userTreeReadTool({ personIds: [father.id], noteIds: [] }, LOCAL)).rejects.toThrow(/1 to 3/);
+    await expect(userTreeReadTool({ personIds: [father.id], noteIds: ["a", "b", "c", "d"] }, LOCAL)).rejects.toThrow(/1 to 3/);
+    expect(fake.state.requests).toEqual([]);
+    const unknown = userTreeReadTool({ personIds: [father.id], noteIds: ["note-zz"] }, LOCAL);
+    await expect(unknown).rejects.toBeInstanceOf(RoutineAnswer);
+    await expect(unknown).rejects.toThrow(/note-zz/);
+  });
+
+  it("drops a Family Tree id's person and its copy note together when the final re-check removes them", async () => {
+    // KNDX-MKG leads to the father; KWZZ-999 is a Family Tree person no one was copied
+    // from, so it is refused with a note only after the father passed his measure.
+    const refusedNote = JSON.stringify(
+      "Not read: KWZZ-999, which is not in the researcher's AI Research tree and to which no saved person is linked.",
+    ).length + 1;
+    const withNote = (size: number) => family({ notes: { [mother.id]: [layoutNote("m-note", "Mother", size)] } });
+    install(withNote(20_000));
+    const base = answerLength(await userTreeReadTool({ personIds: [mother.id, "KNDX-MKG"] }, LOCAL));
+    // L + `,"notRead":["KWZZ-999"]` fits; L + the refused note does not.
+    const target = TOOL_RESULT_CHAR_BUDGET - 23 - Math.floor((refusedNote - 23) / 2);
+    install(withNote(20_000 + target - base));
+    expect(answerLength(await userTreeReadTool({ personIds: [mother.id, "KNDX-MKG"] }, LOCAL))).toBe(target);
+
+    install(withNote(20_000 + target - base));
+    const out = await userTreeReadTool({ personIds: [mother.id, "KNDX-MKG", "KWZZ-999"] }, LOCAL);
+    expect(out.notRead).toEqual(["KNDX-MKG"]);
+    expect(out.notes?.some((n) => n.startsWith("Not read: KWZZ-999"))).toBe(true);
+    expect(out.notes?.some((n) => n.includes(`copied from it is ${father.id}`))).toBe(false);
+    expect(out.persons[0].id).toBe(mother.id);
+    // The father stays only as the mother's relative: no notes, vital facts only.
+    const asRelative = out.persons.find((p) => p.id === father.id);
+    expect(asRelative?.notes).toBeUndefined();
+    expect(asRelative?.facts?.some((f) => f.type === "Residence")).toBe(false);
+    expect(answerLength(out)).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+  });
+});
+
 describe("the session's current tree", () => {
-  it("sends no bulk read when the selection reads back as another tree, and selects the earlier one again", async () => {
+  it("a select that does not take sends the bulk read once, fails on its 204, and ends on Family Tree", async () => {
     install(family({ selectInstead: { when: TREE, selects: "SOME-OTHER" } }));
-    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/read back as SOME-OTHER, not 9NMM-TREE/);
-    expect(fake.sent("?pids=")).toEqual([]);
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
+    expect(fake.sent("?pids=")).toHaveLength(1);
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
@@ -564,21 +704,23 @@ describe("the session's current tree", () => {
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
-  it("reads a 204 with the tree still selected as a batch of no one, not as a moved selection", async () => {
+  it("a 204 for ids the tree has just listed is an error, and the selection is not read", async () => {
     install(family({ bulkStatus: 204 }));
-    expect(await userTreeFindTool({ name: "Alpha" }, LOCAL)).toEqual({ rows: [], truncated: false, treeExists: true });
+    await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/current tree changed during the read/);
     expect(fake.sent("?pids=")).toHaveLength(1);
+    expect(fake.sent(SESSION_TREE_URL).filter((r) => r.method === "GET")).toEqual([]);
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
-  it("selects the earlier tree again when the bulk read throws", async () => {
+  it("selects Family Tree when the bulk read throws, whatever was selected before", async () => {
     install(family({ bulkStatus: 403 }));
+    fake.state.current = "SOME-OTHER";
     await expect(userTreeFindTool({ name: "Alpha" }, LOCAL)).rejects.toThrow(/403/);
     expect(fake.sent("?pids=")).toHaveLength(1);
     expect(fake.state.current).toBe(FAMILY_TREE);
   });
 
-  it("source_attachments called during a bulk read answers from the earlier tree", async () => {
+  it("source_attachments called during a bulk read waits, and answers from Family Tree", async () => {
     const uri = "ark:/61903/1:1:TEST-0001";
     const key = "https://www.familysearch.org/ark:/61903/1:1:TEST-0001";
     const entry = (pid: string) => [{ persons: [{ entityId: pid, tags: [] }] }];

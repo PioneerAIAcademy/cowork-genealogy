@@ -236,8 +236,10 @@ function shutdown(): void {
     }, SHUTDOWN_GRACE_MS).unref(),
   );
   // A `user_tree_*` read stopped mid-call would leave the user's FamilySearch
-  // session, which their browser shares, on the tree it selected. Restored once
-  // the in-flight requests are done or cut off, so none of them reads on.
+  // session on the tree it selected, where every Family Tree read that follows
+  // comes back without facts. Family Tree is selected once the in-flight requests
+  // are done or cut off, so none of them reads on. A browser signed in apart from
+  // the tools is its own session (measured 2026-12-10).
   void Promise.race([closed, grace])
     .then(() => restoreSwitchedSessionTrees().catch(() => {}))
     .then(() => process.exit(0));

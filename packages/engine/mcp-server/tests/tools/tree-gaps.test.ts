@@ -15,6 +15,8 @@ import { fsFetch } from "../../src/utils/fs-fetch.js";
 import { catalogWaitMs, hintEvents, hintYears, readWindow, treeGapsTool } from "../../src/tools/tree-gaps.js";
 import { clearCollectionsCache } from "../../src/tools/collections-search.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
+import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
+import { FAMILY_TREE, createFakeFamilySearch } from "../helpers/fake-user-tree-fs.js";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -25,6 +27,7 @@ function json(body: unknown, status = 200) {
     status,
     statusText: "",
     json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
     headers: new Headers(),
   };
 }
@@ -35,12 +38,17 @@ const person = (id: string, d: Record<string, string>, living = false) => ({
   display: d,
 });
 
-// Route by URL fragment so call order does not matter.
+// Route by URL fragment so call order does not matter. After the test's own
+// handlers: the Family Tree select, and the person read a given personId gets
+// first (a Family Tree person, so nothing is refused).
 function route(handlers: Record<string, () => unknown>) {
   mockFetch.mockImplementation(async (url: string) => {
     for (const [frag, fn] of Object.entries(handlers)) {
       if (String(url).includes(frag)) return fn();
     }
+    if (url === SESSION_TREE_URL) return json({}, 204);
+    const read = String(url).match(/\/platform\/tree\/persons\/([^/?]+)$/);
+    if (read) return json({ persons: [{ id: read[1] }] });
     throw new Error(`unrouted ${url}`);
   });
 }
@@ -119,11 +127,27 @@ describe("treeGapsTool", () => {
       [() => json({}, 403), false],
       [() => json({}, 401), false],
     ] as const) {
-      route({ "/tree/ancestry": ancestry });
+      // The status on the person read as well as on the ancestry read.
+      route({ "/tree/ancestry": ancestry, "/platform/tree/persons/NOPE-123": ancestry });
       const err = await treeGapsTool({ personId: "NOPE-123" }, LOCAL).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(Error);
       expect(err instanceof RoutineAnswer).toBe(routine);
     }
+  });
+
+  it("refuses a user-tree person's id before anything else is sent, the catalog read included", async () => {
+    route({
+      "/platform/tree/persons/PJPP-SAVE": () =>
+        json({ persons: [{ id: "PJPP-SAVE", personInfo: [{ treeId: "9NMM-TREE" }] }] }),
+      "/tree/ancestry": () => json({ persons: [] }),
+      "/service/search/hr/v2/collections": () => json({ entries: [] }),
+    });
+    const err = await treeGapsTool({ personId: "PJPP-SAVE" }, LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect((err as Error).message).toMatch(/user_tree_read/);
+    expect(mockFetch.mock.calls.map((c) => String(c[0]))).toEqual([
+      "https://api.familysearch.org/platform/tree/persons/PJPP-SAVE",
+    ]);
   });
 
   it("still returns holes, with null coverage and a note, when the catalog is unavailable", async () => {
@@ -702,11 +726,16 @@ describe("treeGapsTool", () => {
       });
       vi.mocked(fsFetch).mockClear();
       await treeGapsTool({ personId: "R", ancestorGenerations: 1 }, LOCAL);
+      // Every tree request: the person read, the Family Tree select (its URL has
+      // `/service/tree/`), the ancestry read and the descendancy reads.
       const tree = vi.mocked(fsFetch).mock.calls.filter((c) => String(c[1]).includes("/tree/"));
-      expect(tree.length).toBeGreaterThanOrEqual(2);
+      expect(tree.length).toBeGreaterThanOrEqual(4);
+      expect(tree.some((c) => c[1] === SESSION_TREE_URL)).toBe(true);
       for (const c of tree) {
         expect(c[3]).toBeGreaterThan(0);
         expect(c[3]).toBeLessThanOrEqual(25_000);
+        // The person read goes through treeGet, which keeps fsFetch's retry budget.
+        if (String(c[1]).endsWith("/platform/tree/persons/R")) continue;
         expect(c[4]).toEqual({ budgetMs: c[3] });
       }
     });
@@ -718,3 +747,74 @@ describe("treeGapsTool", () => {
   });
 });
 
+// ─── Against the fake FamilySearch: the session's current tree ─────────────
+
+describe("tree_gaps and the session's current tree", () => {
+  const TREE = "9NMM-TREE";
+  const people = () =>
+    createFakeFamilySearch({
+      groups: [{ id: "9MMN-GRP", name: "AI Research", treeIds: [TREE] }],
+      persons: [
+        {
+          id: "KFT-ROOT",
+          tree: FAMILY_TREE,
+          gender: "Male",
+          names: [{ id: "n1", given: "Root", surname: "Person", preferred: true }],
+          facts: [
+            { id: "f1", type: "Birth", date: "3 Feb 1801", place: "Boston, Suffolk, Massachusetts, United States" },
+            { id: "f2", type: "Death", date: "1870", place: "Boston, Suffolk, Massachusetts, United States" },
+          ],
+        },
+        {
+          id: "KFT-DAD1",
+          tree: FAMILY_TREE,
+          gender: "Male",
+          names: [{ id: "n2", given: "Dad", surname: "Person", preferred: true }],
+          facts: [
+            { id: "f3", type: "Birth", date: "1770" },
+            { id: "f4", type: "Death", date: "1840" },
+          ],
+        },
+        {
+          id: "PJPP-SAVE",
+          tree: TREE,
+          gender: "Male",
+          familyTreeId: "KFT-ROOT",
+          names: [{ id: "n3", given: "Root", surname: "Person", preferred: true }],
+          facts: [{ id: "f5", type: "Birth", date: "1801" }],
+        },
+      ],
+      caprs: [{ id: "CAPR-1", child: "KFT-ROOT", parent1: "KFT-DAD1" }],
+    });
+  // The catalog and the hint reads are not the fake's: answer them empty.
+  const install = (fake: ReturnType<typeof people>) =>
+    mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (String(url).includes("/service/search/hr/v2/collections")) return json({ entries: [] });
+      if (String(url).includes("/match/")) return json({ entries: [] });
+      return fake.fetch(url, init);
+    });
+
+  it("given a user-tree person's id, sends no ancestry or descendancy read and names user_tree_read", async () => {
+    const fake = people();
+    install(fake);
+    await expect(treeGapsTool({ personId: "PJPP-SAVE" }, LOCAL)).rejects.toThrow(/user_tree_read/);
+    expect(fake.sent("/platform/tree/ancestry")).toEqual([]);
+    expect(fake.sent("/platform/tree/descendancy")).toEqual([]);
+    expect(fake.posts()).toEqual([]);
+  });
+
+  it("given a Family Tree person's id while the AI Research tree is selected, selects Family Tree, returns their facts and leaves Family Tree selected", async () => {
+    const fake = people();
+    fake.state.current = TREE;
+    install(fake);
+    const r = await treeGapsTool({ personId: "KFT-ROOT", ancestorGenerations: 1, descendantGenerations: 1 }, LOCAL);
+    const onRoot = r.gaps.filter((g) => g.personId === "KFT-ROOT").map((g) => g.type);
+    expect(onRoot).not.toContain("no_birth_info");
+    expect(onRoot).not.toContain("no_death_date");
+    const reads = [...fake.sent("/platform/tree/ancestry"), ...fake.sent("/platform/tree/descendancy")];
+    expect(reads).toHaveLength(3);
+    expect(reads.every((x) => x.current === FAMILY_TREE)).toBe(true);
+    expect(fake.sent(SESSION_TREE_URL).map((x) => x.method)).toEqual(["POST"]);
+    expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+});
