@@ -4,7 +4,7 @@
 
 ## The lite connector (lead, 2026-12-01)
 
-The beta serves the MCP-lite server: one list of read-only FamilySearch and reference tools, with no plugin, no skills, agents or hooks, and no stored project state (issue #4960). A tester adds the connector by its address, `<PUBLIC_URL>/mcp`, in Claude, signs in with FamilySearch and sets Always allow. Nothing is installed. A tester who has the earlier plugin removes it, because it calls tools the server no longer has. The lite connector replaces the current one at the same address. The lead deploys it with `make malachi-deploy`, after `make malachi-backup`, no earlier than 2026-12-07 and only once the `old-server` tag exists on origin. That tag holds the code `malachi` ran until then.
+The beta serves the MCP-lite server: one list of FamilySearch and reference tools, with no plugin, no skills, agents or hooks, and no stored project state (issue #4960). The `user_tree_*` tools keep the research in a tree of the researcher's own on FamilySearch, `AI Research`; no tool writes to Family Tree. A tester adds the connector by its address, `<PUBLIC_URL>/mcp`, in Claude, signs in with FamilySearch and sets Always allow. Nothing is installed. A tester who has the earlier plugin removes it, because it calls tools the server no longer has. The lite connector replaces the current one at the same address. The lead deploys it with `make malachi-deploy`, after `make malachi-backup`, no earlier than 2026-12-07 and only once the `old-server` tag exists on origin. That tag holds the code `malachi` ran until then.
 
 This file is the lite connector's plan. The parts that described the plugin stack it replaced are gone: the plugin, its research router and agents, the project tools, the MCP App cards and case file, and uploads. That code is at the `old-server` tag (`docs/old-server.md`). The Status line's list of what shipped, Phase 0's probe results, the Decisions table, gate 3's 2026-11-26 measurement and the timeline's past rows still name the plugin, its agents and hook, cards, projects, uploads or transcription: those are dated measurements and decisions of the earlier beta. Where anything here disagrees with this section, this section wins.
 
@@ -247,10 +247,10 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 The signed-out page gives the note and these three steps, then its own sign-in link: connecting from Claude creates the account, so the page's sign-in is not a step. With no `OAUTH_ISSUER` the tier serves no connector, and step 1 says the connector address is not configured instead of giving one.
 
 The page also says:
-- **Where research runs:** an ordinary chat at claude.ai or in Claude Desktop. The server keeps no research.
+- **Where research runs:** an ordinary chat at claude.ai or in Claude Desktop. The server keeps no research: Claude keeps it in a tree named AI Research in the tester's own FamilySearch account.
 - **Any Claude plan works:** on a Free plan the connector must be the one custom connector.
 - **Living people:** do not store information about living people.
-- **This is a beta:** nothing is saved on the server, so copy what you want to keep from the chat.
+- **This is a beta:** the AI Research tree is public on FamilySearch, with its living people hidden from everyone but the tester. Don't rename it: the next chat would start a new one.
 - **No desktop extension** on that Claude account: turn it off under Settings → Desktop app → Extensions on each computer, or use a second Claude account.
 - **Signing in again:** when FamilySearch ends a session, the tool's message gives a sign-in link; sign in, then say "continue" and the call that failed runs again. In Desktop Chat the link is plain text and needs copying into a browser. When the connector token itself expires, Desktop Chat shows a "Reconnect a connector to keep using it" card in the conversation: click Reconnect, approve in the browser, and carry on. claude.ai and the phone were not tested.
 - **Feedback:** where to email it, with the conversation pasted in.

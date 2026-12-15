@@ -1,6 +1,6 @@
 # The old server
 
-Main is the lite MCP server: stateless tools and a skills-only plugin. The old research stack (the
+Main is the lite MCP server: tools that keep no state but the researcher's own `AI Research` tree on FamilySearch, and a skills-only plugin. The old research stack (the
 project tools, the writer tools, the plugin's agents and hooks, and the old plugin's skills) lives only at the git tag
 `old-server`. An experiment that brings old logic back copies it from there.
 

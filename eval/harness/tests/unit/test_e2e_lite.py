@@ -175,7 +175,8 @@ def test_a_user_tree_tool_is_refused_saying_only_that_it_is_not_available(tmp_pa
 
 
 def test_the_served_user_tree_tools_are_refused_by_name():
-    assert {"user_tree_find", "user_tree_read"} <= lite.manifest_tool_names()
+    """All six are served, so each is refused by name, none as off the surface."""
+    assert set(lite.USER_TREE_DENIALS) <= lite.manifest_tool_names()
 
 
 @pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])

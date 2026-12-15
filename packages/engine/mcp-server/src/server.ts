@@ -65,7 +65,18 @@ import type { MatchByIdInput, TreeMatchInput } from "./types/match-by-id.js";
 import { sourceAttachmentsTool } from "./tools/source-attachments.js";
 import { userTreeFindTool } from "./tools/user-tree-find.js";
 import { userTreeReadTool } from "./tools/user-tree-read.js";
-import type { UserTreeFindInput, UserTreeReadInput } from "./types/user-tree.js";
+import { userTreeCopyTool } from "./tools/user-tree-copy.js";
+import { userTreeSaveTool } from "./tools/user-tree-save.js";
+import { userTreeNoteTool } from "./tools/user-tree-note.js";
+import { userTreeMergeTool } from "./tools/user-tree-merge.js";
+import type {
+  UserTreeCopyInput,
+  UserTreeFindInput,
+  UserTreeMergeInput,
+  UserTreeNoteInput,
+  UserTreeReadInput,
+  UserTreeSaveInput,
+} from "./types/user-tree.js";
 import type { SourceAttachmentsInput } from "./types/source-attachments.js";
 import { imageSearchTool } from "./tools/image-search.js";
 import type { ImageSearchInput } from "./types/image-search.js";
@@ -94,7 +105,7 @@ import { allToolSchemas } from "./tool-schemas.js";
 // need `isError` set explicitly — the catch arms below cannot see them.
 import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
-import { FIND_REMINDER, NOTE_INSTRUCTIONS, noteSearchReminder } from "./utils/note-reminder.js";
+import { COPY_REMINDER, FIND_REMINDER, NOTE_INSTRUCTIONS, SEARCH_REMINDER_ON, noteSearchReminder } from "./utils/note-reminder.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
@@ -571,17 +582,55 @@ export function createServer(principal: Principal): Server {
         return thrownToolResult(error);
       }
     }
+    if (request.params.name === "user_tree_copy") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeCopyInput;
+        const result = await userTreeCopyTool(args, principal);
+        const answer = NOTES_ON ? { reminder: COPY_REMINDER, ...result } : result;
+        return { content: [{ type: "text", text: JSON.stringify(answer) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_save") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeSaveInput;
+        const result = await userTreeSaveTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_note") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeNoteInput;
+        const result = await userTreeNoteTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_merge") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeMergeInput;
+        const result = await userTreeMergeTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
     throw new Error(`Unknown tool: ${request.params.name}`);
   };
   // A connector caller's refusals and raised routine answers (`RoutineAnswer`) are
   // ordinary results (`connectorToolResult`): a host
   // draws `isError` as a red error box in front of the user. Every other surface is as it was.
-  // A search's answer carries the note reminder (`noteSearchReminder`), which
-  // replaces only an envelope that is not an error, so the refusal and routine
-  // tags `connectorToolResult` reads are never lost.
+  // A search's answer carries the note reminder (`noteSearchReminder`) while it is on
+  // (`SEARCH_REMINDER_ON`, off for a baseline), which replaces only an envelope that
+  // is not an error, so the refusal and routine tags `connectorToolResult` reads are
+  // never lost.
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const answered = await callTool(request);
-    const result = NOTES_ON ? noteSearchReminder(principal, request.params.name, answered) : answered;
+    const result = NOTES_ON && SEARCH_REMINDER_ON ? noteSearchReminder(principal, request.params.name, answered) : answered;
     return connector ? connectorToolResult(result) : result;
   });
   return server;

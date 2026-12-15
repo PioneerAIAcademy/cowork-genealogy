@@ -88,7 +88,7 @@ you have one, and say what you want to find out, such as "Who were his parents?"
 - **Check what it reads.** Claude can misread handwriting. Check names, dates and numbers
   against the record before you rely on them.
 - **Do not enter information about living people.** This is an alpha.
-- **Copy what you want to keep.** The server stores no research. Your work is in the chat.
+- **It keeps your research in a tree of your own.** The first time Claude saves something, it makes a tree named AI Research in your FamilySearch account and tells you. The tree is public on FamilySearch, and its living people are hidden from everyone but you. Every chat adds to it. Don't rename it: the next chat would start a new one.
 
 **When FamilySearch signs you out,** Claude's reply gives a sign-in link. Sign in, go back
 to the chat and say "continue", and the step that stopped runs again. In Claude Desktop

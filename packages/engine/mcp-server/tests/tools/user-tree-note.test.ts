@@ -431,18 +431,25 @@ describe("a note write that fails", () => {
 
 describe("the search count, the reminders and the server's instructions", () => {
   // Each half loads the server afresh with the tool list mocked, never the real one, so
-  // both halves keep testing the gate once issue #5176 puts user_tree_note on the list.
-  // The search tools answer from these totals.
+  // both halves test the gate whatever the real list holds; and with the search
+  // reminder mocked on, since it starts off (`SEARCH_REMINDER_ON`). `"real"` mocks
+  // neither. The search tools answer from these totals.
   const totals = { record: 5, fulltext: 7 };
 
-  async function serverWith(on: boolean) {
+  async function serverWith(on: boolean | "real") {
     vi.resetModules();
-    vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
-      const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
-      const others = actual.allToolSchemas.filter((s) => s.name !== "user_tree_note");
-      return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
-    });
+    if (on !== "real") {
+      vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
+        const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
+        const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
+        const others = actual.allToolSchemas.filter((s) => s.name !== "user_tree_note");
+        return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
+      });
+      vi.doMock("../../src/utils/note-reminder.js", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("../../src/utils/note-reminder.js")>()),
+        SEARCH_REMINDER_ON: true,
+      }));
+    }
     vi.doMock("../../src/tools/record-search.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../../src/tools/record-search.js")>()),
       // The server calls recordSearchAnswer, which picks the search or the survey.
@@ -455,7 +462,7 @@ describe("the search count, the reminders and the server's instructions", () => 
     const { callTool } = await import("../helpers/call-tool.js");
     const { connectedClient } = await import("../helpers/list-tools.js");
     const { userTreeNoteTool: noteAfterReset } = await import("../../src/tools/user-tree-note.js");
-    const { NOTE_INSTRUCTIONS, FIND_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const { NOTE_INSTRUCTIONS, FIND_REMINDER, SEARCH_REMINDER_ON } = await import("../../src/utils/note-reminder.js");
     const refresh = await import("../../src/auth/refresh.js");
     vi.mocked(refresh.getValidToken).mockResolvedValue("test-token");
     const search = async (tool: "record_search" | "fulltext_search", found: boolean) => {
@@ -473,11 +480,20 @@ describe("the search count, the reminders and the server's instructions", () => 
         await client.close();
       }
     };
-    return { callTool, search, instructions, note: (input: unknown) => noteAfterReset(input as never, LOCAL), NOTE_INSTRUCTIONS, FIND_REMINDER };
+    return {
+      callTool,
+      search,
+      instructions,
+      note: (input: unknown) => noteAfterReset(input as never, LOCAL),
+      NOTE_INSTRUCTIONS,
+      FIND_REMINDER,
+      SEARCH_REMINDER_ON,
+    };
   }
 
   afterEach(() => {
     vi.doUnmock("../../src/tool-schemas.js");
+    vi.doUnmock("../../src/utils/note-reminder.js");
     vi.doUnmock("../../src/tools/record-search.js");
     vi.doUnmock("../../src/tools/fulltext-search.js");
     vi.resetModules();
@@ -509,6 +525,18 @@ describe("the search count, the reminders and the server's instructions", () => 
     const off = await serverWith(false);
     expect(await off.instructions()).toBeUndefined();
     for (let i = 0; i < 4; i++) expect(await off.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+  });
+
+  it("a search's answer carries no reminder while user_tree_note is on the tool list", async () => {
+    install(base());
+    const real = await serverWith("real");
+    // The notes are on (the instructions are sent): only the search reminder is off.
+    expect(await real.instructions()).toBe(real.NOTE_INSTRUCTIONS);
+    expect(real.SEARCH_REMINDER_ON).toBe(false);
+    for (let i = 0; i < 4; i++) {
+      expect(await real.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+      expect(await real.search("fulltext_search", false)).not.toHaveProperty("reminder");
+    }
   });
 
   it("each researcher has a count of their own", async () => {

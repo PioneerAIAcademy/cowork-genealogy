@@ -658,7 +658,7 @@ describe("the tree", () => {
     const out = await save({ persons: [{ key: "a", gender: "Female", names: [{ given: "Ann", surname: "Aitest" }] }] });
     expect(out.treeCreated).toBeUndefined();
     expect(fake.state.trees.get(TREE)).toMatchObject({ hidden: true, private: true });
-    expect(out.warnings).toEqual([expect.stringMatching(/^The tree was not made public: .*The next save that adds a person tries again\.$/)]);
+    expect(out.warnings).toEqual([expect.stringMatching(/^The tree was not made public: .*The next save or copy that adds a person tries again\.$/)]);
   });
 
   it("a `Warning` on the 2xx answer to the group's create, the tree's create or the un-hide is passed on in `warnings`", async () => {
@@ -696,7 +696,7 @@ describe("the tree", () => {
     expect(fake.sent("/platform/groups/")).toEqual([]);
   });
 
-  it("stays hidden, and says so, when the call that made it confirms nobody; the next save that adds a person un-hides it", async () => {
+  it("stays hidden, and says so, when the call that made it confirms nobody; the next save or copy that adds a person un-hides it", async () => {
     let lose = true;
     install({
       persons: [familyTreePerson()],
@@ -714,7 +714,7 @@ describe("the tree", () => {
     expect(out.unconfirmed).toEqual([expect.objectContaining({ person: "a", what: "the new person" })]);
     expect(tree).toMatchObject({ hidden: true, private: true });
     expect(out.treeCreated).not.toMatch(/it is public/);
-    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save that adds a person makes it public/);
+    expect(out.treeCreated).toMatch(/still hidden \(no person was confirmed saved in it\): the next save or copy that adds a person makes it public/);
     const again = await save({ persons: [{ key: "b", gender: "Male", names: [{ given: "Bo", surname: "Aitest" }] }] });
     expect(again.treeCreated).toBeUndefined();
     expect(fake.state.trees.get(tree.id)).toMatchObject({ hidden: false, private: false, startingPersonId: again.persons[0].id });
