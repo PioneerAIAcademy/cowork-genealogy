@@ -124,7 +124,7 @@ process.stderr.write(`collections cache: ${collectionsCacheMode()}\n`);
 //
 // FS_TOKEN_ENC_KEY falls back to the SAME development default as
 // apps/server/proto/grants.py, because compose passes ${FS_TOKEN_ENC_KEY:-} to
-// web and worker and all tiers must agree byte for byte -- without the fallback
+// web and tools and both must agree byte for byte -- without the fallback
 // a --connector smoke on a plain `make proto-up` decrypts nothing.
 const fsTokenEncKey = (process.env.FS_TOKEN_ENC_KEY ?? "").trim() || DEV_FS_TOKEN_ENC_KEY;
 // The web tier's issuer, printed byte for byte. Unset, the metadata route 404s
@@ -174,13 +174,11 @@ function isLoopbackUrl(url: string): boolean {
 // BOTH public URLs this tier can be given, not just the issuer. OAUTH_ISSUER
 // is documented as unset by default, so a guard keyed on it alone cannot fire
 // in the configuration the handoff tells an operator to deploy -- which is how
-// the worst case gets through: a real key on web and worker, none on tools, no
+// the worst case gets through: a real key on web, none on tools, no
 // issuer, every connector call then decrypting to null and answering the
 // deliberately-opaque 401 for every patron, forever. WEB_PUBLIC_URL is the
 // other marker of a deployment people reach, and compose leaves both unset, so
-// a developer's `make proto-up` is untouched. The worker refuses the default
-// key outright (`grants.key_mode`, worker.py); this is the tools tier's
-// nearest equivalent.
+// a developer's `make proto-up` is untouched.
 const publicUrls = [issuer, baseConfig.webPublicUrl].filter(
   (url): url is string => typeof url === "string" && url !== "",
 );
@@ -190,7 +188,7 @@ if (fsTokenEncKey === DEV_FS_TOKEN_ENC_KEY && deploymentUrl !== undefined) {
     `http: FS_TOKEN_ENC_KEY is unset while this tier is configured with a ` +
       `non-loopback public URL (${deploymentUrl}), so every stored FamilySearch ` +
       `token would be encrypted under a key that is public in this repository. ` +
-      `Set FS_TOKEN_ENC_KEY to the value the web and worker tiers use.\n`,
+      `Set FS_TOKEN_ENC_KEY to the value the web tier uses.\n`,
   );
   process.exit(2);
 }

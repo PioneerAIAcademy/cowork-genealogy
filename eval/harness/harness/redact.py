@@ -14,9 +14,8 @@ and the harness captures the cat-style output verbatim into a tool call's
 (hannah-earnest-children run 2026-09-28, redacted in commit 31083d624). This
 scrubs them at capture time; the gate scanner is the backstop.
 
-Doctrine (mirrors ``_redact_living`` in apps/server/proto/web/feedback.py): this is a
-privacy filter, not a validator. ``redact_secrets`` must NEVER be the reason a
-run fails to persist, so it never raises and returns its input unchanged on any
+Doctrine: this is a privacy filter, not a validator. ``redact_secrets`` must NEVER
+be the reason a run fails to persist, so it never raises and returns its input unchanged on any
 error.
 
 The captured credential lands INSIDE a stringified JSON dump, so the inner

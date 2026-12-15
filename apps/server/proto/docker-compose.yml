@@ -1,10 +1,8 @@
-# Local stack for the prototype web tier and tool server: postgres, minio (+ the bucket
-# one-shot), elasticmq (the queue the web tier still enqueues on), the schema one-shot,
-# web and tools. The search-agent worker and its sqsd shim were removed.
-# Fixed container_names (proto-*).
+# Local stack for the web tier (connector sign-in) and the tool server: postgres, the
+# schema one-shot, web and tools. Fixed container_names (proto-*).
 #
-# Host ports: postgres 5434 (5433 belongs to the P1 probe's p1-postgres), minio
-# 9000/9001, elasticmq 9324 (SQS) / 9325 (stats).
+# Host ports: postgres 5434 (5433 belongs to the P1 probe's p1-postgres), web 8085,
+# tools 8787.
 #
 # Offline shape checks: apps/server/tests/test_proto_config.py.
 name: proto
@@ -23,62 +21,6 @@ services:
       - proto-pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d proto"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
-  # pgsty/minio (Docker Hub), not minio/minio or quay.io/minio/minio: Docker Hub's
-  # minio/minio denied anonymous pulls by ~2026-09-18; quay.io/minio/minio followed
-  # by 2026-10-05 ("unauthorized: access to the requested resource is not authorized").
-  # pgsty is a community fork that ships the same minio binary with mc included (as a
-  # symlink to mcli), so the healthcheck and the minio-init one-shot work unchanged.
-  # Both services use ONE image, eliminating the separate mc pin.
-  # Cold-pull verify: docker compose -f apps/server/proto/docker-compose.yml pull minio minio-init
-  minio:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-    container_name: proto-minio
-    # `pgsty/minio` is an official-style image: its CMD is bare `minio`, so with no
-    # command it prints usage and exits 0, and compose reports only "dependency failed
-    # to start". Restored from main, which has had this right since the image moved.
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: proto
-      MINIO_ROOT_PASSWORD: protoproto
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - proto-minio:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 2s
-      timeout: 5s
-      retries: 30
-
-  # One-shot: creates the `projects` bucket, then exits 0.
-  minio-init:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-    container_name: proto-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - >-
-        mc alias set proto http://minio:9000 proto protoproto
-        && mc mb --ignore-existing proto/projects
-    restart: "no"
-
-  elasticmq:
-    image: softwaremill/elasticmq-native:1.7.1
-    container_name: proto-elasticmq
-    ports:
-      - "9324:9324"
-      - "9325:9325"
-    volumes:
-      - ./elasticmq.conf:/opt/elasticmq.conf:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- 'http://localhost:9324/?Action=ListQueues' >/dev/null"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -108,40 +50,22 @@ services:
       postgres:
         condition: service_healthy
 
-  # D11-12 web tier: POST /messages -> turns row + user_msg event + SendMessage; GET
-  # /events and the SSE stream read session_events / session_activity / documents.
-  # Depends on postgres, the migration and the queue. Context is the repo root
-  # (like the tools image) so the image carries enqueue.py, migrate.py, sql/ and the
-  # engine's familysearch.json.
+  # The web tier: sign-in, the account page and, with OAUTH_ISSUER set, Claude's
+  # authorization server. Context is the repo root (like the tools image) so the image
+  # carries grants.py, migrate.py, sql/ and the engine's familysearch.json.
   web:
     build:
       context: ../../..
       dockerfile: apps/server/proto/web/Dockerfile
     container_name: proto-web
     restart: unless-stopped
-    # Loopback only. U2 put patron sign-in in front of every session route, but dev-login
-    # (on with DEV_LOGIN=true while FamilySearch sign-in is off and PUBLIC_URL is http)
-    # signs anyone in, so the tier must still not be LAN-reachable. docker-compose.fs-signin.yml adds the 1837
+    # Loopback only: dev-login (on with DEV_LOGIN=true while FamilySearch sign-in is off and
+    # PUBLIC_URL is http) signs anyone in, so the tier must not be LAN-reachable. docker-compose.fs-signin.yml adds the 1837
     # publish the FamilySearch round-trip needs.
     ports:
       - "127.0.0.1:8085:8085"
     environment:
       PG_DSN: postgresql://postgres:proto@postgres:5432/proto
-      # The tier keys SendMessage on this queue.
-      QUEUE_URL: http://elasticmq:9324/000000000000/turns
-      # U7: SendMessage is SigV4-signed (proto/enqueue.py). elasticmq ignores signatures;
-      # these dummies exercise the default-chain (env) path and keep it off IMDS.
-      AWS_ACCESS_KEY_ID: x
-      AWS_SECRET_ACCESS_KEY: x
-      AWS_EC2_METADATA_DISABLED: "true"
-      # Sidecar bodies live in the blob store, so the tier that serves them needs to
-      # reach it. Same values the tools service uses.
-      GENEALOGY_S3_ENDPOINT: http://minio:9000
-      GENEALOGY_S3_BUCKET: projects
-      GENEALOGY_S3_ACCESS_KEY: proto
-      GENEALOGY_S3_SECRET_KEY: protoproto
-      POLL_S: "1"
-      SSE_PING_S: "15"
       # U2 sign-in (web/auth.py). The defaults are dev-only; web/auth.py refuses to start
       # with a default secret on an https PUBLIC_URL or with FamilySearch sign-in on, and
       # the overlay requires both secrets. FamilySearch sign-in stays off here
@@ -149,12 +73,6 @@ services:
       # off. DEV_LOGIN is the opt-in no template may set (U11); a literal, so no host
       # variable at `up` time switches it.
       DEV_LOGIN: "true"
-      # #3987: unset or false, POST /api/projects/{id}/files answers 404 and /auth/config
-      # carries no `uploads` key; anything but true/false refuses to start.
-      UPLOADS_ENABLED: ${UPLOADS_ENABLED:-}
-      # #3988: unset or false, every /openrouter route answers 404 and /auth/config says
-      # `openrouter: false`; anything but true/false refuses to start.
-      OPENROUTER_LINKING_ENABLED: ${OPENROUTER_LINKING_ENABLED:-}
       # #3992: unset, sign-in sends FamilySearch PUBLIC_URL + /callback and the callback is
       # served at /callback; set, it must be an absolute http(s) URL, or start-up refuses.
       FS_REDIRECT_URI: ${FS_REDIRECT_URI:-}
@@ -162,14 +80,9 @@ services:
       # calls sign-in makes in any 60 seconds; 0, 1 or a non-number refuses to start.
       GENEALOGY_SIGNIN_CALLS_PER_MINUTE: ${GENEALOGY_SIGNIN_CALLS_PER_MINUTE:-}
       PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8085}
-      WEB_ORIGIN: ${WEB_ORIGIN:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       FS_TOKEN_ENC_KEY: ${FS_TOKEN_ENC_KEY:-}
       FAMILYSEARCH_WEB_ENABLED: ${FAMILYSEARCH_WEB_ENABLED:-false}
-      # U3: this tier refreshes each patron's grant, between attempts, once its session is
-      # this old and the patron has an open turn; the loop runs every interval.
-      FS_GRANT_REFRESH_AGE_S: ${FS_GRANT_REFRESH_AGE_S:-3600}
-      FS_GRANT_REFRESH_INTERVAL_S: ${FS_GRANT_REFRESH_INTERVAL_S:-30}
       # cryptography >= 47's linux/aarch64 wheel dies with SIGILL at import inside a colima
       # (Virtualization.Framework) VM on Apple silicon: OpenSSL's CPU-capability probe runs an
       # instruction the VM advertises but traps (measured 2026-10-02, 46.0.3 imports, 47.0.0
@@ -181,17 +94,11 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      elasticmq:
-        condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
 
-  # D16 tool server: the genealogy engine (build/http.js) on Streamable HTTP at /mcp,
+  # The tool server: the genealogy engine (build/http.js) on Streamable HTTP at /mcp,
   # /healthz for the wait. Context is the repo root so the engine's src/ compiles inside
   # the image (apps/server/proto/tools/Dockerfile). One long-lived process serves every
-  # patron's turns: each request binds a PgS3ProjectStore from its X-Genealogy-Project-Id
-  # header on the store below, and a request without one reaches no store at all (never
-  # the file backend).
+  # user: each request's bearer token is looked up in Postgres's connector_tokens.
   tools:
     build:
       context: ../../..
@@ -199,13 +106,8 @@ services:
     container_name: proto-tools
     restart: unless-stopped
     environment:
-      # The store, in-network hosts. No GENEALOGY_PROJECT_ID: the id is per request.
+      # The connector door's tables, on the in-network host.
       GENEALOGY_PG_DSN: postgresql://postgres:proto@postgres:5432/proto
-      GENEALOGY_S3_ENDPOINT: http://minio:9000
-      GENEALOGY_S3_BUCKET: projects
-      GENEALOGY_S3_ACCESS_KEY: proto
-      GENEALOGY_S3_SECRET_KEY: protoproto
-      GENEALOGY_ANCHOR_PATH: /project
       # Process-wide limits (self-hosted beta E4). Empty means off, which is the
       # default everywhere; set them in the shell to exercise the on state.
       GENEALOGY_FS_CALLS_PER_MINUTE: ${GENEALOGY_FS_CALLS_PER_MINUTE:-}
@@ -226,22 +128,16 @@ services:
       # what a one-patron prototype wants.
       WIKI_API_URL: ${WIKI_API_URL:-}
       POP_STATS_URL: ${POP_STATS_URL:-}
-      # Unset: no upload link. A switch other than true/false, or a WEB_PUBLIC_URL
-      # that is not a plain http(s) URL with no '#', '?', credentials, backslash,
-      # space or control character, refuses start-up.
+      # A WEB_PUBLIC_URL that is not a plain http(s) URL with no '#', '?', credentials,
+      # backslash, space or control character refuses start-up.
       WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-}
-      UPLOADS_ENABLED: ${UPLOADS_ENABLED:-}
       MATCHER_URL: ${MATCHER_URL:-}
       MATCHER_API_KEY: ${MATCHER_API_KEY:-}
-    # Project state lives in Postgres/S3, so nothing writes to the rootfs; /tmp is the
-    # one rw path.
+    # Nothing writes to the rootfs; /tmp is the one rw path.
     read_only: true
     tmpfs:
       - /tmp
-    volumes:
-      # {"hosted": true}: auth errors point at the web app's reconnect, not the login tool.
-      - ./tools/config.json:/root/.familysearch-mcp/config.json:ro
-    # Loopback only: the server has no auth beyond header -> principal (README).
+    # Loopback only.
     ports:
       - "127.0.0.1:8787:8787"
     depends_on:
@@ -249,9 +145,6 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      minio:
-        condition: service_healthy
 
 volumes:
   proto-pgdata:
-  proto-minio:

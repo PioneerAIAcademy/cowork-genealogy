@@ -12,9 +12,9 @@ This file is the lite connector's plan. The parts that described the plugin stac
 
 - A limited beta of the research assistant as a remote MCP connector, for people the lead invites. They add the connector by its address in Claude and sign in with FamilySearch. Nothing is installed locally.
 - Claude answers in the conversation. There is no browser viewer.
-- It runs two of the three tiers in [the handoff plan](familysearch-handoff.md): the Python web tier with chat off, and the MCP tool server. There is no worker and no queue, because Claude runs in the user's own Claude app.
+- It runs two of the three tiers in [the handoff plan](familysearch-handoff.md): the Python web tier, which keeps only the accounts, and the MCP tool server. There is no worker and no queue, because Claude runs in the user's own Claude app.
 - The web tier serves sign-in, a few plain pages and the policies.
-- It runs on the lead's server, `malachi`, in Docker, with Postgres and MinIO, reached through Tailscale Funnel.
+- It runs on the lead's server, `malachi`, in Docker, with Postgres, reached through Tailscale Funnel.
 - A demo comes first, when it is ready. The beta starts when this launches and ends when FamilySearch hosts the open beta on its platform. There are no fixed dates. When it ends, everything is deleted and nothing migrates.
 - The beta's code is the handoff's code. Every remaining difference is listed under "Differences from the handoff", with its reason.
 - The lead's remote-server agent builds the remote server. The team builds the rest from issues. Richard reviews every change to the handoff's code. Each change is additive and keeps the handoff's behavior as the default, except where the handoff's alignment section says.
@@ -89,21 +89,18 @@ A 401 from the door itself brings up Claude's "Reconnect a connector to keep usi
 
 **Data.**
 - **Postgres.** The web and tool tiers each use a DML-only role. `migrate` runs with the owner role and then grants that role its tables.
-- **MinIO.** One bucket, on the compose network, with no published port.
 - **Secrets.** Generated once into the env file and kept across deploys. Changing `FS_TOKEN_ENC_KEY` makes the door answer 401 to every user.
 
 ## Differences from the handoff
 
 | Difference | Why |
 |---|---|
-| No worker, queue, model gateway or chat routes; the web tier runs with chat off. | Claude runs in the user's own Claude app and calls the tool server itself. |
-| With chat off, sign-in asks for no `offline_access`, the callback stores no refresh token, and only the connector flow creates users. With chat on, all three work as today. | Nothing refreshes a FamilySearch token, and users sign up through Claude. |
-| With chat off, the browser session lasts 24 hours, each sign-in consumes a single-use state record, and `/` serves a plain page. With chat on, all three stay as today. | A beta user starts from Claude, not from a web app. |
+| No worker, queue, model gateway, chat routes or project store; the web tier keeps only the accounts. | Claude runs in the user's own Claude app and calls the tool server itself. |
+| Sign-in asks for no `offline_access`, the callback stores no refresh token, and only the connector flow creates users. | Nothing refreshes a FamilySearch token, and users sign up through Claude. |
+| The browser session lasts 24 hours, each sign-in consumes a single-use state record, and `/` serves a plain page. | A beta user starts from Claude, not from a web app. |
 | One public tool-server path, not one reachable only from the worker. | The beta has no worker. |
 | Docker compose on one server, with an nginx edge and an env file, where the handoff's platform has its own deploy, logging and secrets. | The limited beta runs on the lead's server. |
-| MinIO instead of S3, with path-style addressing. | The store already takes an endpoint, and its conformance suite runs on MinIO. |
 | The web tier budgets its own FamilySearch sign-in calls, off unless set. | No platform edge sits in front of it. |
-| Keys seeded per user, not an operator key. | The door never hands a connector the operator's key. |
 | Connector-only limits: Claude's per-call budgets, the shared FamilySearch budget, 4 calls at a time per user. | Only connector traffic shares one key and one address. |
 | No token refresh. | Users sign in again when FamilySearch ends the session. |
 | The final deletion, GeneFun's policies and the onboarding page. | A limited beta from GeneFun, Inc. |
@@ -207,30 +204,28 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
   3. a dead token at the door brings up Claude's Reconnect card;
   4. a sign-in started in one Claude account cannot be finished in a browser signed in to another (P0.2 item 6, and launch gate 4).
 
-**W3 Account and policy routes.** Shipped: the policy routes, and the account data with its deletion code. The earlier beta's project routes (uploads, the download and the viewer data) and OpenRouter linking are still in the tier. No tool reaches them: only W4's list of earlier projects links their downloads, and uploads and linking are off on `malachi`.
+**W3 Account and policy routes.** Shipped: the policy routes, and the account data with its deletion code.
 
 **W4 Plain pages (issue #4001).** Server-rendered pages with chat off, following `policies.py`:
 - **`/`, signed out:** the onboarding steps in D4.
-- **`/`, signed in:** the FamilySearch account's name, "go back to Claude and say continue", the account id and deletion code, and, only when the user has projects from the earlier beta, those projects with download links, so they can keep them.
-- **OpenRouter link and unlink,** shown only when linking is on.
+- **`/`, signed in:** the FamilySearch account's name, "go back to Claude and say continue", and the account id and deletion code.
 - **Done when:** the done-when list on issue #4001 passes.
 
 ### Schema and deletion
 
 **S1 Schema.** Shipped: numbered files from 016.
 
-**S2 Deleting and blocking one user.** Shipped: `make beta-block-user ACCOUNT=<id>` sets `blocked_at` and `sessions_revoked_at`. `make beta-delete-user ACCOUNT=<id> CODE=<deletion code>` refuses a wrong code, and otherwise prints what it would delete; with `CONFIRM=yes` it deletes the user's rows, objects and exports, and says that a backup already taken keeps them. Both run in the web image on `malachi` (`apps/server/proto/malachi/user_admin.py`).
+**S2 Deleting and blocking one user.** Shipped: `make beta-block-user ACCOUNT=<id>` sets `blocked_at` and `sessions_revoked_at`. `make beta-delete-user ACCOUNT=<id> CODE=<deletion code>` refuses a wrong code, and otherwise prints what it would delete; with `CONFIRM=yes` it deletes the user's rows, and says that a backup already taken keeps them. Both run in the web image on `malachi` (`apps/server/proto/malachi/user_admin.py`).
 
 ## Phase 3: release and operations
 
 **D1 The stack.** `apps/server/proto/malachi/`: a standalone compose file, nginx, an env template and `malachi.sh`.
-- **Services:** postgres, minio, minio-init, migrate, web, tools and edge. Only the edge publishes, on 127.0.0.1:8006, and it starts last, because that port is public the moment it listens.
+- **Services:** postgres, migrate, web, tools and edge. Only the edge publishes, on 127.0.0.1:8006, and it starts last, because that port is public the moment it listens.
 - **Data:** under `DATA_DIR`, `/home/data/genealogy-beta` on `malachi`.
 - **Roles:** `dml_role.py`, in the `migrate` one-shot, creates the DML-only role.
 - **DNS:** `tools` names public resolvers. The host's resolver gives the tailnet address, whose listener refuses a container, and public DNS gives the Funnel relay.
-- **Off by default:** `OPENROUTER_LINKING_ENABLED` always, `UPLOADS_ENABLED`, and `OPENROUTER_SEED_AT_CONNECT`. On `malachi` seeding is on (lead, 2026-11-26) and uploads are off, because no tool reads an upload on the lite server. With seeding on, a user the connector's consent creates gets the env file's `OPENROUTER_SEED_KEY` on their row, with no `make malachi-openrouter` run.
 - **Settings:** compose sets `WEB_PUBLIC_URL` from `PUBLIC_URL`. W2's redirect and budget settings, `FS_REDIRECT_URI` and `GENEALOGY_SIGNIN_CALLS_PER_MINUTE`, are in compose and the env template, unset by default. On `malachi` neither budget is set; the alpha sets no budget either (lead, 2026-11-26).
-- **Make targets:** `malachi-up`, `-check`, `-logs`, `-deploy REF=<sha>`, `-backup`, `-restore-check`, `-restore`, `-export`, `-openrouter EMAIL=`, `-prune`, `-down`, `-wipe` and `-rehearsal`; `beta-block-user ACCOUNT=` and `beta-delete-user ACCOUNT= CODE= [CONFIRM=yes]`.
+- **Make targets:** `malachi-up`, `-check`, `-logs`, `-deploy REF=<sha>`, `-backup`, `-restore-check`, `-restore`, `-prune`, `-down`, `-wipe` and `-rehearsal`; `beta-block-user ACCOUNT=` and `beta-delete-user ACCOUNT= CODE= [CONFIRM=yes]`.
 - **Never** run `tailscale serve reset`, `tailscale funnel --https=443 off` or `make proto-up` with defaults on `malachi`, and do not reboot it for a test: `/wiki` and `/pop-stats` are production ingress for every installed `.mcpb`.
 
 **D2 Monitoring (issue #4867).** Before invited users: a scheduled `make malachi-check` that emails the lead, and logs that survive a redeploy. The check already ends with tool calls signed in as one user (`CHECK_EMAIL`). The per-call log line ties a call to a user. `make malachi-backup` runs by hand, before each deploy, and nothing schedules it. The limited beta does not need scheduled backups (lead, 2026-11-26); issue #4881, in the icebox, holds them for the move off `malachi`.
@@ -293,15 +288,15 @@ The first invited user waits for all of these. The target is that every gate pas
 ## Ending the beta
 
 When FamilySearch hosts the open beta:
-1. Tell the users, and give those with projects from the earlier beta time to download them.
+1. Tell the users.
 2. Tell users to remove the connector, and the earlier plugin if they still have it.
-3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups, the env file, D2's logs and any exports the lead kept.
+3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups and any copy of them, the env file and D2's logs.
 4. Delete the emailed reports, and any public text that names a user.
 
 ## Changes to the handoff's code
 
 Each of these is additive and keeps the handoff's behavior as the default, except where the handoff's alignment section says. Before each one, check for open PRs on the same files, keep the PR small, and ask Richard to review it. Each change also lists its new settings in the handoff plan's step 9 or 15, unset there.
-- **Done:** W1; W2 and W4 in the web tier, `apps/server/proto/web/` (with chat off, sign-in asks for no `offline_access` and the callback stores no refresh token; chat on stays the default); W3's routes; E1, E3, E4's process-wide and per-user limits, and E5 in the tool server, `packages/engine/mcp-server/`; S1's schema files.
+- **Done:** W1; W2 and W4 in the web tier, `apps/server/proto/web/` (sign-in asks for no `offline_access` and the callback stores no refresh token); W3's routes; E1, E3, E4's process-wide and per-user limits, and E5 in the tool server, `packages/engine/mcp-server/`; S1's schema files.
 - **Dependencies,** `apps/server/pyproject.toml`, `apps/server/uv.lock` and `apps/server/proto/web/requirements.txt`: `mcp` joins `proto-web`. It brings ten packages `proto-web` lacks: `httpx-sse`, `jsonschema` with `attrs`, `jsonschema-specifications`, `referencing` and `rpds-py`, `pydantic-settings`, `pyjwt`, `sse-starlette`, and `pywin32`, pinned under a win32 marker only. Before W2 merges, Richard reviews the dependency change.
 
 ## Who builds what

@@ -369,7 +369,7 @@ def register(app: FastAPI, issuer: str) -> ConnectorProvider:
         state = secrets.token_urlsafe(16)
         # The single-use record the callback consumes before it calls FamilySearch (#3992).
         await app.state.store.create_signin_state(auth.state_sha256(state))
-        resp = RedirectResponse(auth.authorize_url(challenge, state, chat=False), status_code=303,
+        resp = RedirectResponse(auth.authorize_url(challenge, state), status_code=303,
                                 headers=REDIRECT_HEADERS)
         resp.set_cookie(
             auth.FS_OAUTH_COOKIE, auth.connector_state_cookie(verifier, state, pending),
