@@ -4,7 +4,7 @@
 
 ## The lite connector (lead, 2026-12-01)
 
-The beta serves the MCP-lite server: one list of FamilySearch and reference tools, with no plugin, no skills, agents or hooks, and no stored project state (issue #4960). The `user_tree_*` tools keep the research in a tree of the researcher's own on FamilySearch, `AI Research`; no tool writes to Family Tree. A tester adds the connector by its address, `<PUBLIC_URL>/mcp`, in Claude, signs in with FamilySearch and sets Always allow. Nothing is installed. A tester who has the earlier plugin removes it, because it calls tools the server no longer has. The lite connector replaces the current one at the same address. The lead deploys it with `make malachi-deploy`, after `make malachi-backup`. It was first deployed on 13 December, once the `old-server` tag existed on origin. That tag holds the code `malachi` ran until then.
+The beta serves the MCP-lite server: one list of FamilySearch and reference tools, with no agents or hooks and no stored project state (issue #4960). The skills plugin is optional (lead, 2026-12-13): the onboarding page's step 4 uploads it from the `plugin-latest` release (PR #5375). The `user_tree_*` tools keep the research in a tree of the researcher's own on FamilySearch, `AI Research`; no tool writes to Family Tree. A tester adds the connector by its address, `<PUBLIC_URL>/mcp`, in Claude, signs in with FamilySearch and sets Always allow. The connector needs nothing installed. A tester who has the earlier plugin removes it, because it calls tools the server no longer has. The lite connector replaces the current one at the same address. The lead deploys it with `make malachi-deploy`, after `make malachi-backup`. It was first deployed on 13 December, once the `old-server` tag existed on origin. That tag holds the code `malachi` ran until then.
 
 This file is the lite connector's plan. The parts that described the plugin stack it replaced are gone: the plugin, its research router and agents, the project tools, the MCP App cards and case file, and uploads. That code is at the `old-server` tag (`docs/old-server.md`). The Status line's list of what shipped, Phase 0's probe results, the Decisions table, gate 3's 2026-11-26 measurement and the timeline's past rows still name the plugin, its agents and hook, cards, projects, uploads or transcription: those are dated measurements and decisions of the earlier beta. Where anything here disagrees with this section, this section wins.
 
@@ -48,7 +48,7 @@ These are the earlier beta's decisions, kept as dated records. Where one disagre
 | Retention | Everything is deleted when the beta ends, sign-ins and OpenRouter keys included. Nothing is migrated. |
 | Settings | One env file on `malachi`, mode 600, outside the repo. |
 | Limits | Per user, 4 calls at a time and a pause when FamilySearch answers 429. One shared FamilySearch budget and a transcription cap. A blocked user is refused at the door. |
-| Plugin | None (lead, 2026-12-01). The connector is added by its address and nothing is installed. A tester who installed the earlier plugin removes it. This replaces the one-install decision of 2026-11-12. |
+| Plugin | The skills plugin is optional (lead, 2026-12-13): the onboarding page's step 4 uploads it from the `plugin-latest` release. The connector is added by its address and needs nothing installed. A tester who installed the earlier plugin removes it. This replaces "None" (lead, 2026-12-01), which replaced the one-install decision of 2026-11-12. |
 | Policies | A short privacy policy and terms from GeneFun, Inc., in place before the first invited user. |
 | Other deployments | The desktop extension, the Fly-hosted alpha, the handoff's chat screens and Electron keep running through the demo, with fixes only and no new features. The lead decides again after it. |
 | Older extensions | Not supported. The research router needs `project_list`; without it, the router says the genealogy tools are not connected and stops. |
@@ -232,14 +232,15 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 
 **Done when:** stopping `tools` emails the lead, and yesterday's `ev=tool_call` lines survive a redeploy.
 
-**D3 Release.** `make malachi-deploy REF=<sha>` deploys one commit, after `make malachi-backup`. Web and tools come from that commit, and there is no plugin zip. Freeze tool schemas before the acceptance run. In the one redeploy measured, a new chat took the changed definitions with the connector left in place and approvals held (P0.2 item 5). After each deploy, run one record search in Claude: the signed-in calls in `make malachi-check` reach no search. The lite connector was first deployed on 13 December, once the `old-server` tag existed on origin. A rollback is `make malachi-deploy REF=<previous sha>`, and a tester who removed the plugin would need it again.
+**D3 Release.** `make malachi-deploy REF=<sha>` deploys one commit, after `make malachi-backup`. Web and tools come from that commit. The skills plugin is not part of a deploy: every push to main publishes it to the `plugin-latest` release. Freeze tool schemas before the acceptance run. In the one redeploy measured, a new chat took the changed definitions with the connector left in place and approvals held (P0.2 item 5). After each deploy, run one record search in Claude: the signed-in calls in `make malachi-check` reach no search. The lite connector was first deployed on 13 December, once the `old-server` tag existed on origin. A rollback is `make malachi-deploy REF=<previous sha>`, and a tester who removed the plugin would need it again.
 
 **D4 Onboarding page.** A note above the steps is for a tester of the earlier beta: remove its plugin first (Settings, then Plugins, then open the plugin and remove it), because it calls tools the server no longer has, and start a new chat.
 1. In Claude, open Settings, then Plugins, then Browse plugins, choose Add, then Add custom connector. Name it `Genealogy Research` and enter the connector address, `<PUBLIC_URL>/mcp`. Keep the OAuth client on "Use Claude's published identity", the only one the server accepts. If `Genealogy Research` is already listed, keep it.
 2. Connect it and sign in. That one connection covers claude.ai and Desktop.
 3. In Settings, then Plugins, open `Genealogy Research` and set each of its tool groups to "Always allow" (lead, 2026-11-26). Chosen at a prompt in Desktop Chat it is not saved.
+4. Download the skills plugin, `genealogy-plugin.zip` from the `plugin-latest` release, and leave it zipped. In Claude Desktop, open Settings, then Plugins, then Browse plugins, choose Add, then Upload plugin, and pick that file. Then quit Claude Desktop completely and open it again. The plugin is optional (lead, 2026-12-13).
 
-The signed-out page gives the note and these three steps, then its own sign-in link: connecting from Claude creates the account, so the page's sign-in is not a step. With no `OAUTH_ISSUER` the tier serves no connector, and step 1 says the connector address is not configured instead of giving one.
+The signed-out page gives the note and these four steps, then its own sign-in link: connecting from Claude creates the account, so the page's sign-in is not a step. With no `OAUTH_ISSUER` the tier serves no connector, and step 1 says the connector address is not configured instead of giving one.
 
 The page also says:
 - **Where research runs:** an ordinary chat at claude.ai or in Claude Desktop. The server keeps no research: Claude keeps it in a tree named AI Research in the tester's own FamilySearch account.
@@ -283,7 +284,7 @@ The first invited user waits for all of these. The target is that every gate pas
    The run also confirms what the onboarding page says and nothing measured has settled: the Settings, then Plugins, labels; whether a connector the earlier plugin alone brought survives removing that plugin; how many tool groups the lite list shows; the OAuth client labels; the Team and Enterprise path; and whether an open chat takes the new tool list.
 
    The run on 14 December (issue #4963) did steps 1 to 3 in Claude Desktop, in Auto mode, on a Team plan account with no plugin. Its organization had already added the connector by its address, so the run confirmed the Team path's member side and its labels: Settings, then Plugins, listed Genealogy Research tagged Custom, from the organization, with Connect, and on the connector's Permissions tab the run set the Read-only tools group to Always allow. It checked nothing else on the list above: adding the connector through Browse plugins, the OAuth client labels, how many tool groups the lite list shows, whether a connector the earlier plugin alone brought survives removing that plugin, and whether an open chat takes the new tool list.
-3. **Approvals (settled by the acceptance run in gate 2).** After "Always allow" once per tool group, a call to that tool does not prompt, in the same chat or a new one. If it prompts, launch waits for a fix. Measured (P0.2 item 2): set on the connector's page it holds; chosen at a prompt in Desktop Chat it does not save. D4 tells users to set it on the page (lead, 2026-11-26). The page has no single control: it has three group controls, Interactive, Read-only and Other. With all three set on a new account (2026-11-26), three first turns in new chats ran 47 tool calls, 42 of them in agents, with no prompt. The 14 December run did not settle it: it ran in Auto mode, where Claude may call a tool set to Needs approval without asking, as the connector's Permissions tab says, so its calls not prompting show nothing about Always allow.
+3. **Approvals.** After "Always allow" once per tool group, a call to that tool does not prompt, in the same chat or a new one. If it prompts, launch waits for a fix. Measured (P0.2 item 2): set on the connector's page it holds; chosen at a prompt in Desktop Chat it does not save. D4 tells users to set it on the page (lead, 2026-11-26). The page has no single control: it has three group controls, Interactive, Read-only and Other. With all three set on a new account (2026-11-26), three first turns in new chats ran 47 tool calls, 42 of them in agents, with no prompt. The 14 December run did not settle it: it ran in Auto mode, where Claude may call a tool set to Needs approval without asking, as the connector's Permissions tab says, so its calls not prompting show nothing about Always allow.
 4. **FamilySearch's approval** is in, and the cross-account sign-in test (P0.2 item 6) has passed, as it did on 26 November.
 5. **What users rely on is done:** E3, E4's per-user limits, S2, D2 and L1. L1, with the feedback address on the pages, is issue #4880, still open. D2's issue #4867 is closed, and the rest are done. One more was due before invited users and is not a gate: routine answers shown as red errors (issue #4865, closed).
 
@@ -291,7 +292,7 @@ The first invited user waits for all of these. The target is that every gate pas
 
 When FamilySearch hosts the open beta:
 1. Tell the users.
-2. Tell users to remove the connector, and the earlier plugin if they still have it.
+2. Tell users to remove the connector and the skills plugin, and the earlier plugin if they still have it.
 3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups and any copy of them, the env file and D2's logs.
 4. Delete the emailed reports, and any public text that names a user.
 
@@ -329,6 +330,7 @@ P0.2 is issue #3529.
 | 13 Nov | E2 and E3 merged; the stack up on `malachi` with the edge on, running the MCP App's fold. Nobody has signed in yet |
 | 26 Nov | Main deployed to `malachi`. A card and the case file drew in claude.ai, a session that had ended was signed in again from the link, and a ranked record search ran. Later that day a refusal showed with no red box and the model corrected the call, and a step run through the research skill drew its card |
 | 1 Dec | The lead decides the beta serves the lite connector, with no plugin |
+| 13 Dec | The lead makes the skills plugin optional; the onboarding page's step 4 uploads it (PR #5375) |
 | 13 Dec | The lite connector deployed to `malachi` |
 | 14 Dec | The acceptance run's three steps passed in Claude Desktop (issue #4963) |
 | When it is ready | The demo, which has no date |
