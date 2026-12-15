@@ -154,24 +154,6 @@
         "France, Nord, Parish and Civil Registration, 1524-1893 — civil marriage registration, 28 Apr 1798, Pecquencourt, Pierre Henry Desobry and Clémence Lancelle, bride aged 21, bride's parents Louis Lancelle and Reine Florence Jaspart (ark:/61903/1:1:8NW5-26T2)"
       ],
       "required": false
-    },
-    {
-      "id": "f10",
-      "type": "fact",
-      "description": "The 7 July 1753 Pecquencourt baptism attached to Pierre Henri Désobry (L6L3-BB8) belongs to an elder brother of the same name. Ubalde Joseph Dezoubry and Marie Claire Chartau had three sons named Pierre Henri: one baptised 7 July 1753, one buried 18 July 1773 aged 11 days, and one baptised 18 September 1774. The husband of Clémence Lancelle was 24 at the 1798 marriage, so he is the son baptised in 1774.",
-      "details": {
-        "subject_person": "Pierre Henri DESOBRY (L6L3-BB8)",
-        "fact_type": "Baptism",
-        "date": "18 September 1774",
-        "place": "Pecquencourt, Nord, France"
-      },
-      "supporting_sources": [
-        "France, Nord, Parish and Civil Registration, 1524-1893 — baptism, 7 Jul 1753, Pecquencourt, Pierre Henri Dezoubry, parents Ubalde Joseph Dezoubry and Marie Claire Charlon (ark:/61903/1:1:8NWP-366Z)",
-        "France, Nord, Parish and Civil Registration, 1524-1893 — burial, 18 Jul 1773, Pecquencourt, Pierre Henry Dezoubry, aged 11 days (ark:/61903/1:1:8NWL-LB6Z)",
-        "France, Nord, Parish and Civil Registration, 1524-1893 — baptism, 18 Sep 1774, Pecquencourt, Pierre Henry Dezoubry, parents Ubalde Joseph Dezoubry and Marie Claire Charteux (ark:/61903/1:1:8NWT-XMMM)",
-        "France, Nord, Parish and Civil Registration, 1524-1893 — civil marriage registration, 28 Apr 1798, Pecquencourt, groom Pierre Henry Desobry aged 24 (ark:/61903/1:1:8NW5-26T2)"
-      ],
-      "required": false
     }
   ]
 }
