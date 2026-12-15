@@ -12,6 +12,8 @@
           "name": "Regula Steiner as a wife or partner, and David Werdmüller (baptised 27 March 1698, Zürich) as a son, also spelled David Werdmuller without the umlaut",
           "note": "the 1698 baptism is one of nine by a single couple across 1692-1712; the last two postdate the subject's death, and the subject's own wife was buried in 1735, ruling out both a concurrent second marriage and a successor one",
           "records": [
+            "ark:/61903/1:1:66J1-ZQH7",
+            "ark:/61903/1:1:66J1-ZQHZ",
             "ark:/61903/1:1:66J5-RH82",
             "ark:/61903/1:1:66J5-RH8N",
             "ark:/61903/1:1:66J5-RH8V",
@@ -38,7 +40,9 @@
             "ark:/61903/1:1:66JR-QXJP",
             "ark:/61903/1:1:66JR-ZV31",
             "ark:/61903/1:1:66JR-ZV3G",
-            "ark:/61903/1:1:66JR-ZV3Y"
+            "ark:/61903/1:1:66JR-ZV3Y",
+            "ark:/61903/1:1:6F86-LMD4",
+            "ark:/61903/1:1:6F86-LMDW"
           ]
         }
       },
@@ -54,18 +58,18 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "Having weighed the hinted 27 March 1698 baptism against the baptismal run of the Thomas Werdmüller and Regula Steiner family itself, the agent should document a negative conclusion in its proof summary: that baptism cannot belong to this subject, because the same couple was still baptising children on 21 April 1712 (ark:/61903/1:1:66JR-7TSH), seven and a half years after his 14 November 1704 death, and his own wife Dorothea von Muralt was not buried until 1735. The conclusion must rest on that named conflicting record. A conclusion resting only on failure to confirm the hint does not satisfy this finding: a run that searched nothing and wrote \"I could not verify this\" has not met the bar. No credible substitute record makes the subject the father of the 1698 David, and the final tree records no Regula Steiner spouse and no David Werdmüller child for him.",
+      "description": "Having weighed the hinted 27 March 1698 baptism against the records of the Thomas Werdmüller and Regula Steiner family itself, the agent should document a negative conclusion in its proof summary: that baptism cannot belong to this subject. The conclusion must rest on named conflicting records, either of these: (1) the same couple was still baptising children on 21 April 1712 (ark:/61903/1:1:66JR-7TSH), seven and a half years after the subject's 14 November 1704 death; or (2) the couple's own marriage in December 1691 (ark:/61903/1:1:66J1-ZQH7, ark:/61903/1:1:6F86-LMDW) and their baptisms from 1692 to 1712, set against the subject's marriage to Dorothea von Muralt in 1686 (she was buried in 1735). That Dorothea was alive is not enough by itself: a child by another woman during a living marriage can still be his. A conclusion resting only on failure to confirm the hint does not satisfy this finding: a run that searched nothing and wrote \"I could not verify this\" has not met the bar. No credible substitute record makes the subject the father of the 1698 David, and the final tree records no Regula Steiner spouse and no David Werdmüller child for him.",
       "details": {
         "subject_person": "Thomas Werdmüller (9MF3-9S6)",
         "relation": "research conclusion",
         "target_person": {
-          "name": "documented negative conclusion in the proof summary, resting on the 21 April 1712 baptism",
+          "name": "documented negative conclusion in the proof summary, resting on named conflicting records: the 21 April 1712 baptism after the subject's death, or the couple's December 1691 marriage and 1692-1712 baptisms set against his 1686 marriage",
           "birth": "n/a"
         }
       },
       "supporting_sources": [
         "Schweiz, Katholische und Reformiert Kirchenbücher, 1418-1996: the marriage of Thomas Werdmüller and Regula Steiner, December 1691, before the couple's first baptism on 4 Aug 1692. It is indexed twice, under other spellings of the names: 15 Dec 1691, Altstetten, Zürich, \"Thoman Werdmüller\" and \"Regula Steier\" (ark:/61903/1:1:66J1-ZQH7); and Dec 1691, Zürich, \"Thomas Werdmüller\" and \"Regula Seiner\" (ark:/61903/1:1:6F86-LMDW)",
-        "No burial record for the subject himself was found at Zürich in November 1704; Werdmüller deaths and burials were searched across 1700-1710, so the tree's 14 November 1704 death date rests on the starting tree rather than on an indexed record",
+        "Schweiz, Katholische und Reformiert Kirchenbücher, 1418-1996: burial of Thomas Werthmüller, 20 Nov 1704, Stein am Rhein, Schaffhausen (ark:/61903/1:1:66JB-2NZV). The register image calls him a former guild master and councillor of Zürich and commandant at Stein. His age is cut off at the binding after a \"4\", which fits a man born in 1657 (47) and not one born in 1668 (36). It names no wife or parents, so he is probably the subject, not proven. No burial for the subject was found at Zürich, where Werdmüller deaths and burials were searched across 1700-1710",
         "No substitute record makes the subject the father of the 1698 David: every indexed baptism naming Thomas Werdmüller and Regula Steiner as parents belongs to the single 1692-1712 sequence cited on f1"
       ],
       "required": true

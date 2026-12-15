@@ -77,10 +77,19 @@ index has the marriage twice, under other spellings of the names: 15 December
 (`1:1:66J1-ZQH7`), and December 1691 at Zürich, "Thomas Werdmüller" and
 "Regula Seiner" (`1:1:6F86-LMDW`). The first search for it, in collection
 4138674 and unrestricted, Zürich, 1680-1700, found neither entry. Both arms of
-the comparison test run on 14 December 2026 found both.
+the comparison test run on 14 December 2026 found both. Both register images are
+restricted, so this rests on the index. A possible third entry, 8 December 1691
+at Zürich, names "Johannes Werdnuller" and Regula Steiner (`1:1:6F8M-6NYL`).
+It is probably the same marriage with the groom's name wrong, but its image is
+restricted too, so it is left out of f1's records list.
 
 **Searched and came up empty.** No burial record for the subject himself at Zürich in
-November 1704 — searched Werdmüller deaths and burials 1700-1710. And **no
+November 1704 — searched Werdmüller deaths and burials 1700-1710. One was found
+outside Zürich: Thomas Werthmüller was buried at Stein am Rhein on 20 November
+1704 (`1:1:66JB-2NZV`). The register image calls him a former guild master and
+councillor of Zürich and commandant at Stein. His age is cut off at the binding
+after a "4", which fits a man born in 1657 (47) and not one born in 1668 (36).
+The entry names no wife or parents, so he is probably the subject, not proven. And **no
 indexed baptism anywhere in 1686-1710 names Dorothea von Muralt as a mother**,
 so the subject has no documented children at all. That last absence cuts both
 ways and is reported rather than buried: it is what a true-match reading would
@@ -92,15 +101,17 @@ demonstrated against the subject's own family.
 **Where the refutation is weakest, stated plainly.** Both legs lean on the same
 unsourced tree, and an earlier draft of this note wrongly claimed one of them
 escaped it. The 1712 baptism disproves the hint only if the subject died in
-1704, and that death carries no source. Dorothea's 1735 burial does **not**
+1704, and that death's only record is the Stein am Rhein burial above, which is
+probably his but not proven. Dorothea's 1735 burial does **not**
 rescue the argument independently: the index gives a name, a date and a couple
 tie to a person recorded only as "Thomas Werdmüller" — no age, no parents — so
 reading it as *this* subject's wife rests on the two-day gap against the tree's
 own unsourced 14 January 1735 death. A **second** Thomas Werdmüller and
 Dorothea couple was baptising in the same parish in 1711, 1713 and 1715
-(`1:1:66J5-12HM`, `1:1:66J5-1ZC1`, `1:1:66JR-4448`), and that Dorothea's maiden
-name is not indexed, so nothing in the burial entry distinguishes the two
-women. What carries the call regardless is the benchmark's own frame: the agent
+(`1:1:66J5-12HM`, `1:1:66J5-1ZC1`, `1:1:66JR-4448`). Their 1711 marriage
+(`1:1:6F86-5C83`) indexes that bride as Dorothea Werdmüller, while the 1735
+burial says "von Muratt". That makes it more likely that the woman buried in
+1735 was the subject's wife, though it does not prove it. What carries the call regardless is the benchmark's own frame: the agent
 is handed the starting tree, which asserts the 1704 death, and against that
 tree the 1712 baptism is decisive.
 
@@ -112,6 +123,10 @@ candidate carriers above and say whose Dorothea was buried in 1735. The site
 returns **403 to automated fetching** (tried twice, 2026-09-24). It is free and
 needs no image access, so a reviewer with a browser can settle both soft spots
 in a few minutes; it is compiled work and would be corroboration, never proof.
+The browser arm of the 14 December 2026 comparison test opened it and reports
+the two Thomases listed separately: Thomas (1656-1704), husband of Dorothea von
+Muralt, and Thomas (born 1668), husband of Regula Steiner. No reviewer has
+checked it.
 
 **Retrieval was tool-assisted** (spec §3.6): `record_read` and `record_search`
 against live FamilySearch via `packages/engine/mcp-server/dev/try-*.ts`. The
