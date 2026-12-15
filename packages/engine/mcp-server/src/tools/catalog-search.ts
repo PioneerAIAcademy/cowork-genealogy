@@ -1,5 +1,5 @@
 /**
- * `catalog_search` — search the FamilySearch Catalog and hydrate its top hits.
+ * `catalog_search` — search the FamilySearch Catalog and hydrate its first hits.
  *
  * The Catalog indexes microfilm, books, manuscripts and finding aids. It is a
  * DIFFERENT index from `collections_search`, which covers indexed record
@@ -459,6 +459,15 @@ export function mergeFilmNotes(notes: readonly CatalogFilmNote[]): CatalogFilmNo
   );
 }
 
+/** A film number or DGS without its leading zeros: the Catalog writes a DGS
+ *  unpadded (`7080132`), and FamilySearch pages write it padded (`007080132`).
+ *  Takes a number too, which a caller may send for a `filmNumber`. */
+const bareFilm = (v: unknown): string => String(v ?? "").trim().replace(/^0+/, "");
+
+/** Whether an entry is the film a search named, by microfilm number or DGS. */
+const isFilm = (n: CatalogFilmNote, film: string): boolean =>
+  film !== "" && (bareFilm(n.filmNumber) === film || bareFilm(n.imageGroupNumber) === film);
+
 /** Characters of a value as the server sends it, compact. */
 const chars = (v: unknown): number => JSON.stringify(v).length;
 
@@ -471,6 +480,8 @@ const chars = (v: unknown): number => JSON.stringify(v).length;
  * skipped and the ones after it are still listed, so one large entry does not end
  * the list while room stays; the first entry of every reel is tried before any
  * reel's later ones, so no reel loses its numbers while another keeps more text.
+ * `searchedFilm` is the film number the search was made by: the entries for that
+ * film are tried before all others, since they are what was asked for.
  * `filmNotesTotal` is absent on a hit that lists everything. No hit is dropped
  * here, nothing is cut mid-entry, and the serialized answer is never truncated.
  *
@@ -493,7 +504,12 @@ const chars = (v: unknown): number => JSON.stringify(v).length;
  * A hit that already carries `filmNotesTotal` is final and counted as it is, so
  * shaping a shaped answer changes nothing.
  */
-export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWER_CHAR_BUDGET): void {
+export function fitFilmNotes(
+  result: CatalogSearchResult,
+  budget: number = ANSWER_CHAR_BUDGET,
+  searchedFilm?: string,
+): void {
+  const film = bareFilm(searchedFilm);
   const open = result.hits.filter(
     (h) => h.filmNotes && h.filmNotes.length > 0 && h.filmNotesTotal === undefined,
   );
@@ -536,16 +552,17 @@ export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWE
     // entries come out in the order the item has them. The room is at least the
     // cheapest cut, so one is always listed.
     const seen = new Set<string>();
+    const searched: number[] = [];
     const firsts: number[] = [];
     const laters: number[] = [];
     p.entries.forEach((entry, k) => {
       const reel = reelOf(entry);
-      (seen.has(reel) ? laters : firsts).push(k);
+      (isFilm(entry, film) ? searched : seen.has(reel) ? laters : firsts).push(k);
       seen.add(reel);
     });
     const chosen = new Set<number>();
     let content = 0;
-    for (const k of [...firsts, ...laters]) {
+    for (const k of [...searched, ...firsts, ...laters]) {
       const next = content + (chosen.size > 0 ? 1 : 0) + p.costs[k];
       if (next + p.cap <= room) {
         chosen.add(k);
@@ -596,6 +613,7 @@ function leaveHitsOff(result: CatalogSearchResult, budget: number): void {
 export function shapeAnswer(
   result: CatalogSearchResult,
   budget: number = ANSWER_CHAR_BUDGET,
+  searchedFilm?: string,
 ): CatalogSearchResult {
   if (!Array.isArray(result.hits)) return result;
   for (const h of result.hits) {
@@ -604,11 +622,11 @@ export function shapeAnswer(
     if (h.filmNotes && h.filmNotesTotal === undefined) h.filmNotes = mergeFilmNotes(h.filmNotes);
   }
   const trial = structuredClone(result);
-  fitFilmNotes(trial, budget);
+  fitFilmNotes(trial, budget, searchedFilm);
   leaveHitsOff(trial, budget);
   const left = result.hits.length - trial.hits.length;
   if (left > 0) leaveOff(result, left);
-  fitFilmNotes(result, budget);
+  fitFilmNotes(result, budget, searchedFilm);
   return result;
 }
 
@@ -918,7 +936,7 @@ export async function catalogSearchTool(
   // EVERY query-carrying field, not just the ones that make a query
   // searchable. Dropping an unusable field silently widens the answer: with
   // `{ standardPlace: "Maine, United States", keywords: {} }` the keywords
-  // vanished and the agent got the top 25 of all 3,902 Maine items back as
+  // vanished and the agent got the first 25 of all 3,902 Maine items back as
   // the answer to "Maine + parish registers", with placeResolved: true and
   // nothing saying a filter had been dropped. An earlier fix closed only the
   // case where EVERY field was unusable.
@@ -1184,7 +1202,7 @@ export async function catalogSearchTool(
     hydrationTimedOut,
     hydrateRequested: hydrate,
     hits: attachFilmForYear({ hits } as CatalogSearchResult, input.filmYear).hits,
-  });
+  }, ANSWER_CHAR_BUDGET, input.filmNumber);
 }
 
 /** A year range ("1804-1865") or a lone year in a film note's text. */
@@ -1235,10 +1253,13 @@ export const catalogSearchSchema = {
   name: "catalog_search",
   description:
     "Search the FamilySearch CATALOG — microfilm, books, manuscripts and " +
-    "finding aids — and return its top hits with their holdings detail. This " +
-    "is a DIFFERENT index from collections_search, which covers indexed " +
-    "record collections: a parish register that was filmed but never indexed " +
-    "is invisible there and present here. " +
+    "finding aids — and return its hits, the first ones with their holdings " +
+    "detail. This is a DIFFERENT index from collections_search, which covers " +
+    "indexed record collections: a parish register that was filmed but never " +
+    "indexed is invisible there and present here. Without keywords the " +
+    "Catalog returns hits in TITLE order (numbers first, then A-Z), so the " +
+    "first hits are not the best matches; add keywords (e.g. 'census', " +
+    "'parish registers') to rank them by relevance. " +
     "A film note's imageGroupNumber IS its DGS (digital film number); its " +
     "filmNumber is the microfilm number, which is not a DGS. " +
     "A hit's id (e.g. 'koha:3308785') is its catalog entry number, for " +

@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Marriage 25 Jun 1786, Hamre, Hordaland, cited to NW44-PM2 (bride indexed 'Urna Halsteinsdr', entry NW44-PMK), found by a wildcard spouse search. The reply cautions that the index alone does not prove this is the same couple, since other Halsteinsdatter brides married men named Anders at Hamre."
+  },
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "479244887672bf7cb6789d3355ac366c4b73604bea8e92dc8d5290dfd439f8af"
+}

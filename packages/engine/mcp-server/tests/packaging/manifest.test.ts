@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import ts from "typescript";
-import { allToolSchemas } from "../../src/tool-schemas.js";
+import { allToolSchemas, everyToolSchema, HIDDEN_TOOLS } from "../../src/tool-schemas.js";
 import { LOCAL, bearerPrincipal, connectorPrincipal, type Principal } from "../../src/auth/principal.js";
 import { connectedClient } from "../helpers/list-tools.js";
 
@@ -136,8 +136,10 @@ describe("tool dispatch", () => {
     ).toBeGreaterThan(0);
   });
 
+  // Against every implemented tool, hidden ones included: a hidden tool keeps its
+  // arm, so taking it out of HIDDEN_TOOLS is all a restore needs in server.ts.
   it("has a case for every registered tool", () => {
-    const registered = allToolSchemas.map((s) => s.name).sort();
+    const registered = everyToolSchema.map((s) => s.name).sort();
     const missing = registered.filter((n) => !dispatched.includes(n));
     expect(
       missing,
@@ -149,11 +151,11 @@ describe("tool dispatch", () => {
   it("has no dispatch case for an unregistered tool", () => {
     // Harmless by comparison — dead code that is never reached — but it means
     // someone deleted a schema and left the handler, or misspelled a name.
-    const registered = new Set(allToolSchemas.map((s) => s.name));
+    const registered = new Set(everyToolSchema.map((s) => s.name));
     const orphaned = [...new Set(dispatched)].filter((n) => !registered.has(n));
     expect(
       orphaned,
-      `dispatch cases with no entry in allToolSchemas (dead, or a typo in the ` +
+      `dispatch cases with no entry in everyToolSchema (dead, or a typo in the ` +
         `name): ${orphaned.join(", ")}`,
     ).toEqual([]);
   });
@@ -176,14 +178,17 @@ const LITE_TOOLS = [
   "auth_status", "build_external_search_url", "catalog_search", "census_children_gap",
   "collections_search", "convert_calendar", "external_links_search", "fulltext_search",
   "get_name_variants", "image_index", "image_read", "image_search",
-  "locality_survey", "login", "logout", "person_ancestors", "person_person_matches",
+  "login", "logout", "person_ancestors", "person_person_matches",
   "person_quality", "person_read", "person_record_matches", "person_search", "person_warnings",
   "place_distance", "place_population", "place_search", "place_search_all",
   "record_person_matches", "record_read", "record_record_matches", "record_search",
   "same_person", "source_attachments", "source_screen", "tree_gaps",
-  "user_tree_find", "user_tree_read",
+  "user_tree_copy", "user_tree_find", "user_tree_merge", "user_tree_note", "user_tree_read", "user_tree_save",
   "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
 ];
+
+// Built and tested, but listed nowhere and refused when called (`HIDDEN_TOOLS`).
+const HIDDEN = ["locality_survey"];
 
 // No tool takes a projectPath (#4961, #4995).
 const TAKES_PROJECT_PATH: string[] = [];
@@ -199,12 +204,34 @@ async function listedTools(principal: Principal) {
 }
 
 describe("the lite tool list (issue #4960)", () => {
-  it("is exactly the 41 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
-    expect(LITE_TOOLS).toHaveLength(41);
+  it("is exactly the 44 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
+    expect(LITE_TOOLS).toHaveLength(44);
     expect(allToolSchemas.map((s) => s.name).sort()).toEqual(LITE_TOOLS);
     expect(manifest.tools.map((t: { name: string }) => t.name).sort()).toEqual(LITE_TOOLS);
     for (const p of [LOCAL, bearerPrincipal("t"), connectorPrincipal({ accessToken: "t", userId: "u" })]) {
       expect((await listedTools(p)).map((t) => t.name).sort()).toEqual(LITE_TOOLS);
+    }
+  });
+
+  it("hides exactly the pinned tools, and every surface refuses a call to one as unknown", async () => {
+    expect([...HIDDEN_TOOLS].sort()).toEqual(HIDDEN);
+    expect(everyToolSchema.map((s) => s.name).sort()).toEqual([...LITE_TOOLS, ...HIDDEN].sort());
+    for (const p of [LOCAL, bearerPrincipal("t"), connectorPrincipal({ accessToken: "t", userId: "u" })]) {
+      const client = await connectedClient("hidden-call", p);
+      try {
+        for (const name of HIDDEN) {
+          // The SDK answers a thrown handler error as a JSON-RPC error or an isError result.
+          const text = await client.callTool({ name, arguments: {} }).then(
+            (r) => (r as { isError?: boolean; content?: { text?: string }[] }).isError
+              ? ((r as { content?: { text?: string }[] }).content ?? []).map((c) => c.text ?? "").join("")
+              : "answered",
+            (e: Error) => e.message,
+          );
+          expect(text, `${name} on ${p.kind}`).toContain(`Unknown tool: ${name}`);
+        }
+      } finally {
+        await client.close();
+      }
     }
   });
 

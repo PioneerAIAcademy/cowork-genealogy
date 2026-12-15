@@ -22,6 +22,7 @@ import {
   IMAGE_PARALLEL_PARTS,
   IMAGE_FIRST_PART_BYTES,
   IMAGE_MIN_PART_BYTES,
+  IMAGE_PART_ATTEMPTS,
   planImageParts,
 } from "../../src/utils/fs-image-fetch.js";
 import { getValidToken } from "../../src/auth/refresh.js";
@@ -867,11 +868,12 @@ describe("fetchFsImageBytes — parallel range download", () => {
    *  the storage link, which serves the byte ranges asked for. */
   function rangedServer(
     file: Uint8Array,
-    opts: { failOnce?: Set<number>; shortAlways?: number } = {}
+    opts: { failOnce?: Set<number>; shortAlways?: number; dropTimes?: Map<number, number> } = {}
   ) {
     let inFlight = 0;
     let maxInFlight = 0;
     const failed = new Set<number>();
+    const dropped = new Map<number, number>();
     mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
       inFlight++;
       maxInFlight = Math.max(maxInFlight, inFlight);
@@ -881,6 +883,11 @@ describe("fetchFsImageBytes — parallel range download", () => {
       if (!range) throw new Error("test server: every request should carry a Range");
       const start = Number(range[1]);
       const end = Math.min(Number(range[2]), file.length - 1);
+      // A dropped connection, as Node's fetch reports it.
+      if ((dropped.get(start) ?? 0) < (opts.dropTimes?.get(start) ?? 0)) {
+        dropped.set(start, (dropped.get(start) ?? 0) + 1);
+        throw new TypeError("fetch failed");
+      }
       if (opts.failOnce?.has(start) && !failed.has(start)) {
         failed.add(start);
         return { ok: false, status: 500, statusText: "Server Error", url: STORAGE, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) };
@@ -957,9 +964,40 @@ describe("fetchFsImageBytes — parallel range download", () => {
     const first = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[0];
     rangedServer(file, { shortAlways: first[0] });
 
-    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL)).rejects.toThrow(
+    await expect(fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { retryPauseMs: 1 })).rejects.toThrow(
       new RegExp(`bytes ${first[0]} to ${first[1]} of the image could not be read`)
     );
+    const asked = mockFetch.mock.calls.filter((c) => headersOf(c[1]).get("Range")?.startsWith(`bytes=${first[0]}-`));
+    expect(asked).toHaveLength(IMAGE_PART_ATTEMPTS);
+  });
+
+  // A 1910 census page failed on two dropped connections in a row with most of
+  // the budget left, and read fine when repeated (2026-12-11).
+  it("reads a part whose connection drops three times, pausing longer before each retry", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const second = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[1][0];
+    rangedServer(file, { dropTimes: new Map([[second, IMAGE_PART_ATTEMPTS - 1]]) });
+
+    const started = Date.now();
+    const result = await fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { retryPauseMs: 40 });
+
+    expect(sameBytes(result.bytes, file)).toBe(true);
+    const asked = mockFetch.mock.calls.filter((c) => headersOf(c[1]).get("Range")?.startsWith(`bytes=${second}-`));
+    expect(asked).toHaveLength(IMAGE_PART_ATTEMPTS);
+    // 40 + 80 + 160 ms of pauses.
+    expect(Date.now() - started).toBeGreaterThanOrEqual(270);
+  });
+
+  it("fails the part, not as out of time, when the next pause would pass the deadline", async () => {
+    const file = fileOf(2 * 1024 * 1024);
+    const second = planImageParts(IMAGE_FIRST_PART_BYTES, file.length)[1];
+    rangedServer(file, { dropTimes: new Map([[second[0], IMAGE_PART_ATTEMPTS]]) });
+
+    await expect(
+      fetchFsImageBytes(RESOLVER, undefined, LOCAL, false, { timeoutMs: 1_000, retryPauseMs: 5_000 })
+    ).rejects.toThrow(`bytes ${second[0]} to ${second[1]} of the image could not be read (fetch failed)`);
+    const asked = mockFetch.mock.calls.filter((c) => headersOf(c[1]).get("Range")?.startsWith(`bytes=${second[0]}-`));
+    expect(asked).toHaveLength(1);
   });
 
   it("names the image and what arrived when the time budget runs out", async () => {

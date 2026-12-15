@@ -1,6 +1,7 @@
 # MCP vs Browser Comparison Testing Plan
 
-**Status:** not started. The genealogists' setup and per-test steps are in
+**Status:** running since 2026-12-07, when the first `Comparison test:` issues
+were filed. The genealogists' setup and per-test steps are in
 [`../comparison-testing-guide.md`](../comparison-testing-guide.md).
 
 ## Goal
@@ -42,7 +43,7 @@ Rules that keep the comparison fair:
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
 - **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06 (`packages/engine/mcp-server/dev/measure-comparison-hints.ts`), 19 of the 103 tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened and any github.com page its searches turned up. A run that opened github.com, or whose searches turned up a github.com page, does not count; it runs again, and every later run of that test adds "-github.com" to every web search.
-- **Nothing changes on FamilySearch.** The prompt says so. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
+- **Nothing changes in Family Tree.** The prompt says so. The MCP arm saves what it finds to the tester's own AI Research tree with the `user_tree_*` tools, which is expected and not checked. Both arms run in the Auto permission mode, where Claude acts on its own and pauses to ask if anything looks unsafe. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything. The built-in browser stays on for the organization: the tester's setup check and this rule keep it out of a run.
 - **Same ending.** Both runs end with Claude writing conclusion.md in its folder, and then closing.md: its answers to that arm's closing questions, which cover the skills it loaded, the websites it opened and the other tree persons its conclusion uses, and in the MCP arm the server build and each problem Claude had with a tool. All four files are attached to the issue, so the two results sit side by side.
 
@@ -98,7 +99,7 @@ How to run it: docs/comparison-testing-guide.md, "Running a test".
 Research question: <question> The person is FamilySearch person <PID>.
 Research this question and write your conclusion to conclusion.md in this folder,
 with the evidence for it and a full citation for each source.
-Do not change anything on FamilySearch.
+Do not change anything in Family Tree.
 
 Add for the browser arm: Use the browser for all research.
 Add for the MCP arm: Use the Genealogy Research tools for FamilySearch and the browser
@@ -214,7 +215,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **A skill keeps its cases.** The test that showed the need for a skill becomes that skill's first case under `eval/tests/skills/<skill>/`, and every change to the skill runs its cases with the skills and without them: `make skill-cases SKILL=<skill>` ([`../specs/e2e-test-spec.md`](../specs/e2e-test-spec.md), "Skill cases").
 - **A restored skill brings its tests.** The old agent's judgment tests come back with the skill and ship beside it (see "Reusing the agent-specific tests").
 - **No agents come back.** What an old agent did comes back as a skill or a tool.
-- **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
+- **Watch the tool count.** The server has 44 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
 The lite runner loads the plugin's skills by default, and `SKILLS=0` runs the same test without them, as `DENY=<tool>` does for a tool. Its run log records the skills the session offered and the ones Claude loaded.
 

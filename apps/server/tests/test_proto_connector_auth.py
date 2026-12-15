@@ -19,7 +19,7 @@ import httpx
 import pytest
 
 from tests.test_proto_auth import _fake_fs
-from tests.test_proto_web import AUTH_ENV, FakeQueue, FakeStore, USER_A
+from tests.test_proto_web import AUTH_ENV, FakeStore, USER_A
 from web import auth, connector_auth, pages
 from web.app import create_app
 
@@ -39,13 +39,12 @@ AUTHORIZE = {
 
 @pytest.fixture(autouse=True)
 def connector_on(monkeypatch):
-    """A chat-off tier with FamilySearch sign-in and the authorization server on."""
+    """FamilySearch sign-in and the authorization server on."""
     for name in AUTH_ENV:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("FAMILYSEARCH_WEB_ENABLED", "true")
     monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     monkeypatch.setenv("FS_TOKEN_ENC_KEY", "k" * 32)
-    monkeypatch.setenv("GENEALOGY_CHAT", "false")
     monkeypatch.setenv("OAUTH_ISSUER", ISSUER)
     return monkeypatch
 
@@ -56,7 +55,7 @@ def _store() -> FakeStore:
 
 def _client(store: FakeStore, application=None) -> httpx.AsyncClient:
     """One browser: the client keeps the cookies each step sets."""
-    application = application or create_app(store, FakeQueue())
+    application = application or create_app(store)
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url=ISSUER)
 
 
@@ -130,7 +129,8 @@ async def test_the_flow_ends_with_one_token_stored_only_as_its_hash(connector_on
     assert store.authorization_codes == {}, "the code is deleted when it is exchanged"
     assert token not in repr(store.connector_tokens)
     assert user.id in store.terms_accepted, "the consent click records the terms"
-    assert store.grants[user.id]["refresh_token_enc"] is None, "a chat-off tier stores no refresh token"
+    assert set(store.grants[user.id]) == {"access_token_enc", "expires_at", "granted_at", "writes"}, \
+        "no refresh token is stored"
 
 
 async def test_the_callback_redirect_keeps_the_code_out_of_caches_and_referers(connector_on):
@@ -180,7 +180,7 @@ async def test_the_metadata_names_this_issuer_and_no_registration(connector_on):
 
 
 async def test_only_the_sdk_routes_named_here_are_served(connector_on):
-    application = create_app(_store(), FakeQueue())
+    application = create_app(_store())
     sdk = {r.path for r in application.router.routes if getattr(r, "path", "") in ("/authorize", "/token", "/register", "/revoke")}
     assert sdk == {"/authorize", "/token"}
 
@@ -231,11 +231,11 @@ async def test_the_consent_page_names_the_client_warns_and_refuses_framing(conne
     text = r.text
     assert "<strong>Claude</strong> (claude.ai)" in text and pages.CONNECTOR_NAME in text
     assert "Continue only if you just clicked Connect in Claude yourself." in text
-    assert "access to your FamilySearch sign-in and to your projects here" in text
+    assert "access to your FamilySearch sign-in." in text and "project" not in text
     assert 'href="terms"' in text and 'href="privacy"' in text
     assert "deleted when the beta ends" in text
     assert f'name="request" value="{signed}"' in text and 'action="connect"' in text
-    # Both links answer on this tier (they exist only with the chat off, which preflight requires).
+    # Both links answer on this tier.
     async with _client(_store()) as c:
         assert (await c.get("/terms")).status_code == 200 and (await c.get("/privacy")).status_code == 200
 
@@ -347,7 +347,7 @@ async def test_a_bad_state_leaves_the_signin_budget_untouched(connector_on, case
     connector_on.setenv("GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "2")
     calls = _fake_fs(connector_on)
     store = _store()
-    application = create_app(store, FakeQueue())
+    application = create_app(store)
     async with _client(store, application) as c:
         fs_state = await _to_familysearch(c)
         if case == "missing":
@@ -366,7 +366,7 @@ async def test_a_cookie_that_claims_the_flow_without_a_valid_request_is_refused(
     store = _store()
     for connector, terms in (({"client_id": "https://evil.example/c"}, True), ("x", True), (None, True)):
         payload = {"verifier": "v", "state": "st", "connector": connector, "terms": terms}
-        cookie = auth._state_cookie(auth.FS_OAUTH_SALT, payload, None)
+        cookie = auth._state_cookie(payload)
         await store.create_signin_state(auth.state_sha256("st"))
         async with _client(store) as c:
             c.cookies.set(auth.FS_OAUTH_COOKIE, cookie)
@@ -376,7 +376,7 @@ async def test_a_cookie_that_claims_the_flow_without_a_valid_request_is_refused(
     async with _client(store) as c:
         signed = await _to_consent(c)
         pending = connector_auth.read_consent(signed)
-        cookie = auth._state_cookie(auth.FS_OAUTH_SALT, {"verifier": "v", "state": "st", "connector": pending}, None)
+        cookie = auth._state_cookie({"verifier": "v", "state": "st", "connector": pending})
         c.cookies.set(auth.FS_OAUTH_COOKIE, cookie)
         assert (await c.get("/callback", params={"code": "fs-code", "state": "st"})).status_code == 400
     assert calls == [] and store.authorization_codes == {}
@@ -461,12 +461,10 @@ async def test_a_revoked_cookies_sign_out_ends_nothing(connector_on):
     assert store.connector_tokens[connector_auth.sha256_hex(token)]["ended_at"] is None
 
 
-@pytest.mark.parametrize("chat", ["true", "false"])
-async def test_with_no_issuer_sign_out_is_the_handoffs_and_a_revoked_cookie_still_revokes(connector_on, chat):
+async def test_with_no_issuer_sign_out_is_the_handoffs_and_a_revoked_cookie_still_revokes(connector_on):
     """The skip above exists to protect connector tokens. A tier that serves no connector
     sign-in keeps the handoff's sign-out exactly: every valid cookie revokes, stale or not."""
     connector_on.delenv("OAUTH_ISSUER")
-    connector_on.setenv("GENEALOGY_CHAT", chat)
     store = _store()
     revoked: list[str] = []
     real = store.revoke_sessions
@@ -502,7 +500,7 @@ async def test_both_pages_give_the_connector_address_the_issuer_serves(connector
         assert "The connector address is not configured" not in page.text
 
 
-# ── a plain browser sign-in with the chat off ────────────────────────────────────
+# ── a plain browser sign-in ─────────────────────────────────────────────────────
 
 
 async def _plain_sign_in(c: httpx.AsyncClient) -> httpx.Response:
@@ -533,7 +531,7 @@ async def test_an_existing_users_plain_sign_in_replaces_the_familysearch_token_o
         r = await _plain_sign_in(c)
         assert r.status_code in (302, 307) and urljoin(ISSUER, r.headers["location"]) == f"{ISSUER}/"
         home = await c.get("/")
-    assert home.status_code == 200, "a chat-off sign-in ends on the landing, not a 404"
+    assert home.status_code == 200, "a sign-in ends on the landing, not a 404"
     assert auth.decrypt(store.grants[USER_A.id]["access_token_enc"]) == "access-2"
     assert store.connector_tokens[connector_auth.sha256_hex(token)] == before and len(store.connector_tokens) == 1
 
@@ -543,7 +541,7 @@ async def test_an_existing_users_plain_sign_in_replaces_the_familysearch_token_o
 
 async def test_with_no_issuer_none_of_the_routes_exist(connector_on):
     connector_on.delenv("OAUTH_ISSUER")
-    application = create_app(_store(), FakeQueue())
+    application = create_app(_store())
     assert application.state.connector is None
     async with _client(_store(), application) as c:
         assert (await c.get("/.well-known/oauth-authorization-server")).status_code == 404
@@ -554,8 +552,8 @@ async def test_with_no_issuer_none_of_the_routes_exist(connector_on):
 
 
 async def test_with_no_issuer_a_new_identity_is_not_sent_to_a_connector_that_is_not_there(connector_on):
-    """A chat-off tier creates no user outside the connector's consent, issuer or not; with
-    none, the refusal does not point at a sign-in this server does not serve."""
+    """The tier creates no user outside the connector's consent, issuer or not; with none,
+    the refusal does not point at a sign-in this server does not serve."""
     connector_on.delenv("OAUTH_ISSUER")
     _fake_fs(connector_on, email=NEW_EMAIL, fs_id="NEW-1")
     store = _store()
@@ -571,8 +569,6 @@ async def test_with_no_issuer_a_new_identity_is_not_sent_to_a_connector_that_is_
     ({"OAUTH_ISSUER": "https://other.example"}, "must equal PUBLIC_URL"),
     ({"PUBLIC_URL": "https://host.example/app", "OAUTH_ISSUER": "https://host.example/app"}, "must have no path"),
     ({"FAMILYSEARCH_WEB_ENABLED": "false"}, "FAMILYSEARCH_WEB_ENABLED must be on"),
-    ({"GENEALOGY_CHAT": "true"}, "GENEALOGY_CHAT must be false"),
-    ({"GENEALOGY_CHAT": ""}, "GENEALOGY_CHAT must be false"),
 ])
 def test_a_misplaced_issuer_refuses_to_start(connector_on, env, why):
     for name, value in env.items():
@@ -580,116 +576,12 @@ def test_a_misplaced_issuer_refuses_to_start(connector_on, env, why):
     with pytest.raises(RuntimeError, match=f"OAUTH_ISSUER.*{why}"):
         auth.preflight()
     with pytest.raises(RuntimeError, match=f"OAUTH_ISSUER.*{why}"):
-        create_app(_store(), FakeQueue())
+        create_app(_store())
 
 
 def test_an_https_issuer_equal_to_public_url_starts(connector_on):
     connector_on.setenv("PUBLIC_URL", "https://host.example")
     connector_on.setenv("OAUTH_ISSUER", "https://host.example")
     auth.preflight()
-    application = create_app(_store(), FakeQueue())
+    application = create_app(_store())
     assert application.state.connector is connector_auth
-
-
-def test_the_spa_reserves_the_connector_paths():
-    from web import spa
-
-    assert {"authorize", "token", "connect"} <= spa.RESERVED
-
-
-# ── seeding image reading at first connect (OPENROUTER_SEED_AT_CONNECT) ───────────
-
-SEED_KEY = "sk-or-v1-seed"
-
-
-async def test_seeding_on_gives_a_user_the_consent_creates_the_key_as_ciphertext(connector_on):
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", "true")
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    _fake_fs(connector_on, email=NEW_EMAIL, fs_id="NEW-1")
-    store = _store()
-    async with _client(store) as c:
-        await _to_code(c)
-    user = next(u for u in store.users.values() if u.email == NEW_EMAIL)
-    stored = store.openrouter_keys[user.id]
-    assert SEED_KEY not in stored, "only ciphertext reaches the store"
-    assert auth.decrypt(stored) == SEED_KEY
-
-
-@pytest.mark.parametrize("switch", [None, "false"])
-async def test_seeding_off_gives_nobody_a_key_even_with_one_in_the_environment(connector_on, switch):
-    if switch is not None:
-        connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", switch)
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    _fake_fs(connector_on, email=NEW_EMAIL, fs_id="NEW-1")
-    store = _store()
-    async with _client(store) as c:
-        await _to_code(c)
-    assert any(u.email == NEW_EMAIL for u in store.users.values())
-    assert store.openrouter_keys == {}
-
-
-async def test_seeding_never_writes_an_existing_users_key(connector_on):
-    """One who has a key keeps it, and one whose key was cleared stays cleared: only the
-    insert carries the seed."""
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", "true")
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    _fake_fs(connector_on)  # USER_A, who already has a row
-    store = _store()
-    async with _client(store) as c:
-        await _to_code(c)
-    assert store.openrouter_keys == {}
-    store.openrouter_keys[USER_A.id] = "their-own-ciphertext"
-    async with _client(store) as c:
-        await _to_code(c)
-    assert store.openrouter_keys == {USER_A.id: "their-own-ciphertext"}
-
-
-async def test_a_plain_sign_in_seeds_nobody_even_where_it_creates_users(connector_on):
-    """With the chat on, a browser sign-in creates the user. Only the connector's consent seeds."""
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", "true")
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    connector_on.delenv("OAUTH_ISSUER")
-    connector_on.setenv("GENEALOGY_CHAT", "true")
-    connector_on.setenv("QUEUE_URL", "https://sqs.us-east-1.amazonaws.com/1/q")
-    _fake_fs(connector_on, email=NEW_EMAIL, fs_id="NEW-1")
-    store = _store()
-    async with _client(store) as c:
-        r = await _plain_sign_in(c)
-    assert r.status_code in (302, 303, 307), r.text
-    assert any(u.email == NEW_EMAIL for u in store.users.values())
-    assert store.openrouter_keys == {}
-
-
-def test_seeding_on_with_no_key_refuses_to_start(connector_on):
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", "true")
-    with pytest.raises(RuntimeError, match="OPENROUTER_SEED_AT_CONNECT is true, but OPENROUTER_SEED_KEY is empty"):
-        auth.preflight()
-    connector_on.setenv("OPENROUTER_SEED_KEY", "   ")
-    with pytest.raises(RuntimeError, match="OPENROUTER_SEED_KEY is empty"):
-        auth.preflight()
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    auth.preflight()
-    assert auth.openrouter_seed_key() == SEED_KEY
-
-
-@pytest.mark.parametrize("value", ["yes", "1", "on", "TRUE "])
-def test_a_seeding_switch_that_is_not_true_or_false_refuses_to_start_or_reads_strictly(connector_on, value):
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", value)
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    if value.strip().lower() == "true":
-        assert auth.openrouter_seed_key() == SEED_KEY
-    else:
-        with pytest.raises(RuntimeError, match="OPENROUTER_SEED_AT_CONNECT"):
-            auth.preflight()
-
-
-@pytest.mark.parametrize("missing", ["SESSION_SECRET", "FS_TOKEN_ENC_KEY"])
-def test_seeding_on_refuses_a_default_secret_even_over_http_with_sign_in_off(connector_on, missing):
-    """The seed key is real whatever else is off, so it is never encrypted under a public string."""
-    connector_on.delenv("OAUTH_ISSUER")
-    connector_on.delenv("FAMILYSEARCH_WEB_ENABLED")
-    connector_on.setenv("OPENROUTER_SEED_AT_CONNECT", "true")
-    connector_on.setenv("OPENROUTER_SEED_KEY", SEED_KEY)
-    connector_on.delenv(missing)
-    with pytest.raises(RuntimeError, match=f"(?s)OPENROUTER_SEED_AT_CONNECT is on.*{missing}"):
-        auth.preflight()

@@ -1,6 +1,5 @@
-# Prototype tool server (apps/server/proto/tools): the genealogy engine on Streamable
-# HTTP (build/http.js) for the search-agent prototype, D16. Build context is the REPO
-# ROOT (the root .dockerignore drops node_modules/.claude/eval/releases; the engine dir
+# The tool server (apps/server/proto/tools): the genealogy engine on Streamable HTTP
+# (build/http.js), the connector's tools. Build context is the REPO ROOT (the root .dockerignore drops node_modules/.claude/eval/releases; the engine dir
 # has no .dockerignore of its own).
 #
 # src/ is compiled here, never the host's build/: a laptop's stale build must not
@@ -27,10 +26,6 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY --from=build /app/build ./build
 # Siblings of build/: both bundled-data readers resolve ../../config/ from build/*/.
 COPY packages/engine/mcp-server/config ./config
-
-# Mount point for the ro config.json bind (compose); the rootfs is read-only at run time,
-# so the directory has to exist in the image.
-RUN mkdir -p /root/.familysearch-mcp
 
 EXPOSE 8787
 

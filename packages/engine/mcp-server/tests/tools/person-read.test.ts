@@ -635,17 +635,25 @@ describe("personReadTool", () => {
     ).toBe(false);
   });
 
-  // 15. Extracts subtype from parent facts
-  it("extracts subtype from parent facts (Biological, Step, etc.)", async () => {
+  // 15. Extracts subtype from parent facts; a BiologicalParent marker reads as none
+  // (lead, 2026-12-11, issue #5188: person_read and user_tree_read agree).
+  it("extracts subtype from parent facts (Step, etc.), and reads a BiologicalParent marker as no subtype", async () => {
+    const link = (r: Awaited<ReturnType<typeof personReadTool>>) =>
+      r.relationships.find((x) => x.type === "ParentChild" && x.parent === "KNDX-MFX" && x.child === "KNDX-MKG");
     mockOk(WITH_RELATIVES);
-    const result = await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL);
-    const aug = result.relationships.find(
-      (r) =>
-        r.type === "ParentChild" &&
-        r.parent === "KNDX-MFX" &&
-        r.child === "KNDX-MKG",
-    );
-    expect(aug?.subtype).toBe("Biological");
+    const bio = link(await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL));
+    expect(bio).toBeDefined();
+    expect(bio?.subtype).toBeUndefined();
+    expect(bio?.facts).toBeUndefined();
+
+    const step: FSTreeResponse = {
+      ...WITH_RELATIVES,
+      childAndParentsRelationships: [
+        { ...WITH_RELATIVES.childAndParentsRelationships![0], parent1Facts: [{ type: "http://gedcomx.org/StepParent" }] },
+      ],
+    };
+    mockOk(step);
+    expect(link(await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL))?.subtype).toBe("Step");
   });
 
   // 16. Omits subtype when parent facts are absent

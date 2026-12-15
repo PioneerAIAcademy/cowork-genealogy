@@ -4,16 +4,15 @@
 
 Searches the **FamilySearch Catalog** — microfilm, books, manuscripts and
 finding aids, described by place, title, author, subject, call number and film
-number — and hydrates its top hits with the item detail that answers the
-question the Catalog is reached for: *where are the originals held, and can I
-see them.*
+number — and hydrates the first hits it returns with the item detail that
+answers the question the Catalog is reached for: *where are the originals held,
+and can I see them.* The hits come in the Catalog's own order, which is title
+order unless `keywords` is given (see **Paging**).
 
 This is a different index from `collections_search`, which covers the
 **indexed record collections**. A parish register that was filmed but never
-indexed is invisible to `collections_search` and present here. That gap is why
-shipped skill docs name the Catalog as a manual step: without this tool the
-agent is told to use a capability it does not have, and in one alpha-feedback
-case it filled the hole with a guess — asserting that a Slovenian village was a
+indexed is invisible to `collections_search` and present here. That gap matters: without this tool a model asked about unindexed holdings has
+no way to look them up, and in one alpha-feedback case it filled the hole with a guess, asserting that a Slovenian village was a
 filial of a mother parish, and sending the user to the wrong registers.
 
 Every figure below is measured, from `packages/engine/mcp-server/dev/probe-catalog.ts`
@@ -31,7 +30,7 @@ search hit is thin: `title`, `creator`, `repositoryCalls`, `identifier`, and a
 `coverage.temporal` that was empty on all 1,697 hits sampled — no dates, no
 format, no film, no online status (probe F). So the question the Catalog is
 reached for cannot be answered from a search alone, and a `catalog_read`
-sibling would cost a second agent turn before any answer existed. This tool
+sibling would cost a second turn before any answer existed. This tool
 fetches the item detail itself and answers in one turn.
 
 **The item calls run in parallel, and `N` is deliberately small.** The service
@@ -57,7 +56,7 @@ volume that degraded the service, and at the degraded 11 s with all ten in
 flight the hydration still finishes in ~11 s — well inside the budget below.
 At the cap of 25 it is 26 requests per call and roughly six searches, which is
 the number that decides whether 25 is safe. Raising the cap is additive;
-lowering it after agents depend on it is not.
+lowering it after callers depend on it is not.
 
 **The budget is anchored at tool entry, and it must cut off rather than wait.**
 `mapWithConcurrency` (`src/utils/place-resolver.ts`) has no deadline: called
@@ -84,7 +83,8 @@ itself.
 
 It does **not** abort them, and that limit is worth stating rather than
 implying. `standardPlaceToRepId` exposes no budget parameter, so a pathological
-place resolution still exceeds the Cowork cap with nothing this tool can do.
+place resolution can still run past the 50 s deadline, and past the 60 s cap Cowork's
+bridge imposed, with nothing this tool can do.
 What it must not do is carry on: the deadline is re-checked **after**
 resolution, because `Math.max(0, deadline - Date.now())` is then `0` and
 `AbortSignal.timeout(0)` turns the search into `Request to <whole query URL>
@@ -225,8 +225,7 @@ them: they ask for microfilmed and image-only holdings, which `filmNotes[]` and
 unknown-argument guard (`rejectUnknownArgs`, `src/utils/unknown-args.ts`),
 with a message that says to drop the key and search by place, and points to
 `volume_search`'s `recordTypeGroups` with its valid groups. It does not offer
-`subject` or `keywords` as a record-type filter: the two agents that call this
-tool search by place only, and `subject` was never measured narrowing by
+`subject` or `keywords` as a record-type filter: callers search by place only, and `subject` was never measured narrowing by
 record type.
 
 **Always sent:** `m.queryRequireDefault=on`. Without it the query term
@@ -294,10 +293,9 @@ an error; the flag tells the agent its place filter is looser than it asked for.
 the Catalog had fewer or when some were left off the end (`hitsOmitted`).
 
 A hit carries no item URL. The URL is the Catalog's item record, which answered
-401 without a sign-in token when probed on 2026-10-22, so neither an agent nor a
+401 without a sign-in token when probed on 2026-10-22, so neither a model nor a
 person can open it. The tool uses it only to hydrate the hit, and `id` is its
-item segment. The item's `author` list is not carried either: no plugin body,
-validator or recorded fixture reads it. Nor is a film note's `copy_location`:
+item segment. The item's `author` list is not carried either: nothing reads it. Nor is a film note's `copy_location`:
 the hit's `repositoryCalls` names the same places ("Online", "FamilySearch
 Library", "Granite Mountain Record Vault"), so it only repeated them on every
 reel. A `catalogId` hit is the exception: it has no search hit to take
@@ -337,7 +335,7 @@ note that lacks a field another has. The same reel held in two places (the
 vault and the library) is one entry, since the copy location is no longer
 carried; its two copies carry the same notes, so without that rule each text
 would appear twice. Keeping reels apart
-matters because the plugin reads `filmNumber` and `imageGroupNumber` off each
+matters because callers read `filmNumber` and `imageGroupNumber` off each
 entry as a fact about one reel, and a merge across a difference would give an entry that says
 something no note said. Splitting the joined `text` of the entries of a reel
 back into its notes is exact while no note text contains the separator. None did
@@ -348,7 +346,7 @@ on 2026-10-22.
 format or shelving area (for example `Digital`, `Film`, `Fiche`, `B1 Floor Film`),
 not which reel it is. `imageStartNumber`, the Catalog's `item_image_start_no`, was
 absent from every film note in those same answers. `indexed` is the Catalog's
-`fs_indexed`. No plugin body, validator or recorded fixture reads any of the
+`fs_indexed`. Nothing reads any of the
 three, so notes that differ only in one of them are one reel.
 
 ### `filmForYear`
@@ -362,8 +360,7 @@ covering `filmYear`. `line` is the finished sentence a caller relays word for wo
 true. The tool writes it so the film number reaches the researcher as the Catalog
 gives it: search-external-sites, told to compose that sentence itself, dropped the
 number in 2 of 2 runs of `ut_search_external_sites_mcc`. A hit with no covering note
-gets no field. Computed in the pure, exported `attachFilmForYear`, which the eval mock
-runs over its canned answers.
+gets no field. Computed in the pure, exported `attachFilmForYear`.
 
 ### `filmNotesTotal`
 
@@ -377,6 +374,12 @@ entries that fit, each one whole and in the order the item has them: an entry
 that did not fit is skipped, and the entries after it are still listed (see
 **Answer size**). `filmNotesTotal` is the item's entry count, whichever were
 listed.
+
+On a search by `filmNumber`, the entries for that film are tried before all
+others, so a cut lists the film that was asked for unless its own entry is larger
+than the hit's room. The film matches by microfilm number or DGS, leading zeros
+ignored. Measured 2026-12-15: before this, `filmNumber: "007080132"` listed 163 of
+the 468 entries of `koha:361915` and not the one for DGS 7080132.
 
 ### `hitsOmitted`
 
@@ -513,7 +516,7 @@ are each tested.
 service `image_search` uses — DGS 5157135 → apid `TH-1942-25137-31341-10`
 (probe G). It is surfaced as `imageGroupNumber` **because that is the parameter
 name `image_search` and `fulltext_search` take**, so a Catalog item hands them
-their input directly rather than leaving the agent at a film number with
+their input directly rather than leaving the caller at a film number with
 nowhere to go.
 
 The tool description says this in words a researcher's question uses: a film
@@ -541,9 +544,8 @@ left off the end.
 ### Why
 
 Claude Code saves any tool result longer than 50,000 characters to a file and
-hands the agent a preview. The agent has to read that file back to see the rest,
-and the plugin cannot count on that (see `old-server:docs/specs/sidecar-read-tool-spec.md`,
-section 4). `locality-guide` has `Read` but no `Bash`. So an answer over the line
+hands the model a preview. The model has to read that file back to see the rest,
+and a caller cannot count on that. So an answer over the line
 loses the hits past the preview, and this tool has to stay under it.
 
 A default call could go over. On 2026-10-22, Ireland with `Catholic parish
@@ -602,8 +604,8 @@ over, leaves hits off the end. The fit:
    order the item has them. The field a cut adds is paid for out of the
    same offer, and what the hit leaves unused stays in the surplus.
 
-The first entry of every reel goes first because those carry the numbers the
-plugin reads (`filmNumber`, `imageGroupNumber`), where a later entry of a dense
+The first entry of every reel goes first because those carry the numbers
+callers read (`filmNumber`, `imageGroupNumber`), where a later entry of a dense
 reel adds only text. Without that rule the early entries of one dense reel can use
 the room that the numbers of a reel later in the item need: on the saved Ireland
 answer, listing the entries in order loses one of the item's seven reels
@@ -708,23 +710,17 @@ says what was cut either way, so nothing is cut without saying so.
   through this tool, even as the only hydrated hit. The largest item measured on
   2026-10-22, a `Norway, kirkebøker` volume of 1,804 entries, is more than four
   times the budget by itself, after merging and without `shelf`. The tool has no
-  input for paging through an item's entries. For that item an agent cannot reach
+  input for paging through an item's entries. For that item a caller cannot reach
   the rest; a person can read it in the FamilySearch Catalog.
 - At a large `count` the hits that are left off the end are not listed at all. The
   answer says how many, and a smaller `count` or a narrower query brings them back.
 
-### Recorded answers
+### Shaping a shaped answer
 
-The recorded answers in `eval/fixtures/mcp/catalog-search-*.json` stand in for
-the tool in the eval runs, so they are held in the shape the tool returns. A
-test fails if shaping any of them would change it, if one carries a field the
-tool no longer returns (`shelf`, `imageStartNumber`, `url`, `authors`,
-`indexed`, `filmNotesHint`, `hitsOmittedHint`), or if one carries a total that
-is not more than the entries it lists, or a count of left-off hits that is not a
-count or does not match `returned`. An `{ error }`
-envelope has no hits and is left as it is. Shaping a shaped answer changes
-nothing: a hit that carries `filmNotesTotal` is counted as it stands and is not
-merged again, and an answer that carries `hitsOmitted` keeps it.
+An `{ error }` envelope has no hits and is left as it is. Shaping a shaped
+answer changes nothing: a hit that carries `filmNotesTotal` is counted as it
+stands and is not merged again, and an answer that carries `hitsOmitted` keeps
+it.
 
 ## Paging
 
@@ -736,7 +732,28 @@ on them. **This decision does not lean on them** — not paging is the right cal
 at any ceiling, because of the silent-ignore behaviour below. `count` maxes at
 200 and `offset` is honoured to 9,990 (10,000 → 400), so a
 result set is walkable only to its first 10,000 items — and there is **no
-`sort` parameter**, so relevance order is the only order (probe D, E).
+`sort` parameter** (`m.sort` and `sort` are rejected, probe D), so the order is
+the Catalog's own: **title order** (numbers first, then A–Z) when no `keywords`
+are given, and ranked by relevance when they are. The title order holds for any
+search without `keywords`, not only a place-only one: a `title`, `subject` or
+`availability` filter beside a place came back A–Z too. `hydrate` fetches detail
+for the first N hits in that order, so without `keywords` they are the first N
+titles, not the best N.
+
+Measured 2026-12-14, from `packages/engine/mcp-server`:
+
+```
+npx tsx dev/try-catalog-search.ts "Maine, United States" --count 8 --hydrate 0
+```
+
+gives 3,914 hits whose first are "1671 roll of the inhabitants of the Coast of
+Acadia", "1718-2018 : reflections on 300 years of the Scots Irish in Maine",
+"175th anniversary Sangerville…", "1776-1976 : commemorative publication of the
+York, Maine Bicentennial Committee" and "1790 census of Maine". Adding the
+keyword `census` (`… "Maine, United States" "census" --count 8 --hydrate 0`)
+gives 151 hits, the first being "Heads of families at the first census of the
+United States taken in the year 1790, Maine" and "First census of the United
+States, 1790, Maine". This would move if FamilySearch changes its default sort.
 
 The reason not to page is stronger than the ceiling. Under the degraded regime
 a deep offset **stops erroring and starts being silently ignored**: `offset=5000`
@@ -758,13 +775,13 @@ result set rather than as another page.
 | `catalogId` answers 404 | `No Catalog entry <id>; check the ID, or search by title or film number.` — never `hits: []` |
 | `catalogId` answers 200 with no `source` object | names the id and says to retry, then search by title or film number; never an empty hit |
 | `catalogId` answers 401, 403, another non-2xx, or a 200 that is not JSON | the same messages as the search, from the same helpers, naming the Catalog **lookup** where the search's say search |
-| no searchable field given | names the nine fields and says at least one is required — refused before any request. "Given" means a value the query can **carry**: the guard and `buildQuery` ask the same question (`searchableValue`), because a guard testing presence while `buildQuery` tested `typeof === "string"` let `filmNumber: 568142` through to a query with no `q.*` filter at all — the whole catalogue's top 25, returned as if they answered. The MCP boundary checks argument names, not types (`server.ts` casts `arguments`), so a number, `null` or a blank string is a live input |
+| no searchable field given | names the nine fields and says at least one is required — refused before any request. "Given" means a value the query can **carry**: the guard and `buildQuery` ask the same question (`searchableValue`), because a guard testing presence while `buildQuery` tested `typeof === "string"` let `filmNumber: 568142` through to a query with no `q.*` filter at all — the whole catalogue's first 25, returned as if they answered. The MCP boundary checks argument names, not types (`server.ts` casts `arguments`), so a number, `null` or a blank string is a live input |
 | `standardPlace` present but not a usable name (object, array, blank) | names the value. It was the one field read unguarded, so the resolver's internal `s.trim is not a function` reached the agent verbatim. A number is coerced to its text, as `str` does for unquoted film numbers, and simply fails to resolve |
 | `exactPlace` without a place | refused, not dropped: `.exact` alone 400s, and silently dropping it returned the WIDER set with nothing saying so, so the agent read the hit count as an answer to the narrower question it asked |
 | `year` non-integer, or outside 1000–2200 | names the range and the value. Integrality alone is not enough: `1e21` **is** an integer and reaches the wire as `q.year=1e%2B21`, costing the same 400 as the `NaN` the guard was written for; `0` and `-1850` likewise |
 | `exactPlace` not a boolean | refused. It was the one field with no type guard, and a bare truthiness test: `"false"`, `"no"`, `[]` and `{}` all silently turned the **narrowing** filter on, answering 803 of Maine's 3,902 items as the whole set. Two sweeps hunting silent *widening* walked past it because this one narrows |
 | `count` or `hydrate` given as `null` | refused. `?? DEFAULT` treats null as absent, so these were silently defaulted while null on every other field is refused — the asymmetry both earlier wrong-answer bugs came from |
-| any `q.*` field present but not a value the query can carry | refused, never dropped. Dropping one silently WIDENS the answer: with `{ standardPlace: "Maine, United States", keywords: {} }` the keywords vanished and the agent got the top 25 of all 3,902 Maine items as the answer to "Maine + parish registers", `placeResolved: true`, nothing saying a filter had gone. An earlier fix closed only the case where every field was unusable |
+| any `q.*` field present but not a value the query can carry | refused, never dropped. Dropping one silently WIDENS the answer: with `{ standardPlace: "Maine, United States", keywords: {} }` the keywords vanished and the agent got the first 25 of all 3,902 Maine items as the answer to "Maine + parish registers", `placeResolved: true`, nothing saying a filter had gone. An earlier fix closed only the case where every field was unusable |
 | a 200 whose body is not a JSON object, **including a top-level array** | `typeof [] === "object"`, so an array body walked through the guard written for exactly this and answered `{ totalHits: 0, returned: 0, hits: [] }` — a clean, authoritative "the Catalog holds nothing here", which an agent records as negative evidence it never obtained. The body is now unwrapped like every container inside it |
 | a 200 whose body is not a JSON object | names the Catalog and says to retry. Imperva fronts this host and answering 200 with a challenge page is ordinary for it — the thing `Accept` exists to prevent, with no fallback if it is ignored. Unguarded, the agent got `SyntaxError: Unexpected token '<'` |
 | `count` outside 1–200, or `hydrate` outside 0–25, or either non-integer | names the range and the value given. Both bounds are checked, not just the cap: `hydrate: -1` passed a one-sided `> MAX` test, and `slice(0, -1)` then kept all-but-one hit as targets while `mapWithConcurrency` clamped `-1` to **one** worker — 59 serial item calls against a cap of 25 |
@@ -810,7 +827,7 @@ readers and every access uses one of them:
 | the **rep** id reaches `q.placeId` | the Maine → Timor-Leste substitution (probe C) |
 | `m.queryRequireDefault=on` is always sent | 12,344 vs 2,046,826 (probe B) |
 | `note`/`subject`/`film_note` normalize from object, array and absent | XML collapse (probe F) |
-| a hydrated hit carries neither the item URL nor `authors`, and its film notes no `indexed`; the item call is still made to that URL; every other field is as before | the URL answers 401 without a sign-in token, and no plugin body reads `authors` or `indexed` |
+| a hydrated hit carries neither the item URL nor `authors`, and its film notes no `indexed`; the item call is still made to that URL; every other field is as before | the URL answers 401 without a sign-in token, and nothing reads `authors` or `indexed` |
 | hydration deadline abandons in-flight calls | fake timers, one item resolving at 90 s, `advanceTimersByTimeAsync(120_000)`; asserts `hydrationTimedOut: true` and `hydrated: false`. **Not** a never-resolving mock — with the deadline removed that hangs to the vitest timeout instead of failing an assertion. This departs from the issue's trap wording, which predates the break table |
 | `offset` is never sent | the silent-ignore trap (probe E) |
 | `BROWSER_USER_AGENT` and the bearer are both sent | probe A |
@@ -891,6 +908,7 @@ readers and every access uses one of them:
 | ten hits of two entries of about 150 characters each, offered 250 each, are all listed whole; on saved answers padded to count 100, no cut hit is bigger than the same hit whole | a cut that adds a field can cost more than the entries it removes |
 | a cut skips an entry that does not fit and goes on listing the ones after it; it tries the first entry of every reel before a reel's later ones; it lists a reel by a later entry when its first does not fit; what it lists is whole and in the item's order | a large entry ended the list while room stayed, and a dense reel could take the room another reel's numbers needed |
 | the exact size of 10 entries lists them all and one character less lists one fewer, and the same at 100 | every character is counted, so the tenth and the hundredth entry go in only when they fit to the character |
+| a search by film number lists that film's entry when the list is cut, by microfilm number, DGS or zero-padded DGS, given as text or a number, within the budget and in the item's order; a film number no entry has changes nothing | the cut left out the film that was searched for |
 | a cut keeps at least one entry when the rest of the answer already exceeds the budget; a single huge entry is listed whole and is not called cut, and the hit beside it is listed at its floor; one hit whose fields other than the film notes pass the budget is listed whole with the rest left off | the two cases the bound allows to go over |
 | every character is counted, the field a cut hit adds included, at five budgets; over random answers the answer is its base plus what the lists cost | the serialized answer is at most the budget |
 | over random answers the answer ends within the budget whenever a brute-force search finds a listing within it, and otherwise hits are left off the end only as far as it takes with every hit at its floor, and the hits that stay are then fitted into the room the others freed; an answer that fits is left exactly as it came | the floors are reserved, nothing is left off that need not be, and the room a hit left off frees is not wasted |
@@ -900,7 +918,6 @@ readers and every access uses one of them:
 | hits are left off the end until the answer fits and exactly as many as it takes; an answer that fits loses none and carries no `hitsOmitted`; an answer shaped again into a smaller budget adds to its count; one hit is kept however small the budget; a count of 1 for one | the bound on the hit list |
 | a hit beside a 39,000-character hit is listed whole once that hit is left off, not held at its floor | a fit made before hits are left off cuts the hits that stay for room nobody then uses |
 | an `{ error }` envelope comes back from `shapeAnswer` as it came | it has no hits, and a tool can return that envelope |
-| every `catalog-search-*.json` under `eval/fixtures/mcp/` is unchanged by shaping, carries none of `shelf`, `imageStartNumber`, `url`, `authors`, `indexed`, `filmNotesHint` and `hitsOmittedHint`, and has no cut field with a bad value, and the glob finds the files it guards; the guard on the cut fields rejects a total that is not more than the entries listed, a count of left-off hits that is not a count and a `returned` that is not the hits listed, and passes a cut answer, an uncut one and an error envelope | the recorded evals are graded on an answer the tool still gives. `mcp-fixture-shape.test.ts` reads keys one level below the response and does not see film notes |
 
 ## Live check
 
@@ -916,7 +933,7 @@ npx tsx dev/try-catalog-search.ts "Ireland" "Catholic parish registers baptism m
 ```
 
 The second is the alpha-feedback case: a place with unindexed holdings where
-the agent previously guessed a mother parish.
+a model previously guessed a mother parish.
 
 The last five are the answer-size check: the four calls measured on 2026-10-22,
 and the Ireland call at `--count 120`, which is the check of the bound on the hit
@@ -948,14 +965,3 @@ can be regenerated from the saved answers.
 
 No CI job sees the size of a live answer. The tests pin the fixtures they build,
 so this run is the check that the bound holds on the Catalog as it is today.
-
-## Not in this spec
-
-`research-plan`'s `planning-standards.md` line is being routed elsewhere and
-may not survive. Editing it here would buy a paid eval run for a file about to
-move. The `locality-guide` grant and Javorje acceptance test shipped separately.
-
-`search-records` grants the tool and names it in its 0-hit lever and its
-exhaustive-exit checklist (`references/search-strategy-levers.md`); its unit
-tests register two empty catch-all fixtures (`catalog-search-empty*.json`) so a
-call never aborts the run.

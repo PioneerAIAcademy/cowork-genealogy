@@ -391,7 +391,9 @@ function flattenSources(
 
 /** The register volume the page image is in, from its DigitalArtifact source's
  *  coverage (record-read-tool-spec.md §6.1). The source of `imageArk` first,
- *  then the first page-image source that has a coverage. */
+ *  then the first page-image source that has a coverage. The coverage's record
+ *  type is left out: a parish book of baptisms, marriages and deaths carries one
+ *  catalog type, which contradicts most of the records in it. */
 function pageVolume(
   sources: SimplifiedSourceDescription[],
   imageArk: string | undefined,
@@ -408,7 +410,6 @@ function pageVolume(
   const volume: RecordReadVolume = {};
   if (hasText(c.standard_place)) volume.place = c.standard_place;
   if (hasText(c.date_range)) volume.dateRange = c.date_range;
-  if (hasText(c.record_type)) volume.recordType = c.record_type;
   return Object.keys(volume).length > 0 ? volume : undefined;
 }
 
@@ -498,6 +499,10 @@ function capPersonas(
     for (const id of omittedIds) delete out.birthRanges[id];
     if (Object.keys(out.birthRanges).length === 0) delete out.birthRanges;
   }
+  if (isObject(out.parentBirthplaces)) {
+    for (const id of omittedIds) delete out.parentBirthplaces[id];
+    if (Object.keys(out.parentBirthplaces).length === 0) delete out.parentBirthplaces;
+  }
 }
 
 /**
@@ -517,7 +522,8 @@ function capPersonas(
  *    persona, its one-hop relatives, the principal and then document order
  *    whole, the next `RECORD_READ_STUB_PERSONAS` as `{id, ark, gender, names}`
  *    stubs, and counts the rest in `personsOmitted`, dropping every
- *    relationship and `birthRanges` key that names an omitted persona.
+ *    relationship and `birthRanges` or `parentBirthplaces` key that names an
+ *    omitted persona.
  *
  * Applied at the MCP boundary only (`recordReadMcpTool`) and in the eval mock's served
  * path. The old extraction writer and same_person call `recordReadTool` in-process and

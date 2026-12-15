@@ -2,8 +2,8 @@
 
 eval/.env holds ANTHROPIC_API_KEY (written by Setup.bat). The judge talks to
 the Anthropic API directly via the SDK, which reads ANTHROPIC_API_KEY from the
-process env — so without this the judge fails to authenticate. In run_e2e that
-surfaces as "agent ran, judge skipped"; in calibrate_judge it surfaced as every
+process env, so without this the judge fails to authenticate. In the old stack's
+runner that surfaced as "agent ran, judge skipped"; in calibrate_judge it surfaced as every
 case erroring and the sweep reporting BELOW target (an auth problem wearing a
 judge-quality problem's clothes). A key already set in the shell wins.
 

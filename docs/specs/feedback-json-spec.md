@@ -4,10 +4,10 @@
 
 This spec is the contract between the two **producers** that emit
 `feedback.json` and the triage workflow that reads it — all in this
-repo. The producers are the Electron viewer, the web tier
-(`apps/server/proto/web/feedback.py`), and the submission dialog they shared. The
-viewer and the dialog have been deleted; the bundles they produced still read
-under this contract. The
+repo. The producers were the Electron viewer, the web tier
+(its feedback module, at the `old-server` tag), and the submission
+dialog they shared. All three have been deleted; the bundles they produced still
+read under this contract. The
 consumers are the feedback workflow
 (`docs/specs/feedback-case-spec.md`) and a Claude Code skill
 (`/compare-state`), which read `feedback.json` from
@@ -83,9 +83,8 @@ related additions (manifest, screenshots) go inside `_feedback/`.
 }
 ```
 
-**Two producers, one schema.** The Electron viewer (deleted; its bundles
-remain) and the web tier
-(`apps/server/proto/web/feedback.py`) both emit this file, and the triage workflow
+**Two producers, one schema.** The Electron viewer and the web tier
+(both deleted; their bundles remain) both emitted this file, and the triage workflow
 consumes either unchanged. Both producers emit `build_date` and `git_sha`
 (below; the viewer since it gained the build stamp — before that only the web producer did), and the
 web producer sets `platform` to the literal `"web"`; everything else is identical.
@@ -189,8 +188,7 @@ If the form's set of fields ever diverges between `feedback.json`
 and `FEEDBACK.md`, `feedback.json` is authoritative.
 
 The template above is a **suggestion**, not a requirement. The
-templates in the Electron viewer and
-`apps/server/proto/web/feedback.py` use slightly different headings
+templates in the Electron viewer and the web tier used slightly different headings
 (`## What it should have done`, extra metadata bullets, a
 section listing dropped files). The spec does
 not mandate a specific Markdown layout — render whatever is most
@@ -236,8 +234,7 @@ consuming skills can rely on it:
 - **Thinking blocks are kept** in assistant messages. The agent's
   internal reasoning is the highest-value signal for triage and exists
   nowhere in the persisted project files, so it is retained rather than
-  stripped (`feedback.ts` and `feedback.py` both keep it; pinned by
-  `test_session_log_keeps_thinking_and_filters_non_conversation`).
+  stripped (both producers kept it).
 - **Entries are filtered to the submitting project's `cwd`** —
   multi-project sessions get one log per submission, scoped to
   the failing project only.
@@ -395,8 +392,7 @@ when the actual failure categories are observable.
 ## 8. Out of scope for this spec
 
 - The zip's overall layout (which project files are included, how
-  they're packaged) — that's already established by the producers
-  (`apps/server/proto/web/feedback.py`).
+  they're packaged) — that was established by the producers.
 - The Drive upload mechanism — already in place.
 - Anything the dev tooling does with `feedback.json` after reading
   it — that's `feedback-case-spec.md`.

@@ -107,7 +107,7 @@ place fetchers all hit anonymous endpoints.
 | `pageSize` | integer | No | Volumes per page, 1–50. Defaults to **50**, or **10** when `summary` is set (see [Answer size](#answer-size) and [Summary](#summary-record-type-rollup)). Sent as the request body's `pageSize`, so it is part of what a `pageToken` is bound to: the next page sends the `query.pageSize` the previous page echoed. |
 | `pageToken` | string | No | Opaque pagination cursor. Pass back the `nextPageToken` from a previous response to fetch the next page. **Must be sent together with the same `standardPlace`/`startYear`/`endYear`/`recordTypeGroups`/`pageSize`** that produced it (see [Pagination](#pagination)). |
 | `summary` | boolean | No | First page only (refused with `pageToken`). Adds `summary`: every matching volume, not just this page, counted by record-type group. See [Summary](#summary-record-type-rollup). |
-| `omitSearchable` | boolean | No | Drop already-searchable volumes (`fulltextSearchable: true`, or `recordSearchablePercent` ≥ 50) out of `results`, replacing each with a one-line entry in `searchableOmitted`. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes). Ignored by `summary`, which still counts every volume. |
+| `omitSearchable` | boolean | No | Drop already-searchable volumes (`fulltextSearchable: true`, or `recordSearchablePercent` ≥ 50) out of `results`, replacing each with a one-line entry in `searchableOmitted`. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes). A volume carrying `imagesViewable: false` stays in `results`. Ignored by `summary`, which still counts every volume. |
 
 ### Fixed fields (always sent in the group-search request body)
 
@@ -241,9 +241,8 @@ concept id — not an enumeration of the types beneath it.
 ### The group vocabulary
 
 `recordTypeGroups` is a **closed** vocabulary declared as an `enum` on the tool's
-input schema, following the `enum: [...CONST_LIST]` precedent in
-`extraction-append.ts` and `research-log-append.ts`. The names live in the schema
-rather than in any `SKILL.md`, so they cost no tokens per skill invocation.
+input schema, following the `enum: [...CONST_LIST]` pattern. The names live in the schema
+rather than in a prompt, so they cost no tokens per call.
 
 **The enum literals are exactly the values in the *Group* column below**, verbatim
 and case-sensitive — `"ID documents"`, `"Poor Law"`, `"Government Pensions"`.
@@ -399,26 +398,23 @@ Nothing is lost by omitting them.
 
 **Three sibling tools already accept a `recordType`, and none of their
 vocabularies is this one.** The differences are deliberate, but they are a trap
-for an agent transferring a value between tools, so they are spelled out here
+for a caller transferring a value between tools, so they are spelled out here
 rather than discovered.
 
 | Where | Field | Type | Vocabulary |
 |---|---|---|---|
 | `record_search` | `recordType` | string | **closed, 8**, lowercase: `birth`, `marriage`, `death`, `census`, `immigration`, `military`, `probate`, `other` — mapped to the upstream integer encoding (`RECORD_TYPE_TO_INT`, `src/tools/record-search.ts`) |
 | `fulltext_search` | `recordType` | string | **open**, free text, forwarded as `f.recordType0` |
-| `research.json` | `record_type` | string | **open enum, snake_case** — `record_type_recommended` in `enums.schema.json`, e.g. `census`, `vital_record`, `probate`, `church` |
+| `external_links_search` | `recordType` | string | **open**, free text, trimmed and lowercased; only orders `results[]` (`military` is the one ranked value), filters nothing |
 | **`volume_search`** | **`recordTypeGroups`** | **string[]** | **closed, 47**, Title Case — this document |
 
 **They filter different objects, which is why one vocabulary cannot serve all
-four.** `record_search`'s `recordType` narrows indexed *records* by the event the
+of them.** `record_search`'s `recordType` narrows indexed *records* by the event the
 record attests. `volume_search`'s `recordTypeGroups` narrows *volumes* by the kind
 of book. A single volume of `Religious` records contains birth, marriage and death
 records at once, so "this volume is a church register" and "this record is a
 birth" are orthogonal statements — not coarse and fine versions of one statement.
-`research.json`'s `record_type` is a third thing again: what a human wrote down
-about a source in the research log.
-
-Approximate correspondences, for an agent moving from a record search to a volume
+Approximate correspondences, for a caller moving from a record search to a volume
 search. **Approximate is the operative word** — each row is a widening, not an
 equivalence, because a volume carrying one event type generally carries others:
 
@@ -468,7 +464,7 @@ The concept id is the only stable key.
 
 `recordTypeConceptId` is surfaced in the [Output](#output) on a coverage row whose
 display name is missing, so a consumer can still identify that type. Where the
-name is present the id is left off: no agent reads it, and repeated on every row it
+name is present the id is left off: nothing reads it, and repeated on every row it
 was part of what overflowed the answer (see [Answer size](#answer-size)).
 
 ### What the filter excludes, and what it does not
@@ -598,13 +594,14 @@ per-group sub-fetch**. Each group carries:
 
 | API field | Meaning |
 |-----------|---------|
-| `childCount` | Total images in the group |
+| `childCount` | Images in the group **this user can view**: 0 on a volume whose images are refused, though they exist (see [Which volumes this user can view](#which-volumes-this-user-can-view)) |
 | `indexedChildCount` | Images indexed into structured records |
 | `noIndexableDataChildCount` | Images with no indexable data (blanks, covers, etc.) |
 
 The tool derives:
 
 - **`imageCount`** ← `childCount`
+- **`imagesViewable: false`** when `childCount` is 0; absent otherwise
 - **`recordSearchablePercent`** ← `round( indexedChildCount / (childCount − noIndexableDataChildCount) × 100 )`
 
 The denominator excludes non-indexable images so the percent reflects
@@ -670,7 +667,8 @@ on the full `groupName` is exact — no prefix fallback is needed.
 | Field | Type | Description |
 |-------|------|-------------|
 | `imageGroupNumber` | string | The group's `groupName` (e.g., `"004452257"` or `"007621224_005_M99P-2TQ"`). Pass to `image_search` to list its images, to `fulltext_search` (as its `imageGroupNumber`) to search this volume's text, or to `record_search`'s `imageGroupNumber` filter — all three accept the split form, which is why no separate bare-number prefix is returned. |
-| `imageCount` | number \| null | Total images in the group (`childCount`); `null` if counts couldn't be fetched. |
+| `imageCount` | number \| null | Images in the group this user can view (`childCount`); `null` if counts couldn't be fetched. |
+| `imagesViewable` | `false`? | Present only when this user cannot view the volume's images online (`imageCount` 0). The volume is kept, not dropped: it is possibly viewable at a FamilySearch Center or an affiliate library. Absent on every other volume. See [Which volumes this user can view](#which-volumes-this-user-can-view). |
 | `recordSearchablePercent` | number \| null | Percent of indexable images that are indexed into searchable records; `null` if not computable or counts couldn't be fetched. |
 | `fulltextSearchable` | boolean \| null | `true`/`false` from the full-text endpoint; `null` if the check failed. |
 | `title` | string? | Human-readable title, when present. |
@@ -710,8 +708,8 @@ So `dateRange` keeps the archival display string when there is one, and is
 when only the start year is present, and `"until 1812"` when only the end year is.
 
 **The pair itself is not emitted.** `startYear`/`endYear` were once returned on every
-row, alongside a `dateRange` that already carried the span; no
-agent read them, and on the oversized pages they were a third of the answer.
+row, alongside a `dateRange` that already carried the span; nothing
+read them, and on the oversized pages they were a third of the answer.
 `dateRange` is the only date on a row, which is why a one-sided span names its
 open side: a bare `"1870"` would read as that one year.
 
@@ -815,8 +813,15 @@ each — and that repetition was most of an oversized page.
     "record types), how much of the volume is indexed for record_search " +
     "(recordSearchablePercent), and whether it is full-text searchable " +
     "(fulltextSearchable). " +
+    "A volume carrying imagesViewable: false (imageCount then reads 0) has no " +
+    "images this user can view online; it is possibly viewable at a FamilySearch " +
+    "Center or an affiliate library, so do not plan image_search or image_read on it. " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
+    "A search for a town returns the volumes catalogued at the town, not those " +
+    "catalogued at the county, municipality or department above it, and many registers " +
+    "are catalogued there: search the place above as well, and read each volume's " +
+    "`places` to see where it was catalogued. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
     "pass back nextPageToken " +
     "(with the same standardPlace, years, record-type groups and pageSize) as " +
@@ -891,7 +896,8 @@ each — and that repetition was most of an oversized page.
         description:
           "Set true to also get `summary`: every matching volume " +
           "(not just this page) counted by record-type group, with how many are " +
-          "browse-only and how many full-text-only, plus an untyped bucket. A volume " +
+          "browse-only and how many full-text-only, plus an untyped bucket and " +
+          "notViewable, how many this user cannot view online. A volume " +
           "counts in every group its " +
           "coverages reach, parents included. First page only — not with pageToken. " +
           "Slower: it reads all matching volumes. If it cannot be computed, the page " +
@@ -905,7 +911,8 @@ each — and that repetition was most of an oversized page.
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
           "this page only, so results can be empty while nextPageToken is set. " +
-          "totalResults is unaffected.",
+          "totalResults is unaffected. A volume carrying imagesViewable: false " +
+          "stays in results.",
       },
     },
     required: ["standardPlace"],
@@ -936,7 +943,7 @@ all other authenticated tools. Do not re-implement token plumbing.
 | Resolved place has no placeRepIds | Throw: `"No place representations found for \"{standardPlace}\"."` |
 | `recordTypeGroups` contains an unrecognised name | Throw: `"Unknown record-type group(s): <names>. Valid groups: <list>."` — plural, because the input is an array and several entries can be wrong at once, so one error should let the caller fix them all. Never fall through to an unfiltered or empty search, since the API answers an unrecognised concept id with `totalCount: 0` and status `200`, which is indistinguishable from a genuine absence of records |
 | `recordTypeGroups` is not an array | Throw: `"recordTypeGroups must be an array of group names."` The schema's `enum` is advisory — the server checks argument names, not types — so a bare string (`"Tax"`) reaches the handler and would otherwise fail deep inside id expansion with an error naming neither the field nor the fix |
-| `recordType`, `record_type` or `recordTypes` supplied instead of `recordTypeGroups` | Refused by the server's unknown-argument guard before the handler runs, naming the offending field and the valid groups. Three sibling tools take a singular `recordType` and `research.json` uses snake_case, so these are the names an LLM reaches for here, and the endpoint ignores unknown request fields silently — see [the warning box](#relationship-to-the-other-record-type-filters--read-before-naming-anything) for the reasoning and the exact guard. Scoped to this field's own spellings: the year inputs have live aliases elsewhere too (`yearFrom`/`yearTo`, `fromYear`/`toYear`), and those, like any other unknown key, get the guard's generic message naming the nearest parameters |
+| `recordType`, `record_type` or `recordTypes` supplied instead of `recordTypeGroups` | Refused by the server's unknown-argument guard before the handler runs, naming the offending field and the valid groups. Three sibling tools take a singular `recordType`, so these are the names an LLM reaches for here, and the endpoint ignores unknown request fields silently — see [the warning box](#relationship-to-the-other-record-type-filters--read-before-naming-anything) for the reasoning and the exact guard. Scoped to this field's own spellings: the year inputs have live aliases elsewhere too (`yearFrom`/`yearTo`, `fromYear`/`toYear`), and those, like any other unknown key, get the guard's generic message naming the nearest parameters |
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | Group-search API returns 401 | Throw: `"FamilySearch session not accepted; call the login tool to re-authenticate."` |
 | Group-search API returns 403 | Throw: `"FamilySearch volume search API error: 403 Forbidden."` |
@@ -1008,7 +1015,7 @@ The full-text sub-fetch failure is **non-fatal** — a partial result with
 For each group in `response.groups`:
 
 1. `imageGroupNumber` ← `group.groupName`
-2. `imageCount` ← `childCount` (or `null`)
+2. `imageCount` ← `childCount` (or `null`); `imagesViewable: false` when it is 0
 3. `recordSearchablePercent` ← computed (or `null`)
 4. `fulltextSearchable` ← membership in the full-text set (or `null`)
 5. `title` ← `group.title` (when present)
@@ -1044,8 +1051,7 @@ past them, so a dropped volume could not be reached by any later page. If even a
 cap of 1 does not fit, that most-shortened answer is returned.
 
 Why 40,000: over 50,000 characters Claude Code saves a tool result to a file and
-hands the agent a preview, and the agents that call this tool (`locality-guide`,
-`research-plan`, `search-images`) cannot `Read` a file that large, so the volumes
+hands the model a preview, and a file that large cannot be `Read`, so the volumes
 past the preview are silently lost. The margin absorbs the envelope
 the server wraps the answer in.
 
@@ -1085,6 +1091,8 @@ with `fulltextSearchable: null` is still omitted. The other reading (any
 `null` keeps the volume) would disable the filter on every page where the
 full-text sub-fetch fails, since that sets `fulltextSearchable: null` on every
 volume in the batch (see [the full-text sub-fetch](#full-text-searchability-sub-fetch)).
+
+A volume carrying `imagesViewable: false` is never omitted: it stays in `results`, so its mark reaches the caller even when it is full-text searchable.
 
 A volume that clears the bar is dropped from `results` and replaced by one
 line per distinct `<indexed|full-text> | <recordType> | <dateRange> |
@@ -1296,6 +1304,7 @@ and three answers reached about 39,000 characters — but it rarely asks for
 |-------|------|---------|
 | `totalVolumes` | integer | Upstream `totalCount` for the search. |
 | `complete` | boolean | False when the volumes exceeded the rollup's cap (10 pages of 1,000) or fewer came back than upstream counted. |
+| `notViewable` | integer | Volumes read whose images this user cannot view online (`childCount` 0). |
 | `byRecordType` | `{ group, volumes, browseOnly, fulltextOnly }[]` | One row per [record-type group](#the-group-vocabulary) with at least one volume, in vocabulary order. |
 | `untyped` | `{ volumes, browseOnly, fulltextOnly }` | Volumes whose coverages reach no group. |
 
@@ -1311,6 +1320,11 @@ A volume with no indexed images (`indexedChildCount` 0 or absent) counts in
 `fulltext_search`, so research-plan routes it there) and in `browseOnly` when it
 does not (image by image). An indexed volume counts in neither. Both are `null`,
 not 0, when any full-text batch failed: unknown is not "none".
+
+`notViewable` is counted from the same volumes, with no extra call. It overlaps
+the buckets rather than splitting them: an unviewable volume with no indexed
+images still counts in `browseOnly` or `fulltextOnly`, though it cannot be browsed
+online. When `complete` is false it counts only the volumes read.
 
 **How it fetches.** The rollup runs beside the page call, with its own body:
 the same search at `pageSize: 1000` (upstream answers 400 above that; probed
@@ -1329,6 +1343,74 @@ body-read timeout on a 1,000-group page on another.
 
 **Failure.** The summary never fails the call. If the rollup throws, the page
 returns as usual with `summaryError` carrying the message and no `summary`.
+
+---
+
+## Which volumes this user can view
+
+FamilySearch shows some volumes' images only at a FamilySearch Center or an
+affiliate library, depending on the account and where the request comes from.
+The group search returns those volumes anyway, so without a mark the model plans
+`image_search` / `image_read` calls that will be refused. Each such volume carries
+`imagesViewable: false`, and `summary.notViewable` counts them.
+
+**How it is known.** `childCount` counts only the images this user can view.
+The group search also takes an undocumented `permissionCheck` (`RECORD`,
+`IMAGE` or `ANY`; `"XYZZY"`, `"IMAGES"` and `["IMAGE"]` each drew a 400 naming
+the enum on 2026-12-14), and
+`permissionCheck: "IMAGE"` drops exactly the volumes whose `childCount` is 0.
+So one search answers the question, and the tool never sends `permissionCheck`.
+
+Measured 2026-12-14 with an ordinary patron account from outside the FamilySearch
+network, the body the tool sends, every volume read both ways (`complete: true`):
+
+| Search | Without the check | With `IMAGE` | Hidden with `childCount` 0 | Kept with `childCount` 0 |
+|---|---|---|---|---|
+| Cheshire, England 1800–1850 | 3,751 | 2,962 | 789 of 789 | 0 of 2,962 |
+| Kings, New York 1890–1900 | 2,523 | 2,257 | 266 of 266 | 0 |
+| Cook, Illinois 1870–1880 | 1,623 | 1,301 | 322 of 322 | 0 |
+| Cebu, Philippines 1880–1900 | 688 | 601 | 87 of 87 | 0 |
+| Jalisco, Mexico 1860–1862 | 1,407 | 1,389 | 18 of 18 | 0 |
+| Wayne, Ohio, all years | 927 | 926 | 1 of 1 | 0 |
+
+No volume's `childCount` differed between the two searches. The hidden volumes
+are not empty: for six sampled (five Cheshire, one Wayne) the image service
+lists 12–63 images (`artifact/group/<id>/children/names`), and fetching one
+(`das/v2/dgs:<image>/dist.jpg`) answers 403; the same fetch on a kept volume
+answers 200. Command:
+
+```bash
+cd packages/engine/mcp-server
+npx tsx dev/probe-volume-permission.ts --standardPlace "Cheshire, England, United Kingdom" --startYear 1800 --endYear 1850
+```
+
+**It depends on the account and where it asks from.** Freeborn, Minnesota
+1870–1900 read 163 without the check and 157 with it for one patron account on
+2026-12-09, and 163 both ways for the account above on 2026-12-14. From inside the
+FamilySearch network both searches returned every volume (164 both ways,
+2026-12-09), so nothing should be marked there; `childCount` itself was not
+measured from inside.
+
+**The check runs wherever the tool server runs.** For the `.mcpb` that is the
+researcher's machine. For the connector it is the beta host, with the
+researcher's own token, so the answer depends on that token and on the host's
+network. If the server ever runs inside the FamilySearch network, expect no
+volume to be marked.
+
+**What `false` does not prove.** A volume with no images at all would also read
+`childCount` 0; none was seen among the volumes sampled, and upstream's own
+`IMAGE` check treats the two alike. That is why the wording is "possibly viewable
+at a FamilySearch Center or an affiliate library". A volume with some images
+refused would, by the same rule, read `imageCount` below its true size and carry
+no mark; none was seen.
+
+**Why `false` only.** Writing `imagesViewable: true` on every other volume added
+about 800 characters to the Freeborn 1870–1900 first page, from 39,176 to 39,951
+of the 40,000 budget, and shortened five volumes' coverages. With the mark on
+refused volumes only, that page is unchanged. A page dense with refused volumes
+pays about 23 characters each: the Cheshire 1800–1850 first page, 43 of its 50
+volumes marked, is 18,020 characters with no coverages shortened (2026-12-14,
+`dev/try-volume-search.ts --sizeOnly`).
 
 ---
 
@@ -1431,6 +1513,18 @@ images are digitized, indexed, or full-text processed.
 | `tests/tools/locality-survey.test.ts`, `tests/tools/locality-survey-volumes.test.ts` (**new**) | Cases 80–81 |
 | `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
 
+### Edits for which volumes this user can view
+
+| File | Edit |
+|---|---|
+| `src/types/volume-search.ts` | `imagesViewable?: false` on `VolumeGroup`, `notViewable` on `VolumeRollup`, `permissionCheck?` on `MetadataRmsSearchRequest` (sent by the probe only), the `childCount` comment |
+| `src/tools/volume-search.ts` | `mapGroup` sets the mark; one sentence in the description, and `notViewable` in the `summary` description |
+| `src/utils/volume-rollup.ts` | `rollup` counts `notViewable` |
+| `dev/probe-volume-permission.ts` | **New.** The measurement above |
+| `tests/tools/volume-search.test.ts` | Cases 83–85 |
+| `tests/utils/volume-rollup.test.ts` | Case 86 |
+| `docs/catalog.md` | The `volume_search` row names the mark |
+
 ---
 
 ## Testing
@@ -1528,6 +1622,10 @@ images are digitized, indexed, or full-text processed.
 | 80 | `locality_survey`'s live volume search calls `volumeSearch` with `{ otherItems: false }` | Survey |
 | 81 | A survey volume level carries the search's `alsoSearched` | Survey |
 | 82 | A page of 30 split films lists only the first 6 (12 listing calls), returns their items, and counts the other 24 films in one `otherItemsOnFilmUnchecked` line | Film cap |
+| 83 | A volume with `childCount` 0 is kept and carries `imagesViewable: false`; a volume with images, or with no count, carries no `imagesViewable` | Viewability |
+| 84 | On a later page the mark comes from that page's own counts, with one search and no `permissionCheck` sent | Viewability |
+| 85 | `summary.notViewable` counts a volume with `childCount` 0 | Viewability |
+| 86 | `rollup` counts `childCount` 0 in `notViewable`, and not a volume with no count | Viewability |
 
 ### Smoke test
 
@@ -1599,7 +1697,8 @@ read as a guard without being one.
 
 ### A note on the volume counts in this spec
 
-**Counts are permission-dependent; the structure is not.** Figures here were
+**Counts are permission-dependent; the structure is not.** That includes which
+volumes are viewable: see [Which volumes this user can view](#which-volumes-this-user-can-view). Figures here were
 measured with ordinary FamilySearch credentials, refreshed 2026-08-19. Every
 *ancestor chain*, containment relationship and reach *direction* reproduced
 identically across both access levels. So treat the absolute numbers as a floor

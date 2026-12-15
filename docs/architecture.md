@@ -68,11 +68,14 @@ they are.
 
 ## 1. One product
 
-The repo ships **one product: the MCP-lite server**, a TypeScript MCP server of 41
-stateless genealogy tools in `packages/engine/mcp-server/`. The model holds the tools.
-There are no agents, no hooks, no project and no project files. The server writes no
-research state and holds no research logic: a tool reads FamilySearch, the FamilySearch
-wiki or another service, and answers. The research method is the model's, and the skills'.
+The repo ships **one product: the MCP-lite server**, a TypeScript MCP server of 44
+genealogy tools in `packages/engine/mcp-server/`. The model holds the tools. There are no
+agents, no hooks, no project and no project files. The server holds no research logic: a
+tool reads FamilySearch, the FamilySearch wiki or another service, and answers. The
+research method is the model's, and the skills'. The one research state is the
+researcher's own `AI Research` tree, a FamilySearch user tree in their account, which the
+six `user_tree_*` tools read and write ([§6](#6-state-the-researchers-ai-research-tree));
+no tool writes to Family Tree.
 
 Beside it ships an optional **skills-only plugin**, `packages/engine/plugin/`.
 
@@ -110,7 +113,7 @@ installs packages in the sandbox.
 
 | Component | Where | What it is for |
 |---|---|---|
-| **MCP tools**: `src/tools/`, listed in `allToolSchemas` (`src/tool-schemas.ts`), dispatched by `src/server.ts` | the host, as the `.mcpb` or the connector's tool server | Network access, and every rule that must hold whatever the model does. A tool contract cannot be argued past. |
+| **MCP tools**: `src/tools/`, listed in `everyToolSchema` (`src/tool-schemas.ts`; `allToolSchemas`, the advertised list, leaves out `HIDDEN_TOOLS`), dispatched by `src/server.ts` | the host, as the `.mcpb` or the connector's tool server | Network access, and every rule that must hold whatever the model does. A tool contract cannot be argued past. |
 | **Skills**: `packages/engine/plugin/skills/<name>/SKILL.md` | wherever Claude runs the skill | Method: how to search thoroughly, how to judge a match. Instructions only. |
 
 Paths in this section are relative to `packages/engine/mcp-server/` unless shown
@@ -168,7 +171,7 @@ Sites, each checked:
 
 | Site | Checked by |
 |---|---|
-| `src/tools/<tool>.ts`, its schema in `allToolSchemas` | `tests/packaging/manifest.test.ts` |
+| `src/tools/<tool>.ts`, its schema in `everyToolSchema` | `tests/packaging/manifest.test.ts` |
 | the dispatch case in `src/server.ts` | `manifest.test.ts` (none missing, orphaned or duplicated) |
 | the name in `manifest.json`'s `tools` | `manifest.test.ts` |
 | a row in `dev/smoke-calls.ts` | `tests/packaging/smoke-plan-coverage.test.ts` |
@@ -241,13 +244,18 @@ external call goes through `fetchWithRetry` or `fetchWithTimeout` in `src/utils/
 
 ---
 
-## 6. State: the server keeps none
+## 6. State: the researcher's AI Research tree
 
 No tool reads or writes a project. What persists:
 
 - On the desktop, `~/.familysearch-mcp/tokens.json` and `config.json` (mode `0o600`).
 - On the connector, Postgres: who may call (`connector_tokens`) and each user's encrypted
   FamilySearch token. No research.
+- On FamilySearch, in the researcher's own account: the `AI Research` user tree, which
+  `user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge` write and
+  `user_tree_find` and `user_tree_read` read. It is public, with its living people hidden
+  from everyone but the researcher. No tool writes to Family Tree
+  (`docs/specs/user-tree-tools-spec.md`, "Only the `AI Research` tree is written").
 
 `tests/packaging/no-fs-outside-store.test.ts` fails when a module outside `src/auth/` and
 the bundled-data and build-info readers imports `fs`, so a tool that starts writing files
@@ -259,7 +267,7 @@ again reds CI.
 
 The connector runs on one host, `malachi`, from `apps/server/proto/`: the web tier
 (connector sign-in), the tool server (`build/http.js` in the image from
-`apps/server/proto/tools/Dockerfile`), Postgres, MinIO and an nginx edge
+`apps/server/proto/tools/Dockerfile`), Postgres and an nginx edge
 (`apps/server/proto/malachi/README.md`). There is no test server. Only the lead deploys,
 with `make malachi-deploy REF=<sha>`, after `make malachi-backup`; a bad deploy is undone
 by redeploying the previous commit. `make malachi-check` probes the live stack.
@@ -330,7 +338,7 @@ Drift is CI-enforced. In `packages/engine/mcp-server/tests/packaging/`, among ot
 
 | Test | Asserts |
 |---|---|
-| `manifest.test.ts` | `manifest.json`'s `tools` equals `allToolSchemas`, and every tool has one dispatch case in `src/server.ts` |
+| `manifest.test.ts` | `manifest.json`'s `tools` equals `allToolSchemas`, every tool in `everyToolSchema` has one dispatch case in `src/server.ts`, and every surface refuses a call to a hidden tool |
 | `smoke-plan-coverage.test.ts` | every advertised tool is smoked or a named exclusion |
 | `catalog.test.ts` | `docs/catalog.md` names every tool, and any tool count it states is right |
 | `skills-plugin.test.ts` | the plugin holds skills only; every skill has a case under `eval/tests/skills/<skill>/`, and every folder there is named for a skill |

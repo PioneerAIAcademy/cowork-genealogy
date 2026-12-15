@@ -1,8 +1,8 @@
 """Unit tests for the e2e tree-read block (a run integrity guard).
 
-The agent must not recover the stripped answer by reading it off the live
-FamilySearch tree — person_read / person_search / person_ancestors are
-denied for the whole run. See e2e-test-spec.md §6.1.
+The model must not recover the stripped answer by reading it off the live
+FamilySearch tree: a lite run refuses the tools that read it, and the person
+tools answer from the fixture's starting tree. See e2e-test-spec.md §17.3.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ def test_bare_tool_name_strips_mcp_prefix():
     assert _bare_tool_name("Read") == "Read"
 
 
-# --- per-fixture blocked tools (spec §6.1 "Per-fixture blocked tools") --
+# --- per-fixture blocked tools (e2e-test-spec.md §3.1, `blocked_tools`) --
 
 def test_fixture_blocked_tool_matches_bare_name():
     from e2e.lite_support import is_fixture_blocked_tool
@@ -72,8 +72,3 @@ def test_non_turn_cap_errors_not_reclassified():
     assert not is_turn_cap_error("some other SDK error")
     assert not is_turn_cap_error(None)
     assert not is_turn_cap_error("")
-
-
-# --- direct project-file write block (guardrail-enforcement-spec.md §6) --
-
-
