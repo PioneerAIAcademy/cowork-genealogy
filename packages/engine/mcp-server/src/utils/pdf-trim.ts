@@ -9,13 +9,16 @@ import { decodedBytes } from "./pdf-decode.js";
 
 const N = (n: string): PDFName => PDFName.of(n);
 
+/** Most names one PDF's pages may have read and looked up; past it, the rest keep all they name. */
+export const NAME_BUDGET = 5_000_000;
+
 /**
- * A name with every `#xx` escape read, until none is left: pdf-lib reads only the
- * upper-case ones and escapes the `#` of any other, so a key can hold one inside another.
+ * A name with its `#xx` escapes read, twice: pdf-lib reads only the upper-case ones
+ * and escapes the `#` of any other, so a key can hold one inside another.
  */
 function plain(n: string): string {
-  const read = n.replace(/#([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
-  return read === n ? n : plain(read);
+  const read = (s: string): string => s.replace(/#([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+  return read(read(n));
 }
 
 /** Every name in a content stream's text; undefined when it cannot be decoded. */
@@ -98,10 +101,12 @@ interface Level {
  * pattern, soft mask, glyph or annotation drawn on it, at any depth. Each Resources
  * dictionary met is trimmed by what is drawn from it. A name found where no Resources
  * defines it counts as drawn from every one of the page's, as a viewer looks for it in
- * the ones around. A page that draws content which cannot be read keeps all it names.
+ * the ones around. A page that draws content which cannot be read keeps all it names,
+ * and so does one met once `NAME_BUDGET` is spent.
  */
 export function pageTrimmer(doc: PDFDocument): (index: number) => void {
   const read = new Map<unknown, Set<string> | undefined>();
+  let looked = 0;
   const names = (stream: unknown): Set<string> | undefined => {
     if (!read.has(stream)) read.set(stream, namesIn(stream));
     return read.get(stream);
@@ -110,6 +115,8 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
   /** The levels of one page, with what is drawn from each; undefined when some content cannot be read. */
   function levelsOf(page: PDFDict, resources: PDFDict, content: unknown[]): Level[] | undefined {
     const levels = new Map<PDFDict, Level>();
+    /** The levels whose XObject dictionary names each name. */
+    const naming = new Map<string, Level[]>();
     const unplaced = new Set<string>();
     const queue: Array<{ from: Level; drawing: Drawing }> = [];
     const open = (owner: PDFDict, res: PDFDict): Level => {
@@ -117,7 +124,15 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
       const xobjects = new Map(dict instanceof PDFDict ? dict.keys().map((k) => [plain(k.asString()), dict.lookup(k)]) : []);
       const level = { owner, resources: res, xobjects, drawn: new Set<string>() };
       levels.set(owner, level);
-      for (const drawing of drawingsIn(res)) queue.push({ from: level, drawing });
+      const drawings = drawingsIn(res);
+      for (const drawing of drawings) queue.push({ from: level, drawing });
+      for (const n of xobjects.keys()) {
+        const others = naming.get(n);
+        if (others) others.push(level);
+        else naming.set(n, [level]);
+        if (unplaced.has(n)) draw(level, n);
+      }
+      looked += xobjects.size + drawings.length + 1;
       return level;
     };
     const draw = (level: Level, n: string): void => {
@@ -129,10 +144,13 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
     const readInto = (level: Level, streams: unknown[], own: boolean): boolean => {
       for (const stream of streams) {
         const found = names(stream);
+        looked += (found?.size ?? 0) + 1;
         if (!found) return false;
         for (const n of found) {
-          if (!own || !level.xobjects.has(n)) unplaced.add(n);
           draw(level, n);
+          if ((own && level.xobjects.has(n)) || unplaced.has(n)) continue;
+          unplaced.add(n);
+          for (const other of naming.get(n) ?? []) draw(other, n);
         }
       }
       return true;
@@ -141,17 +159,15 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
     const top = open(page, resources);
     if (!readInto(top, content, true)) return undefined;
     for (const drawing of appearances(page)) queue.push({ from: top, drawing });
-    for (let i = 0; ; ) {
-      for (; i < queue.length; i++) {
-        const { from, drawing } = queue[i];
-        if (levels.has(drawing.owner)) continue;
-        const res = drawing.owner.lookup(N("Resources"));
-        const own = res instanceof PDFDict;
-        if (!readInto(own ? open(drawing.owner, res) : from, drawing.streams, own)) return undefined;
-      }
-      for (const level of levels.values()) for (const n of unplaced) draw(level, n);
-      if (i === queue.length) return [...levels.values()];
+    for (let i = 0; i < queue.length; i++) {
+      if (looked > NAME_BUDGET) return undefined;
+      const { from, drawing } = queue[i];
+      if (levels.has(drawing.owner)) continue;
+      const res = drawing.owner.lookup(N("Resources"));
+      const own = res instanceof PDFDict;
+      if (!readInto(own ? open(drawing.owner, res) : from, drawing.streams, own)) return undefined;
     }
+    return [...levels.values()];
   }
 
   const pages = new Set<number>();

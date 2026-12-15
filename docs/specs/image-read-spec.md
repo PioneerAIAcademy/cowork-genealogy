@@ -344,7 +344,7 @@ A JPEG or PNG that already fits both limits and the byte cap, with no crop, is
 returned as fetched. JPEG is decoded with `jpeg-js` (at most 100 megapixels and
 1 GB of memory; a scan past either is refused) and PNG with `pngjs`; both are
 pure JavaScript, so the `.mcpb` stays cross-platform. A JPEG whose Adobe marker says it
-stores RGB is read as RGB, which `jpeg-js` alone does not do. Another image type
+stores RGB, with no JFIF marker, is read as RGB, which `jpeg-js` alone does not do. Another image type
 (GIF, WebP) is returned as fetched when it fits the byte cap and no crop is
 asked, and refused otherwise.
 
@@ -383,7 +383,8 @@ undecoded:
    where no `Resources` defines it counts as drawn from every one of the page's, as
    viewers look for it in the ones around. When the content of the page, or of anything
    drawn on it, cannot be read (a filter `pdf-lib` does not decode, a predictor, or past
-   the decode budget below), the page keeps all it names. Only pages put in a tried cut
+   the decode budget below), the page keeps all it names, and so does a page met once
+   `NAME_BUDGET` (5,000,000) names have been read and looked up. Only pages put in a tried cut
    are read.
 3. **A cut over the cap is made smaller in steps**, each only when the last left it
    over: first the embedded programs (`FontFile`, `FontFile2`, `FontFile3`) of
@@ -398,19 +399,21 @@ undecoded:
    size: fitted to the model's limits first, then by the encoding steps of "Shrinking
    and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile gives way
    to `DeviceRGB`, its bytes left out once nothing uses it). A JPEG that stores RGB rather
-   than YCbCr, by its Adobe marker or else its `DecodeParms`' `ColorTransform`, is read as
-   RGB. Up to three tries, each from the original images.
+   than YCbCr, by its Adobe marker (a JFIF one does not count here, as in PDF viewers) or else its
+   `DecodeParms`' `ColorTransform`, is read as RGB. Up to three tries, each from the original images.
 4. A one-page cut still over the cap is refused, naming the page and its size. A
    PDF that `pdf-lib` cannot load, that is encrypted or that has no page tree is
    returned whole when it fits and no `pages` are asked, without `pageCount`, and
    refused otherwise. A crop of a PDF is refused.
 
 **What a PDF decodes to** is limited, as a few megabytes of Flate can hold
-gigabytes and `pdf-lib` decodes without a limit. `decodedBytes` (`src/utils/pdf-decode.ts`)
-decodes the PDF's object and cross-reference streams for `pdf-lib`'s parsers, and the
-content read for what it draws, to at most `DECODE_BUDGET` (32,000,000) bytes in all for
-one PDF. Past it while loading, the PDF is one that cannot be split; past it later, the
-pages not yet read keep all they name.
+gigabytes and `pdf-lib` decodes without a limit. `src/utils/pdf-decode.ts` stops
+`pdf-lib`'s own decoders at `DECODE_BUDGET` (32,000,000) bytes in all for one PDF: its
+object streams, then the content read for what it draws, each filter's output counted
+whether or not the stream decodes. Past it while loading, the PDF is one that cannot be
+split; past it later, the pages not yet read keep all they name. A cross-reference
+stream is given to `pdf-lib` without its entries, which it never uses and would
+otherwise make one object each for, up to whatever number the stream claims.
 
 **Junk between a PDF's objects.** `pdf-lib` skips it by trying an object header at
 every byte, and each try can read a whole run of whitespace, so junk costs the

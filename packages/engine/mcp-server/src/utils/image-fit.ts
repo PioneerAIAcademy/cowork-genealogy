@@ -139,27 +139,35 @@ interface Raster {
   data: Uint8Array;
 }
 
-/** The colour transform code of a JPEG's Adobe marker (0: stored as RGB); undefined without one. */
-function adobeTransform(bytes: Uint8Array): number | undefined {
+/** The colour transform code of a JPEG's Adobe marker (0: stored as RGB), and whether it has a JFIF marker, which says YCbCr. */
+function colourMarkers(bytes: Uint8Array): { adobe?: number; jfif: boolean } {
+  let adobe: number | undefined;
+  let jfif = false;
   for (let i = 2; i + 15 < bytes.length && bytes[i] === 0xff && bytes[i + 1] !== 0xda; ) {
     if (bytes[i + 1] === 0xff) {
       i++;
       continue;
     }
-    if (bytes[i + 1] === 0xee && Buffer.from(bytes.subarray(i + 4, i + 9)).toString("latin1") === "Adobe") return bytes[i + 15];
+    const tag = Buffer.from(bytes.subarray(i + 4, i + 9)).toString("latin1");
+    if (bytes[i + 1] === 0xee && tag === "Adobe") adobe = bytes[i + 15];
+    if (bytes[i + 1] === 0xe0 && tag === "JFIF\0") jfif = true;
     i += 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
   }
-  return undefined;
+  return { adobe, jfif };
 }
 
-/** `rgb` says a three-component JPEG with no Adobe marker holds RGB, not YCbCr. */
-function decode(bytes: Uint8Array, mimeType: string, label: string, rgb = false): Raster {
+/**
+ * `inPdf` is for a JPEG inside a PDF: `rgb` says its dictionary calls its three
+ * components RGB, and an Adobe marker overrides both that and a JFIF marker.
+ */
+function decode(bytes: Uint8Array, mimeType: string, label: string, inPdf?: { rgb: boolean }): Raster {
   try {
     if (mimeType === "image/jpeg") {
-      const adobe = adobeTransform(bytes);
+      const { adobe, jfif } = colourMarkers(bytes);
+      const rgb = adobe === undefined ? inPdf?.rgb : adobe === 0 && (inPdf !== undefined || !jfif);
       const img = jpeg.decode(bytes, {
         // jpeg-js reads an Adobe marker of 0 as no marker.
-        ...((adobe === undefined ? rgb : adobe === 0) ? { colorTransform: false } : {}),
+        ...(rgb ? { colorTransform: false } : {}),
         useTArray: true,
         formatAsRGBA: false,
         maxResolutionInMP: MAX_DECODE_MP,
@@ -243,7 +251,7 @@ export function encodeUnderCap(
 export function shrinkJpeg(bytes: Uint8Array, cap: number, rgb = false): { bytes: Uint8Array; width: number; height: number } | undefined {
   let src: Raster;
   try {
-    src = decode(bytes, "image/jpeg", "a JPEG in the PDF", rgb);
+    src = decode(bytes, "image/jpeg", "a JPEG in the PDF", { rgb });
   } catch {
     return undefined;
   }

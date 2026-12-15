@@ -7,7 +7,7 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObjectStreamParser, PDFParser, PDFRawStream, PDFRef, PDFStream, PDFXRefStreamParser } from "pdf-lib";
 import { RoutineAnswer } from "../tool-result.js";
 import { MAX_INLINE_IMAGE_BYTES, shrinkJpeg } from "./image-fit.js";
-import { decodedTooMuch, unfiltered } from "./pdf-decode.js";
+import { decodedObjectStream, decodedTooMuch, trailerOnly } from "./pdf-decode.js";
 import { pageTrimmer } from "./pdf-trim.js";
 
 export interface PageRange {
@@ -100,11 +100,11 @@ function skipJibberish(this: Parser): void {
 }
 (PDFParser.prototype as unknown as { skipJibberish: (this: Parser) => void }).skipJibberish = skipJibberish;
 
-// pdf-lib's own parsers decode a stream whole, whatever its size: give them one already decoded within the budget.
+// pdf-lib's own parsers decode a stream whole, whatever its size, and believe the number of entries it claims.
 const objectStream = PDFObjectStreamParser.forStream;
-PDFObjectStreamParser.forStream = (stream, shouldWaitForTick) => objectStream(unfiltered(stream), shouldWaitForTick);
+PDFObjectStreamParser.forStream = (stream, shouldWaitForTick) => objectStream(decodedObjectStream(stream), shouldWaitForTick);
 const xrefStream = PDFXRefStreamParser.forStream;
-PDFXRefStreamParser.forStream = (stream) => xrefStream(unfiltered(stream));
+PDFXRefStreamParser.forStream = (stream) => xrefStream(trailerOnly(stream));
 
 /** Checks a caller's `pages`; a refusal names the rule it broke. */
 export function checkPages(pages: unknown): PageRange {
@@ -304,7 +304,8 @@ async function cut(source: PDFDocument, trim: (index: number) => void, first: nu
   const images = jpegImages(out);
   const imageBytes = images.reduce((n, i) => n + i.stream.contents.length, 0);
   let imagesShrunk = 0;
-  let budget = MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes - profileBytes(out, images));
+  // Below what the images hold now, as the room a profile leaves is there only once they are re-encoded.
+  let budget = Math.min(MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes - profileBytes(out, images)), imageBytes - 1);
   // Each attempt re-encodes from the original images, never from the last attempt's.
   for (let attempt = 0; attempt < 3 && images.length > 0 && budget > 0 && bytes.length > MAX_INLINE_IMAGE_BYTES; attempt++) {
     imagesShrunk = shrinkImages(out, images, budget);

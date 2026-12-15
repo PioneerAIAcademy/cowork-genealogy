@@ -3,71 +3,85 @@
  * decodes without one, and a few megabytes of Flate can hold gigabytes.
  * Spec: docs/specs/image-read-spec.md, "A PDF Memory".
  */
-import { constants, inflateRawSync } from "node:zlib";
-import { PDFArray, PDFContext, PDFName, PDFObject, PDFRawStream, decodePDFRawStream } from "pdf-lib";
+import { PDFArray, PDFContext, PDFName, PDFNumber, PDFObject, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 
 /** Most bytes the streams of one PDF may decode to in all: its object streams, then the content read for what it draws. */
 export const DECODE_BUDGET = 32_000_000;
-const CHUNK = 65_536;
 
-const FLATE = PDFName.of("FlateDecode");
 const FILTER = PDFName.of("Filter");
 const PARMS = PDFName.of("DecodeParms");
 
 /** What is left of each PDF's budget; below zero once a stream went past it. */
 const left = new WeakMap<PDFContext, number>();
+const leftOf = (context: PDFContext): number => left.get(context) ?? DECODE_BUDGET;
 
 /** True once a stream of `context`'s PDF went past `DECODE_BUDGET`: nothing after it is decoded. */
-export const decodedTooMuch = (context: PDFContext): boolean => (left.get(context) ?? DECODE_BUDGET) < 0;
+export const decodedTooMuch = (context: PDFContext): boolean => leftOf(context) < 0;
 
-/** `bytes` through one filter other than Flate, read in chunks so that it stops at `limit`. */
-function throughPdfLib(context: PDFContext, filter: PDFObject, parms: PDFObject | undefined, bytes: Uint8Array, limit: number): Uint8Array {
+/** pdf-lib's decoders: each calls `ensureBuffer` before it writes past its `buffer`. */
+interface Decoder {
+  buffer: Uint8Array;
+  ensureBuffer(length: number): Uint8Array;
+  decode(): Uint8Array;
+}
+
+/** `bytes` through one filter, charged to the PDF's budget whether or not it decodes. */
+function throughFilter(context: PDFContext, filter: PDFObject, parms: PDFObject | undefined, bytes: Uint8Array): Uint8Array {
+  const limit = leftOf(context);
   const dict = context.obj({});
   dict.set(FILTER, filter);
   if (parms) dict.set(PARMS, parms);
-  const stream = decodePDFRawStream(PDFRawStream.of(dict, bytes));
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  for (;;) {
-    const chunk = stream.getBytes(CHUNK);
-    chunks.push(Uint8Array.from(chunk));
-    length += chunk.length;
-    if (length > limit) throw new RangeError("past the decode budget");
-    if (chunk.length < CHUNK) return Buffer.concat(chunks);
+  const decoder = decodePDFRawStream(PDFRawStream.of(dict, bytes)) as unknown as Decoder;
+  const grow = decoder.ensureBuffer.bind(decoder);
+  let past = false;
+  decoder.ensureBuffer = (length) => {
+    past = length > limit;
+    if (past) throw new Error("past the decode budget");
+    return grow(length);
+  };
+  let spent: number | undefined;
+  try {
+    const out = decoder.decode();
+    // The buffer grows by doubling, so what fills it last can pass the limit without asking for more.
+    past = out.length > limit;
+    if (past) throw new Error("past the decode budget");
+    spent = out.length;
+    return out;
+  } finally {
+    left.set(context, past ? -1 : Math.max(0, limit - (spent ?? decoder.buffer.length)));
   }
 }
 
 /** `stream` decoded, as pdf-lib does (no predictor is undone). Throws when it cannot be, or past the PDF's budget. */
 export function decodedBytes(stream: PDFRawStream): Uint8Array {
   const { context } = stream.dict;
-  const limit = left.get(context) ?? DECODE_BUDGET;
-  if (limit < 0) throw new RangeError("past the decode budget");
+  if (decodedTooMuch(context)) throw new Error("past the decode budget");
   const each = (o: PDFObject | undefined): Array<PDFObject | undefined> =>
     o instanceof PDFArray ? o.asArray().map((x) => context.lookup(x)) : [o];
   const parms = each(stream.dict.lookup(PARMS));
-  let bytes = stream.contents;
-  try {
-    each(stream.dict.lookup(FILTER)).forEach((filter, i) => {
-      if (filter === undefined) return;
-      bytes =
-        filter === FLATE
-          ? // Past the two-byte zlib header, so a wrong checksum is ignored, and a cut-off stream gives what it has, as with pdf-lib.
-            inflateRawSync(bytes.subarray(2), { maxOutputLength: Math.max(1, limit), finishFlush: constants.Z_SYNC_FLUSH })
-          : throughPdfLib(context, filter, parms[i], bytes, limit);
-    });
-  } catch (e) {
-    if (e instanceof RangeError) left.set(context, -1);
-    throw e;
-  }
-  left.set(context, limit - bytes.length);
-  return bytes;
+  return each(stream.dict.lookup(FILTER)).reduce<Uint8Array>(
+    (bytes, filter, i) => (filter === undefined ? bytes : throughFilter(context, filter, parms[i], bytes)),
+    stream.contents,
+  );
 }
 
-/** `stream` with its filters undone within the budget, for pdf-lib's own parsers to read. */
-export function unfiltered(stream: PDFRawStream): PDFRawStream {
-  const bytes = decodedBytes(stream);
+function withoutFilters(stream: PDFRawStream, bytes: Uint8Array): PDFRawStream {
   const dict = stream.dict.clone();
   dict.delete(FILTER);
   dict.delete(PARMS);
   return PDFRawStream.of(dict, bytes);
+}
+
+/** An object stream decoded within the budget, for pdf-lib's parser to read. */
+export const decodedObjectStream = (stream: PDFRawStream): PDFRawStream => withoutFilters(stream, decodedBytes(stream));
+
+/**
+ * A cross-reference stream without its entries. pdf-lib uses only its trailer, yet makes
+ * an object for every entry its Size or Index claims, with or without the bytes for them.
+ */
+export function trailerOnly(stream: PDFRawStream): PDFRawStream {
+  const only = withoutFilters(stream, new Uint8Array(0));
+  only.dict.delete(PDFName.of("Index"));
+  only.dict.set(PDFName.of("Size"), PDFNumber.of(0));
+  return only;
 }
