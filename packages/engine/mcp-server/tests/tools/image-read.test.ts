@@ -588,23 +588,24 @@ describe("imageReadTool — a PDF Memory by pages", () => {
   });
 
   it("returns the longest run from page 1 that fits a PDF too large whole, and where to continue", async () => {
-    const pdf = await pdfOf([200_000, 200_000, 200_000, 200_000, 200_000, 200_000]);
+    const pdf = await pdfOf(Array<number>(12).fill(100_000));
     expect(pdf.length).toBeGreaterThan(CAP);
     mockImageResponse(pdf, "application/pdf");
     const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
     const m = meta(result);
-    expect(m.pageCount).toBe(6);
+    expect(m.pageCount).toBe(12);
     expect(m.pages.first).toBe(1);
     expect(m.pages.last).toBeGreaterThanOrEqual(2);
-    expect(m.pages.last).toBeLessThan(6);
+    expect(m.pages.last).toBeLessThan(12);
     expect(m.nextPage).toBe(m.pages.last + 1);
     expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
     expect((await returnedPdf(result)).getPageCount()).toBe(m.pages.last);
     // One page more would not have fitted.
-    mockImageResponse(pdf, "application/pdf");
-    await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: m.pages.last + 1 } }, LOCAL).then((r) =>
-      expect(meta(r).pages.last).toBe(m.pages.last),
-    );
+    const source = await PDFDocument.load(pdf);
+    const longer = await PDFDocument.create();
+    const indices = Array.from({ length: m.pages.last + 1 }, (_, i) => i);
+    for (const page of await longer.copyPages(source, indices)) longer.addPage(page);
+    expect((await longer.save({ useObjectStreams: true })).length).toBeGreaterThan(CAP);
   });
 
   it("stops at pages.last and gives no nextPage when the run asked for fits", async () => {
