@@ -1,6 +1,6 @@
 /**
  * Citations of paths and make targets the lite cut and the old-stack cleanup deleted, in docs
- * whose rewrite is still pending (docs/specs/volume-search-tool-spec.md, the e2e docs, the dependency advisories,
+ * whose rewrite is still pending (docs/specs/volume-search-tool-spec.md, the dependency advisories,
  * docs/architecture.md, docs/specs/feedback-json-spec.md and the compare-state and find-big-wins
  * skills). Every other doc had its citations fixed instead. Only
  * a deletion adds an entry here; nothing else may, and that rewrite empties the list.
@@ -28,13 +28,6 @@ export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: stri
   { file: "docs/specs/feedback-json-spec.md", kind: "path", cited: "docs/specs/feedback-case-spec.md" },
   { file: "docs/specs/feedback-json-spec.md", kind: "path", cited: "docs/specs/guardrail-enforcement-spec.md" },
   { file: "docs/dependency-security-advisories.md", kind: "path", cited: "apps/server/sandbox/requirements.txt" },
-  { file: "docs/e2e-testing-guide.md", kind: "path", cited: "eval/harness/e2e/orchestrator.py" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "packages/engine/old-stack-runtime/main-thread.json" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "eval/harness/e2e/orchestrator.py" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "eval/harness/e2e/turn_loop.py" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "eval/harness/e2e/stop_checker.py" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "packages/engine/mcp-server/tests/guard-cases/unpersisted-conflict-resolution.json" },
-  { file: "docs/specs/e2e-test-spec.md", kind: "path", cited: "apps/server/app/agent/real_agent.py" },
   { file: "docs/specs/volume-search-tool-spec.md", kind: "path", cited: "eval/fixtures/mcp/volume-search-*.json" },
   { file: "docs/specs/volume-search-tool-spec.md", kind: "path", cited: "eval/harness/harness/mock_mcp.py" },
   { file: "docs/specs/volume-search-tool-spec.md", kind: "path", cited: "eval/harness/tests/unit/test_mock_mcp.py" },

@@ -355,7 +355,7 @@ def unavailable_message(
     """What a genealogist reads when a RUN is aborted. Criterion 4 is these words.
 
     Written for the old e2e orchestrator's abort (at the old-server tag: a
-    `narration` entry + the run's `error` field), printed verbatim by run_e2e. On the abort path only the printed
+    `narration` entry + the run's `error` field), printed verbatim by that runner. On the abort path only the printed
     copy is ever seen — that run writes no files — so these words are the whole
     artifact. Their job is to stop someone re-researching a case that was never
     actually attempted.
