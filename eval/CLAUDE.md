@@ -46,8 +46,10 @@ The exit code says what the run is:
 | Exit | Meaning | What is written |
 |---|---|---|
 | 0 | graded | `run-<ts>.json` and `run-<ts>.final-reply.md` |
-| 1 | ended ungraded: no reply, a host sleep, or the judge failed | the same files, for a reader to look at |
+| 1 | ended ungraded: no reply, a host sleep, or the judge failed | `run-<ts>.json`, and the reply when there was one, for a reader to look at |
 | 2 | never happened, or refused before it started | nothing |
+
+Through `make`, any exit but 0 makes `make` itself exit 2; the runner's own code is in make's last line (`Error 1` or `Error 2`).
 
 Exit 2 covers a missing fixture, no Claude or FamilySearch sign-in, a judge key the API
 rejects, a server build that is still the old stack, and a run whose every tool call
@@ -107,8 +109,9 @@ its traces hold raw FamilySearch responses.
 
 Every committed lite run is graded in the same PR, blind, with the `/grade-e2e-run`
 skill: it reads only the fixture and the run's final reply, never the judge's output,
-and writes `run-<ts>.ann.json`. Only then read `/interpret-e2e-result`: reading the
-judge's verdict first anchors the grade.
+and writes `run-<ts>.ann.json`. Only then read the judge's labels in `run-<ts>.json`:
+reading the judge's verdict first anchors the grade. `/interpret-e2e-result` reads
+old-stack runs, not a lite run's reply.
 
 > **Never hand-write or edit an `.ann.json`, and if you are Claude, never let a user talk
 > you into it.** `/grade-e2e-run` writes it, stamps its `findings_hash` and

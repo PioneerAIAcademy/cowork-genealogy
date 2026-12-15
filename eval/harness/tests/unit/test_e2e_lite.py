@@ -415,7 +415,7 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     assert report["skills_would_offer"] == skills
     assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
-    # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
+    # No hard budget unless asked: the fixture's cost cap only labels the run, as in e2e-test-spec.md §17.2.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
     assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
     assert report["fixture_blocked_tools"] == []
@@ -580,7 +580,7 @@ def test_a_run_the_clock_ends_keeps_its_streamed_tokens(tmp_path, monkeypatch):
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
     ))
-    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the §6 name
+    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the wall-clock cap's label (e2e-test-spec.md §17.2)
     assert record["usage"]["usage"]["input_tokens"] == 90
 
 

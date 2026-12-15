@@ -81,7 +81,7 @@ if not "%DRY%"=="" (
 ) else (
   echo Done. If the run finished, it wrote its run log and final reply under
   echo eval\runlogs\e2e-lite\%SLUG%\.
-  echo Next, in Claude Code: /grade-e2e-run first, then /interpret-e2e-result.
+  echo Next, in Claude Code: /grade-e2e-run first, then read the run: docs\e2e-testing-guide.md, Step 7.
   echo Then commit the run log, its .final-reply.md and its .ann.json via GitHub Desktop.
 )
 pause
