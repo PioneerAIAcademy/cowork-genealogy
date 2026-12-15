@@ -37,6 +37,7 @@ function volumes(place: string, ids: string[], total = ids.length): VolumeSearch
     summary: {
       totalVolumes: total,
       complete: true,
+      notViewable: 0,
       byRecordType: [{ group: "Probate", volumes: total, browseOnly: total, fulltextOnly: 0 }],
       untyped: { volumes: 0, browseOnly: 0, fulltextOnly: 0 },
     },

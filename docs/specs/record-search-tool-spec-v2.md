@@ -264,6 +264,7 @@ year range and a place, with corresponding `Exact` toggles.
 | `anyYearExact` | boolean | Strict match on the any-event-year range. |
 | `anyPlace` | string | Place name for an event of any type. |
 | `anyPlaceExact` | boolean | Strict match on the any-event place. |
+| `softDates` | boolean | When `true`, the tool sends `m.queryRequireDefaultExceptDate=on` in place of `m.queryRequireDefault=on` (see "Default flags"). Every year range then only ranks and no longer filters. Measured live 2026-12-11 (Kelly / Patrick, born in Ireland, varying only the flag): an impossible 1700–1702 range returned the same total as 1850–1852; `q.birthLikeDate.exact=on` changed nothing; `birthPlace` still filtered (Alaska in place of Ireland cut the total by roughly 80%); and a relative's name still dropped the records naming a different relative (a gibberish `fatherGivenName` dropped about 10%). **Rejected together with any `*YearExact: true`**: `.exact` does nothing under the soft flag, so accepting the pair would hand back un-narrowed results while the model believes it pinned a year. Silently dropping `.exact` was rejected for the same reason. An explicit parameter, not an automatic soft re-run of a nil search with a year: a re-run spends a second call from the per-user record-search limit on every such search and would still need a response field to say it happened. |
 
 Year inputs are 4-digit years. The search engine ignores month and
 day even if supplied.
@@ -508,7 +509,7 @@ reads the record.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. Default 20. |
+| `count` | number | Results per call. Max 100. Default 20. A page too long for one answer keeps only its first rows; see `resultsCut`. |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
@@ -607,10 +608,11 @@ Strict surname + birth-place match:
 | `query` | object | Echo of the input fields the caller supplied. |
 | `totalMatches` | number | Total records matching the query in the corpus. Under a place expansion, the largest single search's total: a lower bound on the merged set, since the searches overlap and a sum would overcount. With `*PlaceExact` the modern parent's search can make it much wider than the town (Denver: 83 statewide against 26). |
 | `paginationCappedAt` | number \| undefined | The hard limit on how many results are reachable through pagination (4999). Every answer drops it, since it never changes and the `offset` input states the limit (`offset + count` at most 4999). |
-| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
+| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. After a `resultsCut`, the rows kept. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
-| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
+| `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. Always `true` after a `resultsCut`. |
 | `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, `parentJurisdiction: true` on the search of an exact place's parent jurisdiction, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a `note`: one sentence, plus a second when a search is marked `parentJurisdiction`. **Serialized before `results`.** See "Life event fields". |
+| `resultsCut` | object \| undefined | Present **only** when the page's rows would carry the answer past `TOOL_RESULT_CHAR_BUDGET` characters as the server serializes it. A larger answer reached Claude Desktop as a short preview with none of its rows (a 100-row marriage search, 2026-12-11). The answer then keeps the page's first rows, as many as fit and never fewer than one: `shown` (rows kept), `of` (rows on the page), `nextOffset` (the `offset` that asks for the first row left out) and a one-sentence `note`. `returned` becomes `shown`, `hasMore` becomes `true`, and `collections` keeps only the kept rows' collections. A page of one row is never cut. **Serialized before `results`.** |
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
@@ -618,7 +620,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `resultsCut`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -640,7 +642,7 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 | `collectionTitle` | string \| undefined | Human-readable collection name. Undefined under the same conditions as `collectionId`. |
 | `collectionUrl` | string \| undefined | Link to the collection page on FamilySearch (a web page, not an ARK). Undefined under the same conditions as `collectionId`. |
 | `recordTitle` | string \| undefined | Human-readable description of the source record. The answer drops it when it is exactly `Entry for <personName>, "<collection title>"`, and otherwise keeps it without the trailing `, "<collection title>"`, which `collections` already holds. |
-| `recordArk` | string \| undefined | The source record's ARK in canonical form (the `1:2:` entry, e.g. `"ark:/61903/1:2:HSJG-CLNF"`). Distinct from `recordId`, which is the `1:1:` persona ARK. **Not accepted by `record_read`** — feed that tool `recordId`. The two are independent id spaces, so a `1:2:` ARK passed to `record_read` resolved against the persona namespace and returned a different, unrelated record as a clean success; it is refused at the tool boundary. |
+| `recordArk` | string \| undefined | The source record's ARK in canonical form (the `1:2:` entry, e.g. `"ark:/61903/1:2:HSJG-CLNF"`). Distinct from `recordId`, which is the `1:1:` persona ARK. `record_read` takes either: `recordArk` reads the same record with no persona preferred, `recordId` puts that persona first. The two are independent id spaces, so `record_read` reads a `1:2:` ARK on the record route, never the persona one: read as a persona, a `1:2:` suffix once returned an unrelated record as a clean success. |
 | `treeMatches` | TreeMatch[] | Suggested matches between this record persona and existing FamilySearch Family Tree people. Sorted by `stars` descending. Empty array when the upstream entry has no `hints`. |
 | `gedcomx` | SimplifiedGedcomX \| undefined | The matched persona's record converted from the entry's raw `content.gedcomx` to the simplified GedcomX format (via `toSimplified`, see `simplified-gedcomx-spec.md`). Carries the faithful record shape — names, facts, source descriptions — for downstream tools that need more than the flattened summary fields. Undefined when the entry has no `content.gedcomx`. **Never in the answer:** every answer goes through `compactStagedRecordSearch`, which drops this field and `collectionUrl`, hoists `collectionTitle` into `collections`, drops an empty `treeMatches`, drops an empty `events` and de-duplicates the rest, drops `primaryId`, `score` and `confidence`, trims `recordTitle`, and drops `paginationCappedAt`; `record_read` on `recordId` gives one record's document. The answer is compacted because a 100-result page carrying `gedcomx` is over Claude Code's ~50k-character tool-result cutoff (the Dixon fixture: about 62k characters, about 29k compacted), and a call over it reaches the model as an error notice with no data (lead, 2026-11-09). |
 | `primaryId` | string \| undefined | The `id` of the focus persona within `gedcomx.persons[]` (the person this result represents). Lets a downstream consumer pick the right person out of a multi-person record. Undefined when the represented persona carries no `id`. The answer drops it with `gedcomx`. |
@@ -1335,11 +1337,12 @@ User-Agent: <browser-like user agent string>
 - `Accept-Language: en` — without it, place names in some response
   fields can come back in the user's session locale.
 
-**Default flags sent on every request:**
+**Default flags (one of the first two, and `m.defaultFacets`, on every request):**
 
 | Flag | Value | Purpose |
 |-----|------|---------|
-| `m.queryRequireDefault` | `on` | Treats every `q.*` term as a required filter. Without this, most `q.*` terms only rerank the result list without narrowing it. **This flag is the only "required" mechanism the API offers** — there is no per-field qualifier. `q.<field>.required=on` is rejected outright (`400 {"errors":["Unable to map supplied value=required to term modifier"]}`), so a caller cannot make one term required and another optional. Because the tool sends the flag unconditionally, **every supplied `q.*` term is already a hard requirement** — but "required" means the record must not *contradict* the term, not that it must carry it. For the searched person's own surname this collapses to *must match* — an unqualified `surname` drops records with no indexed surname (measured 2026-08-20) — while an unqualified `givenName` keeps given-name-empty records, so the two principal fields differ; see *The exact-match rule* above. Either way a nil result means one of the terms **on the person you searched** did not match. For a field a record can omit, silence is not a contradiction and those records are kept: an unmatchable `fatherGivenName` still returned about 441,000 of a roughly 456,000 baseline, dropping only the records that named a *different* father. See "Relative names keep records where the relative is absent" below. `f.*` filters apply either way; only `q.*` terms are governed by the switch. Verified live 2026-08-04 on `q.surname=Zsigmondy&q.surname.exact=on` (634 hits): adding a gibberish given name, an impossible 1700–1710 birth range, or Alaska as the birthplace returned **6 / 4 / 4** with the flag and **634 / 634 / 634 — unchanged** without it. Each added term was ignored outright. |
+| `m.queryRequireDefault` | `on` | Sent on every request without `softDates`. Treats every `q.*` term as a required filter. Without this, most `q.*` terms only rerank the result list without narrowing it. There is no per-field "required" qualifier: `q.<field>.required=on` is rejected outright (`400 {"errors":["Unable to map supplied value=required to term modifier"]}`). The one other mode is `m.queryRequireDefaultExceptDate=on` (next row), which leaves names and places required and makes dates ranking-only. Under this flag, **every supplied `q.*` term is already a hard requirement** — but "required" means the record must not *contradict* the term, not that it must carry it. For the searched person's own surname this collapses to *must match* — an unqualified `surname` drops records with no indexed surname (measured 2026-08-20) — while an unqualified `givenName` keeps given-name-empty records, so the two principal fields differ; see *The exact-match rule* above. Either way a nil result means one of the terms **on the person you searched** did not match. For a field a record can omit, silence is not a contradiction and those records are kept: an unmatchable `fatherGivenName` still returned about 441,000 of a roughly 456,000 baseline, dropping only the records that named a *different* father. See "Relative names keep records where the relative is absent" below. `f.*` filters apply either way; only `q.*` terms are governed by the switch. Verified live 2026-08-04 on `q.surname=Zsigmondy&q.surname.exact=on` (634 hits): adding a gibberish given name, an impossible 1700–1710 birth range, or Alaska as the birthplace returned **6 / 4 / 4** with the flag and **634 / 634 / 634 — unchanged** without it. Each added term was ignored outright. |
+| `m.queryRequireDefaultExceptDate` | `on` | Sent **in place of** `m.queryRequireDefault` when `softDates` is `true`, never with it. Names and places stay required, as above, and every date term only ranks: a year range stops filtering and `.exact` on it does nothing (measured 2026-12-11; see the `softDates` row). No `.exclude` parameter is offered: only `q.givenName.exclude` was ever tried, its syntax and its effect on records with an empty field are unmeasured, one test of `q.givenName=Patrick&q.givenName.exclude=on` returned ten times the unexcluded pool, and no search has been shown to need it. |
 | `m.defaultFacets` | `off` | Tells the server not to compute facet aggregations. The tool doesn't consume facet data; turning them off speeds up broad queries by up to 9×. |
 
 **Tool input → API parameter mapping:**
@@ -1406,6 +1409,7 @@ User-Agent: <browser-like user agent string>
 | `recordType` | `f.recordType=N` (`"birth"`=0, `"marriage"`=1, `"death"`=2, `"census"`=3, `"immigration"`=4, `"military"`=5, `"probate"`=6, `"other"`=7; `"land"` sends 7; `"tax"` 7 and 3; `"court"` 7 and 6; `"vital_record"` and `"church"` 0, 1 and 2; `"cemetery"` 2, each as its own `f.recordType`) |
 | `maritalStatus` | `f.maritalStatus` |
 | `isPrincipal` | `q.isPrincipal=true` or `=false` |
+| `softDates=true` | `m.queryRequireDefaultExceptDate=on`, in place of `m.queryRequireDefault=on` |
 | `count` | `count` |
 | `offset` | `offset` |
 
@@ -1721,7 +1725,9 @@ For each `entry` in `response.entries`:
 - `totalMatches` ← `response.results`.
 - `paginationCappedAt` ← `4999` (constant). The answer drops it.
 - `returned` ← `entries.length`.
-- `offset` ← `response.index ?? 0`.
+- `offset` ← `response.index ?? 0`. A numeric `index` that differs from the
+  requested offset on a page with rows is not mapped: the call fails (see
+  "Error Handling", the row on a page from another offset).
 - `hasMore` ← `response.links?.next?.href != null`.
 - `results` ← the mapped `RecordSearchResult[]`.
 
@@ -1738,6 +1744,12 @@ and enforces it by **delaying** requests rather than refusing them. Observed
   clears only after a full minute with **no** record search.
 - A deep page (`count` 100 with `offset` over 999) counts as three requests.
 - Full-text search is not under this limit.
+- While over the limit, a request for a deep page can be answered from offset 0
+  instead: a 200 with `index` 0 and page one's rows, and no error.
+  Observed 2026-12-09, from outside the FamilySearch network, as a patron:
+  batch `M01048-5` at offset 1,200 returned index 0 and the same 5 ids as offset
+  0; the same request two minutes later returned index 1,200 and other ids. The
+  tool refuses such a page (see "Error Handling").
 - Separately, record searches with no surname have a site-wide limit of a few
   per second across all users, answered with a 429.
 
@@ -1824,6 +1836,7 @@ processes on one account each get the full budget.
 | API returns 429 or 5xx | Transient. Retried by `fetchWithRetry` (up to 3 attempts, capped by a 10s budget). If 429 persists after retry exhaustion, throw: `"FamilySearch rate limit reached and did not clear within the retry budget. Wait a minute and try again."` For a connector caller (self-hosted beta E4) a 429 also pauses that user, so its retry usually ends in the local refusal below instead. If 5xx persists, throw: `"FamilySearch record search did not complete after retries (FamilySearch search API error: ${status} ${statusText}). This is a transient failure, NOT an empty result — coverage is unknown."` |
 | Request times out (per-attempt `AbortSignal.timeout`, 25s) | Not retried: a 25s attempt outlasts `fetchWithRetry`'s 10s budget (`DEFAULT_RETRY_BUDGET_MS`), so the loop stops after it. Throw: `"FamilySearch record search timed out after 25s and was not retried. This is a transient failure, NOT an empty result — coverage is unknown."` The seconds are the attempt's own timeout (shorter inside a place expansion's shared deadline), and `and was not retried` is said only when that timeout is at least the retry budget. The e2e preflight WARNs on `record search timed out`. |
 | `fetch` rejects (network error) | Transient. Retried by `fetchWithRetry` within its 10s budget. If still failing, throw: `"FamilySearch record search did not complete after retries (network or transient error): ${detail}. This is a transient failure, NOT an empty result — coverage is unknown."` |
+| API returns 200 with rows, but a numeric `index` that is not the requested offset (single search, or any page of a place expansion) | Throw, rows not returned: `"FamilySearch returned the first page (index 0) instead of offset ${offset}, which it does while this account is over its record-search limit. Try again in a minute. This is a transient failure, NOT an empty result — coverage is unknown."` An `index` other than 0 is named as `the page at index ${index}`. A missing `index`, or a page with no rows (an offset past the end), is not this. Under a place expansion it fails like any other search there: the typed search fails the call, and a further name's message goes in its `placeExpansion.searches[].error`. Checked in `fetchSearchPage`. |
 
 For every row above, the distinguishable message is the point: a refused or timed-out search must never look like an exhaustive one that found little.
 | API returns other non-OK status (non-retryable, e.g. 404 or other 4xx) | Throw: `"FamilySearch search API error: ${status} ${statusText}"`. A 429 that outlives the retry budget gets its own message (see above); other non-retryable statuses reach here directly. |
@@ -1977,7 +1990,12 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 19a | Each plan type sends its upstream types, one `f.recordType` each (land 7; tax 7, 3; court 7, 6; vital_record and church 0, 1, 2; cemetery 2) | Plan-item record types |
 | 19b | An upstream `recordType` still sends exactly one `f.recordType` | Plan-item record types |
 | 19c | The schema enum lists the six plan-item values | Plan-item record types |
-| 20 | Default flags `m.queryRequireDefault=on` and `m.defaultFacets=off` are sent on every request | Default flag enforcement |
+| 20 | Default flags `m.queryRequireDefault=on` and `m.defaultFacets=off` are sent on every request without `softDates` | Default flag enforcement |
+| 20b | `softDates: true` sends `m.queryRequireDefaultExceptDate=on` and no `m.queryRequireDefault`; omitted or `false`, the reverse | Soft-date flag swap |
+| 20c | `softDates: true` with any of the five `*YearExact: true` throws, naming the flag; with no `*YearExact`, or one set `false`, it does not | Soft dates reject `.exact` |
+| 20d | Through `recordSearchTool`, the search sent upstream carries the soft flag, and a `*YearExact` pair fetches nothing | Soft dates reach the wire |
+| 20e | The schema declares `softDates` as a boolean | Schema |
+| 20f | Every search of an expanded place carries the soft flag | Soft dates survive place expansion |
 | 20a | The `.exact=on` **semantics** documented under "What `.exact=on` actually does" are NOT asserted here — the URL-shape rows above check the string the tool builds, never that FamilySearch honors it. Reproduced by `dev/probe-search-qualifiers.ts` against the live API | Live-behavior evidence trail (deliberately outside vitest) |
 | 21b | `imageGroupNumber` maps to `q.filmNumber` | Film-number param mapping |
 | 21c | `imageGroupNumber` accepts split DGS format | Split DGS format passthrough |
@@ -2088,6 +2106,11 @@ npx tsx dev/try-record-search.ts Marchetti --collection 2146202 --type death --d
   --death-place "Rieti, Perugia, Umbria, Italy" --summary
 npx tsx dev/try-record-search.ts Marchetti --collection 2146202 --type death --death-year 1913 \
   --death-place "Rieti, Perugia, Umbria, Italy" --summary --no-expand   # the old single search
+
+# Soft dates: the right and an impossible birth range give the same total with
+# --soft-dates, and very different totals without it
+npx tsx dev/try-record-search.ts Kelly --given Patrick --birth-years 1850 1852 --birth-place Ireland --soft-dates --no-expand --summary --count 1
+npx tsx dev/try-record-search.ts Kelly --given Patrick --birth-years 1700 1702 --birth-place Ireland --soft-dates --no-expand --summary --count 1
 ```
 
 ---

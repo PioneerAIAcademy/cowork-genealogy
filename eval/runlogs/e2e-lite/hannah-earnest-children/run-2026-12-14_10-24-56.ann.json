@@ -1,0 +1,10 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "notes": {
+    "f1": "Lydia Grice found and cited: baptism 8 Aug 1878, Holy Trinity, West Bromwich, parents Edwin Grice and Hannah, in England, Staffordshire, Church Records (QL3R-C5SR), plus the GRO birth index (2XXB-Y4F) and the 1881/1891 censuses. Graded true although the birth is given only as 1878, with no 10 Jul 1878."
+  },
+  "findings_hash": "9591a6e1b00516369f996bf97471cc1068a56b1eb17e0b1ee50f46545efee145",
+  "blind_bundle_digest": "000bb5fac514c790b0443b7dd97122a0ce38cb01d41572f9bc007c3a82be5b2a"
+}

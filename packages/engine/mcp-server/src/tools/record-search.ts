@@ -1,5 +1,5 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import {
   toSimplified,
   standardizePlaces,
@@ -30,6 +30,7 @@ import type {
   RecordSearchEvent,
   TreeMatch,
   RecordSearchToolResponse,
+  ResultsCutNote,
   PlaceField,
 } from "../types/record-search.js";
 import {
@@ -256,6 +257,20 @@ export function validateInput(input: RecordSearchInput): void {
     }
   }
 
+  // `.exact` does nothing under `m.queryRequireDefaultExceptDate` (measured live
+  // 2026-12-11, issue #5343), so accepting the pair would hand back un-narrowed
+  // results while the model believes it pinned a year.
+  if (input.softDates === true) {
+    const exact = EVENT_GROUPS
+      .map((group) => `${group.prefix}YearExact`)
+      .filter((key) => input[key as keyof RecordSearchInput] === true);
+    if (exact.length > 0) {
+      throw new Error(
+        `do not combine softDates with ${exact.join(", ")}: under softDates a year only ranks, so ${exact.length > 1 ? "they narrow" : "it narrows"} nothing. Drop softDates to filter on the year, or drop ${exact.length > 1 ? "them" : "it"} to rank by it.`
+      );
+    }
+  }
+
   if (input.recordSubdivision && !input.recordCountry) {
     throw new Error("recordSubdivision requires recordCountry.");
   }
@@ -386,7 +401,9 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   add("count", input.count ?? DEFAULT_COUNT);
   add("offset", input.offset ?? 0);
 
-  add("m.queryRequireDefault", "on");
+  // Never both: `m.queryRequireDefaultExceptDate` keeps every term but the dates
+  // required, and the dates only rank (issue #5343).
+  add(input.softDates ? "m.queryRequireDefaultExceptDate" : "m.queryRequireDefault", "on");
   add("m.defaultFacets", "off");
 
   return `${FS_SEARCH_URL}?${params.join("&")}`;
@@ -1123,8 +1140,11 @@ export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
 }
 
 /** One upstream search request, with every error mapped to the message the
- *  agent reads. Shared by the single search and each search of a place
- *  expansion (issue #4067). */
+ *  agent reads. Shared by the single search, each search of a place expansion
+ *  (issue #4067) and the subdivision check. A page with rows that comes back
+ *  from another `index` than the URL's own `offset` is refused (#5330); the
+ *  offset is read from the URL, which `buildSearchUrl` always writes, so no
+ *  caller can pass a different one. */
 async function fetchSearchPage(
   url: string,
   principal: Principal,
@@ -1227,7 +1247,20 @@ async function fetchSearchPage(
     );
   }
 
-  return (await response.json()) as FSSearchResponse;
+  const data = (await response.json()) as FSSearchResponse;
+  const requestedOffset = Number(new URL(url).searchParams.get("offset") ?? 0);
+  // Over its per-user record-search limit, FamilySearch answers a deep offset
+  // with page one: status 200, `index` 0 and page one's rows (#5330). A missing
+  // `index` or an empty page is not that.
+  if (typeof data.index === "number" && data.index !== requestedOffset && (data.entries?.length ?? 0) > 0) {
+    throw new Error(
+      `FamilySearch returned ${data.index === 0 ? "the first page (index 0)" : `the page at index ${data.index}`} ` +
+        `instead of offset ${requestedOffset}, which it does while this account is over its ` +
+        "record-search limit. Try again in a minute. " +
+        "This is a transient failure, NOT an empty result — coverage is unknown.",
+    );
+  }
+  return data;
 }
 
 /** Internal options, never on the MCP schema. */
@@ -1385,6 +1418,65 @@ export async function recordSearchTool(
   input: RecordSearchInput,
   principal: Principal,
   opts: RecordSearchOptions = {},
+): Promise<RecordSearchToolResponse> {
+  return fitRecordSearchAnswer(await searchWithRetries(input, principal, opts));
+}
+
+/**
+ * `answer` cut to the first rows that keep it at or under `budget` characters,
+ * as the server serializes it (`JSON.stringify`, compact). A larger answer
+ * reaches Claude as a short preview, with none of its rows (a 100-row page,
+ * measured 2026-12-14: 56,443 characters). The rows left out are the end of the page,
+ * so `resultsCut.nextOffset` asks for them; `hasMore` is then true. At least
+ * one row is kept, so paging by `nextOffset` always moves on, and a page of
+ * one row is left as it is.
+ */
+export function fitRecordSearchAnswer(
+  answer: RecordSearchToolResponse,
+  budget: number = TOOL_RESULT_CHAR_BUDGET,
+): RecordSearchToolResponse {
+  const rows = answer.results;
+  if (rows.length <= 1 || JSON.stringify(answer).length <= budget) return answer;
+  const cutTo = (kept: number): RecordSearchToolResponse => {
+    const shown = rows.slice(0, kept);
+    const used = new Set(shown.map((r) => r.collectionId));
+    const collections = answer.collections
+      ? Object.fromEntries(Object.entries(answer.collections).filter(([id]) => used.has(id)))
+      : undefined;
+    const nextOffset = answer.offset + kept;
+    const note: ResultsCutNote = {
+      shown: kept,
+      of: rows.length,
+      nextOffset,
+      note:
+        `Only the first ${kept} of this page's ${rows.length} rows fit in one answer. ` +
+        `Send the same search with offset ${nextOffset} for the rest, or a smaller count.`,
+    };
+    const cut = withKeyBeforeResults(
+      { ...answer, returned: kept, hasMore: true, results: shown },
+      "resultsCut",
+      note,
+    );
+    if (collections) cut.collections = collections;
+    return cut;
+  };
+  // Compact JSON serializes each row on its own, so dropping a row shortens the
+  // answer by that row's length and its comma: drop from the end by that count,
+  // then check the whole, since the note and the collections change too.
+  const lengths = rows.map((r) => JSON.stringify(r).length + 1);
+  let kept = rows.length;
+  let over = JSON.stringify(cutTo(kept)).length - budget;
+  while (over > 0 && kept > 1) {
+    while (over > 0 && kept > 1) over -= lengths[--kept]!;
+    over = JSON.stringify(cutTo(kept)).length - budget;
+  }
+  return cutTo(kept);
+}
+
+async function searchWithRetries(
+  input: RecordSearchInput,
+  principal: Principal,
+  opts: RecordSearchOptions,
 ): Promise<RecordSearchToolResponse> {
   const started = monotonicNow();
   const answer = await searchOnce(input, principal, opts);
@@ -1761,6 +1853,7 @@ export const recordSearchToolSchema = {
     "the range AND the matching `*YearExact` — it is a boolean that narrows a " +
     "range to indexed dates inside it, not a year of its own, so to pin a single " +
     "year send `*YearFrom` = `*YearTo` together with `*YearExact: true`. " +
+    "With `softDates: true` no year range filters; it only ranks. " +
     "PLACES: pass the full hierarchical standardized string when you have one " +
     "(`'Lehi, Utah County, Utah, United States'`); a non-standardized string " +
     "falls back to brittle string matching. Unqualified, a place field also " +
@@ -1864,6 +1957,7 @@ export const recordSearchToolSchema = {
       recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. FamilySearch's index may file a subdivision under another name: a search that finds nothing under one the index has no records for is run again under the country's first-level place whose name begins with it (`subdivisionName`). Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
       recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
+      softDates: { type: "boolean", description: "With `true`, every year range only ranks and no longer filters: an impossible range returns the same total as the right one. Names and places stay required, and a relative's name still drops records naming a different relative. Rejected with any `*YearExact`, which does nothing under it. Use it for an uncertain or derived year, or when a search with a year found nothing." },
       isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
       count: { type: "number", description: "Number of results per page. Max 100. Default 20." },

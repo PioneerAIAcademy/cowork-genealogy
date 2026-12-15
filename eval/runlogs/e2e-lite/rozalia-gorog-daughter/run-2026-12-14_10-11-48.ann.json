@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f2": "The reply never mentions the 1871 Veronika hint record (XZ1Y-W4K) or the Bona mother, so no negative conclusion on it is documented. It rules out Ferenc Tarjanyi's 1908-1929 children and a Kanyo family, cites her 1916 death (6V15-LZ5H), and searched Tarjanyi births from 1876, first page only, which it calls incomplete."
+  },
+  "findings_hash": "11a7e3af884f653b023176488193a4330457c52470cf46b9b56ef1340723de26",
+  "blind_bundle_digest": "0f1c745c0acc699c90d1e56057e9a9c08c4ea8868e56658938689186c966098f"
+}

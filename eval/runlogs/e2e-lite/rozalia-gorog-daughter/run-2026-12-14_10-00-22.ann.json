@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f2": "The reply never mentions the 1871 Veronika hint record (XZ1Y-W4K) or the Bona mother, so no negative conclusion on it is documented. It cites her 1916 death aged about 56 (6V15-LZ5H) but never applies the age to 1871, rules out other Janos Tarjanyi wives in general (Ipacs, Palasti, Szabo, Kovacs; not Bona), and leaves pre-1884 children open."
+  },
+  "findings_hash": "11a7e3af884f653b023176488193a4330457c52470cf46b9b56ef1340723de26",
+  "blind_bundle_digest": "ee5c977d9a8941c2201f3a3273e1b9a88cb05b46ed94e26f9ca07a7668577d7c"
+}
