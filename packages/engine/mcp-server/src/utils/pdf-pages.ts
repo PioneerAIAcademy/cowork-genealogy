@@ -1,11 +1,13 @@
 /**
  * A PDF Memory too large for one answer, read a run of pages at a time: the
- * pages are copied into a smaller PDF with pdf-lib, which never decodes them.
+ * pages are copied into a smaller PDF with pdf-lib, their images undecoded; only what
+ * a page draws is read, to leave out what it does not.
  * Spec: docs/specs/image-read-spec.md, "A PDF Memory".
  */
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFParser, PDFRawStream, PDFRef, PDFStream } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFObjectStreamParser, PDFParser, PDFRawStream, PDFRef, PDFStream, PDFXRefStreamParser } from "pdf-lib";
 import { RoutineAnswer } from "../tool-result.js";
 import { MAX_INLINE_IMAGE_BYTES, shrinkJpeg } from "./image-fit.js";
+import { decodedTooMuch, unfiltered } from "./pdf-decode.js";
 import { pageTrimmer } from "./pdf-trim.js";
 
 export interface PageRange {
@@ -98,6 +100,12 @@ function skipJibberish(this: Parser): void {
 }
 (PDFParser.prototype as unknown as { skipJibberish: (this: Parser) => void }).skipJibberish = skipJibberish;
 
+// pdf-lib's own parsers decode a stream whole, whatever its size: give them one already decoded within the budget.
+const objectStream = PDFObjectStreamParser.forStream;
+PDFObjectStreamParser.forStream = (stream, shouldWaitForTick) => objectStream(unfiltered(stream), shouldWaitForTick);
+const xrefStream = PDFXRefStreamParser.forStream;
+PDFXRefStreamParser.forStream = (stream) => xrefStream(unfiltered(stream));
+
 /** Checks a caller's `pages`; a refusal names the rule it broke. */
 export function checkPages(pages: unknown): PageRange {
   const p = pages as Record<string, unknown> | null;
@@ -131,36 +139,61 @@ function detachPageReferences(doc: PDFDocument): void {
   }
 }
 
+/** Every object `doc`'s catalog leads to, by reference; not by way of the ColorSpace of a dictionary in `recoloured`. */
+function reachable(doc: PDFDocument, recoloured = new Set<PDFDict>()): Set<PDFRef> {
+  const found = new Set<PDFRef>();
+  const next: unknown[] = [doc.context.trailerInfo.Root, doc.context.trailerInfo.Info];
+  while (next.length > 0) {
+    let o = next.pop();
+    if (o instanceof PDFRef) {
+      if (found.has(o)) continue;
+      found.add(o);
+      o = doc.context.lookup(o);
+    }
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFArray) for (const x of o.asArray()) next.push(x);
+    else if (o instanceof PDFDict) for (const [k, v] of o.entries()) if (k !== name("ColorSpace") || !recoloured.has(o)) next.push(v);
+  }
+  return found;
+}
+
+/** Deletes every object `doc`'s catalog no longer leads to: pdf-lib writes every object it holds. */
+function dropUnreachable(doc: PDFDocument): void {
+  const kept = reachable(doc);
+  for (const [ref] of doc.context.enumerateIndirectObjects()) if (!kept.has(ref)) doc.context.delete(ref);
+}
+
 /**
  * Drops from `doc` the embedded program of each simple font that is not symbolic
  * (TrueType, Type1, MMType1), which a viewer draws in a stand-in font; a symbolic
- * or composite font keeps its program, without which its glyphs are lost. True
- * when any was dropped.
+ * or composite font keeps its program, without which its glyphs are lost, and so does
+ * a font that shares one with it. True when any was dropped.
  */
 function leaveOutFonts(doc: PDFDocument): boolean {
-  const drop = new Set<PDFRef>();
-  const keep = new Set<PDFRef>();
+  const simple: PDFDict[] = [];
+  const keep = new Set<unknown>();
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
     if (!(obj instanceof PDFDict)) continue;
     const descriptor = obj.lookup(name("FontDescriptor"));
     if (!(descriptor instanceof PDFDict)) continue;
     const flags = descriptor.lookup(name("Flags"));
-    const simple =
-      SIMPLE_FONTS.has(obj.get(name("Subtype")) as PDFName) && flags instanceof PDFNumber && (flags.asNumber() & SYMBOLIC) === 0;
-    for (const key of FONT_FILES) {
-      const ref = descriptor.get(key);
-      if (!(ref instanceof PDFRef)) continue;
-      if (simple) {
-        descriptor.delete(key);
-        drop.add(ref);
-      } else {
-        keep.add(ref);
-      }
+    if (SIMPLE_FONTS.has(obj.get(name("Subtype")) as PDFName) && flags instanceof PDFNumber && (flags.asNumber() & SYMBOLIC) === 0) {
+      simple.push(descriptor);
+    } else {
+      for (const key of FONT_FILES) keep.add(descriptor.get(key));
     }
   }
-  // pdf-lib writes every object it holds: an unlinked stream is still saved.
-  for (const ref of drop) if (!keep.has(ref)) doc.context.delete(ref);
-  return drop.size > 0;
+  let dropped = false;
+  for (const descriptor of simple) {
+    for (const key of FONT_FILES) {
+      const ref = descriptor.get(key);
+      if (!(ref instanceof PDFRef) || keep.has(ref)) continue;
+      descriptor.delete(key);
+      dropped = true;
+    }
+  }
+  if (dropped) dropUnreachable(doc);
+  return dropped;
 }
 
 /** An ICC colour space of one or three components, as many scanners and phones write. */
@@ -169,6 +202,25 @@ function iccRgbOrGrey(space: unknown): boolean {
   const profile = space.lookup(1);
   const n = profile instanceof PDFStream ? profile.dict.lookup(name("N")) : undefined;
   return n instanceof PDFNumber && (n.asNumber() === 1 || n.asNumber() === 3);
+}
+
+/** Whether a JPEG's DecodeParms say its three components are RGB as stored, not YCbCr. */
+function storedAsRgb(dict: PDFDict): boolean {
+  let parms = dict.lookup(name("DecodeParms"));
+  if (parms instanceof PDFArray) parms = parms.lookup(0);
+  const transform = parms instanceof PDFDict ? parms.lookup(name("ColorTransform")) : undefined;
+  return transform instanceof PDFNumber && transform.asNumber() === 0;
+}
+
+/** The bytes of the streams only `images`' own colour spaces lead to, which a re-encode leaves unused. */
+function profileBytes(doc: PDFDocument, images: Array<{ stream: PDFRawStream }>): number {
+  const without = reachable(doc, new Set(images.map((i) => i.stream.dict)));
+  let bytes = 0;
+  for (const ref of reachable(doc)) {
+    const o = without.has(ref) ? undefined : doc.context.lookup(ref);
+    if (o instanceof PDFStream) bytes += o.getContentsSize();
+  }
+  return bytes;
 }
 
 /**
@@ -209,7 +261,7 @@ function shrinkImages(doc: PDFDocument, images: Array<{ ref: PDFRef; stream: PDF
     if (cap < 1 || stream.contents.length <= cap) continue;
     let out: ReturnType<typeof shrinkJpeg>;
     try {
-      out = shrinkJpeg(stream.contents, cap);
+      out = shrinkJpeg(stream.contents, cap, storedAsRgb(stream.dict));
     } catch {
       out = undefined;
     }
@@ -224,6 +276,7 @@ function shrinkImages(doc: PDFDocument, images: Array<{ ref: PDFRef; stream: PDF
     doc.context.assign(ref, PDFRawStream.of(dict, out.bytes));
     shrunk++;
   }
+  dropUnreachable(doc);
   return shrunk;
 }
 
@@ -251,7 +304,7 @@ async function cut(source: PDFDocument, trim: (index: number) => void, first: nu
   const images = jpegImages(out);
   const imageBytes = images.reduce((n, i) => n + i.stream.contents.length, 0);
   let imagesShrunk = 0;
-  let budget = MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes);
+  let budget = MAX_INLINE_IMAGE_BYTES - (bytes.length - imageBytes - profileBytes(out, images));
   // Each attempt re-encodes from the original images, never from the last attempt's.
   for (let attempt = 0; attempt < 3 && images.length > 0 && budget > 0 && bytes.length > MAX_INLINE_IMAGE_BYTES; attempt++) {
     imagesShrunk = shrinkImages(out, images, budget);
@@ -278,6 +331,8 @@ export async function readPdfPages(bytes: Uint8Array, label: string, url: string
   try {
     // Loaded regardless, so an encrypted file is named as one rather than by pdf-lib's advice to its own caller.
     source = await PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+    // pdf-lib takes a stream it could not decode for a broken object and carries on without what it held.
+    if (decodedTooMuch(source.context)) throw new Unsplittable("it decompresses to more than can be read");
     if (source.isEncrypted) throw new Unsplittable("it is encrypted");
     try {
       pageCount = source.getPageCount();

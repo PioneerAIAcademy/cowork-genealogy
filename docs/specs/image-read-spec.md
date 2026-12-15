@@ -343,7 +343,8 @@ before sending, in `src/utils/image-fit.ts`, synchronously:
 A JPEG or PNG that already fits both limits and the byte cap, with no crop, is
 returned as fetched. JPEG is decoded with `jpeg-js` (at most 100 megapixels and
 1 GB of memory; a scan past either is refused) and PNG with `pngjs`; both are
-pure JavaScript, so the `.mcpb` stays cross-platform. Another image type
+pure JavaScript, so the `.mcpb` stays cross-platform. A JPEG whose Adobe marker says it
+stores RGB is read as RGB, which `jpeg-js` alone does not do. Another image type
 (GIF, WebP) is returned as fetched when it fits the byte cap and no crop is
 asked, and refused otherwise.
 
@@ -357,7 +358,8 @@ be shrunk blocks it longer: see "Time" below.
 
 **A PDF Memory** is returned as an embedded resource (`type: "resource"`, `blob`
 base64, `mimeType: "application/pdf"`). `readPdfPages` (`src/utils/pdf-pages.ts`)
-decides what goes in it, with `pdf-lib`, which copies pages without decoding them:
+decides what goes in it, with `pdf-lib`, which copies pages with their images
+undecoded:
 
 1. **The whole file**, when it is at most `MAX_INLINE_IMAGE_BYTES` and no `pages`
    are asked, with its `pageCount`.
@@ -369,34 +371,46 @@ decides what goes in it, with `pdf-lib`, which copies pages without decoding the
    by trying 2, 4, 8 … pages until one is over the cap or reaches `last`, then
    halving between the last that fitted and that one. The resource's `uri` carries
    `#pages={first}-{last}`. Before any cut, every annotation's references to a page
-   (`/P`, `/Dest`, a GoTo action's `/D`) and every page's article beads (`/B`)
+   (`/P`, `/Dest`, any action with a `/D`, removed whole) and every page's article beads (`/B`)
    are taken out: `pdf-lib` follows each one and copies the page it names, so a
    contents page linking every chapter would carry them all. Each page about to be
    copied also loses the images and forms it never draws (`src/utils/pdf-trim.ts`):
    some producers give every page one `XObject` dictionary naming the whole file's
    images, and `pdf-lib` copies all it names. A name counts as drawn wherever it appears
    in the page's content or in that of a form it draws, a tiling pattern, soft mask or
-   Type 3 glyph its `Resources` name, or an annotation's appearance, at any depth; one
-   with `Resources` of its own has those trimmed the same way. A page whose content
-   cannot be read (a filter `pdf-lib` does not decode, or a predictor) keeps every
-   image. Only pages put in a tried cut are read.
+   Type 3 glyph its `Resources` name, or an annotation's appearance, at any depth. Each
+   `Resources` dictionary met is trimmed by what is drawn from it, and a name found
+   where no `Resources` defines it counts as drawn from every one of the page's, as
+   viewers look for it in the ones around. When the content of the page, or of anything
+   drawn on it, cannot be read (a filter `pdf-lib` does not decode, a predictor, or past
+   the decode budget below), the page keeps all it names. Only pages put in a tried cut
+   are read.
 3. **A cut over the cap is made smaller in steps**, each only when the last left it
    over: first the embedded programs (`FontFile`, `FontFile2`, `FontFile3`) of
    its simple fonts that are not symbolic (`TrueType`, `Type1`, `MMType1`, the
    descriptor's Symbolic flag clear) are left out (`fontsLeftOut`), and a viewer
    draws that text in a stand-in font. A symbolic or composite font keeps its
-   program, without which its glyphs are lost, and so does a program one of them
-   shares. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
+   program, without which its glyphs are lost, and so does a simple font that shares
+   one with it. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
    8 bits, `DeviceRGB`, `DeviceGray` or an `ICCBased` profile of 1 or 3 components,
    no `Decode`, no colour-key `Mask` array, not another image's `SMask`) are
    re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
    size: fitted to the model's limits first, then by the encoding steps of "Shrinking
-   and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile is dropped
-   for `DeviceRGB`). Up to three tries, each from the original images.
+   and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile gives way
+   to `DeviceRGB`, its bytes left out once nothing uses it). A JPEG that stores RGB rather
+   than YCbCr, by its Adobe marker or else its `DecodeParms`' `ColorTransform`, is read as
+   RGB. Up to three tries, each from the original images.
 4. A one-page cut still over the cap is refused, naming the page and its size. A
    PDF that `pdf-lib` cannot load, that is encrypted or that has no page tree is
    returned whole when it fits and no `pages` are asked, without `pageCount`, and
    refused otherwise. A crop of a PDF is refused.
+
+**What a PDF decodes to** is limited, as a few megabytes of Flate can hold
+gigabytes and `pdf-lib` decodes without a limit. `decodedBytes` (`src/utils/pdf-decode.ts`)
+decodes the PDF's object and cross-reference streams for `pdf-lib`'s parsers, and the
+content read for what it draws, to at most `DECODE_BUDGET` (32,000,000) bytes in all for
+one PDF. Past it while loading, the PDF is one that cannot be split; past it later, the
+pages not yet read keep all they name.
 
 **Junk between a PDF's objects.** `pdf-lib` skips it by trying an object header at
 every byte, and each try can read a whole run of whitespace, so junk costs the
@@ -417,10 +431,10 @@ pages in 16 calls, 8.5 to 18.5 s each (most of it the 8.3 MB fetch), every cut a
 most 684,058 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
 
 **Time.** Shrinking a page's scan decodes and encodes it with `jpeg-js` and blocks the
-event loop while it does: 3.3 s for a synthetic 2550×3300 scan, 4.4 s for 3400×4400 and
+event loop while it does: 3.4 s for a synthetic 2550×3300 scan, 4.4 s for 3400×4400 and
 8.5 s for 5100×6600 (15 MB), each returned at 1683×2178; 3.4 and 3.6 s for the Ulmer
 file's pages 23 and 38. A page that needs no shrinking took 0.2 s there, and one page of
-20 scans that share one dictionary under 0.1 s (one developer machine, 2026-12-15, the
+20 scans that share one dictionary about 0.1 s (one developer machine, 2026-12-15, the
 fetch not included).
 
 **Many images in one conversation.** Each image stays in the caller's
@@ -491,7 +505,7 @@ Two content blocks:
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
 | `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
 | One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
-| A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |
+| A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it decompresses to more than can be read", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |
 
 ## Auth
 

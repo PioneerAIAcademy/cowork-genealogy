@@ -4,33 +4,45 @@
  * pdf-lib copies all a page's dictionary names.
  * Spec: docs/specs/image-read-spec.md, "A PDF Memory".
  */
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFStream, decodePDFRawStream } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFStream } from "pdf-lib";
+import { decodedBytes } from "./pdf-decode.js";
 
 const N = (n: string): PDFName => PDFName.of(n);
 
-/** A name as written, its `#xx` escapes read in either case: pdf-lib reads only the upper-case ones. */
-const plain = (n: string): string => n.replace(/#([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+/**
+ * A name with every `#xx` escape read, until none is left: pdf-lib reads only the
+ * upper-case ones and escapes the `#` of any other, so a key can hold one inside another.
+ */
+function plain(n: string): string {
+  const read = n.replace(/#([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+  return read === n ? n : plain(read);
+}
 
-/** A stream's text, or undefined when pdf-lib cannot decode it. */
-function contentText(stream: unknown): string | undefined {
+/** Every name in a content stream's text; undefined when it cannot be decoded. */
+function namesIn(stream: unknown): Set<string> | undefined {
   if (!(stream instanceof PDFRawStream)) return undefined;
-  // pdf-lib does not undo a predictor, and gives the wrong bytes without saying so.
+  // A predictor is not undone, and the bytes would be wrong without saying so.
   const parms = stream.dict.lookup(N("DecodeParms"));
   for (const p of parms instanceof PDFArray ? parms.asArray().map((x) => stream.dict.context.lookup(x)) : [parms]) {
     const predictor = p instanceof PDFDict ? p.lookup(N("Predictor")) : undefined;
     if (predictor instanceof PDFNumber && predictor.asNumber() > 1) return undefined;
   }
+  let text: string;
   try {
-    return Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+    const bytes = decodedBytes(stream);
+    text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("latin1");
   } catch {
     return undefined;
   }
+  const written = new Set<string>();
+  for (const [token] of text.matchAll(/\/[^\0\t\n\f\r ()<>[\]{}/%]+/g)) written.add(token);
+  return new Set([...written].map(plain));
 }
 
-/** The values of the dictionary `key` of `resources`, looked up. */
-function entries(resources: PDFDict, key: string): unknown[] {
-  const dict = resources.lookup(N(key));
-  return dict instanceof PDFDict ? dict.keys().map((k) => dict.lookup(k)) : [];
+/** The values of the dictionary `key` of `dict`, looked up. */
+function entries(dict: PDFDict, key: string): unknown[] {
+  const inner = dict.lookup(N(key));
+  return inner instanceof PDFDict ? inner.keys().map((k) => inner.lookup(k)) : [];
 }
 
 /** Content that draws, and the dictionary whose Resources it draws from. */
@@ -71,96 +83,77 @@ function appearances(page: PDFDict): Drawing[] {
   return found;
 }
 
-/** What one dictionary's content draws from it: filled in by `follow` and `name`, then read by `trimmed`. */
-class Uses {
-  /** Names that content with no Resources of its own draws, which a viewer may look up in the page's. */
-  readonly loose = new Set<string>();
-  /** What this content draws that has Resources of its own. */
-  readonly owned: Drawing[] = [];
-  /** Some content could not be read, so what it draws is not known. */
-  unknown = false;
-  private readonly drawn = new Set<string>();
-  private readonly seen = new Set<unknown>();
-  private readonly forms = new Map<string, PDFStream>();
-
-  constructor(
-    private readonly resources: PDFDict,
-    streams: unknown[],
-    others: Drawing[] = [],
-  ) {
-    const xobjects = resources.lookup(N("XObject"));
-    if (xobjects instanceof PDFDict) {
-      for (const key of xobjects.keys()) {
-        const x = xobjects.lookup(key);
-        if (x instanceof PDFStream && x.dict.lookup(N("Subtype")) !== N("Image")) this.forms.set(plain(key.asString()), x);
-      }
-    }
-    this.read(streams, false);
-    for (const d of [...others, ...drawingsIn(resources)]) this.follow(d);
-  }
-
-  /** Counts `names` as drawn, with all that the forms they name draw. */
-  name(names: Iterable<string>): void {
-    for (const n of names) {
-      if (this.drawn.has(n)) continue;
-      this.drawn.add(n);
-      const form = this.forms.get(n);
-      if (form) this.follow({ owner: form.dict, streams: [form] });
-    }
-  }
-
-  /** `resources` without the XObjects never drawn; undefined when it names no others or that is not known. */
-  trimmed(): PDFDict | undefined {
-    const xobjects = this.resources.lookup(N("XObject"));
-    if (this.unknown || !(xobjects instanceof PDFDict)) return undefined;
-    const kept = this.resources.context.obj({});
-    for (const [key, value] of xobjects.entries()) if (this.drawn.has(plain(key.asString()))) kept.set(key, value);
-    if (kept.keys().length === xobjects.keys().length) return undefined;
-    const own = this.resources.clone(this.resources.context);
-    own.set(N("XObject"), kept);
-    return own;
-  }
-
-  private follow({ owner, streams }: Drawing): void {
-    if (owner.lookup(N("Resources")) instanceof PDFDict) this.owned.push({ owner, streams });
-    else this.read(streams, true);
-  }
-
-  private read(streams: unknown[], loose: boolean): void {
-    for (const stream of streams) {
-      if (this.seen.has(stream)) continue;
-      this.seen.add(stream);
-      const text = contentText(stream);
-      if (text === undefined) {
-        this.unknown = true;
-        continue;
-      }
-      const names = new Set(Array.from(text.matchAll(/\/[^\0\t\n\f\r ()<>[\]{}/%]+/g), ([token]) => plain(token)));
-      if (loose) for (const n of names) this.loose.add(n);
-      this.name(names);
-    }
-  }
+/** One Resources dictionary a page draws from: the page's own, or that of something drawn on it. */
+interface Level {
+  owner: PDFDict;
+  resources: PDFDict;
+  /** What its XObject dictionary names. */
+  xobjects: Map<string, unknown>;
+  drawn: Set<string>;
 }
 
 /**
  * Returns a function that trims one page of `doc`, by 0-based index, once. A name
  * counts as drawn wherever it appears in the page's content, or in that of a form,
- * pattern, soft mask, glyph or annotation it draws, at any depth, which has no
- * Resources of its own. One with its own has those trimmed the same way. A page that
- * draws content which cannot be read keeps all it names.
+ * pattern, soft mask, glyph or annotation drawn on it, at any depth. Each Resources
+ * dictionary met is trimmed by what is drawn from it. A name found where no Resources
+ * defines it counts as drawn from every one of the page's, as a viewer looks for it in
+ * the ones around. A page that draws content which cannot be read keeps all it names.
  */
 export function pageTrimmer(doc: PDFDocument): (index: number) => void {
-  const trimmed = new Map<PDFDict, Uses>();
-  const trimOwner = ({ owner, streams }: Drawing): Uses => {
-    let uses = trimmed.get(owner);
-    if (!uses) {
-      uses = new Uses(owner.lookup(N("Resources"), PDFDict), streams);
-      trimmed.set(owner, uses);
-      const own = uses.trimmed();
-      if (own) owner.set(N("Resources"), own);
-    }
-    return uses;
+  const read = new Map<unknown, Set<string> | undefined>();
+  const names = (stream: unknown): Set<string> | undefined => {
+    if (!read.has(stream)) read.set(stream, namesIn(stream));
+    return read.get(stream);
   };
+
+  /** The levels of one page, with what is drawn from each; undefined when some content cannot be read. */
+  function levelsOf(page: PDFDict, resources: PDFDict, content: unknown[]): Level[] | undefined {
+    const levels = new Map<PDFDict, Level>();
+    const unplaced = new Set<string>();
+    const queue: Array<{ from: Level; drawing: Drawing }> = [];
+    const open = (owner: PDFDict, res: PDFDict): Level => {
+      const dict = res.lookup(N("XObject"));
+      const xobjects = new Map(dict instanceof PDFDict ? dict.keys().map((k) => [plain(k.asString()), dict.lookup(k)]) : []);
+      const level = { owner, resources: res, xobjects, drawn: new Set<string>() };
+      levels.set(owner, level);
+      for (const drawing of drawingsIn(res)) queue.push({ from: level, drawing });
+      return level;
+    };
+    const draw = (level: Level, n: string): void => {
+      if (level.drawn.has(n) || !level.xobjects.has(n)) return;
+      level.drawn.add(n);
+      const x = level.xobjects.get(n);
+      if (x instanceof PDFStream && x.dict.lookup(N("Subtype")) !== N("Image")) queue.push({ from: level, drawing: { owner: x.dict, streams: [x] } });
+    };
+    const readInto = (level: Level, streams: unknown[], own: boolean): boolean => {
+      for (const stream of streams) {
+        const found = names(stream);
+        if (!found) return false;
+        for (const n of found) {
+          if (!own || !level.xobjects.has(n)) unplaced.add(n);
+          draw(level, n);
+        }
+      }
+      return true;
+    };
+
+    const top = open(page, resources);
+    if (!readInto(top, content, true)) return undefined;
+    for (const drawing of appearances(page)) queue.push({ from: top, drawing });
+    for (let i = 0; ; ) {
+      for (; i < queue.length; i++) {
+        const { from, drawing } = queue[i];
+        if (levels.has(drawing.owner)) continue;
+        const res = drawing.owner.lookup(N("Resources"));
+        const own = res instanceof PDFDict;
+        if (!readInto(own ? open(drawing.owner, res) : from, drawing.streams, own)) return undefined;
+      }
+      for (const level of levels.values()) for (const n of unplaced) draw(level, n);
+      if (i === queue.length) return [...levels.values()];
+    }
+  }
+
   const pages = new Set<number>();
   return (index) => {
     if (pages.has(index)) return;
@@ -170,19 +163,15 @@ export function pageTrimmer(doc: PDFDocument): (index: number) => void {
     if (!(resources instanceof PDFDict)) return;
     const contents = page.lookup(N("Contents"));
     const streams = contents instanceof PDFArray ? contents.asArray().map((c) => doc.context.lookup(c)) : [contents];
-    const uses = new Uses(resources, streams.filter((s) => s !== undefined), appearances(page));
-    // Grows as it is read: a name found deeper can draw another of the page's forms.
-    const seen = new Set<PDFDict>();
-    const queue = uses.owned;
-    for (let i = 0; i < queue.length; i++) {
-      if (seen.has(queue[i].owner)) continue;
-      seen.add(queue[i].owner);
-      const inner = trimOwner(queue[i]);
-      if (inner.unknown) uses.unknown = true;
-      uses.name(inner.loose);
-      queue.push(...inner.owned);
+    for (const level of levelsOf(page, resources, streams.filter((s) => s !== undefined)) ?? []) {
+      const xobjects = level.resources.lookup(N("XObject"));
+      if (!(xobjects instanceof PDFDict) || level.drawn.size === level.xobjects.size) continue;
+      const kept = doc.context.obj({});
+      for (const [key, value] of xobjects.entries()) if (level.drawn.has(plain(key.asString()))) kept.set(key, value);
+      // A copy: other pages and forms may share this dictionary.
+      const own = level.resources.clone(doc.context);
+      own.set(N("XObject"), kept);
+      level.owner.set(N("Resources"), own);
     }
-    const own = uses.trimmed();
-    if (own) page.set(N("Resources"), own);
   };
 }

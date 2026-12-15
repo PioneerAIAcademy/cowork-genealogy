@@ -139,10 +139,27 @@ interface Raster {
   data: Uint8Array;
 }
 
-function decode(bytes: Uint8Array, mimeType: string, label: string): Raster {
+/** The colour transform code of a JPEG's Adobe marker (0: stored as RGB); undefined without one. */
+function adobeTransform(bytes: Uint8Array): number | undefined {
+  for (let i = 2; i + 15 < bytes.length && bytes[i] === 0xff && bytes[i + 1] !== 0xda; ) {
+    if (bytes[i + 1] === 0xff) {
+      i++;
+      continue;
+    }
+    if (bytes[i + 1] === 0xee && Buffer.from(bytes.subarray(i + 4, i + 9)).toString("latin1") === "Adobe") return bytes[i + 15];
+    i += 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
+  }
+  return undefined;
+}
+
+/** `rgb` says a three-component JPEG with no Adobe marker holds RGB, not YCbCr. */
+function decode(bytes: Uint8Array, mimeType: string, label: string, rgb = false): Raster {
   try {
     if (mimeType === "image/jpeg") {
+      const adobe = adobeTransform(bytes);
       const img = jpeg.decode(bytes, {
+        // jpeg-js reads an Adobe marker of 0 as no marker.
+        ...((adobe === undefined ? rgb : adobe === 0) ? { colorTransform: false } : {}),
         useTArray: true,
         formatAsRGBA: false,
         maxResolutionInMP: MAX_DECODE_MP,
@@ -221,12 +238,12 @@ export function encodeUnderCap(
 /**
  * A JPEG re-encoded at most `cap` bytes, fitted to the model's limits first and then by
  * the same quality-then-size steps as a page; undefined when jpeg-js cannot decode it.
- * For a JPEG inside a PDF page.
+ * For a JPEG inside a PDF page, whose dictionary may say it holds RGB (`rgb`).
  */
-export function shrinkJpeg(bytes: Uint8Array, cap: number): { bytes: Uint8Array; width: number; height: number } | undefined {
+export function shrinkJpeg(bytes: Uint8Array, cap: number, rgb = false): { bytes: Uint8Array; width: number; height: number } | undefined {
   let src: Raster;
   try {
-    src = decode(bytes, "image/jpeg", "a JPEG in the PDF");
+    src = decode(bytes, "image/jpeg", "a JPEG in the PDF", rgb);
   } catch {
     return undefined;
   }

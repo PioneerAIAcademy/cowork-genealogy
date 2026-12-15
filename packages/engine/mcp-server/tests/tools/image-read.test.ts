@@ -1,5 +1,6 @@
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { deflateSync } from "node:zlib";
 import jpeg from "jpeg-js";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -10,6 +11,7 @@ import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.j
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
+import { DECODE_BUDGET } from "../../src/utils/pdf-decode.js";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, type PDFNumber, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -742,7 +744,7 @@ describe("imageReadTool — a PDF Memory by pages", () => {
    */
   async function widthsKept(
     draw: string,
-    more: (doc: PDFDocument, images: Record<string, PDFRef>) => { xobjects?: object; resources?: object; page?: object; contents?: PDFRef },
+    more: (doc: PDFDocument, images: Record<string, PDFRef>) => { drop?: string; xobjects?: object; resources?: object; page?: object; contents?: PDFRef },
   ): Promise<number[]> {
     const doc = await PDFDocument.create();
     const images: Record<string, PDFRef> = {};
@@ -751,7 +753,8 @@ describe("imageReadTool — a PDF Memory by pages", () => {
         doc.context.stream(new Uint8Array(w), { Type: "XObject", Subtype: "Image", Width: w, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
       );
     }
-    const { xobjects, resources, page, contents } = more(doc, images);
+    const { drop, xobjects, resources, page, contents } = more(doc, { ...images });
+    if (drop) delete images[drop];
     const node = doc.addPage([600, 800]).node;
     node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { ...images, ...xobjects }, ...resources } as never));
     node.set(PDFName.of("Contents"), contents ?? doc.context.register(doc.context.flateStream(`/Im1 Do ${draw}`)));
@@ -812,6 +815,35 @@ describe("imageReadTool — a PDF Memory by pages", () => {
     })],
     ["under a name written with an escape", "/#49m2 Do", () => ({})],
     ["under a name written with a lower-case escape", "/I#6d2 Do", () => ({})],
+    ["under a key written with a lower-case escape", "/I#6d2 Do", (doc, { Im2 }) => ({ drop: "Im2", xobjects: { "I#6d2": Im2 } })],
+    ["under a key with an escape the content writes out", "/Im2 Do", (doc, { Im2 }) => ({ drop: "Im2", xobjects: { "I#6d2": Im2 } })],
+    ["by a form whose own Resources do not name it", "/Fm0 Do", (doc) => ({ xobjects: { Fm0: content(doc, "/Im2 Do", { ...FORM, Resources: {} }) } })],
+    ["by a form, under a name the page gives another image", "/Fm0 Do", (doc, { Im2 }) => ({
+      xobjects: { Fm0: content(doc, "/Im3 Do", { ...FORM, Resources: { XObject: { Im3: Im2 } } }) },
+    })],
+    ["by a form two deep, whose Resources do not name it", "/Fm0 Do", (doc) => {
+      const inner = content(doc, "/Im2 Do", { ...FORM, Resources: {} });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner } } }) } };
+    }],
+    ["from the form around it, by one that does not name it", "/Fm0 Do", (doc, { Im2, Im3 }) => {
+      const inner = content(doc, "/Deep Do", { ...FORM, Resources: {} });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Deep: Im2, Im3 } } }) } };
+    }],
+    ["by a form only an inner form names", "/Fm0 Do", (doc, { Im2, Im3 }) => ({
+      xobjects: {
+        Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: {} }),
+        Fm1: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }),
+      },
+    })],
+    ["by content in two filters", "", (doc) => {
+      const hex = Buffer.from(deflateSync("/Im1 Do /Im2 Do")).toString("hex") + ">";
+      return { contents: doc.context.register(doc.context.stream(hex, { Filter: ["ASCIIHexDecode", "FlateDecode"] })) };
+    }],
+    ["by content whose checksum is wrong", "", (doc) => {
+      const bytes = new Uint8Array(deflateSync("/Im1 Do /Im2 Do"));
+      bytes[bytes.length - 1] ^= 0xff;
+      return { contents: doc.context.register(doc.context.stream(bytes, { Filter: "FlateDecode" })) };
+    }],
     ["as the soft mask of another image", "", (doc, { Im1, Im2 }) => {
       (doc.context.lookup(Im1) as PDFRawStream).dict.set(PDFName.of("SMask"), Im2);
       return {};
@@ -823,6 +855,13 @@ describe("imageReadTool — a PDF Memory by pages", () => {
   it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
     ["by a filter pdf-lib does not have", "", (doc) => ({ contents: doc.context.register(doc.context.stream("/Im1 Do", { Filter: "Crypt" })) })],
     ["by a predictor", "", (doc) => ({ contents: content(doc, "/Im1 Do", { DecodeParms: { Predictor: 12, Columns: 7 } }) })],
+    ["by content that decodes to more than the budget", "", (doc) => ({
+      contents: content(doc, "/Im1 Do " + " ".repeat(DECODE_BUDGET)),
+    })],
+    ["by content in another filter that decodes to more than the budget", "", (doc) => ({
+      // RunLength: 0x81 0x20 is 128 spaces.
+      contents: doc.context.register(doc.context.stream(new Uint8Array(DECODE_BUDGET / 64 + 2).map((_v, i) => (i % 2 ? 0x20 : 0x81)), { Filter: "RunLengthDecode" })),
+    })],
     ["in a form it draws", "/Fm0 Do", (doc) => ({
       xobjects: { Fm0: doc.context.register(doc.context.stream("/Im1 Do", { ...FORM, Resources: {}, Filter: "Crypt" })) },
     })],
@@ -865,6 +904,92 @@ describe("imageReadTool — a PDF Memory by pages", () => {
   it("does not shrink a JPEG whose ICC profile has four components", async () => {
     mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), icc(4)), "application/pdf");
     await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
+  });
+
+  it("leaves out a profile no image uses once its scan is re-encoded, and gives its room to the scan", async () => {
+    const image = await scanPdf(noiseJpeg(CAP - 50_000), (doc, dict) =>
+      // Named through an object of its own, as most producers write it.
+      dict.set(
+        PDFName.of("ColorSpace"),
+        doc.context.register(doc.context.obj(["ICCBased", doc.context.register(doc.context.stream(noise(CAP + 10_000), { N: 3 }))])),
+      ),
+    );
+    mockImageResponse(image, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    expect(meta(result).sizeBytes).toBeGreaterThan(CAP / 3);
+    const streams = [...(await returnedPdf(result)).context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream);
+    expect(streams.some((o) => o.dict.get(PDFName.of("N")) !== undefined)).toBe(false);
+  });
+
+  /** A grainy JPEG over the cap whose three stored components are about (198, 100, 100): red when read as RGB, green as YCbCr. */
+  function redStoredAsRgb(adobe: boolean): Uint8Array {
+    const side = 1200;
+    const grain = noise(side * side, 51);
+    const data = new Uint8Array(side * side * 4);
+    for (let i = 0; i < side * side; i++) {
+      // jpeg-js stores YCbCr, so it is given the RGB that converts to those components.
+      const [y, cb, cr] = [190 + (grain[i] >> 4), 100, 100];
+      data[i * 4] = y + 1.402 * (cr - 128);
+      data[i * 4 + 1] = y - 0.344136 * (cb - 128) - 0.714136 * (cr - 128);
+      data[i * 4 + 2] = y + 1.772 * (cb - 128);
+    }
+    const out = new Uint8Array(jpeg.encode({ data, width: side, height: side }, 100).data);
+    if (!adobe) return out;
+    const marker = [0xff, 0xee, 0, 14, 0x41, 0x64, 0x6f, 0x62, 0x65, 0, 100, 0, 0, 0, 0, 0];
+    return Uint8Array.from([...out.subarray(0, 2), ...marker, ...out.subarray(2)]);
+  }
+
+  it.each([
+    ["its Adobe marker says", true, undefined, true],
+    ["its DecodeParms say", false, { ColorTransform: 0 }, true],
+    ["its DecodeParms say, in an array", false, [{ ColorTransform: 0 }], true],
+    ["nothing says, so it is read as YCbCr", false, undefined, false],
+  ])("keeps the colours of a shrunk JPEG stored as RGB when %s", async (_, adobe, parms, rgb) => {
+    const scan = redStoredAsRgb(adobe);
+    expect(scan.length).toBeGreaterThan(CAP);
+    mockImageResponse(await scanPdf(scan, (doc, dict) => parms && dict.set(PDFName.of("DecodeParms"), doc.context.obj(parms as never))), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const image = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .find((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    const [r, g] = jpeg.decode(image.contents, { useTArray: true, formatAsRGBA: false }).data;
+    expect(r > g).toBe(rgb);
+  });
+
+  it("refuses a PDF whose object streams decode to more than the budget, even split", async () => {
+    const packed = deflateSync(Buffer.alloc(DECODE_BUDGET + 1_000, 0x20));
+    const head = "%PDF-1.5\n1 0 obj\n<< /Type /ObjStm /N 0 /First 0 /Filter /FlateDecode /Length " + packed.length + " >>\nstream\n";
+    const whole = await pdfOf([0, 0]);
+    const bomb = Buffer.concat([Buffer.from(head), packed, Buffer.from("\nendstream\nendobj\n"), whole.subarray(9)]);
+    mockImageResponse(new Uint8Array(bomb), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /could not be split into pages \(it decompresses to more than can be read\)/,
+    );
+  });
+
+  it("does not report fonts left out when a symbolic font keeps the only program", async () => {
+    const doc = await PDFDocument.create();
+    const file = doc.context.register(doc.context.stream(noise(100_000, 33), { Length1: 100_000 }));
+    const font = (flags: number, n: number) =>
+      doc.context.register(
+        doc.context.obj({
+          Type: "Font",
+          Subtype: "TrueType",
+          BaseFont: `S${n}`,
+          FontDescriptor: doc.context.register(doc.context.obj({ Type: "FontDescriptor", FontName: `S${n}`, Flags: flags, FontFile2: file })),
+        }),
+      );
+    const page = doc.addPage([600, 800]);
+    page.drawImage(await doc.embedJpg(noiseJpeg(CAP)), { x: 0, y: 0, width: 600, height: 800 });
+    page.node.Resources()!.set(PDFName.of("Font"), doc.context.obj({ F1: font(32, 1), F2: font(4, 2) }));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    expect(meta(result).fontsLeftOut).toBeUndefined();
+    expect(fontPrograms(await returnedPdf(result))).toEqual([100_000, 100_000]);
   });
 
   it("keeps a font program that a symbolic font shares with a simple one", async () => {
