@@ -444,7 +444,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     });
     vi.doMock("../../src/tools/record-search.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../../src/tools/record-search.js")>()),
-      recordSearchTool: vi.fn(async () => ({ totalMatches: totals.record, returned: 0, offset: 0, hasMore: false, results: [] })),
+      // The server calls recordSearchAnswer, which picks the search or the survey.
+      recordSearchAnswer: vi.fn(async () => ({ totalMatches: totals.record, returned: 0, offset: 0, hasMore: false, results: [] })),
     }));
     vi.doMock("../../src/tools/fulltext-search.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../../src/tools/fulltext-search.js")>()),

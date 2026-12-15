@@ -505,6 +505,24 @@ name the difference rather than calling either the only route. The
 `manoel-oliveira-daughter` fixture takes the `false` route and then
 reads the record.
 
+### Survey
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `summary` | boolean | Survey instead of search: answer `totalMatches` and the counts per collection and per record type, with no rows. Every other field narrows the survey as it narrows a search. Not with `count` or `offset`. |
+
+A survey is one count-only request: `count=0` with the `c.collectionId` and
+`c.recordType` facets. It does not count against FamilySearch's per-user
+record-search limit (see that section), so the description tells the model to
+survey first when it does not know which collection holds the records, then
+search one with `collectionId`.
+
+**Why a boolean (decided 2026-12-11).** Survey mode is a new optional `summary`,
+not `count: 0` and not a separate tool. `count: 0` would overload an existing
+parameter whose zero a model can send meaning "the default", and a separate
+tool would repeat every search parameter and add a tool. With `summary: true`,
+`count` and `offset` are refused by `validateInput`.
+
 ### Pagination
 
 | Field | Type | Description |
@@ -658,6 +676,27 @@ Each `RecordSearchResult` before compaction (every answer compacts its rows; see
 Output fields keep the `Date` naming because they hold the date as
 written on the record — which can include month and day even though
 inputs are year-only.
+
+### Survey output (`summary: true`)
+
+A survey answers no rows, so none of the row fields above, and none of the
+advice keys (`surnameVariantHints`, `census`, `childrenSearch`,
+`patronymicSearch`, `childSurname`, `exactRelativeName`), is present. It keeps
+the `countryName` and `subdivisionName` retries, which read only the total, and
+sends the subdivision checks count-only, so a survey still costs nothing
+against the limit.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `query` | object | Echo of the input, `summary` included. |
+| `totalMatches` | number | Records matching the survey. Under a place expansion, the largest single name's total. |
+| `note` | string \| undefined | Present only when a `collectionsOmitted` is: what was left out and how to list it. |
+| `countryName` | object \| undefined | As on a search. |
+| `subdivisionName` | object \| undefined | As on a search; after a rerun the counts are the survey's under the name searched. |
+| `placeExpansion` | object \| undefined | Present only when a place field has more than one name: `searches[]`, one per name, each with its `places`, `totalMatches`, `collections`, `collectionsOmitted`, `recordTypes`, `parentJurisdiction` and `error` as for a search, plus `truncated` and a `note`. **Each name's counts stand apart and are never added up**: whether one record can match two names of a place is not measured, and a sum could count it twice. Every request costs 0, so this adds no budget pressure, and `MAX_EXPANSION_REQUESTS` still applies. The top-level `collections` and `recordTypes` are then absent. |
+| `collections` | `{ collectionId, title, count }[]` \| undefined | Every collection holding matches, largest first: the id to send as `collectionId`, its title, and its matches. |
+| `collectionsOmitted` | `{ collections, records }` \| undefined | Present only when the answer would pass `TOOL_RESULT_CHAR_BUDGET` characters. The smallest collections are left out, always from the list holding the most, and counted here: how many, and the records they hold. A broad survey lists thousands: a common surname with no country came to 2,727 collections and 275,931 characters (probe section M, `broad`). |
+| `recordTypes` | `{ recordType, count }[]` \| undefined | Matches per record type, largest first, named as the `recordType` input names them (`birth`, `marriage`, `death`, `census`, `immigration`, `military`, `probate`, `other`); a number with no name is kept as it came. They add up to `totalMatches`. |
 
 ### `surnameVariantHints` — abbreviated patronymics on a search that does not find the subject
 
@@ -1002,7 +1041,8 @@ a real negative.
 So when a search with `recordSubdivision` still returns `totalMatches: 0` after the
 `countryName` step, `recordSearchTool` checks whether the index has any record at
 all under that subdivision: one request for the country and subdivision alone, one
-result, with an 8 s timeout. Under the country `countryName` searched, if it renamed
+result, with an 8 s timeout. A survey makes the same checks count-only, as
+surveys, so they cost nothing against the limit. Under the country `countryName` searched, if it renamed
 one.
 
 - **Records there** — the 0 is a real answer for this search. Nothing is added.
@@ -1731,6 +1771,18 @@ For each `entry` in `response.entries`:
 - `hasMore` ← `response.links?.next?.href != null`.
 - `results` ← the mapped `RecordSearchResult[]`.
 
+**A survey (`summary: true`)** is mapped by `shapeSurvey`. The request is
+`buildSearchUrl` with `count=0`, `offset=0` and `c.collectionId=on&c.recordType=on`
+after the usual `m.*` flags; an ordinary search's URL is unchanged.
+`m.defaultFacets=off` does not suppress these two facets: the same survey with
+and without it gave the same 36 collection buckets and 4 record-type buckets
+(probe section M). The answer carries `facets[]`, one group per facet, found by
+its `params` (`c.collectionId=on`, `c.recordType=on`), each holding its buckets
+in `facets[]`. A bucket's `params` carries its filter (`f.collectionId=2026973`,
+`f.recordType=2`) and its `displayName` is the collection's title or the record
+type's number, so no collections lookup is needed. A total with no `facets` is
+refused as a transient failure rather than answered as empty lists.
+
 ## FamilySearch's per-user record-search limit
 
 FamilySearch limits record searches per FamilySearch user, not per IP address,
@@ -1765,6 +1817,26 @@ to the record-search endpoint with no retry and a 25 s timeout.
 
 Tester data from the same period: 774 `record_search` calls, no 429s, 63
 refusals (403) returned in 0.1 s, and 161 with no answer in 25 s.
+
+**A count-only search is outside the limit.** `count=0` with the
+`c.collectionId` and `c.recordType` facets, which is what `summary` sends.
+First observed 2026-12-09, both inside the FamilySearch network and as a patron
+outside it: count-only searches answered quickly while ordinary ones slowed past
+the 30th. Re-measured 2026-12-14 as a patron, outside the FamilySearch network, by
+`dev/probe-record-search-survey.ts` (section M), one request at a time, each
+leg after 70 s with no record search:
+
+| Leg | Result |
+|---|---|
+| Ordinary searches only | Held from number 31 |
+| 35 count-only searches, in 21 s | 405 to 2,293 ms, none held |
+| Ordinary searches straight after them | Held from number 31, the same as without them |
+| 5 count-only searches while over the limit | 423 to 486 ms |
+
+So `recordSearchCost` charges a request with `count=0` nothing, and the
+expansion preflight is not run for a survey. A URL with no `count` at all still
+costs 1. Nothing can check that FamilySearch keeps count-only searches outside
+the limit; the probe is how to find out again.
 
 **The expansion cap.** One call sends at most **8** record-search requests
 (`MAX_EXPANSION_REQUESTS`) and searches at most 8 names of a place
@@ -1817,6 +1889,9 @@ processes on one account each get the full budget.
 |-----------|----------|
 | No anchor field present | Throw: `"search needs at least one anchor: surname, recordCountry or batchNumber. Searches without an anchor are too expensive on the FamilySearch API."` |
 | `batchNumber` combined with `recordCountry` or `recordSubdivision` | Throw: `"do not combine batchNumber with recordCountry or recordSubdivision: a batch anchors on its own, and a record-jurisdiction filter that does not match the batch silently returns 0 (indistinguishable from a wrong batch). Drop them and send the batch alone; narrow with surname if needed."` |
+| `summary` not a boolean | Throw: `"summary must be true or false."` |
+| `summary: true` with `count` or `offset` | Throw: `"summary answers counts, not rows, so it takes no count or offset. Drop them, or drop summary to read the records."` |
+| A survey's answer has a total and no `facets` | Throw: `"FamilySearch answered the survey with a total but without its counts per collection and record type. This is a transient failure: try again, or search without summary."` |
 | `count` outside `[1, 100]` | Throw: `"count must be between 1 and 100."` |
 | `offset` negative | Throw: `"offset must be non-negative."` |
 | A place expansion's page needs more than 8 requests (names times pages per name) | Throw, before any request: `"This page is too deep to search every name of the place: ${names} names, each read from the start to offset + count = ${depth}, would take more than 8 requests. Narrow the query (a surname, a year range, a collectionId) so the records fit in fewer pages, rather than paging deeper."` When a year range is a single year, the sentence from "Narrow the query" on is left out. See "FamilySearch's per-user record-search limit". |
@@ -1892,6 +1967,16 @@ either and importing from the other would make the two mutually importing.
   names (`subdivisionName`, `retrySubdivision`). `opts.expandPlaces: false`
   (internal, not on the MCP schema) searches the place as typed only; the
   probes that measure FamilySearch's own place matching pass it.
+- `recordSearchSummaryTool(input, principal, opts?)` — the entry point for
+  `summary: true` (`server.ts` dispatches on it): survey, expand the place
+  (each name apart), the `countryName` and `subdivisionName` retries (the
+  subdivision checks count-only), then `fitSurvey`. Both entry points run the
+  retries through `withIndexNameRetries`.
+  `recordSearchTool` refuses `summary: true`.
+- `shapeSurvey(data)` — a count-only answer's facets → `totalMatches`,
+  `collections` and `recordTypes`, largest first.
+- `fitSurvey(answer, budget?)` — leaves out the smallest collections, from the
+  longest list first, until the answer fits `TOOL_RESULT_CHAR_BUDGET`.
 - `validateInput(input)` — anchor rule + per-field validation.
   Throws LLM-aimed errors.
 - `applyAltNameAutoPair(input)` — fills the missing alt half
@@ -2078,6 +2163,15 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 100 | A relative persona's row gives `principalBirthPlace` from the principal's display `birthPlace`, else its Birth fact's original place, and omits it when the record gives none | `principalBirthPlace` |
 | 101 | On a "Famiglia di …" birth entry's shape (child holding the `primary` birth, both parents flagged principal with no facts), the mother's and the father's rows give the child's `principalName`, `principalBirthDate` and `principalBirthPlace` and no `spouseName`, also for a parent marked Principal by `role` alone, and keep them through compaction; the child's own row gives none | Principal parent |
 | 102 | A principal persona gets none of the principal fields when it holds a `primary` fact itself, when two other personas hold one, when the one holder is not its child by a ParentChild row, or when it is a bride without the marriage's `primary` fact beside a groom who holds it | Principal parent, narrowness |
+| 103 | A survey's URL is the search's with `count=0&offset=0` and `c.collectionId=on&c.recordType=on` after the `m.*` flags; an ordinary search's URL (`summary` absent or false) is unchanged | `buildSearchUrl` |
+| 104 | `summary` with `count` or `offset`, or a `summary` that is not a boolean, is refused; `summary` is on the schema; `recordSearchTool` refuses `summary: true`; the server dispatches it to the survey | Validation, schema, dispatch |
+| 105 | `shapeSurvey` lists each collection's id, title and count and each record type by name, largest first, finds the facets by `params` in any order, keeps an unnamed type number, answers empty lists for 0, and refuses a total without facets | Survey mapping |
+| 106 | A survey sends one count-only request, answers no rows, runs with the record-search budget spent, and retries under FamilySearch's name for a country that matched nothing; a 0 under a subdivision with no records is surveyed again under the first name with records, every check count-only and the budget spent, with `subdivisionName` after `totalMatches` | `recordSearchSummaryTool` |
+| 107 | A multi-name place is surveyed per name with the budget spent; `totalMatches` is the largest, never the sum; a further name's failure is reported and the others kept | Survey expansion |
+| 108 | An answer over the budget leaves out the smallest collections, from the longest list first, counts them in `collectionsOmitted` and adds `note`; one under it is unchanged | `fitSurvey` |
+
+`tests/utils/user-limits.test.ts`: `recordSearchCost` is 0 for `count=0` (any
+offset) and 1 for a URL with no `count`, an empty one, or `count=00`.
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also
