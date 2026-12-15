@@ -1332,7 +1332,8 @@ the same directory. Old-stack runs are made from a worktree at the
   the person tools from live Family Tree, so on either only `DRY_RUN=1` runs. A dry
   run still needs a Claude sign-in, since it builds the session's options.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
-  `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`, the
+  `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`,
+  `user_tree_name`, `user_tree_cleanup`, the
   prompt, the engine commit, the final
   reply and the judge's output, and three fields on the skills: `skills_enabled` (the
   switch), `skills_offered` (the plugin's skills in the list the session gave at its
@@ -1419,7 +1420,8 @@ matches or is attached to, which for a parent's record are the real parents.
 from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
 shape the live tool returns, and the hook lets them through. So does every other tool
 that reads a tree person through `readPerson`, `person_read`'s read: `person_warnings`
-today. The runner starts the genealogy server with `HOME` and `USERPROFILE` set to a
+today. `user_tree_read` alone reads live, because its people are in the run's own user
+tree (below). The runner starts the genealogy server with `HOME` and `USERPROFILE` set to a
 settings folder of the run's own, holding a copy of the operator's `config.json` and
 `tokens.json` with `treeFixture` set to the starting tree; the engine reads that key
 (`person-read-tool-spec.md` and `person-ancestors-tool-spec.md`, "Test-fixture mode").
@@ -1433,28 +1435,37 @@ never written, except that a sign-in FamilySearch refreshed during the run is co
 back, owner-only, when the operator's file has not changed meanwhile. The folder is
 removed when the run ends. A run holds a lock in its folder while it runs, and the next
 run removes any folder over a day old whose lock no run holds, which a killed run left
-behind. The log names the tree in `tree_fixture`. A build without the
+behind. FamilySearch's selected tree is per sign-in and every run copies the same one,
+so a lite e2e run runs alone: it refuses to start while any other lite run holds its
+lock, and a skill case refuses while an e2e run does (an e2e run's folder is named
+`lite-home-tree-*` from the start). One sign-in runs lite e2e runs on one machine at a
+time. The log names the tree in `tree_fixture`. A build without the
 switch is refused before the run, and a person tool answering with someone outside the
 starting tree ends the run unwritten (§17.2).
 
-The hook also refuses, by bare name, the six tools that read and write the
-researcher's own `AI Research` tree: `user_tree_find`, `user_tree_read`,
-`user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge`
-(`user-tree-tools-spec.md`).
-The run carries a copy of the operator's sign-in, so they would read and write the
-operator's own tree. They are refused in lite runs only; a comparison test has no hook,
-and its operator signs in as themself. A name the server does not serve yet is refused
-as off the surface (`blocked_context_calls`, `"lite_surface"`) until it is served.
+The six user-tree tools (`user_tree_find`, `user_tree_read`, `user_tree_copy`,
+`user_tree_save`, `user_tree_note` and `user_tree_merge`) are on, so each log shows
+whether the model saved and kept notes. They never touch the operator's own
+`AI Research` tree: the run's `config.json` names a tree of the run's own
+(`userTreeName`: `AI Research lite `, a tag from the host's name, and the settings
+folder's name), which every user-tree tool finds and creates instead. The run deletes
+that tree's group first thing on exit, while it still holds its lock
+(`dev/lite-tree-groups.ts`, run with the run's own sign-in; it refuses any name not a
+lite run's), and each e2e run first deletes this host's lite trees whose folder is gone
+or whose lock no run holds. A delete that fails is named on stderr and retried by the
+next run. The log records the name in `user_tree_name` and the delete in
+`user_tree_cleanup`. A build that does not read `userTreeName` is refused before the
+run. `DENY=` can still refuse any of the six.
 
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused
 before anything runs. The fixture's own `blocked_tools` still apply (§3.1). Every
-refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the tools
-and the user-tree tools above, `"deny"` for a `DENY=` tool, `"fixture"` for the
+refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the
+answer-hiding tools above, `"deny"` for a `DENY=` tool, `"fixture"` for the
 fixture's own), and the run
 log lists them all (`denied_tools`, `fixture_blocked_tools`). A tool refused for
 hiding the answer is told so and pointed at the record tools the run still allows; a
-user-tree tool or a `DENY=` tool is told only that it is not available in this run.
+`DENY=` tool is told only that it is not available in this run.
 
 A run that loads skills grants `Skill` and never `Read`. A skill in this plugin is one
 file, `SKILL.md`, which the `Skill` tool loads itself, and `Read` takes absolute paths,
@@ -1603,7 +1614,7 @@ Each run is one session:
 | Permission mode | `dontAsk` |
 | FamilySearch | live, through a settings folder of the run's own holding a copy of the operator's sign-in (§17.3's folder, with no starting tree: the person tools read Family Tree, and no tool is refused as answer-hiding) |
 | Judge | `sonnet`, three votes for each `llm` check |
-| Runs | three for each case in each arm (`RUNS`), three in flight at once |
+| Runs | three for each case in each arm (`RUNS`), three in flight at once; a case refuses to start (exit 2) while a lite e2e run is going (§17.3) |
 
 ### 18.3 The pass rule
 

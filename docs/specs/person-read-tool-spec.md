@@ -865,7 +865,9 @@ is living.
 
 When the local config carries `treeFixture` (a starting tree in simplified GedcomX),
 `readPerson` answers from it and reaches no FamilySearch endpoint, so `person_read` and
-every other caller of `readPerson` (`person_warnings` today) answer from that tree. Only
+every other caller of `readPerson` (`person_warnings` today) answer from that tree, except
+`user_tree_read`, which passes `liveOnly`: its people are in the run's own user tree
+(`user-tree-tools-spec.md`, rule 4). Only
 the lite e2e runner writes the key, into a settings folder of the run's own
 (`e2e-test-spec.md` §17.3). A bearer principal never honours it: the hosted tool server
 reads only the live tree. The read lives in `src/utils/tree-fixture.ts`

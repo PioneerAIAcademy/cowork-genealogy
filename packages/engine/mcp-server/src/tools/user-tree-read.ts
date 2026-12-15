@@ -184,7 +184,7 @@ export async function userTreeReadTool(input: UserTreeReadInput, principal: Prin
   const couples = new Map<string, UserTreeFact[] | null>();
   let saved: FSUserTreePerson[] | undefined;
   let lookupComplete = true;
-  const readOpts = { deadline, relativeSources: false, subjectEdgeSourcesOnly: true, memories: false, treeName: AI_RESEARCH_TREE_LABEL };
+  const readOpts = { deadline, relativeSources: false, subjectEdgeSourcesOnly: true, memories: false, treeName: AI_RESEARCH_TREE_LABEL, liveOnly: true };
 
   const toolNotes = (): string[] => [
     ...listing,

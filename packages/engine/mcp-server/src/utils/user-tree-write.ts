@@ -11,7 +11,7 @@
 // write landed.
 
 import type { Principal } from "../auth/principal.js";
-import { rejectedTokenMessage } from "../auth/config.js";
+import { getUserTreeName, rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
@@ -20,7 +20,6 @@ import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { isFetchTimeout } from "./http.js";
 import {
   AI_RESEARCH_TREE_LABEL,
-  AI_RESEARCH_TREE_NAME,
   FS_API,
   FS_MEDIA,
   treeGet,
@@ -462,19 +461,21 @@ function passOn(o: WriteOutcome, what: string, warn: Warn | undefined): void {
 }
 
 /**
- * Makes the `AI Research` tree: a group (unless `groupId` names one with no tree),
+ * Makes the `AI Research` tree (in a lite e2e run, the run's own, `getUserTreeName`):
+ * a group (unless `groupId` names one with no tree),
  * then a tree in it, and goes on with the id the tree's create returned (measured).
  * Throws when FamilySearch refuses either create, and `TreeCreateLost` when one got
  * no answer: it may have landed, and nothing else can be saved. A `Warning` on
  * either create goes to `warn`.
  */
 export async function createResearchTree(w: TreeWriter, groupId?: string, warn?: Warn): Promise<ResearchTree> {
+  const name = await getUserTreeName(w.principal);
   let gid = groupId;
   if (!gid) {
     const g = await w.send({
       method: "POST",
       path: "/platform/groups",
-      body: { groups: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION }] },
+      body: { groups: [{ name, description: TREE_DESCRIPTION }] },
     });
     if (g.kind === "lost" || (g.kind === "ok" && !g.entityId)) {
       throw new TreeCreateLost(
@@ -489,7 +490,7 @@ export async function createResearchTree(w: TreeWriter, groupId?: string, warn?:
   const t = await w.send({
     method: "POST",
     path: "/platform/trees",
-    body: { trees: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION, groupIds: [gid] }] },
+    body: { trees: [{ name, description: TREE_DESCRIPTION, groupIds: [gid] }] },
   });
   if (t.kind === "lost" || (t.kind === "ok" && !t.entityId)) {
     throw new TreeCreateLost(

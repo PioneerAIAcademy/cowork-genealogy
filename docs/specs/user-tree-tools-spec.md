@@ -111,13 +111,21 @@ of a new person follows the session's current tree, unless its body names a tree
    `personIds`, and `family_tree_id` on a person already in the tree. A save
    refuses `family_tree_id` on a new person: `user_tree_copy` brings a Family
    Tree person in.
-4. **Lite e2e runs never reach these tools.** The runner hands the model every
-   manifest tool with a copy of the operator's sign-in, so its hook denies all
-   six by name (`e2e-test-spec.md` §17.3). A comparison run
+4. **A lite e2e run writes to a tree of its own, never to `AI Research`.** The
+   runner hands the model all six tools with a copy of the operator's sign-in, and
+   writes `userTreeName` into the run's own `config.json`: `AI Research lite `, a
+   tag from the host's name, and the run's settings folder. Every tool finds and
+   creates the tree of that name instead of `AI Research` (`getUserTreeName`, which
+   a bearer never honours); nothing the model sees changes, the "AI Research"
+   wording included. The run deletes that tree's group when it ends, and each e2e
+   run first deletes this host's lite trees whose run is over. A lite e2e run runs
+   alone (`e2e-test-spec.md` §17.3). Under the run's `treeFixture`,
+   `user_tree_read` reads live, so a saved person can be read back; for a Family
+   Tree id it returns only the saved person linked to it, never Family Tree's own
+   read. `user_tree_copy` and the save's living check read the starting tree. A
+   skill case withholds all six (`e2e-test-spec.md` §18.2). A comparison run
    (`docs/comparison-testing-guide.md`) is Claude Desktop on the tester's own
-   `.mcpb`, built from `main`, with no hook. So `user_tree_save` and
-   `user_tree_note` joined the tool list only with `user_tree_copy` and
-   `user_tree_merge`, the four together, once all four were built.
+   `.mcpb`, built from `main`, with no hook.
 
 ## Where research starts
 
@@ -1201,8 +1209,7 @@ Beyond each tool's own file in `src/tools/`: `allToolSchemas` in
 `src/tool-schemas.ts`, the dispatch arm in `src/server.ts`, `manifest.json`'s
 `tools`, the tool count pinned in `tests/packaging/manifest.test.ts`, a row in
 `dev/smoke-calls.ts` (each tool an exclusion: the smoke run has no tree to write
-to), `docs/catalog.md`, the tool count in `CLAUDE.md`, the lite runner's deny list
-and `e2e-test-spec.md` §17.3, `source_attachments`' lock, and `person_ancestors`
+to), `docs/catalog.md`, the tool count in `CLAUDE.md`, `e2e-test-spec.md` §17.3, `source_attachments`' lock, and `person_ancestors`
 and `tree_gaps` with their own specs and tests ("Other tools and a saved
 person"). `user_tree_note` also touches `ALWAYS_LOAD`, and `src/server.ts` for the
 server's `instructions` and the search tools' `reminder` ("Keeping research
@@ -1326,3 +1333,26 @@ notes").
   and prints one entry of the merge analysis. It then removes the people and
   sources it created, and deletes the tree only when this run created it, after
   removing the relationships it made.
+
+## How often the model saves
+
+Nothing tells the model to save but the server's instructions, which ask it to save as
+it goes. The count is taken over the lite e2e runs committed since the runner gave each
+run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among its
+`denied_tools`, and no `aborted_reason`. Of those, the runs that called
+`user_tree_save` at least once, and the runs that called `user_tree_note`, read from
+each log's `tool_calls` (never a text search, which also matches a refusal or the
+narration). From the repository root:
+
+```bash
+python3 -c "
+import glob, json
+logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
+runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
+called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
+print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note')
+"
+```
+
+The number is written here once at least 20 such runs exist. Whether saving helps, and
+how often a save adds someone already in the tree, are not measured yet.
