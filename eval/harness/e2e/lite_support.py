@@ -197,7 +197,7 @@ class Fixture:
     starting_research_path: Path | None
     starting_tree_path: Path | None
     # Extra tools denied for THIS fixture's runs, beyond the lite run's own
-    # refusals (`lite.ANSWER_HIDING_DENIALS`, `lite.USER_TREE_DENIALS`): bare
+    # refusals (`lite.ANSWER_HIDING_DENIALS`): bare
     # advertised names (e.g. "wiki_search").
     # For fixtures whose ground truth derives from a source an MCP tool
     # can surface directly (a wiki case-study article naming the answer).

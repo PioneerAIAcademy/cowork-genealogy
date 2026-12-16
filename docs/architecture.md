@@ -256,6 +256,8 @@ No tool reads or writes a project. What persists:
   `user_tree_find` and `user_tree_read` read. It is public, with its living people hidden
   from everyone but the researcher. No tool writes to Family Tree
   (`docs/specs/user-tree-tools-spec.md`, "Only the `AI Research` tree is written").
+  A lite e2e run makes and deletes a tree of its own there, `AI Research lite …`, in
+  the operator's account (`e2e-test-spec.md` §17.3).
 
 `tests/packaging/no-fs-outside-store.test.ts` fails when a module outside `src/auth/` and
 the bundled-data and build-info readers imports `fs`, so a tool that starts writing files

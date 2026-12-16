@@ -9,7 +9,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import { getValidToken } from "../../src/auth/refresh.js";
-import { LOCAL } from "../../src/auth/principal.js";
+import { LOCAL, localPrincipal } from "../../src/auth/principal.js";
 import { userTreeFindTool } from "../../src/tools/user-tree-find.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { sourceAttachmentsTool } from "../../src/tools/source-attachments.js";
@@ -865,5 +865,49 @@ describe("the session's current tree", () => {
     const out = await sourceAttachmentsTool({ uris: [uri] }, LOCAL, { treeId: TREE });
     expect(out.attachments[uri]).toEqual([{ personId: "TREE-PERSON", tags: [] }]);
     expect(fake.state.current).toBe(FAMILY_TREE);
+  });
+});
+
+describe("in a lite e2e run (userTreeName, treeFixture)", () => {
+  const RUN_TREE = "AI Research lite 0a1b2c3d lite-home-tree-x1";
+  /** A starting tree that holds none of the saved people, and a Family Tree person
+   *  under the linked id with a name live Family Tree does not have. */
+  const startingTree = {
+    persons: [
+      {
+        id: "KNDX-MKG",
+        gender: "Male",
+        living: false,
+        names: [{ given: "Startingtree", surname: "Father", preferred: true }],
+        facts: [],
+      },
+    ],
+    relationships: [],
+    sources: [],
+  };
+  const run = localPrincipal({ userTreeName: RUN_TREE, treeFixture: startingTree });
+
+  it("finds only the run's own tree, not the researcher's AI Research tree", async () => {
+    install(family({ groups: [GROUP] }));
+    expect((await userTreeFindTool({ name: "Aitestperson" }, run)).treeExists).toBe(false);
+    install(family({ groups: [{ ...GROUP, name: RUN_TREE }] }));
+    const out = await userTreeFindTool({ name: "Aitestperson" }, run);
+    expect(out.treeExists).toBe(true);
+    expect(out.rows.map((r) => r.id)).toContain(father.id);
+  });
+
+  it("user_tree_read reads a saved person back from FamilySearch, not from the starting tree", async () => {
+    install(family({ groups: [{ ...GROUP, name: RUN_TREE }] }));
+    const out = await userTreeReadTool({ personIds: [mother.id] }, run);
+    expect(out.persons[0].id).toBe(mother.id);
+  });
+
+  it("user_tree_read of a Family Tree id gives only the saved person linked to it", async () => {
+    install(family({ groups: [{ ...GROUP, name: RUN_TREE }] }));
+    const out = await userTreeReadTool({ personIds: ["KNDX-MKG"] }, run);
+    expect(out.persons[0].id).toBe(father.id);
+    expect(out.persons.map((p) => p.id)).not.toContain("KNDX-MKG");
+    expect(JSON.stringify(out)).not.toContain("Startingtree");
+    expect(out.notes).toContain(`KNDX-MKG is a Family Tree id; the saved person copied from it is ${father.id}.`);
   });
 });

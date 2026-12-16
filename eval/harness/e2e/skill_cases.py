@@ -36,7 +36,7 @@ from e2e.lite import (
 from e2e.mcp_health import GENEALOGY_SERVER_NAME, genealogy_mcp_config
 from e2e.lite_support import DEFAULT_MCP_SERVER_ENTRY
 from e2e.result import timestamp_slug
-from e2e.run_lite import run_settings, sign_in_problem
+from e2e.run_lite import RunsAloneRefusal, run_settings, sign_in_problem
 from harness.auth import AuthError, env_for_sdk, resolve_auth
 
 CASES_ROOT = REPO_ROOT / "eval" / "tests" / "skills"
@@ -499,6 +499,8 @@ def main(argv: list[str] | None = None) -> int:
                 for problem in keep_traces(result, out / "traces", arm):
                     print(f"skill cases: could not keep or clear a trace: {problem}", file=sys.stderr)
                 results[arm] = result
+    except RunsAloneRefusal as e:
+        return refuse(str(e))
     finally:
         remove_tree(stage)
 
