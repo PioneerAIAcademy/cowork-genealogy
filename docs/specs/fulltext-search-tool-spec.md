@@ -69,7 +69,7 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. For any one of several spellings, put one + on a group: +(\"Saml D Robinson\" OR \"Samuel D Robinson\"). Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
@@ -147,6 +147,15 @@ Each `recordPlaceN` must match `^\d+(,[^,]+){N}$` — a leading numeric segment
 followed by exactly N non-empty comma-separated segments. Plain text is refused
 with an actionable error directing the caller to use `includeFacets: true` and
 pass the `filterParam` value from the facet response.
+
+`keywords` and `place` are refused when an `OR` outside parentheses has a
+`+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
+such an `OR`: `+Waskom OR +Wascum` returns exactly the pages `+Waskom +Wascum`
+does (4, where `+(Waskom OR Wascum)` returns 50, 1830–1870, measured
+2026-12-16), and four spellings each under `+` returned none. The error says to
+put one `+` on a parenthesised group, `+("A" OR "B")`, or to drop the `+`. An
+`OR` inside a group or a phrase, or with no `+` beside it, is sent as typed.
+`name` is not checked: `Samuel OR Saml Robinson` returns pages there.
 
 ## Query parameter mapping
 

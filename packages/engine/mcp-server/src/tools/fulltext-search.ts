@@ -80,6 +80,16 @@ function validateInput(input: FulltextSearchInput): void {
   ) {
     throw new Error("yearFrom must be <= yearTo.");
   }
+  for (const field of ["keywords", "place"] as const) {
+    const value = input[field];
+    if (value && requiredTermJoinedByOr(value)) {
+      throw new Error(
+        `${field} puts + on a term joined by OR. OR does nothing beside a + term: +Waskom OR +Wascum ` +
+        `is searched as +Waskom +Wascum, so only a page holding every + term matches. To require any one ` +
+        `of them, put one + on a group: +("Samuel D Robinson" OR "Saml D Robinson"). To leave them optional, drop the +.`
+      );
+    }
+  }
   for (let n = 0; n <= 3; n++) {
     const field = `recordPlace${n}` as keyof FulltextSearchInput;
     const value = input[field];
@@ -87,6 +97,41 @@ function validateInput(input: FulltextSearchInput): void {
       validateRecordPlace(field, value as string, n);
     }
   }
+}
+
+/**
+ * The query's tokens outside parentheses, each `"…"` phrase one token with its
+ * leading operator. A parenthesised group is one token, kept with its operator.
+ */
+export function topLevelTokens(text: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let depth = 0;
+  let inQuote = false;
+  for (const ch of text) {
+    if (ch === '"') inQuote = !inQuote;
+    else if (!inQuote && ch === "(") depth++;
+    else if (!inQuote && ch === ")" && depth > 0) depth--;
+    if (!inQuote && depth === 0 && /\s/.test(ch)) {
+      if (current) tokens.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+/**
+ * True when an `OR` outside parentheses has a `+`-prefixed term beside it. The
+ * service ignores such an OR: `+A OR +B` returns exactly the pages `+A +B` does.
+ */
+export function requiredTermJoinedByOr(text: string): boolean {
+  const tokens = topLevelTokens(text);
+  return tokens.some(
+    (t, i) => t === "OR" && (tokens[i - 1]?.startsWith("+") || tokens[i + 1]?.startsWith("+")),
+  );
 }
 
 /**
@@ -416,6 +461,7 @@ export const fulltextSearchToolSchema = {
         description:
           'Full-text search query with Lucene operators. Use + to require a term, - to exclude, "..." for phrase, * for wildcard (min 3 chars). ' +
           'Examples: "+Patrick +Flynn", "+"Last Will and Testament" +Flynn". Default is OR — always use + for required terms. ' +
+          'For any one of several spellings, put one + on a group: +("Saml D Robinson" OR "Samuel D Robinson"). ' +
           "A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude.",
       },
       name: {
