@@ -13,7 +13,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   };
 });
 
-import { LOCAL } from "../../src/auth/principal.js";
+import { LOCAL, localPrincipal } from "../../src/auth/principal.js";
 import { userTreeCopyTool } from "../../src/tools/user-tree-copy.js";
 import { LOCK_WAIT_MESSAGE, withSessionLock } from "../../src/utils/session-tree.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
@@ -794,5 +794,45 @@ describe("user_tree_copy through the server", () => {
     expect(read.persons[0]).toMatchObject({ id: out.persons[2].id, family_tree_id: "KCHL-003" });
     const parents = read.relationships.filter((r) => r.type === "ParentChild" && r.child === out.persons[2].id).map((r) => r.parent);
     expect(parents.sort()).toEqual([out.persons[0].id, out.persons[1].id].sort());
+  });
+});
+
+describe("user_tree_copy in a lite e2e run (userTreeName, treeFixture)", () => {
+  const RUN_TREE = "AI Research lite 0a1b2c3d lite-home-tree-x1";
+  const groupPosts = () =>
+    fake.state.requests.filter((r) => r.method === "POST" && pathOf(r) === "/platform/groups").map((r) => r.body.groups[0].name);
+  const treePosts = () =>
+    fake.state.requests.filter((r) => r.method === "POST" && pathOf(r) === "/platform/trees").map((r) => r.body.trees[0].name);
+
+  it("makes the run's own tree beside the researcher's AI Research tree, and writes nothing to theirs", async () => {
+    install(base());
+    await userTreeCopyTool({ familyTreeIds: ["KMOT-002"] } as never, localPrincipal({ userTreeName: RUN_TREE }));
+    expect(groupPosts()).toEqual([RUN_TREE]);
+    expect(treePosts()).toEqual([RUN_TREE]);
+    expect(creates()).toHaveLength(1);
+    expect(created().personInfo[0].treeId).not.toBe(TREE);
+  });
+
+  it("copies the person the run's starting tree holds, not live Family Tree's", async () => {
+    install(base());
+    const startingTree = {
+      persons: [
+        {
+          id: "KMOT-002",
+          gender: "Female",
+          living: false,
+          names: [{ given: "Startingtree", surname: "Mother", preferred: true }],
+          facts: [{ type: "Birth", date: "1825", standard_date: "1825" }],
+        },
+      ],
+      relationships: [],
+      sources: [],
+    };
+    await userTreeCopyTool(
+      { familyTreeIds: ["KMOT-002"] } as never,
+      localPrincipal({ userTreeName: RUN_TREE, treeFixture: startingTree }),
+    );
+    expect(JSON.stringify(created().names)).toContain("Startingtree");
+    expect(JSON.stringify(created().names)).not.toContain("Ellis");
   });
 });
