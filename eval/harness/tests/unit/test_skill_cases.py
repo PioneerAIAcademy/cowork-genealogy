@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from e2e import lite, run_lite, skill_cases
+from tests.unit.test_e2e_lite import _FakeTreeGroups
 
 PLUGIN = "genealogy-skills"
 PREFIX = f"mcp__plugin_{PLUGIN}_genealogy__"
@@ -29,6 +30,8 @@ def _settings_dir(tmp_path, monkeypatch):
     systemp = tmp_path / "systemp"
     systemp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(systemp))
+    # No test reaches FamilySearch: the user-tree cleanup answers from a fake account.
+    monkeypatch.setattr(run_lite, "tree_groups", _FakeTreeGroups())
     return d
 
 
@@ -571,6 +574,24 @@ def test_main_refuses_a_bad_case_no_build_and_no_sign_in(tmp_path, monkeypatch, 
     assert _main(tmp_path, entry) == 2
     assert "no FamilySearch sign-in" in capsys.readouterr().err
     assert seen == [] and not (tmp_path / "results").exists()
+
+
+def test_main_refuses_with_exit_2_while_an_e2e_run_holds_its_lock(tmp_path, monkeypatch, capsys):
+    """An e2e run's user-tree tools select its tree on the shared sign-in: a case waits."""
+    _case(tmp_path / "cases")
+    seen, entry = _ready(monkeypatch, tmp_path, runs_by_arm={"with": [_run(**GOOD)] * 3})
+    folder = Path(tempfile.gettempdir()) / "lite-home-tree-e2e"
+    folder.mkdir()
+    lock = open(folder / run_lite.LOCK_FILE, "w+b")
+    lock.write(b"\0")
+    lock.flush()
+    run_lite._lock(lock)
+    try:
+        assert _main(tmp_path, entry) == 2
+    finally:
+        lock.close()
+    assert "runs alone" in capsys.readouterr().err
+    assert seen == []
 
 
 def test_main_refuses_when_no_claude_sign_in_resolves(tmp_path, monkeypatch, capsys):

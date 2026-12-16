@@ -1,6 +1,7 @@
 /**
  * Test-fixture mode for the tools that read Family Tree people: `person_read`,
- * `person_ancestors`, and every other caller of `readPerson`. When the local
+ * `person_ancestors`, and every other caller of `readPerson` but `user_tree_read`,
+ * which reads the run's own user tree live (`readPerson`'s `liveOnly`). When the local
  * config carries `treeFixture` (written only by the lite e2e runner, into a
  * per-run settings folder), those tools answer from that tree and never reach
  * Family Tree. A bearer principal never honours it.
