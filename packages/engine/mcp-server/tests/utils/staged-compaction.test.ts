@@ -577,6 +577,9 @@ describe("compactRecordReadAnswer", () => {
     it("adds nothing when the record's place ends in no fact's place, as a same-named place elsewhere does", () => {
       expect(read("Ohio, Fulton, Illinois, United States", [{ place: "Ohio, United States" }]).recordPlace).toBeUndefined();
       expect(read("Millbrook, Dane, Ohio, United States", [{ place: "Millbrook" }]).recordPlace).toBeUndefined();
+      expect(
+        read("Ohio, Fulton, Illinois, United States", [{ place: "Ohio, United States" }, { place: "United States" }]).recordPlace,
+      ).toBeUndefined();
     });
 
     it("adds nothing with no fact place, no coverage place or no Record source", () => {

@@ -203,13 +203,15 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
     contradicts the record's own facts.
   - `recordPlace`: the `Record` source's `coverage.standard_place`, only when it
     ends in the place of one of the record's facts (`place` or
-    `standard_place`, on a persona or a relationship) and has more parts than
-    that place: a Find a Grave Index entry's coverage names the cemetery where
+    `standard_place`, on a persona or a relationship) of two parts or more,
+    and has more parts than that place: a Find a Grave Index entry's coverage names the cemetery where
     its burial fact names only the town. Parts are compared without case, and
     "United States of America" counts as "United States". Absent when a fact's
     place has the same parts, since the answer already gives it, and when the
     coverage ends in no fact's place: a pension index entry whose residence is
     the state of Kansas has its coverage standardized to a Kansas in Illinois.
+    A fact naming only the country does not count, since every place in that
+    country ends in it.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.

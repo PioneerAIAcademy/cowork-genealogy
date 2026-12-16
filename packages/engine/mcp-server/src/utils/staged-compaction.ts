@@ -395,8 +395,9 @@ function flattenSources(
 /** The record's own place, from its Record source's coverage, when it names a
  *  place inside one a fact gives, more closely (a cemetery inside the town a
  *  burial fact names) (record-read-tool-spec.md §6.1). Absent when a fact
- *  already gives it, and when it does not end in a fact's place: FamilySearch
- *  sometimes standardizes the coverage to another place of the same name. */
+ *  already gives it, and when it does not end in a fact's place of two parts or
+ *  more: FamilySearch sometimes standardizes the coverage to another place of the
+ *  same name, and a fact naming only the country would let that through. */
 function recordPlace(
   record: SimplifiedSourceDescription | undefined,
   out: Record<string, unknown>,
@@ -419,7 +420,7 @@ function recordPlace(
   const endsWith = (whole: string[], tail: string[]) =>
     tail.length > 0 && tail.length <= whole.length && tail.every((part, i) => whole[whole.length - tail.length + i] === part);
   if (factPlaces.some((f) => f.length === cover.length && endsWith(cover, f))) return undefined;
-  return factPlaces.some((f) => f.length < cover.length && endsWith(cover, f)) ? coverage : undefined;
+  return factPlaces.some((f) => f.length >= 2 && f.length < cover.length && endsWith(cover, f)) ? coverage : undefined;
 }
 
 /** A place name's comma-separated parts, compared without case, with the two
