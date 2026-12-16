@@ -233,7 +233,10 @@ Pennsylvania, United States`, which gets Pennsylvania's pages. A part directly u
 country that shares a sovereign country's name and whose pages name it alone gets that
 country's pages: the breadcrumb cannot tell them apart. A page two or more parts below the
 country with under 2,000 characters of text, sidebar removed (`THIN_TOPIC_PAGE_CHARS`),
-counts as no page, so the next part's is tried: for Chelmsford, Essex's Cemeteries, Land and
+counts as no page, so the next part's is tried. When the last part is England, Scotland or
+Wales, the part directly under it is measured too, as if `United Kingdom` followed, so
+`Chelmsford, Essex, England` and `Chelmsford, Essex, England, United Kingdom` get the same
+pages (`UK_NATIONS`). For Chelmsford, Essex's Cemeteries, Land and
 Property, Military and Emigration pages (283 to 1,984 characters, measured 2026-12-15) give
 way to England's (8,000 to 44,000), and Essex's Probate, Newspapers and Civil Registration
 pages (4,800 or more) stay. A state's or province's page is never measured:

@@ -406,6 +406,10 @@ export function topicPageFitsAt(content: unknown, parts: string[], i: number): b
  *  with two FamilySearch collections. */
 const THIN_TOPIC_PAGE_CHARS = 2_000;
 
+/** Last parts that are a nation of the United Kingdom, so the part under them is a county even
+ *  when "United Kingdom" is left off ("Chelmsford, Essex, England"). */
+const UK_NATIONS = new Set(["england", "scotland", "wales"]);
+
 /** A topic page whose breadcrumb names a place outside `standardPlace` ("Georgia, United States" for
  *  "Tbilisi, Georgia"). A page with no breadcrumb names none. */
 export function topicPageNamesOtherPlace(content: unknown, standardPlace: string): boolean {
@@ -437,6 +441,7 @@ async function topicPagesFor(
       const topic = suffix.replace(/_/g, " ");
       const fetched = new Map<string, PageApiResponse | null>();
       const last = candidates.length - 1;
+      const firstUnmeasured = UK_NATIONS.has(candidates[last].toLowerCase()) ? last : last - 1;
       for (const [i, name] of candidates.entries()) {
         if (stopped()) return null;
         const slug = `${nameToSlug(name)}_${suffix}`;
@@ -457,7 +462,7 @@ async function topicPagesFor(
           continue;
         }
         if (!topicPageFitsAt(page.content, candidates, i)) continue;
-        if (i < last - 1 && stripWikiSidebar(String(page.content)).length < THIN_TOPIC_PAGE_CHARS) continue;
+        if (i < firstUnmeasured && stripWikiSidebar(String(page.content)).length < THIN_TOPIC_PAGE_CHARS) continue;
         return hit;
       }
       return null;

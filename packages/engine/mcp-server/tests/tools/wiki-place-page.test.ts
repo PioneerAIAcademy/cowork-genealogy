@@ -1150,7 +1150,7 @@ describe("wikiPlacePageTool, topic pages (issue #4516)", () => {
   });
 
   it("titles a topic by the narrowest part whose page names its parent, and stops there", async () => {
-    serveSlugs({ Essex_Genealogy: "# Essex", Essex_Census: crumbed("Essex, England"), England_Census: "# E" });
+    serveSlugs({ Essex_Genealogy: "# Essex", Essex_Census: crumbed("Essex, England") + "x".repeat(2_500), England_Census: "# E" });
     const result = await wikiPlacePageTool({ standardPlace: "Essex, England", section: "home" }, LOCAL);
     expect(result.topicPages).toEqual([
       { topic: "Census", url: "https://www.familysearch.org/en/wiki/Essex_Census" },
@@ -1166,6 +1166,20 @@ describe("wikiPlacePageTool, topic pages (issue #4516)", () => {
       England_Probate_Records: crumbed("England", "# England Probate") + "x".repeat(20_000),
     });
     const result = await wikiPlacePageTool({ standardPlace: "Essex, England, United Kingdom", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Essex_Probate_Records" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/England_Cemeteries" },
+    ]);
+  });
+
+  it("measures the county under England when United Kingdom is left off", async () => {
+    serveCounty("Chelmsford, Essex, England Genealogy", {
+      Essex_Cemeteries: crumbed("Essex, England", "# Essex Cemeteries") + "x".repeat(1_000),
+      England_Cemeteries: crumbed("England", "# England Cemeteries") + "x".repeat(8_000),
+      Essex_Probate_Records: crumbed("Essex, England", "# Essex Probate") + "x".repeat(2_500),
+      England_Probate_Records: crumbed("England", "# England Probate") + "x".repeat(20_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Chelmsford, Essex, England", section: "home" }, LOCAL);
     expect(result.topicPages).toEqual([
       { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Essex_Probate_Records" },
       { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/England_Cemeteries" },
