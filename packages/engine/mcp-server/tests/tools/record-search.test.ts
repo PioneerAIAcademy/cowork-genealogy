@@ -4098,6 +4098,26 @@ describe("#5160 relativeNamed", () => {
     expect(cut.relativeNamed!.note).toContain(`kept the ${shown} `);
   });
 
+  it("says the page is full, not that the pool ended, when a scan that reached the end or the depth limit is cut", async () => {
+    const cases = [
+      { page: pageOf(rows(0, 6, [0, 1, 2, 3, 4, 5]), 0, 6, false), input: SEARCH, stop: "end" },
+      { page: pageOf(rows(4900, 99, [4900, 4910, 4950]), 4900, 9000), input: { ...SEARCH, offset: 4900 }, stop: "depthLimit" },
+    ];
+    for (const { page, input, stop } of cases) {
+      mockFetch.mockReset();
+      mockFetch.mockResolvedValueOnce(page);
+      const out = await recordSearchTool(input, LOCAL);
+      expect(out.relativeNamed!.stoppedBy).toBe(stop);
+      const last = out.results[out.results.length - 1];
+      const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(last).length);
+      expect(cut.resultsCut).toBeDefined();
+      expect(cut.relativeNamed!.stoppedBy).toBe("count");
+      expect(cut.relativeNamed!.note).toContain("The page is full");
+      expect(cut.relativeNamed!.note).not.toContain("end of the pool");
+      expect(cut.relativeNamed!.note).not.toContain("serves no row past");
+    }
+  });
+
   /** A row naming the father and a mother called `mother` (given and surname). */
   function withMother(id: string, given: string, surname: string): FSSearchEntry {
     const base = householdEntry({ father: "male", mother: "female", spouses: 0 });

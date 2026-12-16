@@ -1155,7 +1155,9 @@ refusal is thrown as for any search.
 `TOOL_RESULT_CHAR_BUDGET` and it is cut (`resultsCut`), the rows shown are not
 consecutive in the pool, so `resultsCut.nextOffset` and the block's
 `nextOffset` are both just past the last row shown, `poolExhausted` is false,
-and both notes say to resend with `relativeNamed`. The block's counts and note
+and both notes say to resend with `relativeNamed`. A scan that stopped at the
+end of the pool or at the depth limit says `stoppedBy: "count"` once cut, and
+its note says the page is full: the rows past the cut are still to be read. The block's counts and note
 cover only the rows up to that offset: `kept` is the rows shown, and `scanned`
 and the two dropped counts are the rows read before it, so a caller adding up
 `kept` over its calls counts each row once. `otherParents` is built from the
@@ -2275,7 +2277,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 115 | With no `count`, `relativeNamed` fills a page of 100, or what is left above offset 4999, and the ordinary search still asks for 20 | Default page size |
 | 116 | `relativeNamed` is refused with `otherGivenName` or `otherSurname`, and with `summary`; a search naming a father and a mother keeps only rows naming both | Other names; every relative checked |
 | 117 | The budget spent before the first page fails the call; a page that fills on the pool's last row says `poolExhausted: true` | First-page budget; exhausted pool |
-| 118 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes; its block's counts and note cover only the rows up to there, whether every row read was kept or only some | Cut page |
+| 118 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes; its block's counts and note cover only the rows up to there, whether every row read was kept or only some; a scan that reached the end of the pool or the depth limit, once cut, says `stoppedBy: "count"` and the page is full, not that the pool ended | Cut page |
 | 119 | Under a place expansion the note gives the next offset while that call fits, says how to read on with `recordCountry` when it would be refused as too deep, and says the pool ended at its end | Expansion resume |
 | 120 | A father search's `otherParents` gives each mother on the kept rows a line with its count and up to 3 record IDs, rows naming no mother under `name: null`, largest count first, just before `note` | Other parents |
 | 121 | A mother search's `otherParents` lists the fathers | Other parents, mother search |
