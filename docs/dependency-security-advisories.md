@@ -4,7 +4,9 @@ Tracking note for `npm audit` findings in the repo's JS dependency tree
 (`packages/engine/mcp-server`, npm) and for the Dependabot alerts on the Python trees.
 Re-run the audits after any dependency bump and update this file.
 
-Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree reported 0.
+Last reviewed: **2026-12-15**, when `pdf-lib` 1.17.1 joined the engine's dependencies and
+`cross-spawn` moved to 7.1.2 (under Fixed). `npm audit --omit=dev` reported 0 and
+`npm audit` 7, all dev-only. `pdf-lib` and its four dependencies add none.
 
 > **This file is the mechanism, by decision.** @DallanQ ruled on 2026-09-09 (#2352)
 > that no CI job will audit any dependency tree: failing the build, warning without
@@ -14,10 +16,9 @@ Last reviewed: **2026-11-12**, when `npm audit --omit=dev` on the engine's tree 
 > standing between a new advisory and a shipped artifact.
 
 **Reachability, once, up front.** The engine's production tree
-(`packages/engine/mcp-server`) audits clean — `found 0 vulnerabilities` on
-`npm audit --omit=dev`, restored 2026-11-03 after it had regressed to 8 (see the
-engine-tree re-fix under Fixed). Everything open lives in **devDependencies**, in
-`@anthropic-ai/mcpb`'s chain. The `.mcpb` is built with `npm ci --omit=dev`
+(`packages/engine/mcp-server`) audits clean: `found 0 vulnerabilities` on
+`npm audit --omit=dev`, restored 2026-12-15 (`cross-spawn`, under Fixed). Everything open
+lives in **devDependencies**, in `@anthropic-ai/mcpb`'s chain. The `.mcpb` is built with `npm ci --omit=dev`
 (`scripts/build-mcpb.mjs`), so dev-tree findings never reach **that** artifact.
 Weigh fix churn against that before treating a dev-only HIGH as urgent.
 
@@ -30,6 +31,14 @@ of the four Python manifests: Dependabot alerts are their signal, and without al
 advisory database answers the same question (the backlog section has the command).
 
 ## Fixed
+
+- **cross-spawn** (CRITICAL GHSA-ghv9-86vm-4v8m, HIGH GHSA-m6qr-m48x-3xhh and
+  GHSA-w3gc-668g-rf8f, command and argument injection on Windows) —
+  `packages/engine/mcp-server`, production, under `@modelcontextprotocol/sdk@1.32.2`.
+  **Fixed 2026-12-15** by a lockfile update, 7.0.6 → 7.1.2, inside the SDK's `^7.0.5`
+  range; patched at 7.1.1 (published 2026-11-28). The SDK loads it only in
+  `client/stdio.js`, the stdio *client* transport, and nothing in `src/` imports that,
+  so neither shipped artifact ran it.
 
 - **certifi** (CRITICAL, GHSA-6q48-6c7w-9gw2) and **PyJWT** (every advisory the database
   lists for 2.13.0, up to CRITICAL: GHSA-ffc3-869f-jxw9) — both Python trees and the three
@@ -157,6 +166,13 @@ advisory database answers the same question (the backlog section has the command
   percent-encoded scheme normalization). Exploitability is still low, and the reason
   covers all four rather than only the SSRF pair: `ajv` uses it only to resolve
   `$id`/`$ref` in our own static tool schemas, never an attacker-supplied URL.
+
+## Open
+
+- **node-forge** (MODERATE GHSA-w4xr-hqv8-ch44, GHSA-j8rw-jp99-435v and
+  GHSA-6cv4-p8m7-4r25; LOW GHSA-6889-vf6x-f3g5 and GHSA-w73w-hhm4-q25p) — dev-only,
+  `node-forge@1.4.2` under `@anthropic-ai/mcpb@2.1.2`. `npm audit` reports a fix
+  available.
 
 ## Deferred / no clean fix
 
