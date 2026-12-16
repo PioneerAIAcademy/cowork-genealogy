@@ -43,6 +43,7 @@ import {
   findRepresentedPerson,
   parseUpstreamErrorBody,
   recordSearchToolSchema,
+  RELATIVE_NAMED_MAX_PAGES,
   recordSearchSummaryTool,
   shapeSurvey,
   fitSurvey,
@@ -3861,5 +3862,407 @@ describe("recordSearchTool — a deep page answered from another offset (#5330)"
     const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
     expect(out.returned).toBe(1);
     expect(out.offset).toBe(1200);
+  });
+});
+
+// ─── #5160: relativeNamed ────────────────────────────────────────────────────
+//
+// FamilySearch keeps a record that names no searched relative ("must not
+// contradict"), and `q.<field>.require=on` changes nothing, so the tool filters
+// on `relativeTerms` itself and reads further pages to fill `count`.
+
+describe("#5160 relativeNamed", () => {
+  type Kind = "named" | "none" | "unknown";
+  const SEARCH = { surname: "Sugecz", fatherGivenName: "Wm.", fatherSurname: "Neal", relativeNamed: true };
+
+  /** A row with its own id: a father on the record, only a mother, or no
+   *  relationships to read at all. */
+  function row(id: string, kind: Kind): FSSearchEntry {
+    const base =
+      kind === "named"
+        ? householdEntry({ father: "male", mother: false, spouses: 0 })
+        : kind === "none"
+          ? householdEntry({ father: false, mother: "female", spouses: 0 })
+          : householdEntry({ relationships: "omit" });
+    return JSON.parse(JSON.stringify(base).replaceAll("HHHH-1111", id)) as FSSearchEntry;
+  }
+
+  /** `size` rows starting at `offset`; `named` lists the offsets that name the
+   *  father, and every third other row has no relationships at all. */
+  function rows(offset: number, size: number, named: number[]): FSSearchEntry[] {
+    return Array.from({ length: size }, (_, i) => {
+      const at = offset + i;
+      return row(`R${at}`, named.includes(at) ? "named" : at % 3 === 0 ? "unknown" : "none");
+    });
+  }
+
+  function pageOf(entries: FSSearchEntry[], index: number, total: number, next = true) {
+    return makeOkResponse({ results: total, index, entries, ...(next ? { links: { next: { href: "next" } } } : {}) });
+  }
+
+  const sentUrls = () => mockFetch.mock.calls.map((c) => new URL(String(c[0])));
+
+  it("keeps only rows that name the father, reading on until the page is full", async () => {
+    mockFetch
+      .mockResolvedValueOnce(pageOf(rows(0, 100, [0, 50]), 0, 1894))
+      .mockResolvedValueOnce(pageOf(rows(100, 100, [110, 160]), 100, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 3 }, LOCAL);
+
+    expect(out.results.map((r) => r.recordId)).toEqual([
+      "ark:/61903/1:1:R0", "ark:/61903/1:1:R50", "ark:/61903/1:1:R110",
+    ]);
+    expect(out.returned).toBe(3);
+    expect(out.offset).toBe(0);
+    expect(out.hasMore).toBe(true);
+    expect(out.totalMatches).toBe(1894);
+    expect(sentUrls().map((u) => [u.searchParams.get("offset"), u.searchParams.get("count")])).toEqual([
+      ["0", "100"], ["100", "100"],
+    ]);
+    expect(out.relativeNamed).toMatchObject({
+      scanned: 111, kept: 3, nextOffset: 111, poolExhausted: false, stoppedBy: "count",
+    });
+    const scan = out.relativeNamed!;
+    expect(scan.droppedAbsent + scan.droppedUnknown).toBe(108);
+    expect(scan.droppedUnknown).toBe(36);
+    expect(scan.note).toMatch(/offset 111 and relativeNamed/);
+    // Serialized ahead of the rows, like every other advisory block.
+    const keys = Object.keys(out);
+    expect(keys.indexOf("relativeNamed")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("sends the ordinary request, so fuzzy matching of the father's name is unchanged", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 10, [1]), 0, 10, false));
+    await recordSearchTool(SEARCH, LOCAL);
+    const [url] = sentUrls();
+    expect(url!.searchParams.get("q.fatherSurname")).toBe("Neal");
+    expect(url!.searchParams.has("q.fatherSurname.exact")).toBe(false);
+    expect(url!.searchParams.has("q.fatherGivenName.exact")).toBe(false);
+    expect([...url!.searchParams.keys()].some((k) => /relativeNamed|require/.test(k))).toBe(false);
+  });
+
+  it("stops at the end of the pool and says no other record names the father", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 40, [3, 7]), 0, 40, false));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.returned).toBe(2);
+    expect(out.hasMore).toBe(false);
+    expect(out.relativeNamed).toMatchObject({ scanned: 40, kept: 2, nextOffset: 40, poolExhausted: true, stoppedBy: "end" });
+    expect(out.relativeNamed!.note).toMatch(/end of the pool/);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills a page of 100 when the caller gives no count, and 20 without the flag", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, []), 0, 1894));
+    for (let p = 1; p < 5; p++) {
+      mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, p === 1 ? Array.from({ length: 100 }, (_, i) => 100 + i) : []), p * 100, 1894));
+    }
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.returned).toBe(100);
+    expect(out.relativeNamed).toMatchObject({ kept: 100, nextOffset: 200, stoppedBy: "count" });
+    // Near the depth limit the default shrinks to what is left, so a resume
+    // there is not refused; a count the caller gives is still checked.
+    expect(() => validateInput({ ...SEARCH, offset: 4950 })).not.toThrow();
+    expect(() => validateInput({ ...SEARCH, offset: 4950, count: 100 })).toThrow(/4999/);
+    expect(() => validateInput({ ...SEARCH, relativeNamed: undefined, offset: 4980 })).toThrow(/4999/);
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 20, [1]), 0, 1894));
+    await recordSearchTool({ ...SEARCH, relativeNamed: undefined }, LOCAL);
+    expect(sentUrls()[0]!.searchParams.get("count")).toBe("20");
+  });
+
+  it(`reads no more than ${RELATIVE_NAMED_MAX_PAGES} pages in one call`, async () => {
+    for (let p = 0; p < 7; p++) mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, []), p * 100, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(RELATIVE_NAMED_MAX_PAGES);
+    expect(out.returned).toBe(0);
+    expect(out.hasMore).toBe(true);
+    expect(out.relativeNamed).toMatchObject({ scanned: 500, kept: 0, nextOffset: 500, poolExhausted: false, stoppedBy: "pageLimit" });
+  });
+
+  it("starts at the offset sent and stops before FamilySearch's depth limit", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(4900, 99, [4950]), 4900, 9000));
+    const out = await recordSearchTool({ ...SEARCH, offset: 4900 }, LOCAL);
+    expect(sentUrls()[0]!.searchParams.get("count")).toBe("99");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out.offset).toBe(4900);
+    expect(out.relativeNamed).toMatchObject({ scanned: 99, kept: 1, nextOffset: 4999, stoppedBy: "depthLimit" });
+  });
+
+  it("stops as throttled when a page repeats rows already read, and keeps what it read (#5330)", async () => {
+    const first = rows(0, 100, [5]);
+    mockFetch.mockResolvedValueOnce(pageOf(first, 0, 1894)).mockResolvedValueOnce(pageOf(first, 100, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:R5"]);
+    expect(out.hasMore).toBe(true);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, kept: 1, nextOffset: 100, poolExhausted: false, stoppedBy: "throttled" });
+    expect(out.relativeNamed!.note).toMatch(/unread, NOT empty/);
+  });
+
+  it("stops as throttled when a later page comes back from another offset", async () => {
+    mockFetch
+      .mockResolvedValueOnce(pageOf(rows(1200, 100, [1201]), 1200, 1894))
+      .mockResolvedValueOnce(pageOf(rows(0, 100, [0]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, offset: 1200 }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:R1201"]);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, nextOffset: 1300, stoppedBy: "throttled" });
+  });
+
+  it("fails when the first page comes back from another offset, rather than return page one as its rows", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [0]), 0, 1894));
+    await expect(recordSearchTool({ ...SEARCH, offset: 1200 }, LOCAL)).rejects.toThrow(
+      /instead of offset 1200.*NOT an empty result/,
+    );
+  });
+
+  it("returns what it read when the record-search budget runs out after the first page", async () => {
+    // 24 of LOCAL's 25 this minute: the first page takes the last slot.
+    for (let i = 0; i < 24; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [9]), 0, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out.returned).toBe(1);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, nextOffset: 100, stoppedBy: "budget" });
+  });
+
+  it("fails, rather than answer with no rows, when the budget is spent before the first page", async () => {
+    for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValue(pageOf(rows(0, 100, [9]), 0, 1894));
+    await expect(recordSearchTool(SEARCH, LOCAL)).rejects.toThrow();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps only rows naming every relative searched for, not just the first", async () => {
+    const both = (id: string) =>
+      JSON.parse(
+        JSON.stringify(householdEntry({ father: "male", mother: "female", spouses: 0 })).replaceAll("HHHH-1111", id),
+      ) as FSSearchEntry;
+    mockFetch.mockResolvedValueOnce(pageOf([both("B0"), row("F1", "named"), both("B2")], 0, 3, false));
+    const out = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kis" }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:B0", "ark:/61903/1:1:B2"]);
+    expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1 });
+  });
+
+  it("says the pool is exhausted when the page fills on its last row", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 40, [3, 39]), 0, 40, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 2 }, LOCAL);
+    expect(out.returned).toBe(2);
+    expect(out.hasMore).toBe(false);
+    expect(out.relativeNamed).toMatchObject({ kept: 2, nextOffset: 40, poolExhausted: true, stoppedBy: "count" });
+  });
+
+  it("resumes a page cut to fit one answer just past the last kept row shown", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ kept: 4, nextOffset: 91 });
+    // Cut to one row short of the page; the cut keeps as many as then fit.
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeGreaterThanOrEqual(1);
+    expect(shown).toBeLessThan(4);
+    const next = [6, 21, 61][shown - 1]!;
+    expect(cut.results.map((r) => r.recordId)).toEqual(["R5", "R20", "R60"].slice(0, shown).map((id) => `ark:/61903/1:1:${id}`));
+    expect(cut.resultsCut).toMatchObject({ of: 4, nextOffset: next });
+    expect(cut.resultsCut!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    expect(cut.relativeNamed).toMatchObject({ nextOffset: next, poolExhausted: false });
+    expect(cut.relativeNamed!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    // Never serialized.
+    expect(JSON.stringify(cut)).not.toMatch(/positions|verdicts/);
+  });
+
+  it("counts only the rows shown when a page is cut to fit one answer", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ scanned: 91, kept: 4 });
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    const next = [6, 21, 61][shown - 1]!;
+    // Rows 0 to next - 1 not kept: every third (0, 3, ...) cannot show the relative, the rest name none.
+    const unknown = Array.from({ length: next }, (_, i) => i).filter((i) => i % 3 === 0 && ![5, 20, 60].includes(i)).length;
+    expect(cut.relativeNamed).toMatchObject({
+      scanned: next,
+      kept: shown,
+      droppedUnknown: unknown,
+      droppedAbsent: next - shown - unknown,
+      nextOffset: next,
+      stoppedBy: "count",
+    });
+    expect(cut.relativeNamed!.note).toContain(`Read ${next} rows of FamilySearch's pool and kept the ${shown} `);
+  });
+
+  it("counts only the rows shown when a page where every row is kept is cut", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [0, 1, 2, 3]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(cut.relativeNamed).toMatchObject({ scanned: shown, kept: shown, droppedAbsent: 0, droppedUnknown: 0, nextOffset: shown });
+    expect(cut.relativeNamed!.note).toContain(`kept the ${shown} `);
+  });
+
+  it("says the page is full, not that the pool ended, when a scan that reached the end or the depth limit is cut", async () => {
+    const cases = [
+      { page: pageOf(rows(0, 6, [0, 1, 2, 3, 4, 5]), 0, 6, false), input: SEARCH, stop: "end" },
+      { page: pageOf(rows(4900, 99, [4900, 4910, 4950]), 4900, 9000), input: { ...SEARCH, offset: 4900 }, stop: "depthLimit" },
+    ];
+    for (const { page, input, stop } of cases) {
+      mockFetch.mockReset();
+      mockFetch.mockResolvedValueOnce(page);
+      const out = await recordSearchTool(input, LOCAL);
+      expect(out.relativeNamed!.stoppedBy).toBe(stop);
+      const last = out.results[out.results.length - 1];
+      const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(last).length);
+      expect(cut.resultsCut).toBeDefined();
+      expect(cut.relativeNamed!.stoppedBy).toBe("count");
+      expect(cut.relativeNamed!.note).toContain("The page is full");
+      expect(cut.relativeNamed!.note).not.toContain("end of the pool");
+      expect(cut.relativeNamed!.note).not.toContain("serves no row past");
+    }
+  });
+
+  /** A row naming the father and a mother called `mother` (given and surname). */
+  function withMother(id: string, given: string, surname: string): FSSearchEntry {
+    const base = householdEntry({ father: "male", mother: "female", spouses: 0 });
+    return JSON.parse(
+      JSON.stringify(base).replaceAll("HHHH-1111", id).replaceAll('"Anna"', JSON.stringify(given)).replaceAll('"Kovacs"', JSON.stringify(surname)),
+    ) as FSSearchEntry;
+  }
+
+  it("sums up the other parent named on the kept rows, a different one on its own line", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      row("D1", "none"),
+      withMother("A2", "Anna", "Kovacs"),
+      row("N3", "named"),
+      withMother("M4", "Maria", "Sloane"),
+      withMother("A5", "Anna", "Kovacs"),
+      row("N6", "named"),
+      withMother("A7", "Anna", "Kovacs"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 8, false));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    const id = (x: string) => `ark:/61903/1:1:${x}`;
+    expect(out.relativeNamed!.otherParents).toEqual([
+      { name: "Anna Kovacs", count: 4, records: [id("A0"), id("A2"), id("A5")] },
+      { name: null, count: 2, records: [id("N3"), id("N6")] },
+      { name: "Maria Sloane", count: 1, records: [id("M4")] },
+    ]);
+    expect(Object.keys(out.relativeNamed!).slice(-2)).toEqual(["otherParents", "note"]);
+  });
+
+  it("sums up the fathers on a mother search", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const out = await recordSearchTool(
+      { surname: "Sugecz", motherGivenName: "Anna", motherSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(out.relativeNamed!.otherParents).toEqual([{ name: "Wm. Neal", count: 1, records: ["ark:/61903/1:1:A0"] }]);
+  });
+
+  it("gives no other parent when both parents, or no parent, are searched", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const both = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kovacs" }, LOCAL);
+    expect(both.relativeNamed!.otherParents).toBeUndefined();
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const spouse = await recordSearchTool(
+      { surname: "Sugecz", spouseGivenName: "Anna", spouseSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(spouse.relativeNamed!.otherParents).toBeUndefined();
+  });
+
+  it("sums up only the rows shown when a page is cut to fit one answer", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      withMother("A1", "Anna", "Kovacs"),
+      withMother("B2", "Berta", "Szabo"),
+      withMother("M3", "Maria", "Sloane"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 4, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed!.otherParents!.map((l) => l.name)).toEqual(["Anna Kovacs", "Berta Szabo", "Maria Sloane"]);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeLessThan(4);
+    const lines = cut.relativeNamed!.otherParents!;
+    expect(lines.reduce((n, l) => n + l.count, 0)).toBe(shown);
+    expect(lines.map((l) => l.name)).not.toContain("Maria Sloane");
+  });
+
+  it("is refused without a relative's name to look for", () => {
+    expect(() => validateInput({ surname: "Sugecz", relativeNamed: true })).toThrow(/needs at least one/);
+    expect(() => validateInput({ surname: "Sugecz", fatherSurnameExact: true, relativeNamed: true })).toThrow(
+      /needs at least one/,
+    );
+    expect(() => validateInput({ surname: "Sugecz", spouseGivenName: "Anna", relativeNamed: true })).not.toThrow();
+  });
+
+  it("is refused with an other person's name, which counts only on an exact match", () => {
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan", relativeNamed: true })).toThrow(
+      /cannot be sent with otherGivenName or otherSurname/,
+    );
+    expect(() => validateInput({ ...SEARCH, otherGivenName: "William" })).toThrow(/cannot be sent with otherGivenName/);
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan" })).not.toThrow();
+  });
+
+  it("is refused with summary, which answers counts and no rows to filter", () => {
+    expect(() => validateInput({ ...SEARCH, summary: true })).toThrow(/cannot be sent with it/);
+    expect(() => validateInput({ ...SEARCH, summary: true, relativeNamed: false })).not.toThrow();
+    expect(() => validateInput({ ...SEARCH, relativeNamed: true })).not.toThrow();
+  });
+
+  it("leaves a search without the flag unfiltered and unannotated", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 10, [1]), 0, 10, false));
+    const out = await recordSearchTool({ ...SEARCH, relativeNamed: undefined }, LOCAL);
+    expect(out.returned).toBe(10);
+    expect(out).not.toHaveProperty("relativeNamed");
+  });
+
+  it("filters only the page's rows when the place is searched under several names", async () => {
+    vi.mocked(placeSearchNames).mockResolvedValue(["Alpha, Somewhere", "Beta, Somewhere"]);
+    try {
+      mockFetch.mockImplementation(async (input: string | URL) => {
+        const url = new URL(String(input));
+        const place = url.searchParams.get("q.marriageLikePlace");
+        const entries = place === "Alpha, Somewhere" ? [row("A1", "named"), row("A2", "none")] : [row("B1", "named")];
+        return pageOf(entries, Number(url.searchParams.get("offset")), entries.length, false);
+      });
+      const out = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere" }, LOCAL);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(out.results.map((r) => r.recordId).sort()).toEqual(["ark:/61903/1:1:A1", "ark:/61903/1:1:B1"]);
+      expect(out.returned).toBe(2);
+      expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1, stoppedBy: "placeExpansion" });
+      expect(out.relativeNamed!.note).toMatch(/end of the pool/);
+    } finally {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    }
+  });
+
+  it("under a place expansion, says how to read on when the next page would be refused as too deep", async () => {
+    vi.mocked(placeSearchNames).mockResolvedValue(["Alpha, Somewhere", "Beta, Somewhere", "Gamma, Somewhere"]);
+    try {
+      mockFetch.mockImplementation(async (input: string | URL) => {
+        const url = new URL(String(input));
+        const at = Number(url.searchParams.get("offset"));
+        const size = Number(url.searchParams.get("count"));
+        const tag = url.searchParams.get("q.marriageLikePlace")!.slice(0, 1);
+        const entries = Array.from({ length: size }, (_, i) => row(`${tag}${at + i}`, (at + i) % 2 ? "named" : "none"));
+        return pageOf(entries, at, 5000);
+      });
+      // Offset 0: the next page, at 100, still fits 3 names x 2 requests.
+      const first = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere" }, LOCAL);
+      expect(first.relativeNamed).toMatchObject({ nextOffset: 100, stoppedBy: "placeExpansion" });
+      expect(first.relativeNamed!.note).toMatch(/for the next page, send the same search with offset 100 and relativeNamed/);
+      // Offset 100: the next page, at 200, needs 3 x 3 = 9 requests, past the 8 allowed.
+      const second = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 100 }, LOCAL);
+      expect(second.relativeNamed!.note).toMatch(/would be refused/);
+      expect(second.relativeNamed!.note).toMatch(/recordCountry.*in place of marriagePlace/);
+      expect(second.relativeNamed!.note).not.toMatch(/offset 200/);
+      await expect(
+        recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 200 }, LOCAL),
+      ).rejects.toThrow(/too deep to search every name of the place/);
+    } finally {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    }
   });
 });

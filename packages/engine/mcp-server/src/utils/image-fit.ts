@@ -139,10 +139,35 @@ interface Raster {
   data: Uint8Array;
 }
 
-function decode(bytes: Uint8Array, mimeType: string, label: string): Raster {
+/** The colour transform code of a JPEG's Adobe marker (0: stored as RGB), and whether it has a JFIF marker, which says YCbCr. */
+function colourMarkers(bytes: Uint8Array): { adobe?: number; jfif: boolean } {
+  let adobe: number | undefined;
+  let jfif = false;
+  for (let i = 2; i + 15 < bytes.length && bytes[i] === 0xff && bytes[i + 1] !== 0xda; ) {
+    if (bytes[i + 1] === 0xff) {
+      i++;
+      continue;
+    }
+    const tag = Buffer.from(bytes.subarray(i + 4, i + 9)).toString("latin1");
+    if (bytes[i + 1] === 0xee && tag === "Adobe") adobe = bytes[i + 15];
+    if (bytes[i + 1] === 0xe0 && tag === "JFIF\0") jfif = true;
+    i += 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
+  }
+  return { adobe, jfif };
+}
+
+/**
+ * `inPdf` is for a JPEG inside a PDF: `rgb` says its dictionary calls its three
+ * components RGB, and an Adobe marker overrides both that and a JFIF marker.
+ */
+function decode(bytes: Uint8Array, mimeType: string, label: string, inPdf?: { rgb: boolean }): Raster {
   try {
     if (mimeType === "image/jpeg") {
+      const { adobe, jfif } = colourMarkers(bytes);
+      const rgb = adobe === undefined ? inPdf?.rgb : adobe === 0 && (inPdf !== undefined || !jfif);
       const img = jpeg.decode(bytes, {
+        // jpeg-js reads an Adobe marker of 0 as no marker.
+        ...(rgb ? { colorTransform: false } : {}),
         useTArray: true,
         formatAsRGBA: false,
         maxResolutionInMP: MAX_DECODE_MP,
@@ -216,6 +241,24 @@ export function encodeUnderCap(
     const h = Math.max(1, Math.floor(raster.height * SHRINK_STEP));
     raster = { width: w, height: h, channels: 4, data: resample(raster, { x0: 0, y0: 0, x1: raster.width, y1: raster.height }, w, h) };
   }
+}
+
+/**
+ * A JPEG re-encoded at most `cap` bytes, fitted to the model's limits first and then by
+ * the same quality-then-size steps as a page; undefined when jpeg-js cannot decode it.
+ * For a JPEG inside a PDF page, whose dictionary may say it holds RGB (`rgb`).
+ */
+export function shrinkJpeg(bytes: Uint8Array, cap: number, rgb = false): { bytes: Uint8Array; width: number; height: number } | undefined {
+  let src: Raster;
+  try {
+    src = decode(bytes, "image/jpeg", "a JPEG in the PDF", { rgb });
+  } catch {
+    return undefined;
+  }
+  const fit = fitToLimits(src.width, src.height);
+  const rgba = resample(src, { x0: 0, y0: 0, x1: src.width, y1: src.height }, fit.width, fit.height);
+  const out = encodeUnderCap(rgba, fit.width, fit.height, cap);
+  return { bytes: out.bytes, width: out.width, height: out.height };
 }
 
 /**

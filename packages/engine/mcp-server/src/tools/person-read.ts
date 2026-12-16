@@ -80,6 +80,8 @@ export const personReadToolSchema = {
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "To keep what you find about a Family Tree person, copy them into the " +
+    "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -301,6 +303,9 @@ export async function readPerson(
     /** Where a person who is not found was looked for, in the not-found and
      *  deleted answers. Defaults to "the FamilySearch Family Tree". */
     treeName?: string;
+    /** `true`: read FamilySearch even when the run has a `treeFixture`
+     *  (`user_tree_read`, whose people are in the run's own user tree). */
+    liveOnly?: boolean;
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
@@ -309,7 +314,7 @@ export async function readPerson(
   // are spent inside the same budget the 60s bridge abort measures.
   const deadline = opts.deadline ?? Date.now() + PERSON_READ_BUDGET_MS;
   const pid = personId.trim();
-  const fixture = await loadTreeFixture(principal);
+  const fixture = opts.liveOnly === true ? null : await loadTreeFixture(principal);
   if (fixture) return fixturePersonRead(fixture, pid);
   const { result, resolvedId, raw } = await fetchAndConvert(
     principal,

@@ -45,7 +45,12 @@ export interface AppConfig {
   /** This caller's bearer key for the matcher service; required when `matcher` is `"service"`. */
   matcherApiKey?: string;
   /** A starting tree (simplified GedcomX) that `person_ancestors` and every `readPerson`
-   *  caller answer from instead of Family Tree. Written only by the lite e2e runner, into a
-   *  per-run settings folder; ignored for a bearer (src/utils/tree-fixture.ts). */
+   *  caller but `user_tree_read` answer from instead of Family Tree. Written only by the
+   *  lite e2e runner, into a per-run settings folder; ignored for a bearer
+   *  (src/utils/tree-fixture.ts). */
   treeFixture?: unknown;
+  /** The name of the run's own user tree, which every `user_tree_*` tool finds and creates
+   *  instead of `AI Research`. Written only by the lite e2e runner, into a per-run settings
+   *  folder; ignored for a bearer (`getUserTreeName`, src/auth/config.ts). */
+  userTreeName?: string;
 }

@@ -12,12 +12,7 @@ const DELETED_BY: Record<string, string> = {};
 
 // Unreachable files another open issue wires up, with that issue. An entry fails
 // once its file is reachable, so that issue removes it when it imports the file.
-const WIRED_BY: Record<string, string> = {
-  "tools/user-tree-save.ts":
-    "issue #5176 advertises user_tree_save with user_tree_copy and user_tree_merge (user-tree-tools-spec.md, rule 4); until then the tests and dev/try-user-tree.ts call it directly",
-  "tools/user-tree-note.ts":
-    "issue #5176 advertises user_tree_note with user_tree_save, which turns on the server's instructions and the note reminders (user-tree-tools-spec.md, \"Keeping research notes\"); until then the tests and dev/try-user-tree.ts call it directly",
-};
+const WIRED_BY: Record<string, string> = {};
 const EXEMPT = { ...DELETED_BY, ...WIRED_BY };
 
 describe("every src file is reachable from an entrypoint", () => {

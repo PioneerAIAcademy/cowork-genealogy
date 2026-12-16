@@ -18,7 +18,10 @@ and from FamilySearch's own shapes. Nothing FamilySearch-specific (the session's
 current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
-`user_tree_find` and `user_tree_read` are built. `user_tree_save` is built for people, relationships and their sources, and `user_tree_note` is built; neither is on the tool list (rule 4), and the server's instructions and the note reminders wait for `user_tree_note` to be on it ("Keeping research notes"). `user_tree_copy` and `user_tree_merge` are not built. Each mapping rule below says what it rests on: **measured**
+All six are built and on the tool list. The server's instructions and the
+reminders on `user_tree_find`'s and `user_tree_copy`'s answers are sent; the
+reminder on a search's answer starts off ("Keeping research notes"). Each mapping
+rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
 (FamilySearch's developer documentation), **beta** (measured on beta by another
@@ -108,14 +111,21 @@ of a new person follows the session's current tree, unless its body names a tree
    `personIds`, and `family_tree_id` on a person already in the tree. A save
    refuses `family_tree_id` on a new person: `user_tree_copy` brings a Family
    Tree person in.
-4. **Lite e2e runs never reach these tools.** The runner hands the model every
-   manifest tool with a copy of the operator's sign-in, so its hook denies all
-   six by name (`e2e-test-spec.md` §17.3). A comparison run
+4. **A lite e2e run writes to a tree of its own, never to `AI Research`.** The
+   runner hands the model all six tools with a copy of the operator's sign-in, and
+   writes `userTreeName` into the run's own `config.json`: `AI Research lite `, a
+   tag from the host's name, and the run's settings folder. Every tool finds and
+   creates the tree of that name instead of `AI Research` (`getUserTreeName`, which
+   a bearer never honours); nothing the model sees changes, the "AI Research"
+   wording included. The run deletes that tree's group when it ends, and each e2e
+   run first deletes this host's lite trees whose run is over. A lite e2e run runs
+   alone (`e2e-test-spec.md` §17.3). Under the run's `treeFixture`,
+   `user_tree_read` reads live, so a saved person can be read back; for a Family
+   Tree id it returns only the saved person linked to it, never Family Tree's own
+   read. `user_tree_copy` and the save's living check read the starting tree. A
+   skill case withholds all six (`e2e-test-spec.md` §18.2). A comparison run
    (`docs/comparison-testing-guide.md`) is Claude Desktop on the tester's own
-   `.mcpb`, built from `main`, with no hook. So `user_tree_save` and
-   `user_tree_note` join the tool list only with `user_tree_copy` and
-   `user_tree_merge`, when all four are built; until then their code and tests
-   are on `main` but they are not advertised.
+   `.mcpb`, built from `main`, with no hook.
 
 ## Where research starts
 
@@ -172,8 +182,15 @@ question in front of it, so four things make it the easy and expected step.
   desktop user), is lost on a restart, and is shared by a researcher's
   conversations.
 
+**The search reminder starts off, for a baseline** (lead, 2026-12-14): a
+search's answer carries no `reminder`, and no search is counted, while
+`SEARCH_REMINDER_ON` (`src/utils/note-reminder.ts`) is false. How often notes are
+written without it is measured first, and turning it on waits for that number.
+The server's instructions, `user_tree_find`'s `reminder` and `user_tree_copy`'s
+`reminder` do not depend on it.
+
 Each `reminder` and the instructions are sent only while `user_tree_note` is in
-`allToolSchemas`: until then they would name a tool the model does not have.
+`allToolSchemas`: off it, they would name a tool the model does not have.
 
 ## The representation
 
@@ -279,6 +296,19 @@ side for one user.
 | Parameter | Type | Notes |
 |---|---|---|
 | `familyTreeIds` | string[] | Required, 1 to 5 Family Tree person ids. |
+
+**The answer.** `persons`: one row per id asked for, in the order asked, each id
+once and written as FamilySearch writes it (upper case): `familyTreeId`, `id`
+(the saved person, made by this call or already linked to that Family Tree
+person), `created`, and `refused`, `unconfirmed` or `notSent` with the reason
+when the person, or their link, was not saved ("Copying and merging"). Two ids
+that Family Tree resolves to one person are one person, and the second id's row
+repeats the first's with `created: false`, unless a saved person is linked to
+that id itself: then the row names them, and `warnings` says the tree holds the
+person twice and to merge them with `user_tree_merge`. `treeCreated` as a save gives it, and `warnings`. The
+save's `refused`, `unconfirmed` and `notSent` for anything that is not one
+person, a relationship or the tree, pass on as the save gives them. A refusal
+before anything is sent throws a `RoutineAnswer`, as a save's does.
 
 ### `user_tree_save`
 
@@ -393,6 +423,12 @@ A key the tool does not take refuses the call with nothing sent, naming the key.
 | `keep` | string | The person that survives. |
 | `duplicate` | string | The person folded into it. |
 
+**The answer.** `id` (the survivor) and `duplicate`; `merged: true` when
+FamilySearch saved the merge, with `notCarried`, the duplicate's facts it did not
+carry ("Copying and merging"), and `warnings`; otherwise `refused`, `unconfirmed`
+or `notSent` with the reason. A refusal before anything is sent throws a
+`RoutineAnswer`.
+
 ## Mapping to FamilySearch
 
 ### The tree
@@ -413,9 +449,11 @@ A key the tool does not take refuses the call with nothing sent, naming the key.
   after the first person exists, read the tree and `POST` its whole object back
   with `hidden: false`, `private: false` and `startingPersonId`. A `POST` to a
   tree replaces it, so no field is left out. It cannot be hidden again (beta).
-  When no new person's read names the tree (a lost create, or rule 2's stop) or
+  The starting person is the first new person whose read after the create names
+  the tree; for a copy, which reads nobody after a create, the first whose create
+  answered with an id. When there is none (a lost create, or rule 2's stop) or
   the un-hiding fails, the tree stays hidden, `treeCreated` says so, and the next
-  save that adds a person tries again.
+  save or copy that adds a person tries again.
 - **The session's current tree** (measured). The bulk read `?pids=`, and the
   create of a person whose body names no tree, follow the FamilySearch session's
   current tree. It is one setting per FamilySearch session, read and set by
@@ -425,13 +463,20 @@ A key the tool does not take refuses the call with nothing sent, naming the key.
   the researcher signed in to are two sessions: a tree chosen in the website's
   tree picker did not change the tools' selection, and a tree the tools selected
   did not change the website's (measured both ways, 2026-12-10). A bulk read,
-  holding `session-tree.ts`'s per-user lock throughout, selects the `AI Research`
-  tree, reads, and selects Family Tree. It reads the selection neither before nor
-  after. A bulk read that answers 204 for ids the tree has just listed is an
-  error, since a person of another tree reads 204 (measured). Every tool that answers from the
-  current tree takes that lock: `source_attachments` does on every call, and
-  `person_ancestors` and `tree_gaps` make their reads with Family Tree selected
-  ("Other tools and a saved person"). A save
+  holding an exclusive turn on `session-tree.ts`'s per-user lock throughout,
+  selects the `AI Research` tree, reads, and selects Family Tree. It reads the
+  selection neither before nor after. A bulk read that answers 204 for ids the
+  tree has just listed is an error, since a person of another tree reads 204
+  (measured). Every tool that answers from the current tree takes a turn on that
+  lock: `source_attachments` does on every call, and `person_ancestors` and
+  `tree_gaps` make their reads with Family Tree selected ("Other tools and a
+  saved person"). Those that read with Family Tree selected take shared turns and
+  run side by side; a bulk read, a save, a note, a copy and a merge take exclusive
+  turns and run alone. Turns start in the order asked for, and every caller stops waiting at
+  its own deadline: a bulk read then reads no one and answers as if its deadline
+  passed (`user_tree_find` answers `truncated`), and a save, a note, a copy or a
+  merge sends nothing and fails with "The time limit was reached while another call on this
+  FamilySearch sign-in held the session's current tree. Try again." A save
   and a merge never touch the selection, and a copy touches it only for that
   read: each create names its tree (rule 2 of "Only the `AI Research` tree is
   written"), and every other write goes by id.
@@ -927,14 +972,22 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **`user_tree_read`'s answer is held to `TOOL_RESULT_CHAR_BUDGET`** (40,000
   characters, `src/constants.ts`). People are returned whole, in the order asked
   for, while they fit, and `notRead` lists the ids of the rest. The first person
-  is returned whatever their size.
+  is returned whatever their size. The notes on ids that were not read (refused,
+  not found, or out of time: one short sentence each, at most 5) come after, and
+  can take a lone first person's answer past 40,000 characters, still well under
+  the client's 50,000. With two or more people, a last check leaves out the last
+  person, with every id asked that named them, until the answer, notes included,
+  fits.
 - **A person who alone would pass that limit is returned with their notes by
   title:** each note carries only `id`, `title` and `characters`, the length of
   its stored text. This holds wherever the person stands in the order, and
   the limit is then applied to them in that form. The answer carries `warning`,
   one sentence for each such person: their name and id, the total length of
-  their notes, that the notes are listed by title and one is read in full with
-  `noteIds`, and to tell the researcher and offer to shorten them. The model
+  their notes, that the notes are listed by title and up to 3 are read in full
+  with `noteIds`, and to tell the researcher and offer to shorten them. The warning is
+  given only when the person, with their notes by title, then fits: a person
+  still over the limit is too large for their facts and relatives, not their
+  notes, and shortening the notes would not help. The model
   shortens a note by reading it in full and, with `user_tree_note`, removing old
   items and adding one line that condenses them.
 - **`noteIds` reads notes in full.** It names 1 to 3 notes of the one person in
@@ -950,7 +1003,7 @@ The latest possible birth year is the earliest of these that the tree gives:
 The `user_tree_*` tools are the only tools for a person in a user tree. Every
 other tool that takes a person id reads Family Tree and takes a Family Tree id.
 What FamilySearch answers each of them for a saved person's id (measured:
-`probe-user-tree-save.ts tools` and `ancestry`), and what the tool does:
+`probe-user-tree-save.ts tools`, `ancestry` and `screen`), and what the tool does:
 
 | Tool | FamilySearch's answer for a user-tree person's id | The tool |
 |---|---|---|
@@ -958,6 +1011,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
 | `person_read`, `person_warnings` | in full, whichever tree the session has selected | unchanged |
 | `person_quality` | refused (`FORBIDDEN`) under either selection | unchanged |
 | `person_record_matches`, `person_person_matches` | no matches under either selection | unchanged |
+| `source_screen` | in full under either selection: the person's one source on a real record read and scored, with the same verdict and score with Family Tree or the user tree selected (measured 2026-12-14) | unchanged |
 
 - **`person_ancestors` and `tree_gaps` refuse a user-tree person's id.** Each
   reads the person by id, as rule 1 of "Only the `AI Research` tree is written"
@@ -972,7 +1026,7 @@ What FamilySearch answers each of them for a saved person's id (measured:
   service the helper uses (a `POST` of `{treeId: "PRIVATE"}`, measured), as
   `{trees: [{id: "GLOBAL"}]}` is to `POST /platform/trees/current`. Under the
   lock, neither a bulk read nor one of these reads runs while the other has its
-  tree selected.
+  tree selected. These two take shared turns, so they run beside each other.
 - **A user-tree person has no record matches and no person matches.** A copy of
   a Family Tree person who has record matches there, saved in an un-hidden tree
   with the same names, facts, parents and spouse and no sources, had neither
@@ -990,9 +1044,44 @@ What FamilySearch answers each of them for a saved person's id (measured:
   saved person is linked to, and adds the couple relationships, each with every
   fact Family Tree holds on it (marriage, divorce, annulment and the rest), and
   the parent-child relationships Family Tree records among people now in the
-  tree, each with Family Tree's `subtype`. A copied fact carries Family Tree's
-  date and its place as Family Tree standardized it (`place.description` sent as
-  it is, with no lookup), and no reason: Family Tree's reasons are not copied.
+  tree, each with Family Tree's `subtype`. A relationship is added only when a
+  person this call copies is one of its two: someone already copied is left
+  unchanged. A copied fact carries Family Tree's date and its place as Family
+  Tree standardized it (`place.description` sent as it is, with no lookup), and
+  no reason: Family Tree's reasons are not copied. A person's Birth, Christening,
+  Death and Burial are copied one of each: the one Family Tree marks primary, else
+  the first; a further one of a kind is copied as its alternate
+  (`Birth (alternate)`).
+- **How a copy reads and writes.** A copy holds the researcher's lock for the
+  whole call, as a save does. Every Family Tree person is read first, with
+  `relativeSources: false` and one deadline shared by all the reads, and those
+  reads finish before the tree is selected. A copy compares and links on the id
+  `readPerson` resolves an id to, so a merged Family Tree id and its survivor are
+  one person; an id whose read names a tree is refused with nothing sent. It
+  then finds who is already copied with one bulk read of the whole tree
+  (`tree-person-references`, as `user_tree_find` matches `familyTreeId`), once and
+  before the first write, under `withSessionTreeHeld`, since the lock is not
+  re-entrant. A person linked to the id asked, which Family Tree has since merged
+  into another, is someone already copied too, and the answer says they are still
+  linked to the merged-away id and to save their `family_tree_id` as the id it
+  merged into. A person linked to a merged-away id is found only when that id is
+  asked: asked by the id it merged into, or met as a relative, they are not
+  found, since finding them would take a Family Tree read of every saved
+  person's link. A read that
+  fails, does not finish, or answers for fewer people than the tree's list names
+  stops the copy with nothing sent; a listed person the read left out is first
+  read by id, and one FamilySearch no longer has (404 or 410, a person removed)
+  does not count. The copy then writes through the save's own
+  pipeline: each create names the tree, and the link to the Family Tree person is
+  an update right after the create.
+- **What a copy answers.** A person copy could not create comes back in their row
+  with FamilySearch's reason, as a save's refusals do; the rest stay copied. A
+  create whose answer is lost comes back in their row as unconfirmed, and nobody
+  is adopted from the tree's person list: a create that did land left the person
+  with no link, so a second copy of that id would add them again, and the row
+  tells the model to look with `user_tree_find`, by name, before copying them
+  again. A link that was not saved comes back in the person's row with what to
+  save.
 - **A living person is copied like anyone else** and created living, so
   FamilySearch hides them from everyone but the researcher. Family Tree returns
   the researcher's own living person in full (measured), and `readPerson` passes
@@ -1012,6 +1101,17 @@ What FamilySearch answers each of them for a saved person's id (measured:
   duplicate's are lost. The duplicate leaves the tree's person list. When both
   were linked to Family Tree, a read gives the survivor's own `family_tree_id`
   and a find matches either link the survivor holds.
+- **A merge is checked and sent once.** `keep` and `duplicate` are each read with
+  the write path's own check (rule 1 of "Only the `AI Research` tree is
+  written") before the analysis is read, and `keep` equal to `duplicate` is
+  refused with nothing sent. The merge is sent once: a lost answer is reported as
+  unconfirmed, with no read of the person list to see whether it landed. The
+  answer lists the duplicate's facts that were not carried: those no
+  `duplicateResources` entry names (an entry is a `resource` URL ending in the
+  fact's id; measured, 2026-12-15), less any `keep` already holds the same (type,
+  date, place and value). When the analysis names none of the duplicate's other
+  facts in any of its lists, which were carried is not known, and the answer
+  says to read `keep`.
 
 ### Writes that fail
 
@@ -1050,7 +1150,10 @@ What FamilySearch answers each of them for a saved person's id (measured:
   budget). A save creating a family of 5 with 5 relationships (a couple with a
   Marriage and an `Engagement` note, two child-and-parents records with markers
   and sources tied to one parent's link), 3 sources and the tree took 13.6 s and
-  14.9 s (40 requests, 22 writes; `dev/try-user-tree.ts`, 2026-12-14).
+  14.9 s (40 requests, 22 writes; `dev/try-user-tree.ts`, 2026-12-14). A copy
+  of 4 people (a person, both parents and a spouse, with the couple's Marriage)
+  took 11.3 s (41 requests, 13 writes; `dev/try-user-tree.ts --copy KWZZ-999`,
+  2026-12-15).
 - **Rate limiting** (measured, same runs): 108 and 112 requests in about 30 s
   met no 429, no 503 and no `Retry-After`. The median write took 285 to 301 ms
   and the median read 234 to 244 ms.
@@ -1095,6 +1198,10 @@ scripts as the pattern, and writes the result into the probe's header.
 - Whether the browser in which the tools' sign-in was granted shares the tools'
   session, and with it the selection. A browser signed in apart from the tools
   does not (measured).
+- What the bulk read `?pids=` answers for a removed person still on the tree's
+  person list. In the one run that looked, none of 10 removed people stayed listed
+  (`dev/try-user-tree.ts`, 2026-12-15). A copy reads a listed person the bulk read
+  left out by id, and takes only a 404 or a 410 as removed.
 
 ## What adding the tools touches
 
@@ -1102,8 +1209,7 @@ Beyond each tool's own file in `src/tools/`: `allToolSchemas` in
 `src/tool-schemas.ts`, the dispatch arm in `src/server.ts`, `manifest.json`'s
 `tools`, the tool count pinned in `tests/packaging/manifest.test.ts`, a row in
 `dev/smoke-calls.ts` (each tool an exclusion: the smoke run has no tree to write
-to), `docs/catalog.md`, the tool count in `CLAUDE.md`, the lite runner's deny list
-and `e2e-test-spec.md` §17.3, `source_attachments`' lock, and `person_ancestors`
+to), `docs/catalog.md`, the tool count in `CLAUDE.md`, `e2e-test-spec.md` §17.3, `source_attachments`' lock, and `person_ancestors`
 and `tree_gaps` with their own specs and tests ("Other tools and a saved
 person"). `user_tree_note` also touches `ALWAYS_LOAD`, and `src/server.ts` for the
 server's `instructions` and the search tools' `reminder` ("Keeping research
@@ -1188,9 +1294,23 @@ notes").
     the note as read;
   - a note the researcher wrote on the website is not changed, and an item in
     `remove` that is not on the note sends nothing and names it;
-  - a search answer begins with `reminder` after three searches with no note
-    write, and not after a note write; and neither it nor the server's
-    instructions appear while `user_tree_note` is not on the tool list.
+  - with the search reminder on, a search answer begins with `reminder` after
+    three searches with no note write, and not after a note write; and neither
+    it nor the server's instructions appear while `user_tree_note` is not on the
+    tool list;
+  - a search's answer carries no reminder while user_tree_note is on the tool
+    list;
+  - a merge of a person with themselves sends nothing, and a merge whose answer
+    is lost is not sent twice;
+  - a copy of a Family Tree id already linked creates nobody; two copies of one
+    Family Tree id started together create one person, with the second finding
+    the first's; a copy of a living Family Tree person creates them living, with
+    their name and facts, whatever their dates; a copy of a deceased one with no
+    facts creates them deceased; a copy of a person read with an empty name
+    creates nobody and says why; a copy reads nobody after a create; a copied
+    vital carries no reason, and its place is Family Tree's standardized one
+    with no lookup; a copy that makes the tree makes it public, with a created
+    person as its starting person.
 - **`person_ancestors` and `tree_gaps`** run against the same fake, whose
   ancestry and descendancy reads return facts only for people of the selected
   tree. Two more named tests, each run for both tools:
@@ -1206,6 +1326,39 @@ notes").
   one parent and adds another in one save, changes subtypes and takes a source
   off one parent's link, opens a
   research note and changes it with `user_tree_note`, reads it back, and compares names, relationships, fact types, standard dates,
-  standard places, each fact's sources and each note with what was sent. It then
-  removes the people and sources it created, and deletes the tree only when this
-  run created it, after removing the relationships it made.
+  standard places, each fact's sources and each note with what was sent. With
+  `--copy` it copies a Family Tree person with their parents and spouses, times
+  it, reads them back by their Family Tree ids, and copies them again to check
+  nobody is made twice. It merges two people it invented with `user_tree_merge`
+  and prints one entry of the merge analysis. It then removes the people and
+  sources it created, and deletes the tree only when this run created it, after
+  removing the relationships it made.
+
+## How often the model saves
+
+Nothing tells the model to save but the server's instructions, which ask it to save as
+it goes. The count is taken over the lite e2e runs committed since the runner gave each
+run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among its
+`denied_tools`, and no `aborted_reason`. Of those, the runs that called
+`user_tree_save` at least once, and the runs that called `user_tree_note`, read from
+each log's `tool_calls` (never a text search, which also matches a refusal or the
+narration). From the repository root:
+
+```bash
+python3 -c "
+import glob, json
+logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
+runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
+called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
+bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.get('tool_calls') or [])
+print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note;', sum(bare(r) for r in runs), 'called a user_tree tool by its bare name')
+"
+```
+
+The model sometimes calls a tool by its bare name (`user_tree_find`, not
+`mcp__genealogy__user_tree_find`). The CLI answers "No such tool available", and the
+model may then give up on the user tree for the rest of the run and say the tool was
+missing. Such a run counts as not saving; the last figure says how many runs did this.
+
+The number is written here once at least 20 such runs exist. Whether saving helps, and
+how often a save adds someone already in the tree, are not measured yet.

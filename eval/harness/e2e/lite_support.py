@@ -74,8 +74,8 @@ def _summarize_response(
 
     `string_max` overrides the per-string truncation length. The default
     (_RESPONSE_STRING_MAX) suits noisy tool payloads; callers summarizing
-    a graded deliverable written to a file (see orchestrator._summarize_changes)
-    pass a larger value so e.g. a full proof narrative, including its
+    a graded deliverable written to a file (`_summarize_changes` in
+    `eval/harness/harness/orchestrator.py` at the `old-server` tag) passed a larger value so e.g. a full proof narrative, including its
     citations, survives.
 
     `array_sample` overrides the list cap; **None means keep every element.**
@@ -138,8 +138,8 @@ def is_turn_cap_error(detail: str | None) -> bool:
 
     The SDK reports a max-turns stop as an *error result* ("Reached
     maximum number of turns (N)") rather than a clean stop_reason, so the
-    orchestrator reclassifies it to `max_turns` — a known stop condition,
-    not an unexpected error.
+    runner reclassifies it to `max_turns`: a known stop condition, not an
+    unexpected error.
     """
     return "maximum number of turns" in str(detail or "").lower()
 
@@ -163,7 +163,7 @@ class FixtureCaps:
     # These are the single source of truth — load_fixture fills omitted
     # caps from here (don't re-hardcode the numbers there). Tuned so a real
     # full-GPS run fits: an early fixture hit the 100-turn cap mid-loop
-    # (111 tool calls / 101 turns, still not done) — see e2e-test-spec.md §6.
+    # (111 tool calls / 101 turns, still not done): e2e-test-spec.md §6 at the `old-server` tag.
     wall_clock_seconds: int = 7200  # 120 min — the formal GPS apparatus
     # (research-exhaustiveness + proof-conclusion, and the gps-mentor gates
     # until issue #2951 took them off the default path) pushes a
@@ -192,15 +192,16 @@ class Fixture:
     judge_model: str
     caps: FixtureCaps
     expected_findings: dict[str, Any]
-    # None for a single-ask empty-folder fixture (e2e-test-spec §16.2): both or
+    # None for a single-ask empty-folder fixture (e2e-test-spec §16.2 at the `old-server` tag): both or
     # neither. `load_fixture` (autonomous e2e) always sets both.
     starting_research_path: Path | None
     starting_tree_path: Path | None
-    # Extra tools denied for THIS fixture's runs, beyond the universal
-    # BLOCKED_TREE_TOOLS — bare advertised names (e.g. "wiki_search").
+    # Extra tools denied for THIS fixture's runs, beyond the lite run's own
+    # refusals (`lite.ANSWER_HIDING_DENIALS`): bare
+    # advertised names (e.g. "wiki_search").
     # For fixtures whose ground truth derives from a source an MCP tool
     # can surface directly (a wiki case-study article naming the answer).
-    # See e2e-test-spec.md §6.1 "Per-fixture blocked tools".
+    # See e2e-test-spec.md §3.1, `blocked_tools`.
     blocked_tools: frozenset = frozenset()
     # The fixture's subject person id(s), from starting-research.json's
     # project.subject_person_ids (plus a real source_pid). Passed to the
@@ -252,7 +253,7 @@ def load_fixture(fixture_dir: Path) -> Fixture:
 def load_caps(caps_raw: dict[str, Any]) -> FixtureCaps:
     """A fixture.json `caps` block, with every omitted cap filled from
     FixtureCaps() — the single source of default values (don't re-hardcode
-    the numbers here, or they drift). Shared with the single-ask loader."""
+    the numbers here, or they drift)."""
     defaults = FixtureCaps()
     return FixtureCaps(
         wall_clock_seconds=caps_raw.get("wall_clock_seconds", defaults.wall_clock_seconds),
@@ -490,17 +491,17 @@ def _summarize_tool_response(
     over it, the document is unwrapped and its keys are real JSON keys. Two things
     follow. A call whose payload crosses the threshold between runs flips
     representation and shows a spurious diff, which matters because
-    `docs/specs/e2e-test-spec.md` tells readers to diff `response_summary` across
-    runs. And grepping a quoted key (`'"rankingSkipped"'`) undercounts, because the
+    `docs/specs/e2e-test-spec.md` §11 tells readers to diff `tool_calls` across
+    runs (§17.2 names the two shapes). And grepping a quoted key (`'"rankingSkipped"'`) undercounts, because the
     escaped form does not contain it — grep the bare name, which matches both.
 
     `tool_name` (HARNESS_SCHEMA_VERSION 5): when the tool has keys listed in
     `_RUNLOG_EXEMPT_KEYS`, those keys bypass both `_RUNLOG_STRING_MAX` and
-    `_RUNLOG_MAX_CHARS`. `image_transcribe`'s `transcription` is the first
-    exemption: at v4 the field was truncated at 500 chars though the
-    transcriptions were often many times longer, making extraction-accuracy
-    audits impossible. `make e2e-transcription-join SINCE=all` reports the
-    current truncated-capture count over its window.
+    `_RUNLOG_MAX_CHARS`. `image_transcribe`'s `transcription` (a tool now at the
+    `old-server` tag) was the first exemption: at v4 the field was truncated at 500
+    chars though the transcriptions were often many times longer, making
+    extraction-accuracy audits impossible. `make e2e-transcription-join SINCE=all`,
+    a target at that tag, reported the truncated-capture count over its window.
     """
     raw = _serialize_result(content)
     if len(raw) <= _RUNLOG_VERBATIM_MAX:
@@ -645,8 +646,9 @@ def _fallback_usage(acc: dict[str, dict[str, int]], elapsed_ms: int) -> dict[str
 
     Two fields are deliberately left null rather than synthesized:
 
-    `total_cost_usd` — a run spans several models (the parent plus each
-    subagent on its own `.md` pin), so one price lookup would be wrong, and a
+    `total_cost_usd`: only the CLI's final result carries the run's cost, and
+    this run never got one. Pricing the tokens here instead would need a
+    per-model price table (the old stack's runs spanned several models), and a
     plausible-but-wrong dollar figure is worse than a null here: it would be
     silently compared against real costs from clean runs. Token counts are
     exact, so cost stays derivable later from a per-model breakdown.
@@ -751,7 +753,7 @@ async def run_with_heartbeat(coro, detector: SleepDetector):
 def sleep_usage_fields(
     active_seconds: float, real_seconds: float, counted_sleep_seconds: float
 ) -> dict[str, float]:
-    """The run log's clock fields (spec §6 "Clocks").
+    """The run log's clock fields (e2e-test-spec.md §17.2, "Clocks and host sleep").
 
     `active_seconds` is monotonic, `real_seconds` is `time.time()`. Sleep is the
     part monotonic left out (`real - active`, macOS/Linux) plus the part the

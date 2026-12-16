@@ -224,9 +224,9 @@ describe("source_attachments", () => {
       /Could not reach FamilySearch attachments API: fetch failed <- ETIMEDOUT/,
     );
   });
-  it("with a treeId, reads attachments with the session switched to that tree and restores it", async () => {
+  it("with a treeId, reads attachments with that tree selected, then selects Family Tree", async () => {
     const SESSION = "https://www.familysearch.org/service/tree/tree-data/user/CURRENT/tree/session";
-    let current = "PRIVATE";
+    let current = "OTHER-TREE";
     const seen: string[] = [];
     mockFetch.mockImplementation(async (u: string, init: { method?: string; body?: string } = {}) => {
       if (u === SESSION && (init.method ?? "GET") === "GET") {
@@ -245,8 +245,8 @@ describe("source_attachments", () => {
     const r = await sourceAttachmentsTool({ uris: [ark(1)] }, LOCAL, { treeId: "9NMM-TEST" });
 
     expect(r.attachments[ark(1)]).toEqual([{ personId: "RTPR-111", tags: ["Birth"] }]);
-    // The selection is read back before anything is sent.
-    expect(seen).toEqual(["get", "set:9NMM-TEST", "get", "attachments on 9NMM-TEST", "set:PRIVATE"]);
+    // Never read: whatever was selected before, the call ends on Family Tree.
+    expect(seen).toEqual(["set:9NMM-TEST", "attachments on 9NMM-TEST", "set:PRIVATE"]);
     expect(current).toBe("PRIVATE");
   });
 

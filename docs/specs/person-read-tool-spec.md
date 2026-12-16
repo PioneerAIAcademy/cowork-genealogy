@@ -304,6 +304,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "To keep what you find about a Family Tree person, copy them into the " +
+    "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -736,6 +738,30 @@ relationship in the subject's own read that has no refs takes those of the same 
 id (see "5. Relationships"). That adds nothing the subject's read does not already hold, so
 it leaves the rule above as it is.
 
+**Why not one `/families` call.** `GET /platform/tree/persons/{pid}/families` returns the
+subject's parent and spouse families in one call, and it would find the same siblings, but
+it cannot replace the parent reads because it lacks the relationship refs above. It follows
+the person read's rule: a relationship carries refs only when it names the person asked
+about. Measured 2026-12-15 on 45 subjects (`npx tsx dev/probe-person-families.ts --scan
+30`), comparing a `/families`-based merge with this fan-out:
+
+- Persons, siblings, and parent-child edges with their subtypes: identical on all 45.
+  Relatives' facts: identical on all 506 compared. The subject's own refs: 410 of 410
+  resolve in `/families?sourceDescriptions=true`. Couples match by construction, so they
+  prove nothing: both sides take them from the subject's own read, and the fan-out merges
+  no Couple.
+- Refs only a parent read carries: 23 relationships on 16 subjects (18 Couples, 3 sibling
+  child-and-parents relationships, 2 making a parent the child). `/families` carries refs
+  for none of them. 15 of the 23 reach this tool's answer (12 Couples, 3 sibling
+  relationships, on 13 subjects); the other 8 name a person outside `persons[]` and are
+  dropped with their edge.
+- Calls: 126 with the fan-out, 90 with `/families`. Saving those 36 would lose the
+  source refs of 15 relationships from the answer.
+
+Reading each such relationship by id instead does not help: which ones carry refs is not
+known in advance, so it takes one read per parents' Couple and per sibling relationship,
+more than reading the parents.
+
 **Every endpoint of every relationship in the response is a person in
 `persons[]`.** The response is endpoint-closed: a caller can resolve any
 `parent`, `child`, `person1` or `person2` against `persons[]` and will always
@@ -863,7 +889,9 @@ is living.
 
 When the local config carries `treeFixture` (a starting tree in simplified GedcomX),
 `readPerson` answers from it and reaches no FamilySearch endpoint, so `person_read` and
-every other caller of `readPerson` (`person_warnings` today) answer from that tree. Only
+every other caller of `readPerson` (`person_warnings` today) answer from that tree, except
+`user_tree_read`, which passes `liveOnly`: its people are in the run's own user tree
+(`user-tree-tools-spec.md`, rule 4). Only
 the lite e2e runner writes the key, into a settings folder of the run's own
 (`e2e-test-spec.md` §17.3). A bearer principal never honours it: the hosted tool server
 reads only the live tree. The read lives in `src/utils/tree-fixture.ts`

@@ -3,19 +3,15 @@
 These pin the decisions the topology exists to make, so a well-meaning edit cannot
 quietly undo one:
 
-- elasticmq's `turns` queue has NO redrive policy and a plain `turns-dlq` beside it;
-- the schema creates every table the plan names and not committed_batches
-  (cut 2026-09-10);
-- the D16 tool server runs read-only with /tmp its only tmpfs (no /projects: project
-  state is in Postgres/S3, bound per request from X-Genealogy-Project-Id), publishes on
-  loopback only, waits on postgres and minio being healthy, and reads a closed set of
-  GENEALOGY_ store variables;
+- after every sql/*.sql has run, the schema holds the accounts and the connector's
+  sign-in, and nothing else;
+- the tool server runs read-only with /tmp its only tmpfs, publishes on loopback only,
+  waits on postgres and the migration, and reads a closed set of GENEALOGY_ variables;
 - U9: the `migrate` one-shot is the only schema applier;
 - U13: the base web tier, and no other service in any compose file, sets DEV_LOGIN=true.
 
-No Docker needed: the compose files parse as YAML; the HOCON conf and the SQL are
-read as text with their comments stripped first, so a comment that *mentions*
-deadLettersQueue or committed_batches is not an offence.
+No Docker needed: the compose files parse as YAML, and the SQL is read as text with its
+comments stripped first, so a comment that *mentions* a table is not an offence.
 """
 
 from __future__ import annotations
@@ -36,35 +32,21 @@ PROTO = Path(__file__).resolve().parents[1] / "proto"
 REPO = Path(__file__).resolve().parents[3]
 COMPOSE = PROTO / "docker-compose.yml"
 FS_SIGNIN_OVERLAY = PROTO / "docker-compose.fs-signin.yml"
-ELASTICMQ_CONF = PROTO / "elasticmq.conf"
 SQL_DIR = PROTO / "sql"
 MAKEFILE = Path(__file__).resolve().parents[3] / "Makefile"
 
-# PLAN.md "Postgres schema". committed_batches was cut 2026-09-10 and must not
-# reappear in this tree; it belongs to D6-8 if it comes back at all.
-EXPECTED_TABLES = frozenset({
-    "projects",
-    "documents",
-    "blobs",
-    "staging",
-    "session_entries",
-    "sessions",
-    "turns",
-    "session_events",
-    "session_seq",
-    "session_activity",
-    "tool_calls",
-    # 008 (U2): patron sign-in.
+# What the schema holds once every sql/*.sql has run: the accounts and the connector's
+# sign-in. The server keeps no research state, so a new table here is a decision.
+FINAL_TABLES = frozenset({
     "users",
-    "allowed_emails",
     "familysearch_tokens",
-    # 016/017 (S1): the beta's sign-in.
+    "signin_states",
     "connector_tokens",
     "authorization_codes",
-    "signin_states",
 })
 
-_CREATE_TABLE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?(\w+)\"?", re.IGNORECASE)
+_CREATE_TABLE = re.compile(r"^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?(\w+)\"?", re.IGNORECASE)
+_DROP_TABLE = re.compile(r"^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(.+?)(?:\s+(?:CASCADE|RESTRICT))?$", re.IGNORECASE)
 
 
 def _load(path: Path) -> dict:
@@ -138,16 +120,24 @@ def _strip_line_comments(text: str, markers: tuple[str, ...]) -> str:
     return "\n".join(pattern.sub("", line) for line in text.splitlines())
 
 
-def _hocon() -> str:
-    return _strip_line_comments(ELASTICMQ_CONF.read_text(encoding="utf-8"), ("#", "//"))
-
-
-def _created_tables() -> set[str]:
+def _final_tables(sql_dir: Path = SQL_DIR) -> set[str]:
+    """The tables left once every file has run in migrate.py's order: each CREATE TABLE
+    adds its table and each DROP TABLE takes away every table it lists."""
     names: set[str] = set()
-    for sql in sorted(SQL_DIR.glob("*.sql")):
-        body = _strip_line_comments(sql.read_text(encoding="utf-8"), ("--",))
-        names.update(m.group(1).lower() for m in _CREATE_TABLE.finditer(body))
+    for sql in sorted(sql_dir.glob("*.sql")):
+        for stmt in _statements(sql):
+            if created := _CREATE_TABLE.match(stmt):
+                names.add(created.group(1).lower())
+            elif dropped := _DROP_TABLE.match(stmt):
+                names -= {n.strip().strip('"').lower() for n in dropped.group(1).split(",")}
     return names
+
+
+def _statements(path: Path) -> list[str]:
+    """Comment-stripped, whitespace-normalised statements, so a statement reflowed across
+    lines is still the same statement and a comment that says NOT NULL is not one."""
+    body = _strip_line_comments(path.read_text(encoding="utf-8"), ("--",))
+    return [re.sub(r"\s+", " ", s).strip() for s in body.split(";") if s.strip()]
 
 
 # ── tool server (D16) ───────────────────────────────────────────────────────────
@@ -155,9 +145,9 @@ def _created_tables() -> set[str]:
 
 def test_tools_runs_read_only_with_no_project_root():
     tools = _service(_load(COMPOSE), "tools")
-    assert tools.get("read_only") is True, "project state is in Postgres/S3; nothing writes to the rootfs"
+    assert tools.get("read_only") is True, "the server keeps no research state; nothing writes to the rootfs"
     tmpfs = [str(t).split(":", 1)[0] for t in (tools.get("tmpfs") or [])]
-    assert "/projects" not in tmpfs, "no file root: a /projects tmpfs would mean the file backend is back"
+    assert "/projects" not in tmpfs, "no file root: a tool writes no project"
     assert "/tmp" in tmpfs, "/tmp stays writable on the read-only rootfs"
 
 
@@ -167,27 +157,26 @@ def test_tools_is_published_on_loopback_only():
     assert all(p.startswith("127.0.0.1:") for p in ports), "no auth beyond header -> principal: publish on loopback only"
 
 
-def test_tools_depends_on_the_store_services():
-    depends = _service(_load(COMPOSE), "tools").get("depends_on") or {}
-    assert depends.get("postgres") == {"condition": "service_healthy"}, "the per-request PgS3ProjectStore needs Postgres up"
-    assert depends.get("minio") == {"condition": "service_healthy"}, "and the blob side needs minio up"
+def test_tools_depends_on_postgres_and_the_migration_only():
+    depends = _depends_on(_service(_load(COMPOSE), "tools"))
+    assert set(depends) == {"postgres", "migrate"}, f"the connector door needs Postgres and nothing else: {depends}"
+    assert depends["postgres"] == {"condition": "service_healthy"}
 
 
-def test_tools_reads_a_closed_set_of_store_variables():
+def test_tools_reads_a_closed_set_of_genealogy_variables():
     compose = _load(COMPOSE)
     tools = {k: v for k, v in _env(_service(compose, "tools")).items() if k.startswith("GENEALOGY_")}
     assert set(tools) == {
-        "GENEALOGY_PG_DSN", "GENEALOGY_S3_ENDPOINT", "GENEALOGY_S3_BUCKET",
-        "GENEALOGY_S3_ACCESS_KEY", "GENEALOGY_S3_SECRET_KEY", "GENEALOGY_ANCHOR_PATH",
+        # The connector door's tables.
+        "GENEALOGY_PG_DSN",
         # The process-wide settings (self-hosted beta E4, issues #3979 and #4048). Passed
         # through from the shell and EMPTY by default, which readLimitsEnv reads
         # as off -- so compose behaves as it always has unless an operator sets
-        # one. They are listed here rather than exempted from the set: this
-        # assertion is what would catch a GENEALOGY_PROJECT_ID being added, and
-        # that only works while the set stays closed.
+        # one. They are listed here rather than exempted from the set: the set stays
+        # closed, so a store or project variable coming back fails here.
         "GENEALOGY_FS_CALLS_PER_MINUTE",
         "GENEALOGY_SHARED_COLLECTIONS_CACHE",
-    }, "the five store variables, the anchor and the two E4 settings, and no GENEALOGY_PROJECT_ID: the id is per request"
+    }, "the door's DSN and the two E4 settings: no store, bucket or project variable"
 
 
 def test_compose_opts_the_web_tier_into_dev_login_and_nothing_else():
@@ -219,7 +208,7 @@ def _compose_default(value: str) -> tuple[str | None, str]:
 def test_tools_carries_the_connector_door_settings():
     """E1's two settings reach the tools tier, passed through from the shell.
 
-    Deliberately NOT in test_tools_reads_a_closed_set_of_store_variables's closed set: that
+    Deliberately NOT in test_tools_reads_a_closed_set_of_genealogy_variables's closed set: that
     set is built from the GENEALOGY_-prefixed keys only, so these two can never
     appear on its left-hand side and adding them to the expected literal would
     make the equality FAIL. (#3979's two limits ARE prefixed, which is why that
@@ -269,62 +258,46 @@ def test_compose_default_reads_the_interpolation_or_the_literal():
     assert _compose_default("${READ_TIMEOUT_S}") == (None, "${READ_TIMEOUT_S}"), "no default: not a pinned ceiling"
 
 
-# ── the deleted Stop veto ───────────────────────────────────────────────────────
-
-
-def test_no_service_is_given_the_deleted_nudge_cap():
-    """Step mode phase 2 deleted the Stop veto, so nothing reads AUTONOMOUS_MAX_NUDGES. A
-    service still given it would read as a live setting."""
-    services = _load(COMPOSE)["services"]
-    assert [n for n, svc in services.items() if "AUTONOMOUS_MAX_NUDGES" in _env(svc)] == []
-
-
-# ── queue ───────────────────────────────────────────────────────────────────────
-
-
-def test_elasticmq_has_no_redrive_policy():
-    assert "deadLettersQueue" not in _hocon(), "no redrive policy: any maxReceiveCount dead-letters a long turn"
-
-
-def test_elasticmq_has_a_plain_dlq():
-    text = _hocon()
-    assert re.search(r"\bturns-dlq\s*\{", text), "elasticmq.conf must define a turns-dlq queue"
-
-
 # ── schema ──────────────────────────────────────────────────────────────────────
 
 
-def test_schema_creates_every_planned_table():
-    missing = EXPECTED_TABLES - _created_tables()
-    assert not missing, f"sql/*.sql is missing CREATE TABLE for: {sorted(missing)}"
+def test_the_schema_ends_with_the_accounts_and_the_sign_in_only():
+    final = _final_tables()
+    assert final == FINAL_TABLES, (
+        f"after sql/*.sql the schema holds {sorted(final - FINAL_TABLES)} it should not, "
+        f"and lacks {sorted(FINAL_TABLES - final)}"
+    )
 
 
-def test_schema_has_no_committed_batches():
-    assert "committed_batches" not in _created_tables()
+def test_the_final_table_reader_follows_creates_and_drops(tmp_path):
+    (tmp_path / "001_a.sql").write_text(
+        "-- CREATE TABLE commented_out (id text);\n"
+        "CREATE TABLE IF NOT EXISTS kept (id text);\n"
+        "CREATE TABLE \"gone\" (id text);\n"
+        "create table also_gone (id text);\n"
+        "CREATE TABLE IF NOT EXISTS later_back (id text);\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "002_b.sql").write_text(
+        "DROP TABLE IF EXISTS\n    gone,\n    also_gone, later_back CASCADE;\n"
+        "CREATE INDEX IF NOT EXISTS kept_idx ON kept (id);\n",
+        encoding="utf-8",
+    )
+    assert _final_tables(tmp_path) == {"kept"}
+    (tmp_path / "003_c.sql").write_text("CREATE TABLE IF NOT EXISTS later_back (id text);\n", encoding="utf-8")
+    assert _final_tables(tmp_path) == {"kept", "later_back"}, "a table created after its drop is back"
 
 
-def _statements(path: Path) -> list[str]:
-    """Comment-stripped, whitespace-normalised statements, so a statement reflowed across
-    lines is still the same statement and a comment that says NOT NULL is not one."""
-    body = _strip_line_comments(path.read_text(encoding="utf-8"), ("--",))
-    return [re.sub(r"\s+", " ", s).strip() for s in body.split(";") if s.strip()]
-
-
-def test_008_is_idempotent_and_owner_is_nullable():
+def test_008_is_idempotent_and_keys_the_grant_by_user():
     """An unledgered database re-runs every sql/*.sql once (migrate.py's baseline, U9), so
-    008 must be a no-op the second time. And projects.owner_id must stay NULLABLE: the engine creates projects
-    with the id alone (PgS3ProjectStore.touchProject), so NOT NULL fails every engine
-    write, and nothing but a real engine write on the compose stack would show it."""
+    008 must be a no-op the second time."""
     statements = _statements(SQL_DIR / "008_auth_owner.sql")
     assert statements, "008_auth_owner.sql has no statements"
     for stmt in statements:
         assert re.match(r"(CREATE TABLE IF NOT EXISTS|CREATE INDEX IF NOT EXISTS|ALTER TABLE \w+ ADD COLUMN IF NOT EXISTS) ",
                         stmt, re.I), f"not idempotent: {stmt}"
-    [owner] = [s for s in statements if re.search(r"ADD COLUMN IF NOT EXISTS owner_id\b", s, re.I)]
-    assert owner.upper().startswith("ALTER TABLE PROJECTS "), owner
-    assert "NOT NULL" not in owner.upper(), f"projects.owner_id must be nullable: {owner}"
     [tokens] = [s for s in statements if re.search(r"CREATE TABLE IF NOT EXISTS familysearch_tokens\b", s, re.I)]
-    assert re.search(r"\buser_id text PRIMARY KEY\b", tokens), "one grant row per patron: U3 locks it"
+    assert re.search(r"\buser_id text PRIMARY KEY\b", tokens), "one grant row per patron"
     assert re.search(r"\bgranted_at timestamptz NOT NULL\b", tokens), "the sign-in time"
 
 
@@ -363,16 +336,6 @@ def test_017_is_idempotent_and_keyed_by_hash():
     assert "CREATE INDEX IF NOT EXISTS connector_tokens_user_idx ON connector_tokens (user_id)" in statements
 
 
-def test_018_adds_an_idempotent_spend_correction_column_that_reads_zero_and_its_join_index():
-    """An unledgered database re-runs every sql/*.sql once (migrate.py's baseline, U9), so
-    018 must be a no-op the second time. The column is summed into the spend cap, so a
-    turn written before it must read 0 -- what the cap counted for it then -- not NULL."""
-    assert _statements(SQL_DIR / "018_spend_correction.sql") == [
-        "ALTER TABLE turns ADD COLUMN IF NOT EXISTS spend_correction_usd double precision NOT NULL DEFAULT 0",
-        "CREATE INDEX IF NOT EXISTS sessions_sdk_session_idx ON sessions (sdk_session_id)",
-    ], "the cap's per-tool-call join reaches turns through sessions.sdk_session_id: it needs the index"
-
-
 def test_019_adds_an_idempotent_index_for_the_signin_state_cleanup():
     """#3992: each chat-off login deletes the expired signin_states rows by created_at, from an
     unauthenticated route, so that DELETE needs an index rather than a scan."""
@@ -381,17 +344,16 @@ def test_019_adds_an_idempotent_index_for_the_signin_state_cleanup():
     ]
 
 
-def test_020_closes_held_host_replies_then_retires_the_chain():
-    """#4791: the claim no longer tells a host reply from a typed message, so a held one must
-    be closed before this build releases it: only a held, open row whose message the host
-    sent. Then the chain's run state and its index go."""
-    assert _statements(SQL_DIR / "020_retire_auto_reply.sql") == [
-        "UPDATE turns SET outcome = 'superseded', completed_at = now() "
-        "WHERE outcome = 'queued' AND completed_at IS NULL "
-        "AND COALESCE((message ->> 'auto') = 'true', false)",
-        "DROP INDEX IF EXISTS turns_session_step_idx",
-        "ALTER TABLE sessions DROP COLUMN IF EXISTS auto_reply",
-    ]
+def test_021_is_idempotent():
+    """021 drops the earlier beta's tables and columns. An unledgered database re-runs it
+    (U9), so every statement is an IF EXISTS drop."""
+    statements = _statements(SQL_DIR / "021_drop_earlier_beta.sql")
+    assert statements, "021_drop_earlier_beta.sql has no statements"
+    for stmt in statements:
+        assert re.match(r"(DROP TABLE IF EXISTS \w+(, \w+)*"
+                        r"|DROP FUNCTION IF EXISTS \w+\([\w, ]*\)"
+                        r"|ALTER TABLE \w+ DROP COLUMN IF EXISTS \w+(, DROP COLUMN IF EXISTS \w+)*)$",
+                        stmt), f"not idempotent: {stmt}"
 
 
 def _depends_on(service: dict) -> dict[str, dict]:
@@ -598,7 +560,6 @@ def test_committed_requirements_are_the_uv_export(tier):
         ("web", "itsdangerous", None),
         ("web", "cryptography", None),
         ("web", "httpx", None),
-        ("web", "botocore", None),
         ("web", "fastapi", None),
         ("web", "uvicorn", None),
         ("web", "psycopg-binary", None),
@@ -609,10 +570,8 @@ def test_committed_requirements_are_the_uv_export(tier):
     ],
 )
 def test_requirements_carry_what_the_tiers_import_at_the_locked_version(tier, package, pinned):
-    """web/auth.py and enqueue.py import these at module scope; the suite runs in a venv
-    that has them all, so a missing one
-    passes every other test and fails only when the tier starts. botocore at uv.lock's
-    version is what the U7 signing vectors proved."""
+    """The web tier imports these; the suite runs in a venv that has them all, so a
+    missing one passes every other test and fails only when the tier starts."""
     reqs, _ = _requirements(REQUIREMENTS[tier].read_text(encoding="utf-8"))
     where = REQUIREMENTS[tier].relative_to(PROTO.parent)
     assert package in reqs, f"{where} does not carry {package}"
@@ -624,95 +583,26 @@ def test_requirements_carry_what_the_tiers_import_at_the_locked_version(tier, pa
 
 
 
-def test_host_venv_sqs_recipes_use_static_dummies():
-    """U7: the recipes that run enqueue.py from the host venv sign with a dummy static
-    pair, so they never read the developer's ~/.aws or probe IMDS."""
-    defined = [line for line in MAKEFILE.read_text(encoding="utf-8").splitlines()
-               if line.startswith("PROTO_SQS_ENV")]
-    assert defined and "GENEALOGY_SQS_ACCESS_KEY=" in defined[0] and "GENEALOGY_SQS_SECRET_KEY=" in defined[0]
-    for target in ("proto-web",):
-        assert any(re.search(r"\$\(PROTO_SQS_ENV\)\s+uv run\b", line) for line in _recipe(target)), target
-
-
 def test_proto_test_runs_every_test_proto_file():
     """The shared guard: every tests/test_proto_*.py is in make proto-test's list, or it runs
     nowhere a prototype change is checked (the real-Postgres one skips there without a DSN;
     proto-grants-test and CI run it for real)."""
     body = "\n".join(_recipe("proto-test"))
     files = sorted(p.name for p in (PROTO.parent / "tests").glob("test_proto_*.py"))
-    assert files and "test_proto_grants_pg.py" in files
+    assert files and "test_proto_connector_auth_pg.py" in files
     missing = [name for name in files if not re.search(rf"\btests/{re.escape(name)}\b", body)]
     assert not missing, f"make proto-test does not run {missing}"
 
 
 def test_no_recipe_mints_or_mounts_an_operator_token():
-    """U3: nothing mints, refreshes or mounts an operator token. `make proto-grant` stores
-    the dev patron's grant instead."""
+    """U3: nothing mints, refreshes or mounts an operator token: each request carries its
+    own user's FamilySearch token."""
     text = MAKEFILE.read_text(encoding="utf-8")
     assert not re.search(r"^proto-token\s*:", text, re.M), "the operator-token recipe is gone"
     for target in ("proto-up",):
         assert not any(".fs-token" in line or "fs-token.ts" in line for line in _recipe(target)), target
-    grant = _recipe("proto-grant")
-    assert any("proto/grant.py" in line and "--pg-dsn" in line for line in grant), grant
-    assert (PROTO / "grant.py").is_file()
     assert not (REPO / "packages" / "engine" / "mcp-server" / "dev" / "fs-token.ts").exists()
 
-
-# ── U3: grants ───────────────────────────────────────────────────────────────────
-
-
-def test_009_is_idempotent_and_backfills_from_granted_at():
-    """An unledgered database re-runs every sql/*.sql once (migrate.py's baseline, U9), so
-    each statement must be a no-op the second time:
-    an added column, an index, or a backfill guarded on the column still being NULL. The
-    backfill is exact because before 009 only a sign-in wrote a row."""
-    statements = _statements(SQL_DIR / "009_grant_session.sql")
-    assert statements, "009_grant_session.sql has no statements"
-    for stmt in statements:
-        assert re.match(r"(ALTER TABLE familysearch_tokens ADD COLUMN IF NOT EXISTS \w+ \w+$"
-                        r"|CREATE INDEX IF NOT EXISTS \w+ ON \w+ "
-                        r"|UPDATE \w+ SET (\w+) = \w+ WHERE \2 IS NULL$)", stmt), f"not idempotent: {stmt}"
-    added = {re.match(r"ALTER TABLE \w+ ADD COLUMN IF NOT EXISTS (\w+)", s).group(1)
-             for s in statements if s.startswith("ALTER")}
-    assert added == {"session_started_at", "refresh_started_at", "refresh_refused_at", "refresh_refused_reason"}
-    assert "UPDATE familysearch_tokens SET session_started_at = granted_at WHERE session_started_at IS NULL" in statements
-    assert any("ON turns (project_id) WHERE completed_at IS NULL" in s for s in statements), \
-        "the refresher's open-turn EXISTS needs its index"
-
-
-# ── U6: claim fencing ────────────────────────────────────────────────────────────
-
-
-def test_010_is_idempotent():
-    """010 re-runs on an unledgered database like every file (U9), so its one statement is
-    an IF NOT EXISTS add; NOT NULL with a constant default keeps it metadata-only, and 0 is
-    the "never claimed" epoch every fenced writer refuses."""
-    statements = _statements(SQL_DIR / "010_claim_epoch.sql")
-    assert len(statements) == 1, statements
-    assert re.match(r"ALTER TABLE turns ADD COLUMN IF NOT EXISTS claim_epoch bigint NOT NULL DEFAULT 0$",
-                    statements[0]), f"not idempotent: {statements[0]}"
-
-
-def test_011_is_idempotent_and_not_unique():
-    """011 re-runs on an unledgered database (U9), so its one statement is an IF NOT EXISTS
-    index; non-unique, so it builds on a database that already holds a duplicate entry, and
-    keyed on the exact ``entry->>'uuid'`` expression the append's dedupe probes."""
-    statements = _statements(SQL_DIR / "011_session_entries_uuid_index.sql")
-    assert len(statements) == 1, statements
-    assert re.match(r"CREATE INDEX IF NOT EXISTS session_entries_uuid_idx ON session_entries "
-                    r"\(project_key, session_id, subpath, \(entry->>'uuid'\)\)$", statements[0]), statements[0]
-
-
-# ── U4: the tool server's door ───────────────────────────────────────────────────
-
-
-def test_012_is_idempotent_and_nullable():
-    """012 re-runs on an unledgered database (U9), so its one statement is an IF NOT EXISTS
-    add; nullable with no default, so the ADD is metadata-only and an unstamped turn -- a
-    fresh claim, or every row from before 012 -- matches no bearer at the tool server's door."""
-    statements = _statements(SQL_DIR / "012_turn_bearer.sql")
-    assert len(statements) == 1, statements
-    assert re.match(r"ALTER TABLE turns ADD COLUMN IF NOT EXISTS bearer_sha256 text$", statements[0]), statements[0]
 
 def _proto_imports(source: str, *, packaged: bool) -> set[str]:
     """The proto/<name>.py modules a source imports. ``packaged`` (the repo's layout):
@@ -756,12 +646,12 @@ def _copied(dockerfile: Path) -> set[str]:
 def test_the_web_image_carries_every_proto_module_it_imports():
     """The web image copies proto/ SELECTIVELY, so a module not shipped is simply not
     there -- and every test passes, because the suite has the whole tree on its path.
-    Without grants.py the tier cannot read a grant at all, and without migrate.py (U9) it
-    cannot read the ledger it reports `schema` from."""
+    Without grants.py the tier cannot encrypt a token, without migrate.py (U9) it cannot
+    read the ledger it reports `schema` from, and without pg_credentials.py it has no DSN."""
     needed: set[str] = set()
     for source in sorted((PROTO / "web").glob("*.py")):
         needed |= _proto_imports(source.read_text(encoding="utf-8"), packaged=False)
-    assert {"enqueue", "grants", "migrate"} <= needed, f"web: the guard no longer sees the imports ({needed})"
+    assert {"grants", "migrate", "pg_credentials"} <= needed, f"web: the guard no longer sees the imports ({needed})"
     shipped = _copied(PROTO / "web" / "Dockerfile")
     missing = sorted(n for n in needed if f"apps/server/proto/{n}.py" not in shipped)
     assert not missing, f"the web image imports proto/{missing} but never ships it"
@@ -769,10 +659,10 @@ def test_the_web_image_carries_every_proto_module_it_imports():
 
 @pytest.mark.parametrize("source, packaged, expected", [
     ("import grants", False, {"grants"}),
-    ("def f():\n    import enqueue\n", False, {"enqueue"}),
+    ("def f():\n    import migrate\n", False, {"migrate"}),
     ("from grants import Ready", False, {"grants"}),
     ("import os, json", False, set()),
-    ("from proto import grants, enqueue", True, {"grants", "enqueue"}),
+    ("from proto import grants, migrate", True, {"grants", "migrate"}),
     ("from proto.grants import Ready", True, {"grants"}),
     ("import proto.grants as g", True, {"grants"}),
     ("from proto.worker.options import x", True, set()),
@@ -785,5 +675,5 @@ def test_the_image_import_reader_sees_each_shape(source, packaged, expected):
 def test_the_copy_reader_joins_a_reflowed_copy(tmp_path):
     dockerfile = tmp_path / "Dockerfile"
     dockerfile.write_text("FROM x\nCOPY --chown=1:1 \\\n    apps/server/proto/grants.py \\\n    /opt/x/\n"
-                          "# COPY apps/server/proto/enqueue.py /opt/\n", encoding="utf-8")
+                          "# COPY apps/server/proto/migrate.py /opt/\n", encoding="utf-8")
     assert _copied(dockerfile) == {"apps/server/proto/grants.py"}

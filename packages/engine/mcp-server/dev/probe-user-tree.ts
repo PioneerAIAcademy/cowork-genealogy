@@ -315,6 +315,14 @@
 //   for all eight with the probe tree selected. `&treeId=` on the URL changed
 //   nothing. A read by id named the probe tree for the probe child and no tree
 //   for the Family Tree person under either selection.
+// - `screen` (2026-12-14, `probe-user-tree-save.ts screen`): a probe-tree person,
+//   deceased with a birth and a death, with one source whose `about` is a real
+//   indexed record (ark:/61903/1:1:QVS9-DHDB). `source_screen` answered the same
+//   with Family Tree selected and with the probe tree selected: `ok: true`, the
+//   one attachment read and scored (`misattributed`, leave-one-out score 0.0000012,
+//   `linkCap: "speculative"`: the record is not this invented person),
+//   `counts: {misattributed: 1}`. It answers a saved person in full, so it is not
+//   refused.
 // - Run once by hand on the lead's say, and kept in no script because it
 //   un-hides a tree and copies a real person: a deceased Family Tree person
 //   with record matches was copied with their parents and spouse, no sources,

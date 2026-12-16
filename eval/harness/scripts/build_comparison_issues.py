@@ -8,10 +8,9 @@ import_comparison_issue.py reads the same body back once the issue is closed.
 CLI (from eval/harness/):
     uv run python -m scripts.build_comparison_issues <tests.json> <keys dir> <out dir>
 
-<tests.json> is a list of {"slug", "pid", "question", "difficulty"}. <keys dir> holds
-one answer key per test, <slug>.md, whose first line is "Findings to count: N". Run
-order alternates within each difficulty, in the order of <tests.json>, starting with
-the MCP arm.
+<tests.json> is a list of {"slug", "pid", "question"}. <keys dir> holds one answer
+key per test, <slug>.md, whose first line is "Findings to count: N". The browser arm
+runs first in every test: the MCP arm saves what it finds to a public tree.
 
 Writes <out dir>/<slug>.md and files nothing. To file one:
     gh issue create --title "Comparison test: <slug>" --label genealogist \
@@ -24,7 +23,6 @@ import argparse
 import json
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 GUIDE = "https://github.com/PioneerAIAcademy/cowork-genealogy/blob/main/docs/comparison-testing-guide.md"
@@ -32,7 +30,7 @@ GUIDE = "https://github.com/PioneerAIAcademy/cowork-genealogy/blob/main/docs/com
 SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 FINDINGS_RE = re.compile(r"Findings to count: (\d+)\s*\n+")
 
-BODY = """**Run order:** {order}
+BODY = """**Run order:** Browser arm first
 **Model:** Opus 5.5
 **FamilySearch person:** {pid}
 
@@ -47,7 +45,7 @@ Paste this into both arms:
 ```text
 Research question: {question} The person is FamilySearch person {pid}.
 Research this question and write your conclusion to conclusion.md in this folder, with the evidence for it and a full citation for each source.
-Do not change anything on FamilySearch.
+Do not change anything in Family Tree.
 ```
 
 Then add one line for the arm you are running:
@@ -105,8 +103,8 @@ class BadInput(Exception):
     """A test or its answer key cannot be made into an issue. The message says why."""
 
 
-def build_body(test: dict, key: str, order: str) -> str:
-    """The issue body for one test, from its answer key and its run order."""
+def build_body(test: dict, key: str) -> str:
+    """The issue body for one test, from its answer key."""
     slug = test["slug"]
     if not re.fullmatch(SLUG, slug):
         raise BadInput(f"{slug!r} is not a test name: lower-case letters, digits and single hyphens")
@@ -121,7 +119,6 @@ def build_body(test: dict, key: str, order: str) -> str:
         else "Findings met (none to count: this test turns on the wrong conclusion in the key)"
     )
     return BODY.format(
-        order=order,
         pid=test["pid"],
         guide=GUIDE,
         question=test["question"].strip(),
@@ -131,9 +128,8 @@ def build_body(test: dict, key: str, order: str) -> str:
 
 
 def build_all(tests: list[dict], keys_dir: Path) -> dict[str, str]:
-    """{slug: body} for every test, alternating the run order within each difficulty."""
+    """{slug: body} for every test."""
     bodies: dict[str, str] = {}
-    seen: Counter[str] = Counter()
     for test in tests:
         slug = test["slug"]
         if slug in bodies:
@@ -141,9 +137,7 @@ def build_all(tests: list[dict], keys_dir: Path) -> dict[str, str]:
         key_file = keys_dir / f"{slug}.md"
         if not key_file.is_file():
             raise BadInput(f"no answer key for {slug}: {key_file} is missing")
-        order = "MCP arm first" if seen[test["difficulty"]] % 2 == 0 else "Browser arm first"
-        seen[test["difficulty"]] += 1
-        bodies[slug] = build_body(test, key_file.read_text(encoding="utf-8"), order)
+        bodies[slug] = build_body(test, key_file.read_text(encoding="utf-8"))
     return bodies
 
 
@@ -152,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Write the body of one comparison-test issue per test.")
-    parser.add_argument("tests", type=Path, help='a JSON list of {"slug", "pid", "question", "difficulty"}')
+    parser.add_argument("tests", type=Path, help='a JSON list of {"slug", "pid", "question"}')
     parser.add_argument("keys", type=Path, help="the folder of answer keys, <slug>.md")
     parser.add_argument("out", type=Path, help="where the bodies go, <slug>.md")
     args = parser.parse_args(argv)
@@ -164,8 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     for slug, body in bodies.items():
         (args.out / f"{slug}.md").write_text(body, encoding="utf-8")
-    mcp_first = sum(1 for body in bodies.values() if body.startswith("**Run order:** MCP arm first"))
-    print(f"{len(bodies)} bodies in {args.out}; MCP arm first in {mcp_first}, browser arm first in {len(bodies) - mcp_first}")
+    print(f"{len(bodies)} bodies in {args.out}")
     return 0
 
 

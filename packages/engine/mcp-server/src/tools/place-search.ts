@@ -163,6 +163,64 @@ function exactQueryMatchedOnlyQualifier(entries: SearchPlaceResult[], segments: 
   return segments.slice(1).some((s) => foldPlaceName(s) === first);
 }
 
+/** The page size every placeSearch query asks for; FamilySearch's default is 10. */
+const SEARCH_COUNT = 100;
+
+/** The most entries placeSearch describes. Each costs a description fetch, a
+ *  Wikipedia-attribute fetch and often a listing fetch. */
+const MAX_DESCRIBED = 10;
+
+/** The most context places a filtered search runs under. */
+const MAX_CONTEXT_PLACES = 3;
+
+/**
+ * True when `entry` is the place `context` names: its name equals the
+ * context's first segment, and each later segment equals one of its fullName's
+ * segments (all folded). "Maine" names Maine, United States; "Shenandoah,
+ * Schuylkill, Pennsylvania" names that borough.
+ */
+function namesContext(entry: SearchPlaceResult, contextSegments: string[]): boolean {
+  if (foldPlaceName(entry.name) !== contextSegments[0]) return false;
+  const own = new Set(placeSegments(entry.fullName).map(foldPlaceName));
+  return contextSegments.slice(1).every((s) => own.has(s));
+}
+
+/**
+ * Search `placeName` inside each place an explicit `contextName` names, on the
+ * server (`+parentId:{repId}~`), and merge the results in rank order without
+ * duplicates. The context places are the first MAX_CONTEXT_PLACES search
+ * entries that name it: a context such as "Kentucky" also names a Virginia
+ * county and an Arkansas township. Throws when no entry names it, and when
+ * nothing is found inside the places that do ("USA" names Usa, Palau).
+ */
+async function searchUnderContext(placeName: string, contextName: string): Promise<SearchPlaceResult[]> {
+  const contextSegments = placeSegments(sanitizeForNameQuery(contextName)).map(foldPlaceName);
+  const parents = contextSegments.length === 0
+    ? []
+    : (await searchPlace(contextName, { count: SEARCH_COUNT }))
+        .filter((e) => namesContext(e, contextSegments))
+        .slice(0, MAX_CONTEXT_PLACES);
+  if (parents.length === 0) {
+    throw new Error(
+      `No FamilySearch place is named '${contextName.trim()}', so it cannot narrow the search. ` +
+      "Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out.",
+    );
+  }
+  const lists = await mapWithConcurrency(parents, 3, (p) =>
+    searchPlace(placeName, { count: SEARCH_COUNT, parentRepId: p.placeRepId }),
+  );
+  const merged = new Map<string, SearchPlaceResult>();
+  for (const e of lists.flat()) if (!merged.has(e.placeRepId)) merged.set(e.placeRepId, e);
+  if (merged.size === 0) {
+    throw new Error(
+      `No place named '${placeName.trim()}' was found inside ${parents.map((p) => p.fullName).join("; ")}, ` +
+      `the places named '${contextName.trim()}'. If you meant another jurisdiction, pass its own name ` +
+      "as contextName (e.g. 'United States', not 'USA'), or leave it out.",
+    );
+  }
+  return [...merged.values()];
+}
+
 /** Test-only: empty the in-memory cache so cases don't bleed into each other. */
 export function __clearPlaceSearchCacheForTests(): void {
   placeSearchCache.clear();
@@ -188,14 +246,14 @@ async function buildPlaceResult(
  *
  * @param placeName   the place to search for (e.g. "Paris")
  * @param contextName optional name of a higher-level place to disambiguate by
- *                    (e.g. "Idaho" or "France"); matched as a case-insensitive
- *                    substring of each candidate's full jurisdictional name
+ *                    (e.g. "Idaho" or "France"); the search runs inside the
+ *                    places it names, on the server (searchUnderContext)
  *
- * Steps: search -> note whether the query matched only a qualifier -> filter
- * by context (keep unfiltered if nothing matches) -> fetch a description per
- * surviving rep ID -> enrich with Wikipedia -> name the place's name the query
- * matched -> build the outcome. Outcomes are cached by
- * (placeName, contextName).
+ * Steps: search (inside an explicit context, or bare with a context derived
+ * from the text as a substring filter) -> keep the first MAX_DESCRIBED -> note
+ * whether the query matched only a qualifier -> fetch a description per rep ID
+ * -> enrich with Wikipedia -> name the place's name the query matched -> build
+ * the outcome. Outcomes are cached by (placeName, contextName).
  */
 export async function placeSearch(
   placeName: string,
@@ -208,32 +266,37 @@ export async function placeSearch(
   const cached = placeSearchCache.get(key);
   if (cached) return cached;
 
-  let entries = await searchPlace(placeName);
+  const explicitContext = contextName?.trim();
+  const searched = explicitContext
+    ? await searchUnderContext(placeName, explicitContext)
+    : await searchPlace(placeName, { count: SEARCH_COUNT });
+  let entries = searched;
+  if (!explicitContext) {
+    // With no explicit context, derive one from a comma-qualified placeName
+    // (e.g. "Bristol, England" -> "England"). This closes #609, where a bare
+    // name search returns the top-scored hit in the wrong jurisdiction
+    // (Bristol, Virginia). An unmatched derived context leaves the set
+    // unfiltered: better to return extra results than zero.
+    const derived = deriveContextName(placeName)?.toLowerCase();
+    if (derived) {
+      const filtered = entries.filter((e) => e.fullName.toLowerCase().includes(derived));
+      if (filtered.length > 0) entries = filtered;
+    }
+  }
+  entries = entries.slice(0, MAX_DESCRIBED);
 
   // FamilySearch's Places API no longer does fuzzy matching (a `~` query
   // returns 204), so a misspelled or missing leaf cannot be corrected. When the
   // exact query matched only a qualifier ("Sierkopas, Germany" -> Germany),
-  // the outcome says so, and place_search adds a reason to its verdict.
+  // the outcome says so, and place_search adds a reason to its verdict. Read
+  // from the first MAX_DESCRIBED entries before the derived-context filter, so
+  // a place named after the leaf outside that context still counts as found.
   const leaf = queryLeaf(placeName);
   const segments = placeSegments(sanitizeForNameQuery(placeName));
   const qualifierOnly =
-    !!leaf && segments[0] === leaf && exactQueryMatchedOnlyQualifier(entries, segments);
-
-  // When no explicit context is supplied, derive one from a comma-qualified
-  // placeName (e.g. "Bristol, England" -> "England"). This closes #609, where
-  // a bare name search returns the top-scored hit in the wrong jurisdiction
-  // (Bristol, Virginia). Safe by construction: an unmatched context leaves the
-  // set unfiltered (see the fallback below).
-  const context = (contextName?.trim() || deriveContextName(placeName))?.toLowerCase();
-  if (context) {
-    const filtered = entries.filter((e) =>
-      e.fullName.toLowerCase().includes(context)
-    );
-    // Better to return extra results than zero: only narrow if something matched.
-    if (filtered.length > 0) {
-      entries = filtered;
-    }
-  }
+    !!leaf &&
+    segments[0] === leaf &&
+    exactQueryMatchedOnlyQualifier(searched.slice(0, MAX_DESCRIBED), segments);
 
   const results = await mapWithConcurrency(entries, 8, (e) =>
     buildPlaceResult(e.placeRepId, e)
@@ -271,6 +334,32 @@ export async function placeSearch(
   return outcome;
 }
 
+/**
+ * The text the verdict is about (`text`, which placeAnswer's checks read) and
+ * the text resolved for it (`lookup`). With a contextName, a one-part place is
+ * read inside it: "Kent" in "Delaware" is "Kent, Delaware", never the one-word
+ * list's Kent, England. When the context's own name is the place's
+ * ("Shenandoah" in "Shenandoah, Schuylkill, Pennsylvania"), the context is the
+ * place. A place of two or more parts already names its own context.
+ */
+function verdictLookup(placeName: string, contextName?: string): { text: string; lookup: string } {
+  const context = contextName?.trim();
+  const segments = placeSegments(placeName);
+  if (!context || segments.length !== 1) return { text: placeName, lookup: placeName };
+  if (foldPlaceName(placeSegments(context)[0] ?? "") === foldPlaceName(segments[0])) {
+    return { text: placeName, lookup: context };
+  }
+  const composed = `${segments[0]}, ${context}`;
+  return { text: composed, lookup: composed };
+}
+
+/** Each of the context's parts is one of the standard place's parts (folded),
+ *  as namesContext reads a context place: "Kent" does not lie in Kentucky. */
+function liesInContext(standardPlace: string, context: string): boolean {
+  const own = new Set(placeSegments(standardPlace).map(foldPlaceName));
+  return placeSegments(context).map(foldPlaceName).every((s) => own.has(s));
+}
+
 export async function placeSearchTool(
   input: PlaceSearchToolInput
 ): Promise<PlaceSearchToolResponse> {
@@ -278,20 +367,20 @@ export async function placeSearchTool(
     input.placeName,
     input.contextName
   );
-  // The standard place for the query text (place-verdict.ts). `contextName`
-  // stands where a fact's other places stand, the context a bare one-part
-  // place is resolved against.
-  const context = input.contextName ? [input.contextName] : [];
-  const answer = await placeAnswer(input.placeName, [], () =>
-    resolveStandardPlace(input.placeName, { contextPlaces: context }),
-  );
+  const { text, lookup } = verdictLookup(input.placeName, input.contextName);
+  const answer = await placeAnswer(text, [], () => resolveStandardPlace(lookup));
+  const context = input.contextName?.trim();
+  const outside =
+    context && answer.standardPlace !== null && !liesInContext(answer.standardPlace, context);
   return {
     results: results.map(simplifyPlaceResult),
     matchType,
     verdict:
       answer.standardPlace === null
         ? { standardPlace: null, reason: answer.reason }
-        : qualifierOnly
+        : outside
+          ? { standardPlace: null, reason: `${answer.standardPlace} does not lie in ${context}` }
+          : qualifierOnly
           ? {
               standardPlace: answer.standardPlace,
               reason: `FamilySearch found no place named '${queryLeaf(input.placeName)}'; this answer is the place the rest of the text names`,
@@ -378,8 +467,11 @@ export const placeSearchToolSchema = {
         type: "string",
         description:
           "Optional name of a higher-level place (state, country, etc.) used to " +
-          "disambiguate. Matches places whose full name contains this text. If " +
-          "nothing matches, the unfiltered results are returned instead.",
+          "disambiguate: only places inside a place with this name are returned " +
+          "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA').",
       },
     },
     required: ["placeName"],
@@ -416,8 +508,11 @@ export const placeSearchAllToolSchema = {
         type: "string",
         description:
           "Optional name of a higher-level place (state, country, etc.) used to " +
-          "disambiguate. Matches places whose full name contains this text. If " +
-          "nothing matches, the unfiltered results are returned instead.",
+          "disambiguate: only places inside a place with this name are returned " +
+          "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA').",
       },
     },
     required: ["placeName"],

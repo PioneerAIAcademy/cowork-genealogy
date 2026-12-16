@@ -1,6 +1,6 @@
 """Unit tests for scripts/build_comparison_issues.py.
 
-`data/comparison_issue_body.md` is the body of a filed comparison-test issue and
+`data/comparison_issue_body.md` is the body of a comparison-test issue as filed now and
 `data/comparison_issue_key.md` is that test's answer key, so a builder that drifts
 from the filed issues fails here. test_import_comparison_issue.py reads the same body.
 """
@@ -32,7 +32,6 @@ FILED_BODY = (DATA / "comparison_issue_body.md").read_text(encoding="utf-8")
 TEST = {
     "slug": "francis-fisher-spouse",
     "pid": "LZZ9-YL3",
-    "difficulty": "easy",
     "question": "Did Francis Maria Fisher of Hobart, Tasmania (b. 1871) marry Alfred George Holding, and if so when?",
 }
 
@@ -48,30 +47,21 @@ def write_inputs(tmp_path: Path, tests: list[dict], keys: dict[str, str]) -> lis
 def test_the_body_built_for_a_filed_test_is_the_body_that_was_filed(tmp_path, capsys):
     assert builder.main(write_inputs(tmp_path, [TEST], {TEST["slug"]: KEY})) == 0
     assert (tmp_path / "out" / "francis-fisher-spouse.md").read_text(encoding="utf-8") == FILED_BODY
-    assert capsys.readouterr().out.endswith("MCP arm first in 1, browser arm first in 0\n")
+    assert capsys.readouterr().out == f"1 bodies in {tmp_path / 'out'}\n"
 
 
 def test_the_test_name_is_one_the_import_script_accepts():
     assert importer.TITLE_RE.pattern == f"^Comparison test: ({builder.SLUG})$"
 
 
-def test_run_order_alternates_within_each_difficulty(tmp_path):
-    tests = [
-        {**TEST, "slug": slug, "difficulty": difficulty}
-        for slug, difficulty in [("a", "easy"), ("b", "hard"), ("c", "easy"), ("d", "easy"), ("e", "hard")]
-    ]
+def test_every_test_runs_the_browser_arm_first(tmp_path):
+    tests = [{**TEST, "slug": slug} for slug in ("a", "b", "c")]
     bodies = builder.build_all(tests, Path(write_inputs(tmp_path, tests, {t["slug"]: KEY for t in tests})[1]))
-    assert {slug: body.splitlines()[0] for slug, body in bodies.items()} == {
-        "a": "**Run order:** MCP arm first",
-        "b": "**Run order:** MCP arm first",
-        "c": "**Run order:** Browser arm first",
-        "d": "**Run order:** MCP arm first",
-        "e": "**Run order:** Browser arm first",
-    }
+    assert [body.splitlines()[0] for body in bodies.values()] == ["**Run order:** Browser arm first"] * 3
 
 
 def test_a_key_that_counts_no_finding_gets_the_row_that_says_so():
-    body = builder.build_body(TEST, "Findings to count: 0\n\n**Must not conclude**\n1. They married.\n", "MCP arm first")
+    body = builder.build_body(TEST, "Findings to count: 0\n\n**Must not conclude**\n1. They married.\n")
     assert "| Findings met (none to count: this test turns on the wrong conclusion in the key) | | |" in body
     assert "Findings to count" not in body
     assert "**Must not conclude**\n1. They married.\n\n</details>" in body

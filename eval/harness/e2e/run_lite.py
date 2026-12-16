@@ -16,9 +16,9 @@ model call, no cost. A real run is live and billed. ``--grade-run`` grades an ol
 run from its final reply (one judge call) into the lite folder, so the two compare on
 the same footing.
 
-A runner of its own, not a path in the old e2e orchestrator (lead, 2026-12-01): it
-imports that orchestrator's fixture loading and result helpers, kept in
-``e2e/lite_support.py``.
+A runner of its own, not a path in the old e2e orchestrator (lead, 2026-12-01): its
+fixture loading and run-log helpers are in ``e2e/lite_support.py``, kept from that
+orchestrator when it was deleted.
 
 Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, the host slept, the
 judge failed); 2 a run never happened (a missing fixture, no Claude sign-in, no judge
@@ -33,16 +33,22 @@ then holds is ``Skill``. A plugin with no skill is not loaded at all.
 The genealogy server reads its settings from a folder of the run's own
 (``run_settings``): a copy of the operator's ``config.json`` and ``tokens.json``, with
 ``treeFixture`` set to the fixture's starting tree, so ``person_ancestors`` and every tool
-reading a tree person through ``readPerson`` answer from that tree. The operator's own
-``~/.familysearch-mcp`` is never written, except a refreshed sign-in copied back.
+reading a tree person through ``readPerson`` but ``user_tree_read`` answer from that tree,
+and ``userTreeName`` set to a user tree of the run's own, which the ``user_tree_*`` tools
+write to instead of the operator's ``AI Research`` tree and which is deleted when the run
+ends. The operator's own ``~/.familysearch-mcp`` is never written, except a refreshed
+sign-in copied back.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import time
@@ -95,6 +101,7 @@ from e2e.lite import (
     real_pid,
     refusal,
     server_lacks_tree_fixture,
+    server_lacks_user_tree_name,
     skill_call_name,
     skills_problem,
     stage_plugin,
@@ -134,7 +141,7 @@ NEVER_HAPPENED = frozenset({
     "mcp_unavailable", "lite_tool_surface", "tree_fixture_ignored", "skills_unavailable",
 })
 
-#: Stops a reply is not graded after, as the old stack leaves them ungraded (§6).
+#: Stops a reply is not graded after (e2e-test-spec.md §17.2).
 UNGRADED_STOPS = frozenset({"host_slept"})
 
 #: The operator's FamilySearch settings, which their Claude Desktop also reads. A lite run
@@ -148,6 +155,16 @@ STARTING_TREE = "starting-tree.gedcomx.json"
 STALE_SETTINGS_SECONDS = 24 * 3600
 #: The file a run holds locked in its settings folder for as long as it runs.
 LOCK_FILE = "run.lock"
+#: The settings folder of a run with the user-tree tools on (an e2e run, not a skill
+#: case). The name marks it before its lock is taken, so a skill case never misses it.
+TREE_HOME_PREFIX = "lite-home-tree-"
+#: Every lite e2e run's own user tree is named this, then this host's tag, then the run's
+#: settings folder. The script refuses any other name, ``AI Research`` above all.
+LITE_TREE_PREFIX = "AI Research lite "
+ENGINE_DIR = REPO_ROOT / "packages" / "engine" / "mcp-server"
+#: Lists and deletes a lite run's tree group, with the run's own sign-in.
+TREE_GROUPS_SCRIPT = Path("dev") / "lite-tree-groups.ts"
+TREE_GROUPS_TIMEOUT_SECONDS = 180
 
 #: Stand-in for the per-run folder in a dry run's report, which builds no folder.
 DRY_RUN_HOME = "<the run's own settings folder>"
@@ -179,7 +196,7 @@ def build_lite_options(
     so the server's schemas load up front. The genealogy server is the one every run
     spawns, and once it serves only the lite list that is all the model sees.
     ``max_budget_usd`` is the CLI's own spend cap, ``None`` (the default) for none: the
-    fixture's cost cap is then a label, as in §6. ``effort`` passes through; ``None``
+    fixture's cost cap is then a label, as in e2e-test-spec.md §17.2. ``effort`` passes through; ``None``
     is the CLI's own default, not the plugin's main-thread setting. The only hook is the
     run's PreToolUse hook: no relay, routing or sources note. ``server_env`` points the
     server at the run's own settings folder (``run_settings``).
@@ -233,17 +250,111 @@ def sign_in_problem(real_dir: Path | None = None) -> str | None:
     )
 
 
+class RunsAloneRefusal(RuntimeError):
+    """A run that would share the FamilySearch sign-in's selected tree with another."""
+
+
+def host_tree_prefix() -> str:
+    """The start of every tree name this host's lite runs make: the prefix, then a tag
+    from the hostname (which never reaches the account), then a space."""
+    tag = hashlib.sha256(socket.gethostname().encode("utf-8")).hexdigest()[:8]
+    return f"{LITE_TREE_PREFIX}{tag} "
+
+
+def user_tree_name(home: Path) -> str:
+    """The name of the user tree a lite e2e run writes to: its settings folder's."""
+    return host_tree_prefix() + home.name
+
+
+def tree_groups(home: Path, *args: str) -> Any:
+    """Run ``dev/lite-tree-groups.ts`` with the run's settings folder as its home, so it
+    signs in with the run's copy of the tokens. Its JSON answer, or None (stderr says why)."""
+    command = [
+        shutil.which("node") or "node",
+        str(ENGINE_DIR / "node_modules" / "tsx" / "dist" / "cli.mjs"),
+        str(TREE_GROUPS_SCRIPT),
+        *args,
+    ]
+    env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+    try:
+        done = subprocess.run(
+            command, cwd=ENGINE_DIR, env=env, capture_output=True, text=True, encoding="utf-8",
+            timeout=TREE_GROUPS_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"lite run: the user-tree cleanup ({args[0]}) did not run: {e}", file=sys.stderr)
+        return None
+    if done.returncode not in (0, 1):
+        print(f"lite run: the user-tree cleanup ({args[0]}) failed: {done.stderr.strip()}", file=sys.stderr)
+        return None
+    try:
+        return json.loads(done.stdout)
+    except json.JSONDecodeError:
+        print(f"lite run: the user-tree cleanup ({args[0]}) answered {done.stdout!r}", file=sys.stderr)
+        return None
+
+
+def runs_alone_problem(home: Path, user_tree: bool) -> str | None:
+    """Why this run cannot start beside the runs going now, or None. FamilySearch's
+    selected tree is per sign-in, and every lite run copies the same one: an e2e run,
+    whose user-tree tools select its tree, runs alone; a skill case runs beside other
+    skill cases, never beside an e2e run."""
+    for other in Path(tempfile.gettempdir()).glob("lite-home-*"):
+        if other == home or not other.is_dir():
+            continue
+        if not user_tree and not other.name.startswith(TREE_HOME_PREFIX):
+            continue
+        if _held(other / LOCK_FILE):
+            what = "lite run" if user_tree else "lite e2e run"
+            return (
+                f"another {what} is going ({other}). Runs that share a FamilySearch sign-in "
+                "share its selected tree, so an e2e run runs alone: wait for it to end."
+            )
+    return None
+
+
+def remove_stale_trees(home: Path, own: str) -> None:
+    """Delete this host's lite trees whose run is over: its settings folder is gone, or
+    no run holds its lock. Never the run's own, never another host's, never a name of
+    another shape."""
+    prefix = host_tree_prefix()
+    names = tree_groups(home, "list", prefix)
+    if not isinstance(names, list):
+        return
+    stale = []
+    for name in names:
+        folder = name.removeprefix(prefix) if isinstance(name, str) else ""
+        if name == own or not folder.startswith(TREE_HOME_PREFIX) or "/" in folder or "\\" in folder:
+            continue
+        path = Path(tempfile.gettempdir()) / folder
+        if path.is_dir() and _held(path / LOCK_FILE):
+            continue
+        stale.append(name)
+    if stale:
+        result = tree_groups(home, "delete", *stale)
+        print(f"lite run: deleted the user trees killed runs left behind: {result}", file=sys.stderr)
+
+
 @contextmanager
-def run_settings(fixture_dir: Path | None, *, real_dir: Path | None = None) -> Iterator[dict[str, str]]:
+def run_settings(
+    fixture_dir: Path | None, *, real_dir: Path | None = None, outcome: dict[str, Any] | None = None,
+) -> Iterator[dict[str, str]]:
     """A settings folder of the run's own; yields the server environment that points at it.
 
     It holds the operator's ``config.json`` (plus ``treeFixture`` = the fixture's
-    starting tree; with no fixture, as in a skill-case run, no ``treeFixture`` at all,
-    so the person tools read Family Tree) and a copy of their
-    ``tokens.json``. The operator's folder is read, never written, except one case: when
-    FamilySearch refreshed the sign-in during the run and nothing else changed the real
-    file meanwhile, the refreshed one is copied back. A sign-in the run deleted (``logout``)
-    deletes nothing of theirs. The folder is removed on exit; if it cannot be, stderr names it.
+    starting tree, and ``userTreeName`` = a user tree of the run's own; with no fixture,
+    as in a skill-case run, neither, so the person tools read Family Tree) and a copy of
+    their ``tokens.json``. The operator's folder is read, never written, except one case:
+    when FamilySearch refreshed the sign-in during the run and nothing else changed the
+    real file meanwhile, the refreshed one is copied back. A sign-in the run deleted
+    (``logout``) deletes nothing of theirs. The folder is removed on exit; if it cannot be,
+    stderr names it.
+
+    An e2e run refuses to start (``RunsAloneRefusal``) while any other lite run holds its
+    lock, and a skill case while an e2e run does. An e2e run clears this host's trees left
+    by killed runs once its sign-in is in place, and deletes its own tree first thing on
+    exit, while it still holds its lock. ``outcome`` gets ``user_tree_name`` and
+    ``user_tree_cleanup``.
     """
     real_dir = real_dir or REAL_SETTINGS_DIR
     if problem := sign_in_problem(real_dir):
@@ -260,24 +371,47 @@ def run_settings(fixture_dir: Path | None, *, real_dir: Path | None = None) -> I
         except (OSError, json.JSONDecodeError, UnicodeDecodeError):
             config = {}
     config.pop("treeFixture", None)
-    if fixture_dir is not None:
+    config.pop("userTreeName", None)
+    user_tree = fixture_dir is not None
+    if user_tree:
         config["treeFixture"] = run_tree(fixture_dir)[0]
 
     remove_stale_settings()
-    home = Path(tempfile.mkdtemp(prefix="lite-home-"))
+    home = Path(tempfile.mkdtemp(prefix=TREE_HOME_PREFIX if user_tree else "lite-home-"))
     settings = home / ".familysearch-mcp"
     run_tokens = settings / "tokens.json"
     lock = None
+    tree_name: str | None = None
     try:
         lock = open(home / LOCK_FILE, "w+b")
         lock.write(b"\0")
         lock.flush()
         _lock(lock)
+        if problem := runs_alone_problem(home, user_tree):
+            raise RunsAloneRefusal(problem)
         settings.mkdir(mode=0o700)
+        if user_tree:
+            config["userTreeName"] = user_tree_name(home)
         (settings / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         run_tokens.write_bytes(snapshot)
+        if user_tree:
+            tree_name = config["userTreeName"]
+            if outcome is not None:
+                outcome["user_tree_name"] = tree_name
+            remove_stale_trees(home, tree_name)
         yield {"HOME": str(home), "USERPROFILE": str(home)}
     finally:
+        if tree_name is not None:
+            result = tree_groups(home, "delete", tree_name)
+            cleanup = result.get(tree_name) if isinstance(result, dict) else None
+            if outcome is not None:
+                outcome["user_tree_cleanup"] = cleanup or "not run"
+            if cleanup not in ("deleted", "absent"):
+                print(
+                    f"lite run: the run's user tree {tree_name!r} was not deleted ({cleanup or 'not run'}); "
+                    "the next lite e2e run on this machine deletes it, or delete the group by hand",
+                    file=sys.stderr,
+                )
         try:
             if run_tokens.is_file():
                 refreshed = run_tokens.read_bytes()
@@ -563,7 +697,7 @@ async def run_lite_turn(
                     else:
                         state["aborted"], state["error"] = "error", str(detail)
                 # The fixture's cost cap is a label unless --max-budget-usd made it a
-                # stop, as the old stack's (§6): the run is still graded.
+                # stop (e2e-test-spec.md §17.2): the run is still graded.
                 if (
                     state["aborted"] is None
                     and message.total_cost_usd is not None
@@ -624,7 +758,7 @@ async def run_lite_turn(
         consume_ended_real = time.time()
         await close_query(stream)
     # A Windows host sleep runs the monotonic clock on, so a cap or watchdog it set off
-    # is relabelled and the run left ungraded, as the old stack does (§6 "Clocks").
+    # is relabelled and the run left ungraded (e2e-test-spec.md §17.2).
     relabelled = sleep_relabel(state["aborted"], sleep_detector.counted_sleep_seconds, fixture.caps.inactivity_seconds)
     if relabelled == "host_slept" and state["aborted"] != "host_slept":
         state["error"] = (
@@ -786,7 +920,8 @@ def dry_run_report(
         "tree_tools_answer_from": tree_fixture_path(fixture.id),
         "server_settings": (
             "a folder of the run's own: a copy of config.json and tokens.json, with "
-            "treeFixture set to the starting tree; the operator's is not written"
+            "treeFixture set to the starting tree and userTreeName to a user tree of the "
+            "run's own, deleted when the run ends; the operator's is not written"
         ),
         "server_env": options.mcp_servers["genealogy"].get("env"),
         "tool_search": (options.env or {}).get("ENABLE_TOOL_SEARCH"),
@@ -826,9 +961,10 @@ async def run_one(
     prompt = lite_prompt(fixture.researcher_question, pid)
     denied = denied_tools(deny)
     skills = run_skills(skills_enabled, plugin_source)
+    user_tree: dict[str, Any] = {}
     with (
         tempfile.TemporaryDirectory(prefix=f"e2e-lite-{fixture.id}-", ignore_cleanup_errors=True) as tmp,
-        run_settings(fixture_dir, real_dir=settings_dir) as server_env,
+        run_settings(fixture_dir, real_dir=settings_dir, outcome=user_tree) as server_env,
     ):
         workspace = Path(tmp) / "workspace"
         workspace.mkdir()
@@ -890,6 +1026,8 @@ async def run_one(
         "skills_enabled": skills_enabled,
         "tree_fixture": tree_fixture_path(fixture.id),
         "tree_fixture_changes": run_tree(fixture_dir)[1],
+        "user_tree_name": user_tree.get("user_tree_name"),
+        "user_tree_cleanup": user_tree.get("user_tree_cleanup"),
         "prompt": prompt,
         "subject_pid": pid,
         "final_reply": reply,
@@ -953,8 +1091,8 @@ def grade_old_run(run_path: Path, *, fixtures_root: Path, runlog_root: Path) -> 
 
 
 def judge_key_problem(judge_models: list[str]) -> str | None:
-    """Why the judge could not grade a run, checked before a billed run starts (as
-    ``run_e2e``'s preflight): no ``ANTHROPIC_API_KEY``, or one the API rejects."""
+    """Why the judge could not grade a run, checked before a billed run starts: no
+    ``ANTHROPIC_API_KEY``, or one the API rejects."""
     api_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     if not api_key:
         return (
@@ -1009,7 +1147,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--effort-level", default=None)
     parser.add_argument("--max-budget-usd", type=float, default=None,
                         help="a hard spend cap for the run (the CLI's own); without it the "
-                             "fixture's max_cost_usd only labels the run cost_cap, as in §6")
+                             "fixture's max_cost_usd only labels the run cost_cap, as in e2e-test-spec.md §17.2")
     parser.add_argument("--deny", default="",
                         help="bare tool names to refuse on top of the answer-hiding set, comma-separated")
     parser.add_argument("--no-skills", action="store_true",
@@ -1070,6 +1208,15 @@ def main(argv: list[str] | None = None) -> int:
             f"Refusing a live lite run: the server build at {args.mcp_server_entry} has no "
             "starting-tree switch, so the person tools would read live Family Tree. Rebuild "
             "it (npm run build in packages/engine/mcp-server, or make e2e-lite-run).",
+            file=sys.stderr,
+        )
+        return 2
+    if server_lacks_user_tree_name(args.mcp_server_entry):
+        print(
+            f"Refusing a live lite run: the server build at {args.mcp_server_entry} has no "
+            "userTreeName switch, so the user_tree_* tools would write to the operator's own "
+            "AI Research tree. Rebuild it (npm run build in packages/engine/mcp-server, or "
+            "make e2e-lite-run).",
             file=sys.stderr,
         )
         return 2
