@@ -44,6 +44,7 @@ require config/name-variants-given.json
 require config/one-word-places.json
 require node_modules/@modelcontextprotocol/sdk
 require node_modules/jpeg-js
+require node_modules/pdf-lib
 require node_modules/pngjs
 
 forbid src

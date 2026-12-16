@@ -1982,3 +1982,96 @@ describe("recordReadTool — the entry's line number (#5126)", () => {
     expect(parsed).not.toHaveProperty("imageNumber");
   });
 });
+
+// ─── sourceLocator (#5237) ────────────────────────────────────────────────
+
+describe("recordReadTool — the publication, roll, sheet and page a citation names (#5237)", () => {
+  // An 1880 US census record (read live 2026-12-15) indexes, on the ROOT,
+  // EXT_PUB_NBR_ORIG "T9" and EXT_FILM_NBR_ORIG "0708", and on each persona
+  // SOURCE_SHEET_NBR_ORIG "297" with SOURCE_SHEET_LTR_ORIG "C". A record read
+  // gave film and image only, so the comparison-test MCP arm could not write
+  // "roll 708, sheet 297C" and the browser arm could. A register indexes a page.
+  const labelled = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+  type Labelled = ReturnType<typeof labelled>;
+  const withFields = (root: Labelled[], ...personas: Array<{ id: string; fields: Labelled[] }>): GedcomX => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    const template = body.persons[0];
+    body.persons = personas.map(({ id, fields }) => ({ ...structuredClone(template), id, fields }));
+    return { ...body, fields: root } as GedcomX;
+  };
+  const census = (id: string, sheet: string, letter?: string) => ({
+    id,
+    fields: [labelled("SOURCE_SHEET_NBR_ORIG", sheet), ...(letter ? [labelled("SOURCE_SHEET_LTR_ORIG", letter)] : [])],
+  });
+  const NARA_ROOT = [labelled("EXT_PUB_NBR_ORIG", "T9"), labelled("EXT_FILM_NBR_ORIG", "0708")];
+
+  it("gives the publication, the roll without its leading zero, and the sheet with its letter", async () => {
+    mockOk(withFields(NARA_ROOT, census("QVS9-DHDB", "297", "C")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "297C" });
+  });
+
+  it("gives a persona's page, and a register's page off the root", async () => {
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "M593"), labelled("EXT_FILM_NBR_ORIG", "125")], {
+      id: "QVS9-DHDB",
+      fields: [labelled("SOURCE_PAGE_NBR_ORIG", "11")],
+    }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({
+      publication: "M593",
+      roll: "125",
+      page: "11",
+    });
+    mockOk(withFields([labelled("SOURCE_PAGE_NBR_ORIG", "9")], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ page: "9" });
+  });
+
+  it("gives a sheet number alone when no letter is indexed", async () => {
+    mockOk(withFields([], census("QVS9-DHDB", "12")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ sheet: "12" });
+  });
+
+  it("gives no roll without a publication: the label is then another film number", async () => {
+    mockOk(withFields([labelled("EXT_FILM_NBR_ORIG", "0708")], { id: "QVS9-DHDB", fields: [] }));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("sourceLocator");
+  });
+
+  it("keeps a roll that is not all digits as indexed", async () => {
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "T9"), labelled("EXT_FILM_NBR_ORIG", "0708A")], { id: "QVS9-DHDB", fields: [] }));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ publication: "T9", roll: "0708A" });
+  });
+
+  it("takes the requested persona's own sheet, with that persona's own letter", async () => {
+    // A household that runs onto a second sheet: the persona asked for is on 298.
+    const body = withFields(NARA_ROOT, census("p1", "297", "C"), census("p2", "298"));
+    mockOk(body);
+    const second = await recordReadTool({ recordId: "p2" }, LOCAL);
+    expect(second.sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "298" });
+    mockOk(body);
+    const first = await recordReadTool({ recordId: "p1" }, LOCAL);
+    expect(first.sourceLocator?.sheet).toBe("297C");
+  });
+
+  it("falls back to the first persona that has one when none is asked for", async () => {
+    mockOk(withFields(NARA_ROOT, { id: "p1", fields: [] }, census("p2", "300", "A")));
+    const result = await recordReadTool({ recordId: "ark:/61903/1:2:MH6F-Y7S" }, LOCAL);
+    expect(result.sourceLocator?.sheet).toBe("300A");
+  });
+
+  it("gives none when the record indexes none, and skips blank values", async () => {
+    mockOk(structuredClone(MINIMAL_RECORD));
+    expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "  ")], census("QVS9-DHDB", "  "), { id: "p2", fields: [labelled("SOURCE_PAGE_NBR_ORIG", "")] }));
+    expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
+  });
+
+  it("survives the MCP-boundary compaction, and the description says it is for a citation only", async () => {
+    mockOk(withFields(NARA_ROOT, census("QVS9-DHDB", "297", "C")));
+    const answer = await callTool("record_read", { recordId: "QVS9-DHDB" });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(answer.text).sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "297C" });
+    expect(recordReadSchema.description).toMatch(/sourceLocator[^.]*for a citation only/);
+  });
+});
