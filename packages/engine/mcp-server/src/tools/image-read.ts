@@ -11,13 +11,16 @@ import {
 } from "../utils/fs-image-fetch.js";
 import { dgsImageId, imageViewerUrl } from "../utils/ark.js";
 import { memoryPageId, resolveMemoryArtifactUrl } from "../utils/memories.js";
-import { MAX_INLINE_IMAGE_BYTES, checkCrop, shapeImage, type Crop } from "../utils/image-fit.js";
+import { checkCrop, shapeImage, type Crop } from "../utils/image-fit.js";
+import { checkPages, readPdfPages, type PageRange } from "../utils/pdf-pages.js";
 
 export interface ImageReadInput extends FsImageInput {
   /** Another name for `ark`: record_read returns a page image under it.
    *  Folded into `ark` before anything else reads the input. */
   imageArk?: string;
   crop?: Crop;
+  /** For a PDF Memory: the pages to return, 1-based. */
+  pages?: PageRange;
 }
 
 export interface ImageReadResult {
@@ -42,6 +45,16 @@ export interface ImageReadResult {
    *  read that page. No `previousImageId` for a film's first image. */
   previousImageId?: string;
   nextImageId?: string;
+  /** A PDF's page count, when it could be read. */
+  pageCount?: number;
+  /** The PDF pages returned, when not the whole file. */
+  pages?: { first: number; last: number };
+  /** The first page after the returned run, within the pages asked for. */
+  nextPage?: number;
+  /** The returned PDF leaves out the programs of its simple fonts; a viewer draws that text in a stand-in font. */
+  fontsLeftOut?: true;
+  /** How many JPEG images in the returned PDF were re-encoded smaller. */
+  imagesShrunk?: number;
 }
 
 type Content =
@@ -55,6 +68,7 @@ const round = (n: number): number => Math.round(n * 1000) / 1000;
 export async function imageReadTool(input: ImageReadInput, principal: Principal): Promise<Content[]> {
   input = foldImageArkInput(input, "image_read");
   const crop = input.crop === undefined ? undefined : checkCrop(input.crop);
+  const pages = input.pages === undefined ? undefined : checkPages(input.pages);
 
   // A Memories page URL names no bytes: look the artifact up first, so the
   // synchronous resolver below only ever sees a bytes URL.
@@ -69,19 +83,27 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
 
   if (contentType === "application/pdf") {
     if (crop) throw new RoutineAnswer(`${label} is a PDF, which cannot be cropped. Ask without crop.`);
-    if (bytes.length > MAX_INLINE_IMAGE_BYTES) {
-      throw new RoutineAnswer(
-        `${label} is a PDF of ${(bytes.length / 1_000_000).toFixed(1)} MB, too large to return ` +
-          `(the limit is ${MAX_INLINE_IMAGE_BYTES / 1000} KB). Open it at ${resolvedUrl}.`,
-      );
-    }
-    const metadata: ImageReadResult = { url: resolvedUrl, mimeType: contentType, sizeBytes: bytes.length };
+    const pdf = await readPdfPages(bytes, label, resolvedUrl, pages);
+    const metadata: ImageReadResult = {
+      url: resolvedUrl,
+      mimeType: contentType,
+      sizeBytes: pdf.bytes.length,
+      ...(pdf.pageCount !== undefined ? { pageCount: pdf.pageCount } : {}),
+      ...(pdf.pages ? { pages: pdf.pages } : {}),
+      ...(pdf.nextPage !== undefined ? { nextPage: pdf.nextPage } : {}),
+      ...(pdf.fontsLeftOut ? { fontsLeftOut: pdf.fontsLeftOut } : {}),
+      ...(pdf.imagesShrunk !== undefined ? { imagesShrunk: pdf.imagesShrunk } : {}),
+    };
+    const uri = pdf.pages ? `${resolvedUrl}#pages=${pdf.pages.first}-${pdf.pages.last}` : resolvedUrl;
     return [
-      { type: "resource", resource: { uri: resolvedUrl, mimeType: contentType, blob: base64(bytes) } },
+      { type: "resource", resource: { uri, mimeType: contentType, blob: base64(pdf.bytes) } },
       { type: "text", text: JSON.stringify(metadata) },
     ];
   }
 
+  if (pages) {
+    throw new RoutineAnswer(`${label} is ${contentType}, not a PDF: pages is only for a PDF Memory. Ask without pages.`);
+  }
   const shaped = shapeImage(bytes, contentType, label, crop);
   // The page's own place on its film: given, or inside a dgs: URL, or asked of
   // the ARK that served the bytes. A Memory has none: lookUpImageId asks only
@@ -125,7 +147,9 @@ export const imageReadToolSchema = {
     "read off the full-page image; to zoom inside a crop, map through its `region`. The crop comes back at the highest resolution the limits allow, slightly " +
     "widened, and `region` says which part of the page it covers. An entry can run onto the next page: " +
     "`nextImageId` and `previousImageId`, when present, are the pages after and before this one on its film, and " +
-    "each is read by passing it as imageId. A PDF Memory comes back as the PDF. " +
+    "each is read by passing it as imageId. A PDF Memory comes back as the PDF, with its `pageCount`; one too " +
+    "large to return whole comes back as the longest run of pages that fits, from pages.first (default 1) to " +
+    "pages.last (default its last page), and `nextPage`, when present, is the page to pass as pages.first next. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -169,6 +193,19 @@ export const imageReadToolSchema = {
           bottom: cropSide("bottom"),
         },
         required: ["left", "top", "right", "bottom"],
+      },
+      pages: {
+        type: "object",
+        description: "Optional, for a PDF Memory only. The pages to return, numbered from 1.",
+        properties: {
+          first: { type: "integer", minimum: 1, description: "The first page to return." },
+          last: {
+            type: "integer",
+            minimum: 1,
+            description: "The last page to return; omitted, as many pages as fit after first.",
+          },
+        },
+        required: ["first"],
       },
     },
   },
