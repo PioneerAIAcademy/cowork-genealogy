@@ -27,14 +27,6 @@
           "standard_place": "Aniche, Nord, France"
         },
         {
-          "id": "97badb51-7507-4c34-8b86-54ed87dd83b5",
-          "type": "Baptism",
-          "date": "7 juillet 1753",
-          "standard_date": "7 Jul 1753",
-          "place": "Pecquencourt, Nord, France",
-          "standard_place": "Pecquencourt, Nord, France"
-        },
-        {
           "id": "c6372e95-12a3-40a9-a757-a38b3e4c9de9",
           "type": "Baptism",
           "date": "18 Sep 1774",
@@ -201,12 +193,6 @@
     }
   ],
   "sources": [
-    {
-      "id": "QGLK-TZT",
-      "title": "Pierre Henri Dezoubry, \"France, Nord, Parish and Civil Registration, 1524-1893\"",
-      "citation": "\"France, Nord, Parish and Civil Registration, 1524-1893\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:8NWP-366Z : Mon Mar 11 01:04:36 UTC 2024), Entry for Pierre Henri Dezoubry and Ubalde Joseph Dezoubry, 7 Jul 1753.",
-      "url": "https://familysearch.org/ark:/61903/1:1:8NWP-366Z"
-    },
     {
       "id": "QRPQ-KLZ",
       "title": "Pierre Henry Dezoubry, \"France, Nord, Parish and Civil Registration, 1524-1893\"",
