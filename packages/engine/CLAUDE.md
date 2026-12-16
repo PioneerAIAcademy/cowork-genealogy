@@ -120,6 +120,7 @@ The connector's tool server builds each request's config from its own environmen
 | `matcherUrl` | as `matcher` | Required when `matcher` is `"service"`. Base URL of the matcher service (`POST /v1/score`). No default. |
 | `matcherApiKey` | as `matcher` | Required when `matcher` is `"service"`. Never echoed; the run-log redactor (`eval/harness/harness/redact.py`) drops its value. |
 | `treeFixture` | `person_ancestors`, `person_read`, `person_warnings` | Set by the lite runner only: a starting tree, inline, that those tools answer from instead of Family Tree. Read by `getTreeFixtureSetting(principal)`. The runner writes it into a settings folder of the run's own (`e2e-test-spec.md` §17.3). Ignored for a bearer. |
+| `userTreeName` | every `user_tree_*` tool | Set by the lite runner only: the name of the run's own user tree, which those tools find and create instead of `AI Research`; the runner deletes it when the run ends. Read by `getUserTreeName(principal)`. Ignored for a bearer. |
 
 Each `get*` helper throws an LLM-instruction error when a required field is missing,
 telling Claude what to put in the file.

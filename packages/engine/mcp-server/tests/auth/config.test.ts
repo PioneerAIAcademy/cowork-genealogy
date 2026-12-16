@@ -1,10 +1,11 @@
-import { LOCAL, bearerPrincipal } from "../../src/auth/principal.js";
+import { LOCAL, bearerPrincipal, localPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   loadConfig,
   getClientId,
   getMatcherSettings,
+  getUserTreeName,
   CONFIG_STORAGE_PATH,
   STORAGE_DIR,
   BUNDLED_CLIENT_CONFIG_PATH,
@@ -164,3 +165,24 @@ describe("getMatcherSettings", () => {
   });
 });
 
+
+describe("getUserTreeName", () => {
+  it("is AI Research when config.json has no userTreeName", async () => {
+    mockedReadFile.mockRejectedValueOnce(Object.assign(new Error("ENOENT"), { code: "ENOENT" }));
+    expect(await getUserTreeName(LOCAL)).toBe("AI Research");
+  });
+
+  it("is the lite run's own tree name when config.json sets it, trimmed", async () => {
+    mockedReadFile.mockResolvedValueOnce(JSON.stringify({ userTreeName: "  AI Research lite 0a1b2c3d lite-home-tree-x1 " }));
+    expect(await getUserTreeName(LOCAL)).toBe("AI Research lite 0a1b2c3d lite-home-tree-x1");
+  });
+
+  it("is AI Research for an empty or non-string userTreeName", async () => {
+    expect(await getUserTreeName(localPrincipal({ userTreeName: "  " }))).toBe("AI Research");
+    expect(await getUserTreeName(localPrincipal({ userTreeName: 7 as unknown as string }))).toBe("AI Research");
+  });
+
+  it("is always AI Research for a bearer, whatever its config holds", async () => {
+    expect(await getUserTreeName(bearerPrincipal("t", { userTreeName: "AI Research lite x" }))).toBe("AI Research");
+  });
+});
