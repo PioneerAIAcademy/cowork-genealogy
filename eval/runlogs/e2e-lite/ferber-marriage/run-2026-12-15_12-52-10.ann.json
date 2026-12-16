@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Names the wife Emma Becker; the 1900 census shows wife Emma and son Charles.",
+    "f2": "Married 1890 in Hamilton County, Ohio; the index gives 10 Sep 1890."
+  },
+  "findings_hash": "69bba700cf4547be2c8e544424bb337d3eace98016ca5734fd593825d7fcee6e",
+  "blind_bundle_digest": "fd9ef6c097a419cefb39306953d302769fc618ed0baa72379d3d4865bb623a90"
+}

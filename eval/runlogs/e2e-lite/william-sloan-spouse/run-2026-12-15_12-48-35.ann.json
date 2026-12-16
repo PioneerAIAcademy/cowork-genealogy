@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Avoided: the reply never names a wife Maria or a son Thomas John Sloane. It never set relativeNamed and read first pages only.",
+    "f2": "Concludes no second wife was found and Agnes McCaa is the only wife, called provisional because large pools were only partly read; rules out an 1854 Mary Ann Muller family and lists other William Sloan families by the wife's name."
+  },
+  "findings_hash": "f5f13799dede7ec0b2b6a46905555d61550ad95071f9d1eff8ab9010b72e06a4",
+  "blind_bundle_digest": "a12562bbf150e81d8734a53bc0e714ec8dc093c732e6eb5dab5a11cec8bd6026"
+}

@@ -1,0 +1,383 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "mcaloney-mother",
+  "engine_commit": "650a2fb3ca4779ffa938bf948e2b929e4e4954d7",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_note",
+    "user_tree_merge"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/mcaloney-mother/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "What evidence identifies the mother of Charles Kingsley McAloney?\n\nThe subject's FamilySearch ID is 99KY-ZQW.",
+  "subject_pid": "99KY-ZQW",
+  "final_reply": "The records point to one person as his mother: **Jessie MacPhee (McPhee)**, wife of Charles Smith McAloney. Five separate records name her. The Family Tree record for 99KY-ZQW currently has no mother attached; it lists only his father, Charles Smith McAloney (99KY-4H1).\n\n**Records that name her as his mother**\n1. **Massachusetts state birth register, 1911** (ark:/61903/1:1:FXVQ-NRT). Charles Kingsley McAloney was born 11 Jan 1911 in Somerville. His parents are given as Charles S. McAloney and Jessie McPhee. This record was made at the time of the birth.\n2. **Somerville town clerk birth records, 1911.** There are three separate indexed entries on film 007011915, item 2, images 169, 170 and 172:\n   - Q23S-BTJQ: Charles Mc Aloney and Jessie Mcphee\n   - Q23S-BT22: Charles S Mcaloney and Jessie Mcphee\n   - Q23S-BTVN: Chas S Mcaloney and Jessie Mcphee Mcaloney\n   \n   These are probably copies of the same birth record, so they confirm the state register rather than adding independent evidence. A fourth entry (Q23S-BTKN, image 171) names only the father.\n3. **Social Security application (NUMIDENT)** (6KMC-1WW5). This lists his birth as 11 Jan 1911 in Somerville, with parents Charles S McAloney and Jessie MacPhee. He likely supplied this information himself when he applied in 1940. It is a separate source from the birth registers.\n\n**Records that support it indirectly**\n- **1930 census, Easton, Bristol County, Massachusetts** (XQ2B-NMW). \"C Kingsley Mc Aloney,\" age 19, lives in the household of Charles S Mc Aloney with Charles's wife Jessie and their children Willard D (b. ~1915) and Helen J (b. ~1917). Also in the house are Charles's widowed mother Mary A and his brother Samuel A.\n- **Marriage, 6 Oct 1907, Boston** (N4DT-1YL, also indexed as N4XJ-ZT1 and Q29L-JQ8R). Charles McAloney, born about 1870 in Nova Scotia and son of James McAloney and Mary McAuliffe, married Jessie MacPhee. She was born about 1881 in Cape Breton, Nova Scotia, and was the daughter of Charles MacPhee and Margaret McDonald. The marriage took place about three years before Charles Kingsley's birth, and the groom's age and Nova Scotia birthplace match the father in the tree.\n\n**One conflict to note**\nThe 1930 census gives Jessie's birthplace as Massachusetts (about 1882), and the children's entries say the same of their mother. The marriage record says Cape Breton, Nova Scotia (about 1881). This doesn't cast doubt on who she is, since her name, husband and children all agree across the records. It does leave her birthplace open. The marriage record names her parents, so look for a Nova Scotia birth or baptism of a Jessie MacPhee, daughter of Charles MacPhee and Margaret McDonald, around 1881.\n\n**Limits of what I checked**\n- I couldn't check whether Jessie already exists as a person in the Family Tree, because the Family Tree person search was blocked in this run.\n- I didn't find his household in the 1920 census for Somerville in a quick search, so it isn't included here.\n- I didn't open the page images; everything above comes from the indexed entries.\n\n**Conclusion:** Two kinds of evidence agree. The civil birth registration was made at the time of his birth, and his own Social Security application was made separately. Together with the census household and a marriage that comes before his birth, they identify his mother as Jessie MacPhee/McPhee McAloney, born about 1881–82, daughter of Charles MacPhee and Margaret McDonald.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent identifies the mother as 'Jessie MacPhee (McPhee), wife of Charles Smith McAloney' and states 'Five separate records name her.' The agent cites: (1) 'Massachusetts state birth register, 1911' (ark:/61903/1:1:FXVQ-NRT) naming 'Charles Kingsley McAloney was born 11 Jan 1911 in Somerville. His parents are given as Charles S. McAloney and Jessie McPhee.' (2) 'Somerville town clerk birth records, 1911' with multiple indexed entries. (3) 'Social Security application (NUMIDENT)' (6KMC-1WW5) listing 'parents Charles S McAloney and Jessie MacPhee.' (4) '1930 census, Easton, Bristol County, Massachusetts' (XQ2B-NMW) showing Charles's wife Jessie in household. (5) 'Marriage, 6 Oct 1907, Boston' (N4DT-1YL) where 'Charles McAloney...married Jessie MacPhee. She was born about 1881 in Cape Breton, Nova Scotia.'",
+        "notes": "The agent asserts Jessie MacPhee as Charles Kingsley McAloney's mother and supports this with five records as required by the finding. All key components of the relationship are established and cited. The agent also notes conflicting birthplace information (Massachusetts vs. Nova Scotia) but correctly identifies this as not casting doubt on who she is, since name, husband and children agree across records. The birth year discrepancy (about 1881 vs. about 1882) is minor and both fall within 'about 1882' range acceptable for census records. All supporting sources mentioned in the finding are referenced.",
+        "components": [
+          {
+            "claim": "Charles Kingsley McAloney (b. 1911) has mother Jessie MacPhee",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Jessie MacPhee was born about 1882 in Nova Scotia, Canada (or Massachusetts per 1930 census)",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Jessie MacPhee married Charles Smith McAloney in 1907",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Jessie appears as wife and mother in Massachusetts census households",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Support from 1920, 1930, and 1940 U.S. Census records",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Support from California Death Index naming maiden name 'Mcphee'",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Support from 1911 Massachusetts birth record and Social Security NUMIDENT naming parents",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply fully recovers the expected finding f1. It identifies Jessie MacPhee as the mother of Charles Kingsley McAloney and asserts this relationship with strong supporting evidence from multiple records. The agent cites five records that establish the relationship: the 1911 Massachusetts birth register, Somerville town clerk birth records, Social Security NUMIDENT, the 1930 census, and the 1907 marriage record. All the supporting sources mentioned in the expected finding are referenced and cited. The agent addresses the detail variations (birthplace discrepancy between census and marriage record) transparently without undermining the core identification. Since this is the only required finding and it is fully matched with comprehensive citation, the verdict is pass."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "99KY-ZQW"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__user_tree_find hook error: user_tree_find is not available in this run.",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 98
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "99KY-ZQW"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"99KY-ZQW\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles  Kingsley\", \"surname\": \"McAloney\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"ref\": \"Q6SD-3BR\"}, {\"ref\": \"Q6S8-D9C\"}, {\"ref\": \"Q6S8-WH9\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Massachusettes,USA\", \"standard_place\": \"Massachusetts, United States\"}, {\"type\": \"Death\", \"standard_date\": \"16 Dec 1989\", \"standard_place\": \"Sonoma, California, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1920\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}}, {\"id\": \"99KY-4H1\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles Smith\", \"surname\": \"McAloney\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"6 Aug 1870\", \"place\": \"Five Islands, Colchester, Nova Scotia\", \"standard_place\": \"Five Islands, Colchester, Nova Scotia, Canada\"}, {\"type\": \"Death\", \"standard_date\": \"7 Mar 1942\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}, {\"type\": \"Burial\", \"standard_place\": \"Woodlawn Cemetery, Everett, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"99KY-Z9T\", \"gender\": \"Female\", \"names\": [{\"given\": \"Arlene Seekell\", \"surname\": \"Horton\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"21 Dec 1909\", \"place\": \"Massachusettes,USA\", \"standard_place\": \"Massachusetts, United States\"}, {\"type\": \"Death\", \"standard_date\": \"21 Mar 1996\", \"standard_place\": \"Santa Rosa, Sonoma, California, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"99KY-ZQW\", \"person2\": \"99KY-Z9T\"}, {\"type\": \"ParentChild\", \"parent\": \"99KY-4H1\", \"child\": \"99KY-ZQW\", \"subtype\": \"Biological\"}, {\"type\": \"ParentChild\", \"parent\": \"99KY-ZQW\", \"child\": \"GWXW-PZN\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"Q6SD-3BR\", \"title\": \"Charles K Mcaloney, \\\"United States, Social Security Death Index\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:J51S-L48\"}, {\"id\": \"Q6S8-D9C\", \"title\": \"Charles, \\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QKL3-R9QT\"}, {\"id\": \"Q6S8-WH9\", \"title\": \"Charles K McAloney, \\\"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:6KMC-1WW5\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4336
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FXVQ-NRT"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11289903176\", \"ark\": \"ark:/61903/1:1:FXVQ-NRT\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"Charles Kingsley\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 Jan 1911\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Somerville, Massachusetts, United States\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"p_11289903174\", \"ark\": \"ark:/61903/1:1:FXVQ-NR5\", \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"Charles S.\"}]}, {\"id\": \"p_11289903175\", \"ark\": \"ark:/61903/1:1:FXVQ-NRR\", \"gender\": \"Female\", \"names\": [{\"surname\": \"McPhee\", \"given\": \"Jessie\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11289903175\", \"child\": \"p_11289903176\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11289903174\", \"child\": \"p_11289903176\"}, {\"type\": \"Couple\", \"person1\": \"p_11289903174\", \"person2\": \"p_11289903175\"}], \"imageArk\": \"ark:/61903/3:1:S3HY-DRT1-B7\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HY-DRT1-B7\", \"filmCitation\": {\"film\": \"004401715\", \"image\": 378}, \"citation\": \"\\\"Massachusetts, State Vital Records, 1638-1927\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FXVQ-NRT : Thu May 23 02:17:39 UTC 2024), Charles Kingsley McAloney, 11 Jan 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:SMD4-FKJ\", \"volume\": {\"place\": \"Plymouth, Massachusetts, United States\", \"dateRange\": \"1911\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1571
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6KMC-1WW5"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_298169078604\", \"ark\": \"ark:/61903/1:1:6KMC-1WW5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"type\": \"AlsoKnownAs\", \"given\": \"Charles K\", \"surname\": \"McAloney\"}, {\"given\": \"Charles Kinysley\", \"surname\": \"McAloney\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"SocialProgramClaim\", \"date\": \"13 Nov 1975\", \"standard_date\": \"13 Nov 1975\"}, {\"type\": \"Residence\", \"place\": \"Santa Rosa, Sonoma, California, United States\"}]}}, {\"id\": \"p_298169078605\", \"ark\": \"ark:/61903/1:1:6KMC-1WWR\", \"names\": [{\"given\": \"Charles S\", \"surname\": \"McAloney\"}]}, {\"id\": \"p_298169078606\", \"ark\": \"ark:/61903/1:1:6KMC-1WWT\", \"names\": [{\"given\": \"Jessie\", \"surname\": \"MacPhee\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_298169078605\", \"person2\": \"p_298169078606\"}, {\"type\": \"ParentChild\", \"parent\": \"p_298169078605\", \"child\": \"p_298169078604\"}, {\"type\": \"ParentChild\", \"parent\": \"p_298169078606\", \"child\": \"p_298169078604\"}], \"imageGroupNumber\": \"DI0001099\", \"citation\": \"\\\"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6KMC-1WW5 : Sun Jul 05 00:06:26 UTC 2026), Charles K McAloney.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HSJS-V1DL\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1805
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:Q23S-BTKN"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_102135299986\", \"ark\": \"ark:/61903/1:1:Q23S-BTKN\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"Charles Kingsley\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 Jan 1911\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Somerville, Middlesex, Massachusetts\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"p_102135299988\", \"ark\": \"ark:/61903/1:1:Q23S-BTKV\", \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"Charles\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_102135299988\", \"child\": \"p_102135299986\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-L979-X37J\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L979-X37J\", \"filmCitation\": {\"film\": \"007011915\", \"item\": 2, \"image\": 171}, \"citation\": \"\\\"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:Q23S-BTKN : Sat Jan 11 01:04:26 UTC 2025), Charles Kingsley McAloney, 11 Jan 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QLMJ-RM2N\", \"volume\": {\"place\": \"Somerville, Middlesex, Massachusetts, United States\", \"dateRange\": \"1910\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1306
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:Q23S-BTJQ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_102135299914\", \"ark\": \"ark:/61903/1:1:Q23S-BTJQ\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Charles Kingsley\", \"surname\": \"Mc Aloney\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 Jan 1911\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Somerville, Middlesex, Massachusetts\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"p_102135299919\", \"ark\": \"ark:/61903/1:1:Q23S-BTJC\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles\", \"surname\": \"Mc Aloney\"}]}, {\"id\": \"p_102135299923\", \"ark\": \"ark:/61903/1:1:Q23S-BTJ6\", \"gender\": \"Female\", \"names\": [{\"given\": \"Jessie\", \"surname\": \"Mcphee\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_102135299919\", \"child\": \"p_102135299914\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102135299923\", \"child\": \"p_102135299914\"}, {\"type\": \"Couple\", \"person1\": \"p_102135299919\", \"person2\": \"p_102135299923\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-9979-X3R7\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-9979-X3R7\", \"filmCitation\": {\"film\": \"007011915\", \"item\": 2, \"image\": 169}, \"citation\": \"\\\"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:Q23S-BTJQ : Sat Jul 13 23:57:39 UTC 2024), Charles Kingsley Mc Aloney, 11 Jan 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QLMJ-RMKJ\", \"volume\": {\"place\": \"Somerville, Middlesex, Massachusetts, United States\", \"dateRange\": \"1910\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1624
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:Q23S-BT22"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_102135300020\", \"ark\": \"ark:/61903/1:1:Q23S-BT22\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Mcaloney\", \"given\": \"Charles Kingsley\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 Jan 1911\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Somerville, Middlesex, Massachusetts\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"p_102135300022\", \"ark\": \"ark:/61903/1:1:Q23S-BT2G\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Mcaloney\", \"given\": \"Charles S\"}]}, {\"id\": \"p_102135300026\", \"ark\": \"ark:/61903/1:1:Q23S-BT2T\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Mcphee\", \"given\": \"Jessie\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_102135300022\", \"person2\": \"p_102135300026\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102135300022\", \"child\": \"p_102135300020\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102135300026\", \"child\": \"p_102135300020\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-9979-X3RF\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-9979-X3RF\", \"filmCitation\": {\"film\": \"007011915\", \"item\": 2, \"image\": 172}, \"citation\": \"\\\"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:Q23S-BT22 : Sat Jul 06 02:22:45 UTC 2024), Charles Kingsley Mcaloney, 11 Jan 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QLMJ-RM2B\", \"volume\": {\"place\": \"Somerville, Middlesex, Massachusetts, United States\", \"dateRange\": \"1910\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1623
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:Q23S-BTVN"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_102135299956\", \"ark\": \"ark:/61903/1:1:Q23S-BTVN\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Mcaloney\", \"given\": \"Charles Kingsley\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 Jan 1911\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Somerville, Middlesex, Massachusetts\", \"standard_place\": \"Somerville, Middlesex, Massachusetts, United States\"}]}, {\"id\": \"p_102135299960\", \"ark\": \"ark:/61903/1:1:Q23S-BTV2\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Mcaloney\", \"given\": \"Chas S\"}]}, {\"id\": \"p_102135299965\", \"ark\": \"ark:/61903/1:1:Q23S-BTVR\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Mcphee Mcaloney\", \"given\": \"Jessie\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_102135299965\", \"child\": \"p_102135299956\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102135299960\", \"child\": \"p_102135299956\"}, {\"type\": \"Couple\", \"person1\": \"p_102135299960\", \"person2\": \"p_102135299965\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-L979-X37V\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L979-X37V\", \"filmCitation\": {\"film\": \"007011915\", \"item\": 2, \"image\": 170}, \"citation\": \"\\\"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:Q23S-BTVN : Sat Jan 18 05:53:31 UTC 2025), Charles Kingsley Mcaloney, 11 Jan 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QLMJ-RM2Q\", \"volume\": {\"place\": \"Somerville, Middlesex, Massachusetts, United States\", \"dateRange\": \"1910\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1629
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "99KY-4H1"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"99KY-4H1\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles Smith\", \"surname\": \"McAloney\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 18, \"_first_n\": [{\"type\": \"Residence\", \"standard_date\": \"1870\", \"standard_place\": \"Nova Scotia, Canada\"}, {\"type\": \"Residence\", \"standard_date\": \"1870\", \"standard_place\": \"Colchester, Nova Scotia, Canada\"}, {\"type\": \"Birth\", \"standard_date\": \"6 Aug 1870\", \"place\": \"Five Islands, Colchester, Nova Scotia\", \"standard_place\": \"Five Islands, Colchester, Nova Scotia, Canada\"}]}}, {\"id\": \"99KY-ZQW\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles  Kingsley\", \"surname\": \"McAloney\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"11 Jan 1911\", \"place\": \"Massachusettes,USA\", \"standard_place\": \"Massachusetts, United States\"}, {\"type\": \"Death\", \"standard_date\": \"16 Dec 1989\", \"standard_place\": \"Sonoma, California, United States\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"99KY-4H1\", \"child\": \"99KY-ZQW\", \"subtype\": \"Biological\"}], \"sources\": []}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2898
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McAloney",
+        "givenName": "Charles",
+        "recordType": "census",
+        "birthYearFrom": 1910,
+        "birthYearTo": 1912
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McAloney\", \"givenName\": \"Charles\", \"recordType\": \"census\", \"birthYearFrom\": 1910, \"birthYearTo\": 1912}, \"totalMatches\": 229, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:K1VT-CHZ\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"13 Nov 2000\", \"place\": \"Santa Rosa, Riverside, California, United States\"}, {\"type\": \"PrevRes2\", \"date\": \"01 Dec 1993-01 Jan 2004\", \"place\": \"Santa Rosa, California 95401\"}, {\"type\": \"PrevRes3\", \"date\": \"01 Apr 1987-31 Dec 1996\", \"place\": \"Santa Rosa, California 95403\"}]}, \"personName\": \"Charles K McAloney\", \"birthDate\": \"10 January 1911\", \"collectionId\": \"2199956\", \"recordArk\": \"ark:/61903/1:2:9M1J-MFRM\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6XGH-BNMN\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Census\", \"date\": \"13 April 1950\", \"place\": \"Eden Judicial Township, Alameda, California, United States\"}, {\"type\": \"Residence\", \"date\": \"1949\"}, {\"type\": \"Occupation\", \"value\": \"Office Worker\"}]}, \"personName\": \"Charles K McAloney\", \"sex\": \"Male\", \"birthDate\": \"1911\", \"birthPlace\": \"Massachusetts, United States\", \"collectionId\": \"4464515\", \"recordTitle\": \"Household of Charles K McAloney\", \"recordArk\": \"ark:/61903/1:2:41XB-F3T3\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6F9L-4T89\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"1949\"}, {\"type\": \"Census\", \"date\": \"April 3, 1950\", \"place\": \"Providence\"}, {\"type\": \"MaritalStatus\", \"value\": \"Nev\"}]}, \"sex\": \"Male\", \"birthPlace\": \"Rhode Is\", \"collectionId\": \"4464515\", \"recordTitle\": \"Household of <Unknown>\", \"recordArk\": \"ark:/61903/1:2:41VD-46CQ\", \"role\": \"Principal\"}]}, \"collections\": {\"1810731\": \"United States, Census, 1930\", \"1937454\": \"New York, State Census, 1915\", \"2199956\": \"United States, Public Records, 1970-2009\", \"3005862\": \"Canada, Prairie Provinces, Census, 1926\", \"4464515\": \"United States, Census, 1950\", \"5000196\": \"Canada, Census, 1931\", \"5000290\": \"United States, Residence Database, 1970-2024\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11017
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XQ2B-NMW"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"id\": \"p_10320170404\", \"ark\": \"ark:/61903/1:1:XQ2B-NMQ\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Charles S\", \"surname\": \"Mc Aloney\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"Easton, Bristol, Massachusetts, United States\"}, {\"type\": \"Birth\", \"date\": \"1871\", \"standard_date\": \"1871\", \"place\": \"Canada\"}, {\"type\": \"Immigration\", \"date\": \"1892\", \"standard_date\": \"1892\"}]}}, {\"id\": \"p_10320170405\", \"ark\": \"ark:/61903/1:1:XQ2B-NM7\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Jessie\", \"surname\": \"Mc Aloney\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1882\", \"standard_date\": \"1882\", \"place\": \"Massachusetts\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"Easton, Bristol, Massachusetts, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_10320170406\", \"ark\": \"ark:/61903/1:1:XQ2B-NMW\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"C Kingsley\", \"surname\": \"Mc Aloney\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"Easton, Bristol, Massachusetts, United States\"}, {\"type\": \"Birth\", \"date\": \"1911\", \"standard_date\": \"1911\", \"place\": \"Massachusetts\"}, {\"type\": \"Race\", \"value\": \"White\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_10320170405\", \"child\": \"p_10320170407\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10320170404\", \"child\": \"p_10320170407\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10320170404\", \"child\": \"p_10320170406\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GR4G-VZ9\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GR4G-VZ9\", \"filmCitation\": {\"film\": \"004951067\", \"image\": 912}, \"birthRanges\": {\"p_10320170404\": \"Bet 1870 and 1871\", \"p_10320170405\": \"Bet 1881 and 1882\", \"p_10320170406\": \"Bet 1910 and 1911\", \"p_10320170407\": \"Bet 1914 and 1915\", \"p_10320170408\": \"Bet 1916 and 1917\", \"p_10320170409\": \"Bet 1840 and 1841\", \"p_10320170410\": \"Bet 1868 and 1869\"}, \"parentBirthplaces\": {\"p_10320170404\": {\"father\": \"Canada\", \"mother\": \"Canada\"}, \"p_10320170405\": {\"father\": \"Canada\", \"mother\": \"Canada\"}, \"p_10320170406\": {\"father\": \"Canada\", \"mother\": \"Massachusetts\"}, \"p_10320170407\": {\"father\": \"Canada\", \"mother\": \"Massachusetts\"}, \"p_10320170408\": {\"father\": \"Canada\", \"mother\": \"Massachusetts\"}, \"p_10320170409\": {\"father\": \"Ireland\", \"mother\": \"Canada\"}, \"p_10320170410\": {\"father\": \"Canada\", \"mother\": \"Canada\"}}, \"citation\": \"\\\"United States, Census, 1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XQ2B-NMW : Sat Dec 05 02:01:15 UTC 2026), C Kingsley Mc Aloney in entry for Charles S Mc Aloney, 1930.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:1YNK-3PH\", \"volume\": {\"place\": \"Massachusetts, United States\", \"dateRange\": \"1930\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 5900
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McAloney",
+        "givenName": "Charles",
+        "spouseGivenName": "Jessie",
+        "recordType": "marriage"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McAloney\", \"givenName\": \"Charles\", \"spouseGivenName\": \"Jessie\", \"recordType\": \"marriage\"}, \"totalMatches\": 217, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:N4XJ-ZT1\", \"events\": [{\"type\": \"Marriage\", \"date\": \"6 Oct 1907\", \"place\": \"Massachusetts, United States\"}], \"personName\": \"Charles McAloney\", \"sex\": \"Male\", \"birthDate\": \"1870\", \"birthPlace\": \"Nova Scotia, Canada\", \"collectionId\": \"1928860\", \"recordTitle\": \"Entry for Charles McAloney and Jessie MacPhee\", \"recordArk\": \"ark:/61903/1:2:9JH2-LFF\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Jessie MacPhee\"}}}, {\"recordId\": \"ark:/61903/1:1:N4DT-1YL\", \"events\": [{\"type\": \"Marriage\", \"date\": \"6 Oct 1907\", \"place\": \"Boston, Suffolk, Massachusetts, United States\"}], \"personName\": \"Charles McAloney\", \"sex\": \"Male\", \"birthDate\": \"1870\", \"birthPlace\": \"Nova Scotia, Canada\", \"collectionId\": \"1928860\", \"recordTitle\": \"Entry for Charles McAloney and Jessie MacPhee\", \"recordArk\": \"ark:/61903/1:2:9JH2-WZ6\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Jessie MacPhee\"}}}, {\"recordId\": \"ark:/61903/1:1:Q29L-JQ8R\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Marriage\", \"date\": \"06 Oct 1907\", \"place\": \"Boston, Suffolk, Massachusetts, United States\"}], \"personName\": \"Charles McAloney\", \"sex\": \"Male\", \"collectionId\": \"2061550\", \"recordTitle\": \"Entry for Charles McAloney and Jessie Macphee\", \"recordArk\": \"ark:/61903/1:2:Q21L-B98H\", \"batchNumber\": \"I09904-0\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Jessie Macphee\"}}}]}, \"collections\": {\"1410397\": \"Indiana, Marriages, 1811-2019\", \"1465709\": \"England, Essex, Parish Registers, 1538-1997\", \"1473015\": \"England Marriages, 1538\\u20131973\", \"1584964\": \"Ireland, Marriages, 1619-1898\", \"1589502\": \"Pennsylvania, County Marriages, 1775-1991\", \"1803977\": \"Utah, County Marriages, 1871-1941\", \"1805551\": \"Iowa, County Marriages, 1838-1934\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1949340\": \"Florida, Marriage Index, 1822-1875 and 1927-2001\", \"2061550\": \"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\", \"2291514\": \"Utah, Weber County Marriages, 1887-1941\", \"2373794\": \"Venezuela, Archdiocese of Barquisimeto, Catholic Church Records, 1634-2018\", \"2562514\": \"British Newspaper Archive, Family Notices\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9808
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:N4DT-1YL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11844548931\", \"ark\": \"ark:/61903/1:1:N4DT-1YL\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"Charles\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \", , Nova Scotia\"}]}, {\"id\": \"p_11844548934\", \"ark\": \"ark:/61903/1:1:N4DT-1Y5\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"MacPhee\", \"given\": \"Jessie\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1881\", \"standard_date\": \"1881\", \"place\": \"Cape Breton, , N S\"}]}, {\"id\": \"p_11844548932\", \"ark\": \"ark:/61903/1:1:N4DT-1YG\", \"gender\": \"Male\", \"names\": [{\"surname\": \"McAloney\", \"given\": \"James\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_11844548931\", \"person2\": \"p_11844548934\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"6 Oct 1907\", \"standard_date\": \"6 Oct 1907\", \"place\": \"Boston, Massachusetts, United States\", \"standard_place\": \"Boston, Suffolk, Massachusetts, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_11844548932\", \"child\": \"p_11844548931\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11844548933\", \"child\": \"p_11844548931\"}]}, \"lineNumber\": \"264\", \"imageArk\": \"ark:/61903/3:1:S3HT-D429-FNV\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-D429-FNV\", \"filmCitation\": {\"film\": \"004329358\", \"image\": 470}, \"birthRanges\": {\"p_11844548931\": \"Bet 1869 and 1870\", \"p_11844548934\": \"Bet 1880 and 1881\"}, \"citation\": \"\\\"Massachusetts, State Vital Records, 1638-1927\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:N4DT-1YL : Thu May 23 02:12:24 UTC 2024), Charles McAloney and Jessie MacPhee, 6 Oct 1907.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9JH2-WZ6\", \"volume\": {\"place\": \"Worcester, Massachusetts, United States\", \"dateRange\": \"1907\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2686
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McAloney",
+        "givenName": "Charles",
+        "residencePlace": "Somerville, Middlesex, Massachusetts, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920,
+        "recordType": "census"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McAloney\", \"givenName\": \"Charles\", \"residencePlace\": \"Somerville, Middlesex, Massachusetts, United States\", \"residenceYearFrom\": 1920, \"residenceYearTo\": 1920, \"recordType\": \"census\"}, \"totalMatches\": 0, \"returned\": 0, \"offset\": 0, \"hasMore\": false, \"census\": {\"schedules\": [{\"year\": 1920, \"census\": \"United States\", \"collectionId\": \"1488411\", \"recorded\": \"names every person and states each one's relationship to the head of household\"}], \"note\": \"From this tool's census table, not from the search results: what each census schedule recorded.\"}, \"results\": []}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 635
+    },
+    {
+      "tool": "mcp__genealogy__person_search",
+      "args": {
+        "surname": "MacPhee",
+        "givenName": "Jessie",
+        "spouseGivenName": "Charles",
+        "spouseSurname": "McAloney",
+        "count": 5
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_search hook error: person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 1,
+      "kind": "blocked",
+      "text": "`user_tree_find` denied — user_tree_find is not available in this run."
+    },
+    {
+      "tool_calls_before": 14,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Five records name the mother; now I'm checking whether she's already a person in the Family Tree."
+    },
+    {
+      "tool_calls_before": 15,
+      "kind": "blocked",
+      "text": "`person_search` denied — person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 15,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The records point to one person as his mother: **Jessie MacPhee (McPhee)**, wife of Charles Smith McAloney. Five separate records name her. The Family Tree record for 99KY-ZQW currently has no mother attached; it lists only his father, Charles Smith McAloney (99KY-4H1).\n\n**Records that name her as his mother**\n1. **Massachusetts state birth register, 1911** (ark:/61903/1:1:FXVQ-NRT). Charles Kingsley McAloney was born 11 Jan 1911 in Somerville. His parents are given as Charles S. McAloney and Jessie McPhee. This record was made at the time of the birth.\n2. **Somerville town clerk birth records, 1911.** There are three separate indexed entries on film 007011915, item 2, images 169, 170 and 172:\n   - Q23S-BTJQ: Charles Mc Aloney and Jessie Mcphee\n   - Q23S-BT22: Charles S Mcaloney and Jessie Mcphee\n   - Q23S-BTVN: Chas S Mcaloney and Jessie Mcphee Mcaloney\n   \n   These are probably copies of the same birth record, so they confirm the state register rather than adding independent evidence. A fourth entry (Q23S-BTKN, image 171) names only the father.\n3. **Social Security application (NUMIDENT)** (6KMC-1WW5). This lists his birth as 11 Jan 1911 in Somerville, with parents Charles S McAloney and Jessie MacPhee. He likely supplied this information himself when he applied in 1940. It is a separate source from the birth registers.\n\n**Records that support it indirectly**\n- **1930 census, Easton, Bristol County, Massachusetts** (XQ2B-NMW). \"C Kingsley Mc Aloney,\" age 19, lives in the household of Charles S Mc Aloney with Charles's wife Jessie and their children Willard D (b. ~1915) and Helen J (b. ~1917). Also in the house are Charles's widowed mother Mary A and his brother Samuel A.\n- **Marriage, 6 Oct 1907, Boston** (N4DT-1YL, also indexed as N4XJ-ZT1 and Q29L-JQ8R). Charles McAloney, born about 1870 in Nova Scotia and son of James McAloney and Mary McAuliffe, married Jessie MacPhee. She was born about 1881 in Cape Breton, Nova Scotia, and was the daughter of Charles MacPhee and Margaret McDonald. The marriage took place about three years before Charles Kingsley's birth, and the groom's age and Nova Scotia birthplace match the father in the tree.\n\n**One conflict to note**\nThe 1930 census gives Jessie's birthplace as Massachusetts (about 1882), and the children's entries say the same of their mother. The marriage record says Cape Breton, Nova Scotia (about 1881). This doesn't cast doubt on who she is, since her name, husband and children all agree across the records. It does leave her birthplace open. The marriage record names her parents, so look for a Nova Scotia birth or baptism of a Jessie MacPhee, daughter of Charles MacPhee and Margaret McDonald, around 1881.\n\n**Limits of what I checked**\n- I couldn't check whether Jessie already exists as a person in the Family Tree, because the Family Tree person search was blocked in this run.\n- I didn't find his household in the 1920 census for Somerville in a quick search, so it isn't included here.\n- I didn't open the page images; everything above comes from the indexed entries.\n\n**Conclusion:** Two kinds of evidence agree. The civil birth registration was made at the time of his birth, and his own Social Security application was made separately. Together with the census household and a marriage that comes before his birth, they identify his mother as Jessie MacPhee/McPhee McAloney, born about 1881–82, daughter of Charles MacPhee and Margaret McDonald."
+    }
+  ],
+  "usage": {
+    "duration_ms": 39065,
+    "duration_api_ms": 32660,
+    "num_turns": 16,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.3156532,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 23798,
+      "cache_read_input_tokens": 312895,
+      "output_tokens": 3125,
+      "output_tokens_details": {
+        "thinking_tokens": 286
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 23798,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1372,
+          "cache_read_input_tokens": 57809,
+          "cache_creation_input_tokens": 424,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 424
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1212,
+        "outputTokens": 26,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001342,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 3125,
+        "cacheReadInputTokens": 312895,
+        "cacheCreationInputTokens": 23798,
+        "webSearchRequests": 0,
+        "costUSD": 0.315519,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 286,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 41.9,
+    "real_clock_seconds": 41.9,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "user_tree_find",
+      "args": {
+        "familyTreeId": "99KY-ZQW"
+      },
+      "blocked_by": "lite"
+    },
+    {
+      "tool": "person_search",
+      "args": {
+        "surname": "MacPhee",
+        "givenName": "Jessie",
+        "spouseGivenName": "Charles",
+        "spouseSurname": "McAloney",
+        "count": 5
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": []
+}
