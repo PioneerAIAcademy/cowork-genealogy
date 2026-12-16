@@ -417,7 +417,7 @@ describe("fulltextSearchTool refuses + on terms joined by OR (#5243)", () => {
   for (const keywords of refused) {
     it(`refuses keywords ${keywords} and never calls fetch`, async () => {
       await expect(fulltextSearchTool({ keywords }, LOCAL)).rejects.toThrow(
-        /keywords puts \+ on a term joined by OR\. OR does nothing beside a \+ term.*put one \+ on a group: \+\(/
+        /keywords puts \+ on a term joined by OR\. OR does nothing beside a \+ term.*send them with no \+ at all.*run one search per spelling/
       );
       expect(mockFetch).not.toHaveBeenCalled();
     });
