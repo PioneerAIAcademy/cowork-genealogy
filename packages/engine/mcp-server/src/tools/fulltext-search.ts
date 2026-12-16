@@ -373,6 +373,12 @@ export async function fulltextSearchTool(
         (body ? `Detail: ${body.slice(0, 200)}` : "")
       );
     }
+    if (response.status === 429) {
+      throw new Error(
+        "FamilySearch rate limit reached and did not clear within the retry budget. " +
+          "This is NOT an empty result — coverage is unknown. Wait a minute and try again."
+      );
+    }
     throw new Error(
       `FamilySearch full-text search error: ${response.status} ${response.statusText}`
     );
