@@ -783,6 +783,14 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     }
   });
 
+  it("tells the caller to quote a full name, and shows no example that splits one", () => {
+    const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
+    const text = props.keywords?.description ?? "";
+    expect(text).toContain("so quote a full name");
+    expect(text).toContain('+"Patrick Flynn"');
+    expect(text).not.toMatch(/\+Patrick\s+\+Flynn/);
+  });
+
   it("declares no project input of its own", () => {
     const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
     expect(props.projectPath).toBeUndefined();
