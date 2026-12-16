@@ -410,6 +410,7 @@ describe("fulltextSearchTool refuses + on terms joined by OR (#5243)", () => {
   const refused = [
     '+"Samuel D. Robinson" OR +"Samuel D Robinson" OR +"Saml D Robinson"',
     "+Robinson OR +Robison",
+    "+Robinson || +Robison",
     '+"Samuel D Robinson" OR "Saml D Robinson"',
     'Robinson OR +Robison',
     '+Waskom +"Saml D Robinson" OR +Robison',

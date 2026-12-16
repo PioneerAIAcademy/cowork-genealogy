@@ -148,7 +148,7 @@ followed by exactly N non-empty comma-separated segments. Plain text is refused
 with an actionable error directing the caller to use `includeFacets: true` and
 pass the `filterParam` value from the facet response.
 
-`keywords` and `place` are refused when an `OR` outside parentheses has a
+`keywords` and `place` are refused when an `OR` or `||` outside parentheses has a
 `+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
 such an `OR`: two spellings of one surname, `+A OR +B`, returned exactly the
 pages `+A +B` did (4, measured 2026-12-16), and four spellings of one name,

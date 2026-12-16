@@ -126,13 +126,14 @@ export function topLevelTokens(text: string): string[] {
 }
 
 /**
- * True when an `OR` outside parentheses has a `+`-prefixed term beside it. The
- * service ignores such an OR: `+A OR +B` returns exactly the pages `+A +B` does.
+ * True when an `OR` or `||` outside parentheses has a `+`-prefixed term beside
+ * it. The service ignores such an OR: `+A OR +B` and `+A || +B` return exactly
+ * the pages `+A +B` does.
  */
 export function requiredTermJoinedByOr(text: string): boolean {
   const tokens = topLevelTokens(text);
   return tokens.some(
-    (t, i) => t === "OR" && (tokens[i - 1]?.startsWith("+") || tokens[i + 1]?.startsWith("+")),
+    (t, i) => (t === "OR" || t === "||") && (tokens[i - 1]?.startsWith("+") || tokens[i + 1]?.startsWith("+")),
   );
 }
 
