@@ -137,6 +137,73 @@ function readLabel(person: unknown, labels: readonly string[]): string | undefin
   return undefined;
 }
 
+/** Where a record sits in its original publication, as FamilySearch indexed it:
+ *  what a citation needs beside the film (`record-read-tool-spec.md` §4). */
+export interface SourceLocator {
+  /** The microfilm publication's number (`EXT_PUB_NBR_ORIG`): a US census's NARA
+   *  `T9`, `M593`. */
+  publication?: string;
+  /** The roll within that publication (`EXT_FILM_NBR_ORIG`), leading zeros
+   *  dropped (`0708` is roll `708`). Only with `publication`: without one the
+   *  label is some other original film number, which no citation calls a roll. */
+  roll?: string;
+  /** The sheet: `SOURCE_SHEET_NBR_ORIG` with the letter `SOURCE_SHEET_LTR_ORIG`
+   *  after it (`297` and `C` give `297C`), as the 1880 census numbers its sheets. */
+  sheet?: string;
+  /** The page (`SOURCE_PAGE_NBR_ORIG`). */
+  page?: string;
+}
+
+/**
+ * The publication, roll, sheet and page a record's index carries, for a
+ * citation. `publication` and `roll` are on the ROOT `fields[]`; `sheet` and
+ * `page` are on a persona in a census and on the root in a register, so they are
+ * read from the requested persona first, then the root, then the other
+ * personas in order: a household can run onto a second sheet, and the persona
+ * asked for is the one whose own sheet counts. A persona's own `fields[]` that
+ * names none falls through to the next, and a blank value is none.
+ *
+ * Returns `undefined` when the record indexes none of them, which is most
+ * collections (measured 2026-12-15 on 20 live records: only the NARA censuses
+ * carried a publication, and a register carried a page or nothing).
+ */
+export function sourceLocatorOf(
+  rawBody: unknown,
+  requestedPersonaId?: string,
+): SourceLocator | undefined {
+  const persons = ((rawBody as { persons?: unknown })?.persons ?? []) as unknown[];
+  const list = Array.isArray(persons) ? persons : [];
+  const requested = requestedPersonaId
+    ? list.find((p) => (p as { id?: unknown })?.id === requestedPersonaId)
+    : undefined;
+  const sources = [requested, rawBody, ...list.filter((p) => p !== requested)];
+  const first = (...labels: string[]): string | undefined => {
+    for (const source of sources) {
+      const text = readLabel(source, labels)?.trim();
+      if (text) return text;
+    }
+    return undefined;
+  };
+
+  const publication = readLabel(rawBody, ["EXT_PUB_NBR_ORIG"])?.trim();
+  const rollText = publication ? readLabel(rawBody, ["EXT_FILM_NBR_ORIG"])?.trim() : undefined;
+  const roll = rollText && /^\d+$/.test(rollText) ? rollText.replace(/^0+(?=\d)/, "") : rollText;
+  // The letter comes from the same source as the number: two personas on
+  // different sheets must not lend each other a letter.
+  const sheetSource = sources.find((s) => readLabel(s, ["SOURCE_SHEET_NBR_ORIG"])?.trim());
+  const sheetNumber = readLabel(sheetSource, ["SOURCE_SHEET_NBR_ORIG"])?.trim();
+  const sheetLetter = readLabel(sheetSource, ["SOURCE_SHEET_LTR_ORIG"])?.trim();
+  const page = first("SOURCE_PAGE_NBR_ORIG");
+
+  const out: SourceLocator = {
+    ...(publication ? { publication } : {}),
+    ...(roll ? { roll } : {}),
+    ...(sheetNumber ? { sheet: `${sheetNumber}${sheetLetter ?? ""}` } : {}),
+    ...(page ? { page } : {}),
+  };
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Lift one raw person's index fields, or `undefined` when it carries none.
  *  Returning `undefined` rather than `{}` keeps the staged envelope free of
  *  empty objects for the persona-less majority of record types. */

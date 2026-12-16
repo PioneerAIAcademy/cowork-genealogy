@@ -1104,6 +1104,101 @@ describe("placeSearchTool", () => {
       expect(bare.verdict).toEqual({ standardPlace: null, reason: ONE_PART });
     });
 
+    describe("a one-part place with contextName is read inside the context (#5337)", () => {
+      const KENT_DE = "Kent, Delaware, United States";
+      const KENT_EN = "Kent, England, United Kingdom";
+      const kentRoutes = (): Route[] => [
+        { match: "name:%22Delaware%22", json: searchEntries([["20", "Delaware", "Delaware, United States"]]) },
+        { match: "name:%22England%22", json: searchEntries([["21", "England", "England, United Kingdom"]]) },
+        { match: "name:%22Narnia%22", json: { entries: [] } },
+        { match: "%2BparentId%3A20~", json: searchEntries([["30", "Kent", KENT_DE]]) },
+        { match: "%2BparentId%3A21~", json: searchEntries([["31", "Kent", KENT_EN]]) },
+        { match: "name:%22Kent%2C%20Delaware%22", json: searchEntries([["30", "Kent", KENT_DE]]) },
+        { match: "name:%22Kent%2C%20England%22", json: searchEntries([["31", "Kent", KENT_EN]]) },
+        { match: "description/30", json: description("30", KENT_DE, "8030") },
+        { match: "description/31", json: description("31", KENT_EN, "8031") },
+        { match: "attributes", ok: false, status: 404 },
+        { match: "places/", ok: false, status: 404 },
+      ];
+
+      it("gives Kent, Delaware for Kent in Delaware, never the one-word list's Kent, England", async () => {
+        routeByUrl(kentRoutes());
+        const result = await placeSearchTool({ placeName: "Kent", contextName: "Delaware" });
+        expect(result.verdict).toEqual({ standardPlace: KENT_DE });
+      });
+
+      it("gives Kent, England for Kent in England", async () => {
+        routeByUrl(kentRoutes());
+        const result = await placeSearchTool({ placeName: "Kent", contextName: "England" });
+        expect(result.verdict).toEqual({ standardPlace: KENT_EN });
+      });
+
+      it("does not carry one context's answer to the next call with no cache reset", async () => {
+        routeByUrl(kentRoutes());
+        const delaware = await placeSearchTool({ placeName: "Kent", contextName: "Delaware" });
+        const england = await placeSearchTool({ placeName: "Kent", contextName: "England" });
+        expect(delaware.verdict).toEqual({ standardPlace: KENT_DE });
+        expect(england.verdict).toEqual({ standardPlace: KENT_EN });
+      });
+
+      it("refuses a context no place is named, and never answers Kent, England", async () => {
+        routeByUrl(kentRoutes());
+        await expect(placeSearchTool({ placeName: "Kent", contextName: "Narnia" })).rejects.toThrow(
+          "No FamilySearch place is named 'Narnia'",
+        );
+        expect(mockFetch.mock.calls.some(([url]) => String(url).includes("name:%22Kent"))).toBe(false);
+      });
+
+      it("is none when the lookup's answer does not lie in the context", async () => {
+        routeByUrl([
+          { match: "name:%22Delaware%22", json: searchEntries([["20", "Delaware", "Delaware, United States"]]) },
+          // The search under Delaware finds a Kent there, but the lookup for the
+          // text itself answers a place outside it.
+          { match: "%2BparentId%3A20~", json: searchEntries([["30", "Kent", KENT_DE]]) },
+          { match: "name:%22Kent%2C%20Delaware%22", json: searchEntries([["31", "Kent", KENT_EN]]) },
+          { match: "description/30", json: description("30", KENT_DE, "8030") },
+          { match: "attributes", ok: false, status: 404 },
+          { match: "places/", ok: false, status: 404 },
+        ]);
+        const result = await placeSearchTool({ placeName: "Kent", contextName: "Delaware" });
+        expect(result.results.map((r) => r.standardPlace)).toEqual([KENT_DE]);
+        expect(result.verdict).toEqual({ standardPlace: null, reason: `${KENT_EN} does not lie in Delaware` });
+      });
+
+      it("is none for a two-part place whose answer lies outside the context", async () => {
+        const BRISTOL_VA = "Bristol, Virginia, United States";
+        routeByUrl([
+          { match: "name:%22Virginia%22", json: searchEntries([["22", "Virginia", "Virginia, United States"]]) },
+          { match: "%2BparentId%3A22~", json: searchEntries([["40", "Bristol", BRISTOL_VA]]) },
+          { match: "name:%22Bristol%2C%20England%22", json: searchEntries([["41", "Bristol", "Bristol, England, United Kingdom"]]) },
+          { match: "description/40", json: description("40", BRISTOL_VA, "8040") },
+          { match: "attributes", ok: false, status: 404 },
+          { match: "places/", ok: false, status: 404 },
+        ]);
+        const result = await placeSearchTool({ placeName: "Bristol, England", contextName: "Virginia" });
+        expect(result.verdict).toEqual({
+          standardPlace: null,
+          reason: "Bristol, England, United Kingdom does not lie in Virginia",
+        });
+      });
+
+      it("does not take Kentucky for a place in Kent", async () => {
+        routeByUrl([
+          { match: "%2BparentId%3A23~", json: searchEntries([["50", "Paris", "Paris, Kent, England, United Kingdom"]]) },
+          { match: "name:%22Kent%22", json: searchEntries([["23", "Kent", "Kent, England, United Kingdom"]]) },
+          { match: "name:%22Paris%2C%20Kent%22", json: searchEntries([["51", "Paris", "Paris, Bourbon, Kentucky, United States"]]) },
+          { match: "description/50", json: description("50", "Paris, Kent, England, United Kingdom", "8050") },
+          { match: "attributes", ok: false, status: 404 },
+          { match: "places/", ok: false, status: 404 },
+        ]);
+        const result = await placeSearchTool({ placeName: "Paris", contextName: "Kent" });
+        expect(result.verdict).toEqual({
+          standardPlace: null,
+          reason: "Paris, Bourbon, Kentucky, United States does not lie in Kent",
+        });
+      });
+    });
+
     it("is none for a phrase that names no place, which is never looked up", async () => {
       routeByUrl([{ match: "search?q=name:", json: { entries: [] } }]);
       const result = await placeSearchTool({ placeName: "Same House" });

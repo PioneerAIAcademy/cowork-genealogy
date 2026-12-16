@@ -1,5 +1,6 @@
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { constants, deflateRawSync, deflateSync } from "node:zlib";
 import jpeg from "jpeg-js";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -9,6 +10,10 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
+import { DECODE_BUDGET, decodedBytes } from "../../src/utils/pdf-decode.js";
+import { NAME_BUDGET, pageTrimmer } from "../../src/utils/pdf-trim.js";
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type PDFNumber, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -490,6 +495,845 @@ describe("imageReadTool — a PDF Memory", () => {
     await expect(
       imageReadTool({ memoryArtifactUrl: ART, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } }, LOCAL),
     ).rejects.toThrow(/PDF, which cannot be cropped/);
+  });
+});
+
+// ── A PDF Memory a run of pages at a time (#5233) ───────────────────────────
+//
+// A PDF too large for one answer comes back as the longest run of pages that
+// fits under MAX_INLINE_IMAGE_BYTES, copied into a smaller PDF with pdf-lib. A
+// cut still over the cap leaves out its embedded fonts, and a one-page cut still
+// over re-encodes its JPEG images smaller.
+
+describe("imageReadTool — a PDF Memory by pages", () => {
+  const ART = "https://sg30p0.familysearch.org/service/records/storage/a/dist.pdf";
+  const CAP = MAX_INLINE_IMAGE_BYTES;
+
+  /** `n` bytes from a fixed xorshift sequence: noise no compressor shrinks. */
+  function noise(n: number, seed = 0x9e3779b9): Uint8Array {
+    const out = new Uint8Array(n);
+    let x = seed | 0;
+    for (let i = 0; i < n; i++) {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      out[i] = x & 0xff;
+    }
+    return out;
+  }
+
+  const jpegs = new Map<number, Uint8Array>();
+  /** A JPEG of random pixels, at least `bytes` long: about 1.6 bytes a pixel at quality 90. */
+  function noiseJpeg(bytes: number): Uint8Array {
+    const cached = jpegs.get(bytes);
+    if (cached) return cached;
+    let side = Math.ceil(Math.sqrt(bytes / 1.6));
+    for (;;) {
+      const out = new Uint8Array(jpeg.encode({ data: noise(side * side * 4, side), width: side, height: side }, 90).data);
+      if (out.length >= bytes) {
+        jpegs.set(bytes, out);
+        return out;
+      }
+      side = Math.ceil(side * 1.1);
+    }
+  }
+
+  /** A PDF with one page per entry: a JPEG of about that many bytes, or 0 for a blank page. */
+  async function pdfOf(pageJpegBytes: number[], sharedFontBytes = 0): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    let fontRef: PDFRef | undefined;
+    if (sharedFontBytes > 0) {
+      const program = noise(sharedFontBytes, 7);
+      const file = doc.context.register(doc.context.stream(program, { Length1: sharedFontBytes }));
+      const descriptor = doc.context.register(
+        doc.context.obj({ Type: "FontDescriptor", FontName: "TimesNewRoman,Bold", Flags: 32, FontFile2: file }),
+      );
+      fontRef = doc.context.register(
+        doc.context.obj({ Type: "Font", Subtype: "TrueType", BaseFont: "TimesNewRoman,Bold", FontDescriptor: descriptor }),
+      );
+    }
+    for (const size of pageJpegBytes) {
+      const page = doc.addPage([600, 800]);
+      if (size > 0) {
+        const image = await doc.embedJpg(noiseJpeg(size));
+        page.drawImage(image, { x: 0, y: 0, width: 600, height: 800 });
+      }
+      if (fontRef) {
+        const fonts = doc.context.obj({ F9: fontRef });
+        if (!page.node.Resources()) page.node.set(PDFName.of("Resources"), doc.context.obj({}));
+        page.node.Resources()!.set(PDFName.of("Font"), fonts);
+      }
+    }
+    return doc.save({ useObjectStreams: true });
+  }
+
+  /** The length of each embedded font program in `doc`. */
+  function fontPrograms(doc: PDFDocument): number[] {
+    return [...doc.context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFDict => o instanceof PDFDict && o.get(PDFName.of("FontName")) !== undefined)
+      .flatMap((d) => ["FontFile", "FontFile2", "FontFile3"].map((k) => d.lookup(PDFName.of(k))))
+      .filter((f): f is PDFRawStream => f instanceof PDFRawStream)
+      .map((f) => f.contents.length);
+  }
+
+  async function returnedPdf(result: Content): Promise<PDFDocument> {
+    const res = result.find((x) => x.type === "resource") as { resource: { blob: string } };
+    return PDFDocument.load(Buffer.from(res.resource.blob, "base64"));
+  }
+
+  it("returns a PDF that fits whole, with its pageCount", async () => {
+    mockImageResponse(await pdfOf([0, 0, 0]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 3 });
+    expect(meta(result).pages).toBeUndefined();
+    expect((await returnedPdf(result)).getPageCount()).toBe(3);
+  });
+
+  it("returns only the pages asked for, even from a PDF that fits whole", async () => {
+    mockImageResponse(await pdfOf([0, 0, 0]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2, last: 2 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 3, pages: { first: 2, last: 2 } });
+    expect(meta(result).nextPage).toBeUndefined();
+    expect((await returnedPdf(result)).getPageCount()).toBe(1);
+    const res = result.find((x) => x.type === "resource") as { resource: { uri: string } };
+    expect(res.resource.uri).toBe(`${ART}#pages=2-2`);
+  });
+
+  it("returns the longest run from page 1 that fits a PDF too large whole, and where to continue", async () => {
+    const pdf = await pdfOf(Array<number>(12).fill(100_000));
+    expect(pdf.length).toBeGreaterThan(CAP);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    const m = meta(result);
+    expect(m.pageCount).toBe(12);
+    expect(m.pages.first).toBe(1);
+    expect(m.pages.last).toBeGreaterThanOrEqual(2);
+    expect(m.pages.last).toBeLessThan(12);
+    expect(m.nextPage).toBe(m.pages.last + 1);
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    expect((await returnedPdf(result)).getPageCount()).toBe(m.pages.last);
+    // One page more would not have fitted.
+    const source = await PDFDocument.load(pdf);
+    const longer = await PDFDocument.create();
+    const indices = Array.from({ length: m.pages.last + 1 }, (_, i) => i);
+    for (const page of await longer.copyPages(source, indices)) longer.addPage(page);
+    expect((await longer.save({ useObjectStreams: true })).length).toBeGreaterThan(CAP);
+  });
+
+  it("stops at pages.last and gives no nextPage when the run asked for fits", async () => {
+    mockImageResponse(await pdfOf([200_000, 200_000, 200_000, 200_000, 200_000, 200_000]), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 5, last: 6 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pageCount: 6, pages: { first: 5, last: 6 } });
+    expect(meta(result).nextPage).toBeUndefined();
+  });
+
+  it("follows nextPage to the last page, every page returned once", async () => {
+    const pdf = await pdfOf([250_000, 250_000, 250_000, 250_000, 250_000]);
+    const seen: number[] = [];
+    let first: number | undefined = 1;
+    while (first !== undefined) {
+      mockImageResponse(pdf, "application/pdf");
+      const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first } }, LOCAL));
+      for (let p = m.pages.first; p <= m.pages.last; p++) seen.push(p);
+      first = m.nextPage;
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("leaves out the program of a simple font that alone puts one page over the cap", async () => {
+    const pdf = await pdfOf([0, 0], CAP + 50_000);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 1, last: 2 }, fontsLeftOut: true });
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    expect(fontPrograms(await returnedPdf(result))).toEqual([]);
+  });
+
+  it("keeps the programs of symbolic and composite fonts, whose glyphs need them", async () => {
+    const doc = await PDFDocument.create();
+    const font = (subtype: string, flags: number, bytes: number, seed: number, typed = true) => {
+      const file = doc.context.register(doc.context.stream(noise(bytes, seed), { Length1: bytes }));
+      const descriptor = doc.context.register(
+        doc.context.obj({ ...(typed ? { Type: "FontDescriptor" } : {}), FontName: `F${seed}`, Flags: flags, FontFile2: file }),
+      );
+      return doc.context.register(doc.context.obj({ Type: "Font", Subtype: subtype, BaseFont: `F${seed}`, FontDescriptor: descriptor }));
+    };
+    // The large simple font's descriptor has no /Type, as some producers write it.
+    const fonts = doc.context.obj({
+      F1: font("TrueType", 32, CAP + 50_000, 21, false),
+      F2: font("TrueType", 4, 3_000, 22),
+      F3: font("CIDFontType2", 32, 4_000, 23),
+    });
+    for (let i = 0; i < 2; i++) doc.addPage([600, 800]).node.set(PDFName.of("Resources"), doc.context.obj({ Font: fonts }));
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL);
+    expect(meta(result)).toMatchObject({ pages: { first: 1, last: 1 }, fontsLeftOut: true });
+    expect(fontPrograms(await returnedPdf(result)).sort()).toEqual([3_000, 4_000]);
+  });
+
+  it("keeps the embedded fonts of a cut that fits with them", async () => {
+    mockImageResponse(await pdfOf([0, 0], 10_000), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL));
+    expect(m.fontsLeftOut).toBeUndefined();
+  });
+
+  it("shrinks the JPEG of a single page too large to return as it is", async () => {
+    const pdf = await pdfOf([CAP + 200_000, 0]);
+    mockImageResponse(pdf, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 1, last: 1 }, nextPage: 2, imagesShrunk: 1 });
+    expect(m.sizeBytes).toBeLessThanOrEqual(CAP);
+    const images = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"));
+    expect(images).toHaveLength(1);
+    expect(images[0].dict.get(PDFName.of("Filter"))).toBe(PDFName.of("DCTDecode"));
+  });
+
+  /** The images in `doc`, by width. */
+  function imageWidths(doc: PDFDocument): number[] {
+    return [...doc.context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .filter((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))
+      .map((o) => (o.dict.get(PDFName.of("Width")) as PDFNumber).asNumber())
+      .sort((a, b) => a - b);
+  }
+
+  it.each([
+    ["no form", {}, ""],
+    ["a form each page draws", { Resources: {} }, " /Fm0 Do"],
+    ["a form that draws from the same dictionary", { Resources: "shared" }, " /Fm0 Do"],
+    ["a form with no Resources of its own", {}, " /Fm0 Do"],
+  ])("returns a page with its own image only, when one dictionary names every page's: %s", async (_, form, draw) => {
+    const doc = await PDFDocument.create();
+    const images = [];
+    for (let i = 0; i < 3; i++) {
+      const image = await doc.embedJpg(noiseJpeg(400_000 + i * 20_000));
+      await image.embed();
+      images.push(image);
+    }
+    const shared = doc.context.nextRef();
+    const { Resources } = form as { Resources?: unknown };
+    const fm = doc.context.register(
+      doc.context.stream("0 0 m 1 1 l S", {
+        Type: "XObject",
+        Subtype: "Form",
+        BBox: [0, 0, 10, 10],
+        ...(Resources === undefined ? {} : { Resources: Resources === "shared" ? shared : {} }),
+      }),
+    );
+    doc.context.assign(shared, doc.context.obj({ XObject: { Im0: images[0].ref, Im1: images[1].ref, Im2: images[2].ref, Fm0: fm } }));
+    images.forEach((_image, i) => {
+      const page = doc.addPage([600, 800]).node;
+      page.set(PDFName.of("Resources"), shared);
+      page.set(PDFName.of("Contents"), doc.context.register(doc.context.flateStream(`q 600 0 0 800 0 0 cm /Im${i} Do Q${draw}`)));
+    });
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2 } }, LOCAL);
+    const m = meta(result);
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 2, last: 2 }, nextPage: 3 });
+    expect(m.imagesShrunk).toBeUndefined();
+    expect(imageWidths(await returnedPdf(result))).toEqual([images[1].width]);
+  });
+
+  /**
+   * Page 1 of a PDF whose Resources names images Im1 to Im4 (1 to 4 wide). Its content
+   * draws Im1 and then `draw`; `more` gives the rest of its Resources and dictionary.
+   */
+  async function widthsKept(
+    draw: string,
+    more: (doc: PDFDocument, images: Record<string, PDFRef>) => { drop?: string; xobjects?: object; resources?: object; page?: object; contents?: PDFRef },
+  ): Promise<number[]> {
+    const doc = await PDFDocument.create();
+    const images: Record<string, PDFRef> = {};
+    for (let w = 1; w <= 4; w++) {
+      images[`Im${w}`] = doc.context.register(
+        doc.context.stream(new Uint8Array(w), { Type: "XObject", Subtype: "Image", Width: w, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
+      );
+    }
+    const { drop, xobjects, resources, page, contents } = more(doc, { ...images });
+    if (drop) delete images[drop];
+    const node = doc.addPage([600, 800]).node;
+    node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { ...images, ...xobjects }, ...resources } as never));
+    node.set(PDFName.of("Contents"), contents ?? doc.context.register(doc.context.flateStream(`/Im1 Do ${draw}`)));
+    for (const [k, v] of Object.entries(page ?? {})) node.set(PDFName.of(k), doc.context.obj(v));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    return imageWidths(await returnedPdf(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL)));
+  }
+
+  /** A content stream with `dict`'s keys. */
+  const content = (doc: PDFDocument, text: string, dict: object = {}): PDFRef => doc.context.register(doc.context.flateStream(text, dict as never));
+  const FORM = { Type: "XObject", Subtype: "Form", BBox: [0, 0, 10, 10] };
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["nothing else", "", () => ({})],
+    ["a form it never draws", "", (doc, { Im3 }) => ({ xobjects: { Fm0: content(doc, "/Im3 Do", { ...FORM, Resources: { XObject: { Im3 } } }) } })],
+  ])("drops every image a page does not draw: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1]);
+  });
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["by a form inside a form", "/Fm0 Do", (doc, { Im2, Im3 }) => {
+      const inner = content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Im3 } } }) } };
+    }],
+    ["by a form with no Resources, from the page's", "/Fm0 Do", (doc) => ({ xobjects: { Fm0: content(doc, "/Im2 Do", FORM) } })],
+    ["by a form with no Resources inside one that has them", "/Fm0 Do", (doc) => {
+      const inner = content(doc, "/Im2 Do", FORM);
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner } } }) } };
+    }],
+    ["by a tiling pattern", "/Pattern cs /P0 scn 0 0 9 9 re f", (doc, { Im2, Im3 }) => ({
+      resources: {
+        Pattern: {
+          P0: content(doc, "/Im2 Do", { Type: "Pattern", PatternType: 1, PaintType: 1, TilingType: 1, BBox: [0, 0, 9, 9], XStep: 9, YStep: 9, Resources: { XObject: { Im2, Im3 } } }),
+        },
+      },
+    })],
+    ["by a tiling pattern with no Resources", "/Pattern cs /P0 scn 0 0 9 9 re f", (doc) => ({
+      resources: { Pattern: { P0: content(doc, "/Im2 Do", { Type: "Pattern", PatternType: 1, BBox: [0, 0, 9, 9], XStep: 9, YStep: 9 }) } },
+    })],
+    ["by a soft mask", "/G0 gs", (doc, { Im2, Im3 }) => ({
+      resources: { ExtGState: { G0: { SMask: { S: "Luminosity", G: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }) } } } },
+    })],
+    ["by a soft mask with no Resources", "/G0 gs", (doc) => ({
+      resources: { ExtGState: { G0: { SMask: { S: "Luminosity", G: content(doc, "/Im2 Do", FORM) } } } },
+    })],
+    ["by a glyph of a Type 3 font", "BT /F0 9 Tf (a) Tj ET", (doc, { Im2, Im3 }) => ({
+      resources: { Font: { F0: { Type: "Font", Subtype: "Type3", CharProcs: { a: content(doc, "/Im2 Do") }, Resources: { XObject: { Im2, Im3 } } } } },
+    })],
+    ["by a glyph of a Type 3 font with no Resources", "BT /F0 9 Tf (a) Tj ET", (doc) => ({
+      resources: { Font: { F0: { Type: "Font", Subtype: "Type3", CharProcs: { a: content(doc, "/Im2 Do") } } } },
+    })],
+    ["by an annotation", "", (doc, { Im2, Im3 }) => ({
+      page: { Annots: [{ Type: "Annot", Subtype: "Stamp", Rect: [0, 0, 9, 9], AP: { N: { On: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }) } } }] },
+    })],
+    ["by an annotation with no Resources", "", (doc) => ({
+      page: { Annots: [{ Type: "Annot", Subtype: "Stamp", Rect: [0, 0, 9, 9], AP: { N: content(doc, "/Im2 Do", FORM) } }] },
+    })],
+    ["under a name written with an escape", "/#49m2 Do", () => ({})],
+    ["under a name written with a lower-case escape", "/I#6d2 Do", () => ({})],
+    ["under a key written with a lower-case escape", "/I#6d2 Do", (doc, { Im2 }) => ({ drop: "Im2", xobjects: { "I#6d2": Im2 } })],
+    ["under a key with an escape the content writes out", "/Im2 Do", (doc, { Im2 }) => ({ drop: "Im2", xobjects: { "I#6d2": Im2 } })],
+    ["by a form whose own Resources do not name it", "/Fm0 Do", (doc) => ({ xobjects: { Fm0: content(doc, "/Im2 Do", { ...FORM, Resources: {} }) } })],
+    ["by a form, under a name the page gives another image", "/Fm0 Do", (doc, { Im2 }) => ({
+      xobjects: { Fm0: content(doc, "/Im3 Do", { ...FORM, Resources: { XObject: { Im3: Im2 } } }) },
+    })],
+    ["by a form two deep, whose Resources do not name it", "/Fm0 Do", (doc) => {
+      const inner = content(doc, "/Im2 Do", { ...FORM, Resources: {} });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner } } }) } };
+    }],
+    ["from the form around it, by one that does not name it", "/Fm0 Do", (doc, { Im2, Im3 }) => {
+      const inner = content(doc, "/Deep Do", { ...FORM, Resources: {} });
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Deep: Im2, Im3 } } }) } };
+    }],
+    ["from a form around it met after it", "/Fm1 Do /Fm0 Do", (doc, { Im2, Im3 }) => {
+      const inner = content(doc, "/Deep Do", { ...FORM, Resources: {} });
+      return { xobjects: { Fm1: inner, Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Deep: Im2, Im3 } } }) } };
+    }],
+    ["by a form only an inner form names", "/Fm0 Do", (doc, { Im2, Im3 }) => ({
+      xobjects: {
+        Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: {} }),
+        Fm1: content(doc, "/Im2 Do", { ...FORM, Resources: { XObject: { Im2, Im3 } } }),
+      },
+    })],
+    ["by content in two filters", "", (doc) => {
+      const hex = Buffer.from(deflateSync("/Im1 Do /Im2 Do")).toString("hex") + ">";
+      return { contents: doc.context.register(doc.context.stream(hex, { Filter: ["ASCIIHexDecode", "FlateDecode"] })) };
+    }],
+    ["by content whose checksum is wrong", "", (doc) => {
+      const bytes = new Uint8Array(deflateSync("/Im1 Do /Im2 Do"));
+      bytes[bytes.length - 1] ^= 0xff;
+      return { contents: doc.context.register(doc.context.stream(bytes, { Filter: "FlateDecode" })) };
+    }],
+    ["beside an empty stream that names a filter", "", (doc) => {
+      const empty = doc.context.register(doc.context.stream(new Uint8Array(0), { Filter: "FlateDecode" }));
+      return { contents: doc.context.register(doc.context.obj([content(doc, "/Im1 Do /Im2 Do"), empty])) };
+    }],
+    ["as the soft mask of another image", "", (doc, { Im1, Im2 }) => {
+      (doc.context.lookup(Im1) as PDFRawStream).dict.set(PDFName.of("SMask"), Im2);
+      return {};
+    }],
+  ])("keeps an image a page draws only indirectly, and drops the rest: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1, 2]);
+  });
+
+  it.each<[string, string, Parameters<typeof widthsKept>[1]]>([
+    ["by a filter pdf-lib does not have", "", (doc) => ({ contents: doc.context.register(doc.context.stream("/Im1 Do", { Filter: "Crypt" })) })],
+    ["by a predictor", "", (doc) => ({ contents: content(doc, "/Im1 Do", { DecodeParms: { Predictor: 12, Columns: 7 } }) })],
+    ["by content that is cut off", "", (doc) => ({
+      contents: doc.context.register(doc.context.stream(new Uint8Array(deflateSync("/Im1 Do /Im2 Do", { level: 1 })).subarray(0, 12), { Filter: "FlateDecode" })),
+    })],
+    ["by content that decodes to more than the budget", "", (doc) => ({
+      contents: content(doc, "/Im1 Do " + " ".repeat(DECODE_BUDGET)),
+    })],
+    ["by content in another filter that decodes to more than the budget", "", (doc) => ({
+      // RunLength: 0x81 0x20 is 128 spaces.
+      contents: doc.context.register(doc.context.stream(new Uint8Array(DECODE_BUDGET / 64 + 2).map((_v, i) => (i % 2 ? 0x20 : 0x81)), { Filter: "RunLengthDecode" })),
+    })],
+    ["in a form it draws", "/Fm0 Do", (doc) => ({
+      xobjects: { Fm0: doc.context.register(doc.context.stream("/Im1 Do", { ...FORM, Resources: {}, Filter: "Crypt" })) },
+    })],
+  ])("keeps every image of a page whose content cannot be read: %s", async (_, draw, more) => {
+    expect(await widthsKept(draw, more)).toEqual([1, 2, 3, 4]);
+  });
+
+  /** A one-image PDF: `image` filling page 1, its dictionary changed by `edit`. */
+  async function scanPdf(image: Uint8Array, edit: (doc: PDFDocument, dict: PDFDict) => void = () => {}): Promise<Uint8Array> {
+    const doc = await PDFDocument.create();
+    const embedded = await doc.embedJpg(image);
+    doc.addPage([600, 800]).drawImage(embedded, { x: 0, y: 0, width: 600, height: 800 });
+    await embedded.embed();
+    edit(doc, (doc.context.lookup(embedded.ref) as PDFRawStream).dict);
+    doc.addPage([600, 800]);
+    return doc.save();
+  }
+
+  it("fits a scan larger than a model can use to the model's limits before it lowers its quality", async () => {
+    const [w, h] = [3000, 1000];
+    const faint = noise(w * h * 4, 41).map((v) => 200 + (v >> 4));
+    const scan = new Uint8Array(jpeg.encode({ data: faint, width: w, height: h }, 100).data);
+    expect(scan.length).toBeGreaterThan(CAP);
+    mockImageResponse(await scanPdf(scan), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const fit = fitToLimits(w, h);
+    expect(fit.width).toBeLessThan(w);
+    expect(imageWidths(await returnedPdf(result))).toEqual([fit.width]);
+  });
+
+  const icc = (n: number, size = 500) => (doc: PDFDocument, dict: PDFDict) =>
+    dict.set(PDFName.of("ColorSpace"), doc.context.obj(["ICCBased", doc.context.register(doc.context.stream(noise(size), { N: n }))]));
+
+  it.each([1, 3])("shrinks a JPEG whose colour space is an ICC profile of %i components", async (n) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), icc(n)), "application/pdf");
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART }, LOCAL))).toMatchObject({ imagesShrunk: 1 });
+  });
+
+  it("does not shrink a JPEG whose ICC profile has four components", async () => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), icc(4)), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
+  });
+
+  const decode = (space: string, values: number[]) => (doc: PDFDocument, dict: PDFDict) => {
+    dict.set(PDFName.of("ColorSpace"), PDFName.of(space));
+    dict.set(PDFName.of("Decode"), doc.context.obj(values));
+  };
+
+  it.each([
+    ["DeviceRGB", [0, 1, 0, 1, 0, 1]],
+    ["DeviceGray", [0, 1]],
+  ])("shrinks a JPEG in %s whose Decode restates the default", async (space, values) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), decode(space, values)), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const image = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .find((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    // It comes back RGB, so a grey image's one pair would no longer fit it.
+    expect(image.dict.get(PDFName.of("Decode"))).toBeUndefined();
+  });
+
+  it.each([
+    ["inverts", "DeviceRGB", [1, 0, 1, 0, 1, 0]],
+    ["inverts one component", "DeviceRGB", [0, 1, 0, 1, 1, 0]],
+    ["narrows the range", "DeviceRGB", [0, 1, 0, 1, 0, 0.5]],
+    ["has too few pairs", "DeviceRGB", [0, 1]],
+    ["has too many pairs", "DeviceGray", [0, 1, 0, 1, 0, 1]],
+    ["is empty", "DeviceRGB", []],
+  ])("does not shrink a JPEG whose Decode %s", async (_, space, values) => {
+    mockImageResponse(await scanPdf(noiseJpeg(CAP + 200_000), decode(space, values)), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even/);
+  });
+
+  it("keeps both the page's image and the form's when a form with no Resources inside it could mean either", async () => {
+    const kept = await widthsKept("/Fm0 Do", (doc, { Im2, Im4 }) => {
+      const inner = content(doc, "/Im3 Do", FORM);
+      return { xobjects: { Fm0: content(doc, "/Fm1 Do", { ...FORM, Resources: { XObject: { Fm1: inner, Im3: Im2, Im4 } } }) } };
+    });
+    expect(kept).toEqual([1, 2, 3]);
+  });
+
+  it("keeps what a chain of forms draws, however long, without taking its cube in time", async () => {
+    const started = Date.now();
+    const kept = await widthsKept("/Fm0 Do", (doc) => ({
+      xobjects: Object.fromEntries(
+        Array.from({ length: 2_000 }, (_v, i) => [`Fm${i}`, content(doc, i < 1_999 ? `/Fm${i + 1} Do` : "/Im2 Do", { ...FORM, Resources: {} })]),
+      ),
+    }));
+    expect(kept).toEqual([1, 2]);
+    // Most of it is making the PDF; looking every name up again at each step took minutes.
+    expect(Date.now() - started).toBeLessThan(15_000);
+  }, 60_000);
+
+  it("keeps all a page names once reading its forms has taken too many names", async () => {
+    const names = Array.from({ length: 3_000 }, (_v, i) => `/N${i}`).join(" ");
+    const kept = await widthsKept("/Fm0 Do", (doc) => {
+      const same = content(doc, names, FORM);
+      const forms = Object.fromEntries(Array.from({ length: Math.ceil(NAME_BUDGET / 3_000) + 1 }, (_v, i) => [`Fm${i}`, same]));
+      return { xobjects: forms, contents: content(doc, `/Im1 Do ${Object.keys(forms).map((n) => `/${n} Do`).join(" ")}`) };
+    });
+    expect(kept).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps all a page names once the pages before it have taken too many names", async () => {
+    const doc = await PDFDocument.create();
+    const im = (w: number) => doc.context.register(doc.context.stream(new Uint8Array(w), { Type: "XObject", Subtype: "Image", Width: w, Height: 1 }));
+    const xobjects = { Im1: im(1), Im2: im(2) };
+    const names = content(doc, Array.from({ length: 3_000 }, (_v, i) => `/N${i}`).join(" "), FORM);
+    const forms = Object.fromEntries(Array.from({ length: Math.ceil(NAME_BUDGET / 3_000) + 1 }, (_v, i) => [`Fm${i}`, names]));
+    const [busy, plain] = [doc.addPage().node, doc.addPage().node];
+    busy.set(PDFName.of("Resources"), doc.context.obj({ XObject: forms }));
+    busy.set(PDFName.of("Contents"), content(doc, Object.keys(forms).map((n) => `/${n} Do`).join(" ")));
+    plain.set(PDFName.of("Resources"), doc.context.obj({ XObject: xobjects }));
+    plain.set(PDFName.of("Contents"), content(doc, "/Im1 Do"));
+    const loaded = await PDFDocument.load(await doc.save());
+    const named = (d: PDFDocument): number => d.getPage(1).node.Resources()!.lookup(PDFName.of("XObject"), PDFDict).keys().length;
+    pageTrimmer(loaded)(1);
+    expect(named(loaded)).toBe(1);
+    const after = await PDFDocument.load(await doc.save());
+    const both = pageTrimmer(after);
+    both(0);
+    both(1);
+    expect(named(after)).toBe(2);
+  });
+
+  it("reads a name of nested escapes without failing", async () => {
+    expect(await widthsKept(`/#${"23".repeat(20_000)} Do`, () => ({}))).toEqual([1]);
+  });
+
+  it.each([
+    [1, "DeviceGray"],
+    [3, "DeviceRGB"],
+  ])("leaves a scan's bytes as they are when it fits once its profile of %i components has gone", async (n, space) => {
+    const scan = noiseJpeg(380_000);
+    mockImageResponse(await scanPdf(scan, icc(n, 400_000)), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ pages: { first: 1, last: 1 } });
+    expect(meta(result).imagesShrunk).toBeUndefined();
+    const streams = [...(await returnedPdf(result)).context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream);
+    const image = streams.find((o) => o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    expect(image.contents.length).toBe(scan.length);
+    expect(image.dict.get(PDFName.of("ColorSpace"))).toBe(PDFName.of(space));
+  });
+
+  it("leaves out a profile no image uses once its scan is re-encoded, and gives its room to the scan", async () => {
+    const image = await scanPdf(noiseJpeg(CAP - 50_000), (doc, dict) =>
+      // Named through an object of its own, as most producers write it.
+      dict.set(
+        PDFName.of("ColorSpace"),
+        doc.context.register(doc.context.obj(["ICCBased", doc.context.register(doc.context.stream(noise(CAP + 10_000), { N: 3 }))])),
+      ),
+    );
+    mockImageResponse(image, "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    expect(meta(result).sizeBytes).toBeGreaterThan(CAP / 3);
+    const streams = [...(await returnedPdf(result)).context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream);
+    expect(streams.some((o) => o.dict.get(PDFName.of("N")) !== undefined)).toBe(false);
+  });
+
+  /** A grainy JPEG over the cap whose three stored components are about (198, 100, 100): red when read as RGB, green as YCbCr. */
+  function redStoredAsRgb(adobe: boolean, jfif = true): Uint8Array {
+    const side = 1200;
+    const grain = noise(side * side, 51);
+    const data = new Uint8Array(side * side * 4);
+    for (let i = 0; i < side * side; i++) {
+      // jpeg-js stores YCbCr, so it is given the RGB that converts to those components.
+      const [y, cb, cr] = [190 + (grain[i] >> 4), 100, 100];
+      data[i * 4] = y + 1.402 * (cr - 128);
+      data[i * 4 + 1] = y - 0.344136 * (cb - 128) - 0.714136 * (cr - 128);
+      data[i * 4 + 2] = y + 1.772 * (cb - 128);
+    }
+    const out = new Uint8Array(jpeg.encode({ data, width: side, height: side }, 100).data);
+    if (!adobe) return out;
+    const rest = 4 + ((out[4] << 8) | out[5]);
+    const marker = [0xff, 0xee, 0, 14, 0x41, 0x64, 0x6f, 0x62, 0x65, 0, 100, 0, 0, 0, 0, 0];
+    return Uint8Array.from([...out.subarray(0, 2), ...marker, ...out.subarray(jfif ? 2 : rest)]);
+  }
+
+  it.each([
+    ["its Adobe marker says", true, undefined, true],
+    ["its DecodeParms say", false, { ColorTransform: 0 }, true],
+    ["its DecodeParms say, in an array", false, [{ ColorTransform: 0 }], true],
+    ["nothing says, so it is read as YCbCr", false, undefined, false],
+  ])("keeps the colours of a shrunk JPEG stored as RGB when %s", async (_, adobe, parms, rgb) => {
+    const scan = redStoredAsRgb(adobe);
+    expect(scan.length).toBeGreaterThan(CAP);
+    mockImageResponse(await scanPdf(scan, (doc, dict) => parms && dict.set(PDFName.of("DecodeParms"), doc.context.obj(parms as never))), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    const image = [...(await returnedPdf(result)).context.enumerateIndirectObjects()]
+      .map(([, o]) => o)
+      .find((o): o is PDFRawStream => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))!;
+    const [r, g] = jpeg.decode(image.contents, { useTArray: true, formatAsRGBA: false }).data;
+    expect(r > g).toBe(rgb);
+  });
+
+  it.each([
+    ["RGB when its Adobe marker says", false, true],
+    ["YCbCr when it has a JFIF marker too", true, false],
+  ])("reads a page image as %s", async (_, jfif, rgb) => {
+    mockImageResponse(redStoredAsRgb(true, jfif));
+    const result = await imageReadTool({ imageId: "004884748_02613" }, LOCAL);
+    const image = result.find((x) => x.type === "image") as { data: string };
+    const [r, g] = jpeg.decode(Buffer.from(image.data, "base64"), { useTArray: true, formatAsRGBA: false }).data;
+    expect(r > g).toBe(rgb);
+  });
+
+  /** A PDF with `objects` ahead of its own, each the dictionary's other entries and the stream's bytes. */
+  async function pdfAfter(objects: Array<[string, Uint8Array]>): Promise<Uint8Array> {
+    const whole = await pdfOf([0, 0]);
+    const ahead = objects.flatMap(([dict, data], i) => [
+      Buffer.from(`${900 + i} 0 obj\n<< ${dict} /Length ${data.length} >>\nstream\n`),
+      data,
+      Buffer.from("\nendstream\nendobj\n"),
+    ]);
+    return new Uint8Array(Buffer.concat([Buffer.from("%PDF-1.5\n"), ...ahead, whole.subarray(9)]));
+  }
+
+  it("counts what each filter of a stream gives, though the last gives nothing", async () => {
+    const spaces = new Uint8Array(deflateSync(Buffer.alloc(10_000_000, 0x20)));
+    const stream: [string, Uint8Array] = ["/Type /ObjStm /N 0 /First 0 /Filter [/FlateDecode /ASCIIHexDecode]", spaces];
+    mockImageResponse(await pdfAfter([stream, stream]), "application/pdf");
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL))).toMatchObject({ pageCount: 2 });
+    mockImageResponse(await pdfAfter([stream, stream, stream, stream]), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(/it decompresses to more than can be read/);
+  });
+
+  it("counts what a stream gave before it failed", async () => {
+    const block = deflateRawSync(Buffer.alloc(10_000_000, 0x20), { finishFlush: constants.Z_SYNC_FLUSH });
+    // 0x07 starts a last block of the type Flate does not have.
+    const broken: [string, Uint8Array] = ["/Type /ObjStm /N 0 /First 0 /Filter /FlateDecode", Buffer.concat([Buffer.from([0x78, 0x9c]), block, Buffer.from([7])])];
+    mockImageResponse(await pdfAfter([broken]), "application/pdf");
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL))).toMatchObject({ pageCount: 2 });
+    mockImageResponse(await pdfAfter([broken, broken, broken, broken, broken]), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(/it decompresses to more than can be read/);
+  });
+
+  it("stops a decoder at the budget, not after it", async () => {
+    const { context } = await PDFDocument.create();
+    const stream = PDFRawStream.of(context.obj({ Filter: "FlateDecode" }), new Uint8Array(deflateSync(Buffer.alloc(3 * DECODE_BUDGET))));
+    const base = Object.getPrototypeOf(Object.getPrototypeOf(decodePDFRawStream(stream))) as { ensureBuffer(length: number): Uint8Array };
+    const asked = vi.spyOn(base, "ensureBuffer");
+    try {
+      expect(() => decodedBytes(stream)).toThrow("past the decode budget");
+      expect(asked).toHaveBeenCalled();
+      expect(asked.mock.calls.every(([length]) => length <= DECODE_BUDGET)).toBe(true);
+    } finally {
+      asked.mockRestore();
+    }
+  });
+
+  it("does not make an entry for every object a cross-reference stream claims", async () => {
+    const pdf = await pdfAfter([["/Type /XRef /Size 3000000 /W [1 2 1]", new Uint8Array(4)]]);
+    mockImageResponse(pdf, "application/pdf");
+    const started = Date.now();
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL))).toMatchObject({ pageCount: 2 });
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  it("reads an object stream with an empty block that zlib refuses, as pdf-lib does", async () => {
+    const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] >>"];
+    let at = 0;
+    const index = objects.map((o, i) => `${i + 1} ${(at += i ? objects[i - 1].length + 1 : 0)}`).join(" ") + " ";
+    const data = Buffer.concat([Buffer.from([0x78, 0x9c, 0, 0, 0, 0, 0]), deflateRawSync(index + objects.join(" ")), Buffer.alloc(4)]);
+    const pdf = Buffer.concat([
+      Buffer.from(`%PDF-1.5\n9 0 obj\n<< /Type /ObjStm /N 3 /First ${index.length} /Filter /FlateDecode /Length ${data.length} >>\nstream\n`),
+      data,
+      Buffer.from("\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 10 >>\n%%EOF\n"),
+    ]);
+    mockImageResponse(new Uint8Array(pdf), "application/pdf");
+    expect(meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL))).toMatchObject({ pageCount: 1 });
+  });
+
+  it("refuses a PDF whose object streams decode to more than the budget, even split", async () => {
+    const packed = deflateSync(Buffer.alloc(DECODE_BUDGET + 1_000, 0x20));
+    const head = "%PDF-1.5\n1 0 obj\n<< /Type /ObjStm /N 0 /First 0 /Filter /FlateDecode /Length " + packed.length + " >>\nstream\n";
+    const whole = await pdfOf([0, 0]);
+    const bomb = Buffer.concat([Buffer.from(head), packed, Buffer.from("\nendstream\nendobj\n"), whole.subarray(9)]);
+    mockImageResponse(new Uint8Array(bomb), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /could not be split into pages \(it decompresses to more than can be read\)/,
+    );
+  });
+
+  it("does not report fonts left out when a symbolic font keeps the only program", async () => {
+    const doc = await PDFDocument.create();
+    const file = doc.context.register(doc.context.stream(noise(100_000, 33), { Length1: 100_000 }));
+    const font = (flags: number, n: number) =>
+      doc.context.register(
+        doc.context.obj({
+          Type: "Font",
+          Subtype: "TrueType",
+          BaseFont: `S${n}`,
+          FontDescriptor: doc.context.register(doc.context.obj({ Type: "FontDescriptor", FontName: `S${n}`, Flags: flags, FontFile2: file })),
+        }),
+      );
+    const page = doc.addPage([600, 800]);
+    page.drawImage(await doc.embedJpg(noiseJpeg(CAP)), { x: 0, y: 0, width: 600, height: 800 });
+    page.node.Resources()!.set(PDFName.of("Font"), doc.context.obj({ F1: font(32, 1), F2: font(4, 2) }));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(meta(result)).toMatchObject({ imagesShrunk: 1 });
+    expect(meta(result).fontsLeftOut).toBeUndefined();
+    expect(fontPrograms(await returnedPdf(result))).toEqual([100_000, 100_000]);
+  });
+
+  it("keeps a font program that a symbolic font shares with a simple one", async () => {
+    const doc = await PDFDocument.create();
+    const file = doc.context.register(doc.context.stream(noise(CAP + 50_000, 31), { Length1: CAP + 50_000 }));
+    const font = (flags: number, n: number) =>
+      doc.context.register(
+        doc.context.obj({
+          Type: "Font",
+          Subtype: "TrueType",
+          BaseFont: `S${n}`,
+          FontDescriptor: doc.context.register(doc.context.obj({ Type: "FontDescriptor", FontName: `S${n}`, Flags: flags, FontFile2: file })),
+        }),
+      );
+    const fonts = doc.context.obj({ F1: font(32, 1), F2: font(4, 2) });
+    for (let i = 0; i < 2; i++) doc.addPage([600, 800]).node.set(PDFName.of("Resources"), doc.context.obj({ Font: fonts }));
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /Page 1 of .* is \d+ KB even with its fonts left out/,
+    );
+  });
+
+  it("does not re-encode a JPEG with a colour-key Mask, whose keyed colours a re-encode would move", async () => {
+    const doc = await PDFDocument.create();
+    const image = await doc.embedJpg(noiseJpeg(CAP + 200_000));
+    const page = doc.addPage([600, 800]);
+    page.drawImage(image, { x: 0, y: 0, width: 600, height: 800 });
+    await image.embed();
+    (doc.context.lookup(image.ref) as PDFRawStream).dict.set(PDFName.of("Mask"), doc.context.obj([0, 10, 0, 10, 0, 10]));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(/Page 1 of .* is \d+ KB even with its fonts left out/);
+  });
+
+  it("copies a page without the pages its links and annotations name", async () => {
+    const doc = await PDFDocument.create();
+    const contents = doc.addPage([600, 800]);
+    for (let i = 0; i < 2; i++) {
+      const page = doc.addPage([600, 800]);
+      page.drawImage(await doc.embedJpg(noiseJpeg(400_000 + i)), { x: 0, y: 0, width: 600, height: 800 });
+    }
+    const [, chapter, appendix] = doc.getPages();
+    const link = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 0, 10, 10], Dest: [chapter.ref, "Fit"] });
+    const goTo = doc.context.obj({ Type: "Annot", Subtype: "Link", Rect: [0, 20, 10, 30], A: { S: "GoTo", D: [appendix.ref, "Fit"] } });
+    const note = doc.context.obj({ Type: "Annot", Subtype: "Text", Rect: [0, 40, 10, 50], P: appendix.ref });
+    contents.node.set(PDFName.of("Annots"), doc.context.obj([link, goTo, note]));
+    mockImageResponse(await doc.save(), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1, last: 1 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 1, last: 1 } });
+    expect(m.sizeBytes).toBeLessThan(50_000);
+  });
+
+  it("refuses a page too large even with fonts left out and no JPEG to shrink", async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([600, 800]);
+    const raw = noise(CAP + 100_000, 11);
+    const xobject = doc.context.register(
+      doc.context.stream(raw, { Type: "XObject", Subtype: "Image", Width: 1, Height: 1, BitsPerComponent: 8, ColorSpace: "DeviceGray" }),
+    );
+    page.node.set(PDFName.of("Resources"), doc.context.obj({ XObject: { Im0: xobject } }));
+    page.node.set(PDFName.of("Contents"), doc.context.register(doc.context.stream("/Im0 Do")));
+    doc.addPage([600, 800]);
+    mockImageResponse(await doc.save(), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
+      /Page 1 of .* is \d+ KB even with its fonts left out and its JPEG images shrunk, too large to return \(the limit is 700 KB\)\. Open it at /,
+    );
+  });
+
+  it("refuses pages.first past the last page, naming the page count", async () => {
+    mockImageResponse(await pdfOf([0, 0]), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 3 } }, LOCAL)).rejects.toThrow(
+      /has 2 pages; pages\.first 3 is past its last page/,
+    );
+  });
+
+  it("returns what remains when pages.last is past the last page", async () => {
+    mockImageResponse(await pdfOf([0, 0]), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2, last: 9 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 2, pages: { first: 2, last: 2 } });
+    expect(m.nextPage).toBeUndefined();
+  });
+
+  it.each([
+    [{ first: 0 }],
+    [{ first: 1.5 }],
+    [{ first: 3, last: 2 }],
+    [{ last: 2 }],
+    [{ first: "1" }],
+    [[1, 2]],
+    [null],
+  ])("refuses pages %j before any fetch", async (pages) => {
+    await expect(
+      imageReadTool({ memoryArtifactUrl: ART, pages: pages as unknown as ImageReadInput["pages"] }, LOCAL),
+    ).rejects.toThrow(/pages needs first, a page number from 1/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses pages for an image that is not a PDF", async () => {
+    mockImageResponse();
+    await expect(imageReadTool({ imageId: "004884748_02613", pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /is image\/jpeg, not a PDF: pages is only for a PDF Memory/,
+    );
+  });
+
+  it("gives up on a PDF whose junk would take too long to skip", async () => {
+    // pdf-lib's own loop reads a run of whitespace in junk once per byte of it: these 30,000 spaces take it seconds.
+    const junk = new Uint8Array(30_000).fill(0x20);
+    junk.set(new TextEncoder().encode("%PDF-1.4\nnot an object"));
+    junk.set(new TextEncoder().encode("\n%%EOF\n"), junk.length - 7);
+    mockImageResponse(junk, "application/pdf");
+    const started = Date.now();
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /is a PDF of 30 KB that could not be split into pages \(it holds more junk between its objects than can be skipped\)\. Open it at https:\/\/sg30p0/,
+    );
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  it("still splits a PDF with a little junk between its objects", async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([600, 800]);
+    const text = Buffer.from(await doc.save({ useObjectStreams: false })).toString("latin1");
+    const at = text.indexOf("endobj") + "endobj".length;
+    const junky = text.slice(0, at) + "\nstray bytes " + " ".repeat(2_000) + "more\n" + text.slice(at);
+    mockImageResponse(new Uint8Array(Buffer.from(junky, "latin1")), "application/pdf");
+    const m = meta(await imageReadTool({ memoryArtifactUrl: ART, pages: { first: 2 } }, LOCAL));
+    expect(m).toMatchObject({ pageCount: 3, pages: { first: 2, last: 3 } });
+  });
+
+  it("refuses a PDF too large whole that cannot be split, asked with no pages", async () => {
+    const junk = new Uint8Array(CAP + 50_000).fill(0x41);
+    junk.set(new TextEncoder().encode("%PDF-1.4\n"));
+    mockImageResponse(junk, "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART }, LOCAL)).rejects.toThrow(
+      /is a PDF of 750 KB that could not be split into pages \(it has no page tree\)\. Open it at https:\/\/sg30p0/,
+    );
+  });
+
+  it("refuses pages on a small PDF with no page tree", async () => {
+    mockImageResponse(new TextEncoder().encode("%PDF-1.4 tiny"), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /is a PDF of 1 KB that could not be split into pages \(it has no page tree\)\. Open it at /,
+    );
+  });
+
+  it("names an encrypted PDF as encrypted", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([600, 800]);
+    doc.context.trailerInfo.Encrypt = doc.context.register(doc.context.obj({ Filter: "Standard", V: 1, R: 2, O: "x", U: "y", P: -4 }));
+    mockImageResponse(await doc.save({ useObjectStreams: false }), "application/pdf");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, pages: { first: 1 } }, LOCAL)).rejects.toThrow(
+      /could not be split into pages \(it is encrypted\)\. Open it at /,
+    );
   });
 });
 

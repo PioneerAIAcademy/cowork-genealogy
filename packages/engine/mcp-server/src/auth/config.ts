@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { chmod, mkdir, readFile } from "node:fs/promises";
 import type { AppConfig } from "../types/auth.js";
 import type { Principal } from "./principal.js";
+import { AI_RESEARCH_TREE_NAME } from "../constants.js";
 
 export const AUTHORIZATION_URL =
   "https://ident.familysearch.org/cis-web/oauth2/v3/authorization";
@@ -231,6 +232,15 @@ export async function getWikiApiUrl(principal: Principal): Promise<string> {
 export async function getTreeFixtureSetting(principal: Principal): Promise<unknown> {
   if (principal.kind === "bearer") return undefined;
   return (await loadConfig(principal)).treeFixture ?? undefined;
+}
+
+/** The name of the user tree every `user_tree_*` tool finds and creates: `userTreeName`,
+ *  set only by the lite e2e runner so a run writes to a tree of its own, else
+ *  `AI Research`. A bearer always gets `AI Research`. */
+export async function getUserTreeName(principal: Principal): Promise<string> {
+  if (principal.kind === "bearer") return AI_RESEARCH_TREE_NAME;
+  const name = (await loadConfig(principal)).userTreeName;
+  return typeof name === "string" && name.trim() !== "" ? name.trim() : AI_RESEARCH_TREE_NAME;
 }
 
 /** Which matcher scores a pair (`utils/matcher.ts`), and how to reach the service. */
