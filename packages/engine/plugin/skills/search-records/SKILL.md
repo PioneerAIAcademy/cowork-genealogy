@@ -76,7 +76,6 @@ The person appears as father, mother or spouse on records about children, spouse
    - children's marriages naming the person as a parent, which often name both parents and state the parents' residence;
    - children's deaths and burials naming the person as a parent.
 5. On every child's record found, read the other parent's name. A different other parent, or children born in overlapping years in different places, is a lead to a second family; list it with the records that show it.
-6. Read every result pool to the end with `offset`. Split a pool too large to read by decade of the event, by county or by `collectionId`, and read every split pool to the end; never leave a pool at its first pages.
 
 ## Vary before concluding
 
@@ -100,10 +99,12 @@ Rules while varying:
 
 ## When the indexed search finds nothing
 
+Do all four before calling a record not found or a conclusion only probable.
+
 1. Check what the collections cover: `collections_search` for the place, and `catalog_search` for filmed and image-only holdings.
 2. Search the text of unindexed pages with `fulltext_search`, using the surname with a distinguishing term (a spouse's or parent's name, a place).
 3. Browse unindexed volumes with `volume_search`, `image_search` and `image_read` when a record set exists only as images.
-4. Find other sites' collections for the place with `external_links_search`, and build their search links with `build_external_search_url`.
+4. Search other sites: `external_links_search` for the place, then `build_external_search_url` for each site it lists and each site in that tool's own `site` list covering the country. Open each link in the browser and read the results; without a browser, give the user the links.
 
 ## Reading the results
 
