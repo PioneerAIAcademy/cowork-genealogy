@@ -250,7 +250,8 @@ No tool reads or writes a project. What persists:
 
 - On the desktop, `~/.familysearch-mcp/tokens.json` and `config.json` (mode `0o600`).
 - On the connector, Postgres: who may call (`connector_tokens`) and each user's encrypted
-  FamilySearch token. No research.
+  FamilySearch token. No research. Beside it on `malachi`, `DATA_DIR/logs/tools/` keeps the
+  tool server's log for about 14 days: which tool each account id called, and when.
 - On FamilySearch, in the researcher's own account: the `AI Research` user tree, which
   `user_tree_copy`, `user_tree_save`, `user_tree_note` and `user_tree_merge` write and
   `user_tree_find` and `user_tree_read` read. It is public, with its living people hidden
@@ -397,8 +398,10 @@ These gaps change how a correct change is made:
 4. **Nothing checks that a description triggers.** No job measures whether a skill's
    description loads it, or a tool's description gets it picked. A lite run's closing
    message names the skills that loaded.
-5. **Every measurement describes the eval corpus, not production.** There is no production
-   telemetry. Lite runs, comparison runs and `make matcher-accuracy` are live, billed or
+5. **Every measurement describes the eval corpus, not production.** The one
+   production figure is `make malachi-tree-usage`: how many of the connector's research
+   sessions called a save to the `AI Research` tree. It says nothing of how good the
+   research was. Lite runs, comparison runs and `make matcher-accuracy` are live, billed or
    login-gated, so no CI job runs them, and none answers "is this better for a real
    user?" Do not quote a rate from them as a production figure.
 6. **The 60s bridge cap** (§8) is visible only in a live Cowork session.

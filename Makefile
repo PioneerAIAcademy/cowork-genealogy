@@ -361,6 +361,10 @@ beta-block-user: ## Block one beta user: ACCOUNT=<id>. Their cookie and connecto
 beta-delete-user: ## Delete one beta user's rows: ACCOUNT=<id> CODE=<deletion code>; reports only, until CONFIRM=yes
 	@$(MALACHI) delete-user
 
+.PHONY: malachi-tree-usage
+malachi-tree-usage: ## Count the connector's research sessions, and those that save to the AI Research tree: [DAYS=7, up to 14]
+	@$(MALACHI) tree-usage
+
 .PHONY: malachi-prune
 malachi-prune: ## Free Docker's root: this stack's old images, and everyone's build cache older than a week
 	$(MALACHI) prune
@@ -370,7 +374,7 @@ malachi-down: ## Stop the stack; the data stays
 	$(MALACHI) down
 
 .PHONY: malachi-wipe
-malachi-wipe: ## Delete the Postgres data: CONFIRM=yes. Keeps backups and the env file
+malachi-wipe: ## Delete the Postgres data: CONFIRM=yes. Keeps backups, saved logs and the env file
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
