@@ -19,6 +19,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -689,8 +690,8 @@ def test_up_creates_data_dir_private_and_marked(first_run):
     data = Path(env["DATA_DIR"])
     assert stat.S_IMODE(data.stat().st_mode) == 0o700
     assert (data / ".genealogy-beta").exists()
-    assert sorted(p.name for p in data.iterdir()) == [".genealogy-beta", "backups", "postgres"]
-    assert all((data / name).is_dir() for name in ("postgres", "backups"))
+    assert sorted(p.name for p in data.iterdir()) == [".genealogy-beta", "backups", "logs", "postgres"]
+    assert all((data / name).is_dir() for name in ("postgres", "backups", "logs"))
 
 
 @needs_bash
@@ -1295,3 +1296,176 @@ def test_the_code_reaches_no_child_environment_even_through_makeflags(admin_run,
     assert result.returncode == 0, result.stderr
     assert code not in (tmp_path / "env").read_text(encoding="utf-8")
     assert (tmp_path / "stdin").read_text(encoding="utf-8") == code
+
+
+# ── the saved tools log, and make malachi-tree-usage (its count is test_malachi_tree_usage.py) ──
+
+# Every call is appended to FAKE_DIR/calls. `logs` prints FAKE_DIR/log and exits with
+# FAKE_LOGS_STATUS; `compose run` keeps its stdin in FAKE_DIR/stdin.
+FAKE_LOG_DOCKER = """#!/bin/sh
+printf '%s\\n' "$*" >>"$FAKE_DIR/calls"
+for last in "$@"; do :; done
+case "$1 $*" in
+  info*) printf '/no/such/root\\n' ;;
+  logs*)
+    [ ! -f "$FAKE_DIR/log" ] || cat "$FAKE_DIR/log"
+    exit "${FAKE_LOGS_STATUS:-0}"
+    ;;
+  *" ps -a -q "*) printf 'id-%s\\n' "$last" ;;
+  *" run "*) cat >"$FAKE_DIR/stdin" ;;
+esac
+exit 0
+"""
+
+
+class Logged:
+    """malachi.sh against FAKE_LOG_DOCKER and a DATA_DIR that holds a stack."""
+
+    def __init__(self, env: dict[str, str], tmp_path: Path):
+        bin_dir = tmp_path / "log-bin"
+        bin_dir.mkdir()
+        (bin_dir / "docker").write_text(FAKE_LOG_DOCKER, encoding="utf-8")
+        (bin_dir / "docker").chmod(0o755)
+        self.fake = tmp_path
+        self.data = Path(env["DATA_DIR"])
+        self.data.mkdir()
+        (self.data / ".genealogy-beta").touch()
+        self.tools = self.data / "logs" / "tools"
+        self.env = {**env, "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}", "FAKE_DIR": str(tmp_path), "EDGE": "off"}
+
+    def run(self, command: str, log: str | None = None, **extra: str) -> subprocess.CompletedProcess:
+        if log is not None:
+            (self.fake / "log").write_text(log, encoding="utf-8")
+        (self.fake / "calls").unlink(missing_ok=True)
+        return _run([command], {**self.env, **extra})
+
+    def calls(self) -> list[str]:
+        path = self.fake / "calls"
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+    def order(self, *parts: str) -> list[int]:
+        return [next(i for i, call in enumerate(self.calls()) if part in call) for part in parts]
+
+
+@pytest.fixture
+def logged(first_run, tmp_path) -> Logged:
+    return Logged(first_run[1], tmp_path)
+
+
+@needs_bash
+def test_saved_logs_split_by_utc_day_and_resume_from_the_last_line(logged):
+    first, second = "2026-12-01T23:59:59.000000001Z a\n", "2026-12-02T00:00:01.000000002Z b\n"
+    assert logged.run("down", log=first + second).returncode == 0
+    assert (logged.tools / "2026-12-01.log").read_text(encoding="utf-8") == first
+    assert (logged.tools / "2026-12-02.log").read_text(encoding="utf-8") == second
+    assert "logs --timestamps id-tools" in logged.calls()
+    assert logged.run("down").returncode == 0
+    assert "logs --timestamps --since 2026-12-02T00:00:01.000000002Z id-tools" in logged.calls()
+
+
+@needs_bash
+def test_saved_logs_hold_user_ids_so_only_their_owner_reads_them(logged):
+    assert logged.run("down", log="2026-12-01T10:00:00.000000001Z a\n").returncode == 0
+    assert stat.S_IMODE(logged.tools.stat().st_mode) == 0o700
+    assert stat.S_IMODE((logged.tools / "2026-12-01.log").stat().st_mode) == 0o600
+
+
+@needs_bash
+def test_a_line_with_no_timestamp_goes_to_todays_file(logged):
+    days = {time.strftime("%Y-%m-%d", time.gmtime())}
+    assert logged.run("down", log="no stamp here\n").returncode == 0
+    days.add(time.strftime("%Y-%m-%d", time.gmtime()))
+    [file] = logged.tools.glob("*.log")
+    assert file.stem in days and file.read_text(encoding="utf-8") == "no stamp here\n"
+    assert not (logged.tools / ".since").exists()
+
+
+@needs_bash
+def test_saved_logs_go_fourteen_days_after_their_last_write(logged):
+    logged.tools.mkdir(parents=True)
+    old, fresh = logged.tools / "old.log", logged.tools / "fresh.log"
+    for file, days in ((old, 14.5), (fresh, 13.5)):
+        file.write_text("x\n", encoding="utf-8")
+        stamp = time.time() - days * 86400
+        os.utime(file, (stamp, stamp))
+    assert logged.run("down").returncode == 0
+    assert not old.exists() and fresh.exists()
+
+
+@needs_bash
+def test_up_saves_the_old_log_before_it_replaces_the_container(logged):
+    result = logged.run("up", log="2026-12-01T10:00:00.000000001Z a\n")
+    assert result.returncode == 0, result.stderr
+    saved, replaced = logged.order("logs --timestamps id-tools", " up -d --build --remove-orphans web tools")
+    assert saved < replaced
+    assert (logged.tools / "2026-12-01.log").exists()
+
+
+@needs_bash
+def test_a_log_that_cannot_be_saved_does_not_stop_a_deploy(logged):
+    result = logged.run("up", FAKE_LOGS_STATUS="1")
+    assert result.returncode == 0, result.stderr
+    assert "could not save the tools log" in result.stderr
+    assert logged.order(" up -d --build --remove-orphans web tools")
+
+
+@needs_bash
+def test_down_stops_the_tool_server_saves_then_removes(logged):
+    assert logged.run("down").returncode == 0
+    stop, saved, removed = logged.order(" stop tools", "logs --timestamps id-tools", " down --remove-orphans")
+    assert stop < saved < removed
+
+
+@needs_bash
+def test_down_before_any_up_creates_nothing_and_up_still_works(first_run):
+    path, env = first_run
+    fake_env = _with_fake_docker(path.parent, env)
+    assert _run(["down"], fake_env).returncode == 0
+    assert not Path(env["DATA_DIR"]).exists()
+    result = _run(["up"], {**fake_env, "EDGE": "off"})
+    assert result.returncode == 0, result.stderr
+
+
+@needs_bash
+def test_wipe_keeps_the_saved_logs_and_says_so(logged):
+    logged.tools.mkdir(parents=True)
+    (logged.tools / "2026-12-01.log").write_text("x\n", encoding="utf-8")
+    result = logged.run("wipe", CONFIRM="yes")
+    assert result.returncode == 0, result.stderr
+    assert (logged.tools / "2026-12-01.log").exists()
+    assert f"{logged.data}/logs" in result.stdout.splitlines()[-1]
+
+
+@needs_bash
+def test_tree_usage_saves_first_then_pipes_every_saved_line_to_the_count(logged):
+    logged.tools.mkdir(parents=True)
+    (logged.tools / "2026-11-30.log").write_text("an earlier file, no final newline", encoding="utf-8")
+    result = logged.run("tree-usage", log="2026-12-01T10:00:00.000000001Z a\n")
+    assert result.returncode == 0, result.stderr
+    assert sorted((logged.fake / "stdin").read_text(encoding="utf-8").splitlines()) == [
+        "2026-12-01T10:00:00.000000001Z a", "an earlier file, no final newline"]
+    assert logged.calls()[-1].endswith(" web python /opt/malachi/tree_usage.py --days 7")
+
+
+@needs_bash
+@pytest.mark.parametrize("days", ["1", "14"])
+def test_tree_usage_takes_one_to_fourteen_days(logged, days):
+    result = logged.run("tree-usage", log="2026-12-01T10:00:00.000000001Z a\n", DAYS=days)
+    assert result.returncode == 0, result.stderr
+    assert logged.calls()[-1].endswith(f"--days {days}")
+
+
+@needs_bash
+@pytest.mark.parametrize("days", ["0", "15", "abc", "1.5", "-1", "99999999999999999999"])
+def test_tree_usage_refuses_any_other_days(logged, days):
+    result = logged.run("tree-usage", DAYS=days)
+    assert result.returncode == 1 and "DAYS must be" in result.stderr
+    assert logged.calls() == []
+
+
+@needs_bash
+def test_tree_usage_with_nothing_saved_says_so(logged):
+    result = logged.run("tree-usage")
+    assert result.returncode == 0, result.stderr
+    assert "no tool server log is saved" in result.stdout
+    assert not any(" run " in call for call in logged.calls())
