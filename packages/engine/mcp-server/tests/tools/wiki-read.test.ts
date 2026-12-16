@@ -60,7 +60,8 @@ describe("wikiReadTool", () => {
   });
 
   it("throws a descriptive error on 404", async () => {
-    mockFetch.mockResolvedValueOnce({
+    // Every request 404s, the corpus search after the page's included.
+    mockFetch.mockResolvedValue({
       ok: false,
       status: 404,
       json: async () => ({ detail: "No wiki page found" }),
@@ -346,10 +347,37 @@ describe("wikiReadSchema, paging", () => {
   });
 });
 
-describe("wikiReadTool, a missing regional record-type page (issue #4516)", () => {
-  const notFound = { ok: false, status: 404, json: async () => ({}) };
-  const plainFor = (slug: string) => `No wiki page found for "${slug}". The page may not exist in the corpus.`;
+// A missing page's lookups (the country's page, the corpus search) run together, so these
+// tests answer each request by its address, never by call order.
+const notFound = { ok: false, status: 404, json: async () => ({}) };
+const plainFor = (slug: string) => `No wiki page found for "${slug}". The page may not exist in the corpus.`;
+const SEARCH_HINT = " Pages the corpus search finds for this title, best match first: ";
+const searchRanks = (...titles: string[]) => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ results: titles.map((page_title) => ({ page_title })) }),
+});
+const pageFound = (title: string) => ({ ok: true, status: 200, json: async () => ({ title, content: "# P", source_url: "" }) });
 
+/** Answers each page GET from `pages` by slug (any other page is missing) and every search with `search`. */
+function servePages(pages: Record<string, unknown>, search: unknown = searchRanks()): void {
+  mockFetch.mockImplementation(async (url: string) => {
+    if (url === `${API_BASE}/search`) return search;
+    return pages[decodeURIComponent(url.slice(`${API_BASE}/page/`.length))] ?? notFound;
+  });
+}
+
+/** The routine answer's message for a page that is missing. */
+async function notFoundAnswer(url: string): Promise<string> {
+  const answer = await wikiReadTool({ url }, LOCAL).then(
+    () => null,
+    (e: unknown) => e
+  );
+  expect(answer).toBeInstanceOf(RoutineAnswer);
+  return (answer as Error).message;
+}
+
+describe("wikiReadTool, a missing regional record-type page (issue #4516)", () => {
   it("derives the country's slug from a regional record-type slug", () => {
     expect(countryTopicSlug("Württemberg,_Germany_Naming_Customs")).toBe("Germany_Naming_Customs");
     expect(countryTopicSlug("Bavaria_(Bayern),_German_Empire_Church_Records")).toBe("German_Empire_Church_Records");
@@ -359,44 +387,131 @@ describe("wikiReadTool, a missing regional record-type page (issue #4516)", () =
   });
 
   it("names the country's page when it exists", async () => {
-    mockFetch
-      .mockResolvedValueOnce(notFound)
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ title: "Germany_Naming_Customs", content: "# G", source_url: "" }),
-      });
-    const err = await wikiReadTool(
-      { url: "https://www.familysearch.org/en/wiki/W%C3%BCrttemberg,_Germany_Naming_Customs" },
-      LOCAL
-    ).catch((e: Error) => e);
-    expect((err as Error).message).toBe(
+    servePages({ Germany_Naming_Customs: pageFound("Germany_Naming_Customs") });
+    expect(await notFoundAnswer("https://www.familysearch.org/en/wiki/W%C3%BCrttemberg,_Germany_Naming_Customs")).toBe(
       `${plainFor("Württemberg,_Germany_Naming_Customs")} The country's page exists: ` +
         "https://www.familysearch.org/en/wiki/Germany_Naming_Customs"
     );
-    expect(mockFetch.mock.calls[1][0]).toBe(`${API_BASE}/page/Germany_Naming_Customs`);
+    expect(mockFetch).toHaveBeenCalledWith(
+      `${API_BASE}/page/Germany_Naming_Customs`,
+      expect.objectContaining({ method: "GET" })
+    );
   });
 
   it("keeps the plain message when the country's page is missing too", async () => {
-    mockFetch.mockResolvedValue(notFound);
-    const err = await wikiReadTool({ url: "https://www.familysearch.org/en/wiki/Hordaland,_Norway_Census" }, LOCAL).catch(
-      (e: Error) => e
+    servePages({});
+    expect(await notFoundAnswer("https://www.familysearch.org/en/wiki/Hordaland,_Norway_Census")).toBe(
+      plainFor("Hordaland,_Norway_Census")
     );
-    expect((err as Error).message).toBe(plainFor("Hordaland,_Norway_Census"));
   });
 
   it("keeps the plain message when the country lookup fails", async () => {
-    mockFetch.mockResolvedValueOnce(notFound).mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
-    const err = await wikiReadTool({ url: "https://www.familysearch.org/en/wiki/Hordaland,_Norway_Census" }, LOCAL).catch(
-      (e: Error) => e
+    servePages({ Norway_Census: { ok: false, status: 503, json: async () => ({}) } });
+    expect(await notFoundAnswer("https://www.familysearch.org/en/wiki/Hordaland,_Norway_Census")).toBe(
+      plainFor("Hordaland,_Norway_Census")
     );
-    expect((err as Error).message).toBe(plainFor("Hordaland,_Norway_Census"));
   });
 
-  it("makes no second request for a missing page that is not a regional record-type page", async () => {
-    mockFetch.mockResolvedValueOnce(notFound);
-    await expect(wikiReadTool({ url: TEST_URL }, LOCAL)).rejects.toThrow(/No wiki page found/);
-    expect(mockFetch).toHaveBeenCalledTimes(1);
+  it("makes no country lookup for a missing page that is not a regional record-type page", async () => {
+    servePages({});
+    expect(await notFoundAnswer(TEST_URL)).toBe(plainFor("Portugal_Genealogy"));
+    // The one request after the page's own is the search.
+    expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([`${API_BASE}/page/Portugal_Genealogy`, `${API_BASE}/search`]);
+  });
+});
+
+describe("wikiReadTool, a missing page names the titles the corpus search ranks first", () => {
+  const WIKI = "https://www.familysearch.org/en/wiki";
+  const searchCalls = () => mockFetch.mock.calls.filter(([url]) => url === `${API_BASE}/search`);
+
+  it("names the first three distinct titles as wiki URLs, best first, from a search for the missing title", async () => {
+    servePages(
+      {},
+      searchRanks(
+        "Friesland, Netherlands Genealogy",
+        "Friesland, Netherlands Genealogy",
+        "Netherlands Archive Spotlight: Friesland",
+        "Netherlands Genealogy",
+        "Netherlands Online Genealogy Records"
+      )
+    );
+    expect(await notFoundAnswer(`${WIKI}/Friesland,_The_Netherlands_Genealogy`)).toBe(
+      plainFor("Friesland,_The_Netherlands_Genealogy") +
+        SEARCH_HINT +
+        `${WIKI}/Friesland,_Netherlands_Genealogy; ${WIKI}/Netherlands_Archive_Spotlight:_Friesland; ${WIKI}/Netherlands_Genealogy`
+    );
+    expect(searchCalls()).toHaveLength(1);
+    const init = searchCalls()[0][1] as RequestInit;
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ query: "Friesland, The Netherlands Genealogy" });
+  });
+
+  it("decodes a percent-encoded title, names a page once however its title is written, and leaves out the missing title", async () => {
+    servePages(
+      {},
+      searchRanks(
+        "Michoacan, Mexico Genealogy",
+        "Michoac%C3%A1n, Mexico Genealogy",
+        "Michoacán, Mexico Genealogy",
+        "Mexico Genealogy"
+      )
+    );
+    expect(await notFoundAnswer(`${WIKI}/Michoacan,_Mexico_Genealogy`)).toBe(
+      plainFor("Michoacan,_Mexico_Genealogy") + SEARCH_HINT + `${WIKI}/Michoacán,_Mexico_Genealogy; ${WIKI}/Mexico_Genealogy`
+    );
+  });
+
+  it("names the country's page once: the search's titles follow, without it", async () => {
+    servePages(
+      { Germany_Naming_Customs: pageFound("Germany_Naming_Customs") },
+      searchRanks("Germany Naming Customs", "Württemberg, Germany Genealogy")
+    );
+    expect(await notFoundAnswer(`${WIKI}/W%C3%BCrttemberg,_Germany_Naming_Customs`)).toBe(
+      `${plainFor("Württemberg,_Germany_Naming_Customs")} The country's page exists: ${WIKI}/Germany_Naming_Customs` +
+        SEARCH_HINT +
+        `${WIKI}/Württemberg,_Germany_Genealogy`
+    );
+  });
+
+  it("keeps the plain message when the search finds nothing", async () => {
+    servePages({}, searchRanks());
+    expect(await notFoundAnswer(`${WIKI}/Friesland,_The_Netherlands_Genealogy`)).toBe(
+      plainFor("Friesland,_The_Netherlands_Genealogy")
+    );
+  });
+
+  it("keeps the plain message when the search fails", async () => {
+    servePages({}, { ok: false, status: 503, json: async () => ({}) });
+    expect(await notFoundAnswer(`${WIKI}/Friesland,_The_Netherlands_Genealogy`)).toBe(
+      plainFor("Friesland,_The_Netherlands_Genealogy")
+    );
+  });
+
+  it("returns by the extras deadline when the search answers slowly", async () => {
+    // The page answers 404 at once and the search 60 s later, past the 50 s extras deadline.
+    const after = <T>(ms: number, value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      mockFetch.mockImplementation((url: string) =>
+        url === `${API_BASE}/search`
+          ? after(60_000, searchRanks("Friesland, Netherlands Genealogy"))
+          : Promise.resolve(notFound)
+      );
+      let settled = false;
+      const call = wikiReadTool({ url: `${WIKI}/Friesland,_The_Netherlands_Genealogy` }, LOCAL)
+        .catch((e: unknown) => e)
+        .finally(() => {
+          settled = true;
+        });
+      await vi.advanceTimersByTimeAsync(WIKI_EXTRAS_DEADLINE_MS);
+      expect(settled).toBe(true);
+      const answer = await call;
+      expect(answer).toBeInstanceOf(RoutineAnswer);
+      expect((answer as Error).message).toBe(plainFor("Friesland,_The_Netherlands_Genealogy"));
+      await vi.advanceTimersByTimeAsync(30_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
