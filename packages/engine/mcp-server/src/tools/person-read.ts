@@ -303,6 +303,9 @@ export async function readPerson(
     /** Where a person who is not found was looked for, in the not-found and
      *  deleted answers. Defaults to "the FamilySearch Family Tree". */
     treeName?: string;
+    /** `true`: read FamilySearch even when the run has a `treeFixture`
+     *  (`user_tree_read`, whose people are in the run's own user tree). */
+    liveOnly?: boolean;
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
@@ -311,7 +314,7 @@ export async function readPerson(
   // are spent inside the same budget the 60s bridge abort measures.
   const deadline = opts.deadline ?? Date.now() + PERSON_READ_BUDGET_MS;
   const pid = personId.trim();
-  const fixture = await loadTreeFixture(principal);
+  const fixture = opts.liveOnly === true ? null : await loadTreeFixture(principal);
   if (fixture) return fixturePersonRead(fixture, pid);
   const { result, resolvedId, raw } = await fetchAndConvert(
     principal,

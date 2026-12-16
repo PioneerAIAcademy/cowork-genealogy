@@ -7,8 +7,8 @@
 // Nothing here writes: finding the tree never creates it.
 
 import type { Principal } from "../auth/principal.js";
-import { rejectedTokenMessage } from "../auth/config.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { getUserTreeName, rejectedTokenMessage } from "../auth/config.js";
+import { AI_RESEARCH_TREE_NAME, BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "./fs-fetch.js";
 import { SessionLockTimeout, withSessionTree, withSessionTreeHeld } from "./session-tree.js";
 import type {
@@ -18,7 +18,7 @@ import type {
 import type { FSGroup, FSTreeChange, FSUserTreePerson } from "../types/user-tree.js";
 
 export const FS_API = "https://api.familysearch.org";
-export const AI_RESEARCH_TREE_NAME = "AI Research";
+export { AI_RESEARCH_TREE_NAME };
 /** How the not-found answers name the tree. */
 export const AI_RESEARCH_TREE_LABEL = "the researcher's AI Research tree";
 
@@ -89,7 +89,8 @@ export async function findResearchTree(principal: Principal, deadline: number): 
 }
 
 /** The `AI Research` group, with its tree when it has one ("A group of that name
- *  with no tree is given one": only a save or a copy does that). */
+ *  with no tree is given one": only a save or a copy does that). A lite e2e run looks
+ *  for its own tree's name instead (`getUserTreeName`). */
 export async function findResearchGroup(
   principal: Principal,
   deadline: number,
@@ -98,8 +99,9 @@ export async function findResearchGroup(
     await treeGet(principal, "/platform/groups", FS_MEDIA, deadline),
     "the researcher's groups",
   );
+  const name = await getUserTreeName(principal);
   const named = (body?.groups ?? [])
-    .filter((g) => g.name === AI_RESEARCH_TREE_NAME && typeof g.id === "string")
+    .filter((g) => g.name === name && typeof g.id === "string")
     .sort((a, b) => (a.id! < b.id! ? -1 : a.id! > b.id! ? 1 : 0));
   const group = named[0];
   if (!group) return null;
