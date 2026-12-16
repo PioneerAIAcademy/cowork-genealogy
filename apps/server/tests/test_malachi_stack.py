@@ -11,9 +11,7 @@ from __future__ import annotations
 
 import copy
 import http.server
-import io
 import ipaddress
-import json
 import os
 import re
 import shutil
@@ -39,8 +37,8 @@ TEMPLATE = MALACHI / "env.template"
 SCRIPT = MALACHI / "malachi.sh"
 TAILSCALE = ROOT / "scripts" / "tailscale-services.sh"
 
-SERVICES = {"postgres", "minio", "minio-init", "migrate", "web", "tools", "edge"}
-LONG_RUNNING = {"postgres", "minio", "web", "tools", "edge"}
+SERVICES = {"postgres", "migrate", "web", "tools", "edge"}
+LONG_RUNNING = {"postgres", "web", "tools", "edge"}
 SECRET_NAME = re.compile(r"PASSWORD|SECRET|_KEY$|TOKEN")
 REQUIRED_VALUE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*):\?[^}]*\}")
 DSN_PASSWORD = re.compile(r"://[^:/@\s]+:([^@\s]*)@")
@@ -124,22 +122,16 @@ def _argv(service: dict) -> str:
     return " ".join(str(p) for p in parts)
 
 
-# A secret whose blank is its off state, so it cannot be a required ${VAR:?}. The shape rule
-# pins where it may sit and what it may be; the web tier refuses seeding on with no key.
-BLANK_WHEN_OFF = {"OPENROUTER_SEED_KEY"}
-
-
 def password_violations(doc: dict) -> list[str]:
     out = []
     for name, service in doc["services"].items():
         for key, value in _env(service).items():
-            if SECRET_NAME.search(key) and key not in BLANK_WHEN_OFF and not REQUIRED_VALUE.fullmatch(value):
+            if SECRET_NAME.search(key) and not REQUIRED_VALUE.fullmatch(value):
                 out.append(f"default password: {name} {key} is not a bare ${{VAR:?}}")
             match = DSN_PASSWORD.search(_required_as_name(value))
             if match and not re.fullmatch(r"<\w+>", match.group(1)):
                 out.append(f"default password: {name} {key} carries a password in its DSN")
-        argv = _argv(service)
-        if re.search(r"\bmc\s+alias\s+set\b", argv) or DSN_PASSWORD.search(argv):
+        if DSN_PASSWORD.search(_argv(service)):
             out.append(f"default password: {name} has credentials in argv")
     return out
 
@@ -148,16 +140,11 @@ def dev_login_violations(doc: dict) -> list[str]:
     out = []
     for name, service in doc["services"].items():
         for key in _env(service):
-            if key in ("DEV_LOGIN", "DEV_PATHS"):
+            if key == "DEV_LOGIN":
                 out.append(f"dev-login: {name} sets {key}")
         if "env_file" in service:
             out.append(f"dev-login: {name} has an env_file, which can set anything")
     return out
-
-
-def chat_violations(doc: dict) -> list[str]:
-    value = _env(doc["services"]["web"]).get("GENEALOGY_CHAT")
-    return [] if value == "false" else [f"chat: web's GENEALOGY_CHAT is {value!r}, not false"]
 
 
 def _is_public_address(text: Any) -> bool:
@@ -177,15 +164,8 @@ def shape_violations(doc: dict) -> list[str]:
     resolvers = [resolvers] if isinstance(resolvers, str) else resolvers
     if not resolvers or not all(_is_public_address(r) for r in resolvers):
         out.append("dns: tools needs public resolvers, or the public name gives the tailnet address and is refused")
-    if web.get("WEB_DIST_DIR") != "":
-        out.append("spa: web must set WEB_DIST_DIR to a literal blank")
     if "--no-access-log" not in _argv(services["web"]):
         out.append("logs: uvicorn's access log prints query strings")
-    if web.get("OPENROUTER_LINKING_ENABLED") != "false":
-        out.append("openrouter: web must set OPENROUTER_LINKING_ENABLED to a literal false")
-    for name, env in (("web", web), ("tools", tools)):
-        if env.get("UPLOADS_ENABLED") != "${UPLOADS_ENABLED:-false}":
-            out.append(f"uploads: {name}'s UPLOADS_ENABLED comes from the env file and defaults to false")
     if tools.get("GENEALOGY_SHARED_COLLECTIONS_CACHE") != "true":
         out.append("collections: tools must share one catalog cache across patrons")
     for key in ("GENEALOGY_FS_CALLS_PER_MINUTE",):
@@ -201,13 +181,6 @@ def shape_violations(doc: dict) -> list[str]:
     for key in ("GIT_SHA", "GIT_DIRTY"):
         if build_args.get(key) != f"${{{key}:-}}":
             out.append(f"build id: tools' build must take {key} from malachi.sh")
-    # Seeding at first connect is the lead's switch, off unless the env file says true.
-    for key in ("OPENROUTER_SEED_AT_CONNECT", "OPENROUTER_SEED_KEY"):
-        if web.get(key) != f"${{{key}:-}}":
-            out.append(f"seeding: web's {key} comes from the env file, blank by default")
-        for name, service in services.items():
-            if name != "web" and key in _env(service):
-                out.append(f"seeding: only web holds {key}, not {name}")
     # Both tiers print the issuer, and a client compares the two; the web tier's is also
     # what registers Claude's sign-in routes at all (#3997).
     for name, env in (("tools", tools), ("web", web)):
@@ -223,8 +196,6 @@ def shape_violations(doc: dict) -> list[str]:
         if "container_name" in service:
             out.append(f"container_name: {name}")
         env = _env(service)
-        if "QUEUE_URL" in env:
-            out.append(f"queue: {name} sets QUEUE_URL")
         if "MIGRATE_PG_DSN" in env and name != "migrate":
             out.append(f"owner dsn: {name} holds it")
         for key in ("PG_DSN", "GENEALOGY_PG_DSN"):
@@ -236,10 +207,9 @@ def shape_violations(doc: dict) -> list[str]:
         logging = service.get("logging") or {}
         if logging.get("driver") != "json-file" or not (logging.get("options") or {}).get("max-size"):
             out.append(f"logging: {name} has no rotation")
-    for name in ("postgres", "minio"):
-        if not any(m.startswith("<DATA_DIR>/") for m in _mounts(services[name])):
-            out.append(f"data: {name} is not under DATA_DIR")
-    for name in ("postgres", "minio", "web", "tools"):
+    if not any(m.startswith("<DATA_DIR>/") for m in _mounts(services["postgres"])):
+        out.append("data: postgres is not under DATA_DIR")
+    for name in ("postgres", "web", "tools"):
         if not services[name].get("mem_limit"):
             out.append(f"memory: {name} has no mem_limit")
     if "-h 127.0.0.1" not in " ".join(services["postgres"]["healthcheck"]["test"]):
@@ -248,9 +218,6 @@ def shape_violations(doc: dict) -> list[str]:
     for name in ("web", "tools"):
         if (wait.get(name) or {}).get("condition") != "service_healthy":
             out.append(f"edge: must wait for {name} to be healthy")
-        bucket = (services[name].get("depends_on") or {}).get("minio-init") or {}
-        if bucket.get("condition") != "service_completed_successfully":
-            out.append(f"{name}: must wait for minio-init to make the bucket")
     if "genealogy.edge-conf" not in (services["edge"].get("labels") or {}):
         out.append("edge: no label ties it to nginx.conf")
     return out
@@ -261,7 +228,6 @@ RULES: dict[str, Callable[[dict], list[str]]] = {
     "docker.sock": docker_sock_violations,
     "default password": password_violations,
     "dev-login": dev_login_violations,
-    "chat": chat_violations,
     "shape": shape_violations,
 }
 
@@ -346,36 +312,19 @@ DEFECTS: list[tuple[str, str, Callable[[dict], None]]] = [
                                                       "postgresql://genealogy_dml:proto@postgres:5432/genealogy")),
     ("default password", "default in a DSN", _set_env("web", "PG_DSN",
                                                       "postgresql://genealogy_dml:${DML:-x}@postgres:5432/genealogy")),
-    ("default password", "list form", _env_as_list("minio", "MINIO_ROOT_PASSWORD=protoproto")),
-    ("default password", "mc alias in argv", _set("minio-init", "command",
-                                                  ["mc alias set beta http://minio:9000 u protoproto"])),
+    ("default password", "list form", _env_as_list("web", "ANOTHER_PASSWORD=protoproto")),
     ("default password", "DSN in argv", _set("migrate", "command",
                                              ["psql", "postgresql://postgres:proto@postgres:5432/genealogy"])),
     ("dev-login", "map form", _set_env("web", "DEV_LOGIN", "true")),
     ("dev-login", "list form", _env_as_list("web", "DEV_LOGIN=true")),
     ("dev-login", "false still counts", _set_env("web", "DEV_LOGIN", "false")),
     ("dev-login", "on tools", _set_env("tools", "DEV_LOGIN", "true")),
-    ("dev-login", "DEV_PATHS", _set_env("tools", "DEV_PATHS", "true")),
     ("dev-login", "env_file", _set("web", "env_file", ["./secrets.env"])),
-    ("chat", "omitted", _drop_env("web", "GENEALOGY_CHAT")),
-    ("chat", "on", _set_env("web", "GENEALOGY_CHAT", "true")),
-    ("chat", "from the shell", _set_env("web", "GENEALOGY_CHAT", "${GENEALOGY_CHAT:-false}")),
-    ("chat", "only on tools", _all(_drop_env("web", "GENEALOGY_CHAT"), _set_env("tools", "GENEALOGY_CHAT", "false"))),
-    ("shape", "SPA left on", _drop_env("web", "WEB_DIST_DIR")),
-    ("shape", "a queue", _set_env("web", "QUEUE_URL", "http://elasticmq:9324/000000000000/turns")),
     ("shape", "a container_name", _set("web", "container_name", "x")),
     ("shape", "access log on", _set("web", "command", ["uvicorn", "web.app:app", "--port", "8085"])),
     ("shape", "tools writable", _set("tools", "read_only", False)),
     ("shape", "edge writable", _unset("edge", "read_only")),
     ("shape", "dml_role.py not mounted", _unset("migrate", "volumes")),
-    ("shape", "OpenRouter linking on", _set_env("web", "OPENROUTER_LINKING_ENABLED", "true")),
-    ("shape", "OpenRouter linking left out", _drop_env("web", "OPENROUTER_LINKING_ENABLED")),
-    ("shape", "OpenRouter linking from the env file", _set_env("web", "OPENROUTER_LINKING_ENABLED",
-                                                               "${OPENROUTER_LINKING_ENABLED:-false}")),
-    ("shape", "uploads on in web", _set_env("web", "UPLOADS_ENABLED", "true")),
-    ("shape", "uploads on in tools", _set_env("tools", "UPLOADS_ENABLED", "true")),
-    ("shape", "uploads default to on", _set_env("web", "UPLOADS_ENABLED", "${UPLOADS_ENABLED:-true}")),
-    ("shape", "uploads off in tools alone", _drop_env("tools", "UPLOADS_ENABLED")),
     ("shape", "collections cache per token", _drop_env("tools", "GENEALOGY_SHARED_COLLECTIONS_CACHE")),
     ("shape", "a limit the env file cannot reach", _drop_env("tools", "GENEALOGY_FS_CALLS_PER_MINUTE")),
     ("shape", "links from a second setting", _set_env("tools", "WEB_PUBLIC_URL", "${WEB_PUBLIC_URL:-}")),
@@ -391,26 +340,13 @@ DEFECTS: list[tuple[str, str, Callable[[dict], None]]] = [
     ("shape", "a build id fixed in the file", _set("tools", "build", {
         "context": "../../../..", "dockerfile": "apps/server/proto/tools/Dockerfile",
         "args": {"GIT_SHA": "abc1234", "GIT_DIRTY": "${GIT_DIRTY:-}"}})),
-    ("shape", "seeding the env file cannot turn on", _drop_env("web", "OPENROUTER_SEED_AT_CONNECT")),
-    ("shape", "seeding on for everyone", _set_env("web", "OPENROUTER_SEED_AT_CONNECT", "true")),
-    ("shape", "seeding with no key to give", _drop_env("web", "OPENROUTER_SEED_KEY")),
-    ("shape", "the seed key on the tool server", _set_env("tools", "OPENROUTER_SEED_KEY", "${OPENROUTER_SEED_KEY:-}")),
-    ("shape", "the seed key on the edge", _set_env("edge", "OPENROUTER_SEED_KEY", "${OPENROUTER_SEED_KEY:-}")),
-    ("shape", "a seed key written into the file", _set_env("web", "OPENROUTER_SEED_KEY", "sk-or-v1-x")),
-    ("shape", "a required seed key, which would refuse a stack that seeds nobody",
-     _set_env("web", "OPENROUTER_SEED_KEY", "${OPENROUTER_SEED_KEY:?set in the env file}")),
     ("shape", "owner DSN on web", _set_env("web", "MIGRATE_PG_DSN", "x")),
     ("shape", "owner on tools", _set_env("tools", "GENEALOGY_PG_DSN",
                                          "postgresql://postgres:${POSTGRES_PASSWORD:?x}@postgres:5432/genealogy")),
     ("shape", "edge does not wait", _unset("edge", "depends_on")),
-    ("shape", "tools does not wait for the bucket", _set("tools", "depends_on", {
-        "postgres": {"condition": "service_healthy"},
-        "migrate": {"condition": "service_completed_successfully"},
-        "minio": {"condition": "service_healthy"},
-    })),
     ("shape", "health check on the socket", _set("postgres", "healthcheck", {"test": ["CMD-SHELL", "pg_isready -U postgres"]})),
     ("shape", "no memory cap", _unset("tools", "mem_limit")),
-    ("shape", "no rotation", _unset("minio", "logging")),
+    ("shape", "no rotation", _unset("edge", "logging")),
     ("shape", "one-shot restarts", _set("migrate", "restart", "unless-stopped")),
     ("shape", "tools on the host's resolver", _unset("tools", "dns")),
     ("shape", "no resolvers", _set("tools", "dns", [])),
@@ -431,11 +367,8 @@ LEGITIMATE: list[tuple[str, str, Callable[[dict], None]]] = [
     ("default password", "required in a DSN", _set_env("web", "PG_DSN",
                                                        "postgresql://genealogy_dml:${DML_PASSWORD:?x}@postgres/g")),
     ("default password", "a harmless blank", _set_env("tools", "WIKI_API_URL", "${WIKI_API_URL:-}")),
-    ("default password", "a plain setting", _set_env("web", "GENEALOGY_S3_BUCKET", "projects")),
+    ("default password", "a plain setting", _set_env("tools", "WIKI_API_URL", "https://wiki.example.test")),
     ("dev-login", "a key that merely contains DEV", _set_env("web", "DEVICE_NAME", "x")),
-    ("chat", "list form", _all(_drop_env("web", "GENEALOGY_CHAT"), _env_as_list("web", "GENEALOGY_CHAT=false"))),
-    ("chat", "unquoted", _set_env("web", "GENEALOGY_CHAT", False)),
-    ("shape", "linking off, unquoted", _set_env("web", "OPENROUTER_LINKING_ENABLED", False)),
     ("shape", "list form", _env_as_list("web")),
     ("shape", "one resolver as a string", _set("tools", "dns", "9.9.9.9")),
     ("shape", "an IPv6 resolver", _set("tools", "dns", ["2606:4700:4700::1111"])),
@@ -466,33 +399,22 @@ def test_compose_rule_ignores_a_comment():
     assert [v for rule in RULES.values() for v in rule(doc)] == []
 
 
-def test_a_listed_service_outside_the_seven_fails():
+@pytest.mark.parametrize("name", ["worker", "minio"])
+def test_a_listed_service_outside_the_five_fails(name):
     doc = copy.deepcopy(_load())
-    doc["services"]["worker"] = {"restart": "unless-stopped"}
+    doc["services"][name] = {"restart": "unless-stopped"}
     assert any(v.startswith("services:") for v in shape_violations(doc))
 
 
 def test_the_template_carries_no_secret_and_no_port():
     values = dict(line.split("=", 1) for line in TEMPLATE.read_text(encoding="utf-8").splitlines()
                   if line and not line.startswith("#"))
-    for key in ("POSTGRES_PASSWORD", "DML_PASSWORD", "MINIO_ROOT_PASSWORD", "SESSION_SECRET", "FS_TOKEN_ENC_KEY",
-                "WIKI_API_URL", "POP_STATS_URL", "FS_REDIRECT_URI",
-                "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "OPENROUTER_SEED_KEY", "OPENROUTER_SEED_AT_CONNECT",
-                "CHECK_EMAIL",
-                "GENEALOGY_FS_CALLS_PER_MINUTE"):
-        assert values[key] == "", key
-    assert values["UPLOADS_ENABLED"] == "false"
+    blank = {"POSTGRES_PASSWORD", "DML_PASSWORD", "SESSION_SECRET", "FS_TOKEN_ENC_KEY", "WIKI_API_URL", "POP_STATS_URL",
+             "FS_REDIRECT_URI", "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "CHECK_EMAIL", "GENEALOGY_FS_CALLS_PER_MINUTE"}
+    assert set(values) == blank | {"DATA_DIR", "PUBLIC_URL"}
+    assert all(values[key] == "" for key in blank)
     assert values["DATA_DIR"] == "/home/data/genealogy-beta"
     assert values["PUBLIC_URL"] == "https://malachi.taild68f1b.ts.net"
-    assert "EDGE_PORT" not in values
-
-
-def test_only_the_web_tier_holds_the_seed_key_and_only_from_the_env_file():
-    """The web tier encrypts it onto a user its consent creates, when the env file turns
-    that on. It already holds FS_TOKEN_ENC_KEY, which decrypts every stored copy."""
-    services = _load()["services"]
-    holders = {name: _env(s)["OPENROUTER_SEED_KEY"] for name, s in services.items() if "OPENROUTER_SEED_KEY" in _env(s)}
-    assert holders == {"web": "${OPENROUTER_SEED_KEY:-}"}
 
 
 def test_malachi_sh_knows_the_development_keys():
@@ -539,8 +461,8 @@ def nginx_violations(raw: str) -> list[str]:
         out.append("upstream: a literal proxy_pass resolves once at start")
     if not re.search(r"resolver\s+127\.0\.0\.11\b", text):
         out.append("upstream: no resolver")
-    if not re.search(r"^\s*client_max_body_size\s+26m;", text, re.M):
-        out.append("body-size: client_max_body_size must be 26m")
+    if not re.search(r"^\s*client_max_body_size\s+1m;", text, re.M):
+        out.append("body-size: client_max_body_size must be 1m")
     if not re.search(r"proxy_buffering\s+off;", text):
         out.append("buffering: proxy_buffering must be off")
     if not re.search(r"proxy_request_buffering\s+off;", text):
@@ -568,8 +490,8 @@ NGINX_DEFECTS = [
     ("deep-check", "location = /api/health { return 404; }", ""),
     ("upstream", "proxy_pass $web_upstream;", "proxy_pass http://web:8085;"),
     ("upstream", "resolver 127.0.0.11 valid=10s ipv6=off;", ""),
-    ("body-size", "client_max_body_size 26m;", "client_max_body_size 100m;"),
-    ("body-size", "client_max_body_size 26m;", "# client_max_body_size 26m;"),
+    ("body-size", "client_max_body_size 1m;", "client_max_body_size 26m;"),
+    ("body-size", "client_max_body_size 1m;", "# client_max_body_size 1m;"),
     ("buffering", "proxy_buffering off;", "proxy_buffering on;"),
     ("buffering", "proxy_request_buffering off;", ""),
     ("routing", "location = /mcp {", "location = /mcp-off {"),
@@ -661,10 +583,9 @@ def test_env_init_writes_mode_600_with_every_secret_filled(first_run):
     path, _env_vars = first_run
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     values = _read_env(path)
-    secrets = [values[k] for k in ("POSTGRES_PASSWORD", "DML_PASSWORD", "MINIO_ROOT_PASSWORD", "SESSION_SECRET",
-                                   "FS_TOKEN_ENC_KEY")]
+    secrets = [values[k] for k in ("POSTGRES_PASSWORD", "DML_PASSWORD", "SESSION_SECRET", "FS_TOKEN_ENC_KEY")]
     assert all(re.fullmatch(r"[0-9a-f]{64}", s) for s in secrets)
-    assert len(set(secrets)) == 5
+    assert len(set(secrets)) == 4
     assert values["PUBLIC_URL"] == "https://example.test"
 
 
@@ -768,7 +689,8 @@ def test_up_creates_data_dir_private_and_marked(first_run):
     data = Path(env["DATA_DIR"])
     assert stat.S_IMODE(data.stat().st_mode) == 0o700
     assert (data / ".genealogy-beta").exists()
-    assert all((data / name).is_dir() for name in ("postgres", "minio", "backups", "exports"))
+    assert sorted(p.name for p in data.iterdir()) == [".genealogy-beta", "backups", "postgres"]
+    assert all((data / name).is_dir() for name in ("postgres", "backups"))
 
 
 @needs_bash
@@ -842,7 +764,7 @@ def test_up_builds_over_the_docker_root_floor(first_run, tmp_path):
     result = _run(["up"], {**_with_fake_docker(path.parent, env), "FAKE_DOCKER_ROOT": str(tmp_path),
                            "MIN_DOCKER_FREE_GB": "0", "EDGE": "off"})
     assert result.returncode == 0, result.stderr
-    assert "up -d --build web tools" in result.stdout
+    assert "up -d --build --remove-orphans web tools" in result.stdout, "a service compose.yml dropped keeps running"
 
 
 @needs_bash
@@ -959,7 +881,7 @@ GOOD_ROUTES: dict[tuple[str, str], tuple[int, dict[str, str], bytes]] = {
     ("GET", "/.well-known/oauth-authorization-server"): (
         200, {}, b'{"issuer":"http://x","authorization_endpoint":"http://x/authorize"}'),
     ("POST", "/mcp"): (401, {"WWW-Authenticate": 'Bearer resource_metadata="http://x/m", scope="genealogy"'}, b"{}"),
-    ("GET", "/auth/config"): (200, {}, b'{"familysearch":true,"devLogin":false,"openrouter":false}'),
+    ("GET", "/auth/config"): (200, {}, b'{"familysearch":true,"devLogin":false}'),
 }
 
 
@@ -1030,10 +952,10 @@ FAULTS = [
     ("authorization server", {"metadata": (200, {}, b'{"resource":"http://x/mcp"}')}),
     ("/index.html", {"index": (200, {}, b"<html>")}),
     ("/api/sessions", {"sessions": (200, {}, b"[]")}),
-    ("/auth/config", {"config": (200, {}, b'{"familysearch":true,"devLogin":true,"openrouter":false}')}),
-    ("/auth/config", {"config": (200, {}, b'{"familysearch":false,"devLogin":false,"openrouter":false}')}),
-    ("/auth/config", {"config": (200, {}, b'{"familysearch":true,"devLogin":false,"openrouter":true}')}),
-    ("/auth/config", {"config": (200, {}, b'{"familysearch":true,"devLogin":false}')}),
+    ("/auth/config", {"config": (200, {}, b'{"familysearch":true,"devLogin":true}')}),
+    ("/auth/config", {"config": (200, {}, b'{"familysearch":false,"devLogin":false}')}),
+    ("/auth/config", {"config": (200, {}, b'{"familysearch":true}')}),
+    ("/auth/config", {"config": (404, {}, b"{}")}),
 ]
 
 
@@ -1131,100 +1053,6 @@ def test_check_public_runs_the_ingress_check_and_the_http_half(first_run, tmp_pa
 
     held = _run(["check-public"], {**fake_env, "EDGE": "off", "FAKE_SLOT": "200"})
     assert held.returncode == 1 and "public slot empty: got 200" in held.stdout
-
-
-# ── openrouter_seed ──────────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def seed_module():
-    sys.path.insert(0, str(SERVER / "proto"))
-    sys.path.insert(0, str(MALACHI))
-    try:
-        import openrouter_seed
-        yield openrouter_seed
-    finally:
-        sys.path.remove(str(MALACHI))
-        sys.path.remove(str(SERVER / "proto"))
-
-
-def _seed_main(module: Any, monkeypatch: pytest.MonkeyPatch, stdin: str, found: bool) -> tuple[int, list[tuple]]:
-    calls: list[tuple] = []
-
-    def seed(dsn: str, email: str, key: str) -> bool:
-        calls.append((dsn, email, key))
-        return found
-
-    monkeypatch.setenv("PG_DSN", "unused")
-    monkeypatch.setattr(module, "seed", seed)
-    monkeypatch.setattr(sys, "stdin", io.StringIO(stdin))
-    return module.main(["--email", "a@example.test"]), calls
-
-
-def test_seed_takes_the_key_from_stdin_and_never_prints_it(seed_module, monkeypatch, capsys):
-    status, calls = _seed_main(seed_module, monkeypatch, "sk-or-secret\n", True)
-    assert status == 0 and calls == [("unused", "a@example.test", "sk-or-secret")]
-    printed = capsys.readouterr()
-    assert "sk-or-secret" not in printed.out + printed.err and "a@example.test" in printed.out
-
-
-def test_seed_refuses_a_blank_key_without_touching_a_row(seed_module, monkeypatch, capsys):
-    status, calls = _seed_main(seed_module, monkeypatch, " \n", True)
-    assert status == 2 and calls == []
-    assert "no key" in capsys.readouterr().err
-
-
-def test_seed_says_when_no_such_user_exists(seed_module, monkeypatch, capsys):
-    status, _calls = _seed_main(seed_module, monkeypatch, "sk-or-secret", False)
-    assert status == 1
-    printed = capsys.readouterr()
-    assert "no user a@example.test" in printed.err and "sk-or-secret" not in printed.out + printed.err
-
-
-def test_seed_takes_no_key_on_the_command_line(seed_module):
-    with pytest.raises(SystemExit):
-        seed_module.main(["--email", "a@example.test", "--key", "sk-or-secret"])
-
-
-@needs_bash
-def test_malachi_openrouter_needs_an_email(first_run):
-    path, env = first_run
-    result = _run(["openrouter"], _with_fake_docker(path.parent, env))
-    assert result.returncode == 1 and "EMAIL= is required" in result.stderr
-    assert "compose" not in result.stdout
-
-
-@needs_bash
-def test_malachi_openrouter_refuses_a_blank_key(first_run):
-    path, env = first_run
-    result = _run(["openrouter"], {**_with_fake_docker(path.parent, env), "EMAIL": "a@example.test"})
-    assert result.returncode == 1 and "OPENROUTER_SEED_KEY is blank" in result.stderr
-    assert "compose" not in result.stdout
-
-
-@needs_bash
-def test_malachi_openrouter_sends_the_key_on_stdin_and_never_argv(first_run, tmp_path):
-    path, env = first_run
-    path.write_text(path.read_text(encoding="utf-8").replace("OPENROUTER_SEED_KEY=\n", "OPENROUTER_SEED_KEY=sk-or-secret\n"),
-                    encoding="utf-8")
-    stdin = tmp_path / "stdin"
-    result = _run(["openrouter"], {**_with_fake_docker(path.parent, env), "EMAIL": "a@example.test",
-                                   "FAKE_DOCKER_STDIN": str(stdin)})
-    assert result.returncode == 0, result.stderr
-    assert stdin.read_text(encoding="utf-8") == "sk-or-secret"
-    assert "sk-or-secret" not in result.stdout + result.stderr
-    assert "openrouter_seed.py --email a@example.test" in result.stdout
-
-
-@needs_bash
-def test_malachi_openrouter_fails_when_the_seed_does(first_run):
-    path, env = first_run
-    path.write_text(path.read_text(encoding="utf-8").replace("OPENROUTER_SEED_KEY=\n", "OPENROUTER_SEED_KEY=k\n"),
-                    encoding="utf-8")
-    fake_env = _with_fake_docker(path.parent, env)
-    fake = Path(fake_env["PATH"].split(os.pathsep)[0]) / "docker"
-    fake.write_text("#!/bin/sh\ncat >/dev/null\nexit 1\n", encoding="utf-8")
-    assert _run(["openrouter"], {**fake_env, "EMAIL": "a@example.test"}).returncode != 0
 
 
 # ── signed-in tool calls (signed_in_check.py; its pg half is test_malachi_signed_in_check_pg.py) ──
@@ -1379,167 +1207,32 @@ def test_malachi_sh_tells_the_build_the_commit_and_whether_the_tree_was_clean():
     assert "export GIT_SHA GIT_DIRTY EDGE_CONF_SHA" in script
 
 
-# ── project_export ───────────────────────────────────────────────────────────
-
-
-@pytest.fixture
-def export_module():
-    sys.path.insert(0, str(SERVER / "proto"))
-    sys.path.insert(0, str(MALACHI))
-    try:
-        import project_export
-        yield project_export
-    finally:
-        sys.path.remove(str(MALACHI))
-        sys.path.remove(str(SERVER / "proto"))
-
-
-class _Store:
-    def __init__(self, docs: dict, index: list) -> None:
-        self.docs, self.index = docs, index
-
-    async def documents(self, project_id: str) -> dict:
-        return self.docs
-
-    async def blob_index(self, project_id: str) -> list:
-        return self.index
-
-
-class _Blobs:
-    def __init__(self, objects: dict[str, bytes]) -> None:
-        self.objects = objects
-
-    def get(self, key: str) -> bytes:
-        return self.objects[key]
-
-
-def _export(module: Any, store: _Store, blobs: _Blobs, out: Path, project: str = "proj_a") -> Path:
-    import asyncio
-
-    return asyncio.run(module.export_project(store, blobs, project, out))
-
-
-def test_export_writes_the_documents_and_the_files(export_module, tmp_path):
-    store = _Store({"research.json": (3, {"project": {"id": "x"}})},
-                   [("uploads/deed.pdf", "s3/deed", 4), ("images/a.jpg", "s3/a", 3)])
-    dest = _export(export_module, store, _Blobs({"s3/deed": b"%PDF", "s3/a": b"jpg"}), tmp_path)
-    assert dest == tmp_path / "proj_a"
-    assert json.loads((dest / "research.json").read_text(encoding="utf-8"))["project"]["id"] == "x"
-    assert (dest / "uploads" / "deed.pdf").read_bytes() == b"%PDF"
-    assert not (dest / "MISSING.txt").exists()
-
-
-def test_export_names_an_unreadable_blob_in_missing(export_module, tmp_path):
-    store = _Store({"research.json": (1, {})}, [("uploads/gone.pdf", "s3/gone", 4), ("uploads/ok.pdf", "s3/ok", 2)])
-    dest = _export(export_module, store, _Blobs({"s3/ok": b"ok"}), tmp_path)
-    assert "uploads/gone.pdf" in (dest / "MISSING.txt").read_text(encoding="utf-8")
-    assert (dest / "uploads" / "ok.pdf").read_bytes() == b"ok"
-
-
-def test_export_keeps_a_climbing_key_inside_the_folder(export_module, tmp_path):
-    out = tmp_path / "out"
-    out.mkdir()
-    store = _Store({"research.json": (1, {})}, [("../../evil.txt", "s3/e", 1), ("uploads/../../evil2.txt", "s3/e", 1)])
-    dest = _export(export_module, store, _Blobs({"s3/e": b"x"}), out)
-    escaped = [p for p in tmp_path.rglob("evil*") if dest not in p.parents]
-    assert escaped == []
-
-
-def test_export_replaces_an_earlier_export(export_module, tmp_path):
-    (tmp_path / "proj_a").mkdir()
-    (tmp_path / "proj_a" / "stale.txt").write_text("old", encoding="utf-8")
-    dest = _export(export_module, _Store({"research.json": (1, {})}, []), _Blobs({}), tmp_path)
-    assert not (dest / "stale.txt").exists()
-
-
-def test_export_refuses_an_unknown_project(export_module, tmp_path):
-    with pytest.raises(LookupError):
-        _export(export_module, _Store({}, []), _Blobs({}), tmp_path)
-
-
-@pytest.mark.parametrize("project", ["../up", "a/b", ".."])
-def test_export_refuses_a_project_id_that_is_not_a_folder_name(export_module, tmp_path, project):
-    with pytest.raises(ValueError):
-        _export(export_module, _Store({"research.json": (1, {})}, []), _Blobs({}), tmp_path, project)
-
-
-def test_export_of_several_projects_survives_an_empty_one(export_module, tmp_path, monkeypatch, capsys):
-    stores = {"proj_a": _Store({}, []), "proj_b": _Store({"research.json": (1, {})}, [])}
-
-    class Store:
-        def __init__(self, _dsn: str) -> None:
-            pass
-
-        async def documents(self, project_id: str) -> dict:
-            return await stores[project_id].documents(project_id)
-
-        async def blob_index(self, project_id: str) -> list:
-            return await stores[project_id].blob_index(project_id)
-
-    monkeypatch.setenv("PG_DSN", "unused")
-    monkeypatch.setattr(export_module, "projects_of", lambda _dsn, _email: ["proj_a", "proj_b"])
-    monkeypatch.setattr(export_module.blobstore, "from_env", lambda _env: _Blobs({}))
-    monkeypatch.setattr(export_module.web_app, "PgStore", Store)
-    assert export_module.main(["--email", "a@example.test", "--out", str(tmp_path)]) == 1
-    assert (tmp_path / "proj_b" / "research.json").exists()
-    assert "proj_a has no documents" in capsys.readouterr().err
-
-
-def test_export_says_when_files_were_left_out(export_module, tmp_path, monkeypatch, capsys):
-    store = _Store({"research.json": (1, {})}, [("uploads/gone.pdf", "s3/gone", 4)])
-    monkeypatch.setenv("PG_DSN", "unused")
-    monkeypatch.setattr(export_module.blobstore, "from_env", lambda _env: _Blobs({}))
-    monkeypatch.setattr(export_module.web_app, "PgStore", lambda _dsn: store)
-    assert export_module.main(["--project", "proj_a", "--out", str(tmp_path)]) == 0
-    assert "MISSING.txt names files left out" in capsys.readouterr().out
-
-
-@needs_bash
-@pytest.mark.parametrize("given", [{}, {"EMAIL": "a@b.c", "PROJECT": "proj_a"}])
-def test_malachi_export_needs_exactly_one_selector(first_run, given):
-    _path, env = first_run
-    result = _run(["export"], {**env, **given})
-    assert result.returncode == 1 and "exactly one" in result.stderr
-
-
 # ── beta-block-user and beta-delete-user (user_admin.py; its pg half is test_malachi_user_admin_pg.py) ──
 
-# A docker that records its argv, stdin and environment, and writes FAKE_REPORT's project ids into
-# the folder mounted at /report, confirmed or not, so the shell's own CONFIRM gate is what a test
-# sees. FAKE_STATUS is its exit status.
+# A docker that records its argv, stdin and environment. FAKE_STATUS is its exit status.
 FAKE_ADMIN_DOCKER = """#!/bin/sh
 cat >"$FAKE_DIR/stdin"
 printf '%s\\n' "$*" >"$FAKE_DIR/argv"
 env >"$FAKE_DIR/env"
-for arg in "$@"; do
-  case $arg in
-    *:/report) printf '%s' "${FAKE_REPORT-}" >"${arg%:/report}/projects" ;;
-  esac
-done
 exit "${FAKE_STATUS:-0}"
 """
 
 
 @pytest.fixture
 def admin_run(first_run, tmp_path):
-    """``(run, data)``: ``run(command, **env)`` runs malachi.sh with FAKE_ADMIN_DOCKER, and
-    ``data`` is DATA_DIR with two exports in it."""
-    path, env = first_run
+    """``run(command, **env)`` runs malachi.sh with FAKE_ADMIN_DOCKER first on PATH."""
+    _path, env = first_run
     bin_dir = tmp_path / "admin-bin"
     bin_dir.mkdir()
     fake = bin_dir / "docker"
     fake.write_text(FAKE_ADMIN_DOCKER, encoding="utf-8")
     fake.chmod(0o755)
-    data = Path(env["DATA_DIR"])
-    for project in ("proj_gone", "proj_kept"):
-        (data / "exports" / project).mkdir(parents=True)
-        (data / "exports" / project / "research.json").write_text("{}", encoding="utf-8")
     base = {**env, "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}", "FAKE_DIR": str(tmp_path)}
 
     def run(command: str, **extra: str) -> subprocess.CompletedProcess:
         return _run([command], {**base, **extra})
 
-    return run, data
+    return run
 
 
 @needs_bash
@@ -1549,85 +1242,56 @@ def admin_run(first_run, tmp_path):
     ("delete-user", {"ACCOUNT": "usr_a"}, "CODE= is required"),
 ])
 def test_a_user_command_needs_its_inputs(admin_run, tmp_path, command, given, message):
-    run, _data = admin_run
-    result = run(command, **given)
+    result = admin_run(command, **given)
     assert result.returncode == 1 and message in result.stderr
     assert not (tmp_path / "argv").exists()
 
 
 @needs_bash
 def test_block_user_runs_the_block(admin_run, tmp_path):
-    run, _data = admin_run
-    assert run("block-user", ACCOUNT="usr_a").returncode == 0
+    assert admin_run("block-user", ACCOUNT="usr_a").returncode == 0
     argv = (tmp_path / "argv").read_text(encoding="utf-8")
     assert "user_admin.py block --account=usr_a" in argv and "--confirm" not in argv
 
 
 @needs_bash
 def test_delete_user_sends_the_code_on_stdin_and_never_argv(admin_run, tmp_path):
-    run, data = admin_run
     code = "0123456789abcdef0123"
-    result = run("delete-user", ACCOUNT="usr_a", CODE=code)
+    result = admin_run("delete-user", ACCOUNT="usr_a", CODE=code)
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "stdin").read_text(encoding="utf-8") == code
     argv = (tmp_path / "argv").read_text(encoding="utf-8")
     assert code not in argv + result.stdout + result.stderr
-    assert "user_admin.py delete --account=usr_a --report /report/projects" in argv
+    assert argv.rstrip().endswith("user_admin.py delete --account=usr_a")
 
 
 @needs_bash
 @pytest.mark.parametrize("confirm", [None, "no", "YES"])
-def test_delete_user_without_confirm_yes_passes_no_confirm_and_removes_nothing(admin_run, tmp_path, confirm):
-    run, data = admin_run
+def test_delete_user_without_confirm_yes_passes_no_confirm(admin_run, tmp_path, confirm):
     extra = {"CONFIRM": confirm} if confirm is not None else {}
-    assert run("delete-user", ACCOUNT="usr_a", CODE="c", FAKE_REPORT="proj_gone\n", **extra).returncode == 0
+    assert admin_run("delete-user", ACCOUNT="usr_a", CODE="c", **extra).returncode == 0
     assert "--confirm" not in (tmp_path / "argv").read_text(encoding="utf-8")
-    assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_gone", "proj_kept"]
 
 
 @needs_bash
-def test_a_confirmed_delete_removes_the_reported_exports_and_no_other(admin_run, tmp_path):
-    run, data = admin_run
-    result = run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_REPORT="proj_gone\nproj_none\n")
+def test_a_confirmed_delete_passes_confirm(admin_run, tmp_path):
+    result = admin_run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes")
     assert result.returncode == 0, result.stderr
-    assert " --confirm " in f" {(tmp_path / 'argv').read_text(encoding='utf-8')} "
-    assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_kept"]
-    assert f"removed {data}/exports/proj_gone" in result.stdout and "proj_none" not in result.stdout
+    assert (tmp_path / "argv").read_text(encoding="utf-8").rstrip().endswith(
+        "user_admin.py delete --account=usr_a --confirm")
 
 
 @needs_bash
-@pytest.mark.parametrize("climbing", ["..", "../proj_kept", "proj_gone/../proj_kept", "."])
-def test_a_confirmed_delete_refuses_a_climbing_export_name(admin_run, climbing):
-    run, data = admin_run
-    result = run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_REPORT=f"{climbing}\n")
-    assert result.returncode == 1 and "refusing to remove an export" in result.stderr
-    assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_gone", "proj_kept"]
-    assert data.is_dir()
-
-
-@needs_bash
-def test_a_failed_delete_removes_no_export(admin_run):
-    run, data = admin_run
-    result = run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_REPORT="proj_gone\n", FAKE_STATUS="1")
-    assert result.returncode != 0
-    assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_gone", "proj_kept"]
+def test_a_failed_delete_fails_the_command(admin_run):
+    assert admin_run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_STATUS="1").returncode != 0
 
 
 @needs_bash
 def test_the_code_reaches_no_child_environment_even_through_makeflags(admin_run, tmp_path):
     """make copies its command-line variables into MAKEFLAGS for every recipe."""
-    run, _data = admin_run
     code = "0123456789abcdef0123"
-    result = run("delete-user", ACCOUNT="usr_a", CODE=code, MAKEFLAGS=f" -- ACCOUNT=usr_a CODE={code}",
-                 MAKEOVERRIDES=f"ACCOUNT=usr_a CODE={code}")
+    result = admin_run("delete-user", ACCOUNT="usr_a", CODE=code, MAKEFLAGS=f" -- ACCOUNT=usr_a CODE={code}",
+                       MAKEOVERRIDES=f"ACCOUNT=usr_a CODE={code}")
     assert result.returncode == 0, result.stderr
     assert code not in (tmp_path / "env").read_text(encoding="utf-8")
     assert (tmp_path / "stdin").read_text(encoding="utf-8") == code
-
-
-@needs_bash
-def test_rows_gone_with_objects_left_still_removes_the_exports_and_fails(admin_run):
-    run, data = admin_run
-    result = run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_REPORT="proj_gone\n", FAKE_STATUS="3")
-    assert result.returncode == 1 and "objects may remain" in result.stderr
-    assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_kept"]

@@ -256,6 +256,8 @@ No tool reads or writes a project. What persists:
   `user_tree_find` and `user_tree_read` read. It is public, with its living people hidden
   from everyone but the researcher. No tool writes to Family Tree
   (`docs/specs/user-tree-tools-spec.md`, "Only the `AI Research` tree is written").
+  A lite e2e run makes and deletes a tree of its own there, `AI Research lite …`, in
+  the operator's account (`e2e-test-spec.md` §17.3).
 
 `tests/packaging/no-fs-outside-store.test.ts` fails when a module outside `src/auth/` and
 the bundled-data and build-info readers imports `fs`, so a tool that starts writing files
@@ -267,7 +269,7 @@ again reds CI.
 
 The connector runs on one host, `malachi`, from `apps/server/proto/`: the web tier
 (connector sign-in), the tool server (`build/http.js` in the image from
-`apps/server/proto/tools/Dockerfile`), Postgres, MinIO and an nginx edge
+`apps/server/proto/tools/Dockerfile`), Postgres and an nginx edge
 (`apps/server/proto/malachi/README.md`). There is no test server. Only the lead deploys,
 with `make malachi-deploy REF=<sha>`, after `make malachi-backup`; a bad deploy is undone
 by redeploying the previous commit. `make malachi-check` probes the live stack.

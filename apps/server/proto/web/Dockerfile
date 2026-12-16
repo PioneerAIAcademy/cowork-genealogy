@@ -1,12 +1,10 @@
-# Prototype web tier (apps/server/proto/web). Build context is the REPO ROOT (as for the
-# tools image) so the image carries enqueue.py (the SQS client app.py imports), grants.py
-# (the grant custody, U3), pg_credentials.py (U29: the DSN from
-# the environment or SAS), migrate.py and sql/ (U9: the start reads the ledger against these
-# files and runs no DDL; `python migrate.py` from /app is the one applier), the engine's
-# bundled FamilySearch client config, which web/auth.py reads for sign-in -- that file is
-# the client id's sole source (CLAUDE.md, auth). No SPA is baked in: WEB_DIST_DIR is unset,
-# so web/spa.py serves none. Nothing from apps/server/app is copied: web/auth.py and
-# web/spa.py are vendored ports, not imports.
+# The web tier (apps/server/proto/web). Build context is the REPO ROOT (as for the tools
+# image) so the image carries grants.py (the Fernet key), pg_credentials.py (U29: the DSN
+# from the environment or SAS), migrate.py and sql/ (U9: the start reads the ledger against
+# these files and runs no DDL; `python migrate.py` from /app is the one applier), and the
+# engine's bundled FamilySearch client config, which web/auth.py reads for sign-in -- that
+# file is the client id's sole source (CLAUDE.md, auth). Nothing from apps/server/app is
+# copied: web/auth.py is a vendored port, not an import.
 
 FROM python:3.12-slim
 
@@ -20,9 +18,7 @@ WORKDIR /app
 COPY apps/server/proto/web/requirements.txt ./requirements.txt
 RUN pip install --require-hashes -r requirements.txt
 
-COPY apps/server/proto/enqueue.py ./
 COPY apps/server/proto/grants.py ./
-COPY apps/server/proto/turn_message.py ./
 COPY apps/server/proto/migrate.py ./
 COPY apps/server/proto/pg_credentials.py ./
 COPY apps/server/proto/sql ./sql

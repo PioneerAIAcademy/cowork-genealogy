@@ -13,20 +13,20 @@ name: Server tests
 # check on a Dependabot lockfile PR — it tests the lock in the diff rather than
 # whatever a fresh resolve happens to pick up that morning.
 #
-# tests/test_proto_grants_pg.py (U3) needs a real Postgres: it proves the grant
-# locks -- a refresher can never win a patron's attempt lock while an attempt
-# holds it, and the sign-in callback waits on the refresher -- which no fake can.
-# The step below starts postgres:16 only when the scope check says the suite
-# runs (a `services:` block would start on every PR, including the out-of-scope
-# ones this job answers in ~5 s), and the module FAILS rather than skips when CI
-# is set without PROTO_TEST_PG_DSN, so this job cannot go green by skipping it.
+# The *_pg.py modules need a real Postgres: tests/test_proto_admission_pg.py
+# proves the sign-in's admission lock, which no fake can, and the migration
+# runner's lock and ledger run there too. The step below starts postgres:16 only
+# when the scope check says the suite runs (a `services:` block would start on
+# every PR, including the out-of-scope ones this job answers in ~5 s), and each
+# module FAILS rather than skips when CI is set without PROTO_TEST_PG_DSN, so
+# this job cannot go green by skipping it.
 #
-# tests/test_proto_fencing_pg.py (U6) is why this job also has Node: it proves a
-# superseded attempt's write through a second tool-server process is a no-op, so
-# it spawns the real `build/http.js` against the same Postgres. The steps below
-# install the pinned npm and build the engine (~40-60 s, relevant PRs only), and
-# the module FAILS rather than skips under CI when node or the build is missing,
-# or when any src/ file is newer than the build.
+# tests/test_proto_connector_auth_pg.py and tests/test_malachi_signed_in_check_pg.py
+# are why this job also has Node: they call the real connector door, so they
+# spawn `build/http.js` against the same Postgres. The steps below install the
+# pinned npm and build the engine (~40-60 s, relevant PRs only), and the modules
+# FAIL rather than skip under CI when node or the build is missing, or when any
+# src/ file is newer than the build.
 
 #
 # Runs on EVERY pull request — no `paths:` filter — so this check always reports
@@ -56,9 +56,9 @@ jobs:
           # tests/test_proto_config.py read the root Makefile's proto targets. A
           # diff to either alone would otherwise report success having run nothing.
           #
-          # `^packages/engine/mcp-server/(src/|package\.json$|...)` (U6):
-          # tests/test_proto_fencing_pg.py spawns build/http.js, so a diff to the
-          # store or http-server alone must run it. `manifest.json`:
+          # `^packages/engine/mcp-server/(src/|package\.json$|...)`:
+          # tests/test_proto_connector_auth_pg.py spawns build/http.js, so a diff
+          # to the store or http-server alone must run it. `manifest.json`:
           # tests/test_proto_pages.py reads its display_name. `dev/fs-token.ts`:
           # tests/test_proto_config.py checks it stays deleted.
           #
@@ -94,7 +94,7 @@ jobs:
         working-directory: apps/server
         run: uv sync --frozen
 
-      - name: Set up Node (for the fencing test's tool server)
+      - name: Set up Node (for the tool server the connector tests spawn)
         if: steps.scope.outputs.relevant == 'true'
         uses: actions/setup-node@v7
         with:
@@ -117,7 +117,7 @@ jobs:
         working-directory: packages/engine/mcp-server
         run: npm ci && npm run build
 
-      - name: Start Postgres for the grant-lock tests
+      - name: Start Postgres for the *_pg tests
         if: steps.scope.outputs.relevant == 'true'
         run: |
           set -euo pipefail
