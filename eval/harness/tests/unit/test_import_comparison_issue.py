@@ -131,7 +131,7 @@ def test_a_closed_issue_becomes_its_run_folder(tmp_path):
         "issue": 5082,
         "issue_url": "https://github.com/PioneerAIAcademy/cowork-genealogy/issues/5082",
         "closed": "2026-12-09",
-        "run_order": "MCP arm first",
+        "run_order": "Browser arm first",
         "model": "Opus 5.5",
         "person_id": "LZZ9-YL3",
         "findings_counted": 1,
