@@ -168,13 +168,16 @@ The handler throws; the server returns `{ error }` with `isError: true`.
     a record read gave the film and image only, and a comparison test had the
     browser arm cite "roll 708, sheet 297C" for an 1880 census household that the
     tools' arm could not.
-  - Measured live on 2026-12-16: the England and Wales birth, death and marriage
-    indexes carry a volume and a page, under different labels within the marriage
-    index alone, and 7 of 9 entries carry a quarter; the Irish civil registration
-    indexes carry a volume and a page and no quarter. An 1895 marriage (`2D1Z-CVG`:
-    4A, 1392, `Oct-Nov-Dec`) had given its page only, and a comparison test's
-    tools' arm went to FreeBMD for the other two, which a citation or an order for
-    the certificate needs.
+  - Measured live on 2026-12-16 across 86 index entries: all 62 from the England
+    and Wales birth, death and marriage indexes carry a volume and a page, under
+    different labels within the marriage index alone, and 47 carry a quarter. Of
+    the other 15, 6 marriages of the 1940s give it in the date (`Jul to Sep 1948`)
+    and 9 deaths from 1925 on give none. Of 24 from the Irish civil registration
+    indexes, all carry a page, 23 a volume and none a quarter. An 1895 marriage
+    (`2D1Z-CVG`: 4A, 1392, `Oct-Nov-Dec`) had given its page only. The General
+    Register Office reference is quarter, district, volume and page, and the page
+    numbers restart each quarter. FamilySearch's own web page for that record does
+    not show the quarter.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
