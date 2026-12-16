@@ -69,7 +69,7 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. For any one of several spellings, put one + on a group: +(\"Saml D Robinson\" OR \"Samuel D Robinson\"). Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. For any one of several spellings, put one + on a group: +(\"John Smith\" OR \"Jno Smith\"). Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
@@ -150,12 +150,12 @@ pass the `filterParam` value from the facet response.
 
 `keywords` and `place` are refused when an `OR` outside parentheses has a
 `+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
-such an `OR`: `+Waskom OR +Wascum` returns exactly the pages `+Waskom +Wascum`
-does (4, where `+(Waskom OR Wascum)` returns 50, 1830–1870, measured
-2026-12-16), and four spellings each under `+` returned none. The error says to
+such an `OR`: two spellings of one surname, `+A OR +B`, returned exactly the
+pages `+A +B` did (4, where `+(A OR B)` returned 50, measured 2026-12-16), and
+four spellings of one name, each under `+`, returned none. The error says to
 put one `+` on a parenthesised group, `+("A" OR "B")`, or to drop the `+`. An
 `OR` inside a group or a phrase, or with no `+` beside it, is sent as typed.
-`name` is not checked: `Samuel OR Saml Robinson` returns pages there.
+`name` is not checked: a given name and its abbreviation joined by `OR`, with a surname, returns pages there.
 
 ## Query parameter mapping
 

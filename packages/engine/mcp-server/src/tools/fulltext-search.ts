@@ -84,9 +84,9 @@ function validateInput(input: FulltextSearchInput): void {
     const value = input[field];
     if (value && requiredTermJoinedByOr(value)) {
       throw new Error(
-        `${field} puts + on a term joined by OR. OR does nothing beside a + term: +Waskom OR +Wascum ` +
-        `is searched as +Waskom +Wascum, so only a page holding every + term matches. To require any one ` +
-        `of them, put one + on a group: +("Samuel D Robinson" OR "Saml D Robinson"). To leave them optional, drop the +.`
+        `${field} puts + on a term joined by OR. OR does nothing beside a + term: +Smith OR +Smyth ` +
+        `is searched as +Smith +Smyth, so only a page holding every + term matches. To require any one ` +
+        `of them, put one + on a group: +("John Smith" OR "Jno Smith"). To leave them optional, drop the +.`
       );
     }
   }
@@ -461,7 +461,7 @@ export const fulltextSearchToolSchema = {
         description:
           'Full-text search query with Lucene operators. Use + to require a term, - to exclude, "..." for phrase, * for wildcard (min 3 chars). ' +
           'Examples: "+Patrick +Flynn", "+"Last Will and Testament" +Flynn". Default is OR — always use + for required terms. ' +
-          'For any one of several spellings, put one + on a group: +("Saml D Robinson" OR "Samuel D Robinson"). ' +
+          'For any one of several spellings, put one + on a group: +("John Smith" OR "Jno Smith"). ' +
           "A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude.",
       },
       name: {
