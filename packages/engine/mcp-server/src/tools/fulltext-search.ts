@@ -463,7 +463,8 @@ export const fulltextSearchToolSchema = {
         type: "string",
         description:
           'Full-text search query with Lucene operators. Use + to require a term, - to exclude, "..." for phrase, * for wildcard (min 3 chars). ' +
-          'Examples: "+Patrick +Flynn", "+"Last Will and Testament" +Flynn". Default is OR — always use + for required terms. ' +
+          'Examples: +"Patrick Flynn" +Boston, +"Last Will and Testament" +Flynn. Default is OR — always use + for required terms. ' +
+          'A + word matches anywhere on the page, even in another person\'s name, so quote a full name. A quoted name misses a page that writes it surname first or with a middle name. ' +
           'For any one of several spellings, send them with no + at all: "John Smith" "Jno Smith". Beside a + term an unprefixed term filters nothing, so pair a required word with one spelling per search. ' +
           "A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude.",
       },
