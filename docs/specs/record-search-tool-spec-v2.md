@@ -431,6 +431,7 @@ town alone.
 | `otherSurname` | string | A family name appearing alongside the searched person, of unknown relationship. |
 | `otherGivenNameExact` | boolean | Strict match on the other given name. |
 | `otherSurnameExact` | boolean | Strict match on the other family name. Drops every spelling variant the fuzzy search keeps, so it can drop the target. |
+| `relativeNamed` | boolean | Keep only records that name every relative searched for, spelling variants included, reading further pages to fill `count`, which defaults to 100 under it. Needs at least one relative's name. See [`relativeNamed`](#relativenamed--only-the-records-that-name-the-relative). |
 
 **A relative name does not require the relative to be present.** Left
 unqualified, these fields keep records that match, keep records where
@@ -442,6 +443,8 @@ corresponding `*Exact` requires the relative to be present and match,
 which drops the silent records along with variant forms the unqualified
 search did reach. Measured
 figures are under "What `.exact=on` actually does" in the API reference.
+To keep only the records that name the relative while keeping the variant
+forms, send `relativeNamed` (below).
 
 `other*` is for cases where the caller knows two names appear
 together in a record but doesn't know the formal relationship.
@@ -527,7 +530,7 @@ tool would repeat every search parameter and add a tool. With `summary: true`,
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. Default 20. A page too long for one answer keeps only its first rows; see `resultsCut`. |
+| `count` | number | Results per call. Max 100. Default 20, or 100 with `relativeNamed` (less near offset 4999). A page too long for one answer keeps only its first rows; see `resultsCut`. |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
@@ -638,7 +641,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `resultsCut`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `relativeNamed`, `resultsCut`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -1089,6 +1092,96 @@ one under a subdivision the index does not use costs one place search and up to 
 more requests before the rerun. The names, and a subdivision found to have
 records (case, spacing and accents aside), are cached for the life of the
 process; a subdivision found to have none is checked again.
+
+### `relativeNamed` — only the records that name the relative
+
+A relative's name is matched as "must not contradict", so a search on a father's
+name also returns every record that names no father. FamilySearch cannot be
+asked to require the relative: `q.<field>.require` accepts only `on` and `off`,
+and neither changes the total or the rows (measured 2026-12-11,
+`dev/probe-record-search-require-relative.ts`). Only `*Exact` requires the
+relative to be present, and it drops the spelling variants with the silent
+records.
+
+In one measured pool, a child's surname with a father's given name and surname,
+marriages in one province over 67 years, returned nearly two thousand rows. The
+first 149 each named a father of that given name under five spellings of the
+surname, and none of the rest named a father. The record sought, whose father is indexed
+under a variant spelling, was row 128. The father-naming rows ranked first
+there, but not always: on a search that also named the child's given name, one
+sat at row 300 after a page with none.
+
+With `relativeNamed: true` the tool sends the ordinary request, so fuzzy
+matching is unchanged, and keeps only the rows whose `relativeTerms` answer
+`present` for every relative searched for. It reads pages of 100 from `offset`
+until `count` rows are kept, the pool ends, offset 4999 is reached, or 5 pages
+(500 rows) are read (`RELATIVE_NAMED_MAX_PAGES`). It never stops at a page with
+no kept rows. Each page takes a slot of the per-user record-search budget.
+
+It is refused with `otherGivenName` or `otherSurname`: an other person counts as
+named only when the name matches exactly, so the filter would drop every
+spelling variant the search found. A father, mother, parent or spouse is
+`present` whenever a relative of that role is on the record.
+
+The answer's `offset` is the one sent, `returned` the rows kept, `hasMore`
+whether any row of the pool is unread, and `totalMatches` the whole pool. A
+`relativeNamed` block before `results` says how the page was filled:
+
+| Field | Meaning |
+|-------|---------|
+| `scanned` | Rows of the pool read. |
+| `kept` | Rows kept. |
+| `droppedAbsent` | Rows where a searched relative is provably not on the record. |
+| `droppedUnknown` | Rows whose record could not show it (most are one-person index entries with no relationships). |
+| `nextOffset` | The `offset` to send next to read on without skipping a row: just past the last kept row when the page filled. |
+| `poolExhausted` | No row is left unread past `nextOffset`. |
+| `stoppedBy` | `count`, `end`, `pageLimit`, `depthLimit`, `throttled`, `budget` or `placeExpansion`. |
+| `otherParents` | On a search naming exactly one of father, mother or parent: the other parent named on the rows shown, one line per name (`name`, `count`, and the `recordId` of up to 3 of them), largest count first, `name: null` for rows naming no other parent. Absent on any other search. |
+| `note` | The same in a sentence, with where to resume. |
+
+**Throttled pages.** While an account is over FamilySearch's record-search
+limit, a deep page can come back as page one, with status 200. A page that repeats
+a row already read in the scan, or whose `index` differs from the offset asked
+on a non-empty page, ends the scan as `throttled`: the rows before it are
+returned and the note says the rest are unread, not empty. On the first page
+there is nothing to return, so the call fails with the error any search gives
+for a page from another offset (see "Error Handling").
+
+**Budget.** When the record-search budget runs out after the first page, the
+rows read are returned with `stoppedBy: "budget"`. On the first page the
+refusal is thrown as for any search.
+
+**A page cut to fit one answer.** When the kept rows carry the answer past
+`TOOL_RESULT_CHAR_BUDGET` and it is cut (`resultsCut`), the rows shown are not
+consecutive in the pool, so `resultsCut.nextOffset` and the block's
+`nextOffset` are both just past the last row shown, `poolExhausted` is false,
+and both notes say to resend with `relativeNamed`. A scan that stopped at the
+end of the pool or at the depth limit says `stoppedBy: "count"` once cut, and
+its note says the page is full: the rows past the cut are still to be read. The block's counts and note
+cover only the rows up to that offset: `kept` is the rows shown, and `scanned`
+and the two dropped counts are the rows read before it, so a caller adding up
+`kept` over its calls counts each row once. `otherParents` is built from the
+rows shown.
+
+**Other parents.** A search for a person's children through one parent keeps
+every child of that name, whoever the other parent is, and a page can hold a
+hundred. `otherParents` puts each other parent named on the rows shown on a
+line of its own, so a child of another mother or father is not lost among the
+known spouse's children. The searched parent is left out of each row by the
+name `relativeTerms` matched, which `parents` builds the same way, not by sex,
+so an other parent whose sex is indexed wrongly is still listed.
+
+**Place expansion.** When the place is searched under several names, only the
+page's merged rows are filtered, with no further reading, because reading on
+would multiply requests past the 8-request cap. `stoppedBy` is
+`placeExpansion` and `nextOffset` is the offset past the page's merged rows.
+When the call for that next page would be refused as too deep (the place's
+names times the pages each must read past 8 requests; with 3 names and a count
+of 100, offset 200), the note says so and, instead of that offset, says to
+send the search from offset 0 with `relativeNamed` and with `recordCountry`,
+and `recordSubdivision` for a state or province, in place of the place
+field: that is searched under one name and reads up to 5 pages a call. At
+the end of the merged list the note says the pool is exhausted.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -1771,6 +1864,9 @@ For each `entry` in `response.entries`:
 - `hasMore` ← `response.links?.next?.href != null`.
 - `results` ← the mapped `RecordSearchResult[]`.
 
+With `relativeNamed`, `returned`, `offset`, `hasMore` and `results` come from
+the scan instead; see [`relativeNamed`](#relativenamed--only-the-records-that-name-the-relative).
+
 **A survey (`summary: true`)** is mapped by `shapeSurvey`. The request is
 `buildSearchUrl` with `count=0`, `offset=0` and `c.collectionId=on&c.recordType=on`
 after the usual `m.*` flags; an ordinary search's URL is unchanged.
@@ -1900,6 +1996,9 @@ processes on one account each get the full budget.
 | `<event>YearFrom` without `<event>YearTo` (or vice versa) | Throw: `"<event>YearFrom and <event>YearTo must be provided together."` |
 | `<event>YearFrom > <event>YearTo` | Throw: `"<event>YearFrom must be <= <event>YearTo."` |
 | `recordSubdivision` without `recordCountry` | Throw: `"recordSubdivision requires recordCountry."` |
+| `relativeNamed` with `otherGivenName` or `otherSurname` | Throw: `"relativeNamed cannot be sent with otherGivenName or otherSurname: an other person counts as named only when the name matches exactly, so relativeNamed would drop every spelling variant. Search the relative as a father, mother, parent or spouse, or send the search without relativeNamed."` |
+| `summary: true` with `relativeNamed: true` | Throw: `"summary answers counts, not rows, so relativeNamed, which keeps only the rows that name the relative, cannot be sent with it. Drop relativeNamed to survey, or drop summary to read the records."` |
+| `relativeNamed` with no relative's given name or surname | Throw: `"relativeNamed keeps only records that name the relatives searched for, so it needs at least one: a father's, mother's, parent's or spouse's given name or surname."` |
 | `sex` not in `{Male, Female, Unknown}` (case-insensitive) | Throw: `"sex must be 'Male', 'Female', or 'Unknown' (case-insensitive)."` |
 | `maritalStatus` not in the four allowed values (case-sensitive) | Throw: `"maritalStatus must be exactly one of: 'Married', 'Single', 'Divorced', 'Widowed' (case-sensitive)."` |
 | `recordType` not in the eight allowed values or the six plan-item values | Throw: `"recordType must be one of: birth, marriage, death, census, immigration, military, probate, other (a plan item's vital_record, church, cemetery, land, court or tax is also accepted)."` |
@@ -2169,6 +2268,21 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 106 | A survey sends one count-only request, answers no rows, runs with the record-search budget spent, and retries under FamilySearch's name for a country that matched nothing; a 0 under a subdivision with no records is surveyed again under the first name with records, every check count-only and the budget spent, with `subdivisionName` after `totalMatches` | `recordSearchSummaryTool` |
 | 107 | A multi-name place is surveyed per name with the budget spent; `totalMatches` is the largest, never the sum; a further name's failure is reported and the others kept | Survey expansion |
 | 108 | An answer over the budget leaves out the smallest collections, from the longest list first, counts them in `collectionsOmitted` and adds `note`; one under it is unchanged | `fitSurvey` |
+| 109 | `relativeNamed` keeps only rows naming the father, reads a second page to fill `count`, resumes just past the last kept row, and puts its block before `results` | The scan and `nextOffset` |
+| 110 | `relativeNamed` sends the ordinary request: no `.exact`, no `require`, no flag of its own | Fuzzy matching kept |
+| 111 | End of pool, the 5-page cap, and the 4999 depth limit each stop the scan with their own `stoppedBy` | Stop conditions |
+| 112 | A later page repeating rows already read, or from another `index`, stops as `throttled` and keeps what was read; on the first page it throws | Throttled-page guard |
+| 113 | The record-search budget running out after the first page returns what was read as `budget` | Budget |
+| 114 | Refused without a relative's name; absent without the flag; under a place expansion only the page is filtered, with no extra request | Validation, scope |
+| 115 | With no `count`, `relativeNamed` fills a page of 100, or what is left above offset 4999, and the ordinary search still asks for 20 | Default page size |
+| 116 | `relativeNamed` is refused with `otherGivenName` or `otherSurname`, and with `summary`; a search naming a father and a mother keeps only rows naming both | Other names; every relative checked |
+| 117 | The budget spent before the first page fails the call; a page that fills on the pool's last row says `poolExhausted: true` | First-page budget; exhausted pool |
+| 118 | A `relativeNamed` page cut by `resultsCut` resumes just past the last kept row shown, in both blocks, with `relativeNamed` in both notes; its block's counts and note cover only the rows up to there, whether every row read was kept or only some; a scan that reached the end of the pool or the depth limit, once cut, says `stoppedBy: "count"` and the page is full, not that the pool ended | Cut page |
+| 119 | Under a place expansion the note gives the next offset while that call fits, says how to read on with `recordCountry` when it would be refused as too deep, and says the pool ended at its end | Expansion resume |
+| 120 | A father search's `otherParents` gives each mother on the kept rows a line with its count and up to 3 record IDs, rows naming no mother under `name: null`, largest count first, just before `note` | Other parents |
+| 121 | A mother search's `otherParents` lists the fathers | Other parents, mother search |
+| 122 | A search naming both parents, or only a spouse, has no `otherParents` | No other parent |
+| 123 | A page cut by `resultsCut` has `otherParents` built from the rows shown only | Cut page summary |
 
 `tests/utils/user-limits.test.ts`: `recordSearchCost` is 0 for `count=0` (any
 offset) and 1 for a URL with no `count`, an empty one, or `count=00`.
