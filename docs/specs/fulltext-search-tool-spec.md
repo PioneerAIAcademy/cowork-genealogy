@@ -151,8 +151,8 @@ pass the `filterParam` value from the facet response.
 `keywords` and `place` are refused when an `OR` outside parentheses has a
 `+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
 such an `OR`: two spellings of one surname, `+A OR +B`, returned exactly the
-pages `+A +B` did (4, where `+(A OR B)` returned 50, measured 2026-12-16), and
-four spellings of one name, each under `+`, returned none. The error says to
+pages `+A +B` did (4, measured 2026-12-16), and four spellings of one name,
+each under `+`, returned none. The error says to
 send the spellings with no `+`, and to run one search per spelling when they
 must go with a required word. Measured the same day, 1834–1850: two name
 phrases with no `+` returned 117 pages, about the sum of each alone (102 and
@@ -161,8 +161,10 @@ term, unprefixed terms filter nothing (`+A B C` returned exactly the pages `+A`
 did); and a `+(...)` group is no substitute: two phrases in one returned
 over four million pages, their words matched loose, and two surnames in one returned
 the pages of the first alone. An `OR` inside a group or a phrase, or with no
-`+` beside it, is sent as typed.
-`name` is not checked: a given name and its abbreviation joined by `OR`, with a surname, returns pages there.
+`+` beside it, is sent as typed. `place` follows the same operators: two
+places each under `+` returned none, and the same two with no `+` returned the
+sum of each alone. `name` is not checked: a given name and its abbreviation
+joined by `OR`, with a surname, returns pages there.
 
 ## Query parameter mapping
 
