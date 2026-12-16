@@ -1,0 +1,9 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "annotator": "Ernest",
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "32c459e58dc6f87474553496e9de5fd0942cbb8b28399e4e4afdd2a045150618"
+}

@@ -34,7 +34,7 @@ document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
 (`image_index`'s route) differs in the Collection source url, so it is not used
 here. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
-and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
+and adds `lineNumber`, `sourceLocator`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
 fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 "A record read's fuller date").
@@ -129,6 +129,38 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   field is for a citation only, and to read the page with `image_read` on
   `imageArk`, not browse the film. Its `film` and `item` are what `image_search`
   takes, so the description is what stands between it and a browse.
+- **`sourceLocator`**: `{ publication?, roll?, sheet?, page? }`, where the
+  record sits in its original publication, for a citation only: the NARA
+  citation for a census names "microfilm publication T9, roll 708", and the
+  1880 page is "sheet 297C". Each part only when indexed, read by
+  `sourceLocatorOf` (`record-index-fields.ts`); absent when none is. It comes
+  with or without `imageArk`.
+  - `publication` is the ROOT `EXT_PUB_NBR_ORIG` (`T9` on the 1880 census
+    `M6FS-5VZ`, `M432` on the 1850, `M593` on the 1870, `M653` on the 1860).
+  - `roll` is the ROOT `EXT_FILM_NBR_ORIG` with its leading zeros dropped (`0708`
+    gives `708`), and only WITH `publication`. Without one the label is some
+    other original film number that no citation calls a roll. A value that is not
+    all digits is kept as indexed. FamilySearch's own citation of `M6FS-5VZ`
+    reads "roll 708". The 1860 and 1870 records read live carry no roll.
+  - `sheet` is `SOURCE_SHEET_NBR_ORIG` with `SOURCE_SHEET_LTR_ORIG` after it
+    (`297` and `C` give `297C`); the number alone when there is no letter. The
+    letter is read from the same source as the number, so two personas on
+    different sheets never lend each other one.
+  - `page` is `SOURCE_PAGE_NBR_ORIG`: on the persona in the 1860 and 1870
+    censuses and the Missouri state census, on the root in the Iowa county death
+    records.
+  - `sheet` and `page` are read from the requested persona first (found as
+    for `imageArk`), then the root, then the other personas in order. A
+    household can run onto a second sheet, and the persona asked for is the one
+    whose own sheet counts; a `1:2:` `recordId` names no persona, so the root and
+    then document order are used.
+  - Measured live on 2026-12-15 across 20 records: the 1850, 1860, 1870 and 1880
+    US censuses carry a publication; only the 1880 carries a sheet; the 1860,
+    1870 and the Missouri 1876 state census carry a page; the Ireland, Uruguay,
+    Ohio marriage and newspaper records carry none of the four. Before this field
+    a record read gave the film and image only, and a comparison test had the
+    browser arm cite "roll 708, sheet 297C" for an 1880 census household that the
+    tools' arm could not.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
@@ -180,7 +212,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A name `type` of `BirthName` goes.
 - A fact's `place` goes when it equals its `standard_place`.
 
-Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `imageArk`,
+Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `sourceLocator`, `imageArk`,
 `viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`,
 `parentBirthplaces`, `volume`.
 
