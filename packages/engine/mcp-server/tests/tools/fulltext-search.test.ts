@@ -406,6 +406,54 @@ describe("fulltextSearchTool input validation", () => {
   });
 });
 
+describe("fulltextSearchTool refuses + on terms joined by OR (#5243)", () => {
+  const refused = [
+    '+"Samuel D. Robinson" OR +"Samuel D Robinson" OR +"Saml D Robinson"',
+    "+Robinson OR +Robison",
+    "+Robinson || +Robison",
+    '+"Samuel D Robinson" OR "Saml D Robinson"',
+    'Robinson OR +Robison',
+    '+Waskom +"Saml D Robinson" OR +Robison',
+  ];
+  for (const keywords of refused) {
+    it(`refuses keywords ${keywords} and never calls fetch`, async () => {
+      await expect(fulltextSearchTool({ keywords }, LOCAL)).rejects.toThrow(
+        /keywords puts \+ on a term joined by OR\. OR does nothing beside a \+ term.*send them with no \+ at all.*run one search per spelling/
+      );
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  }
+
+  it("refuses the same in place", async () => {
+    await expect(fulltextSearchTool({ keywords: "+Robinson", place: "+Yazoo OR +Amite" }, LOCAL)).rejects.toThrow(
+      /^place puts \+ on a term joined by OR/
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  const sent = [
+    '+("John Smith" OR "Jno Smith")',
+    '"Samuel D Robinson" OR "Saml D Robinson"',
+    '+Waskom +("Saml D Robinson" OR Robison)',
+    '+"Robinson OR Robison" +Yazoo',
+    "+Patrick +Flynn",
+    "Robinson or +Robison",
+  ];
+  for (const keywords of sent) {
+    it(`sends keywords ${keywords}`, async () => {
+      mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
+      await expect(fulltextSearchTool({ keywords }, LOCAL)).resolves.toBeDefined();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it("sends a name with OR, and a place OR with no +", async () => {
+    mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
+    await expect(fulltextSearchTool({ name: "Samuel OR Saml Robinson", place: "Yazoo OR Amite" }, LOCAL)).resolves.toBeDefined();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("fulltextSearchTool natural-language query", () => {
   it("15. emits the nlQuery param and the X-FS-Feature-Tag header", async () => {
     mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
