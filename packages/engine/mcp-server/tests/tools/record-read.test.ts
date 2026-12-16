@@ -2097,6 +2097,28 @@ describe("recordReadTool — the publication, roll, sheet and page a citation na
     },
   );
 
+  it("never pairs one persona's page with another persona's volume", async () => {
+    const other = { id: "p2", fields: [labelled("SOURCE_VOLUME_NBR_ORIG", "16"), labelled("SOURCE_PAGE_NBR_ORIG", "300")] };
+    mockOk(withFields([], { id: "p1", fields: [labelled("SOURCE_PAGE_NBR_ORIG", "12")] }, other));
+    expect((await recordReadTool({ recordId: "p1" }, LOCAL)).sourceLocator).toEqual({ page: "12" });
+    // The root speaks for the whole record, so its volume goes with a persona's page.
+    mockOk(withFields([labelled("SOURCE_VOLUME_ORIG", "4A")], { id: "p1", fields: [labelled("SOURCE_PAGE_NBR_ORIG", "12")] }, other));
+    expect((await recordReadTool({ recordId: "p1" }, LOCAL)).sourceLocator).toEqual({ volume: "4A", page: "12" });
+    // And the persona asked for may hold the volume of a page on the root.
+    mockOk(withFields([labelled("SOURCE_PAGE_NBR_ORIG", "9")], { id: "p1", fields: [labelled("SOURCE_VOLUME_ORIG", "4B")] }, other));
+    expect((await recordReadTool({ recordId: "p1" }, LOCAL)).sourceLocator).toEqual({ volume: "4B", page: "9" });
+  });
+
+  it("gives a volume alone when no page is indexed", async () => {
+    mockOk(withFields([labelled("SOURCE_VOLUME_ORIG", "4A")], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ volume: "4A" });
+  });
+
+  it("takes SOURCE_PAGE only when no SOURCE_PAGE_NBR_ORIG is indexed anywhere", async () => {
+    mockOk(withFields([labelled("SOURCE_PAGE_NBR_ORIG", "9")], { id: "QVS9-DHDB", fields: [labelled("SOURCE_PAGE", "3")] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ page: "9" });
+  });
+
   it("gives none when the record indexes none, and skips blank values", async () => {
     mockOk(structuredClone(MINIMAL_RECORD));
     expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");

@@ -202,7 +202,8 @@ function registrationQuarter(rawBody: unknown): string | undefined {
  * carries, for a citation. `publication`, `roll` and `quarter` are on the ROOT
  * `fields[]`; `sheet`, `volume` and `page` are on a persona in a census and on the root in a register, so they are
  * read from the requested persona first, then the root, then the other
- * personas in order: a household can run onto a second sheet, and the persona
+ * personas in order (a volume only from the page's source, the root, or the
+ * requested persona when the page is the root's): a household can run onto a second sheet, and the persona
  * asked for is the one whose own sheet counts. A persona's own `fields[]` that
  * names none falls through to the next, and a blank value is none.
  *
@@ -220,8 +221,8 @@ export function sourceLocatorOf(
     ? list.find((p) => (p as { id?: unknown })?.id === requestedPersonaId)
     : undefined;
   const sources = [requested, rawBody, ...list.filter((p) => p !== requested)];
-  const first = (labels: readonly string[]): string | undefined => {
-    for (const source of sources) {
+  const first = (from: unknown[], labels: readonly string[]): string | undefined => {
+    for (const source of from) {
       const text = readLabel(source, labels)?.trim();
       if (text) return text;
     }
@@ -236,8 +237,15 @@ export function sourceLocatorOf(
   const sheetSource = sources.find((s) => readLabel(s, ["SOURCE_SHEET_NBR_ORIG"])?.trim());
   const sheetNumber = readLabel(sheetSource, ["SOURCE_SHEET_NBR_ORIG"])?.trim();
   const sheetLetter = readLabel(sheetSource, ["SOURCE_SHEET_LTR_ORIG"])?.trim();
-  const volume = first(VOLUME_LABELS);
-  const page = first(PAGE_LABELS);
+  // One label through every source before the next, so `SOURCE_PAGE` never
+  // displaces a `SOURCE_PAGE_NBR_ORIG`.
+  const pageLabel = PAGE_LABELS.find((label) => first(sources, [label]));
+  const pageSource = pageLabel && sources.find((s) => readLabel(s, [pageLabel])?.trim());
+  const page = pageLabel && first([pageSource], [pageLabel]);
+  // The volume goes with that page: from the same source, or between the root and
+  // the persona. Two personas must not lend each other one.
+  const volumeSources = !page ? sources : pageSource === rawBody ? [rawBody, requested] : [pageSource, rawBody];
+  const volume = first(volumeSources, VOLUME_LABELS);
   const quarter = registrationQuarter(rawBody);
 
   const out: SourceLocator = {

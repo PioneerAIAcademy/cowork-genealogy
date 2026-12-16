@@ -149,14 +149,17 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   - `volume` is the first of `SOURCE_VOLUME_ORIG`, `SOURCE_VOLUME_NBR_LTR_ORIG`,
     `SOURCE_VOLUME_NBR_ORIG` and `SOURCE_VOLUME` that is indexed, kept as indexed
     (`4A`, `10B`, `16`). It is the volume an index or register names, not the
-    top-level `volume`, which is the one the page image is in.
+    top-level `volume`, which is the one the page image is in. It goes with the
+    page: from the page's own source, else the root, or from the requested persona
+    when the page is the root's. One persona's page is never given another
+    persona's volume. With no page indexed it is read as `sheet` is.
   - `quarter` is the root's `EVENT_REG_QTR` (`Oct-Nov-Dec`), from its own label or
     from the JSON object in an `FS_UNSUPPORTED` value. `FS_UNSUPPORTED` text that
     is not a JSON object is passed over.
-  - `page` is `SOURCE_PAGE_NBR_ORIG`, or `SOURCE_PAGE` when that is absent: on the persona in the 1860 and 1870
-    censuses and the Missouri state census, on the root in the Iowa county death
+  - `page` is `SOURCE_PAGE_NBR_ORIG`, or `SOURCE_PAGE` when no source
+    on the record has that: on the persona in the 1860 and 1870 censuses and the Missouri state census, on the root in the Iowa county death
     records.
-  - `sheet`, `volume` and `page` are read from the requested persona first (found as
+  - `sheet` and `page` are read from the requested persona first (found as
     for `imageArk`), then the root, then the other personas in order. A
     household can run onto a second sheet, and the persona asked for is the one
     whose own sheet counts; a `1:2:` `recordId` names no persona, so the root and
