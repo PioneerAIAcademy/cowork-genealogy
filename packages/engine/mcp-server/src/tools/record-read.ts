@@ -62,9 +62,10 @@ export const recordReadSchema = {
     "`imageArk`, do not browse the film. " +
     "`lineNumber` is the entry's line (entry) number on its page, when " +
     "FamilySearch indexed it: use it to find the entry on the page image. " +
-    "`sourceLocator` ({publication?, roll?, sheet?, page?}) is where the record sits in its " +
+    "`sourceLocator` ({publication?, roll?, sheet?, volume?, page?, quarter?}) is where the record sits in its " +
     "original publication, as indexed, for a citation only: a US census gives its " +
-    "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page. " +
+    "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page; an English or Irish civil " +
+    "registration index its volume (`4A`) and page, and the English one often its quarter. " +
     "Absent when the record indexes none; never write one from memory. " +
     "A fact's `standard_date` can be fuller than its `date`: some collections " +
     "index only the year as written, and FamilySearch's interpreted date gives " +

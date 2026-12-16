@@ -150,14 +150,57 @@ export interface SourceLocator {
   /** The sheet: `SOURCE_SHEET_NBR_ORIG` with the letter `SOURCE_SHEET_LTR_ORIG`
    *  after it (`297` and `C` give `297C`), as the 1880 census numbers its sheets. */
   sheet?: string;
-  /** The page (`SOURCE_PAGE_NBR_ORIG`). */
+  /** The register or index volume, as indexed (`4A`, `10B`, `16`): `VOLUME_LABELS`. */
+  volume?: string;
+  /** The page (`PAGE_LABELS`). */
   page?: string;
+  /** The registration quarter of a civil registration index entry, as indexed
+   *  (`Oct-Nov-Dec`): `registrationQuarter`. */
+  quarter?: string;
+}
+
+/** The labels one index volume goes under. The England and Wales marriage index
+ *  alone uses three of them, and the Irish index a fourth (read live 2026-12-16). */
+const VOLUME_LABELS = [
+  "SOURCE_VOLUME_ORIG",
+  "SOURCE_VOLUME_NBR_LTR_ORIG",
+  "SOURCE_VOLUME_NBR_ORIG",
+  "SOURCE_VOLUME",
+] as const;
+
+const PAGE_LABELS = ["SOURCE_PAGE_NBR_ORIG", "SOURCE_PAGE"] as const;
+
+/** The root's `EVENT_REG_QTR`: its own label on some entries, and on others a key
+ *  of the JSON object in an `FS_UNSUPPORTED` value, which a field can hold more
+ *  than one of. Text that is not such an object is passed over. */
+function registrationQuarter(rawBody: unknown): string | undefined {
+  const own = readLabel(rawBody, ["EVENT_REG_QTR"])?.trim();
+  if (own) return own;
+  const fields = (rawBody as { fields?: unknown })?.fields;
+  if (!Array.isArray(fields)) return undefined;
+  for (const field of fields) {
+    const values = (field as { values?: unknown })?.values;
+    if (!Array.isArray(values)) continue;
+    for (const value of values) {
+      const v = value as { labelId?: unknown; text?: unknown };
+      if (v?.labelId !== "FS_UNSUPPORTED" || typeof v.text !== "string") continue;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(v.text);
+      } catch {
+        continue;
+      }
+      const quarter = (parsed as { EVENT_REG_QTR?: unknown } | null)?.EVENT_REG_QTR;
+      if (typeof quarter === "string" && quarter.trim()) return quarter.trim();
+    }
+  }
+  return undefined;
 }
 
 /**
- * The publication, roll, sheet and page a record's index carries, for a
- * citation. `publication` and `roll` are on the ROOT `fields[]`; `sheet` and
- * `page` are on a persona in a census and on the root in a register, so they are
+ * The publication, roll, sheet, volume, page and quarter a record's index
+ * carries, for a citation. `publication`, `roll` and `quarter` are on the ROOT
+ * `fields[]`; `sheet`, `volume` and `page` are on a persona in a census and on the root in a register, so they are
  * read from the requested persona first, then the root, then the other
  * personas in order: a household can run onto a second sheet, and the persona
  * asked for is the one whose own sheet counts. A persona's own `fields[]` that
@@ -177,7 +220,7 @@ export function sourceLocatorOf(
     ? list.find((p) => (p as { id?: unknown })?.id === requestedPersonaId)
     : undefined;
   const sources = [requested, rawBody, ...list.filter((p) => p !== requested)];
-  const first = (...labels: string[]): string | undefined => {
+  const first = (labels: readonly string[]): string | undefined => {
     for (const source of sources) {
       const text = readLabel(source, labels)?.trim();
       if (text) return text;
@@ -193,13 +236,17 @@ export function sourceLocatorOf(
   const sheetSource = sources.find((s) => readLabel(s, ["SOURCE_SHEET_NBR_ORIG"])?.trim());
   const sheetNumber = readLabel(sheetSource, ["SOURCE_SHEET_NBR_ORIG"])?.trim();
   const sheetLetter = readLabel(sheetSource, ["SOURCE_SHEET_LTR_ORIG"])?.trim();
-  const page = first("SOURCE_PAGE_NBR_ORIG");
+  const volume = first(VOLUME_LABELS);
+  const page = first(PAGE_LABELS);
+  const quarter = registrationQuarter(rawBody);
 
   const out: SourceLocator = {
     ...(publication ? { publication } : {}),
     ...(roll ? { roll } : {}),
     ...(sheetNumber ? { sheet: `${sheetNumber}${sheetLetter ?? ""}` } : {}),
+    ...(volume ? { volume } : {}),
     ...(page ? { page } : {}),
+    ...(quarter ? { quarter } : {}),
   };
   return Object.keys(out).length > 0 ? out : undefined;
 }

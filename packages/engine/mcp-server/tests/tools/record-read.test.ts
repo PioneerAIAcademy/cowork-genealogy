@@ -2060,6 +2060,43 @@ describe("recordReadTool — the publication, roll, sheet and page a citation na
     expect(result.sourceLocator?.sheet).toBe("300A");
   });
 
+  // An England and Wales marriage index entry (2D1Z-CVG, read live 2026-12-16)
+  // indexes volume 4A and its quarter beside the page, and only the page came back
+  // (#5242). The volume's label differs between entries of one index.
+  it.each([
+    "SOURCE_VOLUME_ORIG",
+    "SOURCE_VOLUME_NBR_LTR_ORIG",
+    "SOURCE_VOLUME_NBR_ORIG",
+    "SOURCE_VOLUME",
+  ])("gives an index entry's volume from %s", async (label) => {
+    mockOk(withFields([labelled("SOURCE_PAGE_NBR_ORIG", "1392"), labelled(label, "4A")], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ volume: "4A", page: "1392" });
+  });
+
+  it("gives the quarter and the page from their own labels", async () => {
+    mockOk(withFields([labelled("SOURCE_PAGE", "297"), labelled("EVENT_REG_QTR", "Jul-Aug-Sep")], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ page: "297", quarter: "Jul-Aug-Sep" });
+  });
+
+  it("gives the quarter out of FS_UNSUPPORTED, past a value that holds none", async () => {
+    const unsupported = {
+      values: [
+        { labelId: "FS_UNSUPPORTED", text: '{"EVENT_YEAR":"1895"}' },
+        { labelId: "FS_UNSUPPORTED", text: '{"EVENT_REG_QTR":"Oct-Nov-Dec","EVQUARTER":"4"}' },
+      ],
+    };
+    mockOk(withFields([unsupported], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ quarter: "Oct-Nov-Dec" });
+  });
+
+  it.each(["not json", "null", "[]", '"Oct-Nov-Dec"', '{"EVENT_REG_QTR":4}', '{"EVENT_REG_QTR":" "}'])(
+    "gives no quarter from FS_UNSUPPORTED text %s",
+    async (text) => {
+      mockOk(withFields([labelled("FS_UNSUPPORTED", text)], { id: "QVS9-DHDB", fields: [] }));
+      expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
+    },
+  );
+
   it("gives none when the record indexes none, and skips blank values", async () => {
     mockOk(structuredClone(MINIMAL_RECORD));
     expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
