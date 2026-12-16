@@ -176,13 +176,21 @@ const MAX_CONTEXT_PLACES = 3;
 /**
  * True when `entry` is the place `context` names: its name equals the
  * context's first segment, and each later segment equals one of its fullName's
- * segments (all folded). "Maine" names Maine, United States; "Shenandoah,
+ * segments (all folded, a "County X" part also answering to "X"). "Maine" names Maine, United States; "Shenandoah,
  * Schuylkill, Pennsylvania" names that borough.
  */
 function namesContext(entry: SearchPlaceResult, contextSegments: string[]): boolean {
-  if (foldPlaceName(entry.name) !== contextSegments[0]) return false;
-  const own = new Set(placeSegments(entry.fullName).map(foldPlaceName));
+  if (!partNames(entry.name).includes(contextSegments[0])) return false;
+  const own = new Set(placeSegments(entry.fullName).flatMap(partNames));
   return contextSegments.slice(1).every((s) => own.has(s));
+}
+
+/** A place part's folded names. FamilySearch names an Irish county "County
+ *  Armagh", and a context names it "Armagh", so the part answers to both. */
+function partNames(part: string): string[] {
+  const folded = foldPlaceName(part);
+  const county = /^county (.+)$/.exec(folded);
+  return county ? [folded, county[1]] : [folded];
 }
 
 /**
@@ -356,7 +364,7 @@ function verdictLookup(placeName: string, contextName?: string): { text: string;
 /** Each of the context's parts is one of the standard place's parts (folded),
  *  as namesContext reads a context place: "Kent" does not lie in Kentucky. */
 function liesInContext(standardPlace: string, context: string): boolean {
-  const own = new Set(placeSegments(standardPlace).map(foldPlaceName));
+  const own = new Set(placeSegments(standardPlace).flatMap(partNames));
   return placeSegments(context).map(foldPlaceName).every((s) => own.has(s));
 }
 

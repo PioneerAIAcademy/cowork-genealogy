@@ -109,7 +109,10 @@ Steps:
    **An explicit `contextName` is searched on the server.** Search the context
    (`count=100`) and keep the entries that **name** it: the entry's `name`
    equals the context's first comma segment, and each later segment equals one
-   of the entry's `fullName` segments (all compared with `foldPlaceName`). Take
+   of the entry's `fullName` segments (all compared with `foldPlaceName`; a
+   part named "County X" also answers to "X", because FamilySearch names an
+   Irish county "County Armagh" and ranks it first for "Armagh" — read as the
+   city alone, `"Ratarnet"` in `"Armagh"` was refused, 2026-12-16). Take
    at most the first 3 in rank order, because every context probed names many
    places ("Kentucky" also names a Virginia county and an Arkansas township).
    Run the `placeName` search under each with ` +parentId:{repId}~`, and merge
@@ -197,6 +200,8 @@ Steps:
 - `placeSearch("Paris", "Kent")` → Paris places in the places named Kent; no
   Kentucky place. If none of those places holds a Paris, it throws, naming
   them.
+- `placeSearch("Ratarnet", "Armagh")` → Ratarnet, Mullaghbrack, County Armagh,
+  Ireland, found under County Armagh.
 - `placeSearch("Boston", "USA")` → throws, naming Usa, Palau and Usa, Ōita,
   Japan, and Usa, Arusha, Tanzania: "USA" is not the name FamilySearch gives
   the United States.
