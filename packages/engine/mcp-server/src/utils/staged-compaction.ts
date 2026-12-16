@@ -387,6 +387,50 @@ function flattenSources(
 
   const volume = pageVolume(sources, typeof out.imageArk === "string" ? out.imageArk : undefined);
   if (volume) out.volume = volume;
+
+  const place = recordPlace(recordSource, out);
+  if (place !== undefined) out.recordPlace = place;
+}
+
+/** The record's own place, from its Record source's coverage, when it names a
+ *  place inside one a fact gives, more closely (a cemetery inside the town a
+ *  burial fact names) (record-read-tool-spec.md §6.1). Absent when a fact
+ *  already gives it, and when it does not end in a fact's place of two parts or
+ *  more: FamilySearch sometimes standardizes the coverage to another place of the
+ *  same name, and a fact naming only the country would let that through. */
+function recordPlace(
+  record: SimplifiedSourceDescription | undefined,
+  out: Record<string, unknown>,
+): string | undefined {
+  const coverage = record?.coverage?.standard_place;
+  if (!hasText(coverage)) return undefined;
+  const cover = placeParts(coverage);
+  const factPlaces: string[][] = [];
+  const holders = [
+    ...(Array.isArray(out.persons) ? out.persons : []),
+    ...(Array.isArray(out.relationships) ? out.relationships : []),
+  ];
+  for (const h of holders) {
+    if (!isObject(h) || !Array.isArray(h.facts)) continue;
+    for (const f of h.facts) {
+      if (!isObject(f)) continue;
+      for (const v of [f.place, f.standard_place]) if (hasText(v)) factPlaces.push(placeParts(v));
+    }
+  }
+  const endsWith = (whole: string[], tail: string[]) =>
+    tail.length > 0 && tail.length <= whole.length && tail.every((part, i) => whole[whole.length - tail.length + i] === part);
+  if (factPlaces.some((f) => f.length === cover.length && endsWith(cover, f))) return undefined;
+  return factPlaces.some((f) => f.length >= 2 && f.length < cover.length && endsWith(cover, f)) ? coverage : undefined;
+}
+
+/** A place name's comma-separated parts, compared without case, with the two
+ *  spellings FamilySearch gives the United States made one. */
+function placeParts(place: string): string[] {
+  return place
+    .split(",")
+    .map((part) => part.trim().toLowerCase())
+    .filter((part) => part.length > 0)
+    .map((part) => (part === "united states of america" ? "united states" : part));
 }
 
 /** The register volume the page image is in, from its DigitalArtifact source's
