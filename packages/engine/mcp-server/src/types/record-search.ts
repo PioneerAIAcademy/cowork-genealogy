@@ -195,6 +195,9 @@ export interface RecordSearchInput {
   otherSurname?: string;
   otherGivenNameExact?: boolean;
   otherSurnameExact?: boolean;
+  /** Keep only rows whose every searched relative is `present` in
+   *  `relativeTerms`, paging internally to fill `count` (issue #5160). */
+  relativeNamed?: boolean;
 
   collectionId?: string;
   imageGroupNumber?: string;
@@ -455,6 +458,9 @@ export interface RecordSearchToolResponse {
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
   countryName?: CountryNameNote;
+  // On a search sent with `relativeNamed`: how many rows were read to fill the
+  // page, how many were dropped and why, and where to resume. Same placement.
+  relativeNamed?: RelativeNamedScan;
   // On a search that found nothing under a `recordSubdivision` the index has no
   // records at all under: the name it was searched under instead, or that the 0
   // says nothing. Same placement. See `recordSearchTool`.
@@ -472,6 +478,45 @@ export interface ResultsCutNote {
   /** The `offset` that asks for the first row left out. */
   nextOffset: number;
   note: string;
+}
+
+/** Why a `relativeNamed` scan stopped reading. */
+export type RelativeNamedStop =
+  | "count"
+  | "end"
+  | "pageLimit"
+  | "depthLimit"
+  | "throttled"
+  | "budget"
+  | "placeExpansion";
+
+export interface RelativeNamedScan {
+  /** Rows of FamilySearch's pool read to fill this page. */
+  scanned: number;
+  /** Rows kept: every searched relative is named on the record. */
+  kept: number;
+  /** Rows dropped because a searched relative is provably not on the record. */
+  droppedAbsent: number;
+  /** Rows dropped because the record could not show whether the relative is on it. */
+  droppedUnknown: number;
+  /** The `offset` to send next, with `relativeNamed`, to read on without skipping a row. */
+  nextOffset: number;
+  /** No row of the pool is left unread past `nextOffset`. */
+  poolExhausted: boolean;
+  stoppedBy: RelativeNamedStop;
+  /** On a search naming one parent (father, mother or parent): the other
+   *  parent named on the rows shown, one line per name, largest count first. */
+  otherParents?: OtherParentLine[];
+  note: string;
+}
+
+export interface OtherParentLine {
+  /** The other parent's name as indexed; `null` when the record names none. */
+  name: string | null;
+  /** Rows shown that name it. */
+  count: number;
+  /** The `recordId` of the first of them, at most OTHER_PARENT_RECORDS. */
+  records: string[];
 }
 
 export interface SubdivisionNameNote {
