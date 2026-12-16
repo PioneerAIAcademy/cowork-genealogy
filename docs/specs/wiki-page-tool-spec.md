@@ -84,11 +84,23 @@ Behavior:
    when the page links a collection page that carries a Legacy notice (see **Collection
    notices**).
 4. On 404 → throw `No wiki page found for "<slug>". The page may not
-   exist in the corpus.` (matches today's wording). When the slug is a regional
-   record-type page, `{Region},_{Country}_{Suffix}` with a suffix from
-   `WIKI_TOPIC_SUFFIXES` (see **Topic pages**), one more `GET` checks the
-   country's `{Country}_{Suffix}`; when it exists the message adds ` The country's
-   page exists: <url>`. A failed check leaves the plain message.
+   exist in the corpus.` (matches today's wording), followed by up to two hints. Their
+   lookups run together and share `WIKI_EXTRAS_DEADLINE_MS` (see **Collection
+   notices**): a lookup that fails, or is still running at the deadline, adds nothing.
+   - When the slug is a regional record-type page, `{Region},_{Country}_{Suffix}` with a
+     suffix from `WIKI_TOPIC_SUFFIXES` (see **Topic pages**), one more `GET` checks the
+     country's `{Country}_{Suffix}`; when it exists the message adds ` The country's
+     page exists: <url>`.
+   - For any slug, `POST /search` with the slug's words (underscores read as spaces), and
+     the message adds ` Pages the corpus search finds for this title, best match first:
+     <url>; <url>; <url>`: the first `NOT_FOUND_SEARCH_TITLES` (3) titles in the
+     search's rank order, each decoded (`decodeWikiTitle`) and named once, leaving out
+     the missing title and a country's page the message already names. A wiki link can
+     name a page by a title the corpus does not hold, such as a redirect, and a caller
+     can guess a title, while the corpus holds each page under one title only.
+     `Hordaland_Genealogy`, a title a committed run guessed, 404s, and the search ranks
+     `Hordaland County, Norway Genealogy` first (measured 2026-12-16). The search helper,
+     `searchTitles`, is the one `wiki_place_page` uses (`src/utils/wiki-page-fetch.ts`).
 5. On 5xx → `wiki-query-api error: {status}`.
 6. On network failure → `Could not reach wiki-query-api at {base}
    ({cause}).`
@@ -420,7 +432,7 @@ the line; they cannot prove a model reads them all.
 | Missing `wikiApiUrl` | Bubble up the LLM-instruction error from `getWikiApiUrl(principal)` |
 | 5xx from API | Throw: `wiki-query-api error: {status}` |
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
-| 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
+| 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.`, followed by the country's page and the corpus search's first titles when those lookups find them (see step 4 of `wiki_read`) |
 | 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with (see step 4 above) |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
 | `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
@@ -461,7 +473,7 @@ the line; they cannot prove a model reads them all.
   the next part comes back when the Places lookup fails by then; a continuation with no entry,
   after a 404 on the remembered page, or from the start resolves in full; another section, place
   or wiki server URL does not take an entry.
-- Topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; the narrowest part with its page wins and the lookup stops there (`England, United Kingdom`); a state's page wins over its country's, and the country's is the fallback, tried last (`Polk, Iowa, United States`); a same-named place elsewhere is skipped for the next part (`Victoria, British Columbia, Canada`); a county is not taken for the state of its name (`Delaware, Ohio, United States`); a state page whose breadcrumb links the country before the state is listed; only the first three breadcrumb links count; a one-word breadcrumb fits directly under the country (`England, United Kingdom`, `Victoria, British Columbia, Canada`) and not below it (`Lebanon, Pennsylvania, United States`); a narrower lookup that fails moves on to the next part and the list is not cached; a repeated part is fetched once; a country page whose breadcrumb names a place elsewhere is not listed (`Tbilisi, Georgia`); a slow narrower chain that passes the deadline omits that topic and is not cached; an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no second request for a non-topic slug. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
+- Topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; the narrowest part with its page wins and the lookup stops there (`England, United Kingdom`); a state's page wins over its country's, and the country's is the fallback, tried last (`Polk, Iowa, United States`); a same-named place elsewhere is skipped for the next part (`Victoria, British Columbia, Canada`); a county is not taken for the state of its name (`Delaware, Ohio, United States`); a state page whose breadcrumb links the country before the state is listed; only the first three breadcrumb links count; a one-word breadcrumb fits directly under the country (`England, United Kingdom`, `Victoria, British Columbia, Canada`) and not below it (`Lebanon, Pennsylvania, United States`); a narrower lookup that fails moves on to the next part and the list is not cached; a repeated part is fetched once; a country page whose breadcrumb names a place elsewhere is not listed (`Tbilisi, Georgia`); a slow narrower chain that passes the deadline omits that topic and is not cached; an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no country lookup for a non-topic slug, whose one other request is the search; it names the search's first three titles as wiki URLs, best first, from a search for the missing title's words, decodes a percent-encoded title, names a page once however its title is written, and leaves out the missing title and the country's page it already named; it stays plain when the search finds nothing or fails, and when the search is still running at the extras deadline, by which the call returns. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
 - `tests/utils/text-page.test.ts` — the cut rules and their edges (a heading exactly at
   the midpoint is not past it; a part that already ends at a heading is kept), the cap
   taken from `maxChars` and not a constant, progress for a `maxChars` under 6, the cut checked

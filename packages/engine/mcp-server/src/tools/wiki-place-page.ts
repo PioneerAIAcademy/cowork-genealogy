@@ -4,13 +4,11 @@ import { standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-res
 import { getPlaceById } from "../utils/place-api.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { homeTitleShape, typeWordFits } from "../utils/wiki-home-title.js";
-import { WIKI_SEARCH_TIMEOUT_MS } from "./wiki-search.js";
-import type { WikiSearchAPIResponse } from "../types/wiki-search.js";
 import { getWikiApiUrl } from "../auth/config.js";
-import { describeFetchError, fetchWithRetry } from "../utils/http.js";
 import {
   WIKI_EXTRAS_DEADLINE_MS,
   fetchPage,
+  searchTitles,
   settleByDeadline,
   type PageApiResponse,
 } from "../utils/wiki-page-fetch.js";
@@ -120,44 +118,6 @@ async function tryNames(
     }
   }
   return null;
-}
-
-/**
- * Ranked page titles from the wiki's own search, de-duplicated in rank order.
- * The wiki-query-api has no title-lookup endpoint, so this is how a sub-state
- * page's real title (`Schuylkill County, Pennsylvania Genealogy`) is found.
- * Fails like `fetchPage`: an unreachable server or a non-OK status throws, so an
- * outage is never reported as "no page".
- */
-async function searchTitles(baseUrl: string, query: string): Promise<string[]> {
-  let response: Response;
-  try {
-    response = await fetchWithRetry(
-      `${baseUrl}/search`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": "genealogy-mcp-server/0.0.1",
-        },
-        body: JSON.stringify({ query }),
-      },
-      WIKI_SEARCH_TIMEOUT_MS
-    );
-  } catch (error) {
-    throw new Error(
-      `Could not reach wiki-query-api at ${baseUrl} (${describeFetchError(error)}).`
-    );
-  }
-  if (!response.ok) {
-    throw new Error(`wiki-query-api error: ${response.status}`);
-  }
-  const data = (await response.json()) as WikiSearchAPIResponse;
-  const titles: string[] = [];
-  for (const item of data.results ?? []) {
-    if (item.page_title && !titles.includes(item.page_title)) titles.push(item.page_title);
-  }
-  return titles;
 }
 
 /**
