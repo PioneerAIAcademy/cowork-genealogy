@@ -69,7 +69,7 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. For any one of several spellings, send them with no + at all: \"John Smith\" \"Jno Smith\". Beside a + term an unprefixed term filters nothing, so pair a required word with one spelling per search. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. A + word matches anywhere on the page, even in another person's name, so quote a full name. A quoted name misses a page that writes it surname first or with a middle name. For any one of several spellings, send them with no + at all: \"John Smith\" \"Jno Smith\". Beside a + term an unprefixed term filters nothing, so pair a required word with one spelling per search. Examples: +\"Patrick Flynn\" +Boston, +\"Last Will and Testament\" +Flynn. A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
