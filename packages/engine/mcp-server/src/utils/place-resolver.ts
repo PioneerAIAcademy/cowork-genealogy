@@ -1518,10 +1518,18 @@ function onlyHistorical(reps: PlaceRep[]): boolean {
 /** Place types that are one town: a settlement, or a municipality. */
 const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
 
-/** A place type that is one church: "Church", or a parish of a church
- *  ("Catholic Parish", "Lutheran Parish"), not a civil parish. */
+/** The place types that are a church's parish: every type FamilySearch's
+ *  places/types list has that ends in " Parish". A plain Parish is a
+ *  jurisdiction. */
+const CHURCH_PARISH_TYPES: ReadonlySet<string> = new Set([
+  "anglican parish",
+  "catholic parish",
+  "lutheran parish",
+  "protestant parish",
+]);
+
 function isChurchType(key: string): boolean {
-  return key === "church" || (key.endsWith(" parish") && key !== "civil parish");
+  return CHURCH_PARISH_TYPES.has(key);
 }
 
 /** Farthest apart, in kilometres, two places can be and still be one town. */
@@ -1547,8 +1555,8 @@ export interface SameSitePlace {
  * (TOWN_TYPES), it lies within SAME_SITE_MAX_KM of the place, it is neither
  * inside nor above the place by full name, its representations share one of the
  * place's names, and none of them is valid today, so a neighbouring town that
- * still exists (twin towns across a border) is never merged in. A church or a
- * church's parish (isChurchType) is not a town, but its registers are often
+ * still exists (twin towns across a border) is never merged in. A church's
+ * parish (isChurchType) is not a town, but its registers are often
  * filed under the town at the same spot, valid today: for one, a town-level hit
  * is kept on the same tests except that one. Of those, the
  * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not

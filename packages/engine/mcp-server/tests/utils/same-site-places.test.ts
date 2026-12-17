@@ -133,29 +133,37 @@ describe("sameSitePlaces", () => {
       ]);
     });
 
-    it("finds it for a Church and another church's parish too", async () => {
-      for (const type of ["Church", "Lutheran Parish"]) {
+    it("finds it for the other three church parish types too", async () => {
+      for (const type of ["Anglican Parish", "Lutheran Parish", "Protestant Parish"]) {
         __clearPlaceResolverCachesForTests();
         serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [{ ...PARISH_HIT, type }, TOWN_HIT] });
         expect((await sameSitePlaces("100")).map((p) => p.placeId)).toEqual(["200"]);
       }
     });
 
-    it("adds nothing for a civil parish or a plain Parish, which are jurisdictions", async () => {
-      for (const type of ["Civil Parish", "Parish"]) {
+    it("adds nothing for a plain Parish, a jurisdiction, or a Place of Worship", async () => {
+      for (const type of ["Parish", "Place of Worship"]) {
         __clearPlaceResolverCachesForTests();
         serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [{ ...PARISH_HIT, type }, TOWN_HIT] });
         expect(await sameSitePlaces("100")).toEqual([]);
       }
     });
 
-    it("still drops a town farther than 2 km, or one that shares no name", async () => {
+    it("still drops a town farther than 2 km, one that shares no name, one not town-level, or one inside the parish", async () => {
       serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [PARISH_HIT, { ...TOWN_HIT, latitude: 45.215 }] });
       expect(await sameSitePlaces("100")).toEqual([]);
 
       __clearPlaceResolverCachesForTests();
       const otherName: PlaceRep[] = [{ ...TOWN[0]! }];
       serve({ "100": PARISH, "200": otherName }, { "Saint-Lin": [PARISH_HIT, TOWN_HIT] });
+      expect(await sameSitePlaces("100")).toEqual([]);
+
+      __clearPlaceResolverCachesForTests();
+      serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [PARISH_HIT, { ...TOWN_HIT, type: "District" }] });
+      expect(await sameSitePlaces("100")).toEqual([]);
+
+      __clearPlaceResolverCachesForTests();
+      serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [PARISH_HIT, { ...TOWN_HIT, fullName: `Saint-Lin, ${PARISH[0]!.fullName}` }] });
       expect(await sameSitePlaces("100")).toEqual([]);
     });
   });

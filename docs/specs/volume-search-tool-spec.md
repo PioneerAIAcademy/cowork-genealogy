@@ -1141,9 +1141,11 @@ to the other.
 2. The place's position and type come from its own hit in those searches, or
    from its first representation's description when no search returned it. A
    place that is neither town-level nor a church, or has no position, gets
-   nothing added. A church is the type Church, or a church's parish (a type
-   ending in " Parish", such as Catholic Parish or Lutheran Parish), never Civil
-   Parish or a plain Parish, which are jurisdictions.
+   nothing added. A church is a church's parish: Anglican Parish, Catholic
+   Parish, Lutheran Parish or Protestant Parish, the four types in
+   FamilySearch's `places/types` list that end in " Parish". A plain Parish is
+   a jurisdiction and is left out, and so is Place of Worship, a single
+   building.
 3. A hit is a candidate when it is another placeId, has a position, is
    town-level, is not inside or above the place by full name (one full name
    ending in `, ` plus the other), and lies within 2 km, unrounded
