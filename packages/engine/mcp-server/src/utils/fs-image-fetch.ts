@@ -790,6 +790,24 @@ export async function lookUpImageId(
   principal: Principal,
 ): Promise<string | undefined> {
   if (!finalUrl) return undefined;
+  const node = await fetchImageNode(url, principal);
+  if (!node) return undefined;
+  const { name, apid } = node;
+  if (typeof apid !== "string" || apid === "" || !pathHasSegment(finalUrl, apid)) return undefined;
+  return name;
+}
+
+/**
+ * The image id (`name`) and `apid` a document-image ARK's resolver URL answers
+ * with when asked for JSON, or undefined. Only an ARK's resolver URL on
+ * familysearch.org is asked; an answer that is not 2xx JSON, whose `name` is not
+ * an image id, or that is a folder of images (`childCount` above 0) is
+ * undefined. Never throws.
+ */
+export async function fetchImageNode(
+  url: string,
+  principal: Principal,
+): Promise<{ name: string; apid: unknown } | undefined> {
   if (!isArkResolverUrl(url)) return undefined;
   try {
     const response = await fsFetchWithTimeout(
@@ -810,8 +828,7 @@ export async function lookUpImageId(
     if (typeof name !== "string" || !IMAGE_ID_PATTERN.test(name)) return undefined;
     // A node with children is a folder of images, not one page.
     if (typeof childCount === "number" && childCount > 0) return undefined;
-    if (typeof apid !== "string" || apid === "" || !pathHasSegment(finalUrl, apid)) return undefined;
-    return name;
+    return { name, apid };
   } catch {
     return undefined;
   }

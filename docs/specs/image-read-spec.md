@@ -319,6 +319,42 @@ record has none (`image_index` on `ark:/61903/3:1:939F-V1S1-K5`, a page
 
 Fetching requires a valid FamilySearch bearer token.
 
+### The page's image ARK
+
+A page read by `imageId` comes back with `imageArk`, its persistent image ARK
+(`ark:/61903/3:1:…`), the reference to cite, and `viewerUrl` becomes that ARK's
+resolver URL in place of the film viewer link (`search/film/<dgs>?i=<n-1>`),
+which names a place in a viewer rather than the image. Read by `ark`, no lookup
+is made and nothing changes.
+
+**The lookup** (`lookUpFilmImageArk`, `src/utils/film-image-ark.ts`) starts
+beside the image read, so it adds no time unless it is the slower of the two:
+
+1. The film's listing: `POST https://www.familysearch.org/search/filmdatainfo/film-data`
+   with `{"type":"film-data","args":{"dgsNum":"<film>","state":{},"locale":"en"}}`,
+   the film viewer's own call, through `fsFetchWithTimeout` with a 10 s budget.
+   It answers `images`, one `https://familysearch.org/ark:/61903/3:1:<id>/image.xml`
+   per image in film order, and `dgsNum`. Measured 2026-12-17: 100 KB for a
+   film of 1,504 images, in 0.5 to 1 s; it answers the same with or without a
+   bearer, and refuses a non-browser user agent (403). A film that does not
+   exist answers 404.
+2. The candidate is `images[sequence - 1]`. Measured 2026-12-17 on four films
+   at the first, middle and last image: every candidate whose resolver answered
+   named that image id; two answered 403 ("Access to artifact denied").
+3. **It is checked.** A film whose image numbering has a gap shifts every later
+   place, so the candidate is asked for JSON at its resolver URL on
+   `familysearch.org` (`fetchImageNode`, the request `lookUpImageId` makes), and
+   is returned only when the `name` it answers is the `imageId` read.
+
+The listing is kept per film, process-wide, for the 16 films last asked
+(`FILM_LISTINGS_KEPT`), oldest out first: it holds only ARK ids, the same for
+every user, so a second read of the same film, a crop included, asks only step
+3. Only a whole listing is kept: an answer that is not 2xx JSON, names another
+film, has no images, or holds an entry with no image ARK (which would shift the
+later places) is not used and is asked again next time. Any failure, timeout or
+mismatch leaves `imageArk` out and the film viewer link in, and never fails the
+read.
+
 ## Shrinking and cropping
 
 The model reading the image shrinks anything past its limits itself, and the
@@ -461,8 +497,11 @@ Two content blocks:
 {
   url: string          // The URL fetched (for a Memories page URL, the file it named)
   viewerUrl?: string   // FamilySearch viewer URL. Present for imageId and ark; absent for a Memory.
-                       // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed).
+                       // imageId with imageArk found: imageArk's resolver URL on www.familysearch.org.
+                       // DGS otherwise: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed).
                        // ARK: the resolver URL, preserving i=/cc=/groupId= context params.
+  imageArk?: string    // imageId input only: the page's persistent image ARK, ark:/61903/3:1:...
+                       // ("The page's image ARK"). Absent when it could not be found and checked.
   mimeType: string     // Of the returned bytes
   sizeBytes: number    // Of the returned bytes
   pageWidth?: number   // The page's own pixel size (JPEG and PNG)
