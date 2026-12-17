@@ -2103,6 +2103,24 @@ describe("volumeSearchTool — titleContains (#5276)", () => {
     ).rejects.toThrow(/same titleContains/);
   });
 
+  it("pages by group number, so a read in another order neither repeats nor skips a match", async () => {
+    const volumes = ["30", "4", "200", "1"].map((n) => census(n, "Bergen, Norge, Folketelling"));
+    let read = 0;
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.includes("/fulltext/")) return makeFulltextResponse([]);
+      if (url.includes("group-service/group/search")) {
+        read++;
+        return makeOkResponse(makeSearchResponse(read === 1 ? volumes : [...volumes].reverse()));
+      }
+      return makeOkResponse({});
+    });
+    const q = { ...base, titleContains: ["Bergen"], pageSize: 2 };
+    const first = await volumeSearchTool(q, LOCAL);
+    const second = await volumeSearchTool({ ...q, pageToken: first.nextPageToken }, LOCAL);
+    expect(first.results.map((g) => g.imageGroupNumber)).toEqual(["1", "4"]);
+    expect(second.results.map((g) => g.imageGroupNumber)).toEqual(["30", "200"]);
+  });
+
   it("refuses an ordinary pageToken with titleContains", async () => {
     routeFetch([]);
     await expect(

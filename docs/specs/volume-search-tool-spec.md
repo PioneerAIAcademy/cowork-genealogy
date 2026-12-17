@@ -1274,7 +1274,9 @@ Upstream has no title filter, so with `titleContains` the tool:
    written. A one-word term matches inside the title, or, at 6 letters or more,
    a title word within one insertion, deletion or substitution, which is how
    "Nedstrand" finds "Nerstrand" and "Tysvær" finds "Tysvar".
-3. Returns the slice of the matches at the page's offset, `pageSize` long.
+3. Sorts the matches by group number, so a later page's offset lands in the
+   same list whatever order upstream returns on that read, and returns the
+   slice at the page's offset, `pageSize` long.
    `totalResults` is the number of matches, `titleSearch` says how many volumes
    matched and were read, and `titleMatchesLeftOut` counts the matches after
    the page. When some remain, `nextPageToken` is a `vt1.` token holding the next
@@ -1581,7 +1583,7 @@ images are digitized, indexed, or full-text processed.
 | `src/types/volume-search.ts` | `titleContains?` on `VolumeSearchInput` and `query`; `titleSearch?`, `titleMatchesLeftOut?` on `VolumeSearchResult` |
 | `src/tools/volume-search.ts` | Validation; the read-all path through `fetchAllGroups`; the `vt1.` page token; one sentence in the description and the `titleContains` property |
 | `dev/probe-volume-title-place.ts` | **New.** The measurement above |
-| `tests/tools/volume-search.test.ts` | Cases 87–95 |
+| `tests/tools/volume-search.test.ts` | Cases 87–95, 97 |
 | `tests/utils/title-match.test.ts` | **New.** Case 96 |
 | `docs/catalog.md` | The `volume_search` row names `titleContains` |
 
@@ -1707,6 +1709,7 @@ images are digitized, indexed, or full-text processed.
 | 93 | `titleContains` with `summary` is refused before any call | Validation |
 | 94 | A search without `titleContains` makes one 50-a-page request and carries no `titleSearch` | Unchanged |
 | 95 | The schema and description name `titleContains` | Description |
+| 97 | Two reads in opposite orders page the same matches by group number, with no repeat or gap | Title paging |
 | 96 | `titleMatches`: inside the title, case, one letter off at 6 letters and not under, two letters off never, accents and Nordic letters, multi-word terms as written, any term, no title | Matcher |
 
 ### Smoke test

@@ -676,7 +676,11 @@ export async function volumeSearch(
   if (input.titleContains) {
     const terms = prepareTitleTerms(input.titleContains);
     const all = await fetchAllGroups(body, principal, callGroupSearch);
-    const matched = all.groups.filter((g) => titleMatches(g.title, terms));
+    // Sorted, so a later page's offset lands in the same list whatever order
+    // upstream returns the volumes in on that read.
+    const matched = all.groups
+      .filter((g) => titleMatches(g.title, terms))
+      .sort((a, b) => a.groupName.localeCompare(b.groupName, "en", { numeric: true }));
     titleSearch = { volumesMatched: all.total, volumesRead: all.groups.length };
     const offset = titlePage?.offset ?? 0;
     const end = offset + pageSize;
