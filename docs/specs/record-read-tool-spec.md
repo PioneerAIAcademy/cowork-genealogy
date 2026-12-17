@@ -24,15 +24,25 @@ mark is added.
 ## 2. The read
 
 Fetches the record from FamilySearch's record API: a persona from
-`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`, a
-`1:2:` record from `…/recapi/records/{id}.json`. `extractEntityId` returns the
+`https://www.familysearch.org/platform/records/personas/{id}`, a `1:2:` record
+from `…/platform/records/records/{id}`. `extractEntityId` returns the
 id with its kind, so a `1:2:` suffix never reaches the persona route: the two
 are separate id spaces, and a `1:2:` suffix read as a persona once returned an
 unrelated person as a clean success. Both routes return the same
 document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
-`1:1:M6N4-PM7`, byte-identical after conversion. `www.familysearch.org/platform/records/records/{id}`
-(`image_index`'s route) differs in the Collection source url, so it is not used
-here. The fetch converts it with
+`1:1:M6N4-PM7`, byte-identical after conversion.
+
+The answer comes gzip-compressed. The recapi routes
+(`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`
+and `…/recapi/records/{id}.json`), read before, send the same document
+uncompressed, with or without `Accept-Encoding: gzip`. Measured 2026-12-17 on
+`1:1:M9PQ-CHK`, a 100-person 1900 census record of 2.1 MB: recapi took 12 to
+120 s over six reads, against the read's 30 s timeout, and the platform route 1
+to 3 s. On four records (`1:1:M9GP-DSM`, `1:1:VJRW-GQY`, `1:1:M6N4-PM7`,
+`1:2:MH6G-QW2`) the two documents differ only in the Collection source's url
+(`…/platform/records/collections/{n}` for `…/service/cds/recapi/collections/{n}`)
+and in `links` on the record and each persona; after conversion only that url
+differs, and the compacted answer carries neither. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `sourceLocator`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
@@ -70,7 +80,15 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   the raw record's ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG`, read by
   `rootFieldText` and trimmed (`44` on VJRW-GQY, entry #44 of a Bikács baptism
   register). Absent when it is missing or blank. A persona's own `fields[]` is
-  never read for it. It comes with or without `imageArk`: with a crowded
+  never read for it. **Absent for a household** (`recordHasHousehold`: any
+  persona carries `PR_RELATIONSHIP_TO_HEAD`, `PR_RELATIONSHIP_TO_HEAD_ORIG`,
+  `SOURCE_HOUSEHOLD_ID_ORIG` or `SOURCE_HOUSEHOLD_ID`). A census's root line is
+  one value for the whole record, the same whichever persona is read: measured
+  2026-12-17, the 1900 household of `1:1:M9GP-DSM` (head on line 40, then 41,
+  42, 43) gave 41 for all four, and the 100-person lodging-house record
+  `1:1:M9PQ-CHK` gave 100 for a lodger on line 2. A persona's
+  `PR_EXT_LINE_NBR_ORIG` (US 1880) is not the printed line either: it counts both
+  sides of the sheet, so line 26 of a B side is 76. It comes with or without `imageArk`: with a crowded
   register page open, it says which entry is the record. The page's image
   number (`FS_IMAGE_NBR`) is not given as a field of its own: it counts within
   the film's item, so it means something only beside the film and item of a

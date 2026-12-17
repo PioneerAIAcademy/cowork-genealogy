@@ -137,6 +137,23 @@ function readLabel(person: unknown, labels: readonly string[]): string | undefin
   return undefined;
 }
 
+/**
+ * Whether any persona on a raw record carries a household field (relationship
+ * to head, or household id): a census household. Its ROOT
+ * `SOURCE_LINE_NBR_ORIG` is one line for the whole record, the same whichever
+ * persona is read, so it is not each persona's line. Measured 2026-12-17: a
+ * 1900 household of four on lines 40 to 43 gave 41 for all four, and a
+ * 100-person lodging-house record gave 100 for a lodger on line 2. A register
+ * entry (a baptism: child and parents) carries neither field, and its root line
+ * is the entry's.
+ */
+export function recordHasHousehold(rawBody: unknown): boolean {
+  const persons = (rawBody as { persons?: unknown })?.persons;
+  if (!Array.isArray(persons)) return false;
+  const labels = [...LABELS.relationshipToHead, ...LABELS.householdId];
+  return persons.some((p) => readLabel(p, labels) !== undefined);
+}
+
 /** Where a record sits in its original publication, as FamilySearch indexed it:
  *  what a citation needs beside the film (`record-read-tool-spec.md` §4). */
 export interface SourceLocator {

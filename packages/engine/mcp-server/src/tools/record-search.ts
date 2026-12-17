@@ -2557,7 +2557,7 @@ export const recordSearchToolSchema = {
       deathPlace: { type: "string", description: "Death place name." },
       deathPlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the death place." },
 
-      marriageYearFrom: { type: "number", description: "Lower bound of the marriage-year range. 4-digit year (e.g., 1830). Must be paired with `marriageYearTo`." },
+      marriageYearFrom: { type: "number", description: "Lower bound of the marriage-year range. 4-digit year (e.g., 1830). Must be paired with `marriageYearTo`. A record with no marriage date still matches when its other dates leave a marriage in the range possible: a census, burial or obituary naming the spouse. For marriage records only, add recordType \"marriage\", and isPrincipal true for the person's own." },
       marriageYearTo: { type: "number", description: "Upper bound of the marriage-year range. 4-digit year (e.g., 1840). Must be paired with `marriageYearFrom`." },
       marriageYearExact: { type: "boolean", description: "As `birthYearExact`, for the marriage-year range." },
       marriagePlace: { type: "string", description: "Marriage place name." },
