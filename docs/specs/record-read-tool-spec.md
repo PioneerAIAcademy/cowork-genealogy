@@ -129,7 +129,7 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   field is for a citation only, and to read the page with `image_read` on
   `imageArk`, not browse the film. Its `film` and `item` are what `image_search`
   takes, so the description is what stands between it and a browse.
-- **`sourceLocator`**: `{ publication?, roll?, sheet?, page? }`, where the
+- **`sourceLocator`**: `{ publication?, roll?, sheet?, volume?, page?, quarter? }`, where the
   record sits in its original publication, for a citation only: the NARA
   citation for a census names "microfilm publication T9, roll 708", and the
   1880 page is "sheet 297C". Each part only when indexed, read by
@@ -146,8 +146,18 @@ The handler throws; the server returns `{ error }` with `isError: true`.
     (`297` and `C` give `297C`); the number alone when there is no letter. The
     letter is read from the same source as the number, so two personas on
     different sheets never lend each other one.
-  - `page` is `SOURCE_PAGE_NBR_ORIG`: on the persona in the 1860 and 1870
-    censuses and the Missouri state census, on the root in the Iowa county death
+  - `volume` is the first of `SOURCE_VOLUME_ORIG`, `SOURCE_VOLUME_NBR_LTR_ORIG`,
+    `SOURCE_VOLUME_NBR_ORIG` and `SOURCE_VOLUME` that is indexed, kept as indexed
+    (`4A`, `10B`, `16`). It is the volume an index or register names, not the
+    top-level `volume`, which is the one the page image is in. It goes with the
+    page: from the page's own source, else the root, or from the requested persona
+    when the page is the root's. One persona's page is never given another
+    persona's volume. With no page indexed it is read as `sheet` is.
+  - `quarter` is the root's `EVENT_REG_QTR` (`Oct-Nov-Dec`), from its own label or
+    from the JSON object in an `FS_UNSUPPORTED` value. `FS_UNSUPPORTED` text that
+    is not a JSON object is passed over.
+  - `page` is `SOURCE_PAGE_NBR_ORIG`, or `SOURCE_PAGE` when no source
+    on the record has that: on the persona in the 1860 and 1870 censuses and the Missouri state census, on the root in the Iowa county death
     records.
   - `sheet` and `page` are read from the requested persona first (found as
     for `imageArk`), then the root, then the other personas in order. A
@@ -161,6 +171,16 @@ The handler throws; the server returns `{ error }` with `isError: true`.
     a record read gave the film and image only, and a comparison test had the
     browser arm cite "roll 708, sheet 297C" for an 1880 census household that the
     tools' arm could not.
+  - Measured live on 2026-12-16 across 86 index entries: all 62 from the England
+    and Wales birth, death and marriage indexes carry a volume and a page, under
+    different labels within the marriage index alone, and 47 carry a quarter. Of
+    the other 15, 6 marriages of the 1940s give it in the date (`Jul to Sep 1948`)
+    and 9 deaths from 1925 on give none. Of 24 from the Irish civil registration
+    indexes, all carry a page, 23 a volume and none a quarter. An 1895 marriage
+    (`2D1Z-CVG`: 4A, 1392, `Oct-Nov-Dec`) had given its page only. The General
+    Register Office reference is quarter, district, volume and page, and the page
+    numbers restart each quarter. FamilySearch's own web page for that record does
+    not show the quarter.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.

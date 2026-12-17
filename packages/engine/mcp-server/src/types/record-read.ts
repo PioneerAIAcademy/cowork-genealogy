@@ -16,7 +16,7 @@ export interface RecordReadInput {
 // The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
 
-/** Publication, roll, sheet and page; see `sourceLocator` below. Defined with its
+/** Publication, roll, sheet, volume, page and quarter; see `sourceLocator` below. Defined with its
  *  reader in `utils/record-index-fields.ts`. */
 export type { SourceLocator };
 
@@ -70,8 +70,9 @@ export interface RecordReadAnswerFields {
   /** Where the record sits in its original publication, for a citation only:
    *  `publication` (root `EXT_PUB_NBR_ORIG`, a US census's NARA `T9`), `roll`
    *  (root `EXT_FILM_NBR_ORIG`, leading zeros dropped, only with `publication`),
-   *  `sheet` (`SOURCE_SHEET_NBR_ORIG` then `SOURCE_SHEET_LTR_ORIG`: `297C`) and
-   *  `page` (`SOURCE_PAGE_NBR_ORIG`). Each only when indexed; absent when none
+   *  `sheet` (`SOURCE_SHEET_NBR_ORIG` then `SOURCE_SHEET_LTR_ORIG`: `297C`),
+   *  `volume` and `page` (several labels each) and `quarter` (root
+   *  `EVENT_REG_QTR`, plain or inside `FS_UNSUPPORTED`). Each only when indexed; absent when none
    *  is. The requested persona's own value first, then the root's, then the
    *  other personas' (`sourceLocatorOf`). Live reads only. */
   sourceLocator?: SourceLocator;
