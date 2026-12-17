@@ -1,5 +1,7 @@
 import { describeFetchError, fetchWithRetry } from "./http.js";
+import { WIKI_SEARCH_TIMEOUT_MS } from "../tools/wiki-search.js";
 import type { WikiCollectionNotice } from "../types/wikiPage.js";
+import type { WikiSearchAPIResponse } from "../types/wiki-search.js";
 
 export const FS_WIKI_BASE = "https://www.familysearch.org/en/wiki";
 
@@ -84,6 +86,45 @@ export async function fetchPage(
     throw new Error(`wiki-query-api error: ${response.status}`);
   }
   return (await response.json()) as PageApiResponse;
+}
+
+/**
+ * Ranked page titles from the wiki's own search, de-duplicated in rank order, as the server
+ * sends them: a non-ASCII name arrives percent-encoded (`decodeWikiTitle` reads it). The
+ * wiki-query-api has no title-lookup endpoint, so this is how a page's real title is found:
+ * a sub-state page's (`Schuylkill County, Pennsylvania Genealogy`) for `wiki_place_page`, and
+ * the titles nearest a missing one for `wiki_read`. Fails like `fetchPage`: an unreachable
+ * server or a non-OK status throws, so an outage is never reported as "no page".
+ */
+export async function searchTitles(baseUrl: string, query: string): Promise<string[]> {
+  let response: Response;
+  try {
+    response = await fetchWithRetry(
+      `${baseUrl}/search`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "genealogy-mcp-server/0.0.1",
+        },
+        body: JSON.stringify({ query }),
+      },
+      WIKI_SEARCH_TIMEOUT_MS
+    );
+  } catch (error) {
+    throw new Error(
+      `Could not reach wiki-query-api at ${baseUrl} (${describeFetchError(error)}).`
+    );
+  }
+  if (!response.ok) {
+    throw new Error(`wiki-query-api error: ${response.status}`);
+  }
+  const data = (await response.json()) as WikiSearchAPIResponse;
+  const titles: string[] = [];
+  for (const item of data.results ?? []) {
+    if (item.page_title && !titles.includes(item.page_title)) titles.push(item.page_title);
+  }
+  return titles;
 }
 
 /** At most this many linked collection pages are checked per read. */

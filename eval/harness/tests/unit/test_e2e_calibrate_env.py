@@ -41,13 +41,11 @@ def test_calibrate_judge_does_not_import_agent_sdk():
     )
 
 
-def test_env_helper_is_shared_with_run_e2e():
+def test_env_helper_is_the_shared_one():
     """One loader, not two copies (the repo's code-reuse rule)."""
     from e2e.env import load_env_file as shared
-    from e2e.run_e2e import load_env_file as reexported
 
     assert calibrate_judge.load_env_file is shared
-    assert reexported is shared
 
 
 def test_missing_key_aborts_before_grading(tmp_path, monkeypatch, capsys):

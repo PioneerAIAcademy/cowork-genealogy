@@ -212,8 +212,10 @@ the artifact*.
 
 **And the genealogist half is the more expensive one to get wrong.** A bad
 developer premise surfaces when a test goes red. A bad genealogist premise
-surfaces inside a paid `make eval-skill` run — $8–12, 45–65 minutes, plus a
-genealogist's annotation pass — or not at all.
+surfaces only when the skill is measured: in the comparison runs of
+`docs/comparison-testing-guide.md`, "Adding or improving a skill", and in lite runs
+with and without the skill (`SKILLS=0`), each live and billed and graded blind by a
+genealogist — or not at all. There is no unit suite to re-run.
 
 **The cost is real and is not disputed:** roughly double a fill's review spend,
 ~110k tokens per issue. That is what `--developer-only` is for. It is an escape
@@ -228,10 +230,10 @@ listed in §8.
 **`feedback`-labeled items are out of scope in every mode.** They carry
 `genealogist`, so they would otherwise land in the fan-out, but they are user bug
 reports filed automatically by the feedback endpoint — the body is a Drive link
-and a `make feedback-case` command, and every question this agent asks
+and a `feedback-case` (at the `old-server` tag) command, and every question this agent asks
 (staleness, refuted premise, blast radius, what verifies it) is answered by
 working the case, not by reading the issue. Reviewing one costs ~110k tokens to
-learn nothing. The triage they do need is `docs/alpha-feedback-guide.md`.
+learn nothing.
 
 ## 7. Measurements
 
@@ -320,14 +322,13 @@ line in the staleness check:
 ## 9. What nothing checks
 
 - **The agent's read-only guarantee is prose.** `task-reviewer` holds `Bash`, so
-  `gh issue edit` is reachable; only its Hard rules forbid it. This matches
-  `rubric-critic` and `skill-improver`, which have the same shape. Claude Code
-  subagent frontmatter has no `disallowedTools` equivalent to the plugin agents'
-  deny list (`CLAUDE.md` → Cowork plugin agents).
+  `gh issue edit` is reachable; only its Hard rules forbid it. Claude Code
+  subagent frontmatter has no `disallowedTools` equivalent to the old plugin
+  agents' deny list.
 - **Nothing checks that a `.claude/agents/` subagent's declared tools bind** —
-  the same gap `docs/architecture.md` §9.4 records for plugin agents.
+  the same gap the old stack had for its plugin agents.
 - **The trigger-disambiguation cases are not run.** The `evals/` sets under
-  `.claude/skills/triage-standup/` are advisory: `eval/triggering/build_eval_set.py`
+  `.claude/skills/triage-standup/` are advisory: `build_eval_set.py` (at the `old-server` tag)
   derives its query set from `old-server:eval/tests/unit/` and resolves skills under
   `old-server:packages/engine/plugin/skills/` only, so it cannot see a hand-written set under
   `.claude/skills/`. They document the intended boundary; nothing enforces it.

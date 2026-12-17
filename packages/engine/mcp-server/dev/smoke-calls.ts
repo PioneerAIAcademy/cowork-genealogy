@@ -16,18 +16,25 @@
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { join } from "node:path";
 import {
   HOSTED_REAUTH_INSTRUCTION,
 } from "../src/auth/config.js";
+import { HIDDEN_TOOLS } from "../src/tool-schemas.js";
 
 export type SmokeMode = "no-bearer" | "bearer";
 
-/** The three auth tools the transport smoke never calls, each with its reason. */
+/** The tools the transport smoke never calls, each with its reason. */
 export const EXCLUDED_TOOLS: Readonly<Record<string, string>> = {
   login: "every HTTP request is a bearer principal, so isHostedMode is true: answers HOSTED_LOGIN_UNAVAILABLE without touching tokens.json",
   logout: "a bearer principal has no token file: answers HOSTED_SESSION_MANAGED_MESSAGE without touching tokens.json",
   auth_status: "answers {loggedIn: token.length > 0} from the bearer alone, but is excluded with the other auth tools",
+  user_tree_find: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree to do it; the smoke run has no such tree",
+  user_tree_read: "reads the signed-in researcher's own AI Research tree, and switches their session's current tree only for a Family Tree id; the smoke run has no such tree",
+  user_tree_copy: "writes to the signed-in researcher's own AI Research tree, making it public when it makes it; the smoke run writes nothing",
+  user_tree_save: "writes to the signed-in researcher's own AI Research tree, making it public when it makes it; the smoke run writes nothing",
+  user_tree_note: "writes a research note on a person in the signed-in researcher's own AI Research tree; the smoke run writes nothing",
+  user_tree_merge: "merges two people in the signed-in researcher's own AI Research tree, which cannot be undone; the smoke run writes nothing",
 };
 
 export interface CallResult {
@@ -160,8 +167,8 @@ function reauth(res: CallResult, ctx: SmokeCtx): Expectation {
   // Two shapes are both correct for a run with no host FamilySearch token.
   //
   // An EMPTY bearer raises the hosted reauth instruction before any request
-  // leaves. But since E1 every row presents the turn's stamped bearer, which is
-  // a random value when the host has no token — non-empty, so `getValidToken`
+  // leaves. But the HTTP smoke's connector caller carries a placeholder
+  // FamilySearch token when the host has none — non-empty, so `getValidToken`
   // hands it to FamilySearch and the refusal comes back as a 401 the tools word
   // their own way. Demanding only the first shape fails every FamilySearch row
   // on any host without a token.
@@ -189,9 +196,9 @@ const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
   tool,
   args: () => args,
   expect: reauth,
-  // Every tokenStep reaches FamilySearch with the caller's token. E1's
-  // connector client runs none of them, and marking them here keeps that
-  // exclusion derived rather than a hand-kept list of tool names that drifts
+  // Every tokenStep reaches FamilySearch with the caller's token. The HTTP
+  // smoke skips them when the host has no token, and marking them here keeps
+  // that skip derived rather than a hand-kept list of tool names that drifts
   // the moment a row is added.
   familySearch: true,
 });
@@ -210,20 +217,8 @@ const matchStep = (tool: string, id: string): SmokeStep => ({
   },
 });
 
-export const CALL_PLAN: readonly SmokeStep[] = [
-  {
-    // A path that holds no project is refused on every surface, never answered;
-    // the connector door carries the refusal as an ordinary result (`refused`).
-    tool: "person_warnings",
-    label: "person_warnings on a missing project",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.missingProjectPath, personId: "P1" }),
-    expect: (res) => ({
-      ok: res.isError || (typeof res.body?.refused === "string" && typeof res.body?.error === "string"),
-      detail: brief(res),
-    }),
-  },
-
+// Every row, a hidden tool's (`HIDDEN_TOOLS`) included, so restoring a tool restores its rows.
+const EVERY_STEP: readonly SmokeStep[] = [
   // Offline tools.
   {
     tool: "convert_calendar",
@@ -370,6 +365,8 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   },
 ];
 
+export const CALL_PLAN: readonly SmokeStep[] = EVERY_STEP.filter((s) => !HIDDEN_TOOLS.has(s.tool));
+
 // ─── Completeness guard ──────────────────────────────────────────────────────
 
 /** Every advertised tool is a step or a named exclusion; every exclusion is advertised. */
@@ -445,7 +442,10 @@ export function report(name: string, ok: boolean, detail: string): void {
 
 /** Header both smokes print before the first call. */
 export function printHeader(smoke: string, ctx: SmokeCtx, extra: string[] = []): void {
-  console.log(`${smoke}: mode=${ctx.mode} project=${ctx.projectPath} (${ctx.hostProjectDir ? "host fixtures" : "no host fixtures"})${extra.length ? " " + extra.join(" ") : ""}`);
+  const project = ctx.projectPath
+    ? ` project=${ctx.projectPath} (${ctx.hostProjectDir ? "host fixtures" : "no host fixtures"})`
+    : "";
+  console.log(`${smoke}: mode=${ctx.mode}${project}${extra.length ? " " + extra.join(" ") : ""}`);
   console.log(`excluded (${Object.keys(EXCLUDED_TOOLS).length}):`);
   for (const [name, reason] of Object.entries(EXCLUDED_TOOLS)) console.log(`  ${name} — ${reason}`);
 }
@@ -491,20 +491,6 @@ export async function prepareProject(): Promise<PreparedProject> {
     hostProjectDir: dir,
     missingProjectPath: join(dir, "nope"),
     cleanup: () => rm(dir, { recursive: true, force: true }),
-  };
-}
-
-/**
- * The server's own anchor path, passed verbatim as every call's projectPath
- * (`/project` for a PgS3ProjectStore). Nothing exists on this host, so no
- * fixture can be written and there is nothing to clean up.
- */
-export function anchoredProject(projectPath: string): PreparedProject {
-  return {
-    projectPath,
-    hostProjectDir: null,
-    missingProjectPath: posix.join(projectPath, "nope"),
-    cleanup: async () => {},
   };
 }
 

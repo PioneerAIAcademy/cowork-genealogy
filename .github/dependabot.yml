@@ -55,14 +55,15 @@
 # CI job then covered the trees they touched:
 #
 #   #1044  @vitejs/plugin-react 6 needs Vite 8; the repo was on Vite 7. Broke the
-#          viewer-ui tests AND `pnpm --filter web build` — the exact command
-#          deploy/Dockerfile runs. Reverted in #1052.
+#          viewer-ui tests AND `pnpm --filter web build` — the exact command the
+#          production image ran. Reverted in #1052.
 #   #1043  eslint 10 removed `context.getFilename()`. Broke apps/electron lint.
 #   #1047  same, for eval/app. Both reverted in #1053.
 #
-# That gap is closed: #1049 added server-tests.yml and js-tests.yml, so every
-# tree in this repo now gets tests, typecheck, and the production web build on a
-# dependency PR. The batch arrives with real signal now.
+# Those trees have since been deleted. Every tree left in this repo gets tests
+# and typecheck on a dependency PR (engine-tests.yml, server-tests.yml,
+# small-and-simple.yml, eval-harness-tests.yml), so the batch arrives with real
+# signal.
 #
 # Everything is grouped and monthly. A separate PR per dependency across five
 # manifests is how a config like this gets muted, so minor/patch updates land as
@@ -70,7 +71,7 @@
 # the one that deserves to be read.
 #
 # ── Pins that must NOT be floated ─────────────────────────────────────────────
-# Four pins are load-bearing and have explicit `ignore` rules below. They are
+# Three pins are load-bearing and have explicit `ignore` rules below. They are
 # correctness pins, not staleness:
 #
 #   mcp <2                mcp 2.0.0 removed/renamed Server.list_tools, which
@@ -80,19 +81,11 @@
 #                         apps/server (Dependabot proposed 2.x there in PR #4105).
 #                         Delete the ignores only when claude-agent-sdk itself
 #                         supports mcp 2.x.
-#   claude-agent-sdk==    eval/harness pins the exact version apps/server's
-#                         `sandbox` group pins, so the harness runs the hosted
-#                         alpha's CLI (test_sdk_pin_matches_hosted.py). It moves
-#                         only with that pin, so every version update is ignored
-#                         here; a bump of the server pin reds the harness test
-#                         until both move together.
-#   eslint ^9             eslint 10 removed `context.getFilename()`. The Next
-#                         config that apps/electron and eval/app both lint
-#                         through still bundles eslint-plugin-react 7.37.5,
-#                         eslint-plugin-import 2.32.0 and eslint-plugin-jsx-a11y
-#                         6.10.2, all of which call it and all of which cap their
-#                         eslint peer at 9. Raise this only when those plugins
-#                         ship eslint-10-compatible releases.
+#   claude-agent-sdk==    eval/harness pins the exact version, because its wheel
+#                         bundles the Claude Code CLI the lite runner drives.
+#                         Moving it changes what every e2e run measures, so it
+#                         is moved by hand and every version update is ignored
+#                         here.
 #   @types/node <23       The runtime is Node 22 (.nvmrc, package.json engines,
 #                         all four CI workflows). Dependabot proposed 26.x twice
 #                         (PRs #4109 and #4110, both closed); types for a Node
@@ -100,14 +93,14 @@
 #                         this together with the runtime line (see the docker
 #                         entry below for what a runtime move involves).
 #
-# Of these five ignores, four are scoped to `version-update:*` update-types, so
+# Of these four ignores, three are scoped to `version-update:*` update-types, so
 # they suppress only routine version bumps rather than security advisories. The
 # @types/node one is a `versions: [">=23"]` range instead — deliberately: it
 # must also suppress a security-labelled bump onto a types line for a Node we
 # don't run (a @types package carries no runnable code to be vulnerable in).
 # (The docker entry below carries its own wildcard ignore, counted there.)
 #
-# The three update-types pins are live and doing work — each one is a thing that
+# The two update-types pins are live and doing work — each one is a thing that
 # has already broken this repo once. @types/node is noise suppression for the
 # two closed PRs above, not a past breakage. Do not "clean them up" because the
 # packages look stale.
@@ -115,13 +108,13 @@
 # PINNED PACKAGES HAVE BEEN FLOATED BY THE BOT ANYWAY. That is the pattern worth
 # internalizing, because it recurs:
 #
-#   - eslint was documented in a comment at the top of eval/app/eslint.config.mjs
-#     naming the three plugins and `context.getFilename()` by name. #1043/#1047
-#     bumped the version and left the prose behind; both merged green and broke
-#     `npm run lint` in both trees (#1053 reverted them).
-#   - json-schema-to-zod was pinned EXACTLY at `"2.6.1"`, no caret, until issue
-#     #4190 moved eval/app to zod 4 and unpinned it. #1042 proposed 2.8.1
-#     regardless, which emitted the zod-4 API and broke the zod-3 typecheck.
+#   - eslint was documented in a comment in a config file naming the plugins
+#     and `context.getFilename()` by name. #1043/#1047 bumped the version and
+#     left the prose behind; both merged green and broke lint (#1053 reverted
+#     them).
+#   - json-schema-to-zod was pinned EXACTLY at `"2.6.1"`, no caret. #1042
+#     proposed 2.8.1 regardless, which emitted the zod-4 API and broke the
+#     zod-3 typecheck.
 #
 # Dependabot does not read prose and does not treat an exact pin as intent. A pin
 # it can reach needs an `ignore` here, where it will actually be read.
@@ -143,20 +136,16 @@ version: 2
 
 updates:
   # ── JavaScript / TypeScript ─────────────────────────────────────────────────
-  # Two separate trees by design (see CLAUDE.md): the root pnpm workspace for
-  # the web/electron side and the Eval CRUD UI, and one npm-managed tree — the
-  # engine, kept out of the workspace because both its shipped artifacts install
-  # from its own npm lockfile. Dependabot reads pnpm-lock.yaml and
-  # package-lock.json alike. (eval/app was a third tree until #1488 made it a
-  # workspace member and deleted its lockfile; the root entry covers it now.)
+  # One npm-managed tree: the engine, whose shipped artifacts install from its
+  # own npm lockfile.
   - package-ecosystem: npm
     directories:
-      - "/"
       - "/packages/engine/mcp-server"
+      - "/small-and-simple"
     schedule:
       interval: monthly
     # 5, not 2: npm groups only minor+patch, so every MAJOR arrives as its own
-    # PR competing for a slot — and npm spans three directories with most of the
+    # PR competing for a slot — and the engine holds most of the repo's
     # dependencies. At 2 (one grouped + one major) a single major left open would
     # block the whole ecosystem until the next monthly check. The other four
     # ecosystems stay at 2 because they need far less: see the header.
@@ -168,10 +157,6 @@ updates:
       prefix: deps
       include: scope
     ignore:
-      # See "Pins that must NOT be floated" above. Security updates still fire.
-      - dependency-name: eslint
-        update-types:
-          - version-update:semver-major
       # A versions range, not update-types — see "Pins that must NOT be
       # floated" above for why it also suppresses security-labelled bumps.
       - dependency-name: "@types/node"
@@ -202,40 +187,28 @@ updates:
           - "*"
 
   # ── Container base images ───────────────────────────────────────────────────
-  # /deploy is the production Fly path (`fly deploy --dockerfile deploy/Dockerfile`,
-  # see the Makefile); /apps/server/sandbox is the E2B sandbox image.
+  # The beta's two images under apps/server/proto.
   #
-  # Scope this honestly: both files pin *floating* tags (node:22-bookworm-slim,
-  # python:3.12-slim-bookworm, ubuntu:24.04), not digests, so Dependabot will
-  # propose tag moves — python 3.12 -> 3.13, ubuntu 24.04 -> 26.04 — and nothing
-  # else. Patch-level base-image CVEs land via upstream rebuilding the same tag,
-  # which a rebuild picks up and Dependabot never sees. This entry is cheap and
-  # worth having; it is NOT a base-image security net. Pin by digest if that is
-  # ever wanted, and Dependabot will track digests instead.
+  # Scope this honestly: both files pin *floating* tags (node:24-slim,
+  # python:3.12-slim), not digests, so Dependabot will propose tag moves —
+  # python 3.12 -> 3.13 — and nothing else. Patch-level base-image CVEs land via
+  # upstream rebuilding the same tag, which a rebuild picks up and Dependabot never
+  # sees. This entry is cheap and worth having; it is NOT a base-image security
+  # net. Pin by digest if that is ever wanted, and Dependabot will track digests
+  # instead.
   #
   # ── Why runtime-line moves are ignored ────────────────────────────────────────
   # Those tag moves are never routine here, because each tag IS a pin that other
   # files in the repo are written against:
   #
-  #   ubuntu:24.04       e2b.Dockerfile's own header says 24.04 is chosen because
-  #                      "Python 3.12 is Ubuntu 24.04's system python ... (Debian
-  #                      bookworm is only 3.11; deadsnakes would be required
-  #                      there)". Moving the base silently moves the agent's
-  #                      interpreter and makes that comment false.
   #   python:3.12-*      apps/server/.python-version pins 3.12. requires-python is
   #                      only ">=3.12", so a bump resolves fine and diverges
   #                      silently from what anyone develops against.
-  #   node:22-*          .nvmrc is 22, package.json engines is ">=22", and all four
-  #                      CI workflows use 22.
   #
   # Nothing in CI builds either Dockerfile, so such a PR arrives green and the
-  # first real signal is a failed `fly deploy` or E2B template build. PR #1035
-  # (closed) proposed all three at once, including node 25 — an odd-numbered,
-  # non-LTS line — for the production web build.
-  #
-  # Moving a runtime line is a coordinated change: bump the tag together with
-  # .python-version / .nvmrc / the pyproject floor, and rebuild the E2B template.
-  # Do it deliberately, not by merging a bot PR.
+  # first real signal is a failed build on malachi. Moving a runtime line is a
+  # coordinated change: bump the tag together with .python-version / .nvmrc / the
+  # pyproject floor. Do it deliberately, not by merging a bot PR.
   #
   # Both major AND minor are ignored, deliberately. Dependabot reads a docker tag
   # as a version, so ubuntu 24.04 -> 26.04 and node 22 -> 25 are semver-MAJOR but
@@ -245,8 +218,8 @@ updates:
   # advisory on a base image still does too.
   - package-ecosystem: docker
     directories:
-      - "/deploy"
-      - "/apps/server/sandbox"
+      - "/apps/server/proto/web"
+      - "/apps/server/proto/tools"
     schedule:
       interval: monthly
     open-pull-requests-limit: 2   # per ECOSYSTEM, not per repo — see header
@@ -264,7 +237,7 @@ updates:
         patterns:
           - "*"
 
-  # ── Python: hosted control plane (apps/server) ──────────────────────────────
+  # ── Python: the beta's tiers (apps/server) ─────────────────────────────────
   - package-ecosystem: uv
     directory: "/apps/server"
     schedule:
@@ -281,11 +254,6 @@ updates:
       - dependency-name: mcp
         update-types:
           - version-update:semver-major
-      # Private FamilySearch packages (proto/requirements-fs.txt), never on public
-      # PyPI under our control. PyPI holds an unrelated sas-client, and Dependabot
-      # proposed it as an upgrade in PR #4283. No update-types: never bump these.
-      - dependency-name: sas-client
-      - dependency-name: binding-register-client
     groups:
       uv-minor-and-patch:
         patterns:

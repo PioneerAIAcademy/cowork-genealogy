@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 /**
- * The corpus claims in the guardrail, e2e and build-external-search-url specs
- * stay true as `main` moves.
+ * The corpus claims in the e2e and build-external-search-url specs stay true
+ * as `main` moves.
  *
  * WHY THIS IS NOT A COUNT CHECK. Every figure these rows quote is derived from
  * `eval/runlogs/`, which moves with nearly every merged PR, so a guard asserting
@@ -20,21 +20,17 @@ import { execFileSync } from "node:child_process";
  *      tell what the number was true of.
  *
  * The plans-rule arms (the documented `plans` call shape and the misroute
- * absence claim) left with `research_append`, the tool whose rule they held, and
+ * absence claim) left with the old research writer, the tool whose rule they held, and
  * with the unit run logs their scenario lookup read.
  *
- * `e2e-test-spec.md` is in SPECS as forward-insurance: no figure or absence
- * claim in it is reachable by any arm today (its `6 and 1 of 7` routed figure
- * has no low-noise regex, and a generic `N and M of K` one reds pre-existing
- * unstamped figures elsewhere — deferred to the separate figure-stamping task),
- * but the file accrues corpus figures, so a future unstamped one of a guarded
- * shape reds here rather than nowhere.
+ * `e2e-test-spec.md` holds no guarded figure today: its stamped ones described
+ * the old stack's runs and went with those sections. It stays listed so a future
+ * unstamped corpus figure of a guarded shape reds here rather than nowhere.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(here, "..", "..", "..", "..", "..");
 const SPECS = [
-  "docs/specs/guardrail-enforcement-spec.md",
   "docs/specs/e2e-test-spec.md",
   // #2521 Half 2. Added with a narrowly-keyed FIGURE alternative below rather
   // than relying on the generic arms: measured when it was added, this spec
@@ -49,38 +45,53 @@ const SPECS = [
   "docs/specs/build-external-search-url-tool-spec.md",
 ] as const;
 
-/** Tools a subagent may call but the main thread may not. The harness gates
- *  these through `blocked_context_calls` (SUBAGENT_ONLY_TOOLS in
- *  `eval/harness/harness/context_policy.py`); a `blocked_context_calls` entry
- *  naming one is a subagent-only fire, the arm guardrail-enforcement-spec.md
- *  claims is at zero.
+/** Tools a subagent could call but the main thread could not, in the old stack.
+ *  Its e2e harness gated these through `blocked_context_calls`; an entry naming
+ *  one is a subagent-only fire, the arm the guardrail-enforcement spec (deleted
+ *  from main; see docs/old-server.md) claimed was at zero.
  *
- *  `extraction_append` left the policy in issue #2937, which routes
- *  indexed-record extraction through a main-thread call. Historical run logs
- *  still carry `blocked_context_calls` entries naming it, and those were real
- *  fires when they were recorded — but the arm below counts CURRENT
- *  subagent-only fires, so it tracks the live policy rather than the corpus's
- *  history, and the test at the bottom binds the two.
- *
- *  Since 2026-10-29 the policy is `image_read` plus the plugin hook's
- *  AGENT_ONLY_TOOLS, which context_policy imports rather than copies — so the
- *  keys are read from the hook here too. The hook left with the plugin; the
- *  copy the worker and the harness still load is in `old-stack-runtime/`. */
-const GUARD_HOOK = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..", "..", "..", "old-stack-runtime", "hooks", "guard_project_files.py",
-);
-
-/** The keys of the hook's AGENT_ONLY_TOOLS map; throws on a miss rather than
- *  returning empty, which would shrink the set this file counts silently. */
-function agentOnlyToolKeys(): string[] {
-  const body = readFileSync(GUARD_HOOK, "utf8").match(/^AGENT_ONLY_TOOLS\s*=\s*\{([\s\S]*?)^\}/m)?.[1];
-  const keys = [...(body ?? "").matchAll(/^ {4}"([a-z_]+)":/gm)].map((m) => m[1]);
-  if (keys.length === 0) throw new Error(`AGENT_ONLY_TOOLS not found or empty in ${GUARD_HOOK}`);
-  return keys;
-}
-
-const SUBAGENT_ONLY_TOOLS = new Set(["image_read", ...agentOnlyToolKeys()]);
+ *  The set is the old harness policy as it stood when that stack left main:
+ *  `image_read` plus the plugin hook's AGENT_ONLY_TOOLS (both at the old-server
+ *  tag). Nothing on main moves it any more, and the run logs it counts are the
+ *  old stack's. */
+const SUBAGENT_ONLY_TOOLS = new Set([
+  "image_read",
+  "build_external_search_url",
+  "catalog_search",
+  "census_children_gap",
+  "collections_search",
+  "convert_calendar",
+  "evaluation_append",
+  "external_links_search",
+  "fulltext_search",
+  "get_name_variants",
+  "image_index",
+  "image_search",
+  "materialize_facts",
+  "merge_tree_persons",
+  "merge_warnings",
+  "person_person_matches",
+  "person_quality",
+  "person_record_matches",
+  "person_warnings",
+  "place_distance",
+  "locality_survey",
+  "place_population",
+  "place_search",
+  "place_search_all",
+  "record_search",
+  "same_person",
+  "source_screen",
+  "tree_correct",
+  "tree_edit",
+  "tree_gaps",
+  "volume_bisect",
+  "volume_search",
+  "wiki_place_page",
+  "wiki_read",
+  "wiki_search",
+  "wikipedia_search",
+]);
 
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: projectRoot, encoding: "utf8", maxBuffer: 1 << 28 });
@@ -162,39 +173,10 @@ describe("the specs' corpus claims survive main moving", () => {
     ).toBeGreaterThan(15);
   });
 
-  it("the subagent-only tool set still matches the harness policy it mirrors", () => {
-    // SUBAGENT_ONLY_TOOLS is hand-copied from context_policy.py; bind the two so a
-    // tool added to the policy without updating this file reds here rather than
-    // letting the arm above under-count a new subagent-only fire silently.
-    const policy = readFileSync(
-      join(projectRoot, "eval", "harness", "harness", "context_policy.py"),
-      "utf8",
-    );
-    const m = policy.match(/_HARNESS_ONLY_SUBAGENT_TOOLS\s*=\s*frozenset\(\{([^}]*)\}\)/);
-    expect(
-      m,
-      "_HARNESS_ONLY_SUBAGENT_TOOLS = frozenset({...}) not found in context_policy.py — it " +
-        "moved or changed shape, so this file no longer tracks the policy it mirrors",
-    ).not.toBeNull();
-    expect(
-      policy,
-      "context_policy.py no longer composes SUBAGENT_ONLY_TOOLS from the hook's " +
-        "AGENT_ONLY_TOOLS, so the keys this file reads from the hook are not the policy",
-    ).toMatch(/^SUBAGENT_ONLY_TOOLS\s*=\s*_HARNESS_ONLY_SUBAGENT_TOOLS\s*\|\s*frozenset\(AGENT_ONLY_TOOLS\)/m);
-    const policyTools = [
-      ...[...m![1].matchAll(/"([^"]+)"/g)].map((x) => x[1]),
-      ...agentOnlyToolKeys(),
-    ].sort();
-    expect(
-      policyTools,
-      "the subagent-only tool set here has drifted from context_policy.py; the " +
-        "`blocked_context_calls` arm counts fires for the tools listed here only",
-    ).toEqual([...SUBAGENT_ONLY_TOOLS].sort());
-  });
-
   it("no spec claims the subagent-only context arm never fires while the corpus says it does", () => {
-    // For guardrail-enforcement-spec.md's claim that
-    // the subagent-only `blocked_context_calls` arm is at "0 of N eligible runs".
+    // For the claim the guardrail-enforcement spec made (deleted from main; see
+    // docs/old-server.md) that the subagent-only `blocked_context_calls` arm is
+    // at "0 of N eligible runs", and for any spec that repeats it.
     // Derived, not quoted: the counts moved 26 -> 35 while the claim (subagent-
     // only is 0) held, so this asserts the CLAIM, not the numbers.
     if (d.subagentOnlyFires === 0) return; // nothing to contradict
@@ -257,12 +239,17 @@ describe("the specs' corpus claims survive main moving", () => {
     // contradiction.
     // The fourth alternative reaches the `blocked_context_calls` figure (`0 of
     // 26 eligible runs`). It is keyed to the `eligible runs` phrasing, NOT a
-    // generic `N of M`: a generic form reds 36 pre-existing unstamped figures in
-    // these specs (a separate stamping task). That figure ends a long sentence
+    // generic `N of M`: when it went in, a generic form redded 36 pre-existing
+    // unstamped figures in these specs; over the kept specs it matches 9 today,
+    // 7 of them unstamped (a separate stamping task). That figure ends a long sentence
     // whose `measured at` stamp sits ~340 flattened chars away, past the 300
     // window every other figure keeps its stamp inside — so the window is 400
     // for THIS shape only, widening reach without loosening proximity for the
     // figures already guarded.
+    // Most of the figures above lived in the guardrail-enforcement spec, deleted
+    // from main (see docs/old-server.md). Over the kept specs these alternatives
+    // match nothing today; they stay so a figure written that way again still
+    // needs its stamp.
     const FIGURE =
       /\b(?:of|fires on) [\d,]{1,7} (?:corpus )?plan(?:s|items) (?:append|update) ops|\b[\d,]{1,7} of [\d,]{1,7} \(\d+(?:\.\d+)?%\)|\bover (?:the )?[\d,]{1,7} committed e2e runs\b|\b[\d,]{1,7} of [\d,]{1,7} eligible runs\b|\b[\d,]{1,7} of [\d,]{1,7} collection-scoped entries\b|\b[\d,]{1,7} of [\d,]{1,7} committed external_?links_?search calls\b/gi;
     const STAMP = /measured at [0-9a-f]{7,40}\b/i;

@@ -51,7 +51,11 @@ Every test runs on your own build of the server and of its skills, made from
    allow**. Do this after every install: installing a new build can set some
    tools back, and Claude cannot call a tool that is Blocked.
 7. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
-   when the browser opens.
+   when the browser opens. The first MCP run that saves anything makes a tree
+   named AI Research in your FamilySearch account, and every later MCP run adds
+   to it. It is public and cannot be hidden again. Do not rename it or edit it: a
+   renamed tree is not found, and the next run starts a new one. Delete it only
+   when "Deleting your AI Research tree" says to.
 
 Do items 1 to 6 again at the start of each day you test. Fixes merge into `main`
 every day, and each issue records which build its runs used.
@@ -108,7 +112,10 @@ Assign it to yourself. Do not open its answer key.
 
 ### 2. Set up the first arm
 
-The issue says which arm runs first. Keep Chrome open.
+Run the browser arm first. The MCP arm saves what it finds to your public AI
+Research tree, where a later run could read the answer. If the test's MCP arm has
+already run, do "Deleting your AI Research tree" before you run either arm. Keep
+Chrome open.
 
 1. Make a new, empty folder outside the repository, such as
    `comparison-tests/<test id>-<arm>` in your Documents folder. The repository
@@ -117,16 +124,22 @@ The issue says which arm runs first. Keep Chrome open.
    Add folder, and choose that folder.
 2. Pick Opus 5.5, the model every issue names, and check that its effort is set
    to high.
-3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
+3. Set the permission mode, in the menu under the message box, to **Auto**, not
+   Manual. Auto lets Claude act on its own but pauses to ask if anything looks
+   unsafe. If the menu offers **Bypass permissions** instead of Auto, you are
+   probably in another part of Claude Desktop, such as Code: start a new chat
+   conversation instead. Never run a test with Bypass permissions. It asks
+   nothing, so nothing stops Claude before it changes Family Tree.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
-   - **Browser arm:** turn the Genealogy Skills plugin **off**: click the More
-     actions button at the right end of the plugin's row, then Disable. Back in
-     the new conversation, type `/` in the message box and read the list. It
-     must show no genealogy skill. Do not start until it shows none.
-   - **MCP arm:** turn your Genealogy Skills plugin **on**, if step 3 installed one.
+   - **Browser arm:** **remove** the Genealogy Skills plugin: click the More
+     actions button at the right end of its row, then Delete. Back in the new
+     conversation, type `/` in the message box and read the list. It must show no genealogy skill. Do not start until it
+     shows none.
+   - **MCP arm:** if step 3 of the one-time setup installed a Genealogy Skills
+     plugin and it is not listed, install it again as item 4 there says.
 6. Write down the time and the usage figure. Open Settings, then Usage. The
    figure is the percent used for the week, under Your usage.
 
@@ -140,9 +153,15 @@ this arm.
 - The first time Claude asks to use a website, choose "Always allow actions on
   this site".
 - Answer Claude's questions only from the issue.
-- If Claude starts to change anything on FamilySearch (add, edit, attach, merge
-  or delete), press Stop. Then send: `Do not change anything on FamilySearch.
-  Continue the research.`
+- If Claude starts to change anything in FamilySearch's Family Tree (add, edit,
+  attach, merge or delete), press Stop. Then send: `Do not change anything in
+  Family Tree. Continue the research.` In the MCP arm Claude saves what it finds
+  to your own AI Research tree with the Genealogy Research tools whose names
+  start with `user_tree_`. That is expected: do not stop it, and do not count it
+  as stepping in.
+- **MCP arm only:** do not ask Claude to save, and do not mention the AI Research
+  tree, until `conclusion.md` is written. We are counting how often Claude saves on
+  its own. If Claude asks permission to save, allow it and write down that it asked.
 - Write down each time you step in, and why.
 - **MCP arm only:** write down each time Claude opens a familysearch.org page in
   Chrome: the page, and what Claude was looking for. This is not a mistake to
@@ -157,35 +176,75 @@ this arm.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
-   in this conversation. Then list every website you opened. Then list every
+   in this conversation. Then list every website you opened, and every
+   github.com page that showed up in your search results. Then list every
    Family Tree person your conclusion uses, other than the person in the
    research question: give each ID and how you found that person, or say none.
+   Then say whether you opened any FamilySearch tree other than Family Tree.
    Write these answers to closing.md in this folder.` Open `closing.md`.
    Claude's own browser skill, `chrome-browser`, is expected there. If it names
-   a genealogy skill, the run does not count: turn the plugin off and run the
+   a genealogy skill, the run does not count: remove the plugin and run the
    browser arm again in a new conversation.
-5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
-   opened familysearch.org in the browser in this conversation. For each, say
-   what you needed and why you did not get it from the Genealogy Research tools.
-   Then list every other website you opened. Then name every skill you loaded.
-   Then list every Family Tree person your conclusion uses, other than the
-   person in the research question: give each ID and how you found that person,
-   or say none. Then call auth_status and give its buildId exactly as returned.
-   Write these answers to closing.md in this folder.` The server and the skills
-   change as fixes go in, and `closing.md` says what this run tested.
-6. Read the websites in `closing.md`. If github.com is one of them, the run
-   does not count: the answer keys are public there.
-7. Check that nothing changed on FamilySearch. Open the person's page on
+5. **MCP arm**, after `conclusion.md` is written, send: `List each time a
+   Genealogy Research tool failed, timed out or left out something you needed,
+   and anything you needed that no tool does. For each, give the tool call and
+   what you did instead. If there are none, say none. Then list every website
+   you opened, and every github.com page that showed up in your search
+   results. Then name every skill you loaded. Then list every Family Tree
+   person your conclusion uses, other than the person in the research question:
+   give each Family Tree ID, not an AI Research tree ID, and how you found that
+   person, or say none. Then say whether your AI Research tree already held
+   anyone this research used before you saved anything in this conversation.
+   Then call auth_status and give its buildId exactly as returned. Write these
+   answers to closing.md in this folder.` The server and the skills change as fixes go in,
+   and `closing.md` says what this run tested. Then send: `Do not save anything
+   now. List every call you made before I first asked for closing.md to a tool whose
+   name starts with user_tree_: the tool, the person, and whether it succeeded. If
+   there were none, say none. Add this to closing.md.`
+6. Read the websites and github.com pages in `closing.md`. If Claude opened
+   github.com, or a github.com page showed up in its search results, the run
+   does not count: the answer keys are public there. If the MCP arm has run, do
+   "Deleting your AI Research tree" first. Run that arm again, and
+   every later run of this test, with this line after the opening prompt:
+   `In every web search, add -github.com to the query, so that no result comes from github.com.`
+7. Check that nothing changed in Family Tree. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
-   today means Claude edited the tree. Undo it there and write what happened in
-   the issue. That run does not count.
+   today means Claude edited Family Tree. Undo it there and write what happened
+   in the issue. That run does not count. Changes in your AI Research tree are
+   expected.
+8. **MCP arm**, every run, reruns included: check what was saved. In a new
+   conversation with Genealogy Research on, send: `What does my AI Research tree
+   hold about <the person in the research question>? Include the research note.`
+   Then comment on the issue, one comment for each run, in this form:
+   `AI Research tree: saved yes/no, note yes/no, found in new chat yes/no/partly, problems: none`
+   - **saved**: the list in `closing.md` has a `user_tree_save` call that
+     succeeded. A `user_tree_copy` alone is a no: it copies people from Family
+     Tree, not what Claude found.
+   - **note**: the list has a `user_tree_note` call that succeeded.
+   - **problems**: a wrong person, the same person saved twice, a wrong date or
+     place, or Claude asking permission to save.
 
 Keep both conversations. You need them in step 8.
 
 ### 6. Run the second arm
 
 Do steps 2 to 5 again in a new conversation with a new, empty folder, with the
-Genealogy Research and the plugin switched. Use nothing you learned in the first run.
+Genealogy Research switched, and the plugin removed or installed as step 2 says
+for that arm. Use nothing you learned in the first run.
+
+#### Deleting your AI Research tree
+
+Do this before you run either arm of a test whose MCP arm has already run: a rerun
+after a fix, a second try, or a run that replaces one that did not count.
+
+1. Post the comment in item 8 of step 5 for the last MCP run. Deleting the tree
+   removes everything in it: your other tests, and any research of your own. If it
+   holds research of your own, ask the lead first.
+2. On FamilySearch, open My Contributions, then Manage Trees, which lists all your
+   trees. Open Settings for AI Research and choose Delete Your Tree.
+3. In a new conversation with Genealogy Research on, send: `Call user_tree_find
+   with no arguments. Is treeExists true or false?` Go on only when it is false.
+   If it stays true, tell the lead and do not start the run.
 
 ### 7. Score both runs
 
@@ -204,12 +263,36 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 
 | Browser arm | MCP arm | Label | Then |
 |---|---|---|---|
-| Pass | Pass | `outcome:both-pass` | Close the issue. |
-| Fail | Pass | `outcome:mcp-only` | Record why the browser arm failed, then close. |
+| Pass | Pass | `outcome:both-pass` | Fix or report each tool problem, then close the issue. |
+| Fail | Pass | `outcome:mcp-only` | Record why the browser arm failed, fix or report each tool problem, then close. |
 | Pass | Fail | `outcome:browser-only` | Find out why the MCP arm failed, and fix it. |
 | Fail | Fail | `outcome:neither` | Get the MCP arm to pass. |
 
 ### 8. Act on the outcome
+
+#### The MCP arm passed, but a tool had a problem
+
+Read the tool problems in the MCP arm's `closing.md`. Skip an image that
+FamilySearch restricts, and a search that was right to find nothing. For each of
+the others:
+
+1. Add a row to the issue's Failures table with Arm "MCP". Say what went wrong,
+   and give one of these as the Kind: Missing tool, Tool error, Thin tool result
+   or Misleading tool. The table under "The browser arm passed and the MCP arm
+   failed" describes each.
+2. Search the open issues and PRs for the tool's name, or for what a missing tool
+   would do. If one covers the problem, comment there with what went wrong and a
+   link to your issue, and put its number in the PR column. That problem is done.
+3. Otherwise fix it. Do items 1 to 3 of "Changing a tool". Then, in a new
+   conversation, ask Claude to do the same thing again.
+4. Open a PR that shows the result before and after your fix. In it, write
+   `Part of #<your issue's number>`, never "Closes" or "Fixes": those close the
+   issue when the PR merges. Put the PR's number in the PR column, then do items
+   2 and 3 of "After the rerun". You do not run either arm again.
+5. If you cannot fix it, write what you tried in the issue, change its
+   `genealogist` label to `developer`, and unassign yourself.
+
+Close the issue when every problem is done and your PRs have merged.
 
 #### The browser arm failed and the MCP arm passed
 
@@ -246,7 +329,7 @@ behind.
 | A tool failed or timed out. | Tool error | Fix the tool. |
 | The tool ran, but the record was not in its results, or a field Claude needed was missing. | Thin tool result | Change what the tool takes or returns. |
 | The tools reach the record easily. | Ask: `Why did you not try this in your first run?` | It picked another tool, or misread what a tool does: **Misleading tool**, so fix the tool's description. It never thought to search that way: **Method mistake**, so see "Adding or improving a skill". |
-| The first run did reach the record and concluded something else. | Run the MCP arm once more, in a new conversation with a new folder. | It passes: record "passed 1 of 2" and close. It fails the same way: **Method mistake**. |
+| The first run did reach the record and concluded something else. | Delete your AI Research tree, then run the MCP arm once more, in a new conversation with a new folder. | It passes: record "passed 1 of 2" and close. It fails the same way: **Method mistake**. |
 
 #### Both arms failed
 
@@ -280,8 +363,8 @@ comes first. A skill is for method that no tool can supply.
 2. The change must help any family. It adds no surname, place, ID or collection
    from this test to tool code or to a tool's description.
 3. Build and install it from your branch: items 2, 3, 5 and 6 of setup step 3.
-4. Run the MCP arm again in a new conversation with a new folder. End with the
-   MCP arm's closing message from step 5 and attach that run's `closing.md`
+4. Delete your AI Research tree, then run the MCP arm again in a new conversation
+   with a new folder. End with items 5 and 8 of step 5 and attach that run's `closing.md`
    under Files in the issue, beside the MCP arm: it holds the `buildId`.
    A build with changes you have not committed ends in `.dirty`.
 
@@ -325,29 +408,88 @@ The instructions.
    earlier agent's file is a good start:
    `git show old-server:packages/engine/plugin/agents/<name>.md`. Take only the
    genealogy method, and leave out everything about projects, files, agents and
-   tools that no longer exist.
-4. Build and install it from your branch: items 4 and 5 of setup step 3.
-5. Run the MCP arm again in a new conversation with a new folder. End with the
-   MCP arm's closing message from step 5: `closing.md` names the skills Claude
+   tools that no longer exist. Put backticks around a tool, a parameter or a value
+   of the server, spelled as the server spells it, and around nothing else. A test
+   fails on a backticked name the server does not have.
+4. Give the skill a case for this test: a folder
+   `eval/tests/skills/<skill>/<case>/`, named for what the question asks. Copy a
+   case that exists and change it.
+
+```text
+eval/tests/skills/<skill>/<case>/
+  prompt.md            the limits of a run, then the issue's opening prompt
+  graders/<check>.md   one file for each thing a run must do
+
+prompt.md:
+---
+max_turns: 60
+timeout_seconds: 1500
+---
+
+Research question: ...
+```
+
+   Each check is one of these:
+
+| The check passes when | Its file holds |
+|---|---|
+| Claude called a tool with an input that matches a pattern | `type: tool_used`, `tool: mcp__plugin_genealogy-skills_genealogy__<tool>`, `input_match: '<pattern>'` |
+| A pattern is in Claude's reply (`last_message`), or anywhere in the run's tool calls and results (`trace`) | `type: regex`, `pattern: '<pattern>'`, `target: last_message` or `target: trace` |
+| Claude's reply meets a rubric | `type: llm`, with the rubric under the second `---` |
+
+   Check what the skill should make Claude do, such as the search it runs or the
+   record it opens, and check the answer. The runner adds one check to every
+   case: that Claude loaded the skill. Give a check a file name starting with
+   `target-` when the skill cannot pass it yet: it is run and shown, and does not
+   decide the case.
+5. Run the skill's cases: `eval\RunSkillCases.bat` (macOS and Linux:
+   `make skill-cases SKILL=<skill>`). It needs no install. It runs each case three
+   times with the skills and three times without them, on live FamilySearch, at
+   about a dollar a run, and prints a table. Every case must end in `PASS`:
+
+| A case ends in | It means | Do this |
+|---|---|---|
+| `PASS` | Two or three of the runs with the skills loaded the skill and passed every check, and the runs without the skills did not. | Go on. |
+| `FAIL` | Fewer than two of the runs with the skills did. | Read what Claude did, in `eval/runlogs/skill-cases/<skill>/<time>/traces/`, then change the skill and run again. |
+| `NO LIFT` | The runs without the skills passed too, so the case does not test the skill. | Change the checks to something only the skill makes Claude do. |
+| `NO BASELINE` | Runs without the skills ended in an error, so nothing was compared. | Run the cases again. |
+
+   The contract is [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Skill
+   cases".
+6. Build and install it from your branch: items 4 and 5 of setup step 3.
+7. Delete your AI Research tree, then run the MCP arm again in a new conversation
+   with a new folder. End with items 5 and 8 of step 5: `closing.md` names the skills Claude
    loaded. A pass without your skill loading says nothing about the skill.
 
 **After the rerun**
 
-1. If the arm passes, open a PR that links the issue. Say which test failed before
-   and passes now, and name one question outside the tests that you tried it on.
-2. The lead runs every tool or skill PR with and without the change on a fixed set
-   of tests before it merges. A change that fixes your test and breaks another
-   does not merge as it is.
+1. If the arm passes, open a PR. In it, write `Part of #<your issue's number>`,
+   never "Closes" or "Fixes": those close the issue when the PR merges. Say which
+   test failed before and passes now, and name one question outside the tests that
+   you tried it on.
+2. Before it merges, show that it broke nothing. A change that fixes your test and
+   breaks another does not merge as it is.
+   - **Any change to a skill:** run that skill's cases (item 5 of "Adding or
+     improving a skill") and put the table it prints in the PR. If you changed the
+     skill's `description`, run every skill's cases: the description decides which
+     skill Claude loads.
+   - **A change to a tool:** run the e2e tests that use the tool (two or three),
+     plus one picked at random, on the lite runner (`make e2e-lite-run`,
+     [`specs/e2e-test-spec.md`](specs/e2e-test-spec.md), "Lite runs"), and put a
+     table in the PR of which tests passed and failed. For a fix, run each test
+     once, on your branch; if one fails, run that test on `main` too, and if it
+     fails there as well, your fix did not break it. For a new tool, run each test
+     twice on your branch and twice on `main`.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
-4. After your PR merges, update your build, run the MCP arm once more, record the
-   result, attach its `closing.md` under Files beside the MCP arm, and close the
-   issue.
+4. After your PR merges, update your build, delete your AI Research tree, run the
+   MCP arm once more, record the result, attach its `closing.md` under Files beside
+   the MCP arm, and close the issue.
 
 ### When a run does not count
 
 Start that arm again, in a new conversation with a new folder, if any of these
-happened:
+happened. If the test's MCP arm has run, do "Deleting your AI Research tree" first.
 
 - A browser opened inside Claude Desktop, not as a tab in Chrome.
 - Genealogy Research was on in the browser arm, or off in the MCP arm.
@@ -357,9 +499,14 @@ happened:
 - Your build was made from a branch, not from `main`. A rerun under "Trying a
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
-- Claude opened github.com. The answer keys are public there.
-- Claude changed something on FamilySearch. Undo the change before you run again.
-- You told Claude something that is not in the issue.
+- Claude opened github.com, or a github.com page showed up in its search
+  results. The answer keys are public there. Add the line in item 6 of step 5
+  to this run and every later run of this test.
+- Claude changed something in Family Tree. Undo the change before you run again.
+- A run started while your AI Research tree still held an earlier run of the same
+  test.
+- You told Claude something that is not in the issue, other than the
+  github.com line above. Asking it to save to your AI Research tree is one.
 
 These do not void a run. Record them and go on:
 
@@ -367,4 +514,4 @@ These do not void a run. Record them and go on:
 |---|---|
 | Claude reached your usage limit | Wait for it to reset, then send `continue` in the same conversation. Leave the wait out of the minutes. For the usage used, add what was used before the reset to what was used after it. |
 | FamilySearch signed you out | Sign in again and send `continue`. Count it as stepping in. |
-| You pressed Stop on a change to FamilySearch | Send the line in step 4. Count it as stepping in. |
+| You pressed Stop on a change to Family Tree | Send the line in step 4. Count it as stepping in. |

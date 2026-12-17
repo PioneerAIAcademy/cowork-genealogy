@@ -1,7 +1,7 @@
 """Unit tests for e2e.mcp_health — the #941 absent-tool-surface detector.
 
 Every arm of the decision lives here because the async message loop that calls
-it cannot be unit-tested (see test_e2e_orchestrator.py's module docstring). The
+it cannot be unit-tested. The
 last two tests replay the actual incident: the recorded `tool_calls` of the
 three runs lost on 2026-07-29 and of the healthy control run from the same
 night, so the backstop threshold is regression-tested against the corpus rather
@@ -150,8 +150,8 @@ def test_abort_at_init_never_fires_on_a_healthy_or_unsettled_reading():
 def test_backstop_message_names_the_queries_it_searched():
     # This arm writes no run log, so the console is the only artifact: without
     # the queries a false positive is indistinguishable from a dead server.
-    cause = unavailable_cause(None, backstop=True, queries=["+record_search", "+tree_edit"])
-    assert "+record_search" in cause and "+tree_edit" in cause
+    cause = unavailable_cause(None, backstop=True, queries=["+record_search", "+person_read"])
+    assert "+record_search" in cause and "+person_read" in cause
     # And it must still read cleanly with none supplied.
     assert "searched:" not in unavailable_cause(None, backstop=True)
 
@@ -335,7 +335,7 @@ def _replay(runlog: Path) -> tuple[int | None, int, int]:
     """Fold a run's recorded tool_calls through the detector.
 
     Returns (1-based call number the backstop fired at or None, total calls,
-    successful `mcp__` calls) — mirroring the orchestrator's loop, which folds
+    successful `mcp__` calls) — mirroring the old orchestrator's loop, which folds
     each ToolResultBlock in arrival order and tracks its own `mcp__`-only count.
     """
     return _fold(json.loads(runlog.read_text(encoding="utf-8")).get("tool_calls", []))
@@ -365,37 +365,14 @@ def _fold(calls: list) -> tuple[int | None, int, int]:
     return fired_at, len(calls), mcp_calls
 
 
-def test_capture_strip_exempts_every_run_this_arm_pins():
-    """`--strip-e2e-captures` must not reclaim this arm's evidence.
-
-    The detector decides a ToolSearch miss by matching a marker *inside*
-    `response_summary`, so a stripped run log cannot trip the backstop. That
-    fails the three `LOST_RUNS` cases loudly, but it turns
-    `test_backstop_never_fires_on_the_healthy_run` into a check that cannot
-    fail — the exact silent-green shape #941 exists to end. Asserting the
-    coverage here, next to the evidence, is what keeps the sweep's exemption
-    set and this arm from drifting apart.
-    """
-    from scripts.prune_runlogs import E2E_STRIP_EXEMPT
-
-    pinned = {(FERBER.name, name) for name, _ in LOST_RUNS}
-    pinned.add((FERBER.name, HEALTHY_RUN))
-
-    assert pinned <= E2E_STRIP_EXEMPT, (
-        "these run logs are replayed for their response_summary but the capture "
-        f"strip would reclaim them: {sorted(pinned - E2E_STRIP_EXEMPT)}"
-    )
-
-
 @pytest.mark.parametrize(("filename", "expected_call"), LOST_RUNS)
 def test_backstop_fires_on_each_lost_run(filename: str, expected_call: int):
     """The three runs #941 was filed for: abort in the first fifth of the run."""
     runlog = FERBER / filename
     # A hard failure, NOT a skip. These four committed run logs are this arm's
     # only acceptance evidence: CONSECUTIVE_TOOL_SEARCH_MISSES is calibrated
-    # against them and against nothing else. Run-log pruning is automated as of
-    # #1238, so a skip would let a prune turn the one test that proves the
-    # backstop fires into a silent green — which is precisely the class of
+    # against them and against nothing else. A skip would let a deletion turn
+    # the one test that proves the backstop fires into a silent green — which is precisely the class of
     # failure #941 exists to end. If these ever must go, inline the sequences
     # here first (the plan's original shape) and delete this assert.
     assert runlog.exists(), (

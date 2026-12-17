@@ -13,11 +13,11 @@ and MCP server (this repo), see `docs/specs/wiki-search-tool-spec.md`.
 
 ## Motivation
 
-`wiki_read` and `wiki_place_page` currently read pre-crawled markdown
+`wiki_read` and `wiki_place_page` used to read pre-crawled markdown
 files off the developer's local filesystem via `getWikiMarkdownDir()` +
-`readFile()`. That makes every developer carry a multi-gigabyte
-markdown corpus, keeps them in sync by hand, and rules out running the
-tools inside the Cowork VM (no path to local laptop disk). The fix is
+`readFile()`. That made every developer carry a multi-gigabyte
+markdown corpus, kept them in sync by hand, and ruled out running the
+tools anywhere without that disk. The fix is
 to ask the same `wiki-query-api` server that already powers
 `wiki_search` for the page content. One server, one canonical corpus.
 
@@ -84,11 +84,23 @@ Behavior:
    when the page links a collection page that carries a Legacy notice (see **Collection
    notices**).
 4. On 404 → throw `No wiki page found for "<slug>". The page may not
-   exist in the corpus.` (matches today's wording). When the slug is a regional
-   record-type page, `{Region},_{Country}_{Suffix}` with a suffix from
-   `WIKI_TOPIC_SUFFIXES` (see **Country topic pages**), one more `GET` checks the
-   country's `{Country}_{Suffix}`; when it exists the message adds ` The country's
-   page exists: <url>`. A failed check leaves the plain message.
+   exist in the corpus.` (matches today's wording), followed by up to two hints. Their
+   lookups run together and share `WIKI_EXTRAS_DEADLINE_MS` (see **Collection
+   notices**): a lookup that fails, or is still running at the deadline, adds nothing.
+   - When the slug is a regional record-type page, `{Region},_{Country}_{Suffix}` with a
+     suffix from `WIKI_TOPIC_SUFFIXES` (see **Topic pages**), one more `GET` checks the
+     country's `{Country}_{Suffix}`; when it exists the message adds ` The country's
+     page exists: <url>`.
+   - For any slug, `POST /search` with the slug's words (underscores read as spaces), and
+     the message adds ` Pages the corpus search finds for this title, best match first:
+     <url>; <url>; <url>`: the first `NOT_FOUND_SEARCH_TITLES` (3) titles in the
+     search's rank order, each decoded (`decodeWikiTitle`) and named once, leaving out
+     the missing title and a country's page the message already names. A wiki link can
+     name a page by a title the corpus does not hold, such as a redirect, and a caller
+     can guess a title, while the corpus holds each page under one title only.
+     `Hordaland_Genealogy`, a title a committed run guessed, 404s, and the search ranks
+     `Hordaland County, Norway Genealogy` first (measured 2026-12-16). The search helper,
+     `searchTitles`, is the one `wiki_place_page` uses (`src/utils/wiki-page-fetch.ts`).
 5. On 5xx → `wiki-query-api error: {status}`.
 6. On network failure → `Could not reach wiki-query-api at {base}
    ({cause}).`
@@ -100,7 +112,7 @@ FamilySearch's wiki has one page per historical-record collection, titled
 to Use this Collection"). When a collection is a partial index that is no longer added to
 or corrected, its page opens with the wiki's standard notice, which begins
 `**This is a Legacy Collection**`. A record-type page (`England_Church_Records`) can link
-that page while saying nothing of the notice, so an agent reading the record-type page
+that page while saying nothing of the notice, so a caller reading the record-type page
 never sees it.
 
 The first part of a `wiki_read` answer (no `offset`, or `0`) carries
@@ -118,7 +130,7 @@ whose own text carries the notice:
 - a page that is missing, fails or carries no notice adds nothing, and the read still
   returns; with none found the key is absent;
 - the lookups share `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-  Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+  60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
   deadline the notices found so far are returned and a lookup still running adds nothing.
 
 Nothing in the code names a country or a collection: the link pattern and the notice
@@ -180,7 +192,12 @@ anything below that.
    applied to a county can only 404 or hit a same-named larger place with a 200.
    The caller broadens one jurisdiction level and calls again.
 4. If nothing resolves, throw the existing `No wiki page found for
-   "<standardPlace>".` error (a `RoutineAnswer`). If a Places lookup failed on
+   "<standardPlace>".` error (a `RoutineAnswer`). When `standardPlace` has more than one
+   comma part, the message goes on to name the places that contain it, narrowest first
+   (`broaderPlaces`: `Call again with a broader place: "Essex, England", then "England".
+   A broader place's 'home' page lists its record-type pages in topicPages.`), because
+   an agent given the bare message for a town stopped surveying instead of broadening
+   (measured 2026-12-14 in a skill case). If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
    never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
@@ -199,32 +216,69 @@ The place is resolved first, then the page loses its sidebar (see **The sidebar*
 is cut, so every way of resolving one is served the same way; a truncated answer, or a
 call that passes `offset`, adds the paging members described under **Pagination**.
 
-#### Country topic pages (`topicPages`, `home` only)
+#### Topic pages (`topicPages`, `home` only)
 
 The first part of a `home` answer (no `offset`, or `offset: 0`) carries `topicPages`, a
-list of `{ topic, url }` for the record-type pages of the place's country that exist.
+list of `{ topic, url }` for the record-type pages of the most specific place that has
+them, the country's for a type no narrower part has.
 The suffixes are `WIKI_TOPIC_SUFFIXES` (`src/types/wikiPage.ts`): Church_Records,
 Naming_Customs, Vital_Records, Civil_Registration, Census, Probate_Records,
-Land_and_Property, Military_Records. For each, the place's comma parts are tried
-broadest first (`countryCandidates`), and the first `{Part}_{Suffix}` page the server
-returns is listed, so the country's page wins and a part the wiki does not title topic
-pages by falls through to the next (`England, United Kingdom` lists
-`England_Church_Records`). A page found under a part narrower than the country is listed
-only when it fits the place (`topicPageFitsPlace`): the first `{Place}_Genealogy` link in
-its first 2,000 characters (the breadcrumb) must name only comma parts of `standardPlace`,
-so `Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not listed for
-`Victoria, British Columbia, Canada`, and a page with no such link is not listed; the
-country's own page is listed without this check. The list is in suffix order and may be
-empty. A lookup that fails omits that topic and never fails the place page. The lookups
+Land_and_Property, Military_Records, Newspapers, Cemeteries, Emigration_and_Immigration.
+For each, the place's comma parts are tried
+narrowest first (`topicCandidates`), and the first `{Part}_{Suffix}` page the server
+returns that is a narrower part's own is listed, so a state's, province's or county's
+own page wins over its country's and a part the wiki does not title topic pages by falls
+through to the next (`Holmes, Ohio, United States` lists `Ohio_Probate_Records`;
+`Chelmsford, Essex, England` lists `Essex_Probate_Records`). A narrower part's page is its
+own (`topicPageFitsAt`) when one of the first three `{Place}_Genealogy` links in its first
+2,000 characters (the breadcrumb) names that part and the parts after it, in order; a
+breadcrumb that links the country first and then `Ohio,_United_States` fits under Ohio. So
+`Victoria_Church_Records` (breadcrumb `Victoria,_Australia_Genealogy`) is not listed for
+`Victoria, British Columbia, Canada`; `Delaware_Probate_Records` (breadcrumb
+`Delaware,_United_States`, the state) is not listed for the county in `Delaware, Ohio,
+United States`, which gets `Ohio_Probate_Records`; and a page with no such link is not
+listed. A link that names the part alone fits when the part is directly under the country
+(`British_Columbia_Census`, breadcrumb `British_Columbia`; `England_Church_Records` for
+`England, United Kingdom`) or another breadcrumb link names a part after it; below that it
+does not, so a bare `Lebanon` (the country) is not listed for the town in `Lebanon,
+Pennsylvania, United States`, which gets Pennsylvania's pages. A part directly under the
+country that shares a sovereign country's name and whose pages name it alone gets that
+country's pages: the breadcrumb cannot tell them apart. A page two or more parts below the
+country with under 2,000 characters of text, sidebar removed (`THIN_TOPIC_PAGE_CHARS`),
+counts as no page, so the next part's is tried. When the last part is England, Scotland or
+Wales, the part directly under it is measured too, as if `United Kingdom` followed, so
+`Chelmsford, Essex, England` and `Chelmsford, Essex, England, United Kingdom` get the same
+pages (`UK_NATIONS`). For Chelmsford, Essex's Cemeteries, Land and
+Property, Military and Emigration pages (283 to 1,984 characters, measured 2026-12-15) give
+way to England's (8,000 to 44,000), and Essex's Probate, Newspapers and Civil Registration
+pages (4,800 or more) stay. A state's or province's page is never measured:
+`British_Columbia_Probate_Records` has 1,715 characters and two FamilySearch collections. The
+country's page is tried last and listed unless its breadcrumb names a place elsewhere
+(`topicPageNamesOtherPlace`: `Georgia_Vital_Records`, breadcrumb `Georgia,_United_States`,
+is not listed for `Tbilisi, Georgia`). A slug is fetched once per topic, so `New York, New
+York, United States` asks for `New_York_Census` once. A lookup that fails moves on to the
+next part, and the list is then not memoised (below). The list is in suffix order and may be
+empty. A lookup that fails never fails the place page. The lookups
 share a deadline, `WIKI_EXTRAS_DEADLINE_MS` (50 s from the start of the call, under the
-Cowork bridge's 60 s abort; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
+60 s abort Cowork's bridge imposed, kept as the budget; `settleByDeadline` in `src/utils/wiki-page-fetch.ts`): at the
 deadline the topics found so far are returned, a topic still being looked up is omitted,
 and no lookup for a later candidate starts. A list built with no failure and before the
 deadline is memoised per wiki URL and place; one cut short by a failure or the deadline is
 not. Why: the corpus copy of a country's home page links
 none of these pages (measured 2026-11-15 for Norway, Germany, Mexico and England), and an
-agent asked about church books did not construct `{Country}_Church_Records` on its own. Cost: up to eight `GET`s per part, in parallel, on the first `home` call
-for a place.
+agent asked about church books did not construct `{Country}_Church_Records` on its own.
+Newspapers, Cemeteries and Emigration_and_Immigration were added when an agent asked where
+a man born in a South African town died never reached the country's Newspapers page,
+which names the newspaper-extract site holding his death notice; measured 2026-12-14 over
+12 countries, the Newspapers and Cemeteries pages exist for 11 (not Italy) and
+Emigration_and_Immigration for all 12. The order became narrowest first when an agent
+asked about a death in an Ohio county was handed the United States pages: Ohio's own pages
+carry outside links the United States pages lack (Vital Records 50, Online Records 106,
+Newspapers 20, Probate 9, counted 2026-12-15), and skill prose asking the agent to search
+for a state's pages was not followed in 4 runs of 4; measured 2026-12-15, `Holmes, Ohio,
+United States` gets Ohio pages for 9 of the 11 suffixes and a South African town gets its
+country's, there being no province pages. Cost: up to eleven `GET`s per part, in parallel, on
+the first `home` call for a place.
 
 #### Search help (`searchHelp`, `research_tips` only)
 
@@ -233,7 +287,7 @@ removed) links a wiki page whose link title matches `SEARCH_HELP_TITLE`,
 `/\b(search results|search tips|searching)\b/i`. The first such link is read and cut to
 8,000 escaped characters: `{ title, url, content, truncated }`. A missing or unreadable
 linked page adds nothing. The lookup shares the call's `WIKI_EXTRAS_DEADLINE_MS` (see
-**Country topic pages**): it is skipped when the deadline has already passed, and bounded by
+**Topic pages**): it is skipped when the deadline has already passed, and bounded by
 the time remaining otherwise, adding nothing if the deadline comes first. The pattern is narrow on purpose: a bare "search" also matches
 the research-strategy pages many countries link (`England Search Strategies for Births,
 Marriages and Deaths`, the Norway record-search strategy series), which are not about
@@ -275,11 +329,7 @@ text.
    heading, so cutting everything above that heading would take it too. A page with no
    sidebar comes back unchanged.
 
-Agents lose the topic links with the box. That is accepted, and no link list is put back.
-
-The skill unit evals do not see this rule: the harness serves the answers recorded under
-`eval/fixtures/mcp/` without calling the tool, and a fixture recorded with a sidebar keeps it,
-since editing one marks a skill's run logs stale and needs a paid run.
+Callers lose the topic links with the box. That is accepted, and no link list is put back.
 
 **Only the live check sees a renamed box.** If the wiki renamed the box, or changed its
 template, so that its row no longer says `Wiki Topics`, the rule would match nothing and both
@@ -291,9 +341,8 @@ fails in that case for its sample pages, one per shape (see **Live check**).
 ## Pagination
 
 A few pages are longer than one tool answer can be. Claude Code saves any tool result over
-50,000 characters to a file and hands the agent a preview. `locality-guide` has `Read` but no
-`Bash`, and `Read` refuses a file over 25,000 tokens, so what lies past the preview is lost to
-the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
+50,000 characters to a file and hands the model a preview. `Read` refuses a file over 25,000
+tokens, so without a shell what lies past the preview is lost to the research. Measured 2026-10-22, straight from `GET /page/<title>`, so before the sidebar is
 removed (see **The sidebar**; lengths in UTF-16 code units, the unit `content.length` and
 `offset` use; `#` lines are lines that start with `#`):
 
@@ -310,29 +359,23 @@ A page edited on the wiki moves these. Re-fetch a page rather than trusting a fi
 looks stale.
 
 **The input is `offset`**, optional on both tools: a whole number ≥ 0, a UTF-16 code-unit
-offset, with the same name, unit and validation as `sidecar_read`'s. (`research_query`'s
-`offset` shares the name and the refusal of a non-number, but counts matches, not characters.) A
-string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
+offset. A string, a negative number, a fraction, `NaN` or `null` is refused by `requireWholeNumber`
 before any request. It is not called `section`: `wiki_place_page` already takes a required
-`section`, which says which page, not which part of it. Both tools take it because an agent
-may hold `wiki_place_page` without `wiki_read` (`gps-mentor` does), and "continue with
-`wiki_read`" would strand it. As in `sidecar_read` (`sidecar-read-tool-spec.md` §4), the tool does
+`section`, which says which page, not which part of it. Both tools take it, so a caller reads
+a long place page to its end with the tool that returned it, not by switching to `wiki_read`.
+The tool does
 not adjust the start of a part: an `offset` a caller invents that lands on the low half of a
 surrogate pair returns that stray unit as the first character, and a caller that only passes back
 `nextOffset` never does.
 
-**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured as
-`sidecar_read` measures its pages: on the JSON-escaped body of `content`,
+**The cap.** One part holds at most 40,000 characters (`WIKI_PAGE_MAX_CHARS`), measured on the JSON-escaped body of `content`,
 `JSON.stringify(content).length - 2`, because the server serializes a result and escapes every
-quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, shared with
-`sidecar_read`) takes the first characters that fit, shrinks them until the escaped body is
-within the cap, and never splits a surrogate pair; the reasoning for the escape bound is
-`sidecar-read-tool-spec.md` §4 and holds here unchanged. The URL, the place and the paging
+quote, backslash and line break. `fitPage` (`src/utils/text-page.ts`, which `wiki_read` and `wiki_place_page` reach through `pageText`) takes the first characters that fit, shrinks them until the escaped body is
+within the cap, and never splits a surrogate pair. The URL, the place and the paging
 members add a few hundred characters around `content`, so a whole result stays near 41,000, under
 the 50,000 line. A page whose escaped body lies between the cap and that line comes back in two
 parts though it would fit under the line whole, such as `Ireland_Online_Genealogy_Records` without
-its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it is the bound `sidecar_read`
-already holds, and it leaves the margin under the line that the members around `content` need.
+its sidebar (47,502 characters escaped, measured 2026-11-09). The cap stays at 40,000 anyway: it leaves the margin under the line that the members around `content` need.
 
 **Where the cut falls.** `fitPage`'s cut is then moved back to a boundary a reader can use
 (`cutAtBoundary`):
@@ -354,12 +397,11 @@ never ends inside a surrogate pair (it falls beside a `\n` or a `#`).
 `content` is the whole page less its sidebar (**The sidebar**). Only a truncated answer, or any call
 that passes `offset`, adds `totalChars` (the length of the whole page less its sidebar), `offset`
 (where this part starts) and `truncated`, and, when `truncated`, `nextOffset` (`offset`
-plus `content.length`). They are optional members of `WikiPageResult`, so the fixtures under
-`eval/fixtures/mcp/` stay valid. An `offset` at or past the end returns an empty part with
+plus `content.length`). They are optional members of `WikiPageResult`. An `offset` at or past the end returns an empty part with
 `truncated: false`.
 
 **How a caller continues.** It passes `nextOffset` back as `offset` until `truncated` is false. That
-instruction is in both tool descriptions (`WIKI_PAGING_NOTE`): an agent body is not edited for it. Each
+instruction is in both tool descriptions (`WIKI_PAGING_NOTE`). Each
 call fetches the page from the wiki server again. A `wiki_place_page` call from the start resolves the place
 again too; a continuation does not (next paragraph).
 
@@ -377,9 +419,9 @@ failure or a 5xx on that `GET` is thrown as it always is, and the entry stays. A
 resolves in full. Wiki pages are public and the key carries the per-user server URL, so the map holds
 nothing user-scoped; it has no TTL, like the caches in `place-resolver.ts`.
 
-**What nothing checks.** Whether an agent follows `nextOffset` to the end. That depends on the model
+**What nothing checks.** Whether a model follows `nextOffset` to the end. That depends on the model
 reading the tool description. The tests prove the parts join back to the page and that each stays under
-the line; they cannot prove an agent reads them all.
+the line; they cannot prove a model reads them all.
 
 ---
 
@@ -390,11 +432,11 @@ the line; they cannot prove an agent reads them all.
 | Missing `wikiApiUrl` | Bubble up the LLM-instruction error from `getWikiApiUrl(principal)` |
 | 5xx from API | Throw: `wiki-query-api error: {status}` |
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
-| 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
-| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".` |
+| 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.`, followed by the country's page and the corpus search's first titles when those lookups find them (see step 4 of `wiki_read`) |
+| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with (see step 4 above) |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
-| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.` — `requireWholeNumber`, the same check and message as `sidecar_read` |
-| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.` — the values come from `VALIDATOR_ENUMS.locality_page_section`, the same set the input schema advertises and `validate_research_schema` enforces on `pages_read[].section` |
+| `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
+| Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.`; the same set the input schema advertises |
 
 ---
 
@@ -431,7 +473,7 @@ the line; they cannot prove an agent reads them all.
   the next part comes back when the Places lookup fails by then; a continuation with no entry,
   after a 404 on the remembered page, or from the start resolves in full; another section, place
   or wiki server URL does not take an entry.
-- Country topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; a topic falls through from a part the wiki does not title topic pages by to the next (`England, United Kingdom`); an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no second request for a non-topic slug. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
+- Topic pages and search help (`wiki-place-page.test.ts`): only existing topic pages are listed, in suffix order; the narrowest part with its page wins and the lookup stops there (`England, United Kingdom`); a state's page wins over its country's, and the country's is the fallback, tried last (`Polk, Iowa, United States`); a same-named place elsewhere is skipped for the next part (`Victoria, British Columbia, Canada`); a county is not taken for the state of its name (`Delaware, Ohio, United States`); a state page whose breadcrumb links the country before the state is listed; only the first three breadcrumb links count; a one-word breadcrumb fits directly under the country (`England, United Kingdom`, `Victoria, British Columbia, Canada`) and not below it (`Lebanon, Pennsylvania, United States`); a narrower lookup that fails moves on to the next part and the list is not cached; a repeated part is fetched once; a country page whose breadcrumb names a place elsewhere is not listed (`Tbilisi, Georgia`); a slow narrower chain that passes the deadline omits that topic and is not cached; an empty list; a failed lookup omits that topic and the page still returns; no `topicPages` on a continuation part or another section; `searchHelp` carries a search-results page, ignores a research-strategy page, cuts a long help page and says so, and adds nothing when the linked page is missing; `SEARCH_HELP_TITLE` matches search-results, search-tips and searching titles, not strategies. Calls that count requests count only the place's own resolution, not the topic lookups. In `wiki-read.test.ts`: `countryTopicSlug` on regional, country-level and non-topic slugs; the not-found message names the country's page when it exists, stays plain when it does not or the lookup fails, and makes no country lookup for a non-topic slug, whose one other request is the search; it names the search's first three titles as wiki URLs, best first, from a search for the missing title's words, decodes a percent-encoded title, names a page once however its title is written, and leaves out the missing title and the country's page it already named; it stays plain when the search finds nothing or fails, and when the search is still running at the extras deadline, by which the call returns. Collection notices (`wiki-read.test.ts`): a linked page with the notice comes back as plain text with its title and URL; a page with no notice, a missing page and a failed lookup add nothing and the read still returns; a page linked twice (one with an anchor) is checked once; of 12 linked pages only the first 10 are checked, all in flight together; a later part makes no lookup; a long notice is cut at a sentence end within the cap; a full part with ten long notices serializes under the CLI spill line; the description names the field.
 - `tests/utils/text-page.test.ts` — the cut rules and their edges (a heading exactly at
   the midpoint is not past it; a part that already ends at a heading is kept), the cap
   taken from `maxChars` and not a constant, progress for a `maxChars` under 6, the cut checked
@@ -448,18 +490,6 @@ the line; they cannot prove an agent reads them all.
   unchanged. Both tool suites serve the England page and check that the answer carries no
   sidebar, that a long page's parts join to the page without it, and that `totalChars` and a
   continuation's `offset` count that page.
-
-### Skill unit tests (`old-server:eval/tests/unit/<skill>/`)
-
-Three skills call these tools: `locality-guide`, `research-plan`,
-`historical-context`. The harness mocks the MCP-tool call itself (not
-the HTTP layer underneath), so existing `eval/fixtures/mcp/wiki-read-*.json`
-and `eval/fixtures/mcp/wiki-place-page-*.json` fixtures continue to
-match unchanged.
-
-Add new tests covering the explicit "skill calls `wiki_read` / `wiki_place_page`
-and uses the returned page content" path. Detailed coverage in each
-skill's test directory; see the test cases shipped with this change.
 
 ---
 

@@ -12,9 +12,13 @@ disagree:
 
 - ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
   live Family Tree, where the answer the fixture stripped was never removed.
+- The ``user_tree_*`` tools are not refused: each run writes to a user tree of its own,
+  named in the run's settings folder (``userTreeName``) and deleted when the run ends
+  (``run_lite.run_settings``), never the operator's ``AI Research`` tree.
 - ``person_ancestors`` and every tool that reads a tree person through ``readPerson``
-  (``person_read``, ``person_warnings``) are not refused: the engine answers them from the
-  fixture's starting tree, which the runner writes into the run's own settings folder.
+  (``person_read``, ``person_warnings``) but ``user_tree_read`` are not refused: the
+  engine answers them from the fixture's starting tree, which the runner writes into the
+  run's own settings folder.
 - ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
 - The skills: which ones a run asks for (``folder_skills``), the copy of the plugin it
   loads (``stage_plugin``), and what the session offered and Claude loaded.
@@ -30,7 +34,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-#: Not imported from ``e2e.orchestrator``: this module stays importable on its own.
+#: Not imported from another module: this module stays importable on its own.
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 LITE_SCHEMA_VERSION = 1
@@ -251,6 +255,28 @@ def server_lacks_tree_fixture(entry: Path) -> bool:
     return False
 
 
+#: The builds that must read the run's own tree name (``userTreeName``): without it the
+#: ``user_tree_*`` tools would write to the operator's own ``AI Research`` tree.
+USER_TREE_NAME_BUILDS: tuple[tuple[Path, str], ...] = (
+    (Path("auth") / "config.js", "userTreeName"),
+    (Path("utils") / "user-tree.js", "getUserTreeName"),
+    (Path("utils") / "user-tree-write.js", "getUserTreeName"),
+)
+
+
+def server_lacks_user_tree_name(entry: Path) -> bool:
+    """True when the server build does not read ``userTreeName``: a run on it would read
+    and write the operator's own tree."""
+    build = Path(entry).parent
+    for path, needle in USER_TREE_NAME_BUILDS:
+        try:
+            if needle not in (build / path).read_text(encoding="utf-8"):
+                return True
+        except (OSError, UnicodeDecodeError):
+            return True
+    return False
+
+
 #: Text the CLI sends in place of a tool result too large to pass on whole.
 OVERSIZED_MARKERS = (
     "<persisted-output>",
@@ -331,7 +357,7 @@ def foreign_person_ids(content: Any, tree_ids: frozenset[str]) -> list[str]:
 def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
     """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding
     tool says why and names the record tools the run still allows; a ``DENY=`` tool
-    says only that it is not available, which is all that is true of it."""
+    says only that it is not available, which is all the model needs to know of it."""
     if bare in ANSWER_HIDING_DENIALS:
         open_tools = [t for t in RECORD_TOOLS if t not in denied]
         hint = f" ({', '.join(open_tools)})" if open_tools else ""
@@ -343,8 +369,8 @@ def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
 
 
 def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
-    """Every tool a lite run refuses by bare name: the answer-hiding set, then the
-    run's ``DENY=``."""
+    """Every tool a lite run refuses by bare name: the answer-hiding set, then the run's
+    ``DENY=``."""
     out: list[str] = []
     for name in (*ANSWER_HIDING_DENIALS, *extra):
         if name not in out:

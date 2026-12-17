@@ -63,84 +63,95 @@ it lives only on this `ws-ui` attributes endpoint.
 
 The single entry point any tool should call when it needs FamilySearch place
 data or IDs for a named place. Returns a `PlaceSearchOutcome` —
-`{ results: PlaceResult[], matchType: "exact" | "fuzzy", listings }` — where
-`results` still carries IDs for in-server use, `matchType` is `"fuzzy"` when the
-results came from the fuzzy fallback (step 1 below) and `"exact"` otherwise, and
-`listings` holds the Place_resource listings step 5 fetched, by Primary ID, for
+`{ results: PlaceResult[], matchType: "exact", qualifierOnly, listings }` — where
+`results` still carries IDs for in-server use, `matchType` is always `"exact"`
+(there is no fuzzy fallback; see step 1), `qualifierOnly` is true when the exact
+query matched only a qualifier (step 1), and `listings` holds the Place_resource listings step 5 fetched, by Primary ID, for
 `place_search_all` to reuse.
 
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | The place to search for (e.g., `"Paris"`). |
-| `contextName` | string | No | Name of a higher-level place used to disambiguate (e.g., `"Idaho"`, `"France"`). |
+| `contextName` | string | No | Name of a higher-level place used to disambiguate (e.g., `"Idaho"`, `"France"`). The search runs inside the places it names (step 2). |
 
 Steps:
 
-1. **Search** — `GET /platform/places/search?q=name:"{placeName}"` (Places_Search_resource),
-   with `Accept-Language: en`. The value is **phrase-quoted** and **sanitized**
+1. **Search** — `GET /platform/places/search?q=name:"{placeName}"&count=100` (Places_Search_resource),
+   with `Accept-Language: en`. With an explicit `contextName` the query also
+   carries ` +parentId:{repId}~` (step 2). The value is **phrase-quoted** and **sanitized**
    first: `&` becomes the word `and`, and `?` `*` `#` `~` are dropped. An
    optional ` +date:+{year}` qualifier follows the quoted name. Full rationale
    and the measured evidence for each character are in
    [FamilySearch API Reference](#places_search_resource) below; a `placeName`
    that sanitizes to the empty string returns `[]` without a call.
-   **Fuzzy fallback:** when the leaf (the first comma segment of the
-   *sanitized* name) is a single token, re-query once as `q=name:{leaf}~`,
-   **unquoted**, the `~` appended after sanitization, built from that leaf,
-   never from the whole comma string. It runs on either of two triggers; a
-   thrown search error still propagates.
-   - **Zero exact entries** (an empty *success*). Fallback entries replace the
-     empty set and mark the outcome `matchType: "fuzzy"`; a fallback that also
-     returns nothing yields `[]`, `matchType: "exact"`.
-   - **The exact query matched only a qualifier.** The `placeName` is
-     comma-qualified, the first exact entry's `name` equals one of the segments
-     after the leaf, and no exact entry's `name` equals the leaf (names compared
-     case- and accent-folded): `"Sierkopas, Germany"`, whose phrase query
-     matches "Germany". The fallback entries are used, flagged
-     `matchType: "fuzzy"`, only when at least one entry's `fullName` has a whole
-     comma segment equal to the **first qualifier of `placeName`** (segment 1,
-     the same segment step 2 derives; an explicit `contextName` is not consulted
-     here). A whole segment, not a substring: "India" does not match "Indiana".
-     Otherwise the exact entries are kept, `matchType: "exact"` — so a leaf that is not a
-     place (`"Hospital, Cincinnati, Ohio"`, whose fuzzy query returns a Hospital
-     in South Africa; `"Hospital, India"`, whose fuzzy hits are in Indiana) keeps
-     its exact answer.
-   The second trigger does not fire for a renamed place (`"Pressburg, Hungary"`
-   → Pozsony), a homonym (`"Cork, Cork, Ireland"` → Cork) or a jurisdiction leaf
-   (`"Berks, Pennsylvania"` → Berks). Measured live by
-   `dev/probe-place-fuzzy-trigger.ts`: 13 of 17 queries needing fuzzy
-   caught, 0 of 38 correct exact answers changed, read off the shipped
-   `placeSearch`. The four it misses return the
-   exact answer as before: no fuzzy match at all (`"Xqzwvillage, Germany"`); a
-   qualifier written `"Berks County"` or `"Berks Co."`, which neither equals the
-   first hit's name ("Berks") nor appears in any fuzzy `fullName`; and an exonym
-   qualifier (`"Sierkopas, Deutschland"`, first hit "Germany"). A multi-word leaf
-   gets no fallback on either trigger, because unquoted multi-token fuzzy is an
-   OR of tokens (evidence in the [fuzzy query section](#fuzzy-query-the-fallback)
-   below).
-2. **Filter by context** — determine an effective context: the explicit
-   `contextName` if given, otherwise one **derived** from a comma-qualified
-   `placeName` — the leaf's immediate parent locality (segment index 1), e.g.
+   **No fuzzy fallback.** FamilySearch's Places API no longer does fuzzy
+   matching. Measured 2026-12-10: `name:Brixtol~` and `name:Sierkopas~` return
+   HTTP 204 with an empty body, `name:Bristol~` returns the same results as the
+   exact query, and `name:Brixtol~1` matches places containing the token "1".
+   Reproduce with `curl -s -o /dev/null -w '%{http_code}\n' -A "<BROWSER_USER_AGENT>" -H 'Accept: application/x-gedcomx-atom+json' 'https://api.familysearch.org/platform/places/search?q=name:Brixtol~'`.
+   `dev/probe-place-fuzzy-trigger.ts` prints that status first, so the next
+   reader sees whether fuzzy comes back. A misspelled or missing leaf therefore
+   gets the exact answer.
+   **The exact query matched only a qualifier.** When the `placeName` is
+   comma-qualified, the first exact entry's `name` equals one of the segments
+   after the leaf, and no exact entry's `name` equals the leaf (names compared
+   case- and accent-folded), the outcome sets `qualifierOnly`:
+   `"Sierkopas, Germany"`, whose phrase query matches "Germany", or
+   `"Hospital, Cincinnati, Ohio"`, whose leaf is not a place. The results are
+   kept, and `place_search` adds a reason to its verdict (see Output). It is not
+   set for a renamed place (`"Pressburg, Hungary"` → Pozsony), a homonym
+   (`"Cork, Cork, Ireland"` → Cork), a jurisdiction leaf (`"Berks, Pennsylvania"`
+   → Berks), or a top hit whose name only contains a qualifier (`"Hospital,
+   India"` → Indiana). A simpler test such as "the first result's name differs
+   from the leaf" is wrong: it fires on renamed places, homonyms and
+   other-language names (`"Ueschdref"` → Arsdorf), all correct exact answers.
+2. **Filter by context.**
+   **An explicit `contextName` is searched on the server.** Search the context
+   (`count=100`) and keep the entries that **name** it: the entry's `name`
+   equals the context's first comma segment, and each later segment equals one
+   of the entry's `fullName` segments (all compared with `foldPlaceName`). Take
+   at most the first 3 in rank order, because every context probed names many
+   places ("Kentucky" also names a Virginia county and an Arkansas township).
+   Run the `placeName` search under each with ` +parentId:{repId}~`, and merge
+   the results in that order with duplicate rep ids removed. If no entry names
+   the context, throw (see Error Handling): nothing is searched under it. If
+   the searches under the places that name it find nothing, throw too, naming
+   those places: "USA" names Usa, Palau and Usa, Ōita, Japan, "US" names Us,
+   Val-d'Oise, France, and "UK" names Uk, Aabenraa, Denmark, so an empty
+   result there means the context was not the jurisdiction meant, and an empty
+   list would read as "no such place".
+   **Why on the server:** a bare search sees only FamilySearch's ranking, and
+   the intended place can be outside even the first 100. Measured 2026-12-10:
+   "Paris, Oxford, Maine" is not in the top 100 for `name:"Paris"`, and is first
+   under `+parentId:333~`. The old client-side substring filter also kept
+   "Paris, Bourbon, Kentucky" for context "Kent". A place that only contains
+   the context in its name does not name it, so "Kent" never selects Kentucky.
+   The multi-segment rule exists for a sibling place passed as context
+   (`"Shenandoah, Schuylkill, Pennsylvania"` names that borough); for a
+   one-segment context it is plain name equality. Decided (review-ready,
+   2026-12-10): the union over the first 3 exact-name matches. Refusing unless
+   exactly one place has the name would refuse "Kentucky", "Maine" and "Kent";
+   taking only the top-ranked match would drop Kent, Delaware for "Kent".
+   **A derived context is a substring filter.** With no explicit
+   `contextName`, one is **derived** from a comma-qualified `placeName` — the
+   leaf's immediate parent locality (segment index 1), e.g.
    `"Bristol, England"` → `"England"`, `"Paris, Bear Lake, Idaho"` → `"Bear Lake"`.
    A single-token `placeName` derives nothing. Keep only search entries whose
-   `fullName` contains the effective context (case-insensitive substring).
+   `fullName` contains the derived context (case-insensitive substring).
    **If nothing matches, keep the unfiltered list** — better to return extra
    results than zero (fixes the bug where a bare "Bristol" search ranked Bristol,
-   Virginia above Bristol, England). The fallback guarantees the result is never
-   *empty* when a bare search had hits, but a derived context is not strictly
+   Virginia above Bristol, England). The whole text is already the query, so
+   this filter only reorders what the query found. It is not strictly
    safe: if the intended place's `fullName` lacks the derived token while a
    different candidate contains it (e.g. `"Georgetown, Washington, District of
    Columbia"` → context `"Washington"` keeps Washington State and drops the DC
-   place), it can exclude the intended result. Filtering happens on the search
-   entries, before any description call, and applies to fuzzy-fallback entries
-   unchanged — same filter, same keep-unfiltered-if-nothing-matches fallback.
-   A **fuzzy** outcome is then capped to the top `MAX_FUZZY_ENTRIES` (10)
-   ranked entries — after the context filter, so an in-context match is never
-   cut, and before the per-entry fetches of steps 3–4. A fuzzy set is
-   unbounded and each entry costs two fetches: live, a bare `"Brixtol"`
-   returns 319 entries and the uncapped expansion drove `place_search_all`
-   past the 60s bridge abort at ~1,500 requests; capped, the correction still
-   surfaces because entries arrive ranked (Bristol is rank 2 for `"Brixtol"`,
-   Sierokopaß rank 3 for `"Sierkopas"`). Exact results are never capped.
+   place), it can exclude the intended result.
+   **At most 10 entries are described**, after either filter: each costs a
+   description fetch, a Wikipedia-attribute fetch and often a listing fetch, so
+   a bare "Paris" at `count=100` would otherwise cost about 261 FamilySearch
+   requests. The qualifier-only check (step 1) reads the search's first 10
+   entries before the derived-context filter, so a place named after the leaf
+   outside that context still counts as found.
 3. **Describe** — for each surviving rep ID, `GET /platform/places/description/{repId}`
    (Place_Description_resource). If a description 404s, fall back to the
    search-entry data so the place is not dropped.
@@ -148,7 +159,7 @@ Steps:
    and take the `WIKIPEDIA_LINK` attribute's `url` as `wikipediaUrl` (see
    [Wikipedia link source](#wikipedia-link-source)). Graceful: a non-OK status,
    network error, or absent attribute yields no `wikipediaUrl`, not an error.
-5. **Matched name** — on an exact outcome only, say which of a result's names
+5. **Matched name** — say which of a result's names
    the query matched when it is not the result's own. "Ueschdref, Luxembourg"
    returns Arsdorf, whose Luxembourgish name is Ueschdref; with nothing saying
    so, an agent read that exact hit as a guess and built its guide for Eschdorf.
@@ -158,8 +169,7 @@ Steps:
    `matchedName: { name, lang }` from the first name in the listing's **bare
    entry** (`id` equal to the Primary ID, no `display`) that folds equal to the
    leaf. A result named after the leaf costs nothing: `"Paris"` makes no extra
-   request. A fuzzy hit is by definition not one of the place's names, so a
-   fuzzy outcome is never named. The name comes from this listing because
+   request. The name comes from this listing because
    nothing else carries it: the search response gives each entry only its
    `display` name and an English `names` list (checked 2026-11-10), and the
    entry-level `lang` is the place's locale, not the matched name's language —
@@ -169,8 +179,8 @@ Steps:
    only "Arsdorf". Enrichment: a listing fetch that fails leaves the result
    unnamed and is not kept in `listings` (a spent FamilySearch budget still
    throws).
-6. **Cache** — memoize the whole `PlaceSearchOutcome` (results, match type and
-   matched names, so a cache hit returns them again rather than dropping
+6. **Cache** — memoize the whole `PlaceSearchOutcome` (results, `qualifierOnly`
+   and matched names, so a cache hit returns them again rather than dropping
    them) in a module-level `Map` keyed by the
    normalized `(placeName, contextName)` pair (trimmed + lowercased). The
    resolver's own memo in `place-resolver.ts` additionally keys on the year, so
@@ -182,7 +192,16 @@ Steps:
 
 - `placeSearch("Paris", "Idaho")` → Paris places in Idaho.
 - `placeSearch("Paris", "France")` → Paris in France.
-- `placeSearch("Paris")` → all Paris matches FamilySearch returns, unfiltered.
+- `placeSearch("Paris", "Maine")` → Paris, Oxford, Maine first, which a bare
+  search does not find.
+- `placeSearch("Paris", "Kent")` → Paris places in the places named Kent; no
+  Kentucky place. If none of those places holds a Paris, it throws, naming
+  them.
+- `placeSearch("Boston", "USA")` → throws, naming Usa, Palau and Usa, Ōita,
+  Japan, and Usa, Arusha, Tanzania: "USA" is not the name FamilySearch gives
+  the United States.
+- `placeSearch("Paris", "Nowhereland")` → throws: no place has that name.
+- `placeSearch("Paris")` → the first 10 Paris matches FamilySearch returns, unfiltered.
 - `placeSearch("Bristol, England")` → context `"England"` derived from the
   input; drops the higher-scored Bristol, Virginia hit.
 
@@ -192,14 +211,14 @@ Steps:
 
 `placeSearchTool({ placeName, contextName? })` runs `placeSearch`, projects each
 `PlaceResult` to `SimplifiedPlaceResult` via `simplifyPlaceResult`, and returns
-`{ results: SimplifiedPlaceResult[], matchType: "exact" | "fuzzy", verdict }`.
+`{ results: SimplifiedPlaceResult[], matchType: "exact", verdict }`.
 
 ### Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** — `&` becomes the word `and`, and `?` `*` `#` `~` are dropped (see step 1 of `placeSearch` above and the [API reference](#places_search_resource)). The caller's string is not echoed back; results reflect the sanitized query. A `placeName` that sanitizes to empty returns `[]`. |
-| `contextName` | string | No | Higher-level place to disambiguate by; matched as a case-insensitive substring of each candidate's full name. If nothing matches, unfiltered results are returned. |
+| `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (see `placeSearch` step 2). If no place has this name, or no place named `placeName` lies inside the places that have it, the call is refused, asking for the jurisdiction's own name. |
 
 ```json
 { "placeName": "Paris", "contextName": "Idaho" }
@@ -207,33 +226,50 @@ Steps:
 
 ### Output
 
-`{ results: SimplifiedPlaceResult[], matchType: "exact" | "fuzzy", verdict }`. The **top-level**
-`matchType` is on every response: `"fuzzy"` when the results came from the fuzzy
-fallback, `"exact"` otherwise. `"exact"` means only that the exact-name query
+`{ results: SimplifiedPlaceResult[], matchType: "exact", verdict }`. The **top-level**
+`matchType` is on every response and is always `"exact"`: there is no fuzzy
+fallback (step 1). `"exact"` means only that the exact-name query
 produced these results, not that the place named was found: the exact query can
 match a qualifier instead (`"Xqzwvillage, Germany"` returns Germany, `"exact"`),
 so the tool description tells the caller that when no result's `standardPlace`
 starts with the name sent and none carries a `matchedName`, the search matched
-another part of the text, not the place. The `verdict` comes from `resolveStandardPlace`
-and is independent of the fallback: for `"Sierkopas, Germany"` the results are the
-fuzzy Sierokopaß while the verdict names the context, Germany. It is top-level rather than per-result because
+another part of the text, not the place. It is top-level rather than per-result because
 every result in one response comes from one query. It must stay **optional** — the
 packaging fixture-shape test fails a new required field across the recorded
-`eval/fixtures/mcp/` responses.
+`packages/engine/mcp-server/tests/fixtures/mcp/` responses.
 
 `verdict` is the engine's verdict on the query text, beside the candidates: the
 standard place for `placeName`, or none, and why (`placeAnswer` in
-`src/utils/place-verdict.ts`). A bare one-part place is resolved against the
-context, so `contextName` stands where the other places of a fact would stand,
-and the lookup is `resolveStandardPlace(placeName, { contextPlaces: [contextName] })`.
+`src/utils/place-verdict.ts`). With a `contextName`, the lookup is
+`resolveStandardPlace(text)` with no options, where `text` is:
+1. `contextName` itself, when `placeName` has one part and `contextName`'s first
+   part is the same name (`foldPlaceName`): "Shenandoah" in "Shenandoah,
+   Schuylkill, Pennsylvania" is that borough;
+2. otherwise, for a one-part `placeName`, `"<placeName>, <contextName>"`, which
+   is also the text `placeAnswer` checks, so its country check reads the
+   context: "Kent" in "Delaware" is "Kent, Delaware", never the one-word list's
+   Kent, England;
+3. a `placeName` of two or more parts, as written.
+
+Then, whichever rule applied, an answer that does not lie in the context, where
+each of `contextName`'s parts is one of the answer's parts (folded, as step 2
+names a context place, so "Kent" does not lie in Kentucky), gives
+`{ "standardPlace": null, "reason": "<answer> does not lie in <contextName>" }`.
+The results list never falls back to unfiltered results for an explicit
+context either: step 2 refuses the call instead. So a verdict outside the
+context is never returned. Without a `contextName`, the lookup is
+`resolveStandardPlace(placeName)`, and the shared resolver's one-word rule for a
+one-part place applies as it does to a record fact.
 - `{ "standardPlace": "Bristol, England, United Kingdom" }`, or
+- `{ "standardPlace": "Germany", "reason": "FamilySearch found no place named 'Sierkopas'; this answer is the place the rest of the text names" }`
+  when the exact query matched only a qualifier (`qualifierOnly`, step 1), or
 - `{ "standardPlace": null, "reason": "…" }`,
   the reason naming a non-place phrase ("Same House", never looked up), a
   lookup that found nothing or failed (for a one-part text, telling the caller
   to write its parent jurisdictions into the place text, e.g. "Springfield,
-  Illinois"), an answer naming a different country than the text, or an answer
-  a prose text does not confirm. An answer a text written as a name does not
-  name is still the answer: "Phila., Pa." gives "Philadelphia,
+  Illinois"), an answer naming a different country than the text, an answer
+  outside `contextName`, or an answer a prose text does not confirm. An answer
+  a text written as a name does not name is still the answer: "Phila., Pa." gives "Philadelphia,
   Pennsylvania, United States". A text written as prose, whose first comma part
   has no capital letter, gives the lookup's answer only when the text confirms
   it: "at the home of her daughter, Mrs. John
@@ -290,13 +326,13 @@ object is present — those exist only on the internal `PlaceResult`.
     "includes the standardized place name (standardPlace), place type, date " +
     "range, coordinates, a FamilySearch link, and (when available) a " +
     "Wikipedia link. " +
-    'matchType is "exact" when the exact-name query produced these results, or ' +
-    '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections. A result " +
+    "A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
-    "matchedName, the search matched another part of your text, not the place.",
+    "matchedName, the search matched another part of your text, not the place. " +
+    "When the verdict is that other part (e.g. 'Sierkopas, Germany' -> Germany), " +
+    "it usually carries a reason saying so; no reason does not prove the place was found.",
   inputSchema: {
     type: "object",
     properties: {
@@ -308,8 +344,11 @@ object is present — those exist only on the internal `PlaceResult`.
         type: "string",
         description:
           "Optional name of a higher-level place (state, country, etc.) used to " +
-          "disambiguate. Matches places whose full name contains this text. If " +
-          "nothing matches, the unfiltered results are returned instead."
+          "disambiguate: only places inside a place with this name are returned " +
+          "(e.g. 'Maine', 'Kentucky', 'Schuylkill, Pennsylvania'). If no place " +
+          "has this name, or none inside it has placeName, the call is refused; " +
+          "pass the jurisdiction's own name (e.g. 'Kentucky', not 'Ky'; " +
+          "'United States', not 'USA')."
       }
     },
     required: ["placeName"]
@@ -330,7 +369,7 @@ None. The FamilySearch places endpoints and the Wikipedia API are all public.
 ### Places_Search_resource
 
 ```
-GET https://api.familysearch.org/platform/places/search?q=name:"{query}"[ +date:+{year}]
+GET https://api.familysearch.org/platform/places/search?q=name:"{query}"[ +date:+{year}][ +parentId:{repId}~][&count={n}]
 Accept: application/x-gedcomx-atom+json
 Accept-Language: en
 ```
@@ -346,7 +385,7 @@ are not wildcards but still move the answer.
 | `&` | → the word `and` | `"…7 & 9 Ogden city Ward 2, Weber, Utah"` → *Denver, **Colorado*** |
 | `?` `*` | dropped | `"Marshall Sal*, Missouri"` → *Saline County Poor Farm **Cemetery*** |
 | `#` | dropped | `"Alverson Cemetery #1, …, Indiana"` → *Alverson Cemetery, **North Carolina*** |
-| `~` | dropped from caller text; used deliberately by the [fuzzy fallback](#fuzzy-query-the-fallback) | would silently enable fuzzy matching on recorded text |
+| `~` | dropped | after a quoted phrase, Lucene phrase-proximity; on a bare token a fuzzy query, which now returns nothing |
 
 **`&` maps rather than drops**, measured on the four conjunction strings that
 are the whole corpus population — not on `&` in general. For a conjunction it is
@@ -395,34 +434,34 @@ under every locale). Pinned to `en` so the persisted `standard_place` spelling
 cannot drift with a server default, and to agree with the read tools, which
 already send it.
 
-#### Fuzzy query (the fallback)
+`+parentId:{repId}~` keeps only places inside that jurisdiction. It takes
+the parent's **rep id** (`placeRepId`, the search entry's `id`), **not** its
+Primary `placeId`. Measured 2026-12-10: `+parentId:333~` (Maine's rep) gives
+Paris, Oxford, Maine first; `+parentId:16~` (Maine's Primary id) gives 204;
+`+parentId:36~` (Kentucky's Primary id) gives four places in Haiti; dropping the
+`~` gives 204. Unit tests mock `fetch`, so only a live run tells the two ids
+apart (see Verification).
 
-```
-GET https://api.familysearch.org/platform/places/search?q=name:{token}~
-```
+`count` sets the page size; FamilySearch returns 10 without it. `placeSearch`
+sends `count=100` on every search; `searchPlace` sends none unless asked, so
+the resolver's searches are unchanged.
 
-The value is **unquoted** — phrase-quoting turns the `~` into Lucene
-phrase-proximity, not fuzzy — and a **single token**, because an unquoted
-multi-token value is parsed as an OR of fuzzied tokens. Sent only by the
-fallback in step 1 of `placeSearch`, never for caller text (a recorded `~` is
-still sanitized away first). The trigger's limits are measured, live (the
-misspelling is from a German beginner case study; the correct place is
-Sierokopaß, Kreis Neidenburg, East Prussia):
+#### Fuzzy query: no longer supported
 
-| query | live result |
-|---|---|
-| `name:"Sierkopas"` (exact, what a misspelling gets) | HTTP 204, empty |
-| `name:Sierkopas~` (the fallback) | 5 hits; Sierokopaß, Neidenburg, East Prussia 3rd — and Scherokopaß, Culm, West Prussia also matches under a Germany context, so the fallback flags rather than picks |
-| `name:"Sierkopas, Germany"~` (quoted) | phrase-proximity, not fuzzy: "Germany" at 90, no Sierokopaß |
-| `name:Klein~ Kozlau~` (multi-token) | OR of tokens: 349 hits led by "Klin, Croatia" |
-| `name:"Sierkopas, Germany"` (comma-qualified exact) | 15 "Germany…" hits, led by "Germany" — not empty, so only the qualifier trigger reaches the fallback |
+`GET …/search?q=name:{token}~` returns HTTP 204 with an empty body (measured
+2026-12-10; see step 1 of `placeSearch`). `searchPlace` has no `fuzzy` option,
+and nothing sends a `~`.
 
-The `fuzzy` option lives on `searchPlace` (`src/utils/place-api.ts`), opt-in
-and applied **after** `sanitizeForNameQuery`, the same way `date` is. The
-resolver (`src/utils/place-resolver.ts`) never passes it: other tools'
-`standardPlace` resolution persists silently, so it must not start accepting
-sounds-alike matches — only `place_search` / `place_search_all`, whose output
-flags them, use the fallback.
+**Decided (review-ready, 2026-12-10):** a leaf FamilySearch does not have is
+signalled through the verdict's existing `reason` field, the coarser
+`standardPlace` is kept, and no new `matchType` value is added. The `reason`
+field already exists on the verdict type, so this adds no new tool surface.
+Keeping "Germany" as the answer follows the 2026-10-29 lead ruling that a
+coarser place counts as right (`src/utils/place-verdict.ts`). A new
+`matchType: "qualifier-only"` was considered and rejected: it adds a value to a
+tool response contract to say what one sentence can. A null verdict was
+considered and rejected: it reverses the coarser-is-right ruling for this tool
+alone.
 
 Response: `entries[]`, each with `id` (rep ID), `score`, and
 `content.gedcomx.places[0]` carrying `display.{name,fullName,type}`,
@@ -480,8 +519,10 @@ ignore it for `wikipediaUrl`.)
 
 | Condition | Behavior |
 |-----------|----------|
-| Exact search returns no results (empty body or empty entries) | Single-token leaf: retry once with the [fuzzy query](#fuzzy-query-the-fallback); hits are returned with `matchType: "fuzzy"`. Multi-word leaf, or the fuzzy query also empty: return `{ results: [], matchType: "exact", verdict }` |
-| Exact search matched only a qualifier (first entry's name equals a segment after the leaf, not the leaf) | Single-token leaf: retry once with the fuzzy query; use its hits, flagged `matchType: "fuzzy"`, only when one has a whole `fullName` segment equal to the first qualifier. Otherwise, or for a multi-word leaf, or when the fuzzy query throws, return the exact hits, `matchType: "exact"` |
+| Exact search returns no results (empty body or empty entries) | Return `{ results: [], matchType: "exact", verdict }`. No retry: fuzzy no longer works |
+| Exact search matched only a qualifier (first entry's name equals a segment after the leaf, not the leaf) | Return the exact hits, `matchType: "exact"`; when the verdict names a place, it carries the reason `FamilySearch found no place named '<leaf>'; this answer is the place the rest of the text names` |
+| An explicit `contextName` that no place is named (step 2) | Throw `"No FamilySearch place is named '{contextName}', so it cannot narrow the search. Pass the jurisdiction's own name as contextName (e.g. 'Kentucky', not 'Ky'), or leave it out."` Nothing is searched under it |
+| An explicit `contextName` whose places hold no place named `placeName` (step 2; "USA" names Usa, Palau) | Throw `"No place named '{placeName}' was found inside {fullName}; {fullName}, the places named '{contextName}'. If you meant another jurisdiction, pass its own name as contextName (e.g. 'United States', not 'USA'), or leave it out."` An empty list would blame the place name, not the context |
 | A description lookup 404s | Fall back to the search-entry data; do not drop the place |
 | FamilySearch search/description returns other non-OK status | Throw `"FamilySearch API error: {status} {statusText}"` |
 | Wikipedia API fails (any status or network error) | Omit Wikipedia fields (graceful degradation) |
@@ -493,7 +534,7 @@ ignore it for `wikipediaUrl`.)
 
 | File | Contents |
 |------|----------|
-| `packages/engine/mcp-server/src/types/place.ts` | `SimplifiedPlaceResult`, `PlaceResult` (internal), `PlaceSearchToolResponse = { results: SimplifiedPlaceResult[], matchType?: "exact" \| "fuzzy", verdict?: { standardPlace, reason? } }` (`matchType` optional in the type for the fixture reason above, present on every response), and the FS/Wikipedia response types. |
+| `packages/engine/mcp-server/src/types/place.ts` | `SimplifiedPlaceResult`, `PlaceResult` (internal), `PlaceSearchToolResponse = { results: SimplifiedPlaceResult[], matchType?: "exact", verdict?: { standardPlace, reason? } }` (`matchType` optional in the type for the fixture reason above, present on every response), and the FS/Wikipedia response types. |
 | `packages/engine/mcp-server/src/utils/place-verdict.ts` | `placeAnswer`, the rule the `verdict` reports. |
 | `packages/engine/mcp-server/src/tools/place-search.ts` | Internal `placeSearch` + module cache, `simplifyPlaceResult`, `placeSearchTool` + `placeSearchToolSchema`, `placeSearchAllTool` + `placeSearchAllToolSchema`, `toPlaceResult`. Re-exports the `utils/place-api.ts` fetchers below. |
 | `packages/engine/mcp-server/src/utils/place-api.ts` | The Places fetchers: `searchPlace`, `getPlaceById`, `getPlaceByPrimaryId`, `getPlaceListing` (representations and the bare entry's names with `lang`), `getPlaceReps`, `getPlaceRepIds`, `getPlaceWikipediaUrl` (reads the `WIKIPEDIA_LINK` attribute), `getPlaceCandidateNames`, `extractPrimaryId`. |
@@ -511,14 +552,19 @@ cd packages/engine/mcp-server && npm run build && npm test
 # Live smoke (no auth):
 npx tsx dev/try-place-search.ts Paris Idaho     # Paris in Idaho — matchType "exact", no matchedName
 npx tsx dev/try-place-search.ts Ueschdref Luxembourg  # Arsdorf, matchType "exact", matchedName { Ueschdref, lb }
-npx tsx dev/try-place-search.ts Eschdref Luxembourg   # matchType "fuzzy", no matchedName
 npx tsx dev/try-place-search.ts Paris France    # Paris in France
-npx tsx dev/try-place-search.ts Paris           # all Paris matches, unfiltered
-npx tsx dev/try-place-search.ts Sierkopas Germany  # fuzzy fallback: Sierokopaß, Neidenburg present, matchType "fuzzy"
-npx tsx dev/try-place-search.ts Helvesieck Germany # fuzzy fallback: Helvesiek, Rotenburg, Lower Saxony, matchType "fuzzy" (one-edit misspelling)
-npx tsx dev/try-place-search.ts Brixtol            # fuzzy + no context: capped at 10 results, returns in seconds
-npx tsx dev/try-place-search.ts "Sierkopas, Germany"          # qualifier trigger: Sierokopaß first, matchType "fuzzy"
-npx tsx dev/try-place-search.ts "Hospital, Cincinnati, Ohio"  # qualifier trigger, nothing in context: Cincinnati, matchType "exact"
+npx tsx dev/try-place-search.ts Paris Maine     # Paris, Oxford, Maine first (searched under rep 333)
+npx tsx dev/try-place-search.ts Paris Kentucky  # Paris, Bourbon, Kentucky first
+npx tsx dev/try-place-search.ts Paris Kent      # no Kentucky place
+npx tsx dev/try-place-search.ts Boston USA      # refused, naming the places called Usa (Palau, Japan, Tanzania)
+npx tsx dev/try-place-search.ts Paris           # the first 10 Paris matches, unfiltered
+npx tsx dev/try-place-search.ts Kent Delaware   # verdict Kent, Delaware, not the one-word list's Kent, England
+npx tsx dev/try-place-search.ts Kent England    # verdict Kent, England
+npx tsx dev/try-place-search.ts Shenandoah "Shenandoah, Schuylkill, Pennsylvania"  # verdict that borough
+npx tsx dev/try-place-search.ts "Sierkopas, Germany"          # verdict Germany, with the "no place named 'Sierkopas'" reason
+npx tsx dev/try-place-search.ts "Pressburg, Hungary"          # verdict Pozsony, no reason
+npx tsx dev/try-place-search.ts "Hospital, Cincinnati, Ohio"  # verdict Cincinnati, with the reason
+npx tsx dev/probe-place-fuzzy-trigger.ts                      # fuzzy status, then every labelled query's verdict and reason
 ```
 
 Confirm no result object contains `placeId`, `placeRepId`, `score`, `name`, or

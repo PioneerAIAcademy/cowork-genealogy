@@ -1,8 +1,7 @@
 -- S1: connector tokens, authorization codes and single-use sign-in state
 -- (docs/plan/self-hosted-mcp-beta.md, S1). Idempotent for migrate.py's baseline (U9).
 -- Every hash is the lowercase hex sha256 of the UTF-8 value, like turns.bearer_sha256
--- (apps/server/proto/worker/worker.py, stamp_bearer;
--- packages/engine/mcp-server/src/store/pg-s3-project-store.ts, authorizeAttempt).
+-- (packages/engine/mcp-server/src/store/pg-s3-project-store.ts, authorizeAttempt).
 -- Expiry is compared in SQL with Postgres's now(), so no host clock enters (grants.py)
 -- and expiry columns are timestamptz. scopes is text[] because psycopg maps list[str]
 -- directly to it. The code and token columns follow the mcp SDK's AuthorizationCode

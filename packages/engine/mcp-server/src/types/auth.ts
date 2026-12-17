@@ -32,24 +32,12 @@ export interface FSTokenResponse {
 }
 
 export interface AppConfig {
-  /**
-   * Set by the hosted control plane when it provisions a sandbox. Marks a
-   * runtime where the loopback OAuth `login` flow cannot complete, so the auth
-   * errors must send the user to the web app's "Reconnect FamilySearch" button
-   * instead of to the `login` tool. Absent on the desktop `.mcpb`, where
-   * loopback login is the correct path.
-   */
-  hosted?: boolean;
   wikiApiUrl?: string;
   popStatsUrl?: string;
-  /** The web tier's public origin. Set with `uploadsEnabled`, `project_context`
-   *  returns `uploadUrl` (`<origin>/upload/<id>`) for a store that knows its
-   *  project id (src/utils/project-links.ts). It is also the origin of the connector's
-   *  page image links and the page's `resourceDomains` (src/tools/project-view.ts);
-   *  unset, the connector signs no image link. */
+  /** The web tier's public origin: where a connector caller is sent to sign in
+   *  to FamilySearch again (`connectorSignInUrl`, src/auth/config.ts). Unset, the
+   *  message names the site instead of linking it. */
   webPublicUrl?: string;
-  /** On, with `webPublicUrl`, `project_context` returns `uploadUrl`. */
-  uploadsEnabled?: boolean;
   /** Which matcher scores `same_person` and ranking: `"familysearch"` (the default) or `"service"`. */
   matcher?: "familysearch" | "service";
   /** The matcher service's base URL; required when `matcher` is `"service"`. */
@@ -57,7 +45,12 @@ export interface AppConfig {
   /** This caller's bearer key for the matcher service; required when `matcher` is `"service"`. */
   matcherApiKey?: string;
   /** A starting tree (simplified GedcomX) that `person_ancestors` and every `readPerson`
-   *  caller answer from instead of Family Tree. Written only by the lite e2e runner, into a
-   *  per-run settings folder; ignored for a bearer (src/utils/tree-fixture.ts). */
+   *  caller but `user_tree_read` answer from instead of Family Tree. Written only by the
+   *  lite e2e runner, into a per-run settings folder; ignored for a bearer
+   *  (src/utils/tree-fixture.ts). */
   treeFixture?: unknown;
+  /** The name of the run's own user tree, which every `user_tree_*` tool finds and creates
+   *  instead of `AI Research`. Written only by the lite e2e runner, into a per-run settings
+   *  folder; ignored for a bearer (`getUserTreeName`, src/auth/config.ts). */
+  userTreeName?: string;
 }

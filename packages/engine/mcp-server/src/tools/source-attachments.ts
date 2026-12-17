@@ -3,8 +3,8 @@ import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { readForbidden } from "../utils/fs-forbidden.js";
 import { describeFetchError } from "../utils/http.js";
-import { arkToUrl, toArk } from "../utils/ark.js";
-import { withSessionTree } from "../utils/session-tree.js";
+import { arkToUrl, isFamilySearchArk, toArk } from "../utils/ark.js";
+import { withSessionLock, withSessionTreeHeld } from "../utils/session-tree.js";
 import type {
   SourceAttachmentsInput,
   SourceAttachmentsApiResponse,
@@ -71,6 +71,16 @@ async function fetchAttachmentMap(
     );
   }
 
+  // An input FamilySearch cannot parse still gets a 200, with a Warning header
+  // (400 SOURCELINKS "URI invalid [...]"), and every later URI's attachments
+  // come back keyed to the input before it (measured 2026-12-10, #5327).
+  const warning = response.headers.get("warning");
+  if (warning) {
+    throw new Error(
+      `FamilySearch attachments API could not read every URI, so its answer may be keyed to the wrong inputs: ${warning}`,
+    );
+  }
+
   const data = (await response.json()) as SourceAttachmentsApiResponse;
   const map = data.attachedSourcesMap ?? {};
   return map;
@@ -78,21 +88,53 @@ async function fetchAttachmentMap(
 
 /**
  * `opts.treeId` answers for that tree instead of the Family Tree. The endpoint
- * takes no tree parameter, so the session's current tree is switched for the
- * call (`withSessionTree`). Not advertised in the MCP schema: an agent has no
- * tree id to pass.
+ * takes no tree parameter, so the tree is selected for the call and Family Tree
+ * after it (`withSessionTreeHeld`). Not advertised in the MCP schema: an agent has
+ * no tree id to pass.
+ *
+ * Every call holds a turn on the session-tree lock, since the endpoint answers
+ * from whichever tree is selected: a `user_tree_*` read that has the researcher's
+ * own tree selected finishes, and selects Family Tree, before this reads. With no
+ * `treeId` the call selects nothing and takes a shared turn, beside the other
+ * Family Tree readers, so a session another program left on a user tree answers
+ * from that tree.
  */
 export async function sourceAttachmentsTool(
   input: SourceAttachmentsInput,
   principal: Principal,
   opts: { treeId?: string } = {},
 ): Promise<SourceAttachmentsResult> {
-  if (opts.treeId) {
-    return withSessionTree(principal, opts.treeId, () => sourceAttachmentsTool(input, principal));
-  }
   if (!Array.isArray(input.uris) || input.uris.length === 0) {
     throw new Error("uris array must not be empty.");
   }
+  // Refused before the lock, so a treeId call does not switch the session tree
+  // for a request it will not send. A bare XXXX-XXX id is not given a 1:1:
+  // prefix: a tree PID has the same shape.
+  const invalid = input.uris.filter((uri) => !isFamilySearchArk(toArk(uri)));
+  if (invalid.length > 0) {
+    throw new Error(
+      `Not a FamilySearch ARK or ARK URL: ${invalid.map((u) => JSON.stringify(u)).join(", ")}. ` +
+      "Pass each source as a full ARK (e.g. 'ark:/61903/1:1:QK2S-4W7G') or its " +
+      "familysearch.org resolver URL; a bare id must be passed as a full ARK. Nothing was checked.",
+    );
+  }
+  const { treeId } = opts;
+  // With no treeId nothing is selected: a shared turn, beside the other Family
+  // Tree readers. Selecting a tree needs the line to itself.
+  return withSessionLock(
+    principal,
+    () =>
+      treeId
+        ? withSessionTreeHeld(principal, treeId, () => readAttachments(input, principal))
+        : readAttachments(input, principal),
+    { shared: !treeId },
+  );
+}
+
+async function readAttachments(
+  input: SourceAttachmentsInput,
+  principal: Principal,
+): Promise<SourceAttachmentsResult> {
 
   // Callers pass ARKs (canonical `ark:/61903/...`, the form record_search and
   // fulltext_search now emit) or full resolver URLs. The attachments API keys
@@ -104,11 +146,7 @@ export async function sourceAttachmentsTool(
   const apiUris = [...new Set(urlByInput.values())];
 
   // Chunked because FamilySearch rejects a batch over ATTACHMENTS_URI_CAP
-  // outright (400, HTML body). record_search caps `count` at 100 and
-  // rank_search_matches now sends every scored candidate (#1212), so the
-  // worst case sits exactly on the cap — correct only by a coincidence of
-  // two unrelated constants. Chunking here makes it correct by
-  // construction, and fixes >100 for every other caller too.
+  // outright (400, HTML body).
   const map: SourceAttachmentsApiResponse["attachedSourcesMap"] = {};
   for (let i = 0; i < apiUris.length; i += ATTACHMENTS_URI_CAP) {
     const chunk = apiUris.slice(i, i + ATTACHMENTS_URI_CAP);
@@ -173,7 +211,8 @@ export const sourceAttachmentsSchema = {
           "For a source on a tree person (from person_read), pass its `url`. " +
           "Its `id` is a source-description id, not a record id, so an ARK " +
           "built from it names a different record or none. `unattached` also " +
-          "covers an ARK that names no record.",
+          "covers an ARK that names no record. A bare id with no type prefix " +
+          "(e.g. 'QK2S-4W7G') is refused; pass it as a full ARK.",
       },
     },
     required: ["uris"],

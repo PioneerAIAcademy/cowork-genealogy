@@ -20,7 +20,7 @@
  * If the code comment is right, the skill's guidance is stale and a
  * newly-minted person CAN be meaningfully scored — which decides whether the
  * §8 provenance guardrail is asking for something achievable
- * (docs/specs/guardrail-enforcement-spec.md §4/§10).
+ * (the guardrail-enforcement spec's §4 and §10, deleted from main; see docs/old-server.md).
  *
  * Method — one variable, four calls. The record side (`gedcomx1`) and every
  * fact on the tree side are held identical to `try-same-person.ts`'s

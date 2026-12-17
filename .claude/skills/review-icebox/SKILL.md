@@ -59,7 +59,7 @@ state, and **quote what you found**. Examples from the seed batch:
 |---|---|---|
 | #1157 `logIndex` | "File it only if a run is seen failing the cross-check" | Search recent e2e runlogs for a failing log↔assertion cross-check |
 | #1150 outage window | "No corpus → close this" | Does a live-project corpus exist yet? |
-| #1143 allowlist TOFU | Gated on open signup | Is public signup still a non-goal in `hosted-web-workbench-spec.md`? |
+| #1143 allowlist TOFU | Gated on open signup | Is public signup still a non-goal for the hosted workbench (its spec was deleted from main; see `docs/old-server.md`)? |
 | #1142 `agent-smoke` in CI | Gated on CI holding an Anthropic key | Does any workflow now inject one? |
 | #1147 relay compression | Needs genealogist scrutiny | Has that review happened? |
 

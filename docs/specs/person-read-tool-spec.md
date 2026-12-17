@@ -29,7 +29,7 @@ non-living subject the read also pages that person's source-style memories, whic
 - Kept: person ids, source ids, source `url`s and titles, and the refs of the subject's relationships.
 - An answer still over `MODEL_ANSWER_BUDGET` (40,000 characters) after the above loses the facts of the subject's children and siblings, and then the siblings and their relationships. About 6 of 119 hosted calls were over 40k before this bound.
 
-`project_create` is unaffected: it calls `readPerson` without `relativeSources: false` (default `true`), so the starting tree still imports the relatives' sources with citations and ids. `project_create` also imports every relationship's sources. Tallman's trimmed answer is pinned under 25,000 characters by a test over the captured fixture; a synthetic family that trips the size bound is pinned under 40,000.
+`source_screen` is unaffected: it calls `readPerson` with `relativeSources: true`, so its read still imports the relatives' sources with citations and ids. Tallman's trimmed answer is pinned under 25,000 characters by a test over the captured fixture; a synthetic family that trips the size bound is pinned under 40,000.
 
 **Both reads are always on (lead ruling, 2026-09-27).** The
 `relatives` and `sourceDescriptions` inputs are still accepted, so a prompt that
@@ -83,16 +83,16 @@ plus one conditional key:
 ```
 
 `notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) replaced a loud
-`project_create` refusal with a quiet partial loss: a dropped edge to a distant
+entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) drops edges
+quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
 relationship types only — ids would name persons that by definition are not in
 `persons[]` and cannot be looked up.
 
-**No project state.** The tool takes no `projectPath`, stages nothing and adds
+**No project state.** The tool takes no project argument, stages nothing and adds
 no note about starting a project. `readPerson`, the read it shares with
-`person_warnings`, takes no `projectPath` either, so no read saves a
+`person_warnings`, takes none either, so no read saves a
 memory scan. A tree person id (`I1`) is not read through a project's tree: an id
 FamilySearch does not hold answers `Person <id> not found in the FamilySearch
 Family Tree.` The behaviour it had before lives at the `old-server` tag.
@@ -109,12 +109,12 @@ Each person object:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | yes | FamilySearch person ID (e.g., `"KNDX-MKG"`) |
-| `ark` | string | no | **Absent from `person_read`'s answer** (the id names the person). In `project_create`'s read: canonical persistent ARK for the tree person (e.g., `"ark:/61903/4:1:KNDX-MKG"`). Lifted from the raw `identifiers["http://gedcomx.org/Persistent"][0]` resolver URL and normalized by `toArk`. Present on every person FamilySearch returns a Persistent identifier for — in practice all of them; omitted entirely when it supplies none |
+| `ark` | string | no | **Absent from `person_read`'s answer** (the id names the person). In the default read (`readPerson`'s, which `source_screen` uses): canonical persistent ARK for the tree person (e.g., `"ark:/61903/4:1:KNDX-MKG"`). Lifted from the raw `identifiers["http://gedcomx.org/Persistent"][0]` resolver URL and normalized by `toArk`. Present on every person FamilySearch returns a Persistent identifier for — in practice all of them; omitted entirely when it supplies none |
 | `gender` | string | yes | `"Male"`, `"Female"`, or `"Unknown"` |
-| `living` | boolean | yes | Whether the person is marked as living. `person_read`'s answer omits it when `false`, so absent means not living; `project_create`'s read always carries it |
+| `living` | boolean | yes | Whether the person is marked as living. `person_read`'s answer omits it when `false`, so absent means not living; the default read always carries it |
 | `names` | object[] | yes | Every name FamilySearch holds for the person, preferred-first (see "Names" below). At least one — a person FS returns with no name at all gets a single `{ given: "", surname: "" }` placeholder |
 | `facts` | object[] | no | Life facts (birth, death, etc.). Omitted for living persons with no data. A relative's facts in `person_read`'s answer are only Birth, Death, Christening, Burial and Baptism. |
-| `sources` | object[] | no | **On `persons[0]` only in `person_read`'s answer** (relatives carry none; `project_create`'s own read keeps every person's). The sources FamilySearch attached to this person, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. FamilySearch attributes sources at the person level, on relationships (below), and essentially nowhere else (lead probe, 2026-09-20: 25 of 25 persons, 0 of 157 facts, 0 of 31 names). Its `tags` and attribution metadata are not carried. **Only refs that resolve in `sources[]` are kept**, and the key is omitted when none do: the subject's refs are `#<id>` fragments that all resolve, while a relative's refs are mostly full URLs to descriptions FamilySearch does not send in this body (probe, 2026-09-30: 0 of 102 and 2 of 79 resolved), and a `SD_*` target is filtered out of `sources[]`. A dangling ref would make `project_create` refuse the whole tree. **Relatives' own sources are carried by `readPerson`'s default read, not by `person_read`'s answer**: the ref is rewritten to `descriptionId`, the bare id FamilySearch sends beside the URL (present on 102/102 and 77/77 URL refs, and equal to the URL's last segment in every one — `dev/probe-relative-sources.json`), and a second per-person read supplies the description so the ref resolves. |
+| `sources` | object[] | no | **On `persons[0]` only in `person_read`'s answer** (relatives carry none; the default read keeps every person's). The sources FamilySearch attached to this person, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. FamilySearch attributes sources at the person level, on relationships (below), and essentially nowhere else (lead probe, 2026-09-20: 25 of 25 persons, 0 of 157 facts, 0 of 31 names). Its `tags` and attribution metadata are not carried. **Only refs that resolve in `sources[]` are kept**, and the key is omitted when none do: the subject's refs are `#<id>` fragments that all resolve, while a relative's refs are mostly full URLs to descriptions FamilySearch does not send in this body (probe, 2026-09-30: 0 of 102 and 2 of 79 resolved), and a `SD_*` target is filtered out of `sources[]`. A dangling ref names no source in the document. **Relatives' own sources are carried by `readPerson`'s default read, not by `person_read`'s answer**: the ref is rewritten to `descriptionId`, the bare id FamilySearch sends beside the URL (present on 102/102 and 77/77 URL refs, and equal to the URL's last segment in every one; `dev/probe-relative-sources.json`), and a second per-person read supplies the description so the ref resolves. |
 
 **Names:**
 
@@ -151,7 +151,7 @@ Always present. Two types:
 | `type` | string | yes | `"ParentChild"` |
 | `parent` | string | yes | Person ID of the parent |
 | `child` | string | yes | Person ID of the child |
-| `subtype` | string | no | `"Biological"`, `"Adoptive"`, `"Step"`, `"Foster"`, `"Guardian"`. Omit when the API does not provide this information. |
+| `subtype` | string | no | `"Adoptive"`, `"Step"`, `"Foster"`, `"Guardian"`. Omitted when the API gives none, and for a `BiologicalParent` marker, which reads as no subtype (lead, 2026-12-11). |
 | `sources` | object[] | no | The sources FamilySearch attached to the child-and-parents relationship this edge came from, as `{ ref, page?, quality? }` refs whose `ref` is an id in this response's `sources[]`. **Both** edges one relationship produces carry its refs. Only refs that resolve are kept, and the key is omitted when none do. See "5. Relationships". |
 
 **Couple:**
@@ -172,12 +172,12 @@ Always present. Each source object:
 |-------|------|----------|-------------|
 | `id` | string | yes | Source description ID |
 | `title` | string | yes | Source title |
-| `citation` | string | no | Formatted citation string. In `person_read`'s answer only on a source with no `1:1:` ARK in its `url` (`record_read` returns the rest); present everywhere in `project_create`'s own read |
+| `citation` | string | no | Formatted citation string. In `person_read`'s answer only on a source with no `1:1:` ARK in its `url` (`record_read` returns the rest); present everywhere in the default read |
 | `url` | string | no | URL to the source (ark URL or external URL) |
 | `notes` | string[] | no | User-attached notes. Each entry is the text of one note. Omit when empty. |
 | `text` | string | no | Never set by a read: no read transcribes a memory. The field stays on the type for documents written at the `old-server` tag. |
 | `image_ref` | string | no | Never set: no read saves a memory scan. The field stays on the type; the save is at the `old-server` tag. |
-| `artifact_url` | string | no | The memory artifact's bytes URL, present on every memory source. This is the value `image_read` accepts as `memoryArtifactUrl`. Response-only — absent from `TREE_SOURCE_FIELDS`, so a caller copying a memory source into `tree.gedcomx.json` must drop it. |
+| `artifact_url` | string | no | The memory artifact's bytes URL, present on every memory source. This is the value `image_read` accepts as `memoryArtifactUrl`. Response-only — absent from `TREE_SOURCE_FIELDS`, so a caller copying a memory source into a tree document must drop it. |
 
 #### Memories are merged into `sources[]`
 
@@ -211,8 +211,9 @@ never run for relatives.
 
 A memory is read with `image_read`'s `memoryArtifactUrl` input, given the
 source's `artifact_url`. Like `text` and `notes`, `artifact_url` is response-only: it is absent from `TREE_SOURCE_FIELDS`,
-so a caller copying a memory source into `tree.gedcomx.json` must drop it, and
-the write fails loudly rather than silently persisting it.
+so a caller copying a memory source into a tree document must drop it, and
+the tree schema (`tree-gedcomx.schema.json`, whose source object is closed) rejects
+it rather than silently keeping it.
 
 A **merged** person (301) is resolved before any of this runs: memories are
 fetched for the id the redirect landed on, not the id the caller passed.
@@ -257,7 +258,7 @@ fetched for the id the redirect landed on, not the id the caller passed.
     }
   ],
   "relationships": [
-    { "type": "ParentChild", "parent": "KNDX-MFX", "child": "KNDX-MKG", "subtype": "Biological" },
+    { "type": "ParentChild", "parent": "KNDX-MFX", "child": "KNDX-MKG", "subtype": "Step" },
     {
       "type": "Couple",
       "person1": "KNDX-MKG",
@@ -303,6 +304,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "To keep what you find about a Family Tree person, copy them into the " +
+    "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -611,14 +614,16 @@ For each entry, create one or two ParentChild relationships. If both
 `parent1` and `parent2` exist, create **two** (one per parent).
 
 ```json
-{ "type": "ParentChild", "parent": "<parent1.resourceId>", "child": "<child.resourceId>", "subtype": "Biological" }
+{ "type": "ParentChild", "parent": "<parent1.resourceId>", "child": "<child.resourceId>", "subtype": "Step" }
 ```
 
-Extract `subtype` from `parent1Facts[]` / `parent2Facts[]`:
-the fact `type` URI's last segment, stripped of `"Parent"` suffix
-(e.g., `"http://gedcomx.org/BiologicalParent"` → `"Biological"`,
-`"http://gedcomx.org/StepParent"` → `"Step"`). Omit the field when
-no parent facts are present for that parent.
+Extract `subtype` from `parent1Facts[]` / `parent2Facts[]`: the first of
+that parent's markers, in stored order, that names a subtype other than
+`BiologicalParent`, its `type` URI's last segment stripped of the `"Parent"`
+suffix (e.g., `"http://gedcomx.org/StepParent"` → `"Step"`). Omit the field
+when the parent has no such marker: a `BiologicalParent` marker reads as no
+subtype (lead, 2026-12-11), as no marker does. Every marker is lifted
+out of `facts[]`.
 
 **Keep all relationships.** Do not filter to the focal person —
 include every relationship returned by the API. The response includes
@@ -640,7 +645,7 @@ For each entry, create:
 not filter to the focal person: that purpose is unchanged, and a `Couple`
 between two people who are not the subject is kept. What is dropped is a
 `Couple` naming a partner the response never returned, under the
-endpoint-closure rule below, because that edge fails the `project_create` write.
+endpoint-closure rule below, because that edge names a person who is not in the document.
 
 **Sources on relationships.** FamilySearch holds sources for both kinds of
 relationship, and a person read carries them as `sources` on the relationship object: refs
@@ -687,8 +692,8 @@ What is carried, and from where:
   The same pass that prunes a person's refs prunes an edge's: a ref whose description could
   not be read goes, the edge and its other refs stay, and the key is omitted when none
   survive. The shortfall is reported in `notes[]` (see Error Handling).
-- **Not carried: the FamilySearch relationship `id`** (`project_create` mints local `R`
-  ids, decided 2026-10-07), **and relationship notes.** Notes are never inline in a person
+- **Not carried: the FamilySearch relationship `id`** (a tree that mints its own `R`
+  ids does so itself, decided 2026-10-07), **and relationship notes.** Notes are never inline in a person
   read (0 of 322 relationship objects across every raw body the probe read). Every
   relationship read links them instead (`links.notes`, 87 of 87), and the probe does not
   follow that link, so whether any exist is unmeasured, not none. They are left out because
@@ -733,6 +738,30 @@ relationship in the subject's own read that has no refs takes those of the same 
 id (see "5. Relationships"). That adds nothing the subject's read does not already hold, so
 it leaves the rule above as it is.
 
+**Why not one `/families` call.** `GET /platform/tree/persons/{pid}/families` returns the
+subject's parent and spouse families in one call, and it would find the same siblings, but
+it cannot replace the parent reads because it lacks the relationship refs above. It follows
+the person read's rule: a relationship carries refs only when it names the person asked
+about. Measured 2026-12-15 on 45 subjects (`npx tsx dev/probe-person-families.ts --scan
+30`), comparing a `/families`-based merge with this fan-out:
+
+- Persons, siblings, and parent-child edges with their subtypes: identical on all 45.
+  Relatives' facts: identical on all 506 compared. The subject's own refs: 410 of 410
+  resolve in `/families?sourceDescriptions=true`. Couples match by construction, so they
+  prove nothing: both sides take them from the subject's own read, and the fan-out merges
+  no Couple.
+- Refs only a parent read carries: 23 relationships on 16 subjects (18 Couples, 3 sibling
+  child-and-parents relationships, 2 making a parent the child). `/families` carries refs
+  for none of them. 15 of the 23 reach this tool's answer (12 Couples, 3 sibling
+  relationships, on 13 subjects); the other 8 name a person outside `persons[]` and are
+  dropped with their edge.
+- Calls: 126 with the fan-out, 90 with `/families`. Saving those 36 would lose the
+  source refs of 15 relationships from the answer.
+
+Reading each such relationship by id instead does not help: which ones carry refs is not
+known in advance, so it takes one read per parents' Couple and per sibling relationship,
+more than reading the parents.
+
 **Every endpoint of every relationship in the response is a person in
 `persons[]`.** The response is endpoint-closed: a caller can resolve any
 `parent`, `child`, `person1` or `person2` against `persons[]` and will always
@@ -745,12 +774,11 @@ spouse, or a non-spouse co-parent without returning a person record for them,
 and its refs carry an absolute-URL form used precisely "when the person isn't in
 this response". Any such edge is dropped.
 
-The reason is that emitting one is not free. `validate_research_schema` treats an
-unresolvable endpoint as a hard error on all four spellings — `parent` and
-`child`, `person1` and `person2` — and `project_create`, alone among the tree
-writers in never calling `sanitizeTree`, refuses the **entire write** on any
-error. A single edge pointing one hop past the data therefore costs the user
-their whole project, and the failure names a person they never asked about.
+The reason is that a relationship endpoint must name a person in the document
+(reference integrity, on all four spellings: `parent` and `child`, `person1` and
+`person2`; the e2e fixture gate `tree_integrity_errors` in
+`eval/harness/e2e/validate_fixture.py` enforces it). An edge pointing one hop past
+the data names a person who is not in `persons[]`, so no reader can resolve it.
 
 Dropping the edge loses nothing a caller could have used: the far endpoint is not
 in `persons[]`, so there is no person to link to. What is lost is the hint that
@@ -760,8 +788,7 @@ some further relative exists.
 the omitted endpoint is a parent of the SUBJECT, the edge dropped is the
 subject's own parentage — not a distant relative's. The caller asked about this
 person, and "has a parent we cannot name" is information about them. It is still
-dropped, because an unresolvable endpoint costs the whole `project_create`
-write, but the loss is now SILENT where before it surfaced as a loud refusal.
+dropped, because its endpoint cannot be resolved, and the drop is silent in the tree itself.
 This is what the conditional `notes[]` key above exists for: the drop is
 reported, with a line naming the subject's own parentage specifically, so a
 caller learns that a parent exists whose record was not returned. What `notes[]`
@@ -800,9 +827,7 @@ the subject's CAPRs, and FamilySearch names a parent there without always
 returning that parent's person record (see the endpoint-closure rule below).
 Reading such a parent cannot produce a usable sibling: every edge from them is
 dropped for want of the parent endpoint, while the children they contributed
-would remain in `persons[]` — unconnected persons in the user's tree, which
-`validate_research_schema` does not catch because it has no persons-to-edges
-rule. They are skipped, which also saves a request whose result cannot be used.
+would remain in `persons[]` with no edge to anyone in the answer. They are skipped, which also saves a request whose result cannot be used.
 
 #### 6. Sources
 
@@ -864,7 +889,9 @@ is living.
 
 When the local config carries `treeFixture` (a starting tree in simplified GedcomX),
 `readPerson` answers from it and reaches no FamilySearch endpoint, so `person_read` and
-every other caller of `readPerson` (`person_warnings` today) answer from that tree. Only
+every other caller of `readPerson` (`person_warnings` today) answer from that tree, except
+`user_tree_read`, which passes `liveOnly`: its people are in the run's own user tree
+(`user-tree-tools-spec.md`, rule 4). Only
 the lite e2e runner writes the key, into a settings folder of the run's own
 (`e2e-test-spec.md` §17.3). A bearer principal never honours it: the hosted tool server
 reads only the live tree. The read lives in `src/utils/tree-fixture.ts`
@@ -1013,7 +1040,7 @@ interface SimplifiedRelationship {
   type: "ParentChild" | "Couple";
   parent?: string;           // ParentChild only
   child?: string;            // ParentChild only
-  subtype?: string; // ParentChild only: "Biological", "Adoptive", "Step", "Foster", "Guardian"
+  subtype?: string; // ParentChild only: "Adoptive", "Step", "Foster", "Guardian"; a BiologicalParent marker reads as none
   person1?: string;          // Couple only
   person2?: string;          // Couple only
   facts?: SimplifiedFact[];  // Couple only
@@ -1055,7 +1082,7 @@ are not dropped.
 - `fetchRelativeSources(personIds, principal, deadline)` — one `/persons/{pid}/sources`
   read per relative, concurrency-bounded, each bounded by `min(cap, budget left)`.
   Returns RAW descriptions plus `skipped[]` and `idsBy` (each person read → the ids of
-  its descriptions, for `project_create`'s `fillRelativeSources`); the caller shapes them
+  its descriptions; `readPerson`'s `applyRelativeSources` does not read it); the caller shapes them
   through `shapeDescriptions` (`shapeSources`), because the simplified form carries fields
   the tree schema forbids. `readPerson` returns the skipped PIDs as `relativeSourcesSkipped`.
 - `fetchSourceDescriptions(descriptionIds, principal, deadline)` — one
@@ -1099,7 +1126,7 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 12 | Converts childAndParentsRelationships to ParentChild | Relationship conversion |
 | 13 | Converts couple relationships with marriage facts | Couple conversion |
 | 14 | Keeps all relationships (no focal-person filtering) | Relationship scope |
-| 15 | Extracts subtype from parent facts (Biological, Step, etc.) | Relationship type |
+| 15 | Extracts subtype from parent facts (Step, etc.), and reads a `BiologicalParent` marker as no subtype | Relationship type |
 | 16 | Omits subtype when parent facts are absent | Relationship type edge case |
 | 17 | Extracts prefix and suffix from name parts | Name prefix/suffix |
 | 18 | Includes notes on sources when present | Source notes |
@@ -1112,7 +1139,7 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 29 | Carries the subject's person-level sources, dropping refs to descriptions not returned (an `SD_*` target; a relative's ref when the second read fails) | Person-level refs |
 | 30 | Never carries FamilySearch's tags or attribution onto a ref | Person-level refs |
 | 31 | The living 204 stub carries no `sources` key | Living person |
-| 32 | `readPerson`'s default read fetches a relative's attached descriptions and KEEPS the ref that would otherwise dangle (`project_create`'s read) | Relatives' sources |
+| 32 | `readPerson`'s default read fetches a relative's attached descriptions and KEEPS the ref that would otherwise dangle (`source_screen`'s read) | Relatives' sources |
 | 33 | Top level stays exactly `{persons, relationships, sources}` with relatives' sources merged | No discriminator |
 | 33a | `relativeSources: false` makes no relative fetch and adds no skipped-relatives note; `person_read`'s answer has no relative `sources`, no `citation` on a `1:1:` source (one with no such ARK keeps it), no fact or name `id`, no `place` equal to `standard_place`; a lowercase `sd_` entry is dropped like `SD_` | Answer trim |
 | 33b | The captured Tallman read trims from ~163k to under 40,000 characters | Answer size pin |

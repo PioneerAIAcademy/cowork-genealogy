@@ -22,18 +22,17 @@ from e2e.result import (
     timestamp_slug,
     write_result_files,
 )
-from e2e.runlog_selection import all_result_jsons
+_E2E_RUNLOGS = Path(__file__).resolve().parents[4] / "eval" / "runlogs" / "e2e"
 
 
 def committed_e2e_runlogs() -> list[tuple[Path, dict]]:
-    """Every committed e2e run log, paired with its parsed payload.
-
-    Discovery goes through `runlog_selection.all_result_jsons` — the same
-    filter every corpus reader uses — so a change to what counts as a
-    committed result reaches these tests instead of leaving a private glob
-    behind to drift.
-    """
-    paths = all_result_jsons()
+    """Every committed old-stack e2e run log (`run-<ts>.json`, not its `.ann.json`
+    or `.final-*` siblings), paired with its parsed payload."""
+    paths = sorted(
+        p
+        for p in _E2E_RUNLOGS.glob("*/run-*.json")
+        if not p.name.endswith(".ann.json") and ".final-" not in p.name
+    )
     if not paths:
         pytest.skip("no committed e2e runlogs in this checkout")
     return [(p, json.loads(p.read_text(encoding="utf-8"))) for p in paths]
@@ -53,7 +52,7 @@ def test_subagent_capture_status_defaults_to_unknown():
     The plan had this defaulting to "captured"; review changed it to "unknown"
     because a record claiming a successful capture beside an empty `subagents`
     list restates the exact ambiguity the field exists to remove (#2468). The
-    orchestrator always sets it explicitly, so no other test constructs an
+    old orchestrator always set it explicitly, so no other test constructs an
     `E2eResult` without it - both "captured" and "error" passed the suite.
     """
     result = E2eResult(
@@ -111,7 +110,7 @@ def test_write_result_files_serializes_blocked_context_calls(tmp_path: Path):
     `_run_agent`; this closes the other end — that the `E2eResult` field is
     carried through `asdict()` into the committed `run-<ts>.json`, kept as a
     separate array from `blocked_tree_reads` (they are denied by different
-    guards, spec §6.1.1). Together the two tests cover the whole path without a
+    guards, e2e-test-spec.md §6.1.1 at the `old-server` tag). Together the two tests cover the whole path without a
     full `run_e2e_test` run.
     """
     runlog_dir = tmp_path / "runlogs" / "smith-parents-1850"
@@ -685,19 +684,11 @@ def test_a_v6_log_stores_the_verdict_as_its_outcome(tmp_path: Path):
     assert axes_from_runlog(payload) == ("pass", "fail", "pass")
 
 
-def test_ungraded_and_skipped_still_fail_the_exit_code():
-    """The veto used to mask these two.
-
-    An `ungraded` or `skipped` verdict reached the exit code already downgraded
-    to "fail" by the compliance veto whenever a detector had fired. Now it
-    arrives as itself, so `run_e2e.FAILING_OUTCOMES` is what keeps those runs
-    from exiting green — load-bearing in a way it was not before.
-
-    Imported, not restated: a test that re-types the literal set proves nothing
-    about the code under test.
+def test_ungraded_and_skipped_arrive_as_themselves():
+    """The veto used to mask these two: an `ungraded` or `skipped` verdict was
+    downgraded to "fail" by the compliance veto whenever a detector had fired.
+    Now it arrives as itself.
     """
-    from e2e.run_e2e import FAILING_OUTCOMES
-
     for verdict in ("ungraded", "skipped"):
         r = E2eResult(
             test_id="t", captured_at="2026-05-26_14-30-45",
@@ -705,9 +696,6 @@ def test_ungraded_and_skipped_still_fail_the_exit_code():
             guardrail_bypass_violations=["'person-evidence' was never invoked"],
         )
         assert r.outcome == verdict, "the gate no longer downgrades these"
-        assert r.outcome in FAILING_OUTCOMES, (
-            f"{verdict} must still fail the run; nothing else catches it now"
-        )
     # And the axis it is NOT derived from: `_COMMITTABLE_VERDICTS` carries
     # `ungraded` but not `skipped`, so the two sets are not complements.
     assert "ungraded" in _COMMITTABLE_VERDICTS
@@ -816,45 +804,6 @@ def _mini_skill_tree(tmp_path: Path) -> tuple[Path, Path]:
     agents.mkdir()
     (agents / "gps-mentor.md").write_text("---\nname: gps-mentor\n---\nbody\n", encoding="utf-8")
     return skills, agents
-
-
-def test_skills_hash_covers_exactly_what_build_workspace_stages(tmp_path: Path):
-    """The under-scoping guard: the helper's key set must equal the file set
-    `build_workspace` actually stages under .claude/skills + .claude/agents. A
-    wrong hash is otherwise a plausible-looking 64-hex string nothing catches.
-    """
-    from types import SimpleNamespace
-
-    from e2e import provenance
-    from e2e.orchestrator import build_workspace
-
-    skills, agents = _mini_skill_tree(tmp_path)
-    research = tmp_path / "research.json"
-    tree = tmp_path / "tree.gedcomx.json"
-    research.write_text("{}", encoding="utf-8")
-    tree.write_text("{}", encoding="utf-8")
-    # `dir` is read for a `provided-documents/` subdir (absent here); the other
-    # two are the only fixture attrs build_workspace copies.
-    fixture = SimpleNamespace(
-        dir=tmp_path, starting_research_path=research, starting_tree_path=tree
-    )
-
-    target = tmp_path / "ws"
-    target.mkdir()
-    build_workspace(fixture, target, skills, agents_dir=agents)
-
-    staged: set[str] = set()
-    for base, prefix in ((target / ".claude" / "skills", "skills"),
-                         (target / ".claude" / "agents", "agents")):
-        for p in base.rglob("*"):
-            if p.is_file():
-                staged.add(f"{prefix}/{p.relative_to(base).as_posix()}")
-
-    keys = set(provenance.staged_file_hashes(skills, agents))
-    assert keys == staged, f"hash scope != staged scope: {keys ^ staged}"
-    # The loose file in the skills root is staged by neither — build_workspace
-    # only descends non-dot subdirs.
-    assert "skills/README.md" not in keys
 
 
 def test_skills_hash_changes_on_a_staged_file_and_not_on_an_excluded_one(tmp_path: Path):

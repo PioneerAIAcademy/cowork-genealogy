@@ -8,7 +8,14 @@ import {
   conceptIdsForGroups,
 } from "../utils/record-type-groups.js";
 import { RoutineAnswer } from "../tool-result.js";
-import { resolveStandardPlaceToPlaceId, placeIdToRepIds, ambiguousPlaceError } from "../utils/place-resolver.js";
+import {
+  resolveStandardPlaceToPlaceId,
+  placeIdToRepIds,
+  ambiguousPlaceError,
+  sameSitePlaces,
+  type SameSitePlace,
+} from "../utils/place-resolver.js";
+import { otherItemsOnFilms } from "../utils/film-items.js";
 import { fetchFulltextSearchable } from "../utils/fulltext-searchable.js";
 import { formatYearRange } from "../utils/search-helpers.js";
 import { volumeRollup } from "../utils/volume-rollup.js";
@@ -16,6 +23,7 @@ import type {
   VolumeSearchInput,
   VolumeSearchResult,
   VolumeGroup,
+  OtherFilmItem,
   SimplifiedCoverage,
   MetadataRmsSearchRequest,
   MetadataRmsSearchResponse,
@@ -67,6 +75,8 @@ export const RESULT_CHAR_BUDGET = TOOL_RESULT_CHAR_BUDGET;
 // budget after merging. Volumes are never dropped: the upstream cursor has
 // already moved past them, so a dropped volume is unreachable.
 const COVERAGE_CAPS = [20, 10, 5, 3, 1];
+// Coverage rows kept on each of a film's other items.
+const OTHER_ITEM_COVERAGE_CAP = 3;
 
 function validate(input: VolumeSearchInput): void {
   if (!input.standardPlace) {
@@ -327,10 +337,30 @@ function mapGroup(
     coverages: mergeCoverages((group.coverages ?? []).map(mapCoverage)),
   };
 
+  // childCount counts only the images this user can view, so 0 is the same set
+  // upstream's `permissionCheck: "IMAGE"` drops (spec, "Which volumes this user
+  // can view").
+  if (imageCount === 0) result.imagesViewable = false;
   if (group.title != null) result.title = group.title;
   if (group.volumes != null) result.volumes = group.volumes;
 
   return result;
+}
+
+/** A film's other item, its coverage merged as a volume's is and cut to
+ *  OTHER_ITEM_COVERAGE_CAP rows. */
+function mapOtherItem(
+  imageGroupNumber: string,
+  entries: MetadataRmsCoverageEntry[],
+): OtherFilmItem {
+  const coverages = mergeCoverages(entries.map(mapCoverage));
+  return coverages.length > OTHER_ITEM_COVERAGE_CAP
+    ? {
+        imageGroupNumber,
+        coverages: coverages.slice(0, OTHER_ITEM_COVERAGE_CAP),
+        coverageCount: coverages.length,
+      }
+    : { imageGroupNumber, coverages };
 }
 
 /**
@@ -405,7 +435,10 @@ function searchableOmittedLine(label: string, coverage: SimplifiedCoverage): str
  * least SEARCHABLE_PERCENT_THRESHOLD% recordSearchablePercent) to one line
  * each in `searchableOmitted`, leaving only volumes still worth a browse in
  * `results`. A volume with no known qualifying signal (both null, or neither
- * clears the bar) stays in `results` -- a null never omits on its own. Lines
+ * clears the bar) stays in `results` -- a null never omits on its own. A
+ * volume carrying imagesViewable: false is never omitted: it stays in
+ * `results`, so its mark reaches the caller even when it is full-text
+ * searchable. Lines
  * are deduped by their full text across the whole page; a volume with no
  * coverage rows still contributes one line, so it is not silently dropped.
  * Pure function of its input: called identically by the tool and, on a canned
@@ -416,7 +449,7 @@ export function filterSearchableVolumes(result: VolumeSearchResult): VolumeSearc
   const seen = new Set<string>();
   const lines: string[] = [];
   for (const group of result.results) {
-    if (!isAlreadySearchable(group)) {
+    if (group.imagesViewable === false || !isAlreadySearchable(group)) {
       kept.push(group);
       continue;
     }
@@ -433,11 +466,66 @@ export function filterSearchableVolumes(result: VolumeSearchResult): VolumeSearc
   return { ...result, results: kept, searchableOmitted: lines };
 }
 
+// A page token that carries the other places page 1 searched, so a later page
+// sends the same body without looking them up again: a lookup that failed on
+// one page and not the other would change the body, and upstream answers 409.
+const TOKEN_PREFIX = "vs1.";
+
+interface CarriedPlaces {
+  repIds: string[];
+  alsoSearched: string[];
+}
+
+function wrapPageToken(token: string, carried: CarriedPlaces): string {
+  if (carried.repIds.length === 0) return token;
+  const body = JSON.stringify({ t: token, r: carried.repIds, a: carried.alsoSearched });
+  return TOKEN_PREFIX + Buffer.from(body, "utf8").toString("base64url");
+}
+
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/** A caller's pageToken: upstream's token, and the other places page 1 searched
+ *  (none for a token this tool did not wrap). */
+function unwrapPageToken(pageToken: string): { token: string; carried: CarriedPlaces } {
+  if (!pageToken.startsWith(TOKEN_PREFIX)) {
+    return { token: pageToken, carried: { repIds: [], alsoSearched: [] } };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(pageToken.slice(TOKEN_PREFIX.length), "base64url").toString("utf8"));
+  } catch {
+    parsed = null;
+  }
+  const { t, r, a } = (parsed ?? {}) as Record<string, unknown>;
+  if (typeof t !== "string" || !isStrings(r) || !isStrings(a)) {
+    throw new Error(
+      "pageToken is not one this tool returned; re-issue this search from the first page, omitting pageToken."
+    );
+  }
+  return { token: t, carried: { repIds: r, alsoSearched: a } };
+}
+
+/** What a caller inside the server can turn off. */
+export interface VolumeSearchOptions {
+  /** List the page's films' other items (default true). */
+  otherItems?: boolean;
+}
+
 export async function volumeSearchTool(
   input: VolumeSearchInput,
   principal: Principal
 ): Promise<VolumeSearchResult> {
+  return volumeSearch(input, {}, principal);
+}
+
+export async function volumeSearch(
+  input: VolumeSearchInput,
+  options: VolumeSearchOptions,
+  principal: Principal
+): Promise<VolumeSearchResult> {
   validate(input);
+  const page = input.pageToken ? unwrapPageToken(input.pageToken) : null;
 
   // fsFetch handles auth internally; the first FS call will surface a login
   // error if needed. Place resolution runs first (no auth required).
@@ -461,12 +549,31 @@ export async function volumeSearchTool(
   }
   const placeId = resolution.placeId;
 
-  const placeRepIds = await placeIdToRepIds(placeId);
-  if (placeRepIds.length === 0) {
+  const ownRepIds = await placeIdToRepIds(placeId);
+  if (ownRepIds.length === 0) {
     throw new Error(
       `No place representations found for "${input.standardPlace}".`
     );
   }
+  // The same town filed under another place (an earlier jurisdiction) holds
+  // volumes no search of this place reaches. Extra, so a failed lookup only
+  // leaves them out. A later page searches what page 1 did, from its token.
+  let carried: CarriedPlaces;
+  if (page) {
+    carried = page.carried;
+  } else {
+    const sameSite = await sameSitePlaces(placeId).catch((error: unknown): SameSitePlace[] => {
+      if (isFsBudgetExhausted(error)) throw error;
+      return [];
+    });
+    const own = new Set(ownRepIds);
+    carried = {
+      repIds: [...new Set(sameSite.flatMap((p) => p.repIds))].filter((id) => !own.has(id)),
+      alsoSearched: [...new Set(sameSite.flatMap((p) => p.fullNames))],
+    };
+  }
+  const placeRepIds = [...new Set([...ownRepIds, ...carried.repIds])];
+  const alsoSearched = carried.repIds.length > 0 ? carried.alsoSearched : [];
 
   // The RMS API filters by ISO date strings; volume coverage is a year-range
   // concern, so derive whole-year bounds from the integer year inputs.
@@ -497,7 +604,7 @@ export async function volumeSearchTool(
     returnChildCounts: true,
     active: true,
     pageSize,
-    ...(input.pageToken ? { nextPageToken: input.pageToken } : {}),
+    ...(page ? { nextPageToken: page.token } : {}),
   };
 
   const [response, summary] = await Promise.all([
@@ -518,6 +625,10 @@ export async function volumeSearchTool(
     : new Set<string>();
 
   const results = groups.map((g) => mapGroup(g, fulltextSet));
+  const otherItems =
+    options.otherItems === false
+      ? { items: [], leftOut: 0, unchecked: [] }
+      : await otherItemsOnFilms(groupNames, principal);
 
   const query: VolumeSearchResult["query"] = { standardPlace: input.standardPlace, pageSize };
   if (input.startYear != null) query.startYear = input.startYear;
@@ -532,14 +643,22 @@ export async function volumeSearchTool(
   const result: VolumeSearchResult = {
     query,
     totalResults: response.totalCount ?? 0,
+    ...(alsoSearched.length > 0 ? { alsoSearched } : {}),
     results,
   };
 
   if (response.nextPageToken != null) {
-    result.nextPageToken = response.nextPageToken;
+    result.nextPageToken = wrapPageToken(response.nextPageToken, carried);
   }
   if (typeof summary === "string") result.summaryError = summary;
   else if (summary) result.summary = summary;
+  if (otherItems.items.length > 0) {
+    result.otherItemsOnFilm = otherItems.items.map((item) =>
+      mapOtherItem(item.imageGroupNumber, item.coverages),
+    );
+  }
+  if (otherItems.leftOut > 0) result.otherItemsOnFilmLeftOut = otherItems.leftOut;
+  if (otherItems.unchecked.length > 0) result.otherItemsOnFilmUnchecked = otherItems.unchecked;
 
   return fitToBudget(input.omitSearchable ? filterSearchableVolumes(result) : result);
 }
@@ -554,8 +673,15 @@ export const volumeSearchSchema = {
     "record types), how much of the volume is indexed for record_search " +
     "(recordSearchablePercent), and whether it is full-text searchable " +
     "(fulltextSearchable). " +
+    "A volume carrying imagesViewable: false (imageCount then reads 0) has no " +
+    "images this user can view online; it is possibly viewable at a FamilySearch " +
+    "Center or an affiliate library, so do not plan image_search or image_read on it. " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
+    "A search for a town returns the volumes catalogued at the town, not those " +
+    "catalogued at the county, municipality or department above it, and many registers " +
+    "are catalogued there: search the place above as well, and read each volume's " +
+    "`places` to see where it was catalogued. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
     "pass back nextPageToken " +
     "(with the same standardPlace, years, record-type groups and pageSize) as " +
@@ -565,6 +691,17 @@ export const volumeSearchSchema = {
     "Optionally narrow to record-type groups with recordTypeGroups. " +
     "Set omitSearchable to drop already-searchable volumes from results into " +
     "one-line entries in searchableOmitted. " +
+    "When the town is also filed under another FamilySearch place, such as an " +
+    "earlier jurisdiction (another town-level place within about 2 km that shares a " +
+    "name), that place is searched too and named in alsoSearched. " +
+    "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
+    "other items that this page did not return, in film order, with the coverage " +
+    "FamilySearch gives them; some may be on a later page. otherItemsOnFilmLeftOut " +
+    "counts the film groups past that limit, and otherItemsOnFilmUnchecked names films " +
+    "whose groups could not all be listed or read. " +
+    "A volume's places, dates and record types come from FamilySearch's catalog " +
+    "records and can be wrong, so check the volume's first images before relying on " +
+    "them. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -619,7 +756,8 @@ export const volumeSearchSchema = {
         description:
           "Set true to also get `summary`: every matching volume " +
           "(not just this page) counted by record-type group, with how many are " +
-          "browse-only and how many full-text-only, plus an untyped bucket. A volume " +
+          "browse-only and how many full-text-only, plus an untyped bucket and " +
+          "notViewable, how many this user cannot view online. A volume " +
           "counts in every group its " +
           "coverages reach, parents included. First page only — not with pageToken. " +
           "Slower: it reads all matching volumes. If it cannot be computed, the page " +
@@ -633,7 +771,8 @@ export const volumeSearchSchema = {
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
           "this page only, so results can be empty while nextPageToken is set. " +
-          "totalResults is unaffected.",
+          "totalResults is unaffected. A volume carrying imagesViewable: false " +
+          "stays in results.",
       },
     },
     required: ["standardPlace"],

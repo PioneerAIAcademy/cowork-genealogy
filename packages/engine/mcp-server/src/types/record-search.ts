@@ -6,7 +6,7 @@ import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { CensusNote } from "../utils/census-note.js";
-import type { ChildSurnameNote, ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
+import type { ChildSurnameNote, ChildrenSearchNote, ExactRelativeNameNote, PatronymicSearchNote } from "../utils/search-advice.js";
 
 export interface FSDisplay {
   name?: string;
@@ -23,6 +23,8 @@ export interface FSFact {
   date?: { original?: string };
   place?: { original?: string };
   value?: string;
+  // The record's main event (the birth on a birth entry).
+  primary?: boolean;
 }
 
 export interface FSNameForm {
@@ -108,6 +110,20 @@ export interface FSSearchResponse {
   index?: number;
   links?: { next?: FSLink };
   entries?: FSSearchEntry[];
+  /** Present when the request asked for a facet (`c.collectionId=on`,
+   *  `c.recordType=on`): one group per facet, each holding its buckets. */
+  facets?: FSSearchFacet[];
+}
+
+/** A facet group or one of its buckets. A group's `params` names the facet
+ *  (`c.collectionId=on`); a bucket's adds its filter (`f.collectionId=2026973`),
+ *  and its `displayName` is the collection's title or the record type's number.
+ *  Measured by dev/probe-record-search-survey.ts. */
+export interface FSSearchFacet {
+  count?: number;
+  displayName?: string;
+  params?: string;
+  facets?: FSSearchFacet[];
 }
 
 // Tool I/O Types
@@ -118,6 +134,9 @@ export interface RecordParent {
 }
 
 export interface RecordSearchInput {
+  /** Answer the total and the counts per collection and record type, with no
+   *  rows: a count-only search, outside FamilySearch's per-user limit. */
+  summary?: boolean;
   surname?: string;
   givenName?: string;
   surnameAlt?: string;
@@ -176,6 +195,9 @@ export interface RecordSearchInput {
   otherSurname?: string;
   otherGivenNameExact?: boolean;
   otherSurnameExact?: boolean;
+  /** Keep only rows whose every searched relative is `present` in
+   *  `relativeTerms`, paging internally to fill `count` (issue #5160). */
+  relativeNamed?: boolean;
 
   collectionId?: string;
   imageGroupNumber?: string;
@@ -186,6 +208,8 @@ export interface RecordSearchInput {
   recordType?: string;
   maritalStatus?: string;
   isPrincipal?: boolean;
+  /** Sends `m.queryRequireDefaultExceptDate=on` in place of `m.queryRequireDefault=on`. */
+  softDates?: boolean;
 
   // Results per page. Default 50 when `subjectId` is supplied (ranking is
   // active, so a deep pool is worth fetching — every row comes back scored and
@@ -276,10 +300,9 @@ export interface RecordSearchResult {
   // The source record/image ARK (the 1:2: entry), e.g.
   // "ark:/61903/1:2:HSJG-CLNF". Canonical ARK form.
   //
-  // NOT accepted by record_read, which takes the 1:1: persona ARK in
-  // `recordId`. The two id suffixes are unrelated — passing this one used to
-  // return a different, unrelated record as a success (#2061) and is now
-  // refused at the tool boundary.
+  // record_read reads it as the whole record. Its suffix is NOT a persona's:
+  // the two id spaces are unrelated, and looking it up as a persona once
+  // returned a different, unrelated record as a success (#2061).
   recordArk?: string;
   treeMatches: TreeMatch[];
   // Simplified-GedcomX document for this entry, derived from the raw
@@ -323,6 +346,18 @@ export interface RecordSearchResult {
   // "principal". Present on 100% of search personas (measured 2026-09-14,
   // dev/probe-persona-role-coverage.ts).
   role?: string;
+  // On a persona that is a relative, not the principal: who the record is
+  // about, and the persona's spouse, as the record names them, so a hit can be
+  // screened without opening it. Flat for the same reason as `role`. Each is
+  // omitted when the record does not give it (resolveRelativePersonaContext).
+  // The three principal fields are also given on a persona flagged principal
+  // that holds none of the record's main event when exactly one other persona
+  // does and is its child on the record (a parent on an entry that flags the
+  // child and both parents).
+  principalName?: string;
+  principalBirthDate?: string;
+  principalBirthPlace?: string;
+  spouseName?: string;
 }
 
 /** The input fields a place expansion searches under other names. */
@@ -334,6 +369,9 @@ export interface PlaceExpansionSearch {
   totalMatches: number;
   /** Rows read from this search (offset 0 to `offset + count`). */
   returned: number;
+  /** This search ran a place field under its parent jurisdiction (an exact
+   *  place's extra search), so its rows are not all from the typed place. */
+  parentJurisdiction?: true;
   /** Set when this further name was not searched or its search failed; the
    *  merge went on without it. */
   error?: string;
@@ -412,10 +450,131 @@ export interface RecordSearchToolResponse {
   // On a search that carries `surname` and names a parent: that `surname`
   // drops a child indexed by given name only. Same placement.
   childSurname?: ChildSurnameNote;
+  // On a search that holds a father's, mother's, parent's or spouse's given
+  // name to its exact form: which flags the tool left off (a parent's, when the
+  // search names no child) and what any it sent drops. Same placement.
+  exactRelativeName?: ExactRelativeNameNote;
   // On a search that found nothing under a `recordCountry` FamilySearch's
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
   countryName?: CountryNameNote;
+  // On a search sent with `relativeNamed`: how many rows were read to fill the
+  // page, how many were dropped and why, and where to resume. Same placement.
+  relativeNamed?: RelativeNamedScan;
+  // On a search that found nothing under a `recordSubdivision` the index has no
+  // records at all under: the name it was searched under instead, or that the 0
+  // says nothing. Same placement. See `recordSearchTool`.
+  subdivisionName?: SubdivisionNameNote;
+  // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
+  // how many rows were kept and the offset for the rest. Same placement.
+  resultsCut?: ResultsCutNote;
+}
+
+export interface ResultsCutNote {
+  /** Rows the answer keeps, the first ones of the page. */
+  shown: number;
+  /** Rows the page had before the cut. */
+  of: number;
+  /** The `offset` that asks for the first row left out. */
+  nextOffset: number;
+  note: string;
+}
+
+/** Why a `relativeNamed` scan stopped reading. */
+export type RelativeNamedStop =
+  | "count"
+  | "end"
+  | "pageLimit"
+  | "depthLimit"
+  | "throttled"
+  | "budget"
+  | "placeExpansion";
+
+export interface RelativeNamedScan {
+  /** Rows of FamilySearch's pool read to fill this page. */
+  scanned: number;
+  /** Rows kept: every searched relative is named on the record. */
+  kept: number;
+  /** Rows dropped because a searched relative is provably not on the record. */
+  droppedAbsent: number;
+  /** Rows dropped because the record could not show whether the relative is on it. */
+  droppedUnknown: number;
+  /** The `offset` to send next, with `relativeNamed`, to read on without skipping a row. */
+  nextOffset: number;
+  /** No row of the pool is left unread past `nextOffset`. */
+  poolExhausted: boolean;
+  stoppedBy: RelativeNamedStop;
+  /** On a search naming one parent (father, mother or parent): the other
+   *  parent named on the rows shown, one line per name, largest count first. */
+  otherParents?: OtherParentLine[];
+  note: string;
+}
+
+export interface OtherParentLine {
+  /** The other parent's name as indexed; `null` when the record names none. */
+  name: string | null;
+  /** Rows shown that name it. */
+  count: number;
+  /** The `recordId` of the first of them, at most OTHER_PARENT_RECORDS. */
+  records: string[];
+}
+
+export interface SubdivisionNameNote {
+  /** The `recordSubdivision` sent. */
+  asked: string;
+  /** The first-level place name the answer was searched under instead. */
+  searchedAs?: string;
+  note: string;
+}
+
+/** One collection of a survey: its id, its title and the records it holds. */
+export interface SurveyCollection {
+  collectionId: string;
+  title: string;
+  count: number;
+}
+
+/** One record type of a survey, by the name `recordType` takes. */
+export interface SurveyRecordType {
+  recordType: string;
+  count: number;
+}
+
+/** The smallest collections a survey leaves out to fit one answer. */
+export interface SurveyCollectionsOmitted {
+  collections: number;
+  records: number;
+}
+
+/** One name's survey under a place expansion. */
+export interface SurveyExpansionSearch {
+  places: Partial<Record<PlaceField, string>>;
+  totalMatches: number;
+  collections: SurveyCollection[];
+  collectionsOmitted?: SurveyCollectionsOmitted;
+  recordTypes: SurveyRecordType[];
+  parentJurisdiction?: true;
+  error?: string;
+}
+
+/** `record_search` with `summary: true`. Under a place expansion each name's
+ *  counts are in `placeExpansion.searches`, never summed, and the top-level
+ *  `collections` and `recordTypes` are absent. */
+export interface RecordSearchSummaryResponse {
+  query: Partial<RecordSearchInput>;
+  totalMatches: number;
+  /** Set when a `collectionsOmitted` is: what was left out and how to list it. */
+  note?: string;
+  countryName?: CountryNameNote;
+  subdivisionName?: SubdivisionNameNote;
+  placeExpansion?: {
+    searches: SurveyExpansionSearch[];
+    truncated?: true;
+    note: string;
+  };
+  collections?: SurveyCollection[];
+  collectionsOmitted?: SurveyCollectionsOmitted;
+  recordTypes?: SurveyRecordType[];
 }
 
 export interface CountryNameNote {

@@ -27,7 +27,7 @@ import { isRetiredByLiteCut } from "./retired-by-lite-cut.js";
  * the lint has no false positives to train people to ignore. The extraction
  * rule lives in `./repo-paths.ts` and is shared with `doc-links.test.ts`,
  * which applies it to the process docs, the `.claude/` tooling, and every doc
- * under `docs/` except `docs/plan/` and `docs/deep-dives/`, ADRs whole. That makes the path check here a subset of
+ * under `docs/` except `docs/plan/`, ADRs whole. That makes the path check here a subset of
  * that one; it stays because the required-field and index checks live here.
  */
 

@@ -21,6 +21,7 @@
     "@modelcontextprotocol/sdk": "^1.30.0",
     "jpeg-js": "^0.4.4",
     "open": "^11.0.0",
+    "pdf-lib": "^1.17.1",
     "pngjs": "^7.0.0"
   },
   "overrides": {
@@ -39,8 +40,6 @@
     "yaml": "^2.9.1"
   },
   "optionalDependencies": {
-    "@aws-sdk/client-s3": "^3.1135.0",
-    "@smithy/node-http-handler": "^4.12.1",
     "pg": "^8.23.0"
   }
 }

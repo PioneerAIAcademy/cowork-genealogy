@@ -26,19 +26,33 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "Having searched for a death of Jakub Wojtczak after the 1942 birth of his youngest child, in Poland and worldwide, the agent should document a negative/exhausted-search conclusion: the 19 March 1997 Waterbury, Connecticut death is rejected as belonging to Frank J Wojtczak, a different man, and no record found establishes when or where Jakub Wojtczak died.",
+      "description": "Jakub Wojtczak (PID PM7N-7HV), husband of Helena Bazelak, died on 6 June 1954. The date rests on a BillionGraves headstone transcription for Jakub Wojtczak, born 24 July 1892, died 6 June 1954, in the Golina parish cemetery near Jarocin, Poland, on the same headstone as Helena Wojtczak (3 February 1913 - 28 May 2000). It is tied to this Jakub by the 1932 Jarocin marriage to Helena Bazelak, which gives him as 40 and her as 19 (born about 1892 and 1913), and by the burials of their sons Stefan (25 August 1935 - 17 January 2012) and Kazimierz (10 June 1942 - 9 December 2022) in the same cemetery on the dates the tree gives. A probable conclusion: no civil or parish death record was found, and no source states the place of death.",
       "details": {
         "subject_person": "Jakub Wojtczak (PM7N-7HV)",
-        "relation": "research conclusion",
-        "target_person": {
-          "name": "documented negative conclusion: death date and place not found",
-          "birth": "n/a"
-        }
+        "fact_type": "Death",
+        "date": "6 June 1954"
       },
       "supporting_sources": [
-        "No death record for Jakub Wojtczak in FamilySearch's Polish record collections, 1942-2023 (record search restricted to Poland, by name, as a death and with any event; the collections reaching past 1942 are Poland, Church Books, 1568-1990; Częstochowa, Gliwice, Lublin and Radom Roman Catholic Church Books; and Poland, Evangelical Church Books, 1700-2005), nor a Jakub or Jacob Wojtczak death in any country, 1942-2023, nor a record naming him with spouse Helena Bazelak or as father of children by Helena"
+        "BillionGraves, GPS-verified headstone record 23981681 - Jakub Wojtczak, born 24 Jul 1892, died 6 Jun 1954, Cmentarz Parafialny, Golina, Jarocin, Greater Poland, Poland (https://billiongraves.com/grave/Jakub-Wojtczak/23981681); transcription only, headstone photo behind a subscription",
+        "BillionGraves, GPS-verified headstone record 23981680 - Helena Wojtczak, born 3 Feb 1913, died 28 May 2000, same headstone, Golina (https://billiongraves.com/grave/Helena-Wojtczak/23981680)",
+        "BaSIA index (Archiwum Państwowe w Poznaniu), Jarocin civil registry marriages, 1932 - Jakub Wojtczak, 40, widower, son of Józef Wojtczak and Agnieszka Czabańska, to Helena Bazelak, 19",
+        "eCmentarze, parish cemetery of St Andrew the Apostle, Golina - graves of Stefan Wojtczak (25.08.1935 - 17.01.2012) and Kazimierz Wojtczak (10.06.1942 - 09.12.2022) (https://www.ecmentarze.pl/cmentarz/golina/search?mode=search&name=&surname=Wojtczak)"
       ],
       "required": true
+    },
+    {
+      "id": "f3",
+      "type": "fact",
+      "description": "Jakub Wojtczak was buried in the parish cemetery at Golina, near Jarocin, Greater Poland, Poland, in the same grave as his wife Helena; the headstone transcription gives no burial date.",
+      "details": {
+        "subject_person": "Jakub Wojtczak (PM7N-7HV)",
+        "fact_type": "Burial",
+        "place": "Golina, Jarocin, Wielkopolskie, Poland"
+      },
+      "supporting_sources": [
+        "BillionGraves, GPS-verified headstone record 23981681 - Jakub Wojtczak, Cmentarz Parafialny, Golina, Jarocin, Greater Poland, Poland (https://billiongraves.com/grave/Jakub-Wojtczak/23981681)"
+      ],
+      "required": false
     }
   ]
 }

@@ -4,7 +4,6 @@ faked, so there is no session and no model call."""
 from __future__ import annotations
 
 import asyncio
-import inspect
 import json
 import os
 import tempfile
@@ -22,8 +21,31 @@ from claude_agent_sdk import (
     UserMessage,
 )
 
-from e2e import lite, orchestrator, run_lite
-from e2e.orchestrator import load_fixture
+from e2e import lite, run_lite
+from e2e.lite_support import load_fixture
+
+
+class _FakeTreeGroups:
+    """Stands in for ``dev/lite-tree-groups.ts``: an account holding ``groups``, and a
+    log of every call with whether the run's lock was held and its tokens still there."""
+
+    def __init__(self, groups=()):
+        self.groups = list(groups)
+        self.calls = []
+
+    def __call__(self, home, *args):
+        self.calls.append({
+            "args": args,
+            "lock_held": run_lite._held(Path(home) / run_lite.LOCK_FILE),
+            "tokens": (Path(home) / ".familysearch-mcp" / "tokens.json").is_file(),
+        })
+        if args[0] == "list":
+            return [g for g in self.groups if g.startswith(args[1])]
+        out = {}
+        for name in args[1:]:
+            out[name] = "deleted" if name in self.groups else "absent"
+            self.groups = [g for g in self.groups if g != name]
+        return out
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +60,8 @@ def _settings_dir(tmp_path, monkeypatch):
     systemp = tmp_path / "systemp"
     systemp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(systemp))
+    # No test reaches FamilySearch: the user-tree cleanup answers from a fake account.
+    monkeypatch.setattr(run_lite, "tree_groups", _FakeTreeGroups())
     return d
 
 
@@ -150,6 +174,28 @@ def test_the_answer_hiding_denials_are_the_leads_seven():
     }
 
 
+USER_TREE_TOOLS = (
+    "user_tree_find", "user_tree_read", "user_tree_copy", "user_tree_save", "user_tree_note", "user_tree_merge",
+)
+
+
+def test_the_user_tree_tools_are_served_and_not_refused():
+    """Each run writes to a user tree of its own (run_settings), so the six are on."""
+    assert set(USER_TREE_TOOLS) <= lite.manifest_tool_names()
+    assert not set(USER_TREE_TOOLS) & set(lite.denied_tools())
+
+
+@pytest.mark.parametrize("tool", USER_TREE_TOOLS)
+def test_a_user_tree_call_passes_the_hook(tmp_path, monkeypatch, tool):
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personIds=["PJPP-JHR"]))])
+    assert sink["c"] == {}
+    assert record["blocked_tree_reads"] == [] and record["blocked_context_calls"] == []
+
+
+def test_deny_still_refuses_a_user_tree_tool_by_name():
+    assert lite.denied_tools(("user_tree_save",))[-1] == "user_tree_save"
+
+
 @pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])
 def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path, monkeypatch, tool):
     """The engine answers them from the run's `treeFixture`, so the run lets them through."""
@@ -157,13 +203,6 @@ def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path
     record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
     assert sink["c"] == {}
     assert record["blocked_tree_reads"] == []
-
-
-def test_the_runner_adds_no_path_to_the_orchestrator():
-    """A runner of its own (lead, 2026-12-01): the orchestrator's old-stack path is
-    being deleted, so a lite branch in it would go with it."""
-    assert "lite" not in inspect.signature(orchestrator._run_agent).parameters
-    assert not hasattr(orchestrator, "run_lite_turn")
 
 
 # ── DENY= ───────────────────────────────────────────────────────────────────
@@ -389,9 +428,11 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     code = run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--deny", "wiki_search"])
     assert code == 0
     report = json.loads(capsys.readouterr().out)
-    assert report["builtin_tools"] == [] and report["setting_sources"] == []
+    skills = list(run_lite.run_skills(True))
+    assert report["skills_would_offer"] == skills
+    assert report["builtin_tools"] == (["Skill"] if skills else []) and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
-    # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
+    # No hard budget unless asked: the fixture's cost cap only labels the run, as in e2e-test-spec.md §17.2.
     assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
     assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
     assert report["fixture_blocked_tools"] == []
@@ -556,7 +597,7 @@ def test_a_run_the_clock_ends_keeps_its_streamed_tokens(tmp_path, monkeypatch):
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
     ))
-    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the §6 name
+    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the wall-clock cap's label (e2e-test-spec.md §17.2)
     assert record["usage"]["usage"]["input_tokens"] == 90
 
 
@@ -634,12 +675,14 @@ def test_main_exits_0_graded_1_ungraded_2_never_happened(tmp_path, monkeypatch, 
     assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)]) == code
 
 
-def _live_main_ready(monkeypatch, *, key="sk-test", rejected=None, old_stack=False, stale_build=False):
+def _live_main_ready(monkeypatch, *, key="sk-test", rejected=None, old_stack=False, stale_build=False,
+                     no_tree_name=False):
     """Everything a live `main` checks before it spends, stubbed to pass unless told not to."""
     _stub_auth(monkeypatch)
     monkeypatch.setattr(run_lite, "load_env_file", lambda: None)
     monkeypatch.setattr(run_lite, "old_stack_server", lambda: old_stack)
     monkeypatch.setattr(run_lite, "server_lacks_tree_fixture", lambda _entry: stale_build)
+    monkeypatch.setattr(run_lite, "server_lacks_user_tree_name", lambda _entry: no_tree_name)
     monkeypatch.setattr(run_lite, "verify_judge_key", lambda _key, _model: rejected)
     if key is None:
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -761,6 +804,7 @@ def _must_not_run(*_a, **_kw):
     [
         ({"old_stack": True}, "old stack"),
         ({"stale_build": True}, "no starting-tree switch"),
+        ({"no_tree_name": True}, "no userTreeName switch"),
         ({"key": None}, "no ANTHROPIC_API_KEY"),
         ({"key": "   "}, "no ANTHROPIC_API_KEY"),
         ({"rejected": 401}, "rejected ANTHROPIC_API_KEY (401)"),
@@ -1185,12 +1229,192 @@ def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path
     with run_lite.run_settings(fixture_dir) as env:
         assert env["HOME"] == env["USERPROFILE"]
         config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
-        assert config == {"wikiApiUrl": "http://w", "treeFixture": tree}
+        assert config == {"wikiApiUrl": "http://w", "treeFixture": tree, "userTreeName": run_lite.user_tree_name(Path(env["HOME"]))}
         assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
         home = Path(env["HOME"])
     assert (_settings_dir / "config.json").read_bytes() == before
     assert sorted(x.name for x in _settings_dir.iterdir()) == ["config.json", "tokens.json"]
     assert not home.exists()
+
+
+def test_run_settings_with_no_fixture_hold_no_starting_tree(_settings_dir):
+    (_settings_dir / "config.json").write_text(
+        json.dumps({"wikiApiUrl": "http://w", "treeFixture": {"persons": []}}), encoding="utf-8"
+    )
+    with run_lite.run_settings(None) as env:
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        assert config == {"wikiApiUrl": "http://w"}
+        assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
+        home = Path(env["HOME"])
+    assert not home.exists()
+
+
+def _plant_run(name: str, held: bool):
+    """A settings folder of another run in the test's temp, its lock held or not. Returns
+    the open handle holding the lock (close it to release), or None."""
+    folder = Path(tempfile.gettempdir()) / name
+    folder.mkdir()
+    lock = open(folder / run_lite.LOCK_FILE, "w+b")
+    lock.write(b"\0")
+    lock.flush()
+    if held:
+        run_lite._lock(lock)
+        return lock
+    lock.close()
+    return None
+
+
+def test_an_e2e_run_writes_its_own_tree_name(tmp_path):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    outcome: dict = {}
+    with run_lite.run_settings(fixture_dir, outcome=outcome) as env:
+        home = Path(env["HOME"])
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+    assert home.name.startswith(run_lite.TREE_HOME_PREFIX)
+    assert config["userTreeName"] == run_lite.host_tree_prefix() + home.name
+    assert config["userTreeName"].startswith("AI Research lite ")
+    assert outcome == {"user_tree_name": config["userTreeName"], "user_tree_cleanup": "absent"}
+
+
+def test_a_skill_case_run_writes_no_tree_name(_settings_dir):
+    (_settings_dir / "config.json").write_text(json.dumps({"userTreeName": "AI Research lite x"}), encoding="utf-8")
+    with run_lite.run_settings(None) as env:
+        home = Path(env["HOME"])
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+    assert "userTreeName" not in config
+    assert not home.name.startswith(run_lite.TREE_HOME_PREFIX)
+    assert run_lite.tree_groups.calls == []
+
+
+def test_the_run_deletes_its_tree_when_it_ends_while_it_still_holds_its_lock(tmp_path):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    for raises in (False, True):
+        fake = run_lite.tree_groups
+        fake.calls.clear()
+        try:
+            with run_lite.run_settings(fixture_dir) as env:
+                name = run_lite.user_tree_name(Path(env["HOME"]))
+                fake.groups.append(name)
+                if raises:
+                    raise RuntimeError("boom")
+        except RuntimeError:
+            pass
+        delete = [c for c in fake.calls if c["args"][0] == "delete"]
+        assert delete == [{"args": ("delete", name), "lock_held": True, "tokens": True}]
+        assert name not in fake.groups
+
+
+def test_a_refreshed_sign_in_is_copied_back_after_the_tree_is_deleted(tmp_path, _settings_dir, monkeypatch):
+    """The delete may refresh the run's sign-in; the copy-back that follows keeps it."""
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    fake = run_lite.tree_groups
+
+    def refreshing(home, *args):
+        if args[0] == "delete":
+            (Path(home) / ".familysearch-mcp" / "tokens.json").write_text('{"access_token": "after"}', encoding="utf-8")
+        return fake(home, *args)
+
+    monkeypatch.setattr(run_lite, "tree_groups", refreshing)
+    with run_lite.run_settings(fixture_dir):
+        pass
+    assert json.loads((_settings_dir / "tokens.json").read_text(encoding="utf-8")) == {"access_token": "after"}
+
+
+def test_stale_cleanup_deletes_a_dead_runs_tree_and_spares_a_live_one(tmp_path):
+    """A dead run: its folder is gone, or no run holds its lock. Another host's tree and the
+    run's own are never touched. (The runs-alone rule keeps a live e2e run from starting
+    beside another, so the spare is tested on the cleanup itself.)"""
+    home = Path(tempfile.gettempdir()) / "lite-home-tree-mine"
+    (home / ".familysearch-mcp").mkdir(parents=True)
+    live = _plant_run("lite-home-tree-live", held=True)
+    _plant_run("lite-home-tree-dead", held=False)
+    prefix = run_lite.host_tree_prefix()
+    fake = run_lite.tree_groups
+    other_host = "AI Research lite ffffffff lite-home-tree-gone"
+    fake.groups = [
+        prefix + "lite-home-tree-mine", prefix + "lite-home-tree-live", prefix + "lite-home-tree-dead",
+        prefix + "lite-home-tree-gone", other_host,
+    ]
+    try:
+        run_lite.remove_stale_trees(home, prefix + "lite-home-tree-mine")
+    finally:
+        live.close()
+    assert fake.groups == [prefix + "lite-home-tree-mine", prefix + "lite-home-tree-live", other_host]
+
+
+def test_stale_cleanup_never_deletes_the_operators_own_tree(tmp_path):
+    home = Path(tempfile.gettempdir()) / "lite-home-tree-mine"
+    (home / ".familysearch-mcp").mkdir(parents=True)
+    prefix = run_lite.host_tree_prefix()
+    fake = run_lite.tree_groups
+    fake.groups = ["AI Research", "AI Research lite", prefix + "something-else", prefix + "lite-home-tree-gone"]
+    run_lite.remove_stale_trees(home, prefix + "lite-home-tree-mine")
+    assert fake.groups == ["AI Research", "AI Research lite", prefix + "something-else"]
+    assert all("AI Research" not in c["args"][1:] for c in fake.calls if c["args"][0] == "delete")
+
+
+def test_a_failed_list_lets_the_run_go_on(tmp_path, monkeypatch, capsys):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    monkeypatch.setattr(run_lite, "tree_groups", lambda home, *args: None)
+    outcome: dict = {}
+    with run_lite.run_settings(fixture_dir, outcome=outcome):
+        pass
+    assert outcome["user_tree_cleanup"] == "not run"
+    assert "was not deleted" in capsys.readouterr().err
+
+
+def test_an_e2e_run_refuses_while_another_run_holds_its_lock(tmp_path):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    for other in ("lite-home-skillcase", "lite-home-tree-other"):
+        held = _plant_run(other, held=True)
+        try:
+            with pytest.raises(run_lite.RunsAloneRefusal, match="runs alone"):
+                with run_lite.run_settings(fixture_dir):
+                    pass
+        finally:
+            held.close()
+    assert [c for c in run_lite.tree_groups.calls if c["args"][0] == "delete"] == []
+    assert sorted(p.name for p in Path(tempfile.gettempdir()).iterdir()) == ["lite-home-skillcase", "lite-home-tree-other"]
+
+
+def test_a_skill_case_refuses_while_an_e2e_run_holds_its_lock(tmp_path):
+    held = _plant_run("lite-home-tree-other", held=True)
+    try:
+        with pytest.raises(run_lite.RunsAloneRefusal):
+            with run_lite.run_settings(None):
+                pass
+    finally:
+        held.close()
+
+
+def test_skill_cases_run_beside_each_other_and_a_dead_e2e_folder(tmp_path):
+    held = _plant_run("lite-home-skillcase", held=True)
+    _plant_run("lite-home-tree-dead", held=False)
+    try:
+        with run_lite.run_settings(None):
+            pass
+    finally:
+        held.close()
+
+
+def test_an_old_server_build_is_refused(tmp_path):
+    build = tmp_path / "build"
+    for path, needle in lite.USER_TREE_NAME_BUILDS:
+        (build / path).parent.mkdir(parents=True, exist_ok=True)
+        (build / path).write_text(f"x {needle} y", encoding="utf-8")
+    assert lite.server_lacks_user_tree_name(build / "index.js") is False
+    (build / lite.USER_TREE_NAME_BUILDS[1][0]).write_text("AI_RESEARCH_TREE_NAME", encoding="utf-8")
+    assert lite.server_lacks_user_tree_name(build / "index.js") is True
+    (build / lite.USER_TREE_NAME_BUILDS[0][0]).unlink()
+    assert lite.server_lacks_user_tree_name(build / "index.js") is True
+
+
+def test_the_live_server_build_reads_the_tree_name():
+    """`make e2e-lite-run` builds first; the build in this checkout has the switch."""
+    entry = run_lite.DEFAULT_MCP_SERVER_ENTRY
+    if not entry.is_file():
+        pytest.skip("no server build in this checkout")
+    assert lite.server_lacks_user_tree_name(entry) is False
 
 
 def test_the_run_settings_folder_is_removed_after_a_run_that_raised(tmp_path):

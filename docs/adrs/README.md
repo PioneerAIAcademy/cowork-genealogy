@@ -124,10 +124,9 @@ anything.
 
 ## Related
 
-- [`ADR-0009`](ADR-0009-refuted-agent-design-claims.md) — the refutation ledger:
-  claims that were argued and disproved, kept so they are not re-derived. Several
-  of the other ADRs were mined from it, and a new entry there is a candidate ADR
-  of its own. It is the surviving half of `docs/agentic-system-critique.md`,
-  retired 2026-08-09.
-- `docs/specs/guardrail-enforcement-spec.md` §9 — "Options set aside," the same
-  pattern scoped to guardrails.
+- ADR-0009, the refutation ledger: claims that were argued and disproved, kept
+  so they are not re-derived. It was deleted from main with the other old-stack
+  ADRs. `docs/old-server.md`, "Claims already argued and disproved", says where
+  it is, and its "Deleted ADRs" table lists every retired number.
+- The guardrail-enforcement spec's §9, "Options set aside," the same pattern
+  scoped to guardrails. Deleted from main; indexed in the same section.

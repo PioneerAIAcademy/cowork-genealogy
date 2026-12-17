@@ -2,6 +2,7 @@ import type { Principal } from "../auth/principal.js";
 import { getWikiApiUrl } from "../auth/config.js";
 import { describeFetchError, fetchWithRetry } from "../utils/http.js";
 import { pageText, requireWholeNumber } from "../utils/text-page.js";
+import { decodeWikiTitle } from "../utils/wiki-home-title.js";
 import { stripWikiSidebar } from "../utils/wiki-sidebar.js";
 import {
   WIKI_OFFSET_PROPERTY,
@@ -20,6 +21,8 @@ import {
   collectionPageSlugs,
   fetchPage,
   legacyNotice,
+  searchTitles,
+  settleByDeadline,
 } from "../utils/wiki-page-fetch.js";
 import { RoutineAnswer } from "../tool-result.js";
 
@@ -41,19 +44,46 @@ export function countryTopicSlug(slug: string): string | null {
   return null;
 }
 
-/** The not-found message, naming the country's page when a regional one is missing and it exists. */
-async function notFoundMessage(slug: string, baseUrl: string): Promise<string> {
-  const base = `No wiki page found for "${slug}". The page may not exist in the corpus.`;
+/** At most this many of the corpus search's titles are named when a page is missing. */
+const NOT_FOUND_SEARCH_TITLES = 3;
+
+/**
+ * The not-found message. A missing regional record-type page names the country's page when
+ * that exists, and any missing page names the first titles the corpus search ranks for its
+ * own title: a wiki link can name a page by a title the corpus does not hold, such as a
+ * redirect, and a caller can guess a title, while the corpus holds each page under one title
+ * only. Both lookups are extras, run together: a failed one, or one still running at
+ * `deadlineAt`, leaves its part out.
+ */
+async function notFoundMessage(slug: string, baseUrl: string, deadlineAt: number): Promise<string> {
   const country = countryTopicSlug(slug);
-  if (!country) return base;
-  try {
-    if ((await fetchPage(baseUrl, country)) !== null) {
-      return `${base} The country's page exists: ${FS_WIKI_BASE}/${country}`;
-    }
-  } catch {
-    // The hint is extra; a failed lookup leaves the plain message.
+  const {
+    results: [countryHit, ranked],
+  } = await settleByDeadline<string[]>(
+    [
+      async () => (country !== null && (await fetchPage(baseUrl, country)) !== null ? [country] : []),
+      () => searchTitles(baseUrl, slug.replace(/_/g, " ")),
+    ],
+    deadlineAt
+  );
+  let message = `No wiki page found for "${slug}". The page may not exist in the corpus.`;
+  const named = new Set([slug.normalize("NFC")]);
+  if (country !== null && countryHit?.length) {
+    message += ` The country's page exists: ${FS_WIKI_BASE}/${country}`;
+    named.add(country);
   }
-  return base;
+  const near: string[] = [];
+  for (const title of ranked ?? []) {
+    const nearSlug = decodeWikiTitle(title).trim().replace(/ /g, "_");
+    if (named.has(nearSlug)) continue;
+    named.add(nearSlug);
+    near.push(`${FS_WIKI_BASE}/${nearSlug}`);
+    if (near.length === NOT_FOUND_SEARCH_TITLES) break;
+  }
+  if (near.length) {
+    message += ` Pages the corpus search finds for this title, best match first: ${near.join("; ")}`;
+  }
+  return message;
 }
 
 function urlToSlug(url: string): string {
@@ -91,7 +121,7 @@ export async function wikiReadTool(input: WikiReadInput, principal: Principal): 
   }
 
   if (response.status === 404) {
-    throw new RoutineAnswer(await notFoundMessage(slug, baseUrl));
+    throw new RoutineAnswer(await notFoundMessage(slug, baseUrl, deadlineAt));
   }
 
   if (!response.ok) {

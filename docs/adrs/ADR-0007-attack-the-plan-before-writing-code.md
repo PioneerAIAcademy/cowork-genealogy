@@ -16,7 +16,7 @@
 - **Supersedes:** —
 - **Superseded by:** —
 - **Applies to:** `docs/task-lifecycle.md`, `.claude/agents/plan-critic.md`, `.claude/commands/critique-plan.md`, `.claude/agents/drift-critic.md`, `.claude/commands/check-drift.md`, `.claude/agents/task-reviewer.md`, `docs/specs/task-review-spec.md`, `.github/pull_request_template.md`
-- **Related:** ADR-0006, `docs/skill-lifecycle.md`, `docs/specs/task-review-spec.md` §3.1
+- **Related:** ADR-0006 (deleted from main; `docs/old-server.md`, "Deleted ADRs"), `docs/specs/task-review-spec.md` §3.1
 
 ## Context
 
@@ -175,9 +175,9 @@ that their task was mis-scoped.
 > path, markdown link, `make` target, and **slash command** cited in
 > `.claude/agents/`, `.claude/commands/`, `.claude/skills/`, and
 > `docs/task-lifecycle.md` resolves, and every path, link and `make` target in
-> `docs/` outside `docs/plan/` and `docs/deep-dives/` (this file included). A slash command resolves to
-> `.claude/commands/<name>.md`, `.claude/skills/<name>/SKILL.md`,
-> `old-server:packages/engine/plugin/skills/<name>/SKILL.md`, or a named `BUILT_INS` entry.
+> `docs/` outside `docs/plan/` (this file included). A slash command resolves to
+> `.claude/commands/<name>.md`, `.claude/skills/<name>/SKILL.md`, or a named
+> `BUILT_INS` entry.
 > `packages/engine/mcp-server/tests/packaging/adr-links.test.ts` — the same for
 > this file's `Applies to` and `Enforcement`.
 

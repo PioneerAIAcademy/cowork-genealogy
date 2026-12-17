@@ -11,20 +11,10 @@ here checks the live behaviour on Windows: that needs a real standby.
 from __future__ import annotations
 
 import asyncio
-import io
-import sys
-from contextlib import redirect_stdout
-from pathlib import Path
 
 import pytest
 
-from e2e import orchestrator
-from e2e.orchestrator import SleepDetector, run_with_heartbeat, sleep_usage_fields
-from e2e.report import print_rollup
-from e2e.result import E2eResult
-sys.path.insert(0, str(Path(__file__).parent))
-from test_e2e_judge_failure import _drive  # noqa: E402
-from test_e2e_stall_resume import _FakeAgen, _fixture, _result, _sys, _run  # noqa: E402
+from e2e.lite_support import SleepDetector, run_with_heartbeat, sleep_usage_fields
 
 TICK = 5.0
 
@@ -204,7 +194,7 @@ def test_exception_in_the_window_propagates_and_stops_the_heartbeat():
     assert _bounded(main()) == set()
 
 
-# --- sleep_usage_fields + the report note ------------------------------------
+# --- sleep_usage_fields ------------------------------------------------------
 
 
 def _fields_for(case: str) -> dict[str, float]:
@@ -215,110 +205,27 @@ def _fields_for(case: str) -> dict[str, float]:
     return sleep_usage_fields(1800.0, 1800.0, 0.0)
 
 
-def _rollup(usage: dict[str, float]) -> str:
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        print_rollup(
-            [
-                E2eResult(
-                    test_id="t",
-                    captured_at="2026-09-28_12-00-00",
-                    verdict="pass",
-                    stop_reason="completed",
-                    usage=usage,
-                )
-            ]
-        )
-    return buf.getvalue()
-
-
-def test_windows_case_fields_and_note():
+def test_windows_case_fields():
     f = _fields_for("windows")
     assert f["slept_seconds"] == pytest.approx(1195.0)
     assert f["wall_clock_seconds"] == pytest.approx(1805.0)
     assert f["counted_sleep_seconds"] == pytest.approx(1195.0)
-    out = _rollup(f)
-    assert "machine slept ~20 min" in out
-    assert "total: 30.1 min" in out
 
 
-def test_macos_case_fields_and_note():
+def test_macos_case_fields():
     f = _fields_for("macos")
     assert f["slept_seconds"] == pytest.approx(1200.0)
     assert f["wall_clock_seconds"] == pytest.approx(1800.0)
     assert f["counted_sleep_seconds"] == 0.0
-    out = _rollup(f)
-    assert "machine slept ~20 min" in out
-    assert "total: 30.0 min" in out
 
 
-def test_no_gap_case_fields_and_no_note():
+def test_no_gap_case_fields():
     f = _fields_for("none")
     assert f["slept_seconds"] == 0.0
     assert f["wall_clock_seconds"] == pytest.approx(1800.0)
-    assert "machine slept" not in _rollup(f)
 
 
 def test_monotonic_ahead_of_wall_never_goes_negative():
     # An NTP step back can put time.time() behind monotonic; sleep stays >= 0.
     f = sleep_usage_fields(1800.0, 1790.0, 0.0)
     assert f["slept_seconds"] == 0.0
-
-
-# --- wiring: _run_agent's usage -> run_e2e_test's persisted fields -----------
-
-
-def test_run_e2e_test_applies_the_counted_sleep_from_run_agent(tmp_path, monkeypatch):
-    result, _paths = _drive(
-        tmp_path,
-        monkeypatch,
-        judge=lambda **kwargs: {"verdict": "partial", "per_finding": {}},
-        final_tree={"persons": []},
-        usage={"counted_sleep_seconds": 1200.0},
-    )
-    u = result.usage
-    assert u["counted_sleep_seconds"] == 1200.0
-    assert u["slept_seconds"] >= 1200.0
-    # The stubbed run takes well under a second, so active time goes negative
-    # by ~1200: the subtraction was applied, and applied once.
-    assert u["wall_clock_seconds"] == pytest.approx(
-        u["real_clock_seconds"] - 1200.0, abs=5.0
-    )
-
-
-def test_run_e2e_test_without_the_key_records_zero_counted(tmp_path, monkeypatch):
-    result, _paths = _drive(
-        tmp_path,
-        monkeypatch,
-        judge=lambda **kwargs: {"verdict": "partial", "per_finding": {}},
-        final_tree={"persons": []},
-    )
-    assert result.usage["counted_sleep_seconds"] == 0.0
-    assert result.usage["wall_clock_seconds"] >= 0.0
-
-
-def test_run_agent_wraps_consume_in_the_heartbeat_and_returns_its_count(
-    tmp_path, monkeypatch
-):
-    # A detector whose every tick counts 7 s, ticking every 10 ms, over a stream
-    # that takes ~100 ms: a nonzero count proves the heartbeat ran around
-    # `_consume()` (a bare `_consume()` would leave it at 0), and equality proves
-    # the returned usage carries THIS detector's figure.
-    made: list[SleepDetector] = []
-
-    class CountingDetector(SleepDetector):
-        def __init__(self, **kw):
-            super().__init__(tick_seconds=0.01)
-            made.append(self)
-
-        def tick(self):
-            self.counted_sleep_seconds += 7.0
-
-    steps = [(0.0, _sys())] + [(0.02, _sys()) for _ in range(4)] + [(0.0, _result())]
-    monkeypatch.setattr(orchestrator, "open_query", lambda **kw: _FakeAgen(steps))
-    monkeypatch.setattr(orchestrator, "SleepDetector", CountingDetector)
-    fx = _fixture(tmp_path, inactivity_seconds=5, wall_clock_seconds=30)
-    usage = _run(fx, tmp_path)[2]
-    assert len(made) == 1
-    assert usage["counted_sleep_seconds"] == made[0].counted_sleep_seconds
-    assert usage["counted_sleep_seconds"] > 7.0

@@ -210,7 +210,7 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // allToolSchemas (2956 tool-level + 15039 params), not copied from the failure
   // message.
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
-  // returns a source's assertions, instead of project_context, which returns only
+  // returns a source's assertions, instead of the old project reader, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
   // 18009 -> 14981: #4961 removes the tool's own `projectPath`, `subjectId`,
   // `planItemId` and `note` parameters and the `inProject` sentence, and `count`
@@ -232,7 +232,37 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // name for a country, and that a search finding nothing under another name is
   // run again under it (`countryName`) (2318 tool-level + 11161 params, measured
   // independently).
-  ["record_search", 13479],
+  // 13479 -> 13798: the father's, mother's, parent's and spouse's `*GivenNameExact`
+  // each say that exact drops a middle name or initial, and the three parents'
+  // that it is not sent when no child is named (`exactRelativeName`; 2318
+  // tool-level + 11480 params, measured independently).
+  // 13798 -> 14016: the tool-level description names `principalName`,
+  // `principalBirthDate` and `spouseName` on a non-principal result (2536
+  // tool-level + 11480 params, measured independently).
+  // 14016 -> 14039: `birthPlaceExact` says the tool still searches an exact
+  // place's parent jurisdiction once more, marked `parentJurisdiction`.
+  // 14039 -> 14397: the father's, mother's and parent's `*SurnameExact` say
+  // they drop the spellings fuzzy keeps and are not sent when no child is named;
+  // the spouse's and other's say they drop those spellings (2536 tool-level +
+  // 11861 params, measured independently).
+  // 14397 -> 14626: `recordSubdivision` says the index may file a subdivision
+  // under another name and that a search finding nothing under one with no
+  // records is run again under the first-level place beginning with it
+  // (`subdivisionName`; 2536 tool-level + 12090 params).
+  // 14626 -> 14762: the tool-level description names `principalBirthPlace` and
+  // says a Principal result holding none of the record's main event gives the
+  // principal fields of its child who holds it (2672 tool-level + 12090
+  // params).
+  // 14762 -> 15196: `softDates` added (#5343), 373 chars, and the DATES clause
+  // gained one sentence pointing at it (+61; 2733 tool-level + 12463 params,
+  // measured independently from the compiled allToolSchemas).
+  // 15196 -> 15530: the new `summary` parameter, a count-only survey of the
+  // collections and record types, free against the search limit (334 chars;
+  // 2733 tool-level + 12797 params).
+  // 15530 -> 15740: `relativeNamed` keeps only records naming every relative
+  // searched for, and `count` defaults to 100 under it (+210; 2733 tool-level
+  // + 13007 params, measured independently after merging main).
+  ["record_search", 15740],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

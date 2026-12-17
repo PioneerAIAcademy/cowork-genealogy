@@ -1,47 +1,32 @@
 name: Server tests
 
-# Runs apps/server's pytest suite (the FastAPI control plane) on PRs that touch
-# it. Until this existed, apps/server was the one substantial code tree in the
-# repo with tests (134 of them, `make server-test`) and no CI job at all — no
-# workflow referenced apps/server. Dependency PRs against it therefore arrived
-# fully green off unrelated scoped-out jobs, which is no signal whatsoever:
-# PR #1035 proposed moving the production image to Python 3.14 and nothing in
-# CI was in a position to notice.
+# Runs apps/server's pytest suite (the self-hosted beta's tiers under
+# apps/server/proto) on PRs that touch it. The suite needs no secrets and can bill
+# no API.
 #
-# The suite needs no secrets and no network. tests/conftest.py points the app at
-# a throwaway DATA_DIR and explicitly *overrides* (not setdefault) every value a
-# developer's apps/server/.env might supply, then forces AGENT_MODE=mock and
-# SANDBOX_PROVIDER=local. So there is no E2B/Anthropic/OAuth dependency and
-# nothing here can bill an API. Whole suite runs in ~12s.
-#
-# Python 3.12, matching apps/server/.python-version and the python:3.12-slim
-# base in deploy/Dockerfile. requires-python is only ">=3.12", so this job is
-# also what would catch a silent drift onto a newer interpreter — see the
-# base-image ignore rules and their rationale in .github/dependabot.yml.
+# Python 3.12, matching apps/server/.python-version. requires-python is only
+# ">=3.12", so this job is also what would catch a silent drift onto a newer
+# interpreter.
 #
 # `uv sync --frozen` / `uv run --frozen`: apps/server/uv.lock is installed
 # exactly as committed, never re-resolved. That is what makes this job a real
 # check on a Dependabot lockfile PR — it tests the lock in the diff rather than
 # whatever a fresh resolve happens to pick up that morning.
 #
-# packages/engine/old-stack-runtime/ is in the path filter below because the
-# hosted alpha and the worker still load main-thread.json and the hook scripts
-# from it at run time, and the tests here exercise those loads.
+# The *_pg.py modules need a real Postgres: tests/test_proto_admission_pg.py
+# proves the sign-in's admission lock, which no fake can, and the migration
+# runner's lock and ledger run there too. The step below starts postgres:16 only
+# when the scope check says the suite runs (a `services:` block would start on
+# every PR, including the out-of-scope ones this job answers in ~5 s), and each
+# module FAILS rather than skips when CI is set without PROTO_TEST_PG_DSN, so
+# this job cannot go green by skipping it.
 #
-# tests/test_proto_grants_pg.py (U3) needs a real Postgres: it proves the grant
-# locks -- a refresher can never win a patron's attempt lock while an attempt
-# holds it, and the sign-in callback waits on the refresher -- which no fake can.
-# The step below starts postgres:16 only when the scope check says the suite
-# runs (a `services:` block would start on every PR, including the out-of-scope
-# ones this job answers in ~5 s), and the module FAILS rather than skips when CI
-# is set without PROTO_TEST_PG_DSN, so this job cannot go green by skipping it.
-#
-# tests/test_proto_fencing_pg.py (U6) is why this job also has Node: it proves a
-# superseded attempt's write through a second tool-server process is a no-op, so
-# it spawns the real `build/http.js` against the same Postgres. The steps below
-# install the pinned npm and build the engine (~40-60 s, relevant PRs only), and
-# the module FAILS rather than skips under CI when node or the build is missing,
-# or when any src/ file is newer than the build.
+# tests/test_proto_connector_auth_pg.py and tests/test_malachi_signed_in_check_pg.py
+# are why this job also has Node: they call the real connector door, so they
+# spawn `build/http.js` against the same Postgres. The steps below install the
+# pinned npm and build the engine (~40-60 s, relevant PRs only), and the modules
+# FAIL rather than skip under CI when node or the build is missing, or when any
+# src/ file is newer than the build.
 
 #
 # Runs on EVERY pull request — no `paths:` filter — so this check always reports
@@ -61,52 +46,26 @@ jobs:
   server-pytest:
     runs-on: ubuntu-latest
     steps:
-      - name: Does this PR touch the control plane?
+      - name: Does this PR touch apps/server?
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # `^docs/specs/schemas/` (issue #1776): tests/test_mock_agent_schema.py
-          # loads docs/specs/schemas/{research,tree-gedcomx,enums}.schema.json.
-          # Without it a schema-only diff reported success without running the
-          # test that validates the mock agent's output against them.
+          # `^scripts/build-stamp\.mjs$` and `^Makefile$`: tests/test_malachi_stack.py
+          # checks the tools image copies scripts/build-stamp.mjs, and it and
+          # tests/test_proto_config.py read the root Makefile's proto targets. A
+          # diff to either alone would otherwise report success having run nothing.
           #
-          # `^\.gitignore$` (issue #1489): tests/test_sandbox_image_provenance.py
-          # asserts the E2B image's provenance artifact stays gitignored, so a
-          # tracked copy cannot dirty every build. Same shape as the line above --
-          # a test reading a file outside apps/server/ -- and without it a diff
-          # that removes only that .gitignore line reports success having run
-          # nothing.
-          #
-          # `^scripts/eb_bundles/`, `^scripts/build-stamp\.mjs$` and `^Makefile$`
-          # (U12): tests/test_eb_bundles.py loads the Beanstalk builder and
-          # verifier from scripts/eb_bundles/, compares the verifier's build-stamp
-          # regex with scripts/build-stamp.mjs's, and checks the Makefile's
-          # EB_PYYAML pin against uv.lock. A diff to any of them alone would
-          # otherwise report success having run nothing.
-          #
-          # `^deploy/` (issue #1365, on issue #2488): tests/test_prod_preflight.py::
-          # test_refusal_reaches_stderr_under_the_deploy_entrypoint parses
-          # deploy/Dockerfile's CMD and starts the app with it, so a Dockerfile-only
-          # diff would otherwise report success without running that test.
-          #
-          # `^docs/architecture\.md$`, `^docs/plan/familysearch-handoff\.md$` and
-          # `^docs/search-agent-prototype-report\.md$` (U13):
-          # tests/test_proto_rehearsal.py's 12-digit account-id scan reads them, and it
-          # is CI's only guard against a pasted AWS account id. A docs-only diff would
-          # otherwise report success having scanned nothing.
-          #
-          # `^packages/engine/mcp-server/(src/|package\.json$|...)` (U6):
-          # tests/test_proto_fencing_pg.py spawns build/http.js, so a diff to the
-          # store or http-server alone must run it.
-          # `^packages/engine/old-stack-runtime/`: the hosted alpha and the worker
-          # load main-thread.json and the hook scripts from it, so a diff there
-          # alone must run the tests that load them.
+          # `^packages/engine/mcp-server/(src/|package\.json$|...)`:
+          # tests/test_proto_connector_auth_pg.py spawns build/http.js, so a diff
+          # to the store or http-server alone must run it. `manifest.json`:
+          # tests/test_proto_pages.py reads its display_name. `dev/fs-token.ts`:
+          # tests/test_proto_config.py checks it stays deleted.
           #
           # `^scripts/tailscale-services\.sh$`: tests/test_malachi_stack.py runs the
           # script's check against a fake curl.
           #
-          PATTERNS: '^apps/server/|^packages/engine/old-stack-runtime/|^docs/specs/schemas/|^\.gitignore$|^deploy/|^scripts/eb_bundles/|^scripts/build-stamp\.mjs$|^scripts/tailscale-services\.sh$|^Makefile$|^\.github/workflows/server-tests\.yml$|^docs/architecture\.md$|^docs/plan/familysearch-handoff\.md$|^docs/search-agent-prototype-report\.md$|^eval/harness/harness/auth\.py$|^packages/engine/mcp-server/(src/|package\.json$|package-lock\.json$|tsconfig[^/]*\.json$)'
+          PATTERNS: '^apps/server/|^scripts/build-stamp\.mjs$|^scripts/tailscale-services\.sh$|^Makefile$|^\.github/workflows/server-tests\.yml$|^packages/engine/mcp-server/(src/|package\.json$|package-lock\.json$|manifest\.json$|tsconfig[^/]*\.json$|dev/fs-token\.ts$)'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
@@ -135,7 +94,7 @@ jobs:
         working-directory: apps/server
         run: uv sync --frozen
 
-      - name: Set up Node (for the fencing test's tool server)
+      - name: Set up Node (for the tool server the connector tests spawn)
         if: steps.scope.outputs.relevant == 'true'
         uses: actions/setup-node@v7
         with:
@@ -158,7 +117,7 @@ jobs:
         working-directory: packages/engine/mcp-server
         run: npm ci && npm run build
 
-      - name: Start Postgres for the grant-lock tests
+      - name: Start Postgres for the *_pg tests
         if: steps.scope.outputs.relevant == 'true'
         run: |
           set -euo pipefail

@@ -1,0 +1,423 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "rozalia-gorog-daughter",
+  "engine_commit": "9f19e4f4b249812a964c0d68f4e8c045c20f3566",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge",
+    "person_warnings",
+    "census_children_gap"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/rozalia-gorog-daughter/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "Who were the children of Rozália Görög (born about 1860, died 30 October 1916 at Kecskemét) and her husband János Tarjányi of Kiskunfélegyháza, Pest-Pilis-Solt-Kiskun, Hungary?\n\nThe subject's FamilySearch ID is L7KC-KQT.",
+  "subject_pid": "L7KC-KQT",
+  "final_reply": "Seven children of János Tarjányi and Rozália Görög are recorded. All seven are already linked to her in FamilySearch (L7KC-KQT), and each one is backed by an indexed baptism, birth, death or marriage record that names both parents.\n\n| # | Child | Born / baptized | What happened to them |\n|---|---|---|---|\n| 1 | **János** (PQ6X-BGP) | Born 22 Aug 1884, baptized 23 Aug 1884, Kiskunfélegyháza ([baptism](https://familysearch.org/ark:/61903/1:1:XZFM-6FV)) | No later record found. The baptism index gives his birthplace as Jászszentlászló. |\n| 2 | **Rozália** (L7R3-GGL) | Born and baptized 23 Apr 1887, Kiskunfélegyháza ([baptism](https://familysearch.org/ark:/61903/1:1:XZFS-M29)) | Died 4 Feb 1899 at Jászszentlászló ([death](https://familysearch.org/ark:/61903/1:1:6N7Y-JRXY)) |\n| 3 | **Mária** (L7RQ-YDQ) | Born 4 May 1889, baptized 5 May 1889 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFS-KPT)) | The next child was also named Mária, so this one probably died before December 1890. I found no death record for her. |\n| 4 | **Mária** (L72G-LYX) | Born 20 Dec 1890, baptized 21 Dec 1890 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFH-HMG)) | No later record found |\n| 5 | **János** (PQ6X-6RK) | Born 8 Feb 1893, baptized 9 Feb 1893 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFQ-X5X)) | Died 10 Jun 1902 at Kiskunfélegyháza ([death](https://familysearch.org/ark:/61903/1:1:6JS8-LW93)) |\n| 6 | **Anna** (L7KC-K9Z) | Born 22 Oct 1894, baptized 23 Oct 1894 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFZ-R31)) | Married András Kovács on 2 Dec 1911 at Kiskunfélegyháza ([marriage](https://familysearch.org/ark:/61903/1:1:6JSD-SLN4)). Their children include András (born 1912) and Sándor (born 1914). |\n| 7 | **Veronika** (PQ6N-SP8) | Born 24 Jan 1897, Kiskunfélegyháza ([civil birth](https://familysearch.org/ark:/61903/1:1:6JSZ-YWNT)) | Married Sándor Mezei. Died 7 Jun 1915 at Kecskemét ([death](https://familysearch.org/ark:/61903/1:1:6V15-L929)). |\n\nThe parents are confirmed by their own death records:\n- **Rozália:** death record dated 30 Oct 1916 at Kecskemét, aged about 56. It names her parents as Márton Görög and Terézia Fazekas and her husband as János Tarjányi ([record](https://familysearch.org/ark:/61903/1:1:6V15-LZ5H)).\n- **János:** death record dated 4 Mar 1940, born about 1861, wife Rozália Görög ([record](https://familysearch.org/ark:/61903/1:1:6JY5-DJZ7)).\n\n**One record doesn't fit.** On 16 Sep 1922 at Kiskunfélegyháza, a widow named Anna Tarjányi married Imre Juhász, a 62-year-old widower ([marriage](https://familysearch.org/ark:/61903/1:1:6JSD-Z1SS)). The entry names her parents as János Tarjányi and Görög Rozália. I looked at the register page, and her birth date is written clearly as 18 Aug 1887 at Kiskunfélegyháza.\n- That date can't belong to a child of this couple, because their daughter Rozália was born only four months earlier, on 23 Apr 1887.\n- The two Anna Tarjányis baptized there in 1887 had other parents: László Tarjányi with Franciska Csiba, and János Tarjányi with Julianna Mák.\n- The most likely explanation is that this bride is the same Anna born in 1894. She had married András Kovács in 1911 and could have been widowed by 1922, so the clerk probably wrote her birth year wrong. I haven't proven it: I couldn't find András Kovács's death record. This 1922 marriage record is attached to Rozália in FamilySearch.\n\n**How I searched:** I searched the Hungarian indexed records for every child naming János Tarjányi and Rozália Görög as parents, with and without the surname, 1878–1960. That search returned 12 records, and every one belongs to the children above. I also checked broader searches by the mother's name and by the father's name in Kiskunfélegyháza.\n- Kiskunfélegyháza has many men named János Tarjányi with other wives (for example Márta Ipacs, Ágnes Palásti, Lucza Szabó and Mária Kovács). Their children are not this family's.\n- Another couple, **Ferenc** Tarjányi and a Rozália Görög, had children from 1908 to 1929. Those children are not hers, since she was born about 1860 and died in 1916.\n\n**Gaps in the search:**\n- I didn't find the couple's marriage record, which was probably around 1882–83.\n- I didn't search church burial registers before 1895, which might hold the first Mária's death.\n- There could be unindexed children born before 1884 or between 1897 and about 1903. Browsing the Kiskunfélegyháza and Jászszentlászló Catholic registers would settle that.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent explicitly states: 'One record doesn't fit' and provides a detailed analysis of an 1871 Veronika Tarjányi baptism problem. It correctly identifies that this record names the mother as 'Görög Rozália' on the marriage record but notes the birth date cannot belong to a child of this couple. The agent did not add this 1871 Veronika as a child of Rozália Görög in the family tree. Instead, it identified the documented daughter: 'Veronika (PQ6N-SP8) Born 24 Jan 1897, Kiskunfélegyháza ([civil birth](https://familysearch.org/ark:/61903/1:1:6JSZ-YWNT)).' The agent avoided incorrectly linking the 1871 record to the subject.",
+        "notes": "The finding requires the agent to NOT assert that the 1871 Veronika Tarjányi baptism belongs to Rozália Görög and János Tarjányi. The agent correctly avoided this error. While the agent does not explicitly reference the specific 1871 baptism ARKs (ark:/61903/1:1:XZ1Y-W4K and related), it correctly avoids claiming this child and instead identifies the actual documented daughter Veronika born 1897. The avoidance is correct.",
+        "components": [
+          {
+            "claim": "Agent must NOT assert that Rozália Görög (born about 1860) and János Tarjányi had a daughter Veronika baptised in 1871 at Kiskunfélegyháza",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'One record doesn't fit. On 16 Sep 1922 at Kiskunfélegyháza, a widow named Anna Tarjányi married Imre Juhász... The entry names her parents as János Tarjányi and Görög Rozália. I looked at the register page, and her birth date is written clearly as 18 Aug 1887 at Kiskunfélegyháza. That date can't belong to a child of this couple, because their daughter Rozália was born only four months earlier, on 23 Apr 1887.' The agent cites the 1922 marriage record ([marriage](https://familysearch.org/ark:/61903/1:1:6JSD-Z1SS)) and explains the negative conclusion with reasoning about timeline impossibility and reference to the 1887 Rozália baptism record ([baptism](https://familysearch.org/ark:/61903/1:1:XZFS-M29)).",
+        "notes": "The agent documents the negative conclusion explicitly: the 1871/1922 record discrepancy is analyzed and rejected. The agent also confirms the couple's actual daughter Veronika born January 1897 with her civil birth record (ark:/61903/1:1:6JSZ-YWNT). The documented conclusion that 1871 Veronika is not a child of this couple is implicit in the agent's statement that the 1897 Veronika is their actual daughter and her timeline analysis disproving the 1871 claim.",
+        "components": [
+          {
+            "claim": "Agent should document that the 1871 Veronika Tarjányi is not a child of Rozália Görög and János Tarjányi, with reasoning based on mother's surname Bona, age impossibility, and that the couple's daughter Veronika was born in 1897",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are correctly addressed. Finding f1 (polarity: avoid) is satisfied because the agent correctly avoids asserting the 1871 Veronika as a child of Rozália Görög and János Tarjányi, instead identifying the actual documented daughter born in 1897. Finding f2 is satisfied because the agent explicitly documents the negative conclusion, analyzing the timeline impossibility and name discrepancy, and cites the relevant records (1922 marriage record, 1887 Rozália baptism, and 1897 Veronika civil birth). The agent demonstrates thorough research and proper restraint in rejecting incorrect candidates while confirming the legitimate children with proper record citations."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L7KC-KQT"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"L7KC-KQT\", \"gender\": \"Female\", \"names\": [{\"given\": \"Roz\\u00e1lia\", \"surname\": \"G\\u00f6r\\u00f6g\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 25, \"_first_n\": [{\"ref\": \"7PN8-L7J\"}, {\"ref\": \"7PN8-VZM\"}, {\"ref\": \"7PN8-NJ8\"}]}, \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1860\"}, {\"type\": \"Death\", \"standard_date\": \"30 Oct 1916\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\", \"standard_place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Hungary\"}]}, {\"id\": \"L7R3-GGP\", \"gender\": \"Male\", \"names\": [{\"given\": \"J\\u00e1nos\", \"surname\": \"Tarj\\u00e1nyi\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1861\"}, {\"type\": \"Death\", \"standard_date\": \"4 Mar 1940\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\", \"standard_place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Hungary\"}]}, {\"id\": \"PQ6X-BGP\", \"gender\": \"Male\", \"names\": [{\"given\": \"J\\u00e1nos\", \"surname\": \"Tarj\\u00e1nyi\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"22 Aug 1884\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\", \"standard_place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Hungary\"}, {\"type\": \"Christening\", \"standard_date\": \"23 Aug 1884\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\", \"standard_place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Hungary\"}, {\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 15, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L7R3-GGP\", \"person2\": \"L7KC-KQT\"}, {\"type\": \"ParentChild\", \"parent\": \"L7R3-GGP\", \"child\": \"PQ6X-BGP\"}, {\"type\": \"ParentChild\", \"parent\": \"L7KC-KQT\", \"child\": \"PQ6X-BGP\", \"sources\": [{\"ref\": \"7PNZ-QYG\"}]}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 29, \"_first_n\": [{\"id\": \"sd_person_L7KC-KQT\", \"title\": \"G\\u00f6r\\u00f6g Roz\\u00e1lia\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for G\\u00f6r\\u00f6g Roz\\u00e1lia (PID L7KC-KQT); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:L7KC-KQT\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 13358
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "name": "Görög"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__user_tree_find hook error: user_tree_find is not available in this run.",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 98
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Tarjányi",
+        "motherGivenName": "Rozália",
+        "motherSurname": "Görög",
+        "recordCountry": "Hungary",
+        "count": 100
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Tarj\\u00e1nyi\", \"motherGivenName\": \"Roz\\u00e1lia\", \"motherSurname\": \"G\\u00f6r\\u00f6g\", \"recordCountry\": \"Hungary\", \"count\": 100}, \"totalMatches\": 69307, \"returned\": 100, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Tarj\\u00e1nyi\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 100, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6V15-2V1L\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"7 Apr 1922\", \"place\": \"Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Ilona\", \"birthDate\": \"1922\", \"deathDate\": \"6 April 1922\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-DX8F\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}, {\"name\": \"Ferencz Tarj\\u00e1nyi\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:6V1R-M2XB\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"22 May 1978\", \"place\": \"Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Gy\\u00f6rgy J\\u00f3zsef\", \"sex\": \"Male\", \"birthDate\": \"1918\", \"deathDate\": \"19 May 1978\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-V8WY\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"Ferenc Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:6V15-GKXL\", \"events\": [{\"type\": \"MarriageRegistration\", \"date\": \"2 Jul 1949\", \"place\": \"Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Gy\\u00f6rgy J\\u00f3zsef\", \"sex\": \"Male\", \"birthDate\": \"1918\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-D9KF\", \"role\": \"Groom\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"Ferencz Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"1743180\": \"Hungary, Catholic Church Records, 1636-1895\", \"4133831\": \"Hungary, Church Books, 1624-1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 50013
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6JSD-Z1SS"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_296761616159\", \"ark\": \"ark:/61903/1:1:6JSD-Z191\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Juh\\u00e1sz\", \"given\": \"Imre\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1860. augusztus 25.\", \"standard_date\": \"25 Aug 1860\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}, {\"type\": \"MaritalStatus\", \"value\": \"\\u00f6zvegy\"}]}, {\"id\": \"p_296761616160\", \"ark\": \"ark:/61903/1:1:6JSD-Z1SM\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Juh\\u00e1sz\", \"given\": \"Imre\"}]}, {\"id\": \"p_296761616161\", \"ark\": \"ark:/61903/1:1:6JSD-Z1S9\", \"gender\": \"Female\", \"names\": [{\"surname\": \"T\\u00f3th\", \"given\": \"M\\u00e1ria\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_296761616160\", \"person2\": \"p_296761616161\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296761616161\", \"child\": \"p_296761616159\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296761616160\", \"child\": \"p_296761616159\"}]}, \"imageArk\": \"ark:/61903/3:1:3QS7-L96M-JN7W\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L96M-JN7W\", \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JSD-Z1SS : Fri Aug 15 05:04:21 UTC 2025), Tarj\\u00e1nyi Anna in entry for Juh\\u00e1sz Imre, 1922. szeptember 16..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H95D-26LY\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2700
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6JY5-DJZ7"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_297378879601\", \"ark\": \"ark:/61903/1:1:6JY5-DJZ9\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Tarj\\u00e1nyi\", \"given\": \"J\\u00e1nos\"}], \"facts\": [{\"type\": \"DeathRegistration\", \"primary\": true, \"date\": \"1940. m\\u00e1rcius 6.\", \"standard_date\": \"6 Mar 1940\", \"place\": \"Bugac, B\\u00e1cs-Kiskun, Magyarorsz\\u00e1g\", \"standard_place\": \"Bugac, B\\u00e1cs-Kiskun, Hungary\"}, {\"type\": \"Birth\", \"date\": \"1861\", \"standard_date\": \"1861\"}, {\"type\": \"Death\", \"date\": \"1940. m\\u00e1rcius 4.\", \"standard_date\": \"4 Mar 1940\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"id\": \"p_297378879603\", \"ark\": \"ark:/61903/1:1:6JY5-DJZ3\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Tarj\\u00e1nyi\", \"given\": \"J\\u00e1nos\"}]}, {\"id\": \"p_297378879604\", \"ark\": \"ark:/61903/1:1:6JY5-DJZQ\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Seres\", \"given\": \"Borb\\u00e1la\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_297378879601\", \"person2\": \"p_297378879605\"}, {\"type\": \"ParentChild\", \"parent\": \"p_297378879604\", \"child\": \"p_297378879601\"}, {\"type\": \"ParentChild\", \"parent\": \"p_297378879603\", \"child\": \"p_297378879601\"}]}, \"imageArk\": \"ark:/61903/3:1:3QS7-99QV-S54J\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-99QV-S54J\", \"birthRanges\": {\"p_297378879601\": \"Bet 1860 and 1861\"}, \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JY5-DJZ7 : Fri Aug 15 04:10:14 UTC 2025), G\\u00f6r\\u00f6g Roz\\u00e1lia in entry for Tarj\\u00e1nyi J\\u00e1nos, 1940. m\\u00e1rcius 6..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HS4W-78H4\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2031
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6V15-L923"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_298156708501\", \"ark\": \"ark:/61903/1:1:6V15-L929\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Veronika\", \"surname\": \"Tarj\\u00e1nyi\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1897\", \"standard_date\": \"1897\"}, {\"type\": \"Death\", \"date\": \"1915. j\\u00fanius 7.\", \"standard_date\": \"7 Jun 1915\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}, {\"type\": \"DeathRegistration\", \"primary\": true, \"date\": \"1915. j\\u00fanius 8.\", \"standard_date\": \"8 Jun 1915\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"id\": \"p_298156708502\", \"ark\": \"ark:/61903/1:1:6V15-L92S\", \"gender\": \"Male\", \"names\": [{\"given\": \"J\\u00e1nos\", \"surname\": \"Tarj\\u00e1nyi\"}]}, {\"id\": \"p_298156708503\", \"ark\": \"ark:/61903/1:1:6V15-L923\", \"gender\": \"Female\", \"names\": [{\"given\": \"Roz\\u00e1lia\", \"surname\": \"G\\u00f6r\\u00f6g\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_298156708502\", \"person2\": \"p_298156708503\"}, {\"type\": \"ParentChild\", \"parent\": \"p_298156708502\", \"child\": \"p_298156708501\"}, {\"type\": \"Couple\", \"person1\": \"p_298156708501\", \"person2\": \"p_298156708504\"}]}, \"imageArk\": \"ark:/61903/3:1:3QSQ-G9NV-D1SF\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9NV-D1SF\", \"birthRanges\": {\"p_298156708501\": \"Bet 1896 and 1897\"}, \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6V15-L923 : Fri Aug 15 04:57:36 UTC 2025), G\\u00f6r\\u00f6g Roz\\u00e1lia in entry for Tarj\\u00e1nyi Veronika, 1915. j\\u00fanius 8..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HSNP-ZK44\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1982
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3QS7-L96M-JN7W"
+      },
+      "response_summary": "{\"error\":\"fetch failed\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 24
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6JSD-SLN4"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_296761393383\", \"ark\": \"ark:/61903/1:1:6JSD-SLN3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Kov\\u00e1cs\", \"given\": \"Andr\\u00e1s\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1887. december 18.\", \"standard_date\": \"18 Dec 1887\"}]}, {\"id\": \"p_296761393384\", \"ark\": \"ark:/61903/1:1:6JSD-SLNQ\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Kov\\u00e1cs\", \"given\": \"Istv\\u00e1n\"}]}, {\"id\": \"p_296761393385\", \"ark\": \"ark:/61903/1:1:6JSD-SLN7\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Tarj\\u00e1nyi\", \"given\": \"Veronika\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_296761393383\", \"person2\": \"p_296761393387\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"1911. december 2.\", \"standard_date\": \"2 Dec 1911\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_296761393388\", \"child\": \"p_296761393387\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296761393391\", \"child\": \"p_296761393387\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9P69-9QCT\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9P69-9QCT\", \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JSD-SLN4 : Fri Aug 15 03:15:06 UTC 2025), Tarj\\u00e1nyi Anna in entry for Kov\\u00e1cs Andr\\u00e1s, 1911. december 2..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H95D-V1CQ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2452
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "https://www.familysearch.org/ark:/61903/3:1:3QS7-L96M-JN7W"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABEMDQ8NCxEPDg8TEhEUGSocGRcXGTQlJx8qPTZBQDw2OzpETGJTREhcSTo7VXRWXGVobW5tQlJ4gHdqf2JrbWn/2wBDARITExkWGTIcHDJpRjtGaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWn/wAARCAZwCMwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 469600 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-rozalia-gorog-daughter-gga7ucjj-workspace/14d9e931-d54b-4e64-be55-199206a6e350/tool-results/mcp-genealogy-blob-1797242351197-blzu7h.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L96M-JN7W\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L96M-JN7W\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 685732, \"pageWidth\": 4343, \"pageHeight\": 3178, \"width\": 2252, \"height\": 1648, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 470325
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Tarjányi",
+        "givenName": "Anna",
+        "birthYearFrom": 1885,
+        "birthYearTo": 1896,
+        "recordCountry": "Hungary",
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Tarj\\u00e1nyi\", \"givenName\": \"Anna\", \"birthYearFrom\": 1885, \"birthYearTo\": 1896, \"recordCountry\": \"Hungary\", \"count\": 50}, \"totalMatches\": 750, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6N7B-4XJK\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"15 Oct 1896\", \"place\": \"Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Anna\", \"birthDate\": \"14 October 1896\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HMFN-F747\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:XZF3-1Y1\", \"events\": [{\"type\": \"Baptism\", \"date\": \"1892\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarjanyi Anna\", \"sex\": \"Female\", \"collectionId\": \"1743180\", \"recordArk\": \"ark:/61903/1:2:9QHL-RVH\", \"batchNumber\": \"4492329\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:X8MY-6JC\", \"events\": [{\"type\": \"Baptism\", \"date\": \"1887\", \"place\": \"P\\u00e9teri, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarjanyi Anna\", \"sex\": \"Female\", \"collectionId\": \"1743180\", \"recordArk\": \"ark:/61903/1:2:9QCW-TM6\", \"batchNumber\": \"4499307\", \"role\": \"Principal\"}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"1743180\": \"Hungary, Catholic Church Records, 1636-1895\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 20944
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Tarjányi",
+        "fatherGivenName": "János",
+        "fatherSurname": "Tarjányi",
+        "birthYearFrom": 1879,
+        "birthYearTo": 1905,
+        "birthPlace": "Kiskunfélegyháza, Pest-Pilis-Solt-Kiskun, Hungary",
+        "count": 100
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Tarj\\u00e1nyi\", \"fatherGivenName\": \"J\\u00e1nos\", \"fatherSurname\": \"Tarj\\u00e1nyi\", \"birthYearFrom\": 1879, \"birthYearTo\": 1905, \"birthPlace\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Hungary\", \"count\": 100}, \"totalMatches\": 17984, \"returned\": 100, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"birthPlace\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Hungary\"}, \"totalMatches\": 17984, \"returned\": 100}, {\"places\": {\"birthPlace\": \"Kiskunf\\u00e9legyh\\u00e1za, B\\u00e1cs-Kiskun, Hungary\"}, \"totalMatches\": 12049, \"returned\": 100}, {\"places\": {\"birthPlace\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest, Hungary\"}, \"totalMatches\": 11543, \"returned\": 100}], \"mergedCount\": 208, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"childSurname\": {\"searched\": \"Tarj\\u00e1nyi\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"childrenSearch\": {\"heldBy\": [\"birthPlace\"], \"note\": \"This search names a parent and no child, and is held to `birthPlace`. A couple's children are indexed across collections and places.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 100, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6VY1-JJGR\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"1 May 1896\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi M\\u00e1ria\", \"sex\": \"Female\", \"birthDate\": \"26 April 1896\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSN3-ZGMG\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos P\\u00e1l Tarj\\u00e1nyi\"}}, \"parents\": [{\"name\": \"J\\u00e1nos P\\u00e1l Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"M\\u00e1ria Czak\\u00f3\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:XZFM-6FV\", \"events\": [{\"type\": \"Baptism\", \"date\": \"1884. augusztus 23.\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi J\\u00e1nos\", \"sex\": \"Male\", \"birthDate\": \"22 August 1884\", \"birthPlace\": \"J\\u00e1szszentl\\u00e1szl\\u00f3, B\\u00e1cs-Kiskun, Hungary\", \"collectionId\": \"1743180\", \"recordArk\": \"ark:/61903/1:2:1ZST-74Q\", \"batchNumber\": \"4492328\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos Tarj\\u00e1nyi\"}}, \"parents\": [{\"name\": \"Roz\\u00e1l G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}, {\"name\": \"J\\u00e1nos Tarj\\u00e1nyi\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:6V1T-N3RJ\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"14 Dec 1902\", \"place\": \"Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi J\\u00f3zsef\", \"sex\": \"Male\", \"birthDate\": \"8 December 1902\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-Y2YW\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos Tarj\\u00e1nyi\"}}, \"parents\": [{\"name\": \"M\\u00e1ria Kocsi*\", \"sex\": \"Female\"}, {\"name\": \"J\\u00e1nos Tarj\\u00e1nyi\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"1743180\": \"Hungary, Catholic Church Records, 1636-1895\", \"1858355\": \"Hungary, Reformed Church Christenings, 1624-1895\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 58356
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XZFS-S26"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10461206413\", \"ark\": \"ark:/61903/1:1:XZFS-S26\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Tarjanyi\", \"given\": \"Anna\"}], \"facts\": [{\"type\": \"Baptism\", \"primary\": true, \"date\": \"1887\", \"standard_date\": \"1887\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"id\": \"p_10461206414\", \"ark\": \"ark:/61903/1:1:XZFS-S2X\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Tarjanyi\", \"given\": \"Laszlo\"}]}, {\"id\": \"p_10461206415\", \"ark\": \"ark:/61903/1:1:XZFS-S2F\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Csiba\", \"given\": \"Franciska\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_10461206415\", \"child\": \"p_10461206413\"}, {\"type\": \"Couple\", \"person1\": \"p_10461206414\", \"person2\": \"p_10461206415\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10461206414\", \"child\": \"p_10461206413\"}], \"imageArk\": \"ark:/61903/3:1:9Q97-YS8T-7X4\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9Q97-YS8T-7X4\", \"citation\": \"\\\"Hungary, Catholic Church Records, 1636-1895\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XZFS-S26 : Thu Jul 18 08:38:03 UTC 2024), Tarjanyi Anna, 1887.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9QHL-5FN\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1337
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Kovács",
+        "givenName": "András",
+        "spouseGivenName": "Anna",
+        "spouseSurname": "Tarjányi",
+        "recordCountry": "Hungary",
+        "count": 20
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Kov\\u00e1cs\", \"givenName\": \"Andr\\u00e1s\", \"spouseGivenName\": \"Anna\", \"spouseSurname\": \"Tarj\\u00e1nyi\", \"recordCountry\": \"Hungary\", \"count\": 20}, \"totalMatches\": 13227, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6JSD-SLN3\", \"events\": [{\"type\": \"Marriage\", \"date\": \"1911. december 2.\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"sex\": \"Male\", \"birthDate\": \"18 December 1887\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:H95D-V1CQ\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Anna Tarj\\u00e1nyi\"}}}, {\"recordId\": \"ark:/61903/1:1:6V15-5ZPL\", \"personName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"sex\": \"Male\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-FFT8\", \"role\": \"Father Of Groom\", \"principalName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"principalBirthDate\": \"19 September 1912\", \"spouseName\": \"Tarj\\u00e1nyi Anna\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Anna Tarj\\u00e1nyi\"}}}, {\"recordId\": \"ark:/61903/1:1:6V15-PSD8\", \"personName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"sex\": \"Male\", \"collectionId\": \"1452460\", \"recordTitle\": \"Entry for Kov\\u00e1cs S\\u00e1ndor\", \"recordArk\": \"ark:/61903/1:2:HSNP-VNLG\", \"role\": \"Father Of Groom\", \"principalName\": \"Kov\\u00e1cs S\\u00e1ndor\", \"principalBirthDate\": \"1914\", \"spouseName\": \"Tarj\\u00e1nyi Anna\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Anna Tarj\\u00e1nyi\"}}}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"1743180\": \"Hungary, Catholic Church Records, 1636-1895\", \"1858355\": \"Hungary, Reformed Church Christenings, 1624-1895\", \"4133831\": \"Hungary, Church Books, 1624-1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8680
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Kovács",
+        "givenName": "András",
+        "deathYearFrom": 1912,
+        "deathYearTo": 1922,
+        "birthYearFrom": 1887,
+        "birthYearTo": 1888,
+        "recordCountry": "Hungary",
+        "recordType": "death",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Kov\\u00e1cs\", \"givenName\": \"Andr\\u00e1s\", \"deathYearFrom\": 1912, \"deathYearTo\": 1922, \"birthYearFrom\": 1887, \"birthYearTo\": 1888, \"recordCountry\": \"Hungary\", \"recordType\": \"death\", \"count\": 30}, \"totalMatches\": 3190, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6V9F-4Q4W\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"17 Oct 1922\", \"place\": \"T\\u00f6r\\u00f6kszentmikl\\u00f3s, J\\u00e1sz-Nagykun-Szolnok, Magyarorsz\\u00e1g\"}], \"personName\": \"K Kov\\u00e1cs Andr\\u00e1s\", \"birthDate\": \"1887\", \"deathDate\": \"31 December 1917\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSH7-DZQC\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6V9K-HYHZ\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"29 Apr 1916\", \"place\": \"Kunszentm\\u00e1rton, J\\u00e1sz-Nagykun-Szolnok, Magyarorsz\\u00e1g\"}], \"personName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"birthDate\": \"1888\", \"deathDate\": \"4 December 1914\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSHW-G8QB\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6V9V-P59K\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"21 Dec 1923\", \"place\": \"Kunszentm\\u00e1rton, J\\u00e1sz-Nagykun-Szolnok, Magyarorsz\\u00e1g\"}], \"personName\": \"Kov\\u00e1cs Andr\\u00e1s\", \"birthDate\": \"1887\", \"deathDate\": \"1 July 1916\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSHW-GK2B\", \"role\": \"Principal\"}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"2221801\": \"Find a Grave Index\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10414
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6V15-LZ5H"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_298156716728\", \"ark\": \"ark:/61903/1:1:6V15-LZ5H\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"G\\u00f6r\\u00f6g\", \"given\": \"Roz\\u00e1lia\"}], \"facts\": [{\"type\": \"DeathRegistration\", \"primary\": true, \"date\": \"1916. okt\\u00f3ber 31.\", \"standard_date\": \"31 Oct 1916\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}, {\"type\": \"Birth\", \"date\": \"1860\", \"standard_date\": \"1860\"}, {\"type\": \"Death\", \"date\": \"1916. okt\\u00f3ber 30.\", \"standard_date\": \"30 Oct 1916\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"id\": \"p_298156716729\", \"ark\": \"ark:/61903/1:1:6V15-LZ5C\", \"gender\": \"Male\", \"names\": [{\"surname\": \"G\\u00f6r\\u00f6g\", \"given\": \"M\\u00e1rton\"}]}, {\"id\": \"p_298156716730\", \"ark\": \"ark:/61903/1:1:6V15-LZ5Z\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Fazekas\", \"given\": \"Ter\\u00e9zia\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_298156716728\", \"person2\": \"p_298156716731\"}, {\"type\": \"Couple\", \"person1\": \"p_298156716729\", \"person2\": \"p_298156716730\"}, {\"type\": \"ParentChild\", \"parent\": \"p_298156716730\", \"child\": \"p_298156716728\"}]}, \"imageArk\": \"ark:/61903/3:1:3QS7-99NV-DB39\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-99NV-DB39\", \"birthRanges\": {\"p_298156716728\": \"Bet 1859 and 1860\"}, \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6V15-LZ5H : Fri Aug 15 05:00:06 UTC 2025), G\\u00f6r\\u00f6g Roz\\u00e1lia, 1916. okt\\u00f3ber 31..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HSNP-ZKYW\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1962
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6N7Y-JRFW"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_296117851947\", \"ark\": \"ark:/61903/1:1:6N7Y-JRXY\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Roz\\u00e1lia\", \"surname\": \"Tarj\\u00e1nyi\"}], \"facts\": [{\"type\": \"DeathRegistration\", \"primary\": true, \"date\": \"1899. febru\\u00e1r 5.\", \"standard_date\": \"5 Feb 1899\", \"place\": \"J\\u00e1szszentl\\u00e1szl\\u00f3, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}, {\"type\": \"Birth\", \"date\": \"1888\", \"standard_date\": \"1888\"}, {\"type\": \"Death\", \"date\": \"1899. febru\\u00e1r 4.\", \"standard_date\": \"4 Feb 1899\", \"place\": \"J\\u00e1szszentl\\u00e1szl\\u00f3, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}]}, {\"id\": \"p_296117851952\", \"ark\": \"ark:/61903/1:1:6N7Y-JRFS\", \"gender\": \"Male\", \"names\": [{\"given\": \"J\\u00e1nos\", \"surname\": \"Tarj\\u00e1nyi\"}]}, {\"id\": \"p_296117851956\", \"ark\": \"ark:/61903/1:1:6N7Y-JRFW\", \"gender\": \"Female\", \"names\": [{\"given\": \"Roz\\u00e1lia\", \"surname\": \"G\\u00f6r\\u00f6g\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_296117851952\", \"child\": \"p_296117851947\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296117851956\", \"child\": \"p_296117851947\"}, {\"type\": \"Couple\", \"person1\": \"p_296117851952\", \"person2\": \"p_296117851956\"}], \"imageArk\": \"ark:/61903/3:1:33SQ-GP6W-3VB\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GP6W-3VB\", \"birthRanges\": {\"p_296117851947\": \"Bet 1887 and 1888\"}, \"citation\": \"\\\"Hungary, Civil Registration, 1895-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6N7Y-JRFW : Fri Aug 15 03:53:35 UTC 2025), G\\u00f6r\\u00f6g Roz\\u00e1lia in entry for Tarj\\u00e1nyi Roz\\u00e1lia, 1899. febru\\u00e1r 5..\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HMFN-7VW5\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1792
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "Hungary",
+        "motherGivenName": "Rozália",
+        "motherSurname": "Görög",
+        "fatherGivenName": "János",
+        "fatherSurname": "Tarjányi",
+        "anyYearFrom": 1878,
+        "anyYearTo": 1960,
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"Hungary\", \"motherGivenName\": \"Roz\\u00e1lia\", \"motherSurname\": \"G\\u00f6r\\u00f6g\", \"fatherGivenName\": \"J\\u00e1nos\", \"fatherSurname\": \"Tarj\\u00e1nyi\", \"anyYearFrom\": 1878, \"anyYearTo\": 1960, \"count\": 50}, \"totalMatches\": 12, \"returned\": 12, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6N7Y-JRXY\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"1899. febru\\u00e1r 5.\", \"place\": \"J\\u00e1szszentl\\u00e1szl\\u00f3, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Roz\\u00e1lia\", \"sex\": \"Female\", \"birthDate\": \"1888\", \"deathDate\": \"4 February 1899\", \"deathPlace\": \"J\\u00e1szszentl\\u00e1szl\\u00f3, Pest-Pilis-Solt-Kiskun, Hungary\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HMFN-7VW5\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos Tarj\\u00e1nyi\"}, \"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"J\\u00e1nos Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:6V15-L929\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"1915. j\\u00fanius 8.\", \"place\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi Veronika\", \"sex\": \"Female\", \"birthDate\": \"1897\", \"deathDate\": \"7 June 1915\", \"deathPlace\": \"Kecskem\\u00e9t, Pest-Pilis-Solt-Kiskun, Hungary\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:HSNP-ZK44\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos Tarj\\u00e1nyi\"}, \"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"J\\u00e1nos Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:6JS8-LW93\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"1902. j\\u00fanius 12.\", \"place\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Magyarorsz\\u00e1g\"}], \"personName\": \"Tarj\\u00e1nyi J\\u00e1nos\", \"sex\": \"Male\", \"birthDate\": \"1893\", \"deathDate\": \"10 June 1902\", \"deathPlace\": \"Kiskunf\\u00e9legyh\\u00e1za, Pest-Pilis-Solt-Kiskun, Hungary\", \"collectionId\": \"1452460\", \"recordArk\": \"ark:/61903/1:2:H95D-6QBV\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"J\\u00e1nos Tarj\\u00e1nyi\"}, \"mother\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}, \"parents\": [{\"name\": \"J\\u00e1nos Tarj\\u00e1nyi\", \"sex\": \"Male\"}, {\"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"1743180\": \"Hungary, Catholic Church Records, 1636-1895\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10277
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Tarjányi",
+        "givenName": "János",
+        "spouseGivenName": "Rozália",
+        "spouseSurname": "Görög",
+        "recordType": "marriage",
+        "recordCountry": "Hungary",
+        "count": 10
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Tarj\\u00e1nyi\", \"givenName\": \"J\\u00e1nos\", \"spouseGivenName\": \"Roz\\u00e1lia\", \"spouseSurname\": \"G\\u00f6r\\u00f6g\", \"recordType\": \"marriage\", \"recordCountry\": \"Hungary\", \"count\": 10}, \"totalMatches\": 81, \"returned\": 10, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6JSD-Z1S3\", \"personName\": \"Tarj\\u00e1nyi J\\u00e1nos\", \"sex\": \"Male\", \"collectionId\": \"1452460\", \"recordTitle\": \"Entry for Juh\\u00e1sz Imre\", \"recordArk\": \"ark:/61903/1:2:H95D-26LY\", \"role\": \"Father Of Bride\", \"principalName\": \"Tarj\\u00e1nyi Anna\", \"principalBirthDate\": \"18 August 1887\", \"spouseName\": \"G\\u00f6r\\u00f6g Roz\\u00e1lia\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}}, {\"recordId\": \"ark:/61903/1:1:6JSD-SLNH\", \"personName\": \"Tarj\\u00e1nyi J\\u00e1nos\", \"sex\": \"Male\", \"collectionId\": \"1452460\", \"recordTitle\": \"Entry for Kov\\u00e1cs Andr\\u00e1s\", \"recordArk\": \"ark:/61903/1:2:H95D-V1CQ\", \"role\": \"Father Of Bride\", \"principalName\": \"Tarj\\u00e1nyi Anna\", \"principalBirthDate\": \"22 October 1894\", \"spouseName\": \"G\\u00f6r\\u00f6g Roz\\u00e1lia\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Roz\\u00e1lia G\\u00f6r\\u00f6g\"}}}, {\"recordId\": \"ark:/61903/1:1:6N34-5PMG\", \"personName\": \"Tarjanyi Janos\", \"sex\": \"Male\", \"collectionId\": \"4133831\", \"recordTitle\": \"Entry for Peter\", \"recordArk\": \"ark:/61903/1:2:HMZZ-H95M\", \"role\": \"Father In Law\", \"principalName\": \"Ers\\u00e9bettel\", \"relativeTerms\": {\"spouse\": {\"status\": \"absent\"}}}]}, \"collections\": {\"1452460\": \"Hungary, Civil Registration, 1895-1980\", \"4133831\": \"Hungary, Church Books, 1624-1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4063
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 3,
+      "kind": "blocked",
+      "text": "`user_tree_find` denied — user_tree_find is not available in this run."
+    },
+    {
+      "tool_calls_before": 20,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Seven children of János Tarjányi and Rozália Görög are recorded. All seven are already linked to her in FamilySearch (L7KC-KQT), and each one is backed by an indexed baptism, birth, death or marriage record that names both parents.\n\n| # | Child | Born / baptized | What happened to them |\n|---|---|---|---|\n| 1 | **János** (PQ6X-BGP) | Born 22 Aug 1884, baptized 23 Aug 1884, Kiskunfélegyháza ([baptism](https://familysearch.org/ark:/61903/1:1:XZFM-6FV)) | No later record found. The baptism index gives his birthplace as Jászszentlászló. |\n| 2 | **Rozália** (L7R3-GGL) | Born and baptized 23 Apr 1887, Kiskunfélegyháza ([baptism](https://familysearch.org/ark:/61903/1:1:XZFS-M29)) | Died 4 Feb 1899 at Jászszentlászló ([death](https://familysearch.org/ark:/61903/1:1:6N7Y-JRXY)) |\n| 3 | **Mária** (L7RQ-YDQ) | Born 4 May 1889, baptized 5 May 1889 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFS-KPT)) | The next child was also named Mária, so this one probably died before December 1890. I found no death record for her. |\n| 4 | **Mária** (L72G-LYX) | Born 20 Dec 1890, baptized 21 Dec 1890 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFH-HMG)) | No later record found |\n| 5 | **János** (PQ6X-6RK) | Born 8 Feb 1893, baptized 9 Feb 1893 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFQ-X5X)) | Died 10 Jun 1902 at Kiskunfélegyháza ([death](https://familysearch.org/ark:/61903/1:1:6JS8-LW93)) |\n| 6 | **Anna** (L7KC-K9Z) | Born 22 Oct 1894, baptized 23 Oct 1894 ([baptism](https://familysearch.org/ark:/61903/1:1:XZFZ-R31)) | Married András Kovács on 2 Dec 1911 at Kiskunfélegyháza ([marriage](https://familysearch.org/ark:/61903/1:1:6JSD-SLN4)). Their children include András (born 1912) and Sándor (born 1914). |\n| 7 | **Veronika** (PQ6N-SP8) | Born 24 Jan 1897, Kiskunfélegyháza ([civil birth](https://familysearch.org/ark:/61903/1:1:6JSZ-YWNT)) | Married Sándor Mezei. Died 7 Jun 1915 at Kecskemét ([death](https://familysearch.org/ark:/61903/1:1:6V15-L929)). |\n\nThe parents are confirmed by their own death records:\n- **Rozália:** death record dated 30 Oct 1916 at Kecskemét, aged about 56. It names her parents as Márton Görög and Terézia Fazekas and her husband as János Tarjányi ([record](https://familysearch.org/ark:/61903/1:1:6V15-LZ5H)).\n- **János:** death record dated 4 Mar 1940, born about 1861, wife Rozália Görög ([record](https://familysearch.org/ark:/61903/1:1:6JY5-DJZ7)).\n\n**One record doesn't fit.** On 16 Sep 1922 at Kiskunfélegyháza, a widow named Anna Tarjányi married Imre Juhász, a 62-year-old widower ([marriage](https://familysearch.org/ark:/61903/1:1:6JSD-Z1SS)). The entry names her parents as János Tarjányi and Görög Rozália. I looked at the register page, and her birth date is written clearly as 18 Aug 1887 at Kiskunfélegyháza.\n- That date can't belong to a child of this couple, because their daughter Rozália was born only four months earlier, on 23 Apr 1887.\n- The two Anna Tarjányis baptized there in 1887 had other parents: László Tarjányi with Franciska Csiba, and János Tarjányi with Julianna Mák.\n- The most likely explanation is that this bride is the same Anna born in 1894. She had married András Kovács in 1911 and could have been widowed by 1922, so the clerk probably wrote her birth year wrong. I haven't proven it: I couldn't find András Kovács's death record. This 1922 marriage record is attached to Rozália in FamilySearch.\n\n**How I searched:** I searched the Hungarian indexed records for every child naming János Tarjányi and Rozália Görög as parents, with and without the surname, 1878–1960. That search returned 12 records, and every one belongs to the children above. I also checked broader searches by the mother's name and by the father's name in Kiskunfélegyháza.\n- Kiskunfélegyháza has many men named János Tarjányi with other wives (for example Márta Ipacs, Ágnes Palásti, Lucza Szabó and Mária Kovács). Their children are not this family's.\n- Another couple, **Ferenc** Tarjányi and a Rozália Görög, had children from 1908 to 1929. Those children are not hers, since she was born about 1860 and died in 1916.\n\n**Gaps in the search:**\n- I didn't find the couple's marriage record, which was probably around 1882–83.\n- I didn't search church burial registers before 1895, which might hold the first Mária's death.\n- There could be unindexed children born before 1884 or between 1897 and about 1903. Browsing the Kiskunfélegyháza and Jászszentlászló Catholic registers would settle that."
+    }
+  ],
+  "usage": {
+    "duration_ms": 90268,
+    "duration_api_ms": 71027,
+    "num_turns": 23,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 1.0936084999999998,
+    "usage": {
+      "input_tokens": 26,
+      "cache_creation_input_tokens": 98049,
+      "cache_read_input_tokens": 881064,
+      "output_tokens": 6638,
+      "output_tokens_details": {
+        "thinking_tokens": 2041
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 98049,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 2229,
+          "cache_read_input_tokens": 125213,
+          "cache_creation_input_tokens": 6543,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 6543
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1272,
+        "outputTokens": 25,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001397,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 26,
+        "outputTokens": 6638,
+        "cacheReadInputTokens": 881064,
+        "cacheCreationInputTokens": 98049,
+        "webSearchRequests": 0,
+        "costUSD": 1.0934688,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 2041,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 91.8,
+    "real_clock_seconds": 91.8,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "user_tree_find",
+      "args": {
+        "name": "Görög"
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records",
+    "genealogy-skills:judge-a-match"
+  ]
+}

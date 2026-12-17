@@ -3,7 +3,7 @@ import { LOCAL } from "../../src/auth/principal.js";
 
 const mockFulltext = vi.hoisted(() => vi.fn());
 // Mocks what this module CALLS. The batching itself moved to
-// `fulltext-searchable.ts` when `research_append` needed the same thing, and is
+// `fulltext-searchable.ts` when the old research writer needed the same thing, and is
 // tested there against the single-request fetch (`fulltext-searchable.test.ts`,
 // "batches at 100" / "null if any batch failed"). What is under test here is
 // that volume-rollup asks for every name and propagates a null answer.
@@ -93,6 +93,20 @@ describe("rollup", () => {
     const r = rollup([vol("a", [[CENSUS]]), vol("b", [])], null, 2, true);
     expect(r.byRecordType).toEqual([{ group: "Census", volumes: 1, browseOnly: null, fulltextOnly: null }]);
     expect(r.untyped).toEqual({ volumes: 1, browseOnly: null, fulltextOnly: null });
+  });
+
+  it("counts volumes this user cannot view (childCount 0), not those with no count", () => {
+    // Once per volume, whatever groups it reaches, typed or not, and whether or
+    // not the full-text check answered.
+    const refusedBaptism = { ...vol("refused-baptism", [[RELIGIOUS, BAPTISM]], 4), childCount: 0 };
+    const refusedUntyped = { ...vol("refused-untyped", []), childCount: 0 };
+    const open = { ...vol("open", [[CENSUS]]), childCount: 12 };
+    const noCount = vol("no-count", [[CENSUS]]);
+    const all = [refusedBaptism, refusedUntyped, open, noCount];
+    expect(rollup(all, new Set(), 4, true).notViewable).toBe(2);
+    expect(rollup(all, null, 4, true).notViewable).toBe(2);
+    expect(rollup([refusedBaptism], new Set(), 1, true).notViewable).toBe(1);
+    expect(rollup([open, noCount], new Set(), 2, true).notViewable).toBe(0);
   });
 
   it("is incomplete when fewer volumes came back than upstream counted", () => {

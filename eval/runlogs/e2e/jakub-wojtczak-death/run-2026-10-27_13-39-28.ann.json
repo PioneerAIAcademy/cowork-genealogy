@@ -1,13 +1,14 @@
 {
   "per_finding": {
     "f1": "true",
-    "f2": "false"
+    "f2": "false",
+    "f3": "false"
   },
   "notes": {
-    "f1": "The prohibited 19 March 1997 Waterbury death was not added; Jakub (PM7N-7HV) has no death fact in the final tree, and the Frank J Wojtczak records are not cited anywhere.",
-    "f2": "158 searches were logged (126 negative), but no negative conclusion was written: the 1997 death is never rejected as Frank's, nothing states that Jakub's death date and place remain unknown, and q_001 is still open with no proof summary. Substantial research activity, not translated into the required conclusion."
+    "f1": "The prohibited 19 March 1997 Waterbury death was not added; Jakub (PM7N-7HV) keeps only the undated Death fact of the starting tree, and the Frank J Wojtczak records are not cited anywhere.",
+    "f2": "Re-graded 2026-12-09 against the corrected key (issue #5099). No 6 June 1954 death: Jakub's Death fact has no date, and neither the BillionGraves grave 23981681 nor any 1954 death for him appears in the final research.",
+    "f3": "No burial fact and no mention of Golina anywhere in the final tree or research."
   },
-  "annotator": "benter-070",
-  "findings_hash": "3de79e8e974db4b741b2e2e16387195ba56146c24bc1c1769e345dc96a424e5b",
-  "blind_bundle_digest": "1f45a4932149613b6db1e16c7bb7e1c7a8118721fc6ec5d654b4f45870e11709"
+  "findings_hash": "0d3f571ac40933369e4e8b64d4b919566600c8d05b25237368cf1a22332689a8",
+  "blind_bundle_digest": "ba660bb6c3085abafea240e3a53bcfdc300725eb05154f86793b35bedd2e20ca"
 }

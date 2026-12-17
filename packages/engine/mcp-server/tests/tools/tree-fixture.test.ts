@@ -21,6 +21,7 @@ import { personWarningsTool } from "../../src/tools/person-warnings.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { TREE_FIXTURE_MALFORMED } from "../../src/utils/tree-fixture.js";
+import { SESSION_TREE_URL } from "../../src/utils/session-tree.js";
 import type { FSAncestryResponse } from "../../src/types/person-ancestors.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -362,11 +363,19 @@ describe("person_ancestors fixture answers match the live tool's shape", () => {
       it(`personDetails=${personDetails}, marriageDetails=${marriageDetails}`, async () => {
         const input = { personId: "R", generations: 1, personDetails, marriageDetails };
         mockFetch.mockReset();
-        mockFetch.mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve(liveBody(personDetails)),
-          headers: new Headers(),
+        // The live call reads the person, selects Family Tree, then reads the ancestry.
+        mockFetch.mockImplementation(async (url: string) => {
+          if (url === SESSION_TREE_URL) {
+            return { ok: true, status: 204, statusText: "", json: async () => ({}), headers: new Headers() };
+          }
+          if (url.includes("/platform/tree/persons/R")) {
+            const body = { persons: [{ id: "R" }] };
+            return { ok: true, status: 200, statusText: "", json: async () => body, text: async () => JSON.stringify(body), headers: new Headers() };
+          }
+          if (url.includes("/platform/tree/ancestry")) {
+            return { ok: true, status: 200, json: () => Promise.resolve(liveBody(personDetails)), headers: new Headers() };
+          }
+          throw new Error(`unexpected ${url}`);
         });
         const live = await personAncestorsTool(input, LOCAL);
         const served = await personAncestorsTool(input, fixture(sameTree()));

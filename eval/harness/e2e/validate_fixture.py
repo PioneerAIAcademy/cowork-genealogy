@@ -8,8 +8,8 @@ Three gates, in order:
    uses, so the authoring gate and this corpus-wide gate cannot disagree.
 2. **Structural integrity** (hard, exit 2). What JSON Schema 2020-12
    cannot express: intra-document reference integrity (a dangling
-   relationship endpoint or source `ref` lints clean and then hard-fails
-   `tree_edit` mid-run), id uniqueness, and the FamilySearch-ToS
+   relationship endpoint or source `ref` lints clean and then breaks a run
+   that reads the tree), id uniqueness, and the FamilySearch-ToS
    living-person rule. Applied to the starting tree and, when present,
    the committed unstripped tree. `expected-findings.json` has no JSON
    Schema of its own (unlike the tree/research files), so this gate also
@@ -517,7 +517,7 @@ def finding_shape_errors(expected_findings: dict[str, Any]) -> list[str]:
                 f"{where} (avoid) has a non-string `description`: "
                 f"{finding['description']!r} -- cannot be checked for the "
                 f"tree/research conflation this guard exists to catch "
-                f"(e2e-test-spec.md:313-323); the field must be a string."
+                f"(e2e-test-spec.md §3.4.1); the field must be a string."
             )
         elif polarity == "avoid" and isinstance(finding.get("description"), str):
             description = finding["description"]
@@ -1227,7 +1227,7 @@ def wrong_person_record_errors(fixture_dir: Path, expected_findings: dict[str, A
     relationship and person avoid findings name a wrong person, and the guard
     identifies a wrong person by the records it was minted from. Without the
     list such a finding falls to the weaker name-and-role edge check
-    (conclusion-tree.md, Stage 1a).
+    (the conclusion-tree plan, Stage 1a; deleted from main; see docs/old-server.md).
     """
     try:
         meta = _load_json(Path(fixture_dir) / "fixture.json")

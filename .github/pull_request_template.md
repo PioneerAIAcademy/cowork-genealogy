@@ -57,7 +57,7 @@
 <!-- If this PR touches a code/infra file (.ts/.tsx/.js/.mjs/.cjs/.py/.json/
      .yml/.yaml/.toml/.bat, Makefile, .gitattributes), or anything under
      packages/engine/plugin/skills/, packages/engine/plugin/agents/,
-     eval/fixtures/, eval/tests/, eval/runlogs/ or eval/harness/judge/, your
+     eval/tests/ or eval/runlogs/, your
      single required approval must come from a senior — EITHER senior team
      satisfies it. See .github/CODEOWNERS for the exact rule. Round one is your
      OWN review (checkbox below); the senior is the only required approver, so
@@ -83,21 +83,9 @@
 
 - [ ] I ran `make test-all` (or `scripts/test.sh` — the same command) and it passed.
       <!-- On Windows without Git Bash: `scripts\windows\test-all.bat` runs the
-           same suites. Not `eval\RunTests.bat` — that is the paid per-skill
-           eval run, not this gate. -->
+           same suites. -->
       <!-- Note: every suite in it is offline and free — nothing here calls a
            model, which is what keeps it around 30s. Keep it that way. -->
-
-- [ ] For every skill whose **run-log snapshot** I changed (anything under its
-      skill dir, an agent its tests run — or, for `research`, the frontmatter of
-      ANY agent — its `eval/tests/unit/<skill>/`, or a scenario/fixture it
-      references), I ran `make eval-skill SKILL=<name>` —
-      Windows: `RunTests.bat` — and committed the run log **and its
-      `.ann.json`** under `eval/runlogs/unit/<skill>/`.
-      <!-- Behaviour-neutral skill edit (typo, rewording, comment)? Ask a senior
-           for the `eval-cosmetic-skip:<skill>` label (one per skill) instead
-           of burning a paid run.
-           Rules: eval/CLAUDE.md § "GitHub Action rules". -->
 
 - [ ] If I changed a skill's `description` frontmatter or its DO NOT clauses, I
       added or refreshed the negative test on **both** sides of every routing

@@ -69,11 +69,11 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\""
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. A + word matches anywhere on the page, even in another person's name, so quote a full name. A quoted name misses a page that writes it surname first or with a middle name. For any one of several spellings, send them with no + at all: \"John Smith\" \"Jno Smith\". Beside a + term an unprefixed term filters nothing, so pair a required word with one spelling per search. Examples: +\"Patrick Flynn\" +Boston, +\"Last Will and Testament\" +Flynn. A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
-      "description": "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match). Use get_name_variants to get explicit variant forms before querying."
+      "description": "Search within name fields only. Every name term is required: the tool adds + to each term (a bare initial such as A. stays optional). Put a name variant in its own call, not in the same name. Use get_name_variants to get explicit variant forms before querying."
     },
     "place": {
       "type": "string",
@@ -93,11 +93,11 @@ Arabic and Hebrew, and Eastern European records.
     },
     "yearFrom": {
       "type": "number",
-      "description": "Start of year range filter. Must be provided together with yearTo, and must be <= yearTo."
+      "description": "Start of a year range on the record's own date (recordDate). A record whose date span overlaps the range matches; a year that only appears in the transcript text does not count. Must be provided together with yearTo, and must be <= yearTo."
     },
     "yearTo": {
       "type": "number",
-      "description": "End of year range filter. Must be provided together with yearFrom, and must be >= yearFrom."
+      "description": "End of the year range on the record's own date (recordDate). Must be provided together with yearFrom, and must be >= yearFrom."
     },
     "recordType": {
       "type": "string",
@@ -148,6 +148,24 @@ followed by exactly N non-empty comma-separated segments. Plain text is refused
 with an actionable error directing the caller to use `includeFacets: true` and
 pass the `filterParam` value from the facet response.
 
+`keywords` and `place` are refused when an `OR` or `||` outside parentheses has a
+`+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
+such an `OR`: two spellings of one surname, `+A OR +B`, returned exactly the
+pages `+A +B` did (4, measured 2026-12-16), and four spellings of one name,
+each under `+`, returned none. The error says to
+send the spellings with no `+`, and to run one search per spelling when they
+must go with a required word. Measured the same day, 1834–1850: two name
+phrases with no `+` returned 117 pages, about the sum of each alone (102 and
+18), so under `m.queryRequireDefault` a page needs one of them; beside a `+`
+term, unprefixed terms filter nothing (`+A B C` returned exactly the pages `+A`
+did); and a `+(...)` group is no substitute: two phrases in one returned
+over four million pages, their words matched loose, and two surnames in one returned
+the pages of the first alone. An `OR` inside a group or a phrase, or with no
+`+` beside it, is sent as typed. `place` follows the same operators: two
+places each under `+` returned none, and the same two with no `+` returned the
+sum of each alone. `name` is not checked: a given name and its abbreviation
+joined by `OR`, with a surname, returns pages there.
+
 ## Query parameter mapping
 
 The tool maps its input to the upstream API query parameters:
@@ -160,8 +178,8 @@ The tool maps its input to the upstream API query parameters:
 | `nlQuery` | `nlQuery` |
 | `collectionId` | `f.collectionId` |
 | `imageGroupNumber` | `q.groupName` |
-| `yearFrom` | `f.recordYear0` |
-| `yearTo` | `f.recordYear1` |
+| `yearFrom` | `q.recordYear.from` |
+| `yearTo` | `q.recordYear.to` |
 | `recordType` | `f.recordType0` |
 | `recordPlace0` | `f.recordPlace0` |
 | `recordPlace1` | `f.recordPlace1` |
@@ -172,6 +190,39 @@ The tool maps its input to the upstream API query parameters:
 | `includeFacets` | `m.defaultFacets` (set to `on` when true) |
 
 Additionally, `m.queryRequireDefault=on` is always sent.
+
+`yearFrom`/`yearTo` filter on the record's own date. A record whose date span
+overlaps the range matches (an 1859–1866 record matches 1850–1860); a year that
+appears only in the transcript text does not. On this service `f.recordYear0`
+and `f.recordYear1` are the century and decade levels of the year facet, not a
+range, so sent as a range they match nothing. The pair stays required together:
+`q.recordYear.from` sent alone behaves as that single year, not as an
+open-ended range.
+
+### Query rewriting
+
+`keywords`, `name` and `place` are rewritten before they are sent, by
+`rewriteQueryTerms` in `fulltext-search.ts`. The service reads a `-` or `+`
+inside a word as an operator, so `Wilkes-Barre` sent as typed is searched as
+`Wilkes -Barre` and excludes the page being sought. `nlQuery`, which accepts a
+tree person ID such as `KD96-TV2`, is never rewritten, and neither are
+`imageGroupNumber`, `collectionId` or any `recordPlaceN`.
+
+- The query is split on whitespace, with a `"…"` phrase kept as one unit and
+  left as it is. A stray unbalanced `"` leaves the rest of the string as it is.
+- A leading `+` or `-` on a token is an operator: it is set aside, the rest is
+  rewritten, and it is put back: `+Wilkes-Barre` → `+"Wilkes-Barre"`,
+  `-Wilkes-Barre` → `-"Wilkes-Barre"`.
+- What remains is quoted if it has a `-` or `+` with a character on both sides:
+  `Mary-Ann` → `"Mary-Ann"`. A token containing `*` or `?` is not quoted,
+  because a wildcard inside a phrase is not a wildcard, and neither is a token
+  whose only `-`/`+` is at an edge.
+- `name` only: every token or phrase with no leading operator then gets a `+`,
+  except a bare initial (one letter, with or without a `.`) or a token with no
+  letter or digit (such as `&`), which stays optional. Under `m.queryRequireDefault` an unprefixed name is an OR search, so
+  `Patrick Flynn` would match pages with either word. `Mary-Ann Flynn` →
+  `+"Mary-Ann" +Flynn`; `Virginia A. Blackman` → `+Virginia A. +Blackman`.
+  `place` gets the quoting rule only, with no added `+`.
 
 When — and only when — `nlQuery` is supplied, the request also carries the
 header `X-FS-Feature-Tag: search_naturalLanguageSupport`. Every other search
@@ -200,7 +251,7 @@ interface FulltextResult {
   recordDate?: string;
   recordType?: string;
   recordPlace?: string;
-  /** The full AI-transcribed page. In the sidecar only: it never reaches the
+  /** The full AI-transcribed page. Upstream only: it never reaches the
    *  answer (see Answer compaction). */
   textDocument?: string;
   /** Names / places / dates extracted from the transcript (upstream
@@ -271,9 +322,7 @@ interface FulltextSearchResponse {
 
 Three notes state a fact about the search; none says what to do next. All are computed by one pure function,
 `fulltextAdvice(input, totalResults)` in `src/utils/fulltext-advice.ts`, from the
-call's own arguments and the upstream total. The eval mock runs the same compiled
-function (`eval/harness/harness/mock_mcp.py`), so the tool and the mock cannot
-disagree.
+call's own arguments and the upstream total.
 
 | Field | Fires when | Says |
 |---|---|---|
@@ -300,21 +349,19 @@ All are advisory and refuse nothing.
 The `name` field does not auto-expand variants. Call `get_name_variants`
 before querying to build an explicit set of variant forms, then run each
 as its own `keywords` query (or the most likely variants as separate
-`name` calls). `m.queryRequireDefault=on` is always sent, requiring at
-least one term to appear in the document.
+`name` calls). Within one `name` call every term is required (see Query
+rewriting), so variants never go in the same `name`.
 
 ## No project state
 
-The tool takes no `projectPath`. It stages nothing, reads no staged backlog and
-adds no note asking for a log entry. The behaviour it had before lives at the
-`old-server` tag. Transcripts are therefore returned nowhere: every answer is
+The tool reads and writes no project state: it stages nothing and adds no note
+asking for a log entry. Transcripts are therefore returned nowhere: every answer is
 compacted (below) and `textDocument` is dropped from every row.
 
 ## Answer compaction
 
 Every answer goes through `compactStagedFulltextSearch`
-(`src/utils/staged-compaction.ts`). The eval mock runs the same compiled
-function on its canned responses. It is idempotent: a second pass changes nothing.
+(`src/utils/staged-compaction.ts`). It is idempotent: a second pass changes nothing.
 
 1. **`textDocument` is dropped from every result.** One deed transcript alone
    ran to 36.7k characters, and a count-2 page came to 51k.
@@ -417,9 +464,7 @@ query shape.
    `tests/packaging/measured-figures.test.ts` (`FORBIDDEN_WHEN` rules
    for `J.verdict:q.recordPlace searches` and
    `J.verdict:f.recordPlace searches`; the tool description is also
-   guarded via `AGENT_SURFACES`). The skill-reference surface is
-   still unguarded; it is the fulltext collection-scoping decision's
-   to land.
+   guarded via `AGENT_SURFACES`).
 
 6. **Name parameter behaviour** (measured 2026-09-14,
    `dev/probe-search-qualifiers.ts` section J, artifact
@@ -443,16 +488,16 @@ query shape.
 |------|--------|
 | `src/types/fulltext-search.ts` | Create — input/output types |
 | `src/tools/fulltext-search.ts` | Create — tool implementation |
-| `src/index.ts` | Modify — register tool |
+| `src/tool-schemas.ts`, `src/server.ts` | Modify: advertise and dispatch the tool |
 | `dev/try-fulltext-search.ts` | Create — smoke test |
 | `tests/tools/fulltext-search.test.ts` | Create — unit tests |
 | `src/utils/fulltext-searchable.ts` | Create — the group searchability lookup, shared with `volume_search` |
 | `src/utils/fulltext-searchable.ts` | Modify — `NOT_FULLTEXT_SEARCHABLE_NOTE`, beside the searchability lookup that sets it |
 | `src/utils/staged-compaction.ts` | Modify — `compactStagedFulltextSearch`, the Answer compaction steps |
-| `src/utils/fulltext-advice.ts` | Create — `fulltextAdvice`, the three search-advice notes, shared with the eval mock |
+| `src/utils/fulltext-advice.ts` | Create: `fulltextAdvice`, the three search-advice notes |
 
 ## Testing
 
 1. **Smoke test**: `npx tsx dev/try-fulltext-search.ts "+Patrick +Flynn"`
 2. **MCP Inspector**: Verify tool registers, test with sample queries
-3. **Cowork**: Trigger via the `search-full-text` agent
+3. **Claude Desktop**: Install the branch's `.mcpb` and ask a full-text question

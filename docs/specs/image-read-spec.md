@@ -6,7 +6,8 @@ Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
 `memoryArtifactUrl`) and returns it for the caller's own model to read. A page
 comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
-comes back as the PDF. Any caller may use it: desktop, worker and connector.
+comes back as the PDF, or, when it is too large for one answer, as the longest
+run of its pages that fits. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -17,6 +18,7 @@ Requires FamilySearch authentication.
   ark?: string               // A FamilySearch document-image ARK, resolver URL, or resolved distribution URL
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
+  pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
   imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
@@ -56,6 +58,11 @@ caller maps its fractions through that crop's `region`; they are always of the
 whole page. A malformed crop is refused
 before any fetch. See "Shrinking and cropping" below.
 
+**`pages`** names the pages of a PDF Memory to return: `first`, a whole number
+from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
+`pages` are refused before any fetch; `pages` on anything that turns out not to
+be a PDF is refused once the file's type is known. See "A PDF Memory" below.
+
 ### imageId format
 
 An `imageId` is an Image Group Number of the form `NUMBER_NUMBER` — an
@@ -81,10 +88,12 @@ Accepted forms:
 
 - A canonical document-image ARK (`ark:/61903/3:1:...` / `3:2:...`) or
   a bare type-prefixed id (`3:1:...` / `3:2:...`) — normalized via
-  `src/utils/ark.ts`'s `toArk`/`arkToUrl` and expanded to the full
-  resolver URL (`https://www.familysearch.org/ark:/61903/...`), which
-  is then fetched directly.
-- A full resolver URL for one of the above, passed through unchanged.
+  `src/utils/ark.ts`'s `toArk` and expanded to the full resolver URL on
+  `familysearch.org` (`https://familysearch.org/ark:/61903/...`), which is
+  then fetched directly.
+- A full resolver URL for one of the above. It is fetched from
+  `familysearch.org` whichever host it names, with its `i`/`cc`/`groupId`
+  forwarded (below).
 - An **unprefixed** id of exactly the shape `XXXX-XXXX-XXXX-X` (uppercase
   letters and digits, trimmed), treated as `3:1:` and resolved like any other
   `3:1:` ARK. It exists because a delegating agent dropped the prefix from a
@@ -125,11 +134,49 @@ spelling that was already accepted is never rewritten, so its saved-image key
 **Verified against a live session (2026-07-07):** fetching a `3:1:`/
 `3:2:` ARK's resolver URL redirects straight to the image bytes
 (confirmed: `image_read({ ark: "ark:/61903/3:1:3Q9M-CSBN-T9CV-F" })`
-returned a 418,782-byte `image/jpeg`). Other FamilySearch ARK types
+returned a 418,782-byte `image/jpeg`).
+
+**The fetch host is `familysearch.org`, never `www.familysearch.org`.**
+Measured 2026-12-12 on four ARKs (three `3:1:`, one `3:2:`): on
+`www.familysearch.org` the resolver answered 200 with a 6,421-byte
+`text/html` bot check ("Pardon Our Interruption") in place of the image, with
+or without a `Range` header, and its JSON form answered 403. On
+`familysearch.org` the same ARKs redirected to the image (206 to a range
+request), and with `i`/`cc`/`groupId` too. One `www` request in that session
+did return the image, so the failure is intermittent. `imageId` already
+fetched from `familysearch.org`. The viewer link a person opens
+(`viewerUrl`) stays on `www`. Other FamilySearch ARK types
 (e.g. a `1:2:` record ARK) do not resolve this way — their resolver
 returns an HTML shell, not the image — so `ark` only accepts `3:1:`/
 `3:2:` document-image ARKs; other ARK types are rejected with
 `"Unrecognized ark"` rather than silently attempted.
+
+**Downloading the bytes (2026-12-10).** The resolver now redirects to a
+signed link on FamilySearch's image storage, which was measured sending a
+full-size page scan at about 40 KB/s per connection: a 2.1 MB page took 55 s
+and a 4.45 MB page 118 s in one stream. So the read is split into byte ranges:
+
+1. The first request carries `Range: bytes=0-65535`
+   (`IMAGE_FIRST_PART_BYTES`). It follows the redirect, and fetch drops the
+   bearer on that cross-origin hop.
+2. A `206` answer gives the file's total size in `Content-Range`. The rest is
+   fetched from the redirected URL in at most `IMAGE_PARALLEL_PARTS` (6)
+   simultaneous ranges of at least `IMAGE_MIN_PART_BYTES` (256 KB). Each is
+   tried up to `IMAGE_PART_ATTEMPTS` (4) times, with a pause before each retry
+   that starts at `IMAGE_PART_RETRY_PAUSE_MS` (0.5 s) and doubles (1 s, 2 s);
+   a pause that would reach the deadline is not taken, and the part fails.
+   Two tries back to back failed a 1910 census page on "fetch failed" with most
+   of the budget left, and the same read worked when repeated (2026-12-11). A part on a FamilySearch host gets the caller's credential; a part on
+   any other host gets none, since its URL is already signed.
+3. The parts are joined and the total length checked, so the bytes are the
+   same as a single download's. A `200` answer (the server ignored the range)
+   is the whole file, read as before; a `416` is asked once more without a
+   range.
+
+The whole read, every attempt, part and the fallback URL included, has one
+deadline, `IMAGE_FETCH_BUDGET_MS` (80 s), under the 90 s the call had before.
+Measured on the two slow pages above with 6 parts: `image_read` returned them
+in 24 s and 44 s, starting the process and shrinking the page included.
 
 **Not every `3:1:`/`3:2:` ARK is self-sufficient.** Some are waypoints
 into a multi-image film/register rather than a single page, and the
@@ -153,10 +200,9 @@ pass the full URL when one is available, precisely to avoid this trap.
 An autonomous run holds only what the tools give it for such a record —
 the `1:1:` index ARK, `record_read`'s `sources[]`, and the bare `3:1:`
 image ARK — never the browser page URL with its `i=`/`cc=`/`groupId=`.
-**Investigated live (2026-08-07, re-verified 2026-08-10): the route exists,
-but nothing reaches it yet — the bare ARK's own resolver metadata names a
-clean `imageId` for the correct page, and no shipped tool fetches it (last
-bullet).**
+**Investigated live (2026-08-07, re-verified 2026-08-10): the route exists
+— the bare ARK's own resolver metadata names a clean `imageId` for the correct
+page — and since 2026-12-10 `image_read` reports it (last bullet).**
 
 - Fetching the bare ARK's resolver URL (`ark:/61903/3:1:9392-9ZVZ-X`) with
   `Accept: application/json` (rather than `image/*`, which returns bytes)
@@ -184,22 +230,92 @@ bullet).**
   `i=`/`cc=`/`groupId=` forwarding above. The JSON `name` is the more reliable
   signal because it names the image explicitly rather than depending on redirect
   behavior.
-- **No tool surfaces the JSON route today.** `image_read`/`arkToImageUrl`
-  request `image/*` and get bytes only, never the JSON `name`/`parents`;
-  `record_read`'s output carries no `imageGroupNumber`/`imageId`/`i=`/`cc=`/
-  `groupId` (only the bare `3:1:` ARK); `image_search` takes an
-  `imageGroupNumber` and returns *every* image in a group, with no ARK
-  lookup and no page pointer; `volume_search` maps a place to groups but
-  takes no ARK. `imageGroupNumber` is input-only on both search tools
-  (`record-search.ts`, `fulltext-search.ts`), never returned.
+- **`image_read` surfaces the JSON route (since 2026-12-10).** It asks
+  the ARK's resolver URL for JSON after the bytes are in hand and reports the
+  `name` as `imageId`: see "The pages before and after" below. `record_read`
+  still carries only the bare `3:1:` ARK, and `image_search` and `volume_search`
+  take no ARK.
 
-**Bounded follow-up (a tool-contract change, not a skill edit):** have
-`record_read` (or the resolver) read the ARK's JSON and surface `name` —
-giving an autonomous run a direct, unambiguous `imageId` for the correct
-page without the browser URL. It changes a tool's output shape and the
-simplified-GedcomX surface, so it is a separate senior task. The instrument
-for this finding is the live API plus a human reviewer; no CI check can
-grade it (`docs/architecture.md` §9.4).
+### The pages before and after
+
+A register entry often starts at the foot of one page and ends at the top of
+the next. The metadata therefore names the page's own place on its film and
+the places either side of it:
+
+- `imageId`: the page's image id, `{imageGroupNumber}_{sequence}`.
+- `nextImageId`, `previousImageId`: the sequence raised and lowered by one, at
+  its own width (`004995614_00099` → `004995614_00100`). Passing one as
+  `imageId` reads that page. The first image of a film (sequence 1 or 0) has no
+  `previousImageId`.
+
+Where the id comes from:
+
+| Input | `imageId` is |
+|---|---|
+| `imageId` | the id given: no request |
+| a `dgs:<id>/dist.jpg` URL | the id in the URL: no request |
+| a `3:1:`/`3:2:` ARK, in any spelling | looked up (below) |
+| a `/$dist` URL, a Memory | absent |
+
+**The lookup.** After the image is fetched, one more GET of the URL that
+served it (the fallback URL when the fallback did), with
+`Accept: application/json`, through `fsFetchWithTimeout` with a 10 s budget
+(`lookUpImageId`, `src/utils/fs-image-fetch.ts`). FamilySearch answers with the
+stored image's `name`, `apid` and `childCount`. The id is reported only when
+all of these hold:
+
+- the URL asked is a document-image ARK's resolver URL on `familysearch.org`
+  (the request carries the user's token, so no other host is asked);
+- the answer is 2xx JSON, `name` has the image-id shape, and `childCount` is
+  not above 0 (a node with children is a folder of images);
+- **`apid` is a non-empty string and one whole segment of the path the bytes
+  finally came from.** FamilySearch redirects the image request to the stored
+  image, `…/<apid>/dist.jpg`, and the response's own `url` is that address. This
+  ties the id to the bytes: when the resolver serves another page than the one
+  its JSON names (the 1881-for-1887 case above), or the redirect stops naming
+  an `apid`, no id is reported, and none is better than a wrong one.
+
+The lookup never fails a read. Any other answer, a network failure or a
+timeout leaves the three fields out, and the image comes back as it would
+have. Its cost is one more FamilySearch request per read by ARK, crops
+included. On the connector it passes the same pause gate as every FamilySearch
+call, a 429 on it pauses the user, and a failed lookup after a good image shows
+as the call's FamilySearch status in the operator's log line
+(`keptFamilySearchStatus`, `src/http-server.ts`), though the tool call
+succeeded.
+
+The neighbours are places on the film, not checked against it: checking would
+cost a listing of the whole film on every read. One that does not exist answers
+404, and the message says so (Errors).
+
+**Measured 2026-12-10** with `dev/probe-image-read-neighbours.ts`, on six URLs:
+`ark:/61903/3:1:33S7-9R5N-9TMG`, `ark:/61903/3:1:939F-V1S1-K5`,
+`ark:/61903/3:1:3Q9M-C9PT-V9Q2-2?cc=2363041`, and `ark:/61903/3:1:9392-9ZVZ-X`
+bare, with `?i=112&cc=1858355&groupId=1858355` and with `?i=999…`. All six
+answered 200 `application/json` in 0.4 to 1.4 s with a `name` of image-id shape
+and `childCount: 0`. In all six the bytes came from `…/<apid>/dist.jpg` with the
+JSON's `apid`, and their SHA-256 equalled that of `dgs:<name>/dist.jpg`. In all
+six the ids one later and one earlier opened. `004995614_02062`, the page after
+the first ARK, begins with the rest of the marriage entry that the first page
+breaks off in. `004995614_09999` and `004995614_00000` both answered 404. A
+malformed ARK answered 400 and a `3:2:` ARK that does not exist 404, neither
+with a `name`.
+
+Those six were asked on `www`. **Measured again 2026-12-12 on
+`familysearch.org`**, the host the bytes now come from: the JSON form of
+`ark:/61903/3:1:9392-9ZVZ-X` answered 200 `application/json` with `name`
+`004707850_00113`, while `www` answered the same request 403. Through
+`dev/try-image-read.ts` on the built tool, four ARKs each came back with their
+id: `3:1:9392-9ZVZ-X` as `004707850_00113`, `3:1:9392-9ZVH-Q` as
+`004707850_00124`, `3:1:33S7-9THX-39` as `005036481_00081` and
+`3:2:77TJ-PXCN` as `004768004_00286`.
+
+Before this, a route existed only by accident: `image_index` returns a
+`sortKey` per indexed persona that contains the film and image number
+(`000000000_004995614_02061_…`). It is not documented as the page's number, it
+costs a call that reads every record on the page, and a page with no indexed
+record has none (`image_index` on `ark:/61903/3:1:939F-V1S1-K5`, a page
+`fulltext_search` returns, lists no persona).
 
 Fetching requires a valid FamilySearch bearer token.
 
@@ -227,7 +343,8 @@ before sending, in `src/utils/image-fit.ts`, synchronously:
 A JPEG or PNG that already fits both limits and the byte cap, with no crop, is
 returned as fetched. JPEG is decoded with `jpeg-js` (at most 100 megapixels and
 1 GB of memory; a scan past either is refused) and PNG with `pngjs`; both are
-pure JavaScript, so the `.mcpb` stays cross-platform. Another image type
+pure JavaScript, so the `.mcpb` stays cross-platform. A JPEG whose Adobe marker says it
+stores RGB, with no JFIF marker, is read as RGB, which `jpeg-js` alone does not do. Another image type
 (GIF, WebP) is returned as fetched when it fits the byte cap and no crop is
 asked, and refused otherwise.
 
@@ -236,12 +353,94 @@ between decode and encode, one process holds one decoded page at a time:
 8 concurrent calls on that page peaked at 312 MB rss, as one did
 (`dev/probe-image-read-memory.ts`, 2026-12-06). Each call blocks the event loop
 for about 1–2 s on a typical census page, and up to about 3 s on a very large,
-busy page (6000×7500 synthetic, 2026-12-06).
+busy page (6000×7500 synthetic, 2026-12-06). A page of a PDF Memory whose scan must
+be shrunk blocks it longer: see "Time" below.
 
-**A PDF Memory** is returned whole as an embedded resource
-(`type: "resource"`, `blob` base64, `mimeType: "application/pdf"`) when it is
-at most `MAX_INLINE_IMAGE_BYTES`. A larger PDF, or a crop of one, is refused,
-naming the file's URL for the user to open.
+**A PDF Memory** is returned as an embedded resource (`type: "resource"`, `blob`
+base64, `mimeType: "application/pdf"`). `readPdfPages` (`src/utils/pdf-pages.ts`)
+decides what goes in it, with `pdf-lib`, which copies pages with their images
+undecoded:
+
+1. **The whole file**, when it is at most `MAX_INLINE_IMAGE_BYTES` and no `pages`
+   are asked, with its `pageCount`.
+2. **Otherwise the longest run of pages that fits the cap**, from `pages.first`
+   (default 1) to `pages.last` (default its last page; a `last` past the end is
+   read as the end), as a new PDF. `pages` gives the run returned, and `nextPage`
+   the page after it when the run stopped short of `last`: the caller passes it as
+   `pages.first` to go on. As a cut grows with each page it holds, the run is found
+   by trying 2, 4, 8 … pages until one is over the cap or reaches `last`, then
+   halving between the last that fitted and that one. The resource's `uri` carries
+   `#pages={first}-{last}`. Before any cut, every annotation's references to a page
+   (`/P`, `/Dest`, any action with a `/D`, removed whole) and every page's article beads (`/B`)
+   are taken out: `pdf-lib` follows each one and copies the page it names, so a
+   contents page linking every chapter would carry them all. Each page about to be
+   copied also loses the images and forms it never draws (`src/utils/pdf-trim.ts`):
+   some producers give every page one `XObject` dictionary naming the whole file's
+   images, and `pdf-lib` copies all it names. A name counts as drawn wherever it appears
+   in the page's content or in that of a form it draws, a tiling pattern, soft mask or
+   Type 3 glyph its `Resources` name, or an annotation's appearance, at any depth. Each
+   `Resources` dictionary met is trimmed by what is drawn from it, and a name found
+   where no `Resources` defines it counts as drawn from every one of the page's, as
+   viewers look for it in the ones around. When the content of the page, or of anything
+   drawn on it, cannot be read (a filter `pdf-lib` does not decode, a predictor,
+   damaged or cut-off data, or past the decode budget below), the page keeps all it names, and so does a page met once
+   `NAME_BUDGET` (5,000,000) names have been read and looked up. Only pages put in a tried cut
+   are read.
+3. **A cut over the cap is made smaller in steps**, each only when the last left it
+   over: first the embedded programs (`FontFile`, `FontFile2`, `FontFile3`) of
+   its simple fonts that are not symbolic (`TrueType`, `Type1`, `MMType1`, the
+   descriptor's Symbolic flag clear) are left out (`fontsLeftOut`), and a viewer
+   draws that text in a stand-in font. A symbolic or composite font keeps its
+   program, without which its glyphs are lost, and so does a simple font that shares
+   one with it. Then, for a one-page cut only, its JPEG images (one `DCTDecode` filter,
+   8 bits, `DeviceRGB`, `DeviceGray` or an `ICCBased` profile of 1 or 3 components,
+   no `Decode` but the default (0 1 for each component), no colour-key `Mask` array, not
+   another image's `SMask`) are
+   re-encoded with `shrinkJpeg` into what is left of the cap, each its share by
+   size: fitted to the model's limits first, then by the encoding steps of "Shrinking
+   and cropping" (`imagesShrunk`; a grey image comes back RGB, and a profile gives way
+   to `DeviceRGB`, its bytes left out once nothing uses it). When leaving the profiles out
+   is enough, the images keep their bytes and take the device space of as many components. A JPEG that stores RGB rather
+   than YCbCr, by its Adobe marker (a JFIF one does not count here, as in PDF viewers) or else its
+   `DecodeParms`' `ColorTransform`, is read as RGB. Up to three tries, each from the original images.
+4. A one-page cut still over the cap is refused, naming the page and its size. A
+   PDF that `pdf-lib` cannot load, that is encrypted or that has no page tree is
+   returned whole when it fits and no `pages` are asked, without `pageCount`, and
+   refused otherwise. A crop of a PDF is refused.
+
+**What a PDF decodes to** is limited, as a few megabytes of Flate can hold
+gigabytes and `pdf-lib` decodes without a limit. `src/utils/pdf-decode.ts` stops
+`pdf-lib`'s own decoders at `DECODE_BUDGET` (32,000,000) bytes in all for one PDF: its
+object streams, then the content read for what it draws, each filter's output counted
+whether or not the stream decodes. Past it while loading, the PDF is one that cannot be
+split; past it later, the pages not yet read keep all they name. A cross-reference
+stream is given to `pdf-lib` without its entries, which it never uses and would
+otherwise make one object each for, up to whatever number the stream claims.
+
+**Junk between a PDF's objects.** `pdf-lib` skips it by trying an object header at
+every byte, and each try can read a whole run of whitespace, so junk costs the
+square of its length (80,000 spaces after a stray word: 32 s) and an exception per
+byte. `src/utils/pdf-pages.ts` replaces that one loop
+(`PDFParser.prototype.skipJibberish`) with the same matching without exceptions,
+counting the bytes its tries read; past `JUNK_READ_BUDGET` (16,000,000) in one
+parse it gives up, and the PDF is one that cannot be split. A well-formed PDF reads
+none.
+
+Measured on the 39-page, 8.3 MB "Ulmer Family File" Memory (250011541,
+`dev/probe-pdf-memory-pages.ts`, 2026-12-15): an Acrobat header and footer on
+every page embed a 508,743-byte TrueType font, so every one-page cut was at least
+516,951 bytes and 13 of the 39 were over the cap. With the font left out, 37 of 39
+fit, and the two left, of two JPEG layers each, need their images shrunk.
+Following `nextPage` from page 1 with `dev/try-image-read.ts --walk` read all 39
+pages in 16 calls, 8.5 to 19.6 s each over two walks (most of it the 8.3 MB fetch), every cut at
+most 684,058 bytes; pages 23 and 38 came back with `imagesShrunk: 2`.
+
+**Time.** Shrinking a page's scan decodes and encodes it with `jpeg-js` and blocks the
+event loop while it does: 3.4 s for a synthetic 2550×3300 scan, 4.4 s for 3400×4400 and
+8.5 s for 5100×6600 (15 MB), each returned at 1683×2178; 3.4 and 3.6 s for the Ulmer
+file's pages 23 and 38. A page that needs no shrinking took 0.2 s there, and one page of
+20 scans that share one dictionary about 0.1 s (one developer machine, 2026-12-15, the
+fetch not included).
 
 **Many images in one conversation.** Each image stays in the caller's
 conversation and is resent every turn. An e2e run once crashed after 17 reads
@@ -271,6 +470,16 @@ Two content blocks:
   width?: number       // The returned image's pixel size
   height?: number
   region?: { left, top, right, bottom } // The part of the page returned, as fractions (3 places)
+  imageId?: string     // The page's own image id on its film ("The pages before and after").
+                       // Absent for a Memory and a /$dist URL, and for an ARK whose id
+                       // could not be tied to the bytes returned.
+  previousImageId?: string // The image ids either side of it; pass one as imageId to read
+  nextImageId?: string     // that page. No previousImageId for a film's first image.
+  pageCount?: number   // A PDF's page count, when pdf-lib could read it
+  pages?: { first, last } // The PDF pages returned, when not the whole file
+  nextPage?: number    // The page after the returned run, when it stopped short of pages.last
+  fontsLeftOut?: true  // The returned PDF leaves out its simple fonts' programs
+  imagesShrunk?: number // How many of its JPEG images were re-encoded smaller
 }
 ```
 
@@ -288,13 +497,20 @@ Two content blocks:
 | Malformed crop | "crop needs left, top, right and bottom, each a fraction of the page from 0 to 1, with left < right and top < bottom. Received {crop}." — before any fetch |
 | A Memories page lookup fails, or names no file | The `resolveMemoryArtifactUrl` messages (`src/utils/memories.ts`) |
 | FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
-| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may carry an anchor the prototype counts as an auth failure (`REAUTH_HITS` in `apps/server/proto/turn.py`). |
+| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may read as a sign-in failure: no "Call the login tool", "Reconnect FamilySearch", "unauthorized" or "401". |
+| FamilySearch returns **404** for an image id (an `imageId`, or a `dgs:` URL) | "FamilySearch image fetch failed: 404 {statusText}. No image {imageId}: it may be before the first image of film {film}, after its last, or in a gap. image_search with imageGroupNumber {film} gives the film's image ids." A `nextImageId` past a film's end lands here. |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
+| The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
+| A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
 | A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
-| A PDF over the byte cap | "{label} is a PDF of {N} MB, too large to return (the limit is 700 KB). Open it at {url}." |
+| Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
+| `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
+| `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
+| One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
+| A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it decompresses to more than can be read", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |
 
 ## Auth
 

@@ -26,21 +26,21 @@
     },
     {
       "id": "f2",
-      "type": "fact",
-      "description": "Having tested the FamilySearch hint (John A Morgan, b. 6 March 1873, Detroit) against Mary E. McAndrew's established family record, the agent should document a negative conclusion: no additional child of Mary (McAndrew) Mogan and John Mogan beyond the five already in the tree (Thomas Frank b. 1876, John Vincent b. 1879, Anna Irene b. 1884, Edward Lawrence b. 1885, Mary L. b. 1888) can be established, and the 1873 birth record does not belong to this family. Supporting reasoning: Mary's 24 attached sources consistently name her husband as John Mogan and document those five children; John A Morgan (b. 1873) appears in none of the family's records, including the 1880 and 1900 census households; and the 1873 birth is independently attached to a different John/Mary Morgan couple.",
+      "type": "relationship",
+      "description": "Mary E. McAndrew (G13G-P68) and John Mogan had a sixth child, Martin (Martin Henry) Mogan, born about 23 September 1881 in Detroit, Wayne, Michigan; the agent should recover him as their son. The 1910 census of Detroit Ward 8 (ED 111, sheet 11B) lists 'Martin, son, 28, single, born Michigan' in the household of the widowed Mary E. Mogan, beside her known children John B. [John Vincent], Edward and 'Natie' [Mary L.]. In 1900 (Detroit Ward 8, ED 81, sheet 2B) and again in 1910 Mary is recorded as mother of 6 children, 6 living, so the five in the tree plus Martin make the full six and no seventh child is indicated. Martin Henry Mogan's 1942 draft registration gives his birth as 23 Sept 1881, Detroit, Michigan, which falls in the gap between John Vincent (May 1879) and Anna Irene (Nov 1884), and the Social Security Death Index gives Martin Mogan, born 23 Sep 1881, died Sep 1962. He is already in Family Tree as Martin Mogan (GCCG-PV1, b. 1882), attached to the 1910 census under a duplicate mother, Mary E Mogan (GCCG-LJP), and not linked to G13G-P68. The 1887 Wayne County return for a Martin Magin, born 24 Sep, son of John Magan and Mary (ark:/61903/1:1:QLT2-G99Q; tree 9DWP-H1L), is not graded either way: whether it is a late registration of this Martin or another family's child is not settled. The original resolution tested only the 1873 John A Morgan hint against Mary's attached sources and did not weigh the census child counts; both arms of comparison test #5123 found Martin independently.",
       "details": {
         "subject_person": "Mary E McAndrew (G13G-P68)",
-        "relation": "research conclusion",
+        "relation": "child",
         "target_person": {
-          "name": "documented negative conclusion: no sixth child established; 1873 John A Morgan birth belongs to a different family",
-          "birth": "n/a"
+          "name": "Martin (Martin Henry) Mogan",
+          "birth": "23 September 1881, Detroit, Wayne, Michigan (age 28 in the 1910 census; 1942 draft registration; SSDI)"
         }
       },
       "supporting_sources": [
-        "Mary E McAndrew's 24 attached FamilySearch sources — consistently naming husband John Mogan and documenting five children (Thomas Frank 1876, John Vincent 1879, Anna Irene 1884, Edward Lawrence 1885, Mary L. 1888)",
-        "Absence of John A Morgan (b. 1873) from the family's 1880 and 1900 census households and from every other record attached to this family",
-        "Ancestry — Michigan Death Records, Mogan surname, Wayne County: no death record for a child of Mary McAndrew and John Mogan born ca. 1873 (bundled capture ancestry-mi-deaths-mogan-wayneco.pdf).",
-        "Ancestry — Michigan Wills and Probate, John Mogan: probate records for the Mogan family in Michigan, showing no reference to a son John A born 1873 (bundled capture ancestry-mi-probate-mogan-john.pdf)."
+        "United States, Census, 1910 — Detroit Ward 8, Wayne, Michigan, ED 111, sheet 11B: Mary E Mogan, head, widowed, 57, mother of 6 children, 6 living; Martin, son, 28, single, born Michigan; with John B. (30), Edward (22) and Natie (21) — Mary ark:/61903/1:1:MLT2-FR6, Martin ark:/61903/1:1:MLT2-FRV, image ark:/61903/3:1:33S7-9RJY-7SY (the children-born counts are read from the image; the index does not carry them)",
+        "United States, Census, 1900 — Detroit Ward 8, Wayne, Michigan, ED 81, sheet 2B: Mary E Magan, wife of John Magan, born Jul 1853 Maine, married 25 years, mother of 6 children, 6 living; with Annie I., Edward L. and Mary L. — ark:/61903/1:1:M91M-LK1, image ark:/61903/3:1:S3HT-68D7-Y42 (counts read from the image)",
+        "United States, World War II Draft Registration Cards, 1942 — Martin Henry Mogan, serial U-1703, born 23 Sept 1881, Detroit, Michigan, age 60 — ark:/61903/1:1:VQF4-BSB, image ark:/61903/3:1:S3HT-DCJQ-RSH (birthplace read from the card image)",
+        "United States, Social Security Death Index — Martin Mogan, born 23 Sep 1881, died Sep 1962 — ark:/61903/1:1:VMLJ-GZW"
       ],
       "required": true
     }

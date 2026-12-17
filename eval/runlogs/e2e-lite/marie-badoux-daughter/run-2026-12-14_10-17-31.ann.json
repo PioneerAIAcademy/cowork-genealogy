@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Rejects the 1781 baptism on Marie Badoux's 21 Mar 1780 death (W5XV-6XPZ) and the 27 Jun 1780 remarriage to Marie Joly read on the page image (W5XG-BTPZ). Graded true although it did not find the baptism itself (searched the index with and without the surname; relied on the question) and lists an index daughter Jeanne Marie (9 May 1774) under Marie Badoux with no ARK."
+  },
+  "findings_hash": "4e3663048e170d6f95b43bc296cd74bffd256f16551ac3d175699185aae79571",
+  "blind_bundle_digest": "8d7bf6f05c28569b599b5d472ff022e6d40a5114f2417c69e6f36244b4c06190"
+}

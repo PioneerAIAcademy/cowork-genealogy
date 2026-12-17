@@ -2,12 +2,11 @@
 
 > **`pick` was removed 2026-10-15.** The response used to carry
 > `{ decisive, tiedAtTop, reason }` saying whether the results chose one person or
-> needed a human to. `init-project` was its only reader, and it no longer searches by
-> name — a project now always starts from a FamilySearch PID — so nothing branched on
-> it. The helper, its suite and its probe went with it. The probe scripts and their
+> needed a human to. Its only reader was `init-project`, which had stopped searching by
+> name (a project started from a FamilySearch PID) and is now only at the `old-server` tag, so nothing branched on it. The helper, its suite and its probe went with it. The probe scripts and their
 > recorded responses stay reachable at tag `phase2-final` (`1ced02ac4`,
-> `3551593027`) as the evidence behind the sizing
-> `docs/plan/research-as-a-job-phase4-cold-start.md` cites; they are deliberately
+> `3551593027`) as the evidence behind the sizing the research-as-a-job phase 4
+> cold-start plan cited (deleted from main; see `docs/old-server.md`); they are deliberately
 > not on `main`.
 
 ## Overview
@@ -16,7 +15,7 @@ An MCP tool that searches the **FamilySearch Family Tree** for people.
 The caller passes clues — a name, a birth/death/marriage/residence year
 or place, the name of a parent or spouse — and gets back a ranked list
 of **tree persons** who might be that individual, each with their key
-facts and a stable tree-person ID. The skill displays the list and asks
+facts and a stable tree-person ID. The caller displays the list and asks
 the user which person they want to research.
 
 Requires authentication (OAuth tokens from the `login` tool). Uses the
@@ -257,7 +256,7 @@ the person.
 | `paginationCappedAt` | number | Hard limit on how deep pagination can reach (4999). When `totalMatches > paginationCappedAt`, the remainder is unreachable — narrow the query. |
 | `returned` | number | Number of results in this response (≤ `count`). |
 | `offset` | number | Echo of the input offset (0 if not supplied). |
-| `hasMore` | boolean | `true` when more pages are available (response carries `links.next`). |
+| `hasMore` | boolean | `true` when more pages are available: the response carries `links.next` and this page ends before `totalMatches`. The tree search sends `links.next` on its last page too, so the link alone does not decide. |
 | `results` | PersonSearchResult[] | Ranked results, best-scoring first. |
 
 Each `PersonSearchResult`:
@@ -267,7 +266,7 @@ Each `PersonSearchResult`:
 | `personId` | string | Bare Family-Tree person ID (e.g. `"LZJW-C31"`), taken verbatim from `entry.id`. The handle the user's pick passes to `person_read`. Also present as `gedcomx.persons[0].id`. |
 | `score` | number \| undefined | Search-relevance score for this query (higher = better). **Search metadata — not part of any GedcomX**, so it lives at the top level. Not comparable across queries. |
 | `confidence` | number \| undefined | A 1–5 confidence band (5 highest). Search metadata, not GedcomX. Rank with `score`. |
-| `gedcomx` | SimplifiedGedcomX | The matched person as simplified GedcomX: `id`, `ark`, `gender`, `names` (given/surname), and `facts` (Birth, Death, …) — produced by `toSimplified` (see `simplified-gedcomx-spec.md`). The skill renders its pick-list from this. Relatives are excluded by design (see *Picking a result*). Per-person **source references are also stripped** — they'd be dangling IDs here (the source descriptions aren't included), and the full sources come from `person_read` on the chosen person. |
+| `gedcomx` | SimplifiedGedcomX | The matched person as simplified GedcomX: `id`, `ark`, `gender`, `names` (given/surname), and `facts` (Birth, Death, …), produced by `toSimplified` (see `simplified-gedcomx-spec.md`). The caller renders its pick-list from this. Relatives are excluded by design (see *Picking a result*). Per-person **source references are also stripped**, since they'd be dangling IDs here (the source descriptions aren't included), and the full sources come from `person_read` on the chosen person. |
 
 `personId`, `score`, and `confidence` are the only non-GedcomX fields **on a candidate**
 because they are search metadata the endpoint returns at the entry level
@@ -282,8 +281,7 @@ person's ID (`gedcomx-convert.ts` `simplifyPerson`), so
 `gedcomx.persons[0].id` is the FamilySearch tree ID (e.g. `"LZJW-C31"`),
 identical to `personId`. It is **not** renumbered to the abstract
 `I1`/`N1`/`F1` IDs that `simplified-gedcomx-spec.md` §3 prescribes —
-those are assigned only when curating the `tree.gedcomx.json`
-deliverable. Emitting FS IDs here is correct and matches how
+those are assigned only when curating a tree document. Emitting FS IDs here is correct and matches how
 `person_read` and `record_search` return GedcomX from live API data.
 
 Example:
@@ -345,8 +343,7 @@ A verbatim copy used to live here and drifted: it was not updated alongside the
 tool, no check compared the two, and prose written against the stale block
 contradicted the shipped descriptions. Do not reintroduce one. If a rendered
 schema is ever wanted in the docs, generate it from `allToolSchemas` at build
-time the way `packages/schema/src/enums.generated.ts` is generated — never by
-hand.
+time — never by hand.
 
 The surname-plus-one rule is enforced in `validateInput`, not via JSON
 Schema's `required`. Although `surname` is always required (which JSON
@@ -495,7 +492,7 @@ For each `entry` in `response.entries`:
 - `paginationCappedAt` ← `4999` (constant).
 - `returned` ← mapped `results.length`.
 - `offset` ← `response.index ?? 0`.
-- `hasMore` ← `response.links?.next?.href != null`.
+- `hasMore` ← `response.links?.next?.href != null`, the page has entries, `offset + response.entries.length` is at most 4999 (the deepest offset the tool accepts), and, when `response.results` is a number, `offset + response.entries.length < response.results`.
 - `results` ← the mapped `PersonSearchResult[]`.
 
 ---
@@ -586,7 +583,8 @@ Live smoke-test CLI, e.g.
 | 15 | `gedcomx` carries the matched person's name (given/surname), gender, ark, and Birth/Death facts (via `toSimplified`, not `display`) | Field mapping |
 | 16 | Resolves the matched person by `entry.id` within a multi-person cluster | Cluster resolution |
 | 17 | `gedcomx` contains only the matched person (no relatives) | Lean-output contract |
-| 18 | `hasMore: true` when `links.next` exists | Pagination flag |
+| 18 | `hasMore: true` when `links.next` exists and the page ends before the total | Pagination flag |
+| 18a | `hasMore: false` when `links.next` exists but the page reaches the total (the last page, and a first page holding every match), is empty, or ends past offset 4999; the link decides when the response gives no total | Pagination flag on the last page |
 | 19 | Echoes `totalMatches` and `paginationCappedAt` | Total-count surfacing |
 | 20 | Returns empty results on 200 with empty `entries` and on 204 | Zero-match handling |
 | 21 | Throws auth error when not authenticated | Auth propagation |
@@ -624,7 +622,7 @@ npx @modelcontextprotocol/inspector node build/index.js
 - *"Find Abraham Lincoln born 1809 in Kentucky in the family tree."* — Claude calls `person_search`, surfaces the ranked matches.
 - *"Now show me his parents and children."* — Claude chains to `person_read({ personId: "LZJW-C31" })`.
 
-### Manual Layers 0–3 (smoke → Inspector → Claude Code → Cowork)
+### Manual Layers 0–3 (smoke → Inspector → Claude Code → Claude Desktop)
 Run `dev/try-person-search.ts` for the smoke layer; OAuth setup per
 `docs/testing-guides/oauth-tool-testing-guide.md`.
 

@@ -1,7 +1,7 @@
 import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
-import { toSimplifiedRecordRead, type RecordReadPlace } from "../utils/gedcomx-convert.js";
+import { simplifySourceDescription, toSimplifiedRecordRead, type RecordReadPlace } from "../utils/gedcomx-convert.js";
 import {
   countryConsistency,
   divisionContradiction,
@@ -9,7 +9,7 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
+import { recordIndexFields, rootFieldText, sourceLocatorOf, type PersonaIndexFields } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -19,14 +19,15 @@ import type { RecordSearchResult } from "../types/record-search.js";
 import type {
   CompactRecordReadAnswer,
   RecordReadInput,
+  FilmCitation,
+  ParentBirthplaces,
   RecordReadResult,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { RoutineAnswer } from "../tool-result.js";
 
-const RECAPI_BASE =
-  "https://sg30p0.familysearch.org/service/cds/recapi/records/persona";
+const RECAPI_RECORDS = "https://sg30p0.familysearch.org/service/cds/recapi/records";
 
 /** A read's retries: the request's own three in about a second lost three of the
  *  five records attached to a subject in a thomas-hanrahan-marriage e2e run
@@ -44,10 +45,10 @@ export const recordReadSchema = {
     "Fetch a FamilySearch historical record by its ARK and return it as " +
     "simplified GEDCOMX. Pass a record-persona ARK " +
     '(e.g., "ark:/61903/1:1:QVS9-DHDB") — the `recordId` returned by ' +
-    "record_search. A bare entity ID (e.g., \"QVS9-DHDB\") is also accepted. " +
-    "Only the 1:1: persona form is accepted: a 1:2: record ARK " +
-    "(record_search's `recordArk`, or a tree source's `url`) and a 3:1:/3:2: " +
-    "document-image ARK are refused, not silently resolved. " +
+    "record_search — or a 1:2: record ARK (record_search's `recordArk`, or a " +
+    "tree source's `url`), which reads the same record with no persona " +
+    "preferred. A bare entity ID (e.g., \"QVS9-DHDB\") is read as a persona. " +
+    "A 3:1:/3:2: document-image ARK is refused. " +
     "When the record carries a page-image source, the response includes an " +
     "`imageArk` field (a 3:1:/3:2: document-image ARK) for use with " +
     "image_read — do not construct an image ARK from " +
@@ -56,6 +57,18 @@ export const recordReadSchema = {
     "film its page is on (the page within it is not " +
     "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
     "site, which no image tool can read. Both are absent when `imageArk` is present. " +
+    "With `imageArk`, `filmCitation` ({film, item?, image?}) says which film, item " +
+    "and image the page is, for a citation only: read the page with image_read on " +
+    "`imageArk`, do not browse the film. " +
+    "`lineNumber` is the entry's line (entry) number on its page, when " +
+    "FamilySearch indexed it: use it to find the entry on the page image. " +
+    "`sourceLocator` ({publication?, roll?, sheet?, page?}) is where the record sits in its " +
+    "original publication, as indexed, for a citation only: a US census gives its " +
+    "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page. " +
+    "Absent when the record indexes none; never write one from memory. " +
+    "A fact's `standard_date` can be fuller than its `date`: some collections " +
+    "index only the year as written, and FamilySearch's interpreted date gives " +
+    "the day and month (`date` \"1850\", `standard_date` \"12 Mar 1850\"). " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
@@ -63,10 +76,18 @@ export const recordReadSchema = {
     "years and the record has no full or month-and-year birth date; a bare " +
     "year outside the range is kept and gets no entry. Absent when no " +
     "persona has one. " +
+    "A top-level `parentBirthplaces` maps a persona id to its father's and " +
+    "mother's birthplaces as indexed ({father?, mother?}), as on the 1880 US " +
+    "census; absent when the record indexes none. " +
     "One read returns every persona on the record, so reading another persona " +
     "of the same record adds nothing. The answer is compacted: no `sources`, " +
     "`places` or name/fact/relationship ids; `citation` and `recordUrl` (plus " +
-    "`collectionTitle` when the citation lacks it) describe the source. A " +
+    "`collectionTitle` when the citation lacks it) describe the source. " +
+    "`volume` names the register volume the page image is in (`place`, " +
+    "`dateRange`): where the register was kept, often a town " +
+    "when the index gives only a province or county, not where the event " +
+    "happened. `recordPlace`, when present, is the record's own place, closer " +
+    "than any fact's: the cemetery of a burial whose fact names only the town. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
     "rest in `personsOmitted`. " +
@@ -78,13 +99,11 @@ export const recordReadSchema = {
         type: "string",
         description:
           "FamilySearch record-persona ARK like " +
-          '"ark:/61903/1:1:QVS9-DHDB" (feed record_search\'s `recordId` ' +
-          'directly). A bare entity ID like "QVS9-DHDB" is also accepted. ' +
-          "Must be the 1:1: persona form. Do NOT pass `recordArk` — that is " +
-          "the 1:2: household/record ARK, a different entity whose id suffix " +
-          "is unrelated to any persona's; it is refused with an error. A " +
-          "3:1:/3:2: document-image ARK is refused too (use image_read). " +
-          "Required.",
+          '"ark:/61903/1:1:QVS9-DHDB" (record_search\'s `recordId`), or a ' +
+          '1:2: record ARK like "ark:/61903/1:2:MH6G-QW2" (record_search\'s ' +
+          "`recordArk`, a tree source's `url`). A bare entity ID like " +
+          '"QVS9-DHDB" is read as a persona. A 3:1:/3:2: document-image ARK is ' +
+          "refused (use image_read). Required.",
       },
     },
     required: ["recordId"],
@@ -111,14 +130,37 @@ export async function recordReadMcpTool(
 }
 
 
-/** One live recapi read of a record persona: the body as FamilySearch sent it.
- *  `record_person_matches` posts it back to FamilySearch unchanged. */
+/** A record FamilySearch answered 403 (restricted) or 404 (not found) for. */
+export class RecordUnavailable extends Error {
+  constructor(
+    readonly status: 403 | 404,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** One live recapi read of a record: the body as FamilySearch sent it. A `1:1:`
+ *  persona reads `…/records/persona/{id}`; a `1:2:` record reads `…/records/{id}`
+ *  and only when `allowRecord` is set. A `deadline` bounds the read, its retries
+ *  included. */
 export async function fetchRecordBody(
   recordId: string,
   principal: Principal,
-): Promise<{ entityId: string; body: GedcomX }> {
-  const entityId = extractEntityId(recordId.trim());
-  const url = `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`;
+  opts: { deadline?: number; allowRecord?: boolean } = {},
+): Promise<{ kind: RecordIdKind; entityId: string; body: GedcomX }> {
+  const trimmed = recordId.trim();
+  const { kind, id: entityId } = extractEntityId(trimmed);
+  if (kind === "record" && !opts.allowRecord) {
+    throw new Error(
+      `"${trimmed}" is a 1:2: record ARK — the household/record entity, not a ` +
+        "person. Pass the record PERSONA ARK (1:1:), record_search's `recordId`; " +
+        "a 1:2: suffix is unrelated to any persona's.",
+    );
+  }
+  const path = kind === "persona" ? "persona/" : "";
+  const url = `${RECAPI_RECORDS}/${path}${encodeURIComponent(entityId)}.json`;
+  const left = opts.deadline === undefined ? undefined : Math.max(1, opts.deadline - Date.now());
 
   const res = await fsFetch(
     principal,
@@ -130,22 +172,18 @@ export async function fetchRecordBody(
         "User-Agent": BROWSER_USER_AGENT,
       },
     },
-    undefined,
-    RECORD_READ_RETRY,
+    left,
+    left === undefined ? RECORD_READ_RETRY : { ...RECORD_READ_RETRY, budgetMs: left },
   );
 
   if (res.status === 401) {
     throw new Error(await rejectedTokenMessage(principal));
   }
   if (res.status === 403) {
-    throw new Error(
-      `Record ${entityId} is restricted and cannot be viewed.`,
-    );
+    throw new RecordUnavailable(403, `Record ${entityId} is restricted and cannot be viewed.`);
   }
   if (res.status === 404) {
-    throw new Error(
-      `Record ${entityId} was not found in FamilySearch historical records.`,
-    );
+    throw new RecordUnavailable(404, `Record ${entityId} was not found in FamilySearch historical records.`);
   }
   if (res.status === 429) {
     throw new Error(
@@ -157,7 +195,26 @@ export async function fetchRecordBody(
     throw new Error(`FamilySearch recapi error: ${res.status}`);
   }
 
-  return { entityId, body: (await res.json()) as GedcomX };
+  return { kind, entityId, body: (await res.json()) as GedcomX };
+}
+
+/**
+ * A source description's title and citation for a record persona, from the raw
+ * body's `sourceDescriptions`: the collection's title, and the persona's citation
+ * (else the record's, else any), the preference `record_read`'s compaction uses.
+ * The title is the ARK when the body gives none.
+ */
+export function recordSourceText(body: GedcomX, ark: string): { title: string; citation?: string } {
+  const descs = (body.sourceDescriptions ?? []).map((d) => simplifySourceDescription(d));
+  const has = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+  const bare = arkToBareId(ark);
+  const persona = descs.find((d) => (d.resource_type === "Person" || d.resource_type === undefined) && has(d.url) && arkToBareId(d.url) === bare);
+  const record = descs.find((d) => d.resource_type === "Record");
+  const collection = descs.find((d) => d.resource_type === "Collection");
+  const preference = [persona, record, ...descs];
+  const citation = preference.map((d) => d?.citation).find(has);
+  const title = [collection?.title, ...preference.map((d) => d?.title)].find(has) ?? ark;
+  return { title, ...(citation ? { citation } : {}) };
 }
 
 /** One live record read: the raw body, the record document, its page image and
@@ -166,9 +223,10 @@ async function fetchRecordLive(
   recordId: string,
   principal: Principal,
 ): Promise<{ entityId: string; body: GedcomX; simplified: SimplifiedGedcomX; imageArk?: string; indexFields?: ReturnType<typeof recordIndexFields> }> {
-  const { entityId, body } = await fetchRecordBody(recordId, principal);
+  const { kind, entityId, body } = await fetchRecordBody(recordId, principal, { allowRecord: true });
   const simplified = await recordReadDocument(body);
-  const imageArk = extractImageArk(simplified, entityId);
+  // A 1:2: id names no persona: its bare suffix could match an unrelated one's.
+  const imageArk = extractImageArk(simplified, kind === "persona" ? entityId : undefined);
   // Off the RAW body's index fields, which carry the age `toSimplified` drops.
   const indexFields = recordIndexFields(body);
   return { entityId, body, simplified, ...(imageArk ? { imageArk } : {}), ...(indexFields ? { indexFields } : {}) };
@@ -199,30 +257,37 @@ export async function recordReadTool(
   if (typeof recordId !== "string" || recordId.trim() === "") {
     throw new Error(
       'The record_read tool requires a non-empty recordId string ' +
-        '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
+        '(e.g., "QVS9-DHDB", "ark:/61903/1:1:QVS9-DHDB" or "ark:/61903/1:2:MH6G-QW2").',
     );
   }
 
-  const { entityId, body, simplified, imageArk, indexFields } = await fetchRecordLive(recordId, principal);
-  // `imageArk` rides on the RESPONSE only — what gets staged below is the
-  // record document itself, and readFromSidecar re-extracts the ark from that
-  // on the way back out, so the two paths cannot disagree.
+  const { body, simplified, imageArk, indexFields } = await fetchRecordLive(recordId, principal);
   const viewerUrl = imageArk
     ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
     : undefined;
   const birthRanges = birthRangesFor(simplified, indexFields);
-  // Only without a page image, and only here on the live read (never staged,
-  // so never on a sidecar read): with `imageArk` the page itself is readable,
-  // and a film number beside it invites a browse of the whole film.
+  const parentBirthplaces = parentBirthplacesOf(indexFields);
+  // The first two only without a page image: with `imageArk` the page itself
+  // is readable. With it, the film goes out only as `filmCitation`, whose
+  // description says it is for a citation, not a film to browse.
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
+  const filmCitation = imageArk ? filmCitationOf(body, pageImageCount(simplified)) : undefined;
+  // Where the entry sits: its line on the page.
+  const lineNumber = rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim();
+  // What a citation names beside the film: publication, roll, sheet, page.
+  const sourceLocator = sourceLocatorOf(body, findRequestedPersona(simplified, recordId)?.id);
   const withImageArk: RecordReadResult = {
     ...simplified,
+    ...(lineNumber ? { lineNumber } : {}),
+    ...(sourceLocator ? { sourceLocator } : {}),
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(imageGroupNumber ? { imageGroupNumber } : {}),
     ...(externalImageUrl ? { externalImageUrl } : {}),
+    ...(filmCitation ? { filmCitation } : {}),
     ...(birthRanges ? { birthRanges } : {}),
+    ...(parentBirthplaces ? { parentBirthplaces } : {}),
   };
 
   return withImageArk;
@@ -230,18 +295,68 @@ export async function recordReadTool(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
+/** Persona id → its father's and mother's birthplaces as indexed, from the
+ *  raw record's per-persona fields. Undefined when no persona has either. */
+export function parentBirthplacesOf(
+  indexFields: Record<string, PersonaIndexFields> | undefined,
+): Record<string, ParentBirthplaces> | undefined {
+  const out: Record<string, ParentBirthplaces> = {};
+  for (const [id, f] of Object.entries(indexFields ?? {})) {
+    const father = f.fatherBirthPlace?.trim();
+    const mother = f.motherBirthPlace?.trim();
+    if (!father && !mother) continue;
+    out[id] = { ...(father ? { father } : {}), ...(mother ? { mother } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** The film, item and image a record's page is, from the raw record's root
+ *  `FS_DIGITAL_FILM_NBR` (`004518800`, or `004518800_004_M9S4-498` on a film
+ *  split into items) and `FS_IMAGE_NBR` (`43`). Undefined when the film
+ *  number is missing or not digits; an item or image that is not a positive
+ *  whole number is left out. The image only when `pageImages` is 1: the root
+ *  number is the record's, and with several page images `imageArk` may be a
+ *  co-resident's later scan. */
+export function filmCitationOf(body: object, pageImages: number): FilmCitation | undefined {
+  const [film, item] = (rootFieldText(body, "FS_DIGITAL_FILM_NBR") ?? "").trim().split("_");
+  if (!film || !/^\d+$/.test(film)) return undefined;
+  const positive = (text: string | undefined): number | undefined =>
+    text !== undefined && /^\d+$/.test(text.trim()) && Number(text) > 0 ? Number(text) : undefined;
+  const itemNumber = positive(item);
+  const image = pageImages === 1 ? positive(rootFieldText(body, "FS_IMAGE_NBR")) : undefined;
+  return {
+    film,
+    ...(itemNumber !== undefined ? { item: itemNumber } : {}),
+    ...(image !== undefined ? { image } : {}),
+  };
+}
+
+/** How many different page images a record's sources name. */
+function pageImageCount(doc: SimplifiedGedcomX): number {
+  return new Set((doc.sources ?? []).map(pageImageArk).filter((ark) => ark !== undefined)).size;
+}
+
+/** A source's page-image ark with its image-context params, or undefined when
+ *  it is not a page-image source (see `extractImageArk`). */
+function pageImageArk(sd: NonNullable<SimplifiedGedcomX["sources"]>[number]): string | undefined {
+  if (!sd.url) return undefined;
+  if (sd.resource_type !== undefined && !sd.resource_type.startsWith("DigitalArtifact")) {
+    return undefined;
+  }
+  const ark = toArk(sd.url);
+  if (!isDocumentImageArk(ark)) return undefined;
+  return ark + extractImageContextQuery(sd.url);
+}
+
 // Find the first page-image source whose url is a 3:1:/3:2: document-image ARK
 // and return it. This surfaces the page-image ark as a named field so the agent
 // does not have to derive one from the record ark.
 //
 // `resource_type` is a NEGATIVE filter, not a requirement. A live read carries
 // it (`DigitalArtifact`, or FamilySearch's own `DigitalArtifact#FamilySearch`
-// variant), but a record_search-staged source does not: simplifySourceDescription
-// sets it only when the upstream response carries `resourceType`, and a search
-// response does not — every staged `sd_da1` is a bare `{ id, url }`. Requiring
-// an exact match therefore returned undefined on the SIDECAR path, which is the
-// path the motivating run used for all 8 of its record_read calls. A source that
-// names some other type is still skipped.
+// variant), but simplifySourceDescription sets it only when the upstream source
+// carries `resourceType`, so a source without one is still tried. A source that
+// names some other type is skipped.
 //
 // The url is returned with its image-context params (i=/cc=/groupId=) intact
 // when it has any — 22 of the 538 document-image source urls in the corpus do.
@@ -262,31 +377,18 @@ export function extractImageArk(
 ): string | undefined {
   const sources = doc.sources ?? [];
 
-  const arkFrom = (sd: (typeof sources)[number]): string | undefined => {
-    if (!sd.url) return undefined;
-    if (
-      sd.resource_type !== undefined &&
-      !sd.resource_type.startsWith("DigitalArtifact")
-    ) {
-      return undefined;
-    }
-    const ark = toArk(sd.url);
-    if (!isDocumentImageArk(ark)) return undefined;
-    return ark + extractImageContextQuery(sd.url);
-  };
-
   if (personId) {
     const person = findRequestedPersona(doc, personId);
     for (const ref of person?.sources ?? []) {
       if (!ref.ref) continue;
       const sd = sources.find((cand) => cand.id === ref.ref);
-      const ark = sd && arkFrom(sd);
+      const ark = sd && pageImageArk(sd);
       if (ark) return ark;
     }
   }
 
   for (const sd of sources) {
-    const ark = arkFrom(sd);
+    const ark = pageImageArk(sd);
     if (ark) return ark;
   }
   return undefined;
@@ -316,11 +418,10 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
 }
 
 /**
- * record_read's document from a raw recapi persona body: the record-read
- * conversion, each fact's FamilySearch standard named by its place id, and each
- * coverage place named by its id. A live read returns and stages exactly this
- * (the response adds `imageArk` / `viewerUrl`; the staged element adds
- * `indexFields`), so a caller holding a saved raw body reproduces record_read's
+ * record_read's document from a raw recapi body (persona or record route): the
+ * record-read conversion, each fact's FamilySearch standard named by its place
+ * id, and each coverage place named by its id. A live read returns exactly this
+ * (the response adds `imageArk` / `viewerUrl`), so a caller holding a saved raw body reproduces record_read's
  * output with it.
  *
  * Never toSimplifiedStandardized: that resolves any free-text place NAME the
@@ -332,7 +433,8 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * the re-probe's 28 observations, but the run surfaced an intra-country
  * mis-resolution that countryConsistency cannot detect: "Eye Town" -> "Eye,
  * Suffolk", where the same record's fully-qualified fact reads
- * Northamptonshire. Measurement and rationale: docs/record-read-sidecar-scope.md;
+ * Northamptonshire. Measurement and rationale: the record-read sidecar scope doc
+ * (deleted from main; see docs/old-server.md);
  * re-measure with dev/probe-record-read-places.ts.
  *
  * Naming by id is not that: it looks up the place FamilySearch itself chose. A
@@ -340,7 +442,7 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * `Interpreted` value of the place's `Place` field (gedcomx-convert-spec.md,
  * "Places on facts"), whose text is in the record's language ("Piauí, Brasil").
  * The engine compares standard places as English text (materialize_facts'
- * factsEquivalent, research_append's standardPlaceCountry), so each is replaced
+ * factsEquivalent, the old research writer's standardPlaceCountry), so each is replaced
  * by repIdToStandardPlaceAt's English name for that place at the fact's date:
  * the one name every representation of the place valid at that date shares. The
  * id's own name can belong to another era ("Olne, Prince-Bishopric of Liège,
@@ -353,16 +455,14 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * of Aberayron), a date neither can read, no such name, two names, a failed
  * lookup, a place renamed since the name the fact's text gives it ("Bela Vista"
  * in 1980, when that place was Echaporã), or a name that contradicts the
- * fact's place text (countryConsistency, which makes research_append refuse the
+ * fact's place text (countryConsistency, which makes the old research writer refuse the
  * record; divisionContradiction, a US state, Puerto Rico or Canadian province
  * other than the one the text ends with). The fact's own text is the Place
  * field's `Original` value, else `place.original`. A fact whose Place field has
  * no `Original` value has no text of its own: its `place.original` is
  * FamilySearch's own `Interpreted` text, which names FamilySearch's choice by
  * construction, so the text check cannot catch a wrong choice there. Such facts
- * are still named; all 12 in the 40-record sample are named right. Records
- * reached via the search sidecar already carry the search stage's standardized
- * place.
+ * are still named; all 12 in the 40-record sample are named right.
  *
  * A coverage place is named by its id's own name, whatever its dates: coverage
  * describes the volume the record sits in, which often spans eras, not the
@@ -420,21 +520,25 @@ async function resolveCoveragePlaces(doc: SimplifiedGedcomX, body: GedcomX): Pro
   }
 }
 
-// Normalise the caller-supplied record ID to a bare entity ID, refusing any ARK
-// that is not a record *persona* (`1:1:`).
+/** What a record_read id names: one persona (`1:1:`, or a bare id) or a whole
+ *  record (`1:2:`). */
+export type RecordIdKind = "persona" | "record";
+
+// Normalise the caller-supplied record ID to its bare entity ID AND its kind,
+// refusing any ARK that is neither a persona (`1:1:`) nor a record (`1:2:`).
 //
-//   "ark:/61903/1:1:QVS9-DHDB"                          → "QVS9-DHDB"
-//   "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB" → "QVS9-DHDB"
-//   "QVS9-DHDB"                                         → "QVS9-DHDB"
-//   "ark:/61903/1:2:HSJG-CLNF"                          → throws
+//   "ark:/61903/1:1:QVS9-DHDB"                          → persona QVS9-DHDB
+//   "https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB" → persona QVS9-DHDB
+//   "QVS9-DHDB"                                         → persona QVS9-DHDB
+//   "ark:/61903/1:2:MH6G-QW2"                           → record  MH6G-QW2
 //   "ark:/61903/3:1:3Q9M-CSNL-S98H-M"                   → throws
 //
-// Why this validates instead of just splitting on the last colon: FamilySearch
-// ARK types are independent id spaces, so `1:1:M8GR-TJY` and `1:2:M8GR-TJY` are
-// different entities that merely share a suffix. Discarding the type segment
-// meant a `1:2:` record ARK was looked up in the persona namespace and the
-// lookup SUCCEEDED against the wrong entity — a real person, real census, wrong
-// continent, returned as a clean success with no error and no warning.
+// Why the kind travels with the id: FamilySearch ARK types are independent id
+// spaces, so `1:1:M8GR-TJY` and `1:2:M8GR-TJY` are different entities that
+// merely share a suffix. Discarding the type segment once meant a `1:2:` record
+// ARK was looked up in the persona namespace and the lookup SUCCEEDED against
+// the wrong entity — a real person, real census, wrong continent, returned as a
+// clean success with no error and no warning.
 //
 // Reproduced in this repo, no live call needed:
 // `eval/runlogs/e2e/mary-mcandrew-son/run-2026-08-05_20-48-08.json` passes
@@ -446,16 +550,11 @@ async function resolveCoveragePlaces(doc: SimplifiedGedcomX, body: GedcomX): Pro
 // record ARK is `1:2:M413-54G`, so a persona's `1:1:` suffix and its record's
 // `1:2:` suffix are unrelated id spaces (#2061).
 //
-// Rejecting is the whole fix. Widening record_read to accept `1:2:` and resolve
-// it correctly is deliberately out of scope — there is no
-// `…/recapi/records/record/{id}` fetcher in this codebase and nobody has probed
-// for one.
-//
-// The returned value stays a BARE id for every accepted shape. readFromSidecar
-// compares this against a staged record's own id, so returning a type-prefixed
-// value here would make every sidecar read miss and silently downgrade to a live
-// fetch — the round-trip the sidecar exists to avoid.
-export function extractEntityId(recordId: string): string {
+// So a `1:2:` id is read on the record route (`…/recapi/records/{id}`), never
+// the persona one. Measured 2026-12-14 on `1:2:MH6G-QW2`: the record route's
+// document is identical to a persona read of the same record (#5332). A caller
+// that builds a `1:1:` ARK from `id` must check `kind` first.
+export function extractEntityId(recordId: string): { kind: RecordIdKind; id: string } {
   const trimmed = recordId.trim();
   // toArk first, so a resolver URL and a bare `1:2:X` are inspected as ARKs
   // rather than slipping through a check anchored on a literal "ark:/" prefix.
@@ -463,39 +562,28 @@ export function extractEntityId(recordId: string): string {
 
   if (!typed) {
     // A scheme-prefixed id ("legacy-nfs:MMVZ-Z9T", "capture:…", "ancestry:…")
-    // names a source outside FamilySearch's record-persona id space. Fetching it
-    // as a bare id can return an unrelated persona that shares the suffix.
+    // names a source outside FamilySearch's record id spaces. Fetching it as a
+    // bare id can return an unrelated persona that shares the suffix.
     if (trimmed.includes(":")) {
       throw new Error(
         `"${trimmed}" names a source that is not a FamilySearch record persona ` +
           "(a scheme-prefixed id, such as a tree source, capture or another " +
           "site's record). record_read takes a record-persona ARK " +
           '("ark:/61903/1:1:QVS9-DHDB") — the `recordId` returned by ' +
-          "record_search — or its bare entity ID.",
+          "record_search — a 1:2: record ARK, or a bare entity ID.",
       );
     }
-    // Not an ARK at all — a bare entity id, which the schema documents as valid.
-    return trimmed;
+    // Not an ARK at all — a bare entity id, which the schema documents as a persona.
+    return { kind: "persona", id: trimmed };
   }
 
   const [, arkType, entityId] = typed;
-  if (arkType === "1:1") return entityId;
-
-  if (arkType === "1:2") {
-    throw new Error(
-      `"${trimmed}" is a 1:2: record ARK — the household/record entity, not a ` +
-        "person. record_read takes the record PERSONA ARK (1:1:). A 1:2: ARK " +
-        "reaches this tool as record_search's `recordArk` or as a tree source's " +
-        "`url`; its id suffix is unrelated to any persona's, so it cannot be " +
-        "converted here. Pass the `recordId` from the same record_search result " +
-        "instead — for the household as a whole, the individual personas are its " +
-        "`persons` entries.",
-    );
-  }
+  if (arkType === "1:1") return { kind: "persona", id: entityId };
+  if (arkType === "1:2") return { kind: "record", id: entityId };
 
   if (arkType === "3:1" || arkType === "3:2") {
     throw new Error(
-      `"${trimmed}" is a ${arkType}: document-image ARK, not a record persona. ` +
+      `"${trimmed}" is a ${arkType}: document-image ARK, not a record. ` +
         "record_read returns indexed record data and cannot read an image. Use " +
         "image_read to read the image.",
     );
@@ -504,8 +592,18 @@ export function extractEntityId(recordId: string): string {
   throw new Error(
     `"${trimmed}" is a ${arkType}: ARK, which record_read does not accept. ` +
       'Pass a record-persona ARK ("ark:/61903/1:1:QVS9-DHDB") — the `recordId` ' +
-      "returned by record_search — or a bare entity ID.",
+      "returned by record_search — a 1:2: record ARK, or a bare entity ID.",
   );
+}
+
+/** The bare id of a persona, for a caller that builds a `1:1:` ARK from it.
+ *  Throws on a `1:2:` record ARK, whose suffix is not a persona's (#2061). */
+export function personaEntityId(recordId: string): string {
+  const { kind, id } = extractEntityId(recordId);
+  if (kind !== "persona") {
+    throw new Error(`"${recordId.trim()}" is a 1:2: record ARK, not a persona; pass a 1:1: persona ARK.`);
+  }
+  return id;
 }
 
 // Re-export input type for index.ts wiring.

@@ -202,7 +202,7 @@ def description_violations(desc: str | None, what: str) -> list[str]:
     if len(desc) > DESCRIPTION_MAX:
         errs.append(
             f"{what} description is {len(desc)} chars; max is {DESCRIPTION_MAX}. "
-            f"Trim via the description optimizer (docs/skill-lifecycle.md), not "
+            f"Trim via the description optimizer, not "
             f"by hand — blind cuts drop triggers."
         )
     if "<" in desc or ">" in desc:

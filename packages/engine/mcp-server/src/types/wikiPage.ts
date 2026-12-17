@@ -46,9 +46,9 @@ export const WIKI_OFFSET_PROPERTY = {
 };
 
 // Hand-maintained copy of the `locality_page_section` closed enum, kept as a
-// literal tuple so `WikiPageSection` stays a literal union (the engine is
-// outside the pnpm workspace and cannot import the generated one). Bound to
-// enums.schema.json by tests/tools/wiki-place-page.test.ts.
+// literal tuple so `WikiPageSection` stays a literal union (no TypeScript copy
+// of the enums is generated to import). Bound to enums.schema.json by
+// tests/tools/wiki-place-page.test.ts.
 export const WIKI_PAGE_SECTIONS = [
   "home",
   "getting_started",
@@ -65,9 +65,9 @@ export interface WikiPlacePageInput {
   offset?: number;
 }
 
-/** The record-type pages `wiki_place_page` lists for a place's country (`topicPages`) and
- *  `wiki_read` offers when a regional one is missing: `{Country}_{suffix}` slugs.
- *  docs/specs/wiki-page-tool-spec.md, "Country topic pages". */
+/** The record-type pages `wiki_place_page` lists for a place (`topicPages`, the most specific
+ *  part's `{Part}_{suffix}` page, else the country's) and `wiki_read` offers when a regional one
+ *  is missing. docs/specs/wiki-page-tool-spec.md, "Topic pages". */
 export const WIKI_TOPIC_SUFFIXES = [
   "Church_Records",
   "Naming_Customs",
@@ -77,6 +77,9 @@ export const WIKI_TOPIC_SUFFIXES = [
   "Probate_Records",
   "Land_and_Property",
   "Military_Records",
+  "Newspapers",
+  "Cemeteries",
+  "Emigration_and_Immigration",
 ] as const;
 
 export interface WikiTopicPage {
@@ -109,7 +112,7 @@ export interface WikiReadResult extends WikiPageResult {
 export interface WikiPlacePageResult extends WikiPageResult {
   standardPlace: string;
   placeName: string;
-  /** `home` section, first part only: the country's record-type pages that exist. */
+  /** `home` section, first part only: the record-type pages of the most specific place that has them. */
   topicPages?: WikiTopicPage[];
   /** `research_tips` section, first part only, when the page links one. */
   searchHelp?: WikiSearchHelp;

@@ -70,7 +70,7 @@ developer issues and zero genealogist ones, and four of the six came back
 not-pickable — two carrying checks that would have shipped green and inert. The
 genealogist half went to Ready on one reader's judgment. And a bad genealogist
 premise is the more expensive one to discover: it surfaces in a paid
-`make eval-skill` run, not in CI. The cost is real — roughly double, ~110k tokens
+`eval-skill` run (at the `old-server` tag), not in CI. The cost is real — roughly double, ~110k tokens
 per issue — and is the point of the `--developer-only` escape, not a reason to
 default to it.
 

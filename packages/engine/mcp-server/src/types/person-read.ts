@@ -160,6 +160,8 @@ export interface FSPerson extends GedcomXPerson {
 
 export interface FSFact extends GedcomXFact {
   value?: string;
+  /** The fact's reason; a main `Birth`, `Christening`, `Death` or `Burial` keeps its `value` here. */
+  attribution?: { changeMessage?: string };
 }
 
 export interface FSResourceRef {

@@ -4,8 +4,7 @@ A bare `subprocess.run(["bash", ...])` is wrong on Windows: CreateProcess search
 System32 before PATH, so it starts WSL's `bash.exe`, which runs in Linux outside the
 test's files and prints nothing (issue #4043). `shutil.which` searches PATH, but on a
 default Git for Windows install PATH holds only `Git\\cmd`, so `which` can still land
-on that same WSL launcher. Skip it and derive Git Bash from git's own location, as
-`eval/harness/tests/unit/test_setup_feedback_case.py::_find_bash` does.
+on that same WSL launcher. Skip it and derive Git Bash from git's own location.
 """
 
 from __future__ import annotations

@@ -21,8 +21,7 @@ export const FS_BUDGET_WINDOW_MS = 60_000;
 /** An upper bound on the configured rate. The window holds one timestamp per
  *  admitted call, so without a ceiling `GENEALOGY_FS_CALLS_PER_MINUTE=1000000000`
  *  would grow an array of a billion numbers (~8 GB) with `shift()` going O(n).
- *  `pg-s3-env.ts` caps `GENEALOGY_ORPHAN_SWEEP_INTERVAL_S` for the same class of
- *  reason. No real deployment is near this; it exists to bound the array. */
+ *  No real deployment is near this; it exists to bound the array. */
 export const FS_BUDGET_MAX_PER_MINUTE = 100_000;
 
 /** Monotonic milliseconds, never wall clock.

@@ -35,7 +35,6 @@ const repoRoot = join(here, "..", "..", "..", "..", "..");
 /** Surfaces a model reads, or that a person would copy the claim out of. */
 const GATED_ROOTS = [
   "eval/tests",
-  "eval/fixtures",
   "docs/specs",
   "docs/adrs",
 ];
@@ -105,13 +104,7 @@ export function premiseHits(text: string, relPath: string): Hit[] {
  * Sentences that state the premise in order to refute or retire it. `phrase`
  * must appear in the matched sentence; each entry needs a reason.
  */
-const ALLOWLIST: Array<{ relPath: string; phrase: string; reason: string }> = [
-  {
-    relPath: "docs/specs/guardrail-enforcement-spec.md",
-    phrase: "that a locally-minted stub returns a degenerate score — was **refuted by probing the live API**",
-    reason: "labels the claim refuted by live probing",
-  },
-];
+const ALLOWLIST: Array<{ relPath: string; phrase: string; reason: string }> = [];
 
 const files = discover();
 const hits: Hit[] = files.flatMap((abs) =>

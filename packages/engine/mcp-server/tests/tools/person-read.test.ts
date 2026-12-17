@@ -20,7 +20,6 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import { RoutineAnswer } from "../../src/tool-result.js";
 import { personReadTool, personReadToolSchema, readPerson, trimPersonReadForModel } from "../../src/tools/person-read.js";
-import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { GedcomXSourceReference } from "../../src/types/gedcomx.js";
 import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
@@ -636,17 +635,25 @@ describe("personReadTool", () => {
     ).toBe(false);
   });
 
-  // 15. Extracts subtype from parent facts
-  it("extracts subtype from parent facts (Biological, Step, etc.)", async () => {
+  // 15. Extracts subtype from parent facts; a BiologicalParent marker reads as none
+  // (lead, 2026-12-11, issue #5188: person_read and user_tree_read agree).
+  it("extracts subtype from parent facts (Step, etc.), and reads a BiologicalParent marker as no subtype", async () => {
+    const link = (r: Awaited<ReturnType<typeof personReadTool>>) =>
+      r.relationships.find((x) => x.type === "ParentChild" && x.parent === "KNDX-MFX" && x.child === "KNDX-MKG");
     mockOk(WITH_RELATIVES);
-    const result = await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL);
-    const aug = result.relationships.find(
-      (r) =>
-        r.type === "ParentChild" &&
-        r.parent === "KNDX-MFX" &&
-        r.child === "KNDX-MKG",
-    );
-    expect(aug?.subtype).toBe("Biological");
+    const bio = link(await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL));
+    expect(bio).toBeDefined();
+    expect(bio?.subtype).toBeUndefined();
+    expect(bio?.facts).toBeUndefined();
+
+    const step: FSTreeResponse = {
+      ...WITH_RELATIVES,
+      childAndParentsRelationships: [
+        { ...WITH_RELATIVES.childAndParentsRelationships![0], parent1Facts: [{ type: "http://gedcomx.org/StepParent" }] },
+      ],
+    };
+    mockOk(step);
+    expect(link(await personReadTool({ personId: "KNDX-MKG", relatives: true }, LOCAL))?.subtype).toBe("Step");
   });
 
   // 16. Omits subtype when parent facts are absent
@@ -1349,30 +1356,18 @@ describe("personReadTool — sibling fan-out", () => {
     expect(out.relationships.some((r) => r.parent === COP)).toBe(false);
   });
 
-  it("holds no project state: a stale projectPath stages nothing and the store is never called (#4961)", async () => {
+  it("holds no project state: a stale projectPath stages nothing (#4961)", async () => {
     route({
       [SUBJECT]: subjectBody(),
       [DAD]: { persons: [person(DAD, "Dad")], relationships: [], childAndParentsRelationships: [] },
       [MUM]: { persons: [person(MUM, "Mum")], relationships: [], childAndParentsRelationships: [] },
     });
-    const calls: string[] = [];
-    const inner = unboundProjectStore("person_read must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
 
-    const out = (await runWithProjectStore(store, () =>
-      personReadTool({ personId: SUBJECT, ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
+    const out = (await personReadTool(
+      { personId: SUBJECT, ...({ projectPath: "/tmp/old-project" } as object) },
+      LOCAL,
     )) as unknown as Record<string, unknown>;
 
-    expect(calls).toEqual([]);
     expect(out).not.toHaveProperty("staged");
     expect(out).not.toHaveProperty("stagingError");
     expect(out.persons).toBeDefined();
@@ -2852,7 +2847,7 @@ describe("person_read's answer is trimmed for the model (#4384)", () => {
   describe("the Tallman capture", () => {
     const fixture = JSON.parse(
       readFileSync(
-        join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/mcp/person-read-tallman-attached-sources.json"),
+        join(dirname(fileURLToPath(import.meta.url)), "../fixtures/mcp/person-read-tallman-attached-sources.json"),
         "utf-8",
       ),
     ).response as PersonReadResult;

@@ -67,9 +67,6 @@
       "name": "external_links_search"
     },
     {
-      "name": "locality_survey"
-    },
-    {
       "name": "image_read"
     },
     {
@@ -149,6 +146,24 @@
     },
     {
       "name": "catalog_search"
+    },
+    {
+      "name": "user_tree_find"
+    },
+    {
+      "name": "user_tree_read"
+    },
+    {
+      "name": "user_tree_copy"
+    },
+    {
+      "name": "user_tree_save"
+    },
+    {
+      "name": "user_tree_note"
+    },
+    {
+      "name": "user_tree_merge"
     }
   ],
   "compatibility": {

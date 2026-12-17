@@ -92,7 +92,7 @@ resolve," not "is not a standard place."
   self-contained (no `references/` folder; the same guidance is folded
   inline into `timeline.md` and `historical-context.md` directly).
 - **Persisted field:** `distance_from_previous_km` in timeline events
-  (`research-schema-spec.md`): great-circle distance in km from the
+  (`docs/specs/schemas/research.schema.json`): great-circle distance in km from the
   previous event's place, via `place_distance` on the two
   `standard_place` names.
 

@@ -7,7 +7,6 @@ import { configFromEnv, PER_USER_ENV } from "../../src/hosted-config-env.js";
 /** A value each strictly parsed variable accepts. */
 const VALID: Record<string, string> = {
   WEB_PUBLIC_URL: "https://beta.example",
-  UPLOADS_ENABLED: "true",
 };
 
 describe("configFromEnv", () => {
@@ -16,7 +15,6 @@ describe("configFromEnv", () => {
       WIKI_API_URL: "http://wiki:8000",
       POP_STATS_URL: "http://pop:9000",
       WEB_PUBLIC_URL: "https://beta.example",
-      UPLOADS_ENABLED: "true",
       MATCHER_URL: "http://matcher:8765",
       MATCHER_API_KEY: "matcher-key",
     });
@@ -24,21 +22,10 @@ describe("configFromEnv", () => {
       wikiApiUrl: "http://wiki:8000",
       popStatsUrl: "http://pop:9000",
       webPublicUrl: "https://beta.example",
-      uploadsEnabled: true,
       matcher: "service",
       matcherUrl: "http://matcher:8765",
       matcherApiKey: "matcher-key",
     });
-  });
-
-  it("reads a switch trimmed and in any case", () => {
-    const config = configFromEnv({ UPLOADS_ENABLED: " TRUE " });
-    expect(config.uploadsEnabled).toBe(true);
-  });
-
-  it("leaves a switch unset when its variable is empty, over the base's value", () => {
-    const config = configFromEnv({ UPLOADS_ENABLED: "" }, { uploadsEnabled: true });
-    expect(config.uploadsEnabled).toBe(true);
   });
 
   it("trims WEB_PUBLIC_URL, and a blank one leaves the base's value", () => {
@@ -84,17 +71,13 @@ describe("configFromEnv", () => {
     },
   );
 
-  it.each(["off", "1", "yes", "on", "0"])("refuses a switch set to %j rather than guessing", (raw) => {
-    expect(() => configFromEnv({ UPLOADS_ENABLED: raw })).toThrow(/UPLOADS_ENABLED must be true or false/);
-  });
-
   it("leaves the base's value where a variable is absent or empty, and never adds an empty key", () => {
     // compose emits "" for an unset interpolation, so the empty case is the common one.
-    const base = { hosted: true, wikiApiUrl: "http://from-the-file:8000" };
+    const base = { matcher: "familysearch" as const, wikiApiUrl: "http://from-the-file:8000" };
     const config = configFromEnv({ WIKI_API_URL: "", POP_STATS_URL: "http://pop:9000" }, base);
     expect(config.wikiApiUrl).toBe("http://from-the-file:8000");
     expect(config.popStatsUrl).toBe("http://pop:9000");
-    expect(config.hosted).toBe(true);
+    expect(config.matcher).toBe("familysearch");
     // Absent stays absent, so each getter's own default still applies.
     expect("webPublicUrl" in config).toBe(false);
   });
@@ -123,7 +106,6 @@ describe("configFromEnv", () => {
       "WIKI_API_URL",
       "POP_STATS_URL",
       "WEB_PUBLIC_URL",
-      "UPLOADS_ENABLED",
       "MATCHER_URL",
       "MATCHER_API_KEY",
     ]);
@@ -135,7 +117,6 @@ describe("configFromEnv", () => {
       "matcherApiKey",
       "matcherUrl",
       "popStatsUrl",
-      "uploadsEnabled",
       "webPublicUrl",
       "wikiApiUrl",
     ]);

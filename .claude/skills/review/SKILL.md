@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use before merging a PR in this repo — "review this PR", "review PR 1219", "code review", "check my diff", "is this ready to merge", or a bare "/review". Reads the PR and its CI checks, diffs the branch against the merge with main rather than against its own head, applies the structural checklist below, and verifies every claim by running the real suites — including breaking a new lint to watch it fail. Read-only: it writes the edits out for you to post in your own words, and never touches the code. Do NOT use to vet an issue before work starts (that is review-ready), to audit the whole board (audit-board), or to interpret an eval run (interpret-e2e-result). Never edits, never merges.
+description: Use before merging a PR in this repo: "review this PR", "review PR 1219", "code review", "check my diff", "is this ready to merge", or a bare "/review". Reads the PR and its CI checks, diffs the branch against the merge with main rather than against its own head, applies the structural checklist below, and verifies every claim by running the real suites, including breaking a new lint to watch it fail. Read-only: it writes the edits out for you to post in your own words, and never touches the code. Do NOT use to vet an issue before work starts (that is review-ready), or to interpret an old-stack eval run (interpret-e2e-result). Never edits, never merges.
 allowed-tools:
   - AskUserQuestion
   - Bash
@@ -58,12 +58,10 @@ says "the tests pass", is itself a finding.
 `additions + deletions` and `changedFiles` size the passes below. `author` and
 `isCrossRepository` say whether this is a teammate's branch or a fork — a fork
 cannot be checked out as a local branch, see §2. `labels` carry this repo's
-routing (`developer` / `genealogist`, and `eval-cosmetic-skip:<skill>`, one per
-waived skill, which relax the run-log gate, are senior-only, and are worth a
-second look when present).
+routing (`developer` / `genealogist`).
 
 **A red or missing check outranks anything you find by reading.** The required
-ones are `pytest`, `runlogs`, `e2e-fixtures`, `vitest`, `lockfile-drift`, `scan`.
+ones are `pytest`, `e2e-fixtures`, `vitest`, `lockfile-drift`, `scan`, `server-pytest`.
 Report any that failed, and any that never ran on the current head — a check that
 did not run is not a check that passed.
 
@@ -224,9 +222,8 @@ unverified.
 ```sh
 cd packages/engine/mcp-server && npx vitest run            # engine
 cd packages/engine/mcp-server && npm run typecheck         # src/, dev/ and tests/
-npx turbo test typecheck --force                           # web workspace
 cd eval/harness && uv run --frozen pytest -q               # harness
-cd apps/server && uv run pytest -q                         # control plane
+cd apps/server && uv run pytest -q                         # malachi web tier
 ```
 
 A fresh worktree has no compiled engine output, so `eval/harness`'s CLI tests
@@ -285,9 +282,9 @@ the plan** line is silent — meaning nobody raised it.
 
 - **Enum and value completeness.** A new enum value, status or type constant
   must be traced through every consumer — `Grep` for its siblings and *read*
-  each hit. In this repo one enum change touches `enums.schema.json` in both
-  schema trees, the TS union in `packages/schema/src/index.ts`, and the prose
-  tables. See CLAUDE.md § "Researcher profile".
+  each hit. In this repo one enum change touches
+  `docs/specs/schemas/enums.schema.json` and the prose tables. See CLAUDE.md §
+  "Researcher profile".
 - **LLM output trust boundary.** Model-generated values written to
   `research.json` or the tree without shape or enum validation.
 - **A check that cannot fail.** A lint, guard or test that passes in the case it

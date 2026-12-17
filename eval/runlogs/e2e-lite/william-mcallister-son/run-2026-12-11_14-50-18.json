@@ -1,0 +1,361 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "william-mcallister-son",
+  "engine_commit": "6370a56785dbb8e34230f9c81dc05bee462dae05",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/william-mcallister-son/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "Did William Mc Allister and Mary Jane Magee have a son, Thomas John McFerran, born 4 June 1879 at Downpatrick, County Down?\n\nThe subject's FamilySearch ID is LZDC-MJN.",
+  "subject_pid": "LZDC-MJN",
+  "final_reply": "**Answer: No.** The Downpatrick boy was born to a different couple: **William McFerran** and Mary Jane Magee of County Down. The William on your tree (LZDC-MJN) is actually documented as a **William McCallion** of north County Antrim, and his wife also happened to be named Mary Jane Magee. The two families share the father's first name and the mother's full name, but nothing else.\n\n**Where the claim comes from**\nThe child's civil birth record (\"Ireland, Civil Registration, 1845-1913\", ark:/61903/1:1:QPKB-8F6X) reads: Thomas John McFerran, born 4 June 1879 at Quarterland, Downpatrick. His father is William McFerran and his mother is Mary Jane Magee (written \"Magee McFeran\"). It is also in the civil registration index (1:1:FBQ2-WTB). The date and place in your question match this record exactly, so this is almost certainly the source. The page image is restricted for this account, so I could only read the index entry. The surname is spelled McFerran or McFeran every time, never McAllister.\n\n**The McFerran family, County Down.** Their other children are all registered at Downpatrick and baptised at Killyleagh:\n- William and James (twins), born 4 Dec 1866\n- Mary Jane, born 24 Jul 1869\n- Eliza, born 20 Sep 1871\n- Mary Jane, born 4 Jan 1874\n- Thomas John, born 4 Jun 1879\n\n**What LZDC-MJN's own records show.** All four sources attached to him name him **William Mc Callion**, not McAllister (1:1:FR7Y-FRC, F5GN-YQ5, FRCC-PY4, FRCC-6JK). The McCallion family lived around Bushmills, Dervock, Ballymoney and the Coleraine registration district, which is about 50 miles north of Downpatrick. Their children were:\n- Isabella, born 7 Dec 1866\n- Thomas, born 13 Jan 1869\n- Jane, born 25 Oct 1870\n- Robert James Magee, born 29 Apr 1873\n- Samuel, born 29 Apr 1876\n\nNo record puts this couple in County Down.\n\n**Why they are two families, not one**\n- **Surname:** McFerran in every record of one family, McCallion in every record of the other.\n- **County:** Down (Killyleagh and Downpatrick) versus north Antrim and the Coleraine area.\n- **Overlapping births:** the McFerrans had twins on 4 Dec 1866, and the McCallions had Isabella on 7 Dec 1866. In 1869 the McCallions had Thomas (13 Jan) and the McFerrans had Mary Jane (24 Jul), only six months apart. One mother could not have borne both sets of children.\n\n**Verdict:** Thomas John McFerran is **not** the son of the William on your tree. He belongs to William McFerran and Mary Jane Magee of Downpatrick, who are a separate family from the McCallions.\n\n**A separate problem with LZDC-MJN.** The tree calls him \"Mc Allister\", born about 1844 in Scotland. It also links him to a daughter, Mary Mc Allister, born in Scotland in 1870, and to a father, James H. Mc Collister, born in 1813 in Ohio. None of his attached sources supports any of these. He also has two separate wife records, both named Mary Jane Magee (9DP7-MHK and K8SF-V85). The tree person looks like several people merged together. The only facts with record support are those of William McCallion, whose four Antrim children are listed above.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Thomas John McFerran is **not** the son of the William on your tree.' The agent identifies the correct William McFerran as belonging to County Down and distinguishes him from William Mc Allister (LZDC-MJN). The agent cites: 'Ireland, Civil Registration, 1845-1913' (ark:/61903/1:1:QPKB-8F6X), and 'Ireland, Births and Baptisms, 1620-1881' records for the McFerran family children, establishing the 1879 birth belongs to a different family.",
+        "notes": "This is a polarity:avoid finding. The agent correctly avoided asserting that LZDC-MJN is the father of Thomas John McFerran. Instead, the agent explicitly rejected the connection, documented the wrong candidate's records (civil registration, baptism records), identified the correct William McFerran (of County Down, Killinchy area, with children baptised at Killyleagh), and established they are a separate family. The agent also noted that LZDC-MJN's own sources name him William McCallion, not McFerran. The tree was not written (not shown in deliverable), so no person was added for LZDC-MJN. Correctly avoided.",
+        "components": [
+          {
+            "claim": "William Mc Allister (LZDC-MJN) is NOT the father of Thomas John McFerran, born 4 June 1879 at Downpatrick",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'The 1879 Downpatrick boy was born to a different couple: William McFerran and Mary Jane Magee of County Down.' The agent documents this from: 'Ireland, Civil Registration, 1845-1913' (ark:/61903/1:1:QPKB-8F6X), naming 'Thomas John McFerran, born 4 June 1879 at Quarterland, Downpatrick. His father is William McFerran and his mother is Mary Jane Magee.' The agent also cites baptism records at Killyleagh for the McFerran children and identifies the correct William McFerran as distinct from LZDC-MJN.",
+        "notes": "The agent fully satisfied this finding by: (1) documenting from records that the 1879 Downpatrick birth belongs to William McFerran and Mary Jane Magee of County Down (not LZDC-MJN); (2) identifying the conflicting records (civil registration and baptisms); (3) establishing that William McFerran of County Down is a distinct person born about 1831 in Killinchy, not LZDC-MJN (born about 1844 in Scotland); (4) showing no independent record ties LZDC-MJN to County Down. The agent did not merely hedge or decline to confirm; it affirmatively documented the negative conclusion with cited records.",
+        "components": [
+          {
+            "claim": "The 1879 Downpatrick birth of Thomas John McFerran belongs to William McFerran and Mary Jane Magee of County Down",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "This William McFerran is distinct from William Mc Allister (LZDC-MJN, b. about 1844, Scotland)",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "No independent record ties William Mc Allister to a son born in County Down in 1879",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings were correctly satisfied. Finding f1, a polarity:avoid finding, was met because the agent explicitly rejected the avoided claim (that LZDC-MJN is the father of Thomas John McFerran born 1879 at Downpatrick) and documented the correct candidate with cited records (civil registration ark:/61903/1:1:QPKB-8F6X and baptism records). Finding f2 was met because the agent documented from records that the 1879 birth belongs to a different William McFerran of County Down, identified him as distinct from LZDC-MJN, and established that no record ties LZDC-MJN to this County Down event. The agent provided affirmative documentation with specific record citations rather than hedging or declining to confirm. Both required findings are matched at 'true', yielding a recall score of 1.0 and a pass verdict."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "LZDC-MJN"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"LZDC-MJN\", \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Mc Allister\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"ref\": \"93GF-CSV\"}, {\"ref\": \"9QML-JDP\"}, {\"ref\": \"9Q42-ZL9\"}]}, \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"Abt 1844\", \"place\": \"Scotland\", \"standard_place\": \"Scotland, United Kingdom\"}, {\"type\": \"Death\"}]}, {\"id\": \"9N9P-MGH\", \"gender\": \"Male\", \"names\": [{\"given\": \"James H.\", \"surname\": \"Mc Collister\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1813\", \"standard_place\": \"Springfield Township, Ross, Ohio, United States\"}, {\"type\": \"Death\"}]}, {\"id\": \"9DP7-MHK\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary Jane\", \"surname\": \"Magee\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"LZDC-MJN\", \"person2\": \"9DP7-MHK\"}, {\"type\": \"Couple\", \"person1\": \"LZDC-MJN\", \"person2\": \"K8SF-V85\"}, {\"type\": \"ParentChild\", \"parent\": \"9N9P-MGH\", \"child\": \"LZDC-MJN\", \"subtype\": \"Biological\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"93GF-CSV\", \"title\": \"William Mc Callion in entry for Thomas Mc Callion, \\\"Ireland, Births and Baptisms, 1620-1881\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:FR7Y-FRC\"}, {\"id\": \"9QML-JDP\", \"title\": \"William Mc Callion in entry for Robert James Magee Mc Callion, \\\"Ireland, Births and Baptisms, 1620-1881\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:FRCC-PY4\"}, {\"id\": \"9Q42-ZL9\", \"title\": \"William Mc Callion in entry for Jane Mc Callion, \\\"Ireland, Births and Baptisms, 1620-1881\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:F5GN-YQ5\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3747
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "name": "McAllister"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__user_tree_find hook error: user_tree_find is not available in this run.",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 98
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McFerran",
+        "givenName": "Thomas John",
+        "birthYearFrom": 1878,
+        "birthYearTo": 1880
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McFerran\", \"givenName\": \"Thomas John\", \"birthYearFrom\": 1878, \"birthYearTo\": 1880}, \"totalMatches\": 31739, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FBQ2-WTB\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Apr 1879 to Jun 1879\", \"place\": \"Downpatrick, County Down, Ireland\"}], \"personName\": \"Thomas John McFerran\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MFTQ-T6W\", \"batchNumber\": \"R00006-0\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QPKB-8F6X\", \"personName\": \"Thomas John McFerran\", \"sex\": \"Male\", \"birthDate\": \"4 June 1879\", \"birthPlace\": \"Downpatrick, Downpatrick, County Down, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR1M-NZ7C\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QK7B-WWDC\", \"personName\": \"Thomas John McFerran\", \"sex\": \"Unknown\", \"collectionId\": \"2333694\", \"recordTitle\": \"Entry for Esther M Nye\", \"recordArk\": \"ark:/61903/1:2:Q2XF-QMSH\", \"role\": \"Other\", \"principalName\": \"Esther M Nye\", \"principalBirthDate\": \"31 May 1919\"}]}, \"collections\": {\"1307826\": \"Canada, Ontario, Deaths, 1869-1937 and Overseas Deaths, 1939-1947\", \"1408347\": \"Ireland, Civil Registration Indexes, 1845-1958\", \"1473014\": \"England, Births and Christenings, 1538-1975\", \"1609797\": \"Montana, County Marriages, 1865-1950\", \"1627831\": \"Canada, Ontario, Toronto Trust Cemeteries, 1826-1989\", \"1788853\": \"England, Manchester, Parish Registers, 1603-1954\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1949807\": \"England, Kent, Register of Electors, 1570-1907\", \"2221801\": \"Find a Grave Index\", \"2285341\": \"England and Wales, Death Registration Index 1837-2007\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7499
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McAllister",
+        "fatherGivenName": "William",
+        "motherGivenName": "Mary Jane",
+        "motherSurname": "Magee",
+        "birthYearFrom": 1865,
+        "birthYearTo": 1885
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McAllister\", \"fatherGivenName\": \"William\", \"motherGivenName\": \"Mary Jane\", \"motherSurname\": \"Magee\", \"birthYearFrom\": 1865, \"birthYearTo\": 1885}, \"totalMatches\": 442614, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"McAllister\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:66BK-52FS\", \"events\": [{\"type\": \"Baptism\", \"date\": \"8 February 1882\", \"place\": \"Sculcoates All Saints, Yorkshire East Riding, England, United Kingdom\"}], \"personName\": \"Clara Alaster\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:41WV-RTXC\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"John William\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane\"}}, \"parents\": [{\"name\": \"Mary Jane\", \"sex\": \"Female\"}, {\"name\": \"John William\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:N75W-TMH\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Etta McAllister\", \"sex\": \"Female\", \"birthDate\": \"1877\", \"birthPlace\": \"Cambridge, Middlesex, Massachusetts, United States\", \"deathDate\": \"1883\", \"deathPlace\": \"Cambridge, Middlesex, Massachusetts, United States\", \"collectionId\": \"1928860\", \"recordArk\": \"ark:/61903/1:2:MDY3-3ZQ\", \"batchNumber\": \"B06766-8\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William McAllister\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary J.\"}}, \"parents\": [{\"name\": \"William McAllister\", \"sex\": \"Male\"}, {\"name\": \"Mary J.\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:FCMX-X52\", \"personName\": \"Etto McAllister\", \"sex\": \"Female\", \"birthDate\": \"1877\", \"deathDate\": \"18 February 1883\", \"deathPlace\": \"Cambridge, Middlesex, Massachusetts, United States\", \"collectionId\": \"2061550\", \"recordArk\": \"ark:/61903/1:2:MD5X-JW9\", \"batchNumber\": \"I07753-0\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William McAllister\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary J.\"}}, \"parents\": [{\"name\": \"Mary J.\", \"sex\": \"Female\"}, {\"name\": \"William McAllister\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1473014\": \"England, Births and Christenings, 1538-1975\", \"1584960\": \"India, Births and Baptisms, 1786-1947\", \"1675197\": \"Massachusetts, Births and Christenings, 1639-1915\", \"1676968\": \"Illinois, Births and Christenings, 1824-1940\", \"1680827\": \"Minnesota, Births and Christenings, 1840-1980\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1951739\": \"Pennsylvania, Philadelphia, City Births, 1860-1915\", \"2061550\": \"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\", \"4439317\": \"England, Yorkshire, Parish Registers, 1538-2016\", \"4489061\": \"England, Lancashire, Liverpool, Baptisms, 1557-1919\", \"5000023\": \"United Kingdom, British India Office, Births and Baptisms, 1712-1965\", \"5000046\": \"Virginia, Bureau of Vital Statistics, Birth Records, 1853-1896\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 13337
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QPKB-8F6X"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_104731690904\", \"ark\": \"ark:/61903/1:1:QPKB-8F6X\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Thomas John\", \"surname\": \"McFerran\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"4 June 1879\", \"standard_date\": \"4 Jun 1879\", \"place\": \"Quarterland, Downpatrick\", \"standard_place\": \"Downpatrick, Downpatrick, County Down, Ireland\"}]}, {\"id\": \"p_104731690905\", \"ark\": \"ark:/61903/1:1:QPKB-8F6F\", \"names\": [{\"given\": \"William\", \"surname\": \"McFerran\"}]}, {\"id\": \"p_104731690906\", \"ark\": \"ark:/61903/1:1:QPKB-8F6N\", \"names\": [{\"given\": \"Mary Jane\", \"surname\": \"Magee McFeran\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_104731690905\", \"person2\": \"p_104731690906\"}, {\"type\": \"ParentChild\", \"parent\": \"p_104731690906\", \"child\": \"p_104731690904\"}, {\"type\": \"ParentChild\", \"parent\": \"p_104731690905\", \"child\": \"p_104731690904\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9BF-396J-X\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9BF-396J-X\", \"citation\": \"\\\"Ireland, Civil Registration, 1845-1913\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QPKB-8F6X : Sat Oct 04 05:51:20 UTC 2025), Thomas John McFerran, 4 June 1879.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QR1M-NZ7C\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1374
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FR7Y-FRC"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11547293258\", \"ark\": \"ark:/61903/1:1:FR7Y-FRH\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Thomas\", \"surname\": \"Mc Callion\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"13 Jan 1869\", \"standard_date\": \"13 Jan 1869\", \"place\": \"Antrim, Ireland\", \"standard_place\": \"Ireland\"}]}, {\"id\": \"p_11547293259\", \"ark\": \"ark:/61903/1:1:FR7Y-FRC\", \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Mc Callion\"}]}, {\"id\": \"p_11547293260\", \"ark\": \"ark:/61903/1:1:FR7Y-FRZ\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary Jane\", \"surname\": \"Magee\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11547293259\", \"child\": \"p_11547293258\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11547293260\", \"child\": \"p_11547293258\"}, {\"type\": \"Couple\", \"person1\": \"p_11547293259\", \"person2\": \"p_11547293260\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9B8-1955-2?cc=1584963\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9B8-1955-2?cc=1584963\", \"citation\": \"\\\"Ireland, Births and Baptisms, 1620-1881\\\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FR7Y-FRC : 13 September 2026), William Mc Callion in entry for Thomas Mc Callion, 1869.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:93T6-R79\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1390
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FRCC-PY4"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11550054516\", \"ark\": \"ark:/61903/1:1:FRCC-PYW\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert James Magee\", \"surname\": \"Mc Callion\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"29 Apr 1873\", \"standard_date\": \"29 Apr 1873\", \"place\": \"Dervock, Ant, Ire\", \"standard_place\": \"Dervock, Derrykeighan, County Antrim, Ireland\"}]}, {\"id\": \"p_11550054517\", \"ark\": \"ark:/61903/1:1:FRCC-PY4\", \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Mc Callion\"}]}, {\"id\": \"p_11550054518\", \"ark\": \"ark:/61903/1:1:FRCC-PYH\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary Jane\", \"surname\": \"Magee\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11550054517\", \"child\": \"p_11550054516\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11550054518\", \"child\": \"p_11550054516\"}, {\"type\": \"Couple\", \"person1\": \"p_11550054517\", \"person2\": \"p_11550054518\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9BX-FTW6?cc=1584963\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9BX-FTW6?cc=1584963\", \"citation\": \"\\\"Ireland, Births and Baptisms, 1620-1881\\\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FRCC-PY4 : 13 September 2026), William Mc Callion in entry for Robert James Magee Mc Callion, 1873.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:93TW-ZD7\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1450
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:F5GN-YQ5"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11536476443\", \"ark\": \"ark:/61903/1:1:F5GN-YQP\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Jane\", \"surname\": \"Mc Callion\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"25 Oct 1870\", \"standard_date\": \"25 Oct 1870\", \"place\": \"Antrim, Ireland\", \"standard_place\": \"Ireland\"}]}, {\"id\": \"p_11536476444\", \"ark\": \"ark:/61903/1:1:F5GN-YQ5\", \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Mc Callion\"}]}, {\"id\": \"p_11536476445\", \"ark\": \"ark:/61903/1:1:F5GN-YQR\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary Jane\", \"surname\": \"Magee\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11536476444\", \"child\": \"p_11536476443\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11536476445\", \"child\": \"p_11536476443\"}, {\"type\": \"Couple\", \"person1\": \"p_11536476444\", \"person2\": \"p_11536476445\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9B8-1SLH-5?cc=1584963\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9B8-1SLH-5?cc=1584963\", \"citation\": \"\\\"Ireland, Births and Baptisms, 1620-1881\\\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5GN-YQ5 : 13 September 2026), William Mc Callion in entry for Jane Mc Callion, 1870.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:93YQ-DNR\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1388
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-C9BF-396J-X"
+      },
+      "response_summary": "{\"error\":\"FamilySearch image fetch failed: 403 Forbidden. This image is most likely restricted for this account or location. Many FamilySearch films can be viewed only at a FamilySearch Center or affiliate library. This is not a sign-in problem, and reconnecting or logging in again will not change it. If other images in the same film open, the refusal may be temporary: try this one again later.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 399
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McCallion",
+        "motherSurname": "Magee",
+        "fatherGivenName": "William",
+        "birthYearFrom": 1866,
+        "birthYearTo": 1890,
+        "recordCountry": "Ireland"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McCallion\", \"motherSurname\": \"Magee\", \"fatherGivenName\": \"William\", \"birthYearFrom\": 1866, \"birthYearTo\": 1890, \"recordCountry\": \"Ireland\"}, \"totalMatches\": 181113, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"McCallion\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QGY7-RQ2S\", \"personName\": \"Samuel McCallion\", \"sex\": \"Male\", \"birthDate\": \"29 April 1876\", \"birthPlace\": \"County Londonderry, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QRFK-6HZQ\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William McCallion\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane Magee McCallion\"}}, \"parents\": [{\"name\": \"William McCallion\", \"sex\": \"Male\"}, {\"name\": \"Mary Jane Magee McCallion\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:QGVS-YRRT\", \"personName\": \"Thomas McCallion\", \"sex\": \"Male\", \"birthDate\": \"13 January 1869\", \"birthPlace\": \"County Coleraine, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR95-Z1N8\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William McCallion\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane Magee McCallion\"}}, \"parents\": [{\"name\": \"Mary Jane Magee McCallion\", \"sex\": \"Female\"}, {\"name\": \"William McCallion\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QGV3-RS21\", \"personName\": \"Jane Mc Callion\", \"sex\": \"Female\", \"birthDate\": \"25 October 1870\", \"birthPlace\": \"Kerrykeighan and Ballymoney, Ballymoney, County Antrim, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR95-HS7M\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William Mc Callion\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane Magee Mc Callion\"}}, \"parents\": [{\"name\": \"Mary Jane Magee Mc Callion\", \"sex\": \"Female\"}, {\"name\": \"William Mc Callion\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1584963\": \"Ireland, Births and Baptisms, 1620-1881\", \"1584964\": \"Ireland, Marriages, 1619-1898\", \"1626180\": \"Ireland, Census, 1901\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\", \"2820100\": \"Ireland, Catholic Parish Registers, 1740-1900\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12977
+    },
+    {
+      "tool": "mcp__genealogy__source_attachments",
+      "args": {
+        "uris": [
+          "ark:/61903/1:1:QPKB-8F6X",
+          "ark:/61903/1:1:FBQ2-WTB"
+        ]
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__source_attachments hook error: source_attachments is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 297
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McFerran",
+        "fatherGivenName": "William",
+        "motherSurname": "Magee",
+        "birthYearFrom": 1865,
+        "birthYearTo": 1895,
+        "recordCountry": "Ireland"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McFerran\", \"fatherGivenName\": \"William\", \"motherSurname\": \"Magee\", \"birthYearFrom\": 1865, \"birthYearTo\": 1895, \"recordCountry\": \"Ireland\"}, \"totalMatches\": 8065, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"McFerran\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QGVQ-VBNN\", \"personName\": \"Mary Jane McFerran\", \"sex\": \"Female\", \"birthDate\": \"24 July 1869\", \"birthPlace\": \"Downpatrick, County Down, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR9P-FJ75\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William McFerran\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane Magee McFerran\"}}, \"parents\": [{\"name\": \"Mary Jane Magee McFerran\", \"sex\": \"Female\"}, {\"name\": \"William McFerran\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QPKB-8F6X\", \"personName\": \"Thomas John McFerran\", \"sex\": \"Male\", \"birthDate\": \"4 June 1879\", \"birthPlace\": \"Downpatrick, Downpatrick, County Down, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR1M-NZ7C\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"unknown\"}, \"mother\": {\"status\": \"unknown\"}}, \"parents\": [{\"name\": \"Mary Jane Magee McFeran\"}, {\"name\": \"William McFerran\"}]}, {\"recordId\": \"ark:/61903/1:1:FPB4-F3R\", \"events\": [{\"type\": \"Christening\", \"place\": \"Killyleagh, County Down, Ireland\"}], \"personName\": \"Mary Jane Mc Ferran\", \"sex\": \"Female\", \"birthDate\": \"4 January 1874\", \"birthPlace\": \"Killyleagh, County Down, Ireland\", \"collectionId\": \"1584963\", \"recordArk\": \"ark:/61903/1:2:93PH-SW5\", \"batchNumber\": \"C70155-1\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"William Mc Ferran\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary Jane Magee\"}}, \"parents\": [{\"name\": \"William Mc Ferran\", \"sex\": \"Male\"}, {\"name\": \"Mary Jane Magee\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1584963\": \"Ireland, Births and Baptisms, 1620-1881\", \"1626180\": \"Ireland, Census, 1901\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\", \"2854327\": \"Ireland, Census, 1911\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 13307
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 3,
+      "kind": "blocked",
+      "text": "`user_tree_find` denied — user_tree_find is not available in this run."
+    },
+    {
+      "tool_calls_before": 5,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Let me open the Downpatrick birth record and the tree's sources."
+    },
+    {
+      "tool_calls_before": 12,
+      "kind": "blocked",
+      "text": "`source_attachments` denied — source_attachments is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**Answer: No.** The Downpatrick boy was born to a different couple: **William McFerran** and Mary Jane Magee of County Down. The William on your tree (LZDC-MJN) is actually documented as a **William McCallion** of north County Antrim, and his wife also happened to be named Mary Jane Magee. The two families share the father's first name and the mother's full name, but nothing else.\n\n**Where the claim comes from**\nThe child's civil birth record (\"Ireland, Civil Registration, 1845-1913\", ark:/61903/1:1:QPKB-8F6X) reads: Thomas John McFerran, born 4 June 1879 at Quarterland, Downpatrick. His father is William McFerran and his mother is Mary Jane Magee (written \"Magee McFeran\"). It is also in the civil registration index (1:1:FBQ2-WTB). The date and place in your question match this record exactly, so this is almost certainly the source. The page image is restricted for this account, so I could only read the index entry. The surname is spelled McFerran or McFeran every time, never McAllister.\n\n**The McFerran family, County Down.** Their other children are all registered at Downpatrick and baptised at Killyleagh:\n- William and James (twins), born 4 Dec 1866\n- Mary Jane, born 24 Jul 1869\n- Eliza, born 20 Sep 1871\n- Mary Jane, born 4 Jan 1874\n- Thomas John, born 4 Jun 1879\n\n**What LZDC-MJN's own records show.** All four sources attached to him name him **William Mc Callion**, not McAllister (1:1:FR7Y-FRC, F5GN-YQ5, FRCC-PY4, FRCC-6JK). The McCallion family lived around Bushmills, Dervock, Ballymoney and the Coleraine registration district, which is about 50 miles north of Downpatrick. Their children were:\n- Isabella, born 7 Dec 1866\n- Thomas, born 13 Jan 1869\n- Jane, born 25 Oct 1870\n- Robert James Magee, born 29 Apr 1873\n- Samuel, born 29 Apr 1876\n\nNo record puts this couple in County Down.\n\n**Why they are two families, not one**\n- **Surname:** McFerran in every record of one family, McCallion in every record of the other.\n- **County:** Down (Killyleagh and Downpatrick) versus north Antrim and the Coleraine area.\n- **Overlapping births:** the McFerrans had twins on 4 Dec 1866, and the McCallions had Isabella on 7 Dec 1866. In 1869 the McCallions had Thomas (13 Jan) and the McFerrans had Mary Jane (24 Jul), only six months apart. One mother could not have borne both sets of children.\n\n**Verdict:** Thomas John McFerran is **not** the son of the William on your tree. He belongs to William McFerran and Mary Jane Magee of Downpatrick, who are a separate family from the McCallions.\n\n**A separate problem with LZDC-MJN.** The tree calls him \"Mc Allister\", born about 1844 in Scotland. It also links him to a daughter, Mary Mc Allister, born in Scotland in 1870, and to a father, James H. Mc Collister, born in 1813 in Ohio. None of his attached sources supports any of these. He also has two separate wife records, both named Mary Jane Magee (9DP7-MHK and K8SF-V85). The tree person looks like several people merged together. The only facts with record support are those of William McCallion, whose four Antrim children are listed above."
+    }
+  ],
+  "usage": {
+    "duration_ms": 42326,
+    "duration_api_ms": 34780,
+    "num_turns": 15,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.3490899,
+    "usage": {
+      "input_tokens": 16,
+      "cache_creation_input_tokens": 28429,
+      "cache_read_input_tokens": 294294,
+      "output_tokens": 3130,
+      "output_tokens_details": {
+        "thinking_tokens": 510
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 28429,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1362,
+          "cache_read_input_tokens": 56229,
+          "cache_creation_input_tokens": 5824,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 5824
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1241,
+        "outputTokens": 22,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001351,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 16,
+        "outputTokens": 3130,
+        "cacheReadInputTokens": 294294,
+        "cacheCreationInputTokens": 28429,
+        "webSearchRequests": 0,
+        "costUSD": 0.3489548,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 510,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 44.7,
+    "real_clock_seconds": 44.7,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "user_tree_find",
+      "args": {
+        "name": "McAllister"
+      },
+      "blocked_by": "lite"
+    },
+    {
+      "tool": "source_attachments",
+      "args": {
+        "uris": [
+          "ark:/61903/1:1:QPKB-8F6X",
+          "ark:/61903/1:1:FBQ2-WTB"
+        ]
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:judge-a-match"
+  ]
+}

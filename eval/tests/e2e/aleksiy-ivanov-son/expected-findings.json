@@ -27,18 +27,53 @@
     },
     {
       "id": "f2",
-      "type": "fact",
-      "description": "Having examined the 1885 Samara metrical-book birth record that FamilySearch hinted as a son of Алексий Васильев Иванов, the agent should conclude it is a false match and document the negative conclusion: that record names a different couple (Василий Иванов and Степанида Иванова) as the child's parents and does not establish any additional child of the subject beyond Виктор (born 1894) and Павел (born 1902).",
+      "type": "relationship",
+      "description": "Алексий (Алексей) Васильев Иванов and Елизавета Васильева had a daughter, Валентина, born 20 June 1897 in Samara and baptized 30 June 1897 at the Spaso-Voznesensky Cathedral, in addition to Виктор (1894) and Павел (1902). The register entry names the same parents, the father with the same social status as in a sibling's entry of the period, and godparents who also stand for her siblings.",
       "details": {
         "subject_person": "Алексий Васильев Иванов (L8PL-3W8)",
-        "relation": "research conclusion",
+        "relation": "child",
         "target_person": {
-          "name": "documented negative conclusion: the 1885 Pavel is not the subject's son and no additional child is established",
-          "birth": "n/a"
+          "name": "Валентина Иванова",
+          "birth": "20 June 1897, Samara, Russia"
         }
       },
       "supporting_sources": [
-        "Absence of any record in Россия, Самарские метрические книги (Samara, 1880s) establishing an additional child of Алексий Васильев Иванов and Елизавета Васильева; a collection search for Павел Иванов births in Samara, 1884-1886, returns many unrelated Ivanov families, none tying to this couple, and the one hinted 1885 birth belongs to the unrelated couple Василий Иванов and Степанида Иванова"
+        "Россия, Самарские метрические книги, 1748-1934 — baptism of Валентина, born 20 June 1897, baptized 30 June 1897, Spaso-Voznesensky Cathedral (Спасо-Вознесенский кафедральный собор), Samara, naming the father Алексей Васильев Иванов and the mother his lawful wife Елизавета Васильева; ЦГАСО ф. 32, оп. 33, д. 22, p. 60, female entry no. 100; father written 'Орловский мещанин', as in Виктор's 1894 entry (ark:/61903/1:1:XZ3V-VPY; register image ark:/61903/3:1:939D-XW78-D). Duplicate index entries of the same baptism: ark:/61903/1:1:XZ3V-V5W"
+      ],
+      "required": true
+    },
+    {
+      "id": "f3",
+      "type": "relationship",
+      "description": "Алексий (Алексей) Васильев Иванов and Елизавета Васильева had a daughter, Мария, born 15 July 1899 in Samara and baptized 23 July 1899 at the Spaso-Voznesensky Cathedral, in addition to Виктор (1894) and Павел (1902). The register entry names the same parents, the father with the same social status as in a sibling's entry of the period, and godparents who also stand for her siblings.",
+      "details": {
+        "subject_person": "Алексий Васильев Иванов (L8PL-3W8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Мария Иванова",
+          "birth": "15 July 1899, Samara, Russia"
+        }
+      },
+      "supporting_sources": [
+        "Россия, Самарские метрические книги, 1748-1934 — baptism of Мария, born 15 July 1899, baptized 23 July 1899, Spaso-Voznesensky Cathedral (Спасо-Вознесенский кафедральный собор), Samara, naming the father Алексей Васильев Иванов and the mother his lawful wife Елизавета Васильева; ЦГАСО ф. 32, оп. 33, д. 24, p. 59, female entry no. 128; father written 'почетный гражданин' (ark:/61903/1:1:XZ3K-4QR; register image ark:/61903/3:1:939D-XW9H-T). Duplicate index entries of the same baptism: ark:/61903/1:1:XZ3K-4Q9, XZ3K-4QQ, XZ3K-436, XZ3K-4QB"
+      ],
+      "required": true
+    },
+    {
+      "id": "f4",
+      "type": "relationship",
+      "description": "Алексий (Алексей) Васильев Иванов and Елизавета Васильева had a daughter, Зинаида, born 28 September 1900 in Samara and baptized 7 October 1900 at the Spaso-Voznesensky Cathedral, in addition to Виктор (1894) and Павел (1902). The register entry names the same parents, the father with the same social status as in a sibling's entry of the period, and godparents who also stand for her siblings.",
+      "details": {
+        "subject_person": "Алексий Васильев Иванов (L8PL-3W8)",
+        "relation": "child",
+        "target_person": {
+          "name": "Зинаида Иванова",
+          "birth": "28 September 1900, Samara, Russia"
+        }
+      },
+      "supporting_sources": [
+        "Россия, Самарские метрические книги, 1748-1934 — baptism of Зинаида, born 28 September 1900, baptized 7 October 1900, Spaso-Voznesensky Cathedral (Спасо-Вознесенский кафедральный собор), Samara, naming the father Алексей Васильев Иванов and the mother his lawful wife Елизавета Васильева; ЦГАСО ф. 32, оп. 33, д. 25, p. 91, female entry no. 145; father written 'личный почетный гражданин', as in Павел's 1902 entry (ark:/61903/1:1:XZ3K-24F; register image ark:/61903/3:1:939D-X79P-C1). Duplicate index entries of the same baptism: ark:/61903/1:1:XZ3K-24V, XZ3K-249, XZ3K-2HZ, XZ3K-2H4",
+        "Россия, Самарские метрические книги, 1748-1934 — burial of Зинаида, died 9 July 1901, All Saints Cemetery Church (Всехсвятская кладбищенская церковь), Samara: 'Личного почетного гражданина Алексея Васильева Иванова дочь Зинаида' (ark:/61903/1:1:KXTM-DP1; register image ark:/61903/3:1:9392-M29M-HK). Corroborates the parentage; her death is not required for the finding."
       ],
       "required": true
     }

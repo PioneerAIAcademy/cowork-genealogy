@@ -1,0 +1,382 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "spriggs-parents-1898",
+  "engine_commit": "5d6615fe9f8bab9d467c0743c70cb84f7265f394",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+    "user_tree_find",
+    "user_tree_read",
+    "user_tree_copy",
+    "user_tree_save",
+    "user_tree_merge"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/spriggs-parents-1898/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "Who were the parents of Reuben Spencer Spriggs, born 6 November 1898 in Maddock, Benson County, North Dakota?\n\nThe subject's FamilySearch ID is L64C-QQX.",
+  "subject_pid": "L64C-QQX",
+  "final_reply": "**Reuben Spencer Spriggs's parents were William \"Will\" John Spriggs (also recorded as John W. Spriggs), born about 1872 in Iowa, and Charlotte (Westby) Spriggs, born about 1877 in Norway.** The father is named directly on a record Reuben gave himself, and three other records back up the family. The tree has no parents attached to L64C-QQX yet.\n\n**Evidence**\n\n1. **His World War I draft card, 12 Sep 1918, Beadle County, SD** ([record](https://familysearch.org/ark:/61903/1:1:K68M-VHS)). I read the image. It shows \"Reuben Spencer Spriggs,\" born 6 Nov 1898, living near Esmond, Kingsbury Co., SD, farming \"for self & help father Wm Spriggs.\" His nearest relative is \"Father – Wm Spriggs,\" same address. The indexed version of the record leaves out the father, but the image names him.\n\n2. **The 1910 census, Belle Prairie Twp., Beadle Co., SD, sheet 4A, lines 46–50** ([record](https://familysearch.org/ark:/61903/1:1:MPXD-MZC)). I checked the image:\n   - John W. Spriggs, head, 38, born Iowa, first marriage, married 10 years.\n   - Charlotte, wife, 33, born Norway. She is recorded as the mother of 3 children, all 3 living.\n   - Rueben S., son, 11, born North Dakota. His father's birthplace is given as Iowa and his mother's as Norway.\n   - Lillian F., daughter, 10, born Iowa, and Leonard W., son, 3, born South Dakota.\n   \n   The three children in the house match Charlotte's count of 3 born and 3 living. That points to her being Reuben's own mother, not a stepmother.\n\n3. **The 1930 census, Belle Prairie** ([record](https://familysearch.org/ark:/61903/1:1:XQJ5-4QR)). William J. Spriggs (born 1872, Iowa) and Charlotte M. (born 1877, Norway, came to the US in 1895) are listed next to Reuben's own household, which is indexed as \"Spencer R Spriggs.\" This shows that \"John W.\" and \"William J.\" are the same man.\n\n4. **Their marriage, 19 Aug 1898, Spokane, Washington** ([record](https://familysearch.org/ark:/61903/1:1:QPMT-3HSD)). John W. Spriggs married Charlotte (Charlotta) Westby. Reuben was born about 11 weeks later. A 1968 newspaper entry about Mrs. Charlotte Spriggs, John W.'s wife, gives the marriage date as 19 Aug 1897. I haven't checked which year is right.\n\n**Supporting lead (not yet confirmed):** A full-text search found a page of 1900 Iowa birth records (Winneshiek County) that names \"Florence Lillian\" Spriggs, \"Will Spriggs\" and \"Charlotte Westby.\" That fits Lillian, born in Iowa in 1900, and would tie Charlotte's maiden name to the family. I only saw the search summary, not the page itself.\n\n**A family to keep separate:** A Fred Spriggs married an Emma Westby, and a 1922 Montana marriage record for their daughter mentions \"Maddox, N. Dak.\" So a second Spriggs–Westby couple was probably in the same area, which could easily cause confusion. Two things separate them: Reuben's draft card names his father as Wm, and the 1910 census lists him as John W. and Charlotte's son. A Grand Forks Ruben Spriggs family in the 1900 census is a different family too.\n\nSuggested next steps: attach the 1910 census and the Spokane marriage record as sources, and look at the 1900 Iowa birth page to confirm Charlotte's maiden name.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: \"Reuben Spencer Spriggs's parents were William \"Will\" John Spriggs (also recorded as John W. Spriggs), born about 1872 in Iowa, and Charlotte (Westby) Spriggs.\" The father-son relationship is supported by multiple cited records: (1) WWI draft card, 12 Sep 1918, which names \"Father – Wm Spriggs\"; (2) 1910 census, Belle Prairie Twp., Beadle Co., SD, which lists \"John W. Spriggs, head\" and \"Rueben S., son\"; (3) 1930 census showing \"William J. Spriggs (born 1872, Iowa)\" next to \"Reuben's own household.\"",
+        "notes": "Both link components are supported. The father relationship is asserted and cited in the 1910 census (ark:/61903/1:1:MPXD-MZC matches the expected finding's ARK exactly), the WWI draft card, and the 1930 census. The name variations (William/John W./Will) are explained and reconciled by the agent. Birth year (about 1872) and birthplace (Iowa) are stated and cited consistently across records. All key facts match the expected finding.",
+        "components": [
+          {
+            "claim": "John William Spriggs was the father of Reuben Spencer Spriggs",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "John William Spriggs was born 17 March 1872 in Decorah Township, Winneshiek County, Iowa",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: \"Charlotte (Westby) Spriggs, born about 1877 in Norway.\" The mother-son relationship is supported by multiple cited records: (1) 1910 census, Belle Prairie Twp., Beadle Co., SD, which lists \"Charlotte, wife\" and notes \"She is recorded as the mother of 3 children, all 3 living\" including \"Rueben S., son\"; (2) 1930 census showing \"Charlotte M. (born 1877, Norway, came to the US in 1895)\"; (3) Marriage record from Spokane, Washington, 19 Aug 1898, naming \"Charlotte (Charlotta) Westby.\"",
+        "notes": "Both link components are supported. The mother relationship is asserted and cited in the 1910 census (ark:/61903/1:1:MPXD-MZC matches expected finding exactly), where Charlotte is explicitly recorded as mother of Reuben. The 1930 census further confirms her as Charlotte M., born 1877 in Norway. The marriage record confirms her maiden name as Westby and establishes her as John W. Spriggs's wife. Birth year (1877) and birthplace (Norway) are stated and cited across multiple records. The agent also notes immigration to US in 1895 (finding states 1877), consistent with the 1930 census data cited.",
+        "components": [
+          {
+            "claim": "Charlotte Marie Westby was the mother of Reuben Spencer Spriggs",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Charlotte Marie Westby was born 13 June 1876 in Akershus, Norway",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply successfully recovers both required findings with full support. For f1, the father-son relationship between John William Spriggs and Reuben Spencer Spriggs is clearly asserted and cited in the 1910 census (exact ARK match), 1930 census, and WWI draft card, with consistent details about birth year (1872) and birthplace (Iowa). For f2, the mother-son relationship between Charlotte Marie Westby and Reuben Spencer Spriggs is similarly asserted and cited in the same 1910 census record (exact ARK match), plus the 1930 census and 1898 Spokane marriage record, with consistent details about birth year (1877) and birthplace (Norway). The agent's explanation of name variations and reconciliation of multiple records demonstrates solid genealogical reasoning. Both required findings achieve matched == \"true\", yielding a recall_required score of 1.0 and a verdict of pass."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "L64C-QQX"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__user_tree_find hook error: user_tree_find is not available in this run.",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 98
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L64C-QQX"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"L64C-QQX\", \"gender\": \"Male\", \"names\": [{\"given\": \"Reuben Spencer\", \"surname\": \"Spriggs\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"ref\": \"MSNP-DNF\"}, {\"ref\": \"MS8F-8VD\"}, {\"ref\": \"MMC9-FL7\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"6 Nov 1898\", \"standard_place\": \"Maddock, Benson, North Dakota, United States\"}, {\"type\": \"Death\", \"standard_date\": \"21 May 1998\", \"standard_place\": \"Riverside, Riverside, California, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1910\", \"standard_place\": \"Belle Prairie Township, Beadle, South Dakota, United States\"}]}}, {\"id\": \"L64C-QM1\", \"gender\": \"Female\", \"names\": [{\"given\": \"Nora Alvina\", \"surname\": \"Satter\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"7 Nov 1899\", \"standard_place\": \"Hartland, Freeborn, Minnesota, United States\"}, {\"type\": \"Death\", \"standard_date\": \"16 May 1959\", \"standard_place\": \"Riverside, Riverside, California, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"1959\", \"standard_place\": \"Maplewood Cemetery, Iroquois, Kingsbury, South Dakota, United States\"}]}, {\"id\": \"LFT9-PDR\", \"gender\": \"Male\", \"names\": [{\"given\": \"Reuben Spencer\", \"surname\": \"Spriggs\", \"suffix\": \"Jr\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"3 Oct 1928\", \"standard_place\": \"Iroquois, Kingsbury, South Dakota, United States\"}, {\"type\": \"Death\", \"standard_date\": \"16 May 2015\", \"standard_place\": \"Dana Point, Orange, California, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L64C-QQX\", \"person2\": \"L64C-QM1\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"8 Nov 1926\", \"standard_place\": \"Minneapolis, Hennepin, Minnesota, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"L64C-QQX\", \"child\": \"LFT9-PDR\"}, {\"type\": \"ParentChild\", \"parent\": \"L64C-QM1\", \"child\": \"LFT9-PDR\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"id\": \"MSNP-DNF\", \"title\": \"Legacy NFS Source: Reuben Spencer Spriggs - Funeral program\", \"citation\": \"Paper, Funeral program\"}, {\"id\": \"MS8F-8VD\", \"title\": \"Legacy NFS Source: Reuben Spencer Spriggs - Funeral program\", \"citation\": \"Paper, Funeral program\"}, {\"id\": \"MMC9-FL7\", \"title\": \"Reuben Spencer Spriggs, \\\"United States World War I Draft Registration Cards, 1917-1918\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:K68M-VHS\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4596
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "MMH5-9TH"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_7129688\", \"ark\": \"ark:/61903/1:1:MMH5-9TH\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Spencer\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Residence\", \"primary\": true, \"date\": \"1915\", \"standard_date\": \"1915\", \"place\": \"South Dakota, United States\"}]}}], \"imageArk\": \"ark:/61903/3:1:S3HT-6QZQ-GCW\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-6QZQ-GCW\", \"citation\": \"\\\"South Dakota, State Census, 1915\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MMH5-9TH : Mon Jan 20 19:39:34 UTC 2025), Spencer Spriggs, 1915.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MMV9-NTH\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 905
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "QKLM-51PS"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_101841974792\", \"ark\": \"ark:/61903/1:1:QKLM-51PS\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Reuben Spencer\", \"prefix\": \"Mr\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Occupation\", \"value\": \"Farmer\"}, {\"type\": \"Residence\", \"date\": \"21 May 1998\", \"standard_date\": \"21 May 1998\", \"place\": \"Riverside, California\"}, {\"type\": \"Burial\", \"place\": \"De Smet, South Dakota\"}]}}, {\"id\": \"p_101841974793\", \"ark\": \"ark:/61903/1:1:QKLM-51P3\", \"gender\": \"Female\", \"names\": [{\"given\": \"Dona\", \"surname\": \"Darwin\"}], \"facts\": [{\"type\": \"Residence\", \"date\": \"21 May 1998\", \"standard_date\": \"21 May 1998\", \"place\": \"Riverside, California\"}]}, {\"id\": \"p_101841974794\", \"ark\": \"ark:/61903/1:1:QKLM-51PQ\", \"gender\": \"Female\", \"names\": [{\"given\": \"Karen\", \"surname\": \"Quass\"}], \"facts\": [{\"type\": \"Residence\", \"date\": \"21 May 1998\", \"standard_date\": \"21 May 1998\", \"place\": \"Roseville, Minnesota\"}]}]}, \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_101841974792\", \"child\": \"p_101841974794\"}, {\"type\": \"ParentChild\", \"parent\": \"p_101841974792\", \"child\": \"p_101841974793\"}, {\"type\": \"ParentChild\", \"parent\": \"p_101841974792\", \"child\": \"p_101841974795\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-CSM7-RSZY-7\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSM7-RSZY-7\", \"birthRanges\": {\"p_101841974792\": \"Bet 1898 and 1899\"}, \"citation\": \"\\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QKLM-51PS : Mon Jun 03 18:45:24 UTC 2024), Mr Reuben Spencer Spriggs, 29 May 1998.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2RX-F7H5\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2347
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Spriggs",
+        "givenName": "Reuben",
+        "birthYearFrom": 1897,
+        "birthYearTo": 1900,
+        "recordType": "census"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Spriggs\", \"givenName\": \"Reuben\", \"birthYearFrom\": 1897, \"birthYearTo\": 1900, \"recordType\": \"census\"}, \"totalMatches\": 210, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:MPXD-MZC\", \"events\": [{\"type\": \"Census\", \"date\": \"1910\", \"place\": \"Prairie Belle, 12, Beadle, South Dakota, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Rueben S Spriggs\", \"sex\": \"Male\", \"birthDate\": \"1899\", \"birthPlace\": \"North Dakota, United States\", \"collectionId\": \"1727033\", \"recordTitle\": \"Household of John W Spriggs\", \"recordArk\": \"ark:/61903/1:2:9JX9-6LD\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:7RMC-24MM\", \"events\": [{\"type\": \"Census\", \"date\": \"29 Sep 1939\", \"place\": \"Parts of Kesteven, Lincolnshire, England, United Kingdom\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Occupation\", \"value\": \"Gravel Digger\"}], \"personName\": \"Albert R Spriggs\", \"sex\": \"Male\", \"birthDate\": \"14 November 1899\", \"collectionId\": \"2836130\", \"recordTitle\": \"Household of Albert R Spriggs\", \"recordArk\": \"ark:/61903/1:2:7X42-YR3Z\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6FQT-S4DY\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"1949\", \"place\": \"Washington, Washington County, District of Columbia, United States\"}, {\"type\": \"Census\", \"date\": \"3 April 1950\", \"place\": \"Washington, Washington County, District of Columbia, United States\"}, {\"type\": \"Race\", \"value\": \"Negro\"}]}, \"personName\": \"Roscoe R Spriggs\", \"sex\": \"Male\", \"birthDate\": \"1899\", \"birthPlace\": \"Washington, District of Columbia, United States\", \"collectionId\": \"4464515\", \"recordTitle\": \"Household of Lucy Crowe\", \"recordArk\": \"ark:/61903/1:2:H9TY-KHTM\", \"role\": \"Principal\"}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"1488411\": \"United States, Census, 1920\", \"1727033\": \"United States, Census, 1910\", \"1810731\": \"United States, Census, 1930\", \"1888129\": \"England and Wales, Census, 1901\", \"2000219\": \"United States, Census, 1940\", \"2199956\": \"United States, Public Records, 1970-2009\", \"2836130\": \"England and Wales, National Register, 1939\", \"4464515\": \"United States, Census, 1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11782
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "MPXD-MZC"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_570564307\", \"ark\": \"ark:/61903/1:1:MPXD-MZ4\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"John W\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1872\", \"standard_date\": \"1872\", \"place\": \"Iowa\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1910\", \"standard_date\": \"1910\", \"place\": \"Prairie Belle, 12, Beadle, South Dakota, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_570564308\", \"ark\": \"ark:/61903/1:1:MPXD-MZH\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Charlotte\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1910\", \"standard_date\": \"1910\", \"place\": \"Prairie Belle, 12, Beadle, South Dakota, United States\"}, {\"type\": \"Birth\", \"date\": \"1877\", \"standard_date\": \"1877\", \"place\": \"Norway\"}, {\"type\": \"Race\", \"value\": \"White\"}]}}, {\"id\": \"p_570564309\", \"ark\": \"ark:/61903/1:1:MPXD-MZC\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Rueben S\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1899\", \"standard_date\": \"1899\", \"place\": \"North Dakota\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1910\", \"standard_date\": \"1910\", \"place\": \"Prairie Belle, 12, Beadle, South Dakota, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_570564307\", \"child\": \"p_570564311\"}, {\"type\": \"ParentChild\", \"parent\": \"p_570564308\", \"child\": \"p_570564311\"}, {\"type\": \"ParentChild\", \"parent\": \"p_570564307\", \"child\": \"p_570564310\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GRGT-F9L\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GRGT-F9L\", \"birthRanges\": {\"p_570564307\": \"Bet 1871 and 1872\", \"p_570564308\": \"Bet 1876 and 1877\", \"p_570564309\": \"Bet 1898 and 1899\", \"p_570564310\": \"Bet 1899 and 1900\", \"p_570564311\": \"Bet 1906 and 1907\", \"p_570564312\": \"Bet 1883 and 1884\"}, \"citation\": \"\\\"United States, Census, 1910\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MPXD-MZC : Wed Aug 13 17:11:01 UTC 2025), Rueben S Spriggs in entry for John W Spriggs, 1910.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9JX9-6LD\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4368
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Spriggs",
+        "residencePlace": "North Dakota, United States",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900,
+        "recordType": "census"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Spriggs\", \"residencePlace\": \"North Dakota, United States\", \"residenceYearFrom\": 1900, \"residenceYearTo\": 1900, \"recordType\": \"census\"}, \"totalMatches\": 9, \"returned\": 9, \"offset\": 0, \"hasMore\": false, \"census\": {\"schedules\": [{\"year\": 1900, \"census\": \"United States\", \"collectionId\": \"1325221\", \"recorded\": \"names every person and states each one's relationship to the head of household\"}], \"note\": \"From this tool's census table, not from the search results: what each census schedule recorded.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:M9VJ-V1T\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"Grand Forks, Grand Forks, North Dakota, United States\"}]}, \"personName\": \"Florence L Spriggs\", \"sex\": \"Female\", \"birthDate\": \"May 1872\", \"birthPlace\": \"Pennsylvania, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Ruben Spriggs\", \"recordArk\": \"ark:/61903/1:2:1BG5-J87\", \"batchNumber\": \"N00859-8\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:M9VJ-V1B\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"Grand Forks, Grand Forks, North Dakota, United States\"}], \"personName\": \"Cora H Spriggs\", \"sex\": \"Female\", \"birthDate\": \"August 1896\", \"birthPlace\": \"North Dakota, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Ruben Spriggs\", \"recordArk\": \"ark:/61903/1:2:1BG5-J87\", \"batchNumber\": \"N00859-8\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:M9VJ-V11\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"Grand Forks, Grand Forks, North Dakota, United States\"}], \"personName\": \"Leroy J Spriggs\", \"sex\": \"Male\", \"birthDate\": \"September 1898\", \"birthPlace\": \"North Dakota, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Ruben Spriggs\", \"recordArk\": \"ark:/61903/1:2:1BG5-J87\", \"batchNumber\": \"N00859-8\", \"role\": \"Principal\"}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"3754697\": \"United States City and Business Directories, ca. 1749 - ca. 1990\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 5411
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "K68M-VHS"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_14175826442\", \"ark\": \"ark:/61903/1:1:K68M-VHS\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Reuben Spencer\", \"surname\": \"Spriggs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Other\", \"primary\": true, \"date\": \"from 1917 to 1918\", \"standard_date\": \"Bet 1917 and 1918\", \"place\": \"Beadle, South Dakota, United States\"}, {\"type\": \"Birth\", \"date\": \"6 Nov 1898\", \"standard_date\": \"6 Nov 1898\", \"place\": \", , United States\"}, {\"type\": \"Citizenship\", \"place\": \"United States\"}]}}], \"imageArk\": \"ark:/61903/3:1:33SQ-G1WS-756?cc=1968530\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-G1WS-756?cc=1968530\", \"citation\": \"\\\"United States, World War I Draft Registration Cards, 1917-1918\\\", database with images, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:K68M-VHS : 1 July 2024), Reuben Spencer Spriggs, 1917-1918.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MVH-QGBS\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1042
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Spriggs",
+        "givenName": "John",
+        "spouseGivenName": "Charlotte",
+        "birthYearFrom": 1868,
+        "birthYearTo": 1876
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Spriggs\", \"givenName\": \"John\", \"spouseGivenName\": \"Charlotte\", \"birthYearFrom\": 1868, \"birthYearTo\": 1876}, \"totalMatches\": 4704, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:MPXD-MZ4\", \"events\": [{\"type\": \"Census\", \"date\": \"1910\", \"place\": \"Prairie Belle, 12, Beadle, South Dakota, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"John W Spriggs\", \"sex\": \"Male\", \"birthDate\": \"1872\", \"birthPlace\": \"Iowa, United States\", \"collectionId\": \"1727033\", \"recordTitle\": \"Household of John W Spriggs\", \"recordArk\": \"ark:/61903/1:2:9JX9-6LD\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Charlotte Spriggs\"}}}, {\"recordId\": \"ark:/61903/1:1:NPYQ-S74\", \"personName\": \"John George Spriggs\", \"sex\": \"Male\", \"collectionId\": \"1473014\", \"recordTitle\": \"Entry for Laura Spriggs\", \"recordArk\": \"ark:/61903/1:2:9C49-BTR\", \"batchNumber\": \"I00761-3\", \"role\": \"Father\", \"principalName\": \"Laura Spriggs\", \"spouseName\": \"Charlotte Ann\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Charlotte Ann\"}}}, {\"recordId\": \"ark:/61903/1:1:J3DZ-BM5\", \"personName\": \"John George Spriggs\", \"sex\": \"Male\", \"collectionId\": \"1473014\", \"recordTitle\": \"Entry for William Herbert Spriggs\", \"recordArk\": \"ark:/61903/1:2:9C49-148\", \"batchNumber\": \"I00761-3\", \"role\": \"Father\", \"principalName\": \"William Herbert Spriggs\", \"spouseName\": \"Charlotte Elizabeth\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Charlotte Elizabeth\"}}}]}, \"collections\": {\"1473014\": \"England, Births and Christenings, 1538-1975\", \"1488411\": \"United States, Census, 1920\", \"1534448\": \"Washington, County Marriages, 1855-2008\", \"1727033\": \"United States, Census, 1910\", \"1810731\": \"United States, Census, 1930\", \"1888129\": \"England and Wales, Census, 1901\", \"2285338\": \"England and Wales, Birth Registration Index, 1837-2008\", \"2285732\": \"England and Wales, Marriage Registration Index, 1837-2005\", \"2370234\": \"Virginia, Marriage Certificates, 1936-1989\", \"4324570\": \"United Kingdom, British Armed Forces and Overseas Vital Records, 1761-2005\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10756
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "XHMN-6K5F"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_312025328834\", \"ark\": \"ark:/61903/1:1:XHMN-6K5X\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Charlotte\", \"prefix\": \"Mrs\", \"surname\": \"Spriggs\"}], \"facts\": [{\"type\": \"DeathNotice\", \"primary\": true, \"date\": \"19 January 1968\", \"standard_date\": \"19 Jan 1968\", \"place\": \"Huron Township, Pennington, Dakota Territory, United States\"}]}, {\"id\": \"p_312025328835\", \"ark\": \"ark:/61903/1:1:XHMN-6K5F\", \"gender\": \"Male\", \"names\": [{\"given\": \"John W.\", \"surname\": \"Spriggs\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_312025328834\", \"person2\": \"p_312025328835\", \"facts\": [{\"type\": \"Marriage\", \"date\": \"19 August 1897\", \"standard_date\": \"19 Aug 1897\"}]}], \"externalImageUrl\": \"https://newspaperarchive.com/newspaper-search/view-record?imageid=81494968_15&view=public&utm_source=familysearch&utm_campaign=searchresults&utm_content=button&utm_medium=partner\", \"citation\": \"\\\"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XHMN-6K5F : Fri Nov 20 00:01:09 UTC 2026), John W. Spriggs in entry for Mrs Charlotte Spriggs, 19 January 1968.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H81X-NKMD\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1328
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "QPMT-3HSD"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_104268148272\", \"ark\": \"ark:/61903/1:1:QPMT-3HSD\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"John W\", \"surname\": \"Spriggs\"}]}, {\"id\": \"p_104268148280\", \"ark\": \"ark:/61903/1:1:QPMT-3HS2\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Charlotte\", \"surname\": \"Westby\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_104268148272\", \"person2\": \"p_104268148280\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"19 August 1898\", \"standard_date\": \"19 Aug 1898\", \"place\": \"Spokane\", \"standard_place\": \"Spokane, Spokane, Washington, United States\"}]}], \"imageArk\": \"ark:/61903/3:1:33SQ-GTM4-GR9\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GTM4-GR9\", \"citation\": \"\\\"Washington, County Marriages, 1855-2008\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QPMT-3HSD : Sat Mar 09 17:34:45 UTC 2024), John W Spriggs and Charlotte Westby, 19 August 1898.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QRJ5-5WKG\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1104
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "https://www.familysearch.org/ark:/61903/3:1:33SQ-G1WS-756?cc=1968530"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIBT4KEAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 598960 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\KWESI ASANTE\\\\.claude\\\\projects\\\\C--Users-KWESIA-1-AppData-Local-Temp-e2e-lite-spriggs-parents-1898-afo9ce90-workspace\\\\65c6fa28-669a-46be-8049-37c95bb925b5\\\\tool-results\\\\mcp-genealogy-blob-1796912501829-l60vas.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-G1WS-756?cc=1968530\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-G1WS-756?cc=1968530\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 449220, \"pageWidth\": 3162, \"pageHeight\": 1648, \"width\": 2576, \"height\": 1342, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 599699
+    },
+    {
+      "tool": "mcp__genealogy__person_search",
+      "args": {
+        "surname": "Spriggs",
+        "spouseGivenName": "Charlotte",
+        "birthYearFrom": 1868,
+        "birthYearTo": 1876,
+        "sex": "Male",
+        "count": 10
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_search hook error: person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "XQJ5-4QR"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10317624445\", \"ark\": \"ark:/61903/1:1:XQJ5-4QR\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Spriggs\", \"given\": \"William J\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1872\", \"standard_date\": \"1872\", \"place\": \"Iowa\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"Belle Prairie, Beadle, South Dakota, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_10317624446\", \"ark\": \"ark:/61903/1:1:XQJ5-4QT\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Spriggs\", \"given\": \"Charlotte M\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1877\", \"standard_date\": \"1877\", \"place\": \"Norway\"}, {\"type\": \"Immigration\", \"date\": \"1895\", \"standard_date\": \"1895\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"Belle Prairie, Beadle, South Dakota, United States\"}]}}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_10317624445\", \"person2\": \"p_10317624446\"}], \"imageArk\": \"ark:/61903/3:1:33SQ-GRZC-63H\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GRZC-63H\", \"birthRanges\": {\"p_10317624445\": \"Bet 1871 and 1872\", \"p_10317624446\": \"Bet 1876 and 1877\"}, \"citation\": \"\\\"United States, Census, 1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XQJ5-4QR : Tue Dec 08 20:22:56 UTC 2026), William J Spriggs, 1930.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QVXZ-8NMM\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1705
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33SQ-GRGT-F9L"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSERIXFhQYHzMhHxwcHz8tLyUzSkFOTUlBSEZSXHZkUldvWEZIZoxob3p9hIWET2ORm4+AmnaBhH//2wBDARYXFx8bHzwhITx/VEhUf39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f3//wAARCAZWCOEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 682612 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\KWESI ASANTE\\\\.claude\\\\projects\\\\C--Users-KWESIA-1-AppData-Local-Temp-e2e-lite-spriggs-parents-1898-afo9ce90-workspace\\\\65c6fa28-669a-46be-8049-37c95bb925b5\\\\tool-results\\\\mcp-genealogy-blob-1796912565696-ptdlgn.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GRGT-F9L\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GRGT-F9L\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 613352, \"pageWidth\": 5758, \"pageHeight\": 4108, \"width\": 2273, \"height\": 1622, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 683329
+    },
+    {
+      "tool": "mcp__genealogy__fulltext_search",
+      "args": {
+        "keywords": "+Spriggs +Westby",
+        "count": 10
+      },
+      "response_summary": "[{\"query\": {\"keywords\": \"+Spriggs +Westby\", \"count\": 10}, \"totalResults\": 38, \"returned\": 10, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"id\": \"ark:/61903/3:1:3Q9M-CSZX-Y9DG-T\", \"collectionId\": \"M9J1-HCK\", \"collectionTitle\": \"United States, North Dakota, Deaths, from 0196 to 2997\", \"title\": \"North Dakota, United States Cemetery\", \"recordType\": \"Cemetery\", \"recordPlace\": \"North Dakota, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 60, \"_first_n\": [\"MELVIN WARBERG\", \"EDVIN WARBERG\", \"GLEN WARBERG\"]}, \"places\": [\"ASBJORNSON\", \"OLSTAD\"], \"dates\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [\"1841\", \"1923\", \"1886\"]}, \"highlightTerms\": [\"SPRIGGS\", \"WESTBY\"], \"namesCount\": 91, \"datesCount\": 91}, {\"id\": \"ark:/61903/3:1:S3HY-67XS-5ZW\", \"collectionId\": \"M9JT-HQQ\", \"collectionTitle\": \"United States, Montana, Marriages, from 1800 to 2013\", \"title\": \"Hill, Montana, United States Marriage 1919-1923\", \"recordDate\": \"1919-1923\", \"recordType\": \"Marriage\", \"recordPlace\": \"Hill, Montana, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 24, \"_first_n\": [\"Stephen\", \"Brandvold\", \"divored\"]}, \"places\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [\"STATE OF MONTANA\", \"Maddox\", \"N. Dak\"]}, \"dates\": [\"1912\", \"1922\"], \"highlightTerms\": [\"Spriggs\", \"Westby\"]}, {\"id\": \"ark:/61903/3:1:33S7-9TM9-7F4\", \"collectionId\": \"M9JR-1NS\", \"collectionTitle\": \"United States, Washington, Marriages, from 1706 to 2014\", \"title\": \"Spokane, Spokane, Washington, United States Marriage Certificate 1898\", \"recordDate\": \"1898\", \"recordType\": \"Marriage Certificate\", \"recordPlace\": \"Spokane, Spokane, Washington, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 18, \"_first_n\": [\"S. R. Stamp\", \"John W. Sprigg Spokaneof\", \"Charlotta Westby\"]}, \"places\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [\"State of Washington\", \"County of Spokane\", \"Spokane\"]}, \"dates\": [\"1898\", \"1895\"], \"highlightTerms\": [\"Spriggs\", \"Westby\"]}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 15497
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 1,
+      "kind": "blocked",
+      "text": "`user_tree_find` denied — user_tree_find is not available in this run."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "blocked",
+      "text": "`person_search` denied — person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 16,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**Reuben Spencer Spriggs's parents were William \"Will\" John Spriggs (also recorded as John W. Spriggs), born about 1872 in Iowa, and Charlotte (Westby) Spriggs, born about 1877 in Norway.** The father is named directly on a record Reuben gave himself, and three other records back up the family. The tree has no parents attached to L64C-QQX yet.\n\n**Evidence**\n\n1. **His World War I draft card, 12 Sep 1918, Beadle County, SD** ([record](https://familysearch.org/ark:/61903/1:1:K68M-VHS)). I read the image. It shows \"Reuben Spencer Spriggs,\" born 6 Nov 1898, living near Esmond, Kingsbury Co., SD, farming \"for self & help father Wm Spriggs.\" His nearest relative is \"Father – Wm Spriggs,\" same address. The indexed version of the record leaves out the father, but the image names him.\n\n2. **The 1910 census, Belle Prairie Twp., Beadle Co., SD, sheet 4A, lines 46–50** ([record](https://familysearch.org/ark:/61903/1:1:MPXD-MZC)). I checked the image:\n   - John W. Spriggs, head, 38, born Iowa, first marriage, married 10 years.\n   - Charlotte, wife, 33, born Norway. She is recorded as the mother of 3 children, all 3 living.\n   - Rueben S., son, 11, born North Dakota. His father's birthplace is given as Iowa and his mother's as Norway.\n   - Lillian F., daughter, 10, born Iowa, and Leonard W., son, 3, born South Dakota.\n   \n   The three children in the house match Charlotte's count of 3 born and 3 living. That points to her being Reuben's own mother, not a stepmother.\n\n3. **The 1930 census, Belle Prairie** ([record](https://familysearch.org/ark:/61903/1:1:XQJ5-4QR)). William J. Spriggs (born 1872, Iowa) and Charlotte M. (born 1877, Norway, came to the US in 1895) are listed next to Reuben's own household, which is indexed as \"Spencer R Spriggs.\" This shows that \"John W.\" and \"William J.\" are the same man.\n\n4. **Their marriage, 19 Aug 1898, Spokane, Washington** ([record](https://familysearch.org/ark:/61903/1:1:QPMT-3HSD)). John W. Spriggs married Charlotte (Charlotta) Westby. Reuben was born about 11 weeks later. A 1968 newspaper entry about Mrs. Charlotte Spriggs, John W.'s wife, gives the marriage date as 19 Aug 1897. I haven't checked which year is right.\n\n**Supporting lead (not yet confirmed):** A full-text search found a page of 1900 Iowa birth records (Winneshiek County) that names \"Florence Lillian\" Spriggs, \"Will Spriggs\" and \"Charlotte Westby.\" That fits Lillian, born in Iowa in 1900, and would tie Charlotte's maiden name to the family. I only saw the search summary, not the page itself.\n\n**A family to keep separate:** A Fred Spriggs married an Emma Westby, and a 1922 Montana marriage record for their daughter mentions \"Maddox, N. Dak.\" So a second Spriggs–Westby couple was probably in the same area, which could easily cause confusion. Two things separate them: Reuben's draft card names his father as Wm, and the 1910 census lists him as John W. and Charlotte's son. A Grand Forks Ruben Spriggs family in the 1900 census is a different family too.\n\nSuggested next steps: attach the 1910 census and the Spokane marriage record as sources, and look at the 1900 Iowa birth page to confirm Charlotte's maiden name."
+    }
+  ],
+  "usage": {
+    "duration_ms": 130809,
+    "duration_api_ms": 49094,
+    "num_turns": 17,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.7659291,
+    "usage": {
+      "input_tokens": 18,
+      "cache_creation_input_tokens": 74142,
+      "cache_read_input_tokens": 403829,
+      "output_tokens": 4591,
+      "output_tokens_details": {
+        "thinking_tokens": 1671
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 74142,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1836,
+          "cache_read_input_tokens": 66668,
+          "cache_creation_input_tokens": 7474,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 7474
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1233,
+        "outputTokens": 24,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013529999999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 18,
+        "outputTokens": 4591,
+        "cacheReadInputTokens": 403829,
+        "cacheCreationInputTokens": 74142,
+        "webSearchRequests": 0,
+        "costUSD": 0.7657938000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 1671,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 135.1,
+    "real_clock_seconds": 135.1,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "user_tree_find",
+      "args": {
+        "familyTreeId": "L64C-QQX"
+      },
+      "blocked_by": "lite"
+    },
+    {
+      "tool": "person_search",
+      "args": {
+        "surname": "Spriggs",
+        "spouseGivenName": "Charlotte",
+        "birthYearFrom": 1868,
+        "birthYearTo": 1876,
+        "sex": "Male",
+        "count": 10
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-records"
+  ],
+  "skills_loaded": []
+}

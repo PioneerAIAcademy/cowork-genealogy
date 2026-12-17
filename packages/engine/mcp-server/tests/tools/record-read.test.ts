@@ -35,7 +35,11 @@ import {
   recordReadDocument,
   extractEntityId,
   extractImageArk,
+  filmCitationOf,
+  personaEntityId,
   recordReadSchema,
+  fetchRecordBody,
+  RecordUnavailable,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { repIdToStandardPlace, repIdToStandardPlaceAt } from "../../src/utils/place-resolver.js";
@@ -43,7 +47,7 @@ import { getPlaceById, getPlaceReps } from "../../src/utils/place-api.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
-import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
+import { findRequestedPersona } from "../../src/utils/requested-persona.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -155,17 +159,36 @@ const WITH_RELATIONSHIPS: GedcomX = {
 
 // ─── extractEntityId unit tests ───────────────────────────────────────────
 
+describe("fetchRecordBody", () => {
+  it.each([403, 404] as const)("a %i rejects with a RecordUnavailable carrying the status", async (status) => {
+    mockFetch.mockResolvedValue({ ok: false, status, statusText: "", headers: new Headers(), json: () => Promise.resolve({}), text: () => Promise.resolve("") });
+    const err = await fetchRecordBody("ark:/61903/1:1:QVS9-DHDB", LOCAL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RecordUnavailable);
+    expect((err as RecordUnavailable).status).toBe(status);
+  });
+
+  it("a deadline bounds the read: a stalled upstream fails by the deadline, not the 30 s default", async () => {
+    mockFetch.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason ?? new Error("aborted")))),
+    );
+    const started = Date.now();
+    await expect(fetchRecordBody("ark:/61903/1:1:QVS9-DHDB", LOCAL, { deadline: Date.now() + 300 })).rejects.toBeDefined();
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});
+
 describe("extractEntityId", () => {
   it("returns a bare ID unchanged", () => {
-    expect(extractEntityId("QVS9-DHDB")).toBe("QVS9-DHDB");
+    expect(extractEntityId("QVS9-DHDB")).toEqual({ kind: "persona", id: "QVS9-DHDB" });
   });
 
   it("extracts the entity ID from a full ARK", () => {
-    expect(extractEntityId("ark:/61903/1:1:QVS9-DHDB")).toBe("QVS9-DHDB");
+    expect(extractEntityId("ark:/61903/1:1:QVS9-DHDB")).toEqual({ kind: "persona", id: "QVS9-DHDB" });
   });
 
   it("handles an ARK with two-segment path after slash", () => {
-    expect(extractEntityId("ark:/61903/1:1:ABCD-1234")).toBe("ABCD-1234");
+    expect(extractEntityId("ark:/61903/1:1:ABCD-1234")).toEqual({ kind: "persona", id: "ABCD-1234" });
   });
 
   // Regression guards for the shapes that must keep working. A check anchored on
@@ -174,32 +197,39 @@ describe("extractEntityId", () => {
   it("accepts a resolver URL wrapping a persona ARK", () => {
     expect(
       extractEntityId("https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB"),
-    ).toBe("QVS9-DHDB");
+    ).toEqual({ kind: "persona", id: "QVS9-DHDB" });
   });
 
   it("accepts a bare type-prefixed persona id", () => {
-    expect(extractEntityId("1:1:QVS9-DHDB")).toBe("QVS9-DHDB");
+    expect(extractEntityId("1:1:QVS9-DHDB")).toEqual({ kind: "persona", id: "QVS9-DHDB" });
   });
 
-  // The bug this guard exists for (#2061). Before the fix these two ARKs both
-  // collapsed to "M8GR-TJY", so asking for the 1920 Detroit household returned
-  // persona 1:1:M8GR-TJY — Isaac Tremble, 1880 census, Richmond, Georgia — as a
-  // clean success. Captured in
-  // eval/runlogs/e2e/mary-mcandrew-son/run-2026-08-05_20-48-08.json.
-  it("rejects a 1:2: record ARK rather than resolving it to a different entity", () => {
-    expect(() => extractEntityId("ark:/61903/1:2:M8GR-TJY")).toThrow(
-      /1:2: record ARK/i,
-    );
+  // The bug this guard exists for (#2061). Once these two ARKs both collapsed
+  // to "M8GR-TJY", so asking for the 1920 Detroit household returned persona
+  // 1:1:M8GR-TJY — Isaac Tremble, 1880 census, Richmond, Georgia — as a clean
+  // success. Captured in
+  // eval/runlogs/e2e/mary-mcandrew-son/run-2026-08-05_20-48-08.json. The kind
+  // now travels with the id, so the two can never meet (#5332).
+  it("reads a 1:2: record ARK as a record, not a persona", () => {
+    expect(extractEntityId("ark:/61903/1:2:M8GR-TJY")).toEqual({ kind: "record", id: "M8GR-TJY" });
   });
 
-  it("names the field to use instead when given a 1:2: ARK", () => {
-    expect(() => extractEntityId("ark:/61903/1:2:M8GR-TJY")).toThrow(/recordId/);
+  it.each([
+    "https://www.familysearch.org/ark:/61903/1:2:M8GR-TJY",
+    "1:2:M8GR-TJY",
+  ])("reads the 1:2: form %s as a record", (id) => {
+    expect(extractEntityId(id)).toEqual({ kind: "record", id: "M8GR-TJY" });
   });
 
   it("does not confuse a 1:2: ARK with the persona sharing its id suffix", () => {
-    // The suffixes are identical; only the type segment tells them apart.
-    expect(extractEntityId("ark:/61903/1:1:M8GR-TJY")).toBe("M8GR-TJY");
-    expect(() => extractEntityId("ark:/61903/1:2:M8GR-TJY")).toThrow();
+    // The suffixes are identical; only the kind tells them apart.
+    expect(extractEntityId("ark:/61903/1:1:M8GR-TJY")).toEqual({ kind: "persona", id: "M8GR-TJY" });
+    expect(extractEntityId("ark:/61903/1:2:M8GR-TJY")).toEqual({ kind: "record", id: "M8GR-TJY" });
+  });
+
+  it("personaEntityId refuses a 1:2: record ARK, so no caller glues its suffix onto 1:1:", () => {
+    expect(personaEntityId("ark:/61903/1:1:M8GR-TJY")).toBe("M8GR-TJY");
+    expect(() => personaEntityId("ark:/61903/1:2:M8GR-TJY")).toThrow(/1:2: record ARK/);
   });
 
   it("rejects a 3:1: document-image ARK and points at the image tools", () => {
@@ -225,7 +255,7 @@ describe("extractEntityId", () => {
   });
 
   it("still accepts a bare persona id", () => {
-    expect(extractEntityId("QVS9-DHDB")).toBe("QVS9-DHDB");
+    expect(extractEntityId("QVS9-DHDB")).toEqual({ kind: "persona", id: "QVS9-DHDB" });
   });
 });
 
@@ -252,14 +282,38 @@ describe("recordReadTool", () => {
     expect(calledUrl).not.toContain("ark");
   });
 
-  // 2b. The #2061 guard at the tool boundary. Refusing without fetching is the
-  // point: the old behaviour spent a live round-trip and came back with a
-  // well-formed record for the wrong person. Mirrors the image_read precedent
-  // in image-read.test.ts, which refuses a 1:2: ARK the same way.
-  it("refuses a 1:2: record ARK without fetching", async () => {
+  // 2b. The #2061 guard at the tool boundary: a 1:2: suffix looked up as a
+  // persona once came back as a well-formed record for the wrong person. A
+  // 1:2: ARK is read on the record route, and the persona route is never asked.
+  it("reads a 1:2: record ARK on the record route, never the persona one", async () => {
+    mockOk(MINIMAL_RECORD);
+    const result = await recordReadTool({ recordId: "ark:/61903/1:2:M8GR-TJY" }, LOCAL);
+    expect(result.persons?.[0]?.names?.[0]?.given).toBe("John");
+    const urls = mockFetch.mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual(["https://sg30p0.familysearch.org/service/cds/recapi/records/M8GR-TJY.json"]);
+    expect(urls.some((u) => u.includes("/persona/"))).toBe(false);
+  });
+
+  it("reads a 1:1: persona ARK on the persona route", async () => {
+    mockOk(MINIMAL_RECORD);
+    await recordReadTool({ recordId: "ark:/61903/1:1:M8GR-TJY" }, LOCAL);
+    expect(mockFetch.mock.calls.map((c) => String(c[0]))).toEqual([
+      "https://sg30p0.familysearch.org/service/cds/recapi/records/persona/M8GR-TJY.json",
+    ]);
+  });
+
+  it("names the record in the not-found error of a 1:2: read", async () => {
+    mockStatus(404);
     await expect(
       recordReadTool({ recordId: "ark:/61903/1:2:M8GR-TJY" }, LOCAL),
-    ).rejects.toThrow(/1:2: record ARK/i);
+    ).rejects.toThrow(/Record M8GR-TJY was not found/);
+  });
+
+  // record_person_matches posts the body back as a persona's, so its fetch,
+  // which passes no options, must still refuse a 1:2: ARK without fetching.
+  it("fetchRecordBody refuses a 1:2: record ARK unless the caller allows it", async () => {
+    await expect(fetchRecordBody("ark:/61903/1:2:M8GR-TJY", LOCAL)).rejects.toThrow(/1:2: record ARK/);
+    await expect(fetchRecordBody("ark:/61903/1:2:M8GR-TJY", LOCAL)).rejects.toThrow(/recordId/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -691,9 +745,9 @@ describe("record_read names FamilySearch's standards in English for each fact's 
   });
 
   it("drops a name that contradicts the fact's place as written (an 1820 Olne record written as Belgium)", async () => {
-    // Olne was in the Netherlands 1815-1830. research_append refuses a
+    // Olne was in the Netherlands 1815-1830. The old research writer refuses a
     // standard_place naming another country than its place text, and
-    // extraction_append then refuses the whole record.
+    // the old extraction writer then refuses the whole record.
     mockedRepIdToStandardPlaceAt.mockResolvedValue("Olne, Liège, Netherlands");
     mockOk(onePerson(fact("Death", { original: "1820", formal: "+1820" }, placeField("Olne, Liège, Belgique", "Olne, Liège", "418460"))));
     const out = await recordReadTool({ recordId: "TEST-OLNE" }, LOCAL);
@@ -1100,6 +1154,18 @@ describe("#2367 resolveCoveragePlaces", () => {
 
 // ─── extractImageArk unit tests ──────────────────────────────────────────
 
+describe("findRequestedPersona", () => {
+  const doc = { persons: [{ id: "p1", ark: "ark:/61903/1:1:M8GR-TJY" }] };
+  it("finds a persona by its 1:1: ARK or bare id", () => {
+    expect(findRequestedPersona(doc, "ark:/61903/1:1:M8GR-TJY")?.id).toBe("p1");
+    expect(findRequestedPersona(doc, "M8GR-TJY")?.id).toBe("p1");
+  });
+  it("finds none for a 1:2: record ARK sharing the suffix (#2061, #5332)", () => {
+    expect(findRequestedPersona(doc, "ark:/61903/1:2:M8GR-TJY")).toBeUndefined();
+    expect(findRequestedPersona(doc, "https://www.familysearch.org/ark:/61903/1:2:M8GR-TJY")).toBeUndefined();
+  });
+});
+
 describe("extractImageArk", () => {
   it("returns the ark from a DigitalArtifact source with a 3:1: url", () => {
     expect(
@@ -1157,7 +1223,7 @@ describe("extractImageArk", () => {
   // (gedcomx-convert.ts) sets `resource_type` only when the upstream carries
   // `resourceType`, and a search-response source description does not — every
   // sd_da1 in eval/runlogs/e2e/pedro-chaves-spouse and in
-  // eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
+  // the old-server tag's eval/fixtures/mcp/record-search-whitfield-1850-household.json is bare
   // `{ id, url }`. All 8 record_read calls in that run went through the
   // sidecar, so requiring the label dropped the ark on the one path the
   // motivating failure used.
@@ -1380,6 +1446,58 @@ describe("recordReadTool — imageArk field", () => {
     );
   });
 
+  // #5332: a 1:2: read names no persona. A persona whose id equals the 1:2:
+  // suffix must not choose the page: the image comes from document order.
+  // A recapi body as FamilySearch sends it: persona ids are `p_<n>`, and the
+  // 1:1: ARK sits in each persona's Persistent identifier. Persona p_2's ARK
+  // shares its suffix with the 1:2: record ARK (#2061's collision).
+  const PERSIST = "http://gedcomx.org/Persistent";
+  const COLLIDING_BODY = {
+    persons: [
+      {
+        id: "p_1",
+        principal: true,
+        identifiers: { [PERSIST]: ["https://www.familysearch.org/ark:/61903/1:1:AAAA-111"] },
+        names: [{ nameForms: [{ fullText: "Anna Head" }] }],
+        sources: [{ description: "#sd_da1" }],
+      },
+      {
+        id: "p_2",
+        identifiers: { [PERSIST]: ["https://www.familysearch.org/ark:/61903/1:1:M8GR-TJY"] },
+        names: [{ nameForms: [{ fullText: "Bert Lodger" }] }],
+        sources: [{ description: "#sd_da2" }],
+      },
+    ],
+    sourceDescriptions: [
+      { id: "sd_r", about: "https://www.familysearch.org/ark:/61903/1:2:M8GR-TJY", resourceType: "http://gedcomx.org/Record", citations: [{ value: "Entry for Anna Head and Bert Lodger, 1880." }] },
+      { id: "sd_p2", about: "https://www.familysearch.org/ark:/61903/1:1:M8GR-TJY", resourceType: "http://gedcomx.org/Person", citations: [{ value: "Bert Lodger in entry for Anna Head, 1880." }] },
+      { id: "sd_da1", about: "https://www.familysearch.org/ark:/61903/3:1:AAAA-BBBB-CCC", resourceType: "http://gedcomx.org/DigitalArtifact" },
+      { id: "sd_da2", about: "https://www.familysearch.org/ark:/61903/3:1:DDDD-EEEE-FFF", resourceType: "http://gedcomx.org/DigitalArtifact" },
+    ],
+  } as unknown as GedcomX;
+
+  it("takes a 1:2: read's imageArk in document order, not from a persona sharing its suffix", async () => {
+    mockOk(structuredClone(COLLIDING_BODY));
+    const asRecord = await recordReadTool({ recordId: "ark:/61903/1:2:M8GR-TJY" }, LOCAL);
+    expect(asRecord.imageArk).toBe("ark:/61903/3:1:AAAA-BBBB-CCC");
+    // Control: the same body read as that persona takes its own page.
+    mockOk(structuredClone(COLLIDING_BODY));
+    const asPersona = await recordReadTool({ recordId: "ark:/61903/1:1:M8GR-TJY" }, LOCAL);
+    expect(asPersona.imageArk).toBe("ark:/61903/3:1:DDDD-EEEE-FFF");
+  });
+
+  // Through the tool's own entry point, where the raw typed id reaches the
+  // compactor: a 1:2: read cites the Record source, not the colliding persona's.
+  it("cites the record, not a persona sharing its suffix, on a 1:2: MCP read", async () => {
+    mockOk(structuredClone(COLLIDING_BODY));
+    const asRecord = (await recordReadMcpTool({ recordId: "ark:/61903/1:2:M8GR-TJY" }, LOCAL)) as Record<string, unknown>;
+    expect(asRecord.citation).toBe("Entry for Anna Head and Bert Lodger, 1880.");
+    expect(asRecord.imageArk).toBe("ark:/61903/3:1:AAAA-BBBB-CCC");
+    mockOk(structuredClone(COLLIDING_BODY));
+    const asPersona = (await recordReadMcpTool({ recordId: "ark:/61903/1:1:M8GR-TJY" }, LOCAL)) as Record<string, unknown>;
+    expect(asPersona.citation).toBe("Bert Lodger in entry for Anna Head, 1880.");
+  });
+
   it("omits imageArk and viewerUrl when no DigitalArtifact source is present", async () => {
     mockOk(MINIMAL_RECORD);
     const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
@@ -1446,6 +1564,53 @@ describe("recordReadTool — birthRanges from the stated age", () => {
   });
 });
 
+// ─── parentBirthplaces (#5226) ────────────────────────────────────────────
+
+describe("recordReadTool — the parents' birthplaces as indexed (#5226)", () => {
+  // MZZ6-RF1 (1880 US census, Au Sable, read live 2026-12-15) indexes
+  // PR_FTHR_BIR_PLACE and PR_MTHR_BIR_PLACE as "Ireland" for Andrew Gordon. The
+  // comparison-test MCP arm read them off the page image because the answer
+  // left them out.
+  const field = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+  const withFields = (...byPersona: Array<Array<ReturnType<typeof field>>>): GedcomX => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    const template = body.persons[0];
+    body.persons = byPersona.map((fields, i) => ({
+      ...structuredClone(template),
+      id: `p${i + 1}`,
+      ...(fields.length > 0 ? { fields } : {}),
+    }));
+    return body;
+  };
+
+  it("gives each persona's indexed father's and mother's birthplaces", async () => {
+    mockOk(
+      withFields(
+        [field("PR_FTHR_BIR_PLACE", "Ireland"), field("PR_MTHR_BIR_PLACE", "Ireland")],
+        [field("PR_MTHR_BIR_PLACE_ORIG", " Ireland ")],
+        [field("PR_AGE", "21")],
+      ),
+    );
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.parentBirthplaces).toEqual({
+      p1: { father: "Ireland", mother: "Ireland" },
+      p2: { mother: "Ireland" },
+    });
+  });
+
+  it("gives none when no persona has either, and skips blank values", async () => {
+    mockOk(withFields([field("PR_FTHR_BIR_PLACE", "  ")], []));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("parentBirthplaces");
+  });
+
+  it("survives the MCP-boundary compaction", async () => {
+    mockOk(withFields([field("PR_FTHR_BIR_PLACE", "Ireland")]));
+    const result = await recordReadMcpTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.parentBirthplaces).toEqual({ p1: { father: "Ireland" } });
+  });
+});
+
 // ─── the answer is compacted at the MCP boundary only (#4415) ─────────────
 
 const RECORD_WITH_SOURCES: GedcomX = {
@@ -1503,7 +1668,7 @@ describe("record_read compacts its answer at the MCP boundary only (#4415)", () 
     expect(answer.persons[0].facts[0].id).toBeUndefined();
   });
 
-  it("only the record_read tool call compacts, so extraction_append and same_person keep the full document", () => {
+  it("only the record_read tool call compacts, so same_person keeps the full document", () => {
     const srcDir = join(dirname(fileURLToPath(import.meta.url)), "../../src");
     const importers = (symbol: string) =>
       readdirSync(srcDir, { recursive: true, encoding: "utf-8" })
@@ -1625,37 +1790,111 @@ describe("recordReadTool — film number and external image url of a record with
   });
 });
 
+describe("recordReadTool — filmCitation: the film, item and image of a record with a page image", () => {
+  // The Peru body recorded live 2026-11-17: root FS_DIGITAL_FILM_NBR 005155907,
+  // FS_IMAGE_NBR 688, persona FS_FILM_NBR 0017145, and a 3:1: page-image source.
+  const PERU = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../fixtures/image-index/peru-records.json"),
+      { encoding: "utf-8" },
+    ),
+  )["1TVW-1PV"] as GedcomX & { fields?: Array<{ type?: string; values?: Array<{ labelId?: string; text?: string }> }> };
+  const PERSONA = "XHPP-F3V";
+  const peru = (root: { film?: string | null; image?: string | null } = {}, image = true): GedcomX => {
+    const body = structuredClone(PERU);
+    for (const [label, text] of [["FS_DIGITAL_FILM_NBR", root.film], ["FS_IMAGE_NBR", root.image]] as const) {
+      if (text === undefined) continue;
+      body.fields = body.fields?.flatMap((f) => {
+        if (!f.values?.some((v) => v.labelId === label)) return [f];
+        return text === null ? [] : [{ ...f, values: f.values.map((v) => ({ ...v, text })) }];
+      });
+    }
+    if (!image) body.sourceDescriptions = body.sourceDescriptions?.filter((sd) => sd.id !== "sd_da1");
+    return body;
+  };
+
+  it("gives the film and image of an unsplit film beside imageArk, and no imageGroupNumber", async () => {
+    mockOk(peru());
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBe("ark:/61903/3:1:33SQ-GYY1-B2G");
+    expect(result.filmCitation).toEqual({ film: "005155907", image: 688 });
+    expect(result.imageGroupNumber).toBeUndefined();
+  });
+
+  it("splits a film's item off its digital film number", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("gives no filmCitation without a page image, where imageGroupNumber stays", async () => {
+    mockOk(peru({}, false));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.filmCitation).toBeUndefined();
+    expect(result.imageGroupNumber).toBe("005155907");
+  });
+
+  it("never takes the persona's FS_FILM_NBR as the film", async () => {
+    mockOk(peru({ film: null }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBeDefined();
+    expect(result.filmCitation).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("0017145");
+  });
+
+  it.each([
+    ["a film number that is not digits", { film: "M9S4-498", image: "43" }, undefined],
+    ["no image number", { film: "004518800_004_M9S4-498", image: null }, { film: "004518800", item: 4 }],
+    ["an image number that is not a whole number", { film: "004518800", image: "43a" }, { film: "004518800" }],
+    ["an image number of 0", { film: "004518800", image: "0" }, { film: "004518800" }],
+    ["an image number with a decimal point", { film: "004518800", image: "43.5" }, { film: "004518800" }],
+    ["an item that is not digits", { film: "004518800_X_M9S4-498", image: "43" }, { film: "004518800", image: 43 }],
+    ["spaces around the values", { film: " 004518800_004_M9S4-498 ", image: " 43 " }, { film: "004518800", item: 4, image: 43 }],
+  ])("reads %s", (_label, root, expected) => {
+    expect(filmCitationOf(peru(root), 1)).toEqual(expected);
+  });
+
+  it("leaves the image out when the record has more than one page image", async () => {
+    const twoScans = (url: string): GedcomX => {
+      const body = peru({ film: "004518800_004_M9S4-498", image: "43" });
+      body.sourceDescriptions!.push({
+        id: "sd_da2",
+        resourceType: "http://gedcomx.org/DigitalArtifact",
+        about: url,
+      });
+      return body;
+    };
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-G7Y"));
+    const two = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(two.imageArk).toBeDefined();
+    expect(two.filmCitation).toEqual({ film: "004518800", item: 4 });
+
+    mockOk(twoScans("https://www.familysearch.org/ark:/61903/3:1:33SQ-GYY1-B2G"));
+    const sameScanTwice = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(sameScanTwice.filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+  });
+
+  it("the compacted record_read answer keeps filmCitation, and the description says it is for a citation only", async () => {
+    mockOk(peru({ film: "004518800_004_M9S4-498", image: "43" }));
+    const answer = await callTool("record_read", { recordId: PERSONA });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(answer.text).filmCitation).toEqual({ film: "004518800", item: 4, image: 43 });
+    expect(recordReadSchema.description).toMatch(/filmCitation[^.]*for a citation only/);
+    expect(recordReadSchema.description).toContain("do not browse the film");
+  });
+});
+
 // Issue #4815: a record the project already cites carries `inProject`, in both
 // read modes, and never in a staged sidecar.
 describe("record_read holds no project state at the MCP boundary (#4961)", () => {
-  function countingStore(): { store: ProjectStore; calls: string[] } {
-    const calls: string[] = [];
-    const inner = unboundProjectStore("record_read must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    return { store, calls };
-  }
-
-  it("reads live with stale projectPath and resultsRef, and never calls the store", async () => {
+  it("reads live with stale projectPath and resultsRef", async () => {
     mockOk(MINIMAL_RECORD);
-    const { store, calls } = countingStore();
 
-    const out = (await runWithProjectStore(store, () =>
-      recordReadMcpTool(
-        { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
-        LOCAL,
-      ),
+    const out = (await recordReadMcpTool(
+      { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
+      LOCAL,
     )) as Record<string, unknown>;
 
-    expect(calls).toEqual([]);
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(out).not.toHaveProperty("staged");
     expect(out).not.toHaveProperty("inProject");
@@ -1689,5 +1928,150 @@ describe("readRecordLive (#4961, for in-process callers)", () => {
 
   it("refuses an empty record id", async () => {
     await expect(readRecordLive("  ", LOCAL)).rejects.toThrow(/non-empty recordId/);
+  });
+});
+
+// ─── lineNumber (#5126) ───────────────────────────────────────────────────
+
+describe("recordReadTool — the entry's line number (#5126)", () => {
+  // VJRW-GQY (recorded live 2026-12-10) carries SOURCE_LINE_NBR_ORIG 44 and
+  // FS_IMAGE_NBR 113 on its ROOT fields: entry #44 of a Bikács baptism
+  // register. The comparison-test MCP arm reached the entry only by reading the
+  // page image. The image number is not given here: it belongs with the film
+  // and item of a citation (PR #5363).
+  const rootField = (labelId: string, text: string) => ({
+    type: `http://familysearch.org/types/fields/${labelId}`,
+    values: [{ type: "http://gedcomx.org/Original", labelId, text }],
+  });
+  const withRootFields = (...fields: ReturnType<typeof rootField>[]): GedcomX =>
+    ({ ...structuredClone(MINIMAL_RECORD), fields } as GedcomX);
+
+  it("gives SOURCE_LINE_NBR_ORIG as lineNumber, and no top-level image number", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("44");
+    expect(result).not.toHaveProperty("imageNumber");
+  });
+
+  it("gives none when the record carries none", async () => {
+    mockOk(structuredClone(MINIMAL_RECORD));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("reads them from the root, never from a persona's fields", async () => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    body.persons[0].fields = [rootField("SOURCE_LINE_NBR_ORIG", "7")];
+    mockOk(body);
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBeUndefined();
+  });
+
+  it("gives no blank value", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "  ")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("the compacted record_read answer keeps lineNumber", async () => {
+    mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44"), rootField("FS_IMAGE_NBR", "113")));
+    const answer = await callTool("record_read", { recordId: "QVS9-DHDB" });
+    expect(answer.isError).toBe(false);
+    const parsed = JSON.parse(answer.text);
+    expect(parsed).toMatchObject({ lineNumber: "44" });
+    expect(parsed).not.toHaveProperty("imageNumber");
+  });
+});
+
+// ─── sourceLocator (#5237) ────────────────────────────────────────────────
+
+describe("recordReadTool — the publication, roll, sheet and page a citation names (#5237)", () => {
+  // An 1880 US census record (read live 2026-12-15) indexes, on the ROOT,
+  // EXT_PUB_NBR_ORIG "T9" and EXT_FILM_NBR_ORIG "0708", and on each persona
+  // SOURCE_SHEET_NBR_ORIG "297" with SOURCE_SHEET_LTR_ORIG "C". A record read
+  // gave film and image only, so the comparison-test MCP arm could not write
+  // "roll 708, sheet 297C" and the browser arm could. A register indexes a page.
+  const labelled = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+  type Labelled = ReturnType<typeof labelled>;
+  const withFields = (root: Labelled[], ...personas: Array<{ id: string; fields: Labelled[] }>): GedcomX => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    const template = body.persons[0];
+    body.persons = personas.map(({ id, fields }) => ({ ...structuredClone(template), id, fields }));
+    return { ...body, fields: root } as GedcomX;
+  };
+  const census = (id: string, sheet: string, letter?: string) => ({
+    id,
+    fields: [labelled("SOURCE_SHEET_NBR_ORIG", sheet), ...(letter ? [labelled("SOURCE_SHEET_LTR_ORIG", letter)] : [])],
+  });
+  const NARA_ROOT = [labelled("EXT_PUB_NBR_ORIG", "T9"), labelled("EXT_FILM_NBR_ORIG", "0708")];
+
+  it("gives the publication, the roll without its leading zero, and the sheet with its letter", async () => {
+    mockOk(withFields(NARA_ROOT, census("QVS9-DHDB", "297", "C")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "297C" });
+  });
+
+  it("gives a persona's page, and a register's page off the root", async () => {
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "M593"), labelled("EXT_FILM_NBR_ORIG", "125")], {
+      id: "QVS9-DHDB",
+      fields: [labelled("SOURCE_PAGE_NBR_ORIG", "11")],
+    }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({
+      publication: "M593",
+      roll: "125",
+      page: "11",
+    });
+    mockOk(withFields([labelled("SOURCE_PAGE_NBR_ORIG", "9")], { id: "QVS9-DHDB", fields: [] }));
+    expect((await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).sourceLocator).toEqual({ page: "9" });
+  });
+
+  it("gives a sheet number alone when no letter is indexed", async () => {
+    mockOk(withFields([], census("QVS9-DHDB", "12")));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ sheet: "12" });
+  });
+
+  it("gives no roll without a publication: the label is then another film number", async () => {
+    mockOk(withFields([labelled("EXT_FILM_NBR_ORIG", "0708")], { id: "QVS9-DHDB", fields: [] }));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("sourceLocator");
+  });
+
+  it("keeps a roll that is not all digits as indexed", async () => {
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "T9"), labelled("EXT_FILM_NBR_ORIG", "0708A")], { id: "QVS9-DHDB", fields: [] }));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.sourceLocator).toEqual({ publication: "T9", roll: "0708A" });
+  });
+
+  it("takes the requested persona's own sheet, with that persona's own letter", async () => {
+    // A household that runs onto a second sheet: the persona asked for is on 298.
+    const body = withFields(NARA_ROOT, census("p1", "297", "C"), census("p2", "298"));
+    mockOk(body);
+    const second = await recordReadTool({ recordId: "p2" }, LOCAL);
+    expect(second.sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "298" });
+    mockOk(body);
+    const first = await recordReadTool({ recordId: "p1" }, LOCAL);
+    expect(first.sourceLocator?.sheet).toBe("297C");
+  });
+
+  it("falls back to the first persona that has one when none is asked for", async () => {
+    mockOk(withFields(NARA_ROOT, { id: "p1", fields: [] }, census("p2", "300", "A")));
+    const result = await recordReadTool({ recordId: "ark:/61903/1:2:MH6F-Y7S" }, LOCAL);
+    expect(result.sourceLocator?.sheet).toBe("300A");
+  });
+
+  it("gives none when the record indexes none, and skips blank values", async () => {
+    mockOk(structuredClone(MINIMAL_RECORD));
+    expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
+    mockOk(withFields([labelled("EXT_PUB_NBR_ORIG", "  ")], census("QVS9-DHDB", "  "), { id: "p2", fields: [labelled("SOURCE_PAGE_NBR_ORIG", "")] }));
+    expect(await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).not.toHaveProperty("sourceLocator");
+  });
+
+  it("survives the MCP-boundary compaction, and the description says it is for a citation only", async () => {
+    mockOk(withFields(NARA_ROOT, census("QVS9-DHDB", "297", "C")));
+    const answer = await callTool("record_read", { recordId: "QVS9-DHDB" });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(answer.text).sourceLocator).toEqual({ publication: "T9", roll: "708", sheet: "297C" });
+    expect(recordReadSchema.description).toMatch(/sourceLocator[^.]*for a citation only/);
   });
 });

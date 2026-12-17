@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   childSurnameNote,
   childrenSearchNote,
+  EXACT_PARENT_NAME_LEFT_OFF_NOTE,
+  EXACT_PARENT_SURNAME_LEFT_OFF_NOTE,
+  EXACT_RELATIVE_NAME_NOTE,
+  exactFlagsLeftOff,
+  exactRelativeNameNote,
   patronymicSearchNote,
   searchAdvice,
   SEARCH_ADVICE_KEYS,
@@ -72,6 +77,118 @@ describe("childSurnameNote", () => {
   });
 });
 
+describe("exactRelativeNameNote", () => {
+  it("leaves a parent's exact given name off a search that names no child, and says so", () => {
+    for (const role of ["father", "mother", "parent"]) {
+      const flag = `${role}GivenNameExact`;
+      const input = { surname: "Flynn", [`${role}GivenName`]: "Mary", [flag]: true };
+      expect(exactFlagsLeftOff(input)).toEqual([flag]);
+      const note = exactRelativeNameNote(input);
+      expect(note?.flags).toEqual([flag]);
+      expect(note?.leftOff).toEqual([flag]);
+      expect(note?.note).toBe(
+        `This search names a parent and no child, so \`${flag}\` was not sent. ${EXACT_PARENT_NAME_LEFT_OFF_NOTE}`,
+      );
+    }
+  });
+
+  it("sends a parent's exact given name on a search for a named person, and says what it drops", () => {
+    const input = { givenName: "Patrick", surname: "Flynn", fatherGivenName: "John", fatherGivenNameExact: true };
+    expect(exactFlagsLeftOff(input)).toEqual([]);
+    const note = exactRelativeNameNote(input);
+    expect(note?.leftOff).toBeUndefined();
+    expect(note?.note).toBe(`This search sets \`fatherGivenNameExact\`. ${EXACT_RELATIVE_NAME_NOTE}`);
+  });
+
+  it("always sends a spouse's exact given name, and says what it drops", () => {
+    const input = { surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true };
+    expect(exactFlagsLeftOff(input)).toEqual([]);
+    expect(exactRelativeNameNote(input)?.note).toBe(`This search sets \`spouseGivenNameExact\`. ${EXACT_RELATIVE_NAME_NOTE}`);
+  });
+
+  it("names every flag in one note, the ones left off and the ones sent", () => {
+    const note = exactRelativeNameNote({
+      surname: "Flynn",
+      fatherGivenName: "Patrick",
+      fatherGivenNameExact: true,
+      motherGivenName: "Mary",
+      motherGivenNameExact: true,
+      spouseGivenName: "Ann",
+      spouseGivenNameExact: true,
+    });
+    expect(note?.flags).toEqual(["fatherGivenNameExact", "motherGivenNameExact", "spouseGivenNameExact"]);
+    expect(note?.leftOff).toEqual(["fatherGivenNameExact", "motherGivenNameExact"]);
+    expect(note?.note).toContain("so `fatherGivenNameExact`, `motherGivenNameExact` was not sent.");
+    expect(note?.note).toContain("This search sets `spouseGivenNameExact`.");
+  });
+
+  it("says what exact drops", () => {
+    expect(EXACT_RELATIVE_NAME_NOTE).toContain("middle name or initial");
+    expect(EXACT_PARENT_NAME_LEFT_OFF_NOTE).toContain("middle name or initial");
+    expect(EXACT_PARENT_SURNAME_LEFT_OFF_NOTE).toContain("spells it another way");
+  });
+
+  it("leaves a parent's exact surname off a search that names no child, and says so", () => {
+    for (const role of ["father", "mother", "parent"]) {
+      const flag = `${role}SurnameExact`;
+      const input = { surname: "Flynn", [`${role}Surname`]: "Flynn", [flag]: true };
+      expect(exactFlagsLeftOff(input)).toEqual([flag]);
+      const note = exactRelativeNameNote(input);
+      expect(note?.flags).toEqual([flag]);
+      expect(note?.leftOff).toEqual([flag]);
+      expect(note?.note).toBe(
+        `This search names a parent and no child, so \`${flag}\` was not sent. ${EXACT_PARENT_SURNAME_LEFT_OFF_NOTE}`,
+      );
+    }
+  });
+
+  it("leaves a parent's exact given name and surname off together, with both reasons", () => {
+    const input = {
+      recordCountry: "Sweden",
+      fatherGivenName: "Erik",
+      fatherGivenNameExact: true,
+      motherGivenName: "Karin",
+      motherSurname: "Larsdotter",
+      motherSurnameExact: true,
+    };
+    expect(exactFlagsLeftOff(input)).toEqual(["fatherGivenNameExact", "motherSurnameExact"]);
+    const note = exactRelativeNameNote(input);
+    expect(note?.flags).toEqual(["fatherGivenNameExact", "motherSurnameExact"]);
+    expect(note?.note).toBe(
+      "This search names a parent and no child, so `fatherGivenNameExact`, `motherSurnameExact` was not sent. " +
+        `${EXACT_PARENT_NAME_LEFT_OFF_NOTE} ${EXACT_PARENT_SURNAME_LEFT_OFF_NOTE}`,
+    );
+  });
+
+  it("sends a parent's or spouse's exact surname on a search it does not leave off, with no note", () => {
+    const inputs = [
+      { givenName: "Patrick", surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
+      { surname: "Flynn", spouseSurname: "Byrne", spouseSurnameExact: true },
+      { surname: "Flynn", fatherSurnameExact: true },
+      { surname: "Flynn", fatherSurname: "  ", fatherSurnameExact: true },
+      { surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: false },
+    ];
+    for (const input of inputs) {
+      expect(exactFlagsLeftOff(input)).toEqual([]);
+      expect(exactRelativeNameNote(input)).toBeUndefined();
+    }
+  });
+
+  it("is silent, and leaves nothing off, without the flag, with the flag off, or with no name for it to hold", () => {
+    const inputs = [
+      { surname: "Flynn", fatherGivenName: "Patrick" },
+      { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: false },
+      { surname: "Flynn", fatherGivenNameExact: true },
+      { surname: "Flynn", fatherGivenName: "  ", fatherGivenNameExact: true },
+      { givenName: "Patrick", surname: "Flynn", givenNameExact: true },
+    ];
+    for (const input of inputs) {
+      expect(exactRelativeNameNote(input)).toBeUndefined();
+      expect(exactFlagsLeftOff(input)).toEqual([]);
+    }
+  });
+});
+
 describe("patronymicSearchNote", () => {
   const NIL = { totalMatches: 0 };
   const MOEN = { surname: "Moen", givenName: "Anders", recordCountry: "Norway" };
@@ -138,6 +255,7 @@ describe("searchAdvice", () => {
       {
         surname: "Moen",
         fatherGivenName: "Hans",
+        fatherGivenNameExact: true,
         residenceYearFrom: 1865,
         residenceYearTo: 1865,
         residencePlace: "Ringsaker, Hedmark, Norway",

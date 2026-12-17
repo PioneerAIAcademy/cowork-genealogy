@@ -1210,8 +1210,9 @@ function hasRelationshipFactOfType(
  * interpretation: a couple (or person) marked as never having children can
  * still have raised an adopted, step, or foster child, so only a biological
  * or unspecified link contradicts the marker. `subtype` comes from
- * `gedcomx-convert.ts`'s `uriToSubtype`: undefined, `"Biological"`,
- * `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`.
+ * `gedcomx-convert.ts`'s `uriToSubtype`: undefined (a `BiologicalParent`
+ * marker, or none), `"Adoptive"`, `"Step"`, `"Foster"`, or `"Guardian"`. A
+ * tree fixture or a claim may still carry `"Biological"`, read the same as none.
  */
 function isQualifyingParentChildEdge(rel: SimplifiedRelationship): boolean {
   return (
@@ -3797,7 +3798,7 @@ function checkHasPlaceStandardOtherCountry(mob: Mob): PersonWarning | null {
 // dry-run (merge_warnings). Single-anchor person_warnings passes
 // target === candidate === merged, so the census/marriage-guarded checks
 // self-suppress (a mob trivially shares its own census + marriage dates).
-// See docs/specs/match-merge-workflow-spec.md §7.
+// See the match-merge workflow spec's §7 (deleted from main; see docs/old-server.md).
 
 // ─── Issue #4287: impossible dates and family shapes ────────────────────────
 // Each check fires only when the dates cannot be right on any reading of them
@@ -4116,7 +4117,7 @@ function checkHasSpouseNotAliveTogetherEstimated(mob: Mob): PersonWarning[] {
     }));
 }
 
-/** A Couple with the anchor at both ends. `tree_edit` refuses one and a merge
+/** A Couple with the anchor at both ends. The old tree editor refuses one and a merge
  *  drops one, so this fires only on a tree that already holds one. */
 function checkHasCoupleWithSelf(mob: Mob): PersonWarning | null {
   const selfCouples = (mob.tree.relationships ?? []).filter(
@@ -4561,7 +4562,7 @@ const BIRTH_DEATH_FACT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A2 — defined in docs/specs/match-merge-workflow-spec.md (M2/A2), NOT ported
+ * A2 — defined in the match-merge workflow spec (M2/A2; deleted from main; see docs/old-server.md), NOT ported
  * (we lack the FS `EventsOutsideLifespan` source). Returns the worst severity
  * of any non-birth/death event of one mob falling outside the OTHER mob's
  * [earliest-birth, latest-death] window, checked in both directions:

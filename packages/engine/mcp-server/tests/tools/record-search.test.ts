@@ -28,11 +28,14 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
     placeSearchNames: vi.fn().mockResolvedValue(null),
     // No country lookup unless a test asks for one, for the same reason.
     familySearchCountryName: vi.fn().mockResolvedValue(null),
+    familySearchSubdivisionNames: vi.fn().mockResolvedValue(null),
   };
 });
 
 import {
   recordSearchTool,
+  __clearSubdivisionChecksForTests,
+  searchRetryOptions,
   buildSearchUrl,
   applyAltNameAutoPair,
   validateInput,
@@ -40,29 +43,45 @@ import {
   findRepresentedPerson,
   parseUpstreamErrorBody,
   recordSearchToolSchema,
+  RELATIVE_NAMED_MAX_PAGES,
+  recordSearchSummaryTool,
+  shapeSurvey,
+  fitSurvey,
+  fitRecordSearchAnswer,
 } from "../../src/tools/record-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
-import { familySearchCountryName, placeSearchNames } from "../../src/utils/place-resolver.js";
-import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import {
+  familySearchCountryName,
+  familySearchSubdivisionNames,
+  placeSearchNames,
+} from "../../src/utils/place-resolver.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 import type {
   FSSearchEntry,
   FSSearchResponse,
+  RecordSearchSummaryResponse,
+  RecordSearchResult,
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
+import { callTool } from "../helpers/call-tool.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
-import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
+import { __resetUserLimitsForTests, awaitRecordSearchSlot } from "../../src/utils/user-limits.js";
+import { isFsBudgetExhausted, markFsRefusal } from "../../src/utils/fs-budget.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
 beforeEach(() => {
+  // The record-search budget is module state and covers LOCAL (#4707): without
+  // this, the file's searches would share one budget across tests.
+  __resetUserLimitsForTests();
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
   mockedGetValidToken.mockResolvedValue("test-token");
@@ -220,6 +239,24 @@ describe("recordSearchTool happy path", () => {
     const url = mockFetch.mock.calls[0][0] as string;
     expect(url).toContain("q.givenName.1=May");
     expect(url).toContain("q.surname.1=Lincoln");
+  });
+});
+
+describe("recordSearchTool softDates", () => {
+  it("20d. the search sent upstream carries the soft flag, and a *YearExact pair fetches nothing", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Kelly", givenName: "Patrick", birthYearFrom: 1850, birthYearTo: 1852, softDates: true }, LOCAL);
+    const sent = new URL(mockFetch.mock.calls[0][0] as string).searchParams;
+    expect(sent.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(sent.get("m.queryRequireDefault")).toBeNull();
+
+    mockFetch.mockReset();
+    const err = await recordSearchTool(
+      { surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true, softDates: true },
+      LOCAL,
+    ).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/softDates with birthYearExact/);
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });
 
@@ -506,6 +543,31 @@ describe("buildSearchUrl param mapping", () => {
     const url = buildSearchUrl({ surname: "Lincoln" });
     expect(url).toContain("m.queryRequireDefault=on");
     expect(url).toContain("m.defaultFacets=off");
+  });
+
+  it("20b. softDates sends m.queryRequireDefaultExceptDate in place of m.queryRequireDefault", () => {
+    const soft = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates: true })).searchParams;
+    expect(soft.get("m.queryRequireDefaultExceptDate")).toBe("on");
+    expect(soft.get("m.queryRequireDefault")).toBeNull();
+    for (const softDates of [undefined, false]) {
+      const hard = new URL(buildSearchUrl({ surname: "Kelly", birthYearFrom: 1850, birthYearTo: 1852, softDates })).searchParams;
+      expect(hard.get("m.queryRequireDefault")).toBe("on");
+      expect(hard.get("m.queryRequireDefaultExceptDate")).toBeNull();
+    }
+  });
+
+  it("20c. softDates is rejected with any *YearExact, and accepted without one", () => {
+    for (const prefix of ["birth", "death", "marriage", "residence", "any"]) {
+      const input = { surname: "Kelly", softDates: true, [`${prefix}YearFrom`]: 1850, [`${prefix}YearTo`]: 1852, [`${prefix}YearExact`]: true };
+      expect(() => validateInput(input)).toThrow(new RegExp(`softDates with ${prefix}YearExact`));
+    }
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852 })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: true, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: false })).not.toThrow();
+    expect(() => validateInput({ surname: "Kelly", softDates: false, birthYearFrom: 1850, birthYearTo: 1852, birthYearExact: true })).not.toThrow();
+  });
+
+  it("20e. the schema declares softDates as a boolean", () => {
+    expect((recordSearchToolSchema as any).inputSchema.properties.softDates.type).toBe("boolean");
   });
 
   it("21b. imageGroupNumber maps to q.filmNumber", () => {
@@ -1117,7 +1179,7 @@ describe("recordSearchTool — inline compaction", () => {
 // raw entry shape so the page runs the tool end to end.
 describe("recordSearchTool — the Dixon 100-row page", () => {
   const DIXON = new URL(
-    "../../../../../eval/fixtures/mcp/record-search-dixon-virginia-1840-census.json",
+    "../fixtures/mcp/record-search-dixon-virginia-1840-census.json",
     import.meta.url,
   );
 
@@ -1281,6 +1343,94 @@ describe("record_search's answer — a synthetic 100-row page at the largest hos
     expect(before).toBeGreaterThan(40_000);
     const after = JSON.stringify(compactStagedRecordSearch(page)).length;
     expect(after).toBeLessThan(40_000);
+  });
+});
+
+// A page whose rows are too long for one answer reached Claude Desktop as a
+// 2 KB preview with none of its rows (issue #5123: 100 rows, 56,443 characters).
+describe("record_search — a page too long for one answer keeps its first rows", () => {
+  const row = (i: number, pad = 300): RecordSearchResult =>
+    ({
+      recordId: `ark:/61903/1:1:R${String(i).padStart(3, "0")}`,
+      personName: `Person ${i} ${"x".repeat(pad)}`,
+      collectionId: `c${i % 3}`,
+    }) as unknown as RecordSearchResult;
+  const page = (rows: number, offset = 0, pad = 300): RecordSearchToolResponse =>
+    ({
+      totalMatches: 5000,
+      returned: rows,
+      offset,
+      hasMore: false,
+      results: Array.from({ length: rows }, (_, i) => row(i, pad)),
+      collections: { c0: "Collection zero", c1: "Collection one", c2: "Collection two" },
+    }) as unknown as RecordSearchToolResponse;
+
+  it("leaves an answer under the budget as it is", () => {
+    const small = page(10);
+    expect(fitRecordSearchAnswer(small)).toBe(small);
+  });
+
+  it("keeps as many of the first rows as fit, and gives the offset for the rest", () => {
+    const big = page(100, 200);
+    const out = fitRecordSearchAnswer(big, 10_000);
+    const kept = out.results.length;
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(10_000);
+    expect(kept).toBeGreaterThan(1);
+    expect(kept).toBeLessThan(100);
+    expect(out.results).toEqual(big.results.slice(0, kept));
+    // One row more would not have fit.
+    const oneMore = { ...out, results: big.results.slice(0, kept + 1) };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(10_000);
+    expect(out.returned).toBe(kept);
+    expect(out.hasMore).toBe(true);
+    expect(out.resultsCut).toEqual({
+      shown: kept,
+      of: 100,
+      nextOffset: 200 + kept,
+      note:
+        `Only the first ${kept} of this page's 100 rows fit in one answer. ` +
+        `Send the same search with offset ${200 + kept} for the rest, or a smaller count.`,
+    });
+    // The note comes before the rows, which a size bound drops first.
+    const keys = Object.keys(out);
+    expect(keys.indexOf("resultsCut")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("keeps only the collections the kept rows name", () => {
+    const out = fitRecordSearchAnswer(page(30, 0, 1000), 2_500);
+    expect(out.results).toHaveLength(1);
+    expect(out.collections).toEqual({ c0: "Collection zero" });
+  });
+
+  it("keeps one row however long it is, and leaves a one-row page as it is", () => {
+    expect(fitRecordSearchAnswer(page(5, 0, 5000), 100).results).toHaveLength(1);
+    const one = page(1, 0, 5000);
+    expect(fitRecordSearchAnswer(one, 100)).toBe(one);
+  });
+
+  it("is applied to record_search's answer", async () => {
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      const person = e.content!.gedcomx!.persons![0]!;
+      person.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, United States` },
+      }));
+      return e;
+    });
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse),
+    );
+
+    const out = await recordSearchTool({ surname: "Lincoln", count: 100 }, LOCAL);
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(out.results.length).toBeLessThan(100);
+    expect(out.resultsCut?.of).toBe(100);
+    expect(out.resultsCut?.nextOffset).toBe(out.results.length);
   });
 });
 
@@ -1787,23 +1937,80 @@ describe("#2367/#2336 role on results", () => {
   });
 });
 
+// Issue #5100: a children search with the father's given name exact returned
+// 24 births and dropped every child whose father was indexed with a middle
+// initial, the child that answered the question among them.
+describe("recordSearchTool — a parent's exact given name on a children search", () => {
+  it("is not sent when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true, fatherSurname: "Flynn" },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.fatherGivenName=Patrick");
+    expect(url).not.toContain("q.fatherGivenName.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
+  });
+
+  it("is sent when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherGivenName.exact=on");
+    expect(out.exactRelativeName?.leftOff).toBeUndefined();
+  });
+
+  it("does not send a parent's exact surname when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { recordCountry: "Sweden", fatherGivenName: "Erik", motherGivenName: "Karin", motherSurname: "Larsdotter", motherSurnameExact: true },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.motherSurname=Larsdotter");
+    expect(url).not.toContain("q.motherSurname.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["motherSurnameExact"]);
+  });
+
+  it("sends a parent's exact surname when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherSurname.exact=on");
+    expect(out.exactRelativeName).toBeUndefined();
+  });
+
+  it("leaves a spouse's exact given name as it is", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.spouseGivenName.exact=on");
+  });
+});
+
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
-  it("carries patronymicSearch, childSurname, childrenSearch and census, in that order, before results", async () => {
+  it("carries patronymicSearch, childSurname, exactRelativeName, childrenSearch and census, in that order, before results", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool(
-      { surname: "Moen", fatherGivenName: "Hans", recordCountry: "Norway", collectionId: "1401638" },
+      { surname: "Moen", fatherGivenName: "Hans", fatherGivenNameExact: true, recordCountry: "Norway", collectionId: "1401638" },
       LOCAL,
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
     expect(out.childSurname?.searched).toBe("Moen");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);
     const at = (k: string) => keys.indexOf(k);
     expect(at("patronymicSearch")).toBeGreaterThan(-1);
-    expect([at("patronymicSearch"), at("childSurname"), at("childrenSearch"), at("census")]).toEqual([
+    expect([at("patronymicSearch"), at("childSurname"), at("exactRelativeName"), at("childrenSearch"), at("census")]).toEqual([
+      at("results") - 5,
       at("results") - 4,
       at("results") - 3,
       at("results") - 2,
@@ -1816,6 +2023,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     const out = await recordSearchTool({ surname: "Lincoln", givenName: "Abraham" }, LOCAL);
     expect(out.patronymicSearch).toBeUndefined();
     expect(out.childSurname).toBeUndefined();
+    expect(out.exactRelativeName).toBeUndefined();
     expect(out.childrenSearch).toBeUndefined();
     expect(out.census).toBeUndefined();
   });
@@ -2088,6 +2296,9 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   let placesCalls: number;
   let failPlace: string | undefined;
   let rejectPlace: string | undefined;
+  /** A place whose deeper pages come back as page one, as FamilySearch answers
+   *  while the user is over its record-search limit (#5330). */
+  let resetPlace: string | undefined;
 
   const ok = (body: unknown) => ({ ok: true, status: 200, statusText: "OK", json: async () => body, text: async () => JSON.stringify(body) });
 
@@ -2136,7 +2347,8 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     if (place === failPlace) return { ok: false, status: 503, statusText: "Service Unavailable", json: async () => ({}) };
     if (place === rejectPlace) return { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) };
     const rows = byPlace[birth === null ? place : `${place} | ${birth}`] ?? byPlace[place] ?? [];
-    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const asked = Number(url.searchParams.get("offset") ?? 0);
+    const offset = place === resetPlace ? 0 : asked;
     const count = Number(url.searchParams.get("count") ?? 20);
     const page = rows.slice(offset, offset + count);
     return ok({
@@ -2153,6 +2365,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     placesCalls = 0;
     failPlace = undefined;
     rejectPlace = undefined;
+    resetPlace = undefined;
     const resolver = await vi.importActual<typeof import("../../src/utils/place-resolver.js")>("../../src/utils/place-resolver.js");
     resolver.__clearPlaceResolverCachesForTests();
     vi.mocked(placeSearchNames).mockImplementation(resolver.placeSearchNames);
@@ -2168,6 +2381,10 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     vi.mocked(placeSearchNames).mockResolvedValue(null);
   });
 
+  // Rieti has 6 names. A place with 4 lets a test page twice per name inside
+  // the 8-request cap (4 x 2 = 8; #4707), which 6 names cannot (6 x 2 = 12).
+  const FOUR_NAMES = [PERIOD, MODERN, "Rieti, Umbria, Umbria, Italy", "Rieti, Umbria, Papal States"];
+  const fourNamePlace = () => vi.mocked(placeSearchNames).mockResolvedValue(FOUR_NAMES);
   const MARCHETTI = { surname: "Marchetti", collectionId: "2146202", recordType: "death" as const, deathYearFrom: 1913, deathYearTo: 1913 };
 
   it("finds Giuseppa Marchetti's death from the period place name, which alone misses her", async () => {
@@ -2189,6 +2406,17 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(expansion.searches[1]).toMatchObject({ places: { deathPlace: MODERN }, totalMatches: 41 });
     expect(out.totalMatches).toBe(41);
     expect(out.query!.deathPlace).toBe(PERIOD);
+  });
+
+  it("20f. softDates reaches every search of an expanded place", async () => {
+    byPlace[PERIOD] = ids("PER", 3);
+    byPlace[MODERN] = [TARGET];
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, softDates: true }, LOCAL);
+    expect(searchUrls.length).toBeGreaterThan(1);
+    for (const u of searchUrls) {
+      expect(u.searchParams.get("m.queryRequireDefaultExceptDate")).toBe("on");
+      expect(u.searchParams.get("m.queryRequireDefault")).toBeNull();
+    }
   });
 
   it("interleaves by each search's rank, typed first, de-duplicated by record", async () => {
@@ -2246,6 +2474,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     // The typed search and the first page of the modern one run at t=0; the
     // clock then jumps past the deadline before the modern search's second page.
     const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    fourNamePlace();
     const base = mockFetch.getMockImplementation()!;
     mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) => {
       const res = await base(input, init);
@@ -2265,6 +2494,7 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 
   it("reads each search in pages of at most 100 when offset + count passes 100", async () => {
     byPlace[MODERN] = ids("MOD", 99).concat(ids("MOE", 60));
+    fourNamePlace();
     await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL);
     const modern = searchUrls.filter((u) => u.searchParams.get("q.deathLikePlace") === MODERN);
     expect(modern.map((u) => [u.searchParams.get("offset"), u.searchParams.get("count")])).toEqual([["0", "100"], ["100", "50"]]);
@@ -2273,13 +2503,33 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 
   it("refuses a page too deep to read every name, rather than switching orderings mid-paging", async () => {
     byPlace[PERIOD] = ids("PER", 3);
-    // 6 names x 5 pages of 100 = 30 requests, past the 24 allowed.
+    // 6 names x 2 pages of 100 = 12 requests, past the 8 allowed.
     await expect(
-      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 400 }, LOCAL),
-    ).rejects.toThrow(/too deep to search every name of the place: 6 names/);
+      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 100 }, LOCAL),
+    ).rejects.toThrow(/too deep to search every name of the place: 6 names, .* more than 8 requests/);
     expect(searchUrls).toHaveLength(0);
-    // 6 x 4 = 24 is still allowed.
-    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 300 }, LOCAL);
+    // 4 names x 2 pages = 8 is still allowed.
+    fourNamePlace();
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 100, offset: 100 }, LOCAL);
+    expect(searchUrls.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a one-year (census) search too deep for its names with the fact alone, no advice (#4707)", async () => {
+    // A 2-name county: offset 400 reads 5 pages per name, 10 requests, past 8.
+    const DENVER = "Denver, Denver, Colorado, United States";
+    vi.mocked(placeSearchNames).mockResolvedValue([DENVER, "Denver, Arapahoe, Colorado, United States"]);
+    const census = {
+      surname: "Flynn", recordType: "census" as const, residencePlace: DENVER,
+      residenceYearFrom: 1900, residenceYearTo: 1900, count: 100,
+    };
+    const err = (await recordSearchTool({ ...census, offset: 400 }, LOCAL).catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe(
+      "This page is too deep to search every name of the place: 2 names, each read from the start " +
+        "to offset + count = 500, would take more than 8 requests.",
+    );
+    expect(searchUrls).toHaveLength(0);
+    // Offset 300 (4 pages x 2 names = 8) still runs.
+    await recordSearchTool({ ...census, offset: 300 }, LOCAL);
     expect(searchUrls.length).toBeGreaterThan(0);
   });
 
@@ -2336,6 +2586,16 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(searchUrls.map((u) => u.searchParams.get("q.deathLikePlace"))).toContain(PARENT);
     expect(searchUrls.every((u) => u.searchParams.get("q.deathLikePlace.exact") === "on")).toBe(true);
     expect(out.results.map((r) => r.recordId)).toContain(`ark:/61903/1:1:${TARGET}`);
+    const marked = out.placeExpansion!.searches.filter((s) => s.parentJurisdiction);
+    expect(marked.map((s) => s.places.deathPlace)).toEqual([PARENT]);
+    expect(out.placeExpansion!.note).toMatch(/marked parentJurisdiction ran on the place's parent jurisdiction/);
+  });
+
+  it("marks no search parentJurisdiction, and says nothing of a parent, without *PlaceExact", async () => {
+    byPlace[MODERN] = [TARGET];
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(out.placeExpansion!.searches.some((s) => s.parentJurisdiction)).toBe(false);
+    expect(out.placeExpansion!.note).not.toMatch(/parentJurisdiction/);
   });
 
   it("keeps the merge when a further name's search fails, and reports it", async () => {
@@ -2348,6 +2608,26 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(failed.map((s) => s.places.deathPlace)).toEqual(["Rieti, Umbria, Papal States"]);
   });
 
+  it("reports a further name whose deeper page came back as page one, and keeps the merge (#5330)", async () => {
+    byPlace[MODERN] = ids("MOD", 99).concat(ids("MOE", 60));
+    byPlace[PERIOD] = [TARGET];
+    fourNamePlace();
+    resetPlace = MODERN;
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL);
+    const failed = out.placeExpansion!.searches.filter((s) => s.error !== undefined);
+    expect(failed.map((s) => s.places.deathPlace)).toEqual([MODERN]);
+    expect(failed[0]!.error).toMatch(/returned the first page \(index 0\) instead of offset 100.*NOT an empty result/);
+  });
+
+  it("fails the call when the typed search's deeper page came back as page one (#5330)", async () => {
+    byPlace[PERIOD] = ids("PER", 159);
+    fourNamePlace();
+    resetPlace = PERIOD;
+    await expect(
+      recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, offset: 100 }, LOCAL),
+    ).rejects.toThrow(/instead of offset 100/);
+  });
+
   it("fails the call when a further name's search is refused for the session (401)", async () => {
     byPlace[PERIOD] = [TARGET];
     rejectPlace = MODERN;
@@ -2357,19 +2637,51 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   it("searches every combination of two expanded place fields", async () => {
     byPlace[`${MODERN} | ${MODERN}`] = [TARGET];
     const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, birthPlace: PERIOD }, LOCAL);
-    // 6 x 6 = 36 is past the 12-search cap: the longer list loses names from
-    // its end until the product fits (3 x 4 = 12), keeping typed and modern.
+    // 6 x 6 = 36 is past the 8-search cap: the longer list loses names from
+    // its end until the product fits, which first happens at 2 x 3 = 6 (the
+    // step before is 3 x 3 = 9), keeping typed and modern.
     const pairs = searchUrls.map((u) => [u.searchParams.get("q.deathLikePlace"), u.searchParams.get("q.birthLikePlace")]);
-    expect(pairs).toHaveLength(12);
-    expect(new Set(pairs.map((p) => p.join(" | "))).size).toBe(12);
+    expect(pairs).toHaveLength(6);
+    expect(new Set(pairs.map((p) => p.join(" | "))).size).toBe(6);
     expect(pairs[0]).toEqual([PERIOD, PERIOD]);
     expect(pairs).toContainEqual([MODERN, MODERN]);
     const birthNames = new Set(pairs.map((p) => p[1]));
     const deathNames = new Set(pairs.map((p) => p[0]));
-    expect(birthNames.size * deathNames.size).toBe(12);
+    expect(birthNames.size * deathNames.size).toBe(6);
     expect(deathNames.has("Rieti, Umbria, Papal States") || birthNames.has("Rieti, Umbria, Papal States")).toBe(false);
     expect(out.placeExpansion?.truncated).toBe(true);
     expect(out.results.map((r) => r.recordId)).toContain(`ark:/61903/1:1:${TARGET}`);
+  });
+
+  it("refuses, before sending anything, an expansion that will not fit the user's record-search budget (#4707)", async () => {
+    // 20 of LOCAL's 25 spent this minute; Rieti's 6 searches need 6.
+    for (let i = 0; i < 20; i++) await awaitRecordSearchSlot("local", 1, 0);
+    const err = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/slows record searches .* try again in about \d+ seconds\.$/);
+    expect(isFsBudgetExhausted(err)).toBe(true);
+    expect(searchUrls).toHaveLength(0);
+    // With 6 left it runs.
+    __resetUserLimitsForTests();
+    for (let i = 0; i < 19; i++) await awaitRecordSearchSlot("local", 1, 0);
+    await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(searchUrls).toHaveLength(6);
+  });
+
+  it("gives a short-deadline search a retry span no longer than its timeout (#4707)", () => {
+    // fs-fetch.test.ts shows that this span makes a budget wait come out of
+    // the request's time; this pins that record_search asks for it.
+    expect(searchRetryOptions(4_000)).toEqual({ budgetMs: 4_000 });
+    expect(searchRetryOptions(25_000)).toEqual({ budgetMs: 10_000 });
+  });
+
+  it("cuts a place with more than 8 names to 8 searches and reports it truncated (#4707)", async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => (i === 0 ? PERIOD : `Rieti name ${i}, Italy`));
+    vi.mocked(placeSearchNames).mockResolvedValue(nine);
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    const searched = searchUrls.map((u) => u.searchParams.get("q.deathLikePlace"));
+    expect(searched).toHaveLength(8);
+    expect(searched).toEqual(nine.slice(0, 8));
+    expect(out.placeExpansion?.truncated).toBe(true);
   });
 
   it("searches the full product with no truncation when it fits", async () => {
@@ -2412,38 +2724,16 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
 });
 
 describe("#4961 record_search holds no project state", () => {
-  /** `unboundProjectStore` behind a Proxy that counts every method call, so a
-   *  store access inside a swallowing try/catch is still seen. */
-  function countingStore(): { store: ProjectStore; calls: string[] } {
-    const calls: string[] = [];
-    const inner = unboundProjectStore("record_search must not touch the project store");
-    const store = new Proxy(inner, {
-      get(target, prop, receiver) {
-        const value = Reflect.get(target, prop, receiver);
-        if (typeof value !== "function") return value;
-        return (...args: unknown[]) => {
-          calls.push(String(prop));
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      },
-    });
-    return { store, calls };
-  }
-
   const stale = { projectPath: "/tmp/old-project", subjectId: "I1", planItemId: "pli_001" } as never;
 
   it.each([
     ["a search with rows", { results: 1, index: 0, entries: [lincolnEntry()] }],
     ["a nil search", { results: 0, index: 0, entries: [] }],
-  ])("%s with stale project arguments never calls the store", async (_label, page) => {
+  ])("%s with stale project arguments returns no project fields", async (_label, page) => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(page as FSSearchResponse));
-    const { store, calls } = countingStore();
 
-    const out = await runWithProjectStore(store, () =>
-      recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL),
-    );
+    const out = await recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL);
 
-    expect(calls).toEqual([]);
     for (const key of ["staged", "ranked", "logId", "rankingSkipped", "unloggedSearches", "jurisdictionHints"]) {
       expect(out).not.toHaveProperty(key);
     }
@@ -2587,5 +2877,1392 @@ describe("recordSearchTool: a recordCountry FamilySearch's index does not use", 
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Lincoln" }, LOCAL);
     expect(countryName).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordSearchTool: a recordSubdivision FamilySearch's index has no records under", () => {
+  const subdivisionNames = vi.mocked(familySearchSubdivisionNames);
+  const found = () => makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] });
+  const none = () => makeOkResponse(emptyResponse());
+  const input = { givenName: "Pedro", surname: "Chaves", recordCountry: "Argentina", recordSubdivision: "Buenos Aires" };
+  const sub = (name: string) => `f.recordSubcountry=${encodeURIComponent(`Argentina,${name}`)}`;
+  beforeEach(() => {
+    __clearSubdivisionChecksForTests();
+    subdivisionNames.mockReset();
+    subdivisionNames.mockResolvedValue(null);
+  });
+
+  it("searches again under the first name that has records, and says so", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires Norte", "Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none()) // the search
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(none()) // the first name alone
+      .mockResolvedValueOnce(found()) // the second name alone
+      .mockResolvedValueOnce(found()); // the search under it
+    const result = await recordSearchTool(input, LOCAL);
+    expect(subdivisionNames).toHaveBeenCalledWith("Buenos Aires", "Argentina");
+    const urls = mockFetch.mock.calls.map((c) => String(c[0]));
+    expect(urls).toHaveLength(5);
+    expect(urls[1]).toContain(sub("Buenos Aires"));
+    expect(urls[1]).not.toContain("q.surname");
+    expect(urls[1]).toContain("count=1");
+    expect(urls[2]).toContain(sub("Buenos Aires Norte"));
+    expect(urls[3]).toContain(sub("Buenos Aires City"));
+    expect(urls[4]).toContain(sub("Buenos Aires City"));
+    expect(urls[4]).toContain("q.surname=Chaves");
+    expect(result.totalMatches).toBe(1);
+    expect(result.subdivisionName).toMatchObject({ asked: "Buenos Aires", searchedAs: "Buenos Aires City" });
+    expect(result.subdivisionName!.note).toContain("\"Buenos Aires City\"");
+    expect(result.subdivisionName!.note).toContain(
+      'may say only "Buenos Aires" for a record the index files under "Buenos Aires City"',
+    );
+    expect(Object.keys(result).indexOf("subdivisionName")).toBe(Object.keys(result).indexOf("results") - 1);
+  });
+
+  it("cuts the retry's answer to fit too, keeping its subdivisionName", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = lincolnEntry();
+      e.id = `R${String(i).padStart(3, "0")}-WPBZ`;
+      e.content!.gedcomx!.persons![0]!.facts = Array.from({ length: 6 }, (_, j) => ({
+        type: "http://gedcomx.org/Residence",
+        date: { original: `${1850 + j}` },
+        place: { original: `Township ${i}-${j}, a long county name, a long state name, Argentina` },
+      }));
+      return e;
+    });
+    mockFetch
+      .mockResolvedValueOnce(none()) // the search
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(found()) // the name alone
+      .mockResolvedValueOnce(makeOkResponse({ results: 300, index: 0, entries, links: { next: { href: "https://x/next" } } } as FSSearchResponse));
+    const result = await recordSearchTool({ ...input, count: 100 }, LOCAL);
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(result.resultsCut?.of).toBe(100);
+  });
+
+  it("says the 0 is no answer when no name has records, or the lookup failed", async () => {
+    for (const names of [["Buenos Aires City"], [], null]) {
+      mockFetch.mockReset();
+      subdivisionNames.mockResolvedValue(names);
+      mockFetch.mockResolvedValue(none());
+      const result = await recordSearchTool(input, LOCAL);
+      expect(mockFetch).toHaveBeenCalledTimes(2 + (names?.length ?? 0));
+      expect(result.totalMatches).toBe(0);
+      expect(result.subdivisionName).toMatchObject({ asked: "Buenos Aires" });
+      expect(result.subdivisionName!.searchedAs).toBeUndefined();
+      expect(result.subdivisionName!.note).toContain("without recordSubdivision");
+    }
+  });
+
+  it("leaves a 0 as it is when the subdivision has records", async () => {
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const result = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+    expect(result.totalMatches).toBe(0);
+    expect(result.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have records only once, whatever its case or spacing", async () => {
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none());
+    const again = await recordSearchTool({ ...input, recordCountry: "ARGENTINA", recordSubdivision: "buenos  aires" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(again.subdivisionName).toBeUndefined();
+  });
+
+  it("checks a subdivision found to have no records again", async () => {
+    mockFetch.mockResolvedValue(none());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const again = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(again.subdivisionName).toBeUndefined();
+  });
+
+  it("checks nothing when the search found records, or sent no subdivision", async () => {
+    mockFetch.mockResolvedValueOnce(found());
+    await recordSearchTool(input, LOCAL);
+    mockFetch.mockResolvedValueOnce(none());
+    await recordSearchTool({ surname: "Chaves", recordCountry: "Argentina" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+  });
+
+  it("adds nothing when the subdivision's check fails, and skips a name whose check fails", async () => {
+    const failed = () => ({ ok: false, status: 400, statusText: "Bad Request", json: async () => ({}) });
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(failed());
+    const result = await recordSearchTool(input, LOCAL);
+    expect(result.totalMatches).toBe(0);
+    expect(result.subdivisionName).toBeUndefined();
+    expect(subdivisionNames).not.toHaveBeenCalled();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires Norte", "Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(failed())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const skipped = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(5);
+    expect(skipped.subdivisionName!.searchedAs).toBe("Buenos Aires City");
+  });
+
+  it("keeps the 0 when the budget is spent before the subdivision's check, and says it says nothing after", async () => {
+    const spent = () => markFsRefusal(new Error("budget spent"));
+    mockFetch.mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const before = await recordSearchTool(input, LOCAL);
+    expect(before.totalMatches).toBe(0);
+    expect(before.subdivisionName).toBeUndefined();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockRejectedValueOnce(spent());
+    const during = await recordSearchTool(input, LOCAL);
+    expect(during.subdivisionName!.searchedAs).toBeUndefined();
+    expect(during.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockRejectedValueOnce(spent());
+    const rerun = await recordSearchTool(input, LOCAL);
+    expect(rerun.totalMatches).toBe(0);
+    expect(rerun.subdivisionName!.searchedAs).toBeUndefined();
+    expect(rerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("passes a rejected session through", async () => {
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce({ ok: false, status: 401, statusText: "Unauthorized", json: async () => ({}) });
+    await expect(recordSearchTool(input, LOCAL)).rejects.toThrow(/session not accepted/);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+  });
+
+  it("starts no check and no rerun once the call has run 15 s", async () => {
+    let now = 1_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const late = (body: ReturnType<typeof none>) => async () => {
+      now += 16_000;
+      return body;
+    };
+    mockFetch.mockImplementationOnce(late(none()));
+    const atOnce = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(atOnce.subdivisionName).toBeUndefined();
+
+    mockFetch.mockReset();
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch.mockResolvedValueOnce(none()).mockImplementationOnce(late(none()));
+    const afterCheck = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(subdivisionNames).not.toHaveBeenCalled();
+    expect(afterCheck.subdivisionName!.note).toContain("without recordSubdivision");
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockImplementationOnce(late(found()));
+    const beforeRerun = await recordSearchTool(input, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(beforeRerun.subdivisionName!.note).toContain('recordSubdivision "Buenos Aires City"');
+  });
+
+  it("keeps the countryName note when both the country and the subdivision are searched again", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Argentina" });
+    subdivisionNames.mockResolvedValue(["Buenos Aires City"]);
+    mockFetch
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(none())
+      .mockResolvedValueOnce(found())
+      .mockResolvedValueOnce(found());
+    const result = await recordSearchTool({ ...input, recordCountry: "Argentine Republic" }, LOCAL);
+    expect(result.totalMatches).toBe(1);
+    expect(result.countryName).toMatchObject({ asked: "Argentine Republic", searchedAs: "Argentina" });
+    expect(result.subdivisionName).toMatchObject({ searchedAs: "Buenos Aires City" });
+    const keys = Object.keys(result);
+    expect(keys.slice(keys.indexOf("results") - 2, keys.indexOf("results"))).toEqual(["countryName", "subdivisionName"]);
+  });
+
+  it("checks the subdivision under the country FamilySearch searched", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Argentina" });
+    mockFetch.mockResolvedValueOnce(none()).mockResolvedValueOnce(none()).mockResolvedValueOnce(found());
+    const result = await recordSearchTool({ ...input, recordCountry: "Argentine Republic" }, LOCAL);
+    expect(String(mockFetch.mock.calls[2]![0])).toContain(sub("Buenos Aires"));
+    expect(result.countryName).toBeDefined();
+    expect(result.subdivisionName).toBeUndefined();
+  });
+});
+
+describe("record_search — who a relative persona's record is about", () => {
+  const ARK = "http://gedcomx.org/Persistent";
+  const name = (fullText: string) => ({ nameForms: [{ fullText }] });
+
+  /** A synthetic marriage-style record: groom and bride are principals; the
+   *  matched persona is the groom's father, married to the groom's mother. */
+  function relativeEntry(opts?: {
+    matched?: "father" | "groom";
+    groomBirth?: "display" | "fact" | "none";
+    fatherHasSpouse?: boolean;
+    linkFatherToGroom?: boolean;
+  }): FSSearchEntry {
+    const matched = opts?.matched ?? "father";
+    const groomBirth = opts?.groomBirth ?? "display";
+    const entryId = matched === "father" ? "RELA-0001" : "RELA-0002";
+    const persona = (id: string, ark: string, extra: Record<string, unknown>) => ({
+      id,
+      identifiers: { [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] },
+      ...extra,
+    });
+    const persons = [
+      persona("p_groom", "RELA-0002", {
+        principal: true,
+        names: [name("Tobias Quillfeather")],
+        display: {
+          name: "Tobias Quillfeather",
+          role: "Principal",
+          ...(groomBirth === "display" ? { birthDate: "1849" } : {}),
+        },
+        ...(groomBirth === "fact"
+          ? { facts: [{ type: "http://gedcomx.org/Birth", date: { original: "12 Mar 1849" } }] }
+          : {}),
+      }),
+      persona("p_bride", "RELA-0003", {
+        principal: true,
+        names: [name("Marisol Brackwater")],
+        display: { name: "Marisol Brackwater", role: "Principal", birthDate: "1852" },
+      }),
+      persona("p_father", "RELA-0001", {
+        principal: false,
+        names: [name("Edgar Quillfeather")],
+        display: { name: "Edgar Quillfeather", role: "Father" },
+      }),
+      persona("p_mother", "RELA-0004", {
+        principal: false,
+        names: [name("Hannelore Quillfeather")],
+        display: { name: "Hannelore Quillfeather", role: "Mother" },
+      }),
+    ];
+    const relationships = [
+      {
+        type: "http://gedcomx.org/Couple",
+        person1: { resource: "#p_groom" },
+        person2: { resource: "#p_bride" },
+      },
+      ...(opts?.linkFatherToGroom === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/ParentChild",
+            person1: { resource: "#p_father" },
+            person2: { resource: "#p_groom" },
+          }]),
+      ...(opts?.fatherHasSpouse === false
+        ? []
+        : [{
+            type: "http://gedcomx.org/Couple",
+            // Persona on person2: the spouse is read off whichever side is not it.
+            person1: { resource: "#p_mother" },
+            person2: { resource: "#p_father" },
+          }]),
+    ];
+    return {
+      id: entryId,
+      content: { gedcomx: { persons, relationships } },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the principal's name and birth date and the persona's spouse for a relative persona", () => {
+    const r = mapEntry(relativeEntry())!;
+    expect(r.role).toBe("Father");
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+    expect(r.spouseName).toBe("Hannelore Quillfeather");
+  });
+
+  it("reads the principal's birth date off its Birth fact when display has none", () => {
+    expect(mapEntry(relativeEntry({ groomBirth: "fact" }))!.principalBirthDate).toBe("12 Mar 1849");
+  });
+
+  it("adds none of the fields for a principal persona", () => {
+    const r = mapEntry(relativeEntry({ matched: "groom" }))!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  it("omits each field the record does not give, and never picks between two unlinked principals", () => {
+    const r = mapEntry(
+      relativeEntry({ groomBirth: "none", fatherHasSpouse: false, linkFatherToGroom: false }),
+    )!;
+    expect(r.role).toBe("Father");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("spouseName");
+  });
+
+  /** A synthetic marriage from an index that flags only the groom as principal.
+   *  `persona` is the bride's `parent` or her `child` by someone else; neither
+   *  is tied to the groom. */
+  function groomOnlyEntry(persona: "parent" | "child"): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ends = persona === "parent" ? ["p_persona", "p_bride"] : ["p_bride", "p_persona"];
+    return {
+      id: "RELA-0011",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0012"),
+              display: { name: "Tobias Quillfeather", role: "Groom", birthDate: "1849" },
+            },
+            {
+              id: "p_bride",
+              principal: false,
+              identifiers: ids("RELA-0013"),
+              display: { name: "Marisol Brackwater", role: "Bride", birthDate: "1852" },
+            },
+            {
+              id: "p_persona",
+              principal: false,
+              identifiers: ids("RELA-0011"),
+              display: {
+                name: "Osric Brackwater",
+                role: persona === "parent" ? "Father Of Bride" : "Other",
+              },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: `#${ends[0]}` },
+              person2: { resource: `#${ends[1]}` },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the bride, not the groom, for the bride's parent when only the groom is flagged principal", () => {
+    const r = mapEntry(groomOnlyEntry("parent"))!;
+    expect(r.principalName).toBe("Marisol Brackwater");
+    expect(r.principalBirthDate).toBe("1852");
+  });
+
+  it("gives the record's only principal to a persona tied to neither him nor a child married to him", () => {
+    const r = mapEntry(groomOnlyEntry("child"))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r.principalBirthDate).toBe("1849");
+  });
+
+  it("omits the birth date alone when only the principal's birth is missing", () => {
+    const r = mapEntry(relativeEntry({ groomBirth: "none" }))!;
+    expect(r.principalName).toBe("Tobias Quillfeather");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
+
+  it("keeps the fields through the answer's compaction", () => {
+    const row = mapEntry(relativeEntry())!;
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [row],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Tobias Quillfeather",
+      principalBirthDate: "1849",
+      spouseName: "Hannelore Quillfeather",
+    });
+    expect(out.results[0]).not.toHaveProperty("gedcomx");
+  });
+
+  it("gives the principal's birth place, from display or else its Birth fact", () => {
+    const fromDisplay = relativeEntry();
+    const groom = fromDisplay.content!.gedcomx!.persons![0]!;
+    groom.display = { ...groom.display, birthPlace: "Hollowmere, Westvale" };
+    expect(mapEntry(fromDisplay)!.principalBirthPlace).toBe("Hollowmere, Westvale");
+
+    const fromFact = relativeEntry({ groomBirth: "fact" });
+    fromFact.content!.gedcomx!.persons![0]!.facts![0]!.place = { original: "Hollowmere" };
+    expect(mapEntry(fromFact)!.principalBirthPlace).toBe("Hollowmere");
+
+    expect(mapEntry(relativeEntry())!).not.toHaveProperty("principalBirthPlace");
+  });
+
+  /** The shape of a "Famiglia di …" birth entry in the Italian Tribunale civil
+   *  registration (live, XQ78-L5JV, 2026-12-14): the child and both parents are
+   *  flagged principal, and only the child holds the record's main event. */
+  function familyBirthEntry(opts: {
+    matched: "mother" | "father" | "child";
+    secondMainEvent?: boolean;
+    motherOwnMainEvent?: boolean;
+    motherRoleOnly?: boolean;
+    motherNotParent?: boolean;
+  }): FSSearchEntry {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const ark = { mother: "XQ78-L5JV", father: "XQ78-L5JJ", child: "XQ78-L5JN" }[opts.matched];
+    const birth = (date: string, place: string) => ({
+      type: "http://gedcomx.org/Birth",
+      primary: true,
+      date: { original: date },
+      place: { original: place },
+    });
+    return {
+      id: ark,
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_child",
+              principal: true,
+              identifiers: ids("XQ78-L5JN"),
+              names: [name("Angela Dalprato")],
+              display: { name: "Angela Dalprato", role: "Principal" },
+              facts: [birth("10 Nov 1903", "Castel Bolognese, Ravenna, Emilia-Romagna, Italia")],
+            },
+            {
+              id: "p_father",
+              principal: true,
+              identifiers: ids("XQ78-L5JJ"),
+              names: [name("Giovanni Dalprato")],
+              display: { name: "Giovanni Dalprato", role: "Principal" },
+              ...(opts.secondMainEvent ? { facts: [birth("1870", "Faenza")] } : {}),
+            },
+            {
+              id: "p_mother",
+              ...(opts.motherRoleOnly ? {} : { principal: true }),
+              identifiers: ids("XQ78-L5JV"),
+              names: [name("Rosa Mingazzini")],
+              display: { name: "Rosa Mingazzini", role: "Principal" },
+              ...(opts.motherOwnMainEvent ? { facts: [birth("1875", "Solarolo")] } : {}),
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_father" },
+              person2: { resource: "#p_mother" },
+            },
+            {
+              type: "http://gedcomx.org/ParentChild",
+              person1: { resource: "#p_father" },
+              person2: { resource: "#p_child" },
+            },
+            ...(opts.motherNotParent
+              ? []
+              : [{
+                  type: "http://gedcomx.org/ParentChild",
+                  person1: { resource: "#p_mother" },
+                  person2: { resource: "#p_child" },
+                }]),
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+  }
+
+  it("gives the child to a parent marked Principal by role alone", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherRoleOnly: true }))!;
+    expect(r.principalName).toBe("Angela Dalprato");
+  });
+
+  it("gives nothing when the one holder of the main event is not the persona's child", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherNotParent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("does not give a bride without the marriage's main event the groom who holds it", () => {
+    const ids = (ark: string) => ({ [ARK]: [`https://familysearch.org/ark:/61903/1:1:${ark}`] });
+    const entry = {
+      id: "RELA-0022",
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id: "p_groom",
+              principal: true,
+              identifiers: ids("RELA-0021"),
+              display: { name: "Tobias Quillfeather", role: "Principal", birthDate: "1849" },
+              facts: [{ type: "http://gedcomx.org/Marriage", primary: true, date: { original: "1871" } }],
+            },
+            {
+              id: "p_bride",
+              principal: true,
+              identifiers: ids("RELA-0022"),
+              display: { name: "Marisol Brackwater", role: "Principal" },
+            },
+          ],
+          relationships: [
+            {
+              type: "http://gedcomx.org/Couple",
+              person1: { resource: "#p_groom" },
+              person2: { resource: "#p_bride" },
+            },
+          ],
+        },
+      },
+    } as unknown as FSSearchEntry;
+    const r = mapEntry(entry)!;
+    expect(r.role).toBe("Principal");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+  });
+
+  it.each(["mother", "father"] as const)(
+    "gives a principal-flagged %s with no main event the child whose birth it is, with its date and place, and no spouse",
+    (matched) => {
+      const r = mapEntry(familyBirthEntry({ matched }))!;
+      expect(r.role).toBe("Principal");
+      expect(r.principalName).toBe("Angela Dalprato");
+      expect(r.principalBirthDate).toBe("10 Nov 1903");
+      expect(r.principalBirthPlace).toBe("Castel Bolognese, Ravenna, Emilia-Romagna, Italia");
+      expect(r).not.toHaveProperty("spouseName");
+    },
+  );
+
+  it("gives the child's own row none of the principal fields", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "child" }))!;
+    expect(r.birthDate).toBe("10 Nov 1903");
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthDate");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("gives nothing when two other personas hold a main event", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", secondMainEvent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+    expect(r).not.toHaveProperty("principalBirthPlace");
+  });
+
+  it("gives nothing when the principal persona holds a main event of its own", () => {
+    const r = mapEntry(familyBirthEntry({ matched: "mother", motherOwnMainEvent: true }))!;
+    expect(r).not.toHaveProperty("principalName");
+  });
+
+  it("keeps the principal fields of a principal-flagged parent through the answer's compaction", () => {
+    const out = {
+      query: {},
+      totalMatches: 1,
+      paginationCappedAt: 4999,
+      returned: 1,
+      offset: 0,
+      hasMore: false,
+      results: [mapEntry(familyBirthEntry({ matched: "mother" }))!],
+    } as unknown as RecordSearchToolResponse;
+    compactStagedRecordSearch(out);
+    expect(out.results[0]).toMatchObject({
+      principalName: "Angela Dalprato",
+      principalBirthDate: "10 Nov 1903",
+      principalBirthPlace: "Castel Bolognese, Ravenna, Emilia-Romagna, Italia",
+    });
+  });
+});
+
+// ─── summary: a count-only survey ───────────────────────────────────────────
+//
+// The response shape is FamilySearch's, as dev/probe-record-search-survey.ts
+// recorded it: one facet group per facet, each holding its buckets, a bucket's
+// filter in its params and its title (or record type number) in displayName.
+
+function facetGroup(facet: string, buckets: Array<[string, string, number]>) {
+  const total = buckets.reduce((n, [, , c]) => n + c, 0);
+  return {
+    count: total,
+    displayName: facet === "collectionId" ? "Collection" : "recordType",
+    params: `c.${facet}=on`,
+    facets: buckets.map(([value, name, count]) => ({
+      count,
+      displayCount: String(count),
+      displayName: name,
+      facets: [],
+      params: `c.${facet}=on&f.${facet}=${value}`,
+    })),
+  };
+}
+
+function surveyResponse(
+  collections: Array<[string, string, number]>,
+  recordTypes: Array<[string, number]>,
+): FSSearchResponse {
+  const total = recordTypes.reduce((n, [, c]) => n + c, 0);
+  return {
+    results: total,
+    index: 0,
+    entries: [],
+    facets: [
+      facetGroup("collectionId", collections),
+      facetGroup("recordType", recordTypes.map(([n, c]) => [n, n, c])),
+    ],
+  } as FSSearchResponse;
+}
+
+const BOCHENEK = surveyResponse(
+  [
+    ["2026973", "BillionGraves Index", 3],
+    ["1582573", "Brazil, Civil Registration, 1870-2023", 1200],
+    ["2820768", "Brazil, Alagoas, Church Records, 1802-2016", 40],
+  ],
+  [["0", 500], ["1", 300], ["2", 442], ["4", 1]],
+);
+
+describe("record_search summary — the request", () => {
+  it("asks for no rows and both facets, after the usual parameters", () => {
+    const url = buildSearchUrl({ surname: "Bochenek", recordCountry: "Brazil", summary: true });
+    expect(url).toBe(
+      "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Bochenek&q.recordCountry=Brazil" +
+        "&count=0&offset=0&m.queryRequireDefault=on&m.defaultFacets=off&c.collectionId=on&c.recordType=on",
+    );
+  });
+
+  it("leaves an ordinary search's URL as it was", () => {
+    for (const summary of [undefined, false]) {
+      const url = buildSearchUrl({ surname: "Bochenek", recordCountry: "Brazil", summary });
+      expect(url).toBe(
+        "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Bochenek&q.recordCountry=Brazil" +
+          "&count=20&offset=0&m.queryRequireDefault=on&m.defaultFacets=off",
+      );
+    }
+  });
+
+  it("refuses count or offset with summary, and a summary that is not a boolean", () => {
+    expect(() => validateInput({ surname: "Bochenek", summary: true, count: 20 })).toThrow(
+      /summary answers counts, not rows, so it takes no count or offset/,
+    );
+    expect(() => validateInput({ surname: "Bochenek", summary: true, offset: 0 })).toThrow(/takes no count or offset/);
+    expect(() => validateInput({ surname: "Bochenek", summary: "yes" as unknown as boolean })).toThrow(
+      "summary must be true or false.",
+    );
+    expect(() => validateInput({ surname: "Bochenek", summary: false, count: 20 })).not.toThrow();
+  });
+
+  it("is on the schema, so the server does not refuse it as an unknown key", () => {
+    const props = (recordSearchToolSchema.inputSchema as { properties: Record<string, { type: string; description: string }> }).properties;
+    expect(props.summary.type).toBe("boolean");
+    expect(props.summary.description).toMatch(/does not count against FamilySearch's search limit/);
+  });
+
+  it("reaches the survey through the server", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(BOCHENEK));
+
+    const r = await callTool("record_search", { surname: "Bochenek", recordCountry: "Brazil", summary: true });
+
+    expect(r.isError).toBe(false);
+    const out = JSON.parse(r.text) as RecordSearchSummaryResponse;
+    expect(out.totalMatches).toBe(1243);
+    expect(out.collections).toHaveLength(3);
+  });
+
+  it("is refused by recordSearchTool, which answers rows", async () => {
+    await expect(recordSearchTool({ surname: "Bochenek", summary: true }, LOCAL)).rejects.toThrow(
+      /recordSearchSummaryTool/,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("record_search summary — the counts", () => {
+  it("lists each collection's id, title and count, and each record type by name, largest first", () => {
+    const out = shapeSurvey(BOCHENEK);
+    expect(out.totalMatches).toBe(1243);
+    expect(out.collections).toEqual([
+      { collectionId: "1582573", title: "Brazil, Civil Registration, 1870-2023", count: 1200 },
+      { collectionId: "2820768", title: "Brazil, Alagoas, Church Records, 1802-2016", count: 40 },
+      { collectionId: "2026973", title: "BillionGraves Index", count: 3 },
+    ]);
+    expect(out.recordTypes).toEqual([
+      { recordType: "birth", count: 500 },
+      { recordType: "death", count: 442 },
+      { recordType: "marriage", count: 300 },
+      { recordType: "immigration", count: 1 },
+    ]);
+  });
+
+  it("keeps a record type number it has no name for", () => {
+    const out = shapeSurvey(surveyResponse([], [["9", 2]]));
+    expect(out.recordTypes).toEqual([{ recordType: "9", count: 2 }]);
+  });
+
+  it("finds each facet by its params, whatever order the groups come in", () => {
+    const reversed = { ...BOCHENEK, facets: [...BOCHENEK.facets!].reverse() };
+    expect(shapeSurvey(reversed)).toEqual(shapeSurvey(BOCHENEK));
+  });
+
+  it("answers a survey that found nothing with empty lists", () => {
+    expect(shapeSurvey({ results: 0, index: 0, entries: [] })).toEqual({
+      totalMatches: 0,
+      collections: [],
+      recordTypes: [],
+    });
+  });
+
+  it("refuses a total that came without its counts, rather than report empty lists", () => {
+    expect(() => shapeSurvey({ results: 12, index: 0, entries: [] })).toThrow(
+      /a total but without its counts per collection and record type\. This is a transient failure/,
+    );
+  });
+});
+
+describe("record_search summary — the tool", () => {
+  it("sends one count-only request and answers the counts with no rows", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(BOCHENEK));
+
+    const out = await recordSearchSummaryTool({ surname: "Bochenek", recordCountry: "Brazil", summary: true }, LOCAL);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const url = new URL(String(mockFetch.mock.calls[0][0]));
+    expect(url.searchParams.get("count")).toBe("0");
+    expect(url.searchParams.get("c.collectionId")).toBe("on");
+    expect(Object.keys(out)).toEqual(["query", "totalMatches", "collections", "recordTypes"]);
+    expect(out.query).toEqual({ surname: "Bochenek", recordCountry: "Brazil", summary: true });
+    expect(out.totalMatches).toBe(1243);
+    expect(out.recordTypes!.reduce((n, t) => n + t.count, 0)).toBe(out.totalMatches);
+  });
+
+  it("keeps its answer within the tool result budget", async () => {
+    const many = Array.from({ length: 2000 }, (_, i): [string, string, number] => [
+      String(100000 + i),
+      `A collection with a fairly long title, number ${i}`,
+      5000 - i,
+    ]);
+    mockFetch.mockResolvedValueOnce(makeOkResponse(surveyResponse(many, [["0", 100]])));
+
+    const out = await recordSearchSummaryTool({ surname: "Smith", summary: true }, LOCAL);
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(out.collections!.length + out.collectionsOmitted!.collections).toBe(2000);
+  });
+
+  it("is not held back by a spent record-search budget, since it costs nothing", async () => {
+    for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValueOnce(makeOkResponse(BOCHENEK));
+
+    const out = await recordSearchSummaryTool({ surname: "Bochenek", summary: true }, LOCAL);
+
+    expect(out.totalMatches).toBe(1243);
+  });
+
+  it("surveys again under FamilySearch's name for a country that matched nothing", async () => {
+    vi.mocked(familySearchCountryName).mockResolvedValueOnce({ kind: "renamed", name: "Czechia" });
+    mockFetch
+      .mockResolvedValueOnce(makeOkResponse({ results: 0, index: 0, entries: [], facets: [] } as FSSearchResponse))
+      .mockResolvedValueOnce(makeOkResponse(BOCHENEK));
+
+    const out = await recordSearchSummaryTool({ surname: "Bochenek", recordCountry: "Czech Republic", summary: true }, LOCAL);
+
+    expect(new URL(String(mockFetch.mock.calls[1][0])).searchParams.get("q.recordCountry")).toBe("Czechia");
+    expect(out.countryName).toMatchObject({ asked: "Czech Republic", searchedAs: "Czechia" });
+    expect(Object.keys(out).slice(0, 3)).toEqual(["query", "totalMatches", "countryName"]);
+    expect(out.totalMatches).toBe(1243);
+  });
+
+  it("surveys again under the subdivision name that has records, checking each name count-only", async () => {
+    __clearSubdivisionChecksForTests();
+    vi.mocked(familySearchSubdivisionNames).mockResolvedValueOnce(["Buenos Aires Norte", "Buenos Aires City"]);
+    for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+    const none = () => makeOkResponse({ results: 0, index: 0, entries: [], facets: [] } as FSSearchResponse);
+    mockFetch
+      .mockResolvedValueOnce(none()) // the survey
+      .mockResolvedValueOnce(none()) // the subdivision alone
+      .mockResolvedValueOnce(none()) // the first name alone
+      .mockResolvedValueOnce(makeOkResponse(BOCHENEK)) // the second name alone
+      .mockResolvedValueOnce(makeOkResponse(BOCHENEK)); // the survey under it
+
+    const out = await recordSearchSummaryTool(
+      { surname: "Chaves", recordCountry: "Argentina", recordSubdivision: "Buenos Aires", summary: true },
+      LOCAL,
+    );
+
+    const urls = mockFetch.mock.calls.map((c) => new URL(String(c[0])));
+    expect(urls).toHaveLength(5);
+    for (const url of urls) expect(url.searchParams.get("count")).toBe("0");
+    for (const url of urls.slice(1, 4)) expect(url.searchParams.get("q.surname")).toBeNull();
+    expect(urls[4].searchParams.get("f.recordSubcountry")).toBe("Argentina,Buenos Aires City");
+    expect(urls[4].searchParams.get("q.surname")).toBe("Chaves");
+    expect(out.totalMatches).toBe(1243);
+    expect(out.collections).toHaveLength(3);
+    expect(out.subdivisionName).toMatchObject({ asked: "Buenos Aires", searchedAs: "Buenos Aires City" });
+    expect(Object.keys(out).slice(0, 3)).toEqual(["query", "totalMatches", "subdivisionName"]);
+  });
+
+  describe("a place with more than one name", () => {
+    const NAMES = ["Rieti, Perugia, Umbria, Italy", "Rieti, Rieti, Lazio, Italy"];
+    beforeEach(() => {
+      vi.mocked(placeSearchNames).mockResolvedValue(NAMES);
+    });
+    afterEach(() => {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    });
+    const byName = (place: string | null): FSSearchResponse =>
+      place === NAMES[0]
+        ? surveyResponse([["1", "Italy, Rieti, Civil Registration", 30]], [["2", 30]])
+        : surveyResponse([["1", "Italy, Rieti, Civil Registration", 25], ["2", "Italy, Deaths", 20]], [["2", 45]]);
+
+    it("surveys each name apart, even with the budget spent, and never adds them up", async () => {
+      for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+      mockFetch.mockImplementation(async (input: string) =>
+        makeOkResponse(byName(new URL(String(input)).searchParams.get("q.deathLikePlace"))),
+      );
+
+      const out = await recordSearchSummaryTool({ surname: "Marchetti", deathPlace: NAMES[0], summary: true }, LOCAL);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(out.totalMatches).toBe(45);
+      expect(out.collections).toBeUndefined();
+      expect(out.recordTypes).toBeUndefined();
+      expect(out.placeExpansion!.searches).toEqual([
+        { places: { deathPlace: NAMES[0] }, ...shapeSurvey(byName(NAMES[0])) },
+        { places: { deathPlace: NAMES[1] }, ...shapeSurvey(byName(NAMES[1])) },
+      ]);
+      expect(out.placeExpansion!.note).toMatch(/counts are listed apart and not added up/);
+    });
+
+    it("reports a further name's failure and keeps the others", async () => {
+      mockFetch.mockImplementation(async (input: string) => {
+        const place = new URL(String(input)).searchParams.get("q.deathLikePlace");
+        if (place === NAMES[1]) return { ok: false, status: 400, statusText: "Bad Request", json: async () => ({}) };
+        return makeOkResponse(byName(place));
+      });
+
+      const out = await recordSearchSummaryTool({ surname: "Marchetti", deathPlace: NAMES[0], summary: true }, LOCAL);
+
+      expect(out.totalMatches).toBe(30);
+      expect(out.placeExpansion!.searches[1]).toMatchObject({
+        places: { deathPlace: NAMES[1] },
+        totalMatches: 0,
+        error: expect.stringMatching(/rejected the query/),
+      });
+    });
+  });
+});
+
+describe("record_search summary — an answer too long for one answer", () => {
+  const collections = (n: number, prefix = "c") =>
+    Array.from({ length: n }, (_, i) => ({
+      collectionId: `${prefix}${i}`,
+      title: `A collection with a fairly long title, number ${i}`,
+      count: 1000 - i,
+    }));
+
+  it("leaves an answer under the budget as it is", () => {
+    const small: RecordSearchSummaryResponse = { query: {}, totalMatches: 10, collections: collections(3), recordTypes: [] };
+    expect(fitSurvey(small)).toBe(small);
+  });
+
+  it("leaves out the smallest collections, counts them, and says how to list them", () => {
+    const all = collections(200);
+    const big: RecordSearchSummaryResponse = {
+      query: { surname: "Smith", summary: true },
+      totalMatches: all.reduce((n, c) => n + c.count, 0),
+      collections: all,
+      recordTypes: [{ recordType: "birth", count: 5 }],
+    };
+
+    const out = fitSurvey(big, 5_000);
+    const kept = out.collections!.length;
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(5_000);
+    expect(kept).toBeGreaterThan(0);
+    expect(out.collections).toEqual(all.slice(0, kept));
+    expect(out.collectionsOmitted).toEqual({
+      collections: 200 - kept,
+      records: all.slice(kept).reduce((n, c) => n + c.count, 0),
+    });
+    expect(Object.keys(out)).toEqual(["query", "totalMatches", "note", "collections", "collectionsOmitted", "recordTypes"]);
+    expect(out.note).toMatch(/collectionsOmitted counts the collections left out/);
+    // One collection more would not have fit.
+    const oneMore = { ...out, collections: all.slice(0, kept + 1) };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(5_000);
+  });
+
+  it("under a place expansion, takes from the longest list first", () => {
+    const big: RecordSearchSummaryResponse = {
+      query: {},
+      totalMatches: 1,
+      placeExpansion: {
+        searches: [
+          { places: { deathPlace: "B" }, totalMatches: 1, collections: collections(10, "b"), recordTypes: [] },
+          { places: { deathPlace: "A" }, totalMatches: 1, collections: collections(100, "a"), recordTypes: [] },
+        ],
+        note: "n",
+      },
+    };
+
+    const out = fitSurvey(big, 6_000);
+    const [b, a] = out.placeExpansion!.searches;
+
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(6_000);
+    expect(b!.collections).toHaveLength(10);
+    expect(b!.collectionsOmitted).toBeUndefined();
+    expect(a!.collections.length).toBeLessThan(100);
+    expect(a!.collectionsOmitted!.collections).toBe(100 - a!.collections.length);
+    expect(Object.keys(a!)).toEqual(["places", "totalMatches", "collections", "collectionsOmitted", "recordTypes"]);
+    expect(out.note).toMatch(/collectionsOmitted/);
+  });
+});
+
+describe("recordSearchTool — a deep page answered from another offset (#5330)", () => {
+  it("refuses a page with rows whose index is not the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeOkResponse({ results: 1894, index: 0, entries: [lincolnEntry()], links: { next: { href: "next" } } }),
+    );
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the first page \(index 0\) instead of offset 1200, .*Try again in a minute\. This is a transient failure, NOT an empty result — coverage is unknown\./);
+  });
+
+  it("names the index it got when that is not page one", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 40, entries: [lincolnEntry()] }));
+    await expect(
+      recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL),
+    ).rejects.toThrow(/returned the page at index 40 instead of offset 1200/);
+  });
+
+  it("takes a page with no index, which FamilySearch may leave out", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
+  });
+
+  it("takes an empty page whatever its index: past the end is not a reset", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1178, index: 0, entries: [] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(0);
+    expect(out.results).toEqual([]);
+  });
+
+  it("takes a page whose index is the offset asked for", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1894, index: 1200, entries: [lincolnEntry()] }));
+    const out = await recordSearchTool({ surname: "Lincoln", offset: 1200 }, LOCAL);
+    expect(out.returned).toBe(1);
+    expect(out.offset).toBe(1200);
+  });
+});
+
+// ─── #5160: relativeNamed ────────────────────────────────────────────────────
+//
+// FamilySearch keeps a record that names no searched relative ("must not
+// contradict"), and `q.<field>.require=on` changes nothing, so the tool filters
+// on `relativeTerms` itself and reads further pages to fill `count`.
+
+describe("#5160 relativeNamed", () => {
+  type Kind = "named" | "none" | "unknown";
+  const SEARCH = { surname: "Sugecz", fatherGivenName: "Wm.", fatherSurname: "Neal", relativeNamed: true };
+
+  /** A row with its own id: a father on the record, only a mother, or no
+   *  relationships to read at all. */
+  function row(id: string, kind: Kind): FSSearchEntry {
+    const base =
+      kind === "named"
+        ? householdEntry({ father: "male", mother: false, spouses: 0 })
+        : kind === "none"
+          ? householdEntry({ father: false, mother: "female", spouses: 0 })
+          : householdEntry({ relationships: "omit" });
+    return JSON.parse(JSON.stringify(base).replaceAll("HHHH-1111", id)) as FSSearchEntry;
+  }
+
+  /** `size` rows starting at `offset`; `named` lists the offsets that name the
+   *  father, and every third other row has no relationships at all. */
+  function rows(offset: number, size: number, named: number[]): FSSearchEntry[] {
+    return Array.from({ length: size }, (_, i) => {
+      const at = offset + i;
+      return row(`R${at}`, named.includes(at) ? "named" : at % 3 === 0 ? "unknown" : "none");
+    });
+  }
+
+  function pageOf(entries: FSSearchEntry[], index: number, total: number, next = true) {
+    return makeOkResponse({ results: total, index, entries, ...(next ? { links: { next: { href: "next" } } } : {}) });
+  }
+
+  const sentUrls = () => mockFetch.mock.calls.map((c) => new URL(String(c[0])));
+
+  it("keeps only rows that name the father, reading on until the page is full", async () => {
+    mockFetch
+      .mockResolvedValueOnce(pageOf(rows(0, 100, [0, 50]), 0, 1894))
+      .mockResolvedValueOnce(pageOf(rows(100, 100, [110, 160]), 100, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 3 }, LOCAL);
+
+    expect(out.results.map((r) => r.recordId)).toEqual([
+      "ark:/61903/1:1:R0", "ark:/61903/1:1:R50", "ark:/61903/1:1:R110",
+    ]);
+    expect(out.returned).toBe(3);
+    expect(out.offset).toBe(0);
+    expect(out.hasMore).toBe(true);
+    expect(out.totalMatches).toBe(1894);
+    expect(sentUrls().map((u) => [u.searchParams.get("offset"), u.searchParams.get("count")])).toEqual([
+      ["0", "100"], ["100", "100"],
+    ]);
+    expect(out.relativeNamed).toMatchObject({
+      scanned: 111, kept: 3, nextOffset: 111, poolExhausted: false, stoppedBy: "count",
+    });
+    const scan = out.relativeNamed!;
+    expect(scan.droppedAbsent + scan.droppedUnknown).toBe(108);
+    expect(scan.droppedUnknown).toBe(36);
+    expect(scan.note).toMatch(/offset 111 and relativeNamed/);
+    // Serialized ahead of the rows, like every other advisory block.
+    const keys = Object.keys(out);
+    expect(keys.indexOf("relativeNamed")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("sends the ordinary request, so fuzzy matching of the father's name is unchanged", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 10, [1]), 0, 10, false));
+    await recordSearchTool(SEARCH, LOCAL);
+    const [url] = sentUrls();
+    expect(url!.searchParams.get("q.fatherSurname")).toBe("Neal");
+    expect(url!.searchParams.has("q.fatherSurname.exact")).toBe(false);
+    expect(url!.searchParams.has("q.fatherGivenName.exact")).toBe(false);
+    expect([...url!.searchParams.keys()].some((k) => /relativeNamed|require/.test(k))).toBe(false);
+  });
+
+  it("stops at the end of the pool and says no other record names the father", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 40, [3, 7]), 0, 40, false));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.returned).toBe(2);
+    expect(out.hasMore).toBe(false);
+    expect(out.relativeNamed).toMatchObject({ scanned: 40, kept: 2, nextOffset: 40, poolExhausted: true, stoppedBy: "end" });
+    expect(out.relativeNamed!.note).toMatch(/end of the pool/);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("fills a page of 100 when the caller gives no count, and 20 without the flag", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, []), 0, 1894));
+    for (let p = 1; p < 5; p++) {
+      mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, p === 1 ? Array.from({ length: 100 }, (_, i) => 100 + i) : []), p * 100, 1894));
+    }
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.returned).toBe(100);
+    expect(out.relativeNamed).toMatchObject({ kept: 100, nextOffset: 200, stoppedBy: "count" });
+    // Near the depth limit the default shrinks to what is left, so a resume
+    // there is not refused; a count the caller gives is still checked.
+    expect(() => validateInput({ ...SEARCH, offset: 4950 })).not.toThrow();
+    expect(() => validateInput({ ...SEARCH, offset: 4950, count: 100 })).toThrow(/4999/);
+    expect(() => validateInput({ ...SEARCH, relativeNamed: undefined, offset: 4980 })).toThrow(/4999/);
+
+    mockFetch.mockReset();
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 20, [1]), 0, 1894));
+    await recordSearchTool({ ...SEARCH, relativeNamed: undefined }, LOCAL);
+    expect(sentUrls()[0]!.searchParams.get("count")).toBe("20");
+  });
+
+  it(`reads no more than ${RELATIVE_NAMED_MAX_PAGES} pages in one call`, async () => {
+    for (let p = 0; p < 7; p++) mockFetch.mockResolvedValueOnce(pageOf(rows(p * 100, 100, []), p * 100, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(RELATIVE_NAMED_MAX_PAGES);
+    expect(out.returned).toBe(0);
+    expect(out.hasMore).toBe(true);
+    expect(out.relativeNamed).toMatchObject({ scanned: 500, kept: 0, nextOffset: 500, poolExhausted: false, stoppedBy: "pageLimit" });
+  });
+
+  it("starts at the offset sent and stops before FamilySearch's depth limit", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(4900, 99, [4950]), 4900, 9000));
+    const out = await recordSearchTool({ ...SEARCH, offset: 4900 }, LOCAL);
+    expect(sentUrls()[0]!.searchParams.get("count")).toBe("99");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out.offset).toBe(4900);
+    expect(out.relativeNamed).toMatchObject({ scanned: 99, kept: 1, nextOffset: 4999, stoppedBy: "depthLimit" });
+  });
+
+  it("stops as throttled when a page repeats rows already read, and keeps what it read (#5330)", async () => {
+    const first = rows(0, 100, [5]);
+    mockFetch.mockResolvedValueOnce(pageOf(first, 0, 1894)).mockResolvedValueOnce(pageOf(first, 100, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:R5"]);
+    expect(out.hasMore).toBe(true);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, kept: 1, nextOffset: 100, poolExhausted: false, stoppedBy: "throttled" });
+    expect(out.relativeNamed!.note).toMatch(/unread, NOT empty/);
+  });
+
+  it("stops as throttled when a later page comes back from another offset", async () => {
+    mockFetch
+      .mockResolvedValueOnce(pageOf(rows(1200, 100, [1201]), 1200, 1894))
+      .mockResolvedValueOnce(pageOf(rows(0, 100, [0]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, offset: 1200 }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:R1201"]);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, nextOffset: 1300, stoppedBy: "throttled" });
+  });
+
+  it("fails when the first page comes back from another offset, rather than return page one as its rows", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [0]), 0, 1894));
+    await expect(recordSearchTool({ ...SEARCH, offset: 1200 }, LOCAL)).rejects.toThrow(
+      /instead of offset 1200.*NOT an empty result/,
+    );
+  });
+
+  it("returns what it read when the record-search budget runs out after the first page", async () => {
+    // 24 of LOCAL's 25 this minute: the first page takes the last slot.
+    for (let i = 0; i < 24; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [9]), 0, 1894));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out.returned).toBe(1);
+    expect(out.relativeNamed).toMatchObject({ scanned: 100, nextOffset: 100, stoppedBy: "budget" });
+  });
+
+  it("fails, rather than answer with no rows, when the budget is spent before the first page", async () => {
+    for (let i = 0; i < 25; i++) await awaitRecordSearchSlot("local", 1, 0);
+    mockFetch.mockResolvedValue(pageOf(rows(0, 100, [9]), 0, 1894));
+    await expect(recordSearchTool(SEARCH, LOCAL)).rejects.toThrow();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps only rows naming every relative searched for, not just the first", async () => {
+    const both = (id: string) =>
+      JSON.parse(
+        JSON.stringify(householdEntry({ father: "male", mother: "female", spouses: 0 })).replaceAll("HHHH-1111", id),
+      ) as FSSearchEntry;
+    mockFetch.mockResolvedValueOnce(pageOf([both("B0"), row("F1", "named"), both("B2")], 0, 3, false));
+    const out = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kis" }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(["ark:/61903/1:1:B0", "ark:/61903/1:1:B2"]);
+    expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1 });
+  });
+
+  it("says the pool is exhausted when the page fills on its last row", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 40, [3, 39]), 0, 40, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 2 }, LOCAL);
+    expect(out.returned).toBe(2);
+    expect(out.hasMore).toBe(false);
+    expect(out.relativeNamed).toMatchObject({ kept: 2, nextOffset: 40, poolExhausted: true, stoppedBy: "count" });
+  });
+
+  it("resumes a page cut to fit one answer just past the last kept row shown", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ kept: 4, nextOffset: 91 });
+    // Cut to one row short of the page; the cut keeps as many as then fit.
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeGreaterThanOrEqual(1);
+    expect(shown).toBeLessThan(4);
+    const next = [6, 21, 61][shown - 1]!;
+    expect(cut.results.map((r) => r.recordId)).toEqual(["R5", "R20", "R60"].slice(0, shown).map((id) => `ark:/61903/1:1:${id}`));
+    expect(cut.resultsCut).toMatchObject({ of: 4, nextOffset: next });
+    expect(cut.resultsCut!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    expect(cut.relativeNamed).toMatchObject({ nextOffset: next, poolExhausted: false });
+    expect(cut.relativeNamed!.note).toMatch(new RegExp(`offset ${next} and relativeNamed`));
+    // Never serialized.
+    expect(JSON.stringify(cut)).not.toMatch(/positions|verdicts/);
+  });
+
+  it("counts only the rows shown when a page is cut to fit one answer", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [5, 20, 60, 90]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed).toMatchObject({ scanned: 91, kept: 4 });
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    const next = [6, 21, 61][shown - 1]!;
+    // Rows 0 to next - 1 not kept: every third (0, 3, ...) cannot show the relative, the rest name none.
+    const unknown = Array.from({ length: next }, (_, i) => i).filter((i) => i % 3 === 0 && ![5, 20, 60].includes(i)).length;
+    expect(cut.relativeNamed).toMatchObject({
+      scanned: next,
+      kept: shown,
+      droppedUnknown: unknown,
+      droppedAbsent: next - shown - unknown,
+      nextOffset: next,
+      stoppedBy: "count",
+    });
+    expect(cut.relativeNamed!.note).toContain(`Read ${next} rows of FamilySearch's pool and kept the ${shown} `);
+  });
+
+  it("counts only the rows shown when a page where every row is kept is cut", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 100, [0, 1, 2, 3]), 0, 1894));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(cut.relativeNamed).toMatchObject({ scanned: shown, kept: shown, droppedAbsent: 0, droppedUnknown: 0, nextOffset: shown });
+    expect(cut.relativeNamed!.note).toContain(`kept the ${shown} `);
+  });
+
+  it("says the page is full, not that the pool ended, when a scan that reached the end or the depth limit is cut", async () => {
+    const cases = [
+      { page: pageOf(rows(0, 6, [0, 1, 2, 3, 4, 5]), 0, 6, false), input: SEARCH, stop: "end" },
+      { page: pageOf(rows(4900, 99, [4900, 4910, 4950]), 4900, 9000), input: { ...SEARCH, offset: 4900 }, stop: "depthLimit" },
+    ];
+    for (const { page, input, stop } of cases) {
+      mockFetch.mockReset();
+      mockFetch.mockResolvedValueOnce(page);
+      const out = await recordSearchTool(input, LOCAL);
+      expect(out.relativeNamed!.stoppedBy).toBe(stop);
+      const last = out.results[out.results.length - 1];
+      const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(last).length);
+      expect(cut.resultsCut).toBeDefined();
+      expect(cut.relativeNamed!.stoppedBy).toBe("count");
+      expect(cut.relativeNamed!.note).toContain("The page is full");
+      expect(cut.relativeNamed!.note).not.toContain("end of the pool");
+      expect(cut.relativeNamed!.note).not.toContain("serves no row past");
+    }
+  });
+
+  /** A row naming the father and a mother called `mother` (given and surname). */
+  function withMother(id: string, given: string, surname: string): FSSearchEntry {
+    const base = householdEntry({ father: "male", mother: "female", spouses: 0 });
+    return JSON.parse(
+      JSON.stringify(base).replaceAll("HHHH-1111", id).replaceAll('"Anna"', JSON.stringify(given)).replaceAll('"Kovacs"', JSON.stringify(surname)),
+    ) as FSSearchEntry;
+  }
+
+  it("sums up the other parent named on the kept rows, a different one on its own line", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      row("D1", "none"),
+      withMother("A2", "Anna", "Kovacs"),
+      row("N3", "named"),
+      withMother("M4", "Maria", "Sloane"),
+      withMother("A5", "Anna", "Kovacs"),
+      row("N6", "named"),
+      withMother("A7", "Anna", "Kovacs"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 8, false));
+    const out = await recordSearchTool(SEARCH, LOCAL);
+    const id = (x: string) => `ark:/61903/1:1:${x}`;
+    expect(out.relativeNamed!.otherParents).toEqual([
+      { name: "Anna Kovacs", count: 4, records: [id("A0"), id("A2"), id("A5")] },
+      { name: null, count: 2, records: [id("N3"), id("N6")] },
+      { name: "Maria Sloane", count: 1, records: [id("M4")] },
+    ]);
+    expect(Object.keys(out.relativeNamed!).slice(-2)).toEqual(["otherParents", "note"]);
+  });
+
+  it("sums up the fathers on a mother search", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const out = await recordSearchTool(
+      { surname: "Sugecz", motherGivenName: "Anna", motherSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(out.relativeNamed!.otherParents).toEqual([{ name: "Wm. Neal", count: 1, records: ["ark:/61903/1:1:A0"] }]);
+  });
+
+  it("gives no other parent when both parents, or no parent, are searched", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const both = await recordSearchTool({ ...SEARCH, motherGivenName: "Anna", motherSurname: "Kovacs" }, LOCAL);
+    expect(both.relativeNamed!.otherParents).toBeUndefined();
+    mockFetch.mockResolvedValueOnce(pageOf([withMother("A0", "Anna", "Kovacs")], 0, 1, false));
+    const spouse = await recordSearchTool(
+      { surname: "Sugecz", spouseGivenName: "Anna", spouseSurname: "Kovacs", relativeNamed: true },
+      LOCAL,
+    );
+    expect(spouse.relativeNamed!.otherParents).toBeUndefined();
+  });
+
+  it("sums up only the rows shown when a page is cut to fit one answer", async () => {
+    const entries = [
+      withMother("A0", "Anna", "Kovacs"),
+      withMother("A1", "Anna", "Kovacs"),
+      withMother("B2", "Berta", "Szabo"),
+      withMother("M3", "Maria", "Sloane"),
+    ];
+    mockFetch.mockResolvedValueOnce(pageOf(entries, 0, 4, false));
+    const out = await recordSearchTool({ ...SEARCH, count: 4 }, LOCAL);
+    expect(out.relativeNamed!.otherParents!.map((l) => l.name)).toEqual(["Anna Kovacs", "Berta Szabo", "Maria Sloane"]);
+    const cut = fitRecordSearchAnswer(out, JSON.stringify(out).length - JSON.stringify(out.results[3]).length);
+    const shown = cut.resultsCut!.shown;
+    expect(shown).toBeLessThan(4);
+    const lines = cut.relativeNamed!.otherParents!;
+    expect(lines.reduce((n, l) => n + l.count, 0)).toBe(shown);
+    expect(lines.map((l) => l.name)).not.toContain("Maria Sloane");
+  });
+
+  it("is refused without a relative's name to look for", () => {
+    expect(() => validateInput({ surname: "Sugecz", relativeNamed: true })).toThrow(/needs at least one/);
+    expect(() => validateInput({ surname: "Sugecz", fatherSurnameExact: true, relativeNamed: true })).toThrow(
+      /needs at least one/,
+    );
+    expect(() => validateInput({ surname: "Sugecz", spouseGivenName: "Anna", relativeNamed: true })).not.toThrow();
+  });
+
+  it("is refused with an other person's name, which counts only on an exact match", () => {
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan", relativeNamed: true })).toThrow(
+      /cannot be sent with otherGivenName or otherSurname/,
+    );
+    expect(() => validateInput({ ...SEARCH, otherGivenName: "William" })).toThrow(/cannot be sent with otherGivenName/);
+    expect(() => validateInput({ surname: "Sugecz", otherSurname: "Sloan" })).not.toThrow();
+  });
+
+  it("is refused with summary, which answers counts and no rows to filter", () => {
+    expect(() => validateInput({ ...SEARCH, summary: true })).toThrow(/cannot be sent with it/);
+    expect(() => validateInput({ ...SEARCH, summary: true, relativeNamed: false })).not.toThrow();
+    expect(() => validateInput({ ...SEARCH, relativeNamed: true })).not.toThrow();
+  });
+
+  it("leaves a search without the flag unfiltered and unannotated", async () => {
+    mockFetch.mockResolvedValueOnce(pageOf(rows(0, 10, [1]), 0, 10, false));
+    const out = await recordSearchTool({ ...SEARCH, relativeNamed: undefined }, LOCAL);
+    expect(out.returned).toBe(10);
+    expect(out).not.toHaveProperty("relativeNamed");
+  });
+
+  it("filters only the page's rows when the place is searched under several names", async () => {
+    vi.mocked(placeSearchNames).mockResolvedValue(["Alpha, Somewhere", "Beta, Somewhere"]);
+    try {
+      mockFetch.mockImplementation(async (input: string | URL) => {
+        const url = new URL(String(input));
+        const place = url.searchParams.get("q.marriageLikePlace");
+        const entries = place === "Alpha, Somewhere" ? [row("A1", "named"), row("A2", "none")] : [row("B1", "named")];
+        return pageOf(entries, Number(url.searchParams.get("offset")), entries.length, false);
+      });
+      const out = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere" }, LOCAL);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(out.results.map((r) => r.recordId).sort()).toEqual(["ark:/61903/1:1:A1", "ark:/61903/1:1:B1"]);
+      expect(out.returned).toBe(2);
+      expect(out.relativeNamed).toMatchObject({ scanned: 3, kept: 2, droppedAbsent: 1, stoppedBy: "placeExpansion" });
+      expect(out.relativeNamed!.note).toMatch(/end of the pool/);
+    } finally {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    }
+  });
+
+  it("under a place expansion, says how to read on when the next page would be refused as too deep", async () => {
+    vi.mocked(placeSearchNames).mockResolvedValue(["Alpha, Somewhere", "Beta, Somewhere", "Gamma, Somewhere"]);
+    try {
+      mockFetch.mockImplementation(async (input: string | URL) => {
+        const url = new URL(String(input));
+        const at = Number(url.searchParams.get("offset"));
+        const size = Number(url.searchParams.get("count"));
+        const tag = url.searchParams.get("q.marriageLikePlace")!.slice(0, 1);
+        const entries = Array.from({ length: size }, (_, i) => row(`${tag}${at + i}`, (at + i) % 2 ? "named" : "none"));
+        return pageOf(entries, at, 5000);
+      });
+      // Offset 0: the next page, at 100, still fits 3 names x 2 requests.
+      const first = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere" }, LOCAL);
+      expect(first.relativeNamed).toMatchObject({ nextOffset: 100, stoppedBy: "placeExpansion" });
+      expect(first.relativeNamed!.note).toMatch(/for the next page, send the same search with offset 100 and relativeNamed/);
+      // Offset 100: the next page, at 200, needs 3 x 3 = 9 requests, past the 8 allowed.
+      const second = await recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 100 }, LOCAL);
+      expect(second.relativeNamed!.note).toMatch(/would be refused/);
+      expect(second.relativeNamed!.note).toMatch(/recordCountry.*in place of marriagePlace/);
+      expect(second.relativeNamed!.note).not.toMatch(/offset 200/);
+      await expect(
+        recordSearchTool({ ...SEARCH, marriagePlace: "Alpha, Somewhere", offset: 200 }, LOCAL),
+      ).rejects.toThrow(/too deep to search every name of the place/);
+    } finally {
+      vi.mocked(placeSearchNames).mockReset();
+      vi.mocked(placeSearchNames).mockResolvedValue(null);
+    }
   });
 });

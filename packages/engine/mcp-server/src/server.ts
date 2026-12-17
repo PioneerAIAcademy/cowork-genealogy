@@ -34,8 +34,8 @@ import { localitySurveyTool } from "./tools/locality-survey.js";
 import type { LocalitySurveyInput } from "./types/locality-survey.js";
 import type { ExternalLinksSearchResult } from "./types/external-links-search.js";
 import { imageReadTool, type ImageReadInput } from "./tools/image-read.js";
-import { recordSearchTool } from "./tools/record-search.js";
-import type { RecordSearchToolResponse } from "./types/record-search.js";
+import { recordSearchAnswer } from "./tools/record-search.js";
+import type { RecordSearchSummaryResponse, RecordSearchToolResponse } from "./types/record-search.js";
 import type { RecordSearchInput } from "./types/record-search.js";
 import { personSearchTool, type PersonSearchInput } from "./tools/person-search.js";
 import { samePerson } from "./tools/same-person.js";
@@ -63,6 +63,20 @@ import {
 } from "./tools/match-by-id.js";
 import type { MatchByIdInput, TreeMatchInput } from "./types/match-by-id.js";
 import { sourceAttachmentsTool } from "./tools/source-attachments.js";
+import { userTreeFindTool } from "./tools/user-tree-find.js";
+import { userTreeReadTool } from "./tools/user-tree-read.js";
+import { userTreeCopyTool } from "./tools/user-tree-copy.js";
+import { userTreeSaveTool } from "./tools/user-tree-save.js";
+import { userTreeNoteTool } from "./tools/user-tree-note.js";
+import { userTreeMergeTool } from "./tools/user-tree-merge.js";
+import type {
+  UserTreeCopyInput,
+  UserTreeFindInput,
+  UserTreeMergeInput,
+  UserTreeNoteInput,
+  UserTreeReadInput,
+  UserTreeSaveInput,
+} from "./types/user-tree.js";
 import type { SourceAttachmentsInput } from "./types/source-attachments.js";
 import { imageSearchTool } from "./tools/image-search.js";
 import type { ImageSearchInput } from "./types/image-search.js";
@@ -91,9 +105,16 @@ import { allToolSchemas } from "./tool-schemas.js";
 // need `isError` set explicitly — the catch arms below cannot see them.
 import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
+import { COPY_REMINDER, FIND_REMINDER, NOTE_INSTRUCTIONS, SEARCH_REMINDER_ON, noteSearchReminder } from "./utils/note-reminder.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
+/**
+ * The server's instructions and each note `reminder` are sent only while
+ * user_tree_note is on the tool list: until then they would name a tool the model
+ * does not have (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
+ */
+const NOTES_ON = ADVERTISED_TOOLS.has("user_tree_note");
 
 
 export function createServer(principal: Principal): Server {
@@ -108,6 +129,7 @@ export function createServer(principal: Principal): Server {
       capabilities: {
         tools: {},
       },
+      ...(NOTES_ON ? { instructions: NOTE_INSTRUCTIONS } : {}),
     }
   );
 
@@ -125,8 +147,13 @@ export function createServer(principal: Principal): Server {
   // indentation is context unavailable for evidence, and it drives the
   // auto-compaction cycle that makes the agent re-fetch what it already had.
   // Nothing downstream parses the formatting; a human debugging a transcript can
-  // pipe it through `jq`. See docs/plan/research-performance-2026-07-27.md §C6.
+  // pipe it through `jq`. The research-performance plan's §C6 (deleted from main; see docs/old-server.md)
+  // has the measurement.
   const callTool = async (request: CallToolRequest) => {
+    // A hidden tool (`HIDDEN_TOOLS`) is refused as unknown, as it is not listed.
+    if (!ADVERTISED_TOOLS.has(request.params.name)) {
+      throw new Error(`Unknown tool: ${request.params.name}`);
+    }
     // Argument NAMES only (`unknown-args.ts`): a key that is not a parameter is
     // refused here, before any arm, instead of being dropped by the handler.
     const unknownArgs = rejectUnknownArgs(request.params.name, request.params.arguments);
@@ -289,7 +316,8 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "record_search") {
       try {
         const args = request.params.arguments as unknown as RecordSearchInput;
-        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal);
+        const result: (RecordSearchToolResponse | RecordSearchSummaryResponse) & OkFalseResult =
+          await recordSearchAnswer(args, principal);
         return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);
@@ -535,13 +563,74 @@ export function createServer(principal: Principal): Server {
         return thrownToolResult(error);
       }
     }
+    if (request.params.name === "user_tree_find") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeFindInput;
+        const result = await userTreeFindTool(args, principal);
+        const answer = NOTES_ON && result.rows.length === 1 ? { reminder: FIND_REMINDER, ...result } : result;
+        return { content: [{ type: "text", text: JSON.stringify(answer) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_read") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeReadInput;
+        const result = await userTreeReadTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_copy") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeCopyInput;
+        const result = await userTreeCopyTool(args, principal);
+        const answer = NOTES_ON ? { reminder: COPY_REMINDER, ...result } : result;
+        return { content: [{ type: "text", text: JSON.stringify(answer) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_save") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeSaveInput;
+        const result = await userTreeSaveTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_note") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeNoteInput;
+        const result = await userTreeNoteTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "user_tree_merge") {
+      try {
+        const args = (request.params.arguments ?? {}) as unknown as UserTreeMergeInput;
+        const result = await userTreeMergeTool(args, principal);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
     throw new Error(`Unknown tool: ${request.params.name}`);
   };
   // A connector caller's refusals and raised routine answers (`RoutineAnswer`) are
   // ordinary results (`connectorToolResult`): a host
   // draws `isError` as a red error box in front of the user. Every other surface is as it was.
+  // A search's answer carries the note reminder (`noteSearchReminder`) while it is on
+  // (`SEARCH_REMINDER_ON`, off for a baseline), which replaces only an envelope that
+  // is not an error, so the refusal and routine tags `connectorToolResult` reads are
+  // never lost.
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const result = await callTool(request);
+    const answered = await callTool(request);
+    const result = NOTES_ON && SEARCH_REMINDER_ON ? noteSearchReminder(principal, request.params.name, answered) : answered;
     return connector ? connectorToolResult(result) : result;
   });
   return server;
