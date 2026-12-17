@@ -7,8 +7,16 @@ vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
 }));
 
-import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
+// The film-listing lookup has its own tests (tests/utils/film-image-ark.test.ts);
+// here it answers nothing unless a test says otherwise, so the fetch queue
+// below holds only the image's own requests.
+vi.mock("../../src/utils/film-image-ark.js", () => ({
+  lookUpFilmImageArk: vi.fn(),
+}));
+
+import { imageReadTool, IMAGE_ARK_WAIT_MS, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
+import { lookUpFilmImageArk } from "../../src/utils/film-image-ark.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
 import { DECODE_BUDGET, decodedBytes } from "../../src/utils/pdf-decode.js";
@@ -16,6 +24,7 @@ import { NAME_BUDGET, pageTrimmer } from "../../src/utils/pdf-trim.js";
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream, type PDFNumber, type PDFRef } from "pdf-lib";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
+const mockedLookUpFilmImageArk = vi.mocked(lookUpFilmImageArk);
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
 
@@ -49,6 +58,8 @@ beforeEach(() => {
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
   mockedGetValidToken.mockResolvedValue("test-token");
+  mockedLookUpFilmImageArk.mockReset();
+  mockedLookUpFilmImageArk.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -73,6 +84,54 @@ describe("imageReadTool — imageId input", () => {
       "https://www.familysearch.org/search/film/004884748?i=2612"
     );
     expect(meta(result).mimeType).toBe("image/jpeg");
+  });
+
+  it("returns the page's image ARK and an ARK viewer link when the film listing names it", async () => {
+    mockImageResponse();
+    mockedLookUpFilmImageArk.mockResolvedValueOnce("ark:/61903/3:1:ABCD-EFGH-JKLM");
+
+    const result = await imageReadTool({ imageId: "000000001_00042" }, LOCAL);
+
+    expect(mockedLookUpFilmImageArk).toHaveBeenCalledWith("000000001_00042", LOCAL);
+    expect(meta(result).imageArk).toBe("ark:/61903/3:1:ABCD-EFGH-JKLM");
+    expect(meta(result).viewerUrl).toBe("https://www.familysearch.org/ark:/61903/3:1:ABCD-EFGH-JKLM");
+    expect(meta(result).imageId).toBe("000000001_00042");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the film viewer link and no imageArk when the lookup finds none", async () => {
+    mockImageResponse();
+
+    const result = await imageReadTool({ imageId: "000000001_00042" }, LOCAL);
+
+    expect(meta(result)).not.toHaveProperty("imageArk");
+    expect(meta(result).viewerUrl).toBe("https://www.familysearch.org/search/film/000000001?i=41");
+  });
+
+  it("waits at most IMAGE_ARK_WAIT_MS for a slow lookup, then answers without imageArk", async () => {
+    mockImageResponse();
+    mockedLookUpFilmImageArk.mockReturnValueOnce(new Promise<string | undefined>(() => {}));
+
+    const started = Date.now();
+    const result = await imageReadTool({ imageId: "000000001_00042" }, LOCAL);
+    const took = Date.now() - started;
+
+    expect(meta(result)).not.toHaveProperty("imageArk");
+    expect(meta(result).viewerUrl).toBe("https://www.familysearch.org/search/film/000000001?i=41");
+    expect(took).toBeGreaterThanOrEqual(IMAGE_ARK_WAIT_MS - 50);
+    expect(took).toBeLessThan(IMAGE_ARK_WAIT_MS + 2_000);
+  });
+
+  it("does not look up a film listing for an ark", async () => {
+    mockImageResponse();
+
+    const result = await imageReadTool(
+      { ark: "https://familysearch.org/das/v2/dgs:000000001_00042/dist.jpg" },
+      LOCAL,
+    );
+
+    expect(mockedLookUpFilmImageArk).not.toHaveBeenCalled();
+    expect(meta(result)).not.toHaveProperty("imageArk");
   });
 
   it("sends the shared BROWSER_USER_AGENT header", async () => {
