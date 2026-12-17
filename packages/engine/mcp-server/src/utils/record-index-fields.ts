@@ -117,6 +117,25 @@ export function rootFieldText(
   return readLabel(gedcomx, [labelId]);
 }
 
+/**
+ * The text of one persona's own `fields[]` value labelled `labelId`, the persona
+ * found on the raw record by its id (as `sourceLocatorOf` finds it). Undefined
+ * when there is no id, no such persona, or no such value. US 1920 to 1950 and
+ * England 1911 index each person's own `SOURCE_LINE_NBR_ORIG` here, where the
+ * root carries none or only one person's.
+ */
+export function personaFieldText(
+  rawBody: unknown,
+  personaId: string | undefined,
+  labelId: string,
+): string | undefined {
+  if (!personaId) return undefined;
+  const persons = (rawBody as { persons?: unknown })?.persons;
+  if (!Array.isArray(persons)) return undefined;
+  const persona = persons.find((p) => (p as { id?: unknown })?.id === personaId);
+  return readLabel(persona, [labelId]);
+}
+
 /** Read one label off a raw object's own `fields[]` (a person, or the document
  *  root via `rootFieldText`), first match wins. */
 function readLabel(person: unknown, labels: readonly string[]): string | undefined {
@@ -135,6 +154,24 @@ function readLabel(person: unknown, labels: readonly string[]): string | undefin
     }
   }
   return undefined;
+}
+
+/**
+ * Whether a raw record is a census household: two or more personas, any of
+ * them carrying a household field (relationship to head, or household id).
+ * Where its personas carry no line of their own, its ROOT
+ * `SOURCE_LINE_NBR_ORIG` is one line for the whole record, the same whichever
+ * persona is read, so it is not each persona's line. Measured 2026-12-17: a
+ * 1900 household of four on lines 40 to 43 gave 41 for all four, and a
+ * 100-person lodging-house record gave 100 for a lodger on line 2. A register
+ * entry (a baptism: child and parents) carries neither field, and its root line
+ * is the entry's; so is a one-person record's, whatever fields it carries.
+ */
+export function recordHasHousehold(rawBody: unknown): boolean {
+  const persons = (rawBody as { persons?: unknown })?.persons;
+  if (!Array.isArray(persons) || persons.length < 2) return false;
+  const labels = [...LABELS.relationshipToHead, ...LABELS.householdId];
+  return persons.some((p) => readLabel(p, labels) !== undefined);
 }
 
 /** Where a record sits in its original publication, as FamilySearch indexed it:

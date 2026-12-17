@@ -6,6 +6,6 @@
   },
   "is_error": true,
   "response": {
-    "error": "FamilySearch recapi error: 504"
+    "error": "FamilySearch record API error: 504"
   }
 }
