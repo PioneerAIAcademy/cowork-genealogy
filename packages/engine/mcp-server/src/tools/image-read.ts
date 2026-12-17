@@ -9,7 +9,8 @@ import {
   neighbourImageIds,
   type FsImageInput,
 } from "../utils/fs-image-fetch.js";
-import { dgsImageId, imageViewerUrl } from "../utils/ark.js";
+import { arkToUrl, dgsImageId, imageViewerUrl } from "../utils/ark.js";
+import { lookUpFilmImageArk } from "../utils/film-image-ark.js";
 import { memoryPageId, resolveMemoryArtifactUrl } from "../utils/memories.js";
 import { checkCrop, shapeImage, type Crop } from "../utils/image-fit.js";
 import { checkPages, readPdfPages, type PageRange } from "../utils/pdf-pages.js";
@@ -27,6 +28,9 @@ export interface ImageReadResult {
   url: string;
   /** FamilySearch viewer URL for the image. Absent for a Memory. */
   viewerUrl?: string;
+  /** The page's persistent image ARK (ark:/61903/3:1:…), for a page read by
+   *  imageId whose ARK could be looked up. */
+  imageArk?: string;
   mimeType: string;
   sizeBytes: number;
   /** The page's own pixel size. */
@@ -62,6 +66,25 @@ type Content =
   | { type: "text"; text: string }
   | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
 
+/** How long, once the image is in hand, the read waits for its image ARK. Past
+ *  it the answer goes without `imageArk`; the lookup runs on and keeps its
+ *  answer for the next read of the page. */
+export const IMAGE_ARK_WAIT_MS = 1_500;
+
+/** The promise's value, or undefined if it has not settled within `ms`. */
+async function settledWithin<T>(promise: Promise<T | undefined>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ms);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const base64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
@@ -77,9 +100,16 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
     pageId !== null ? { ...input, memoryArtifactUrl: await resolveMemoryArtifactUrl(pageId, principal) } : input;
   const { url, label, fallbackUrl, memoryShape } = resolveFsImageInput(forFetch, "image_read");
 
+  // A page read by imageId has a persistent ARK to cite; it is looked up beside
+  // the image read, and waited for at most IMAGE_ARK_WAIT_MS after it. It never throws.
+  const imageArkLookup = input.imageId !== undefined ? lookUpFilmImageArk(input.imageId, principal) : undefined;
+
   const { bytes, contentType, resolvedUrl, finalUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
 
-  const viewerUrl = imageViewerUrl({ imageId: input.imageId, ark: input.ark }, extractImageContextQuery);
+  const imageArk = imageArkLookup ? await settledWithin(imageArkLookup, IMAGE_ARK_WAIT_MS) : undefined;
+  const viewerUrl = imageArk
+    ? arkToUrl(imageArk)
+    : imageViewerUrl({ imageId: input.imageId, ark: input.ark }, extractImageContextQuery);
 
   if (contentType === "application/pdf") {
     if (crop) throw new RoutineAnswer(`${label} is a PDF, which cannot be cropped. Ask without crop.`);
@@ -113,6 +143,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
   const metadata: ImageReadResult = {
     url: resolvedUrl,
     ...(viewerUrl ? { viewerUrl } : {}),
+    ...(imageArk ? { imageArk } : {}),
     mimeType: shaped.mimeType,
     sizeBytes: shaped.bytes.length,
     ...(shaped.pageWidth !== undefined ? { pageWidth: shaped.pageWidth, pageHeight: shaped.pageHeight } : {}),
@@ -147,7 +178,9 @@ export const imageReadToolSchema = {
     "read off the full-page image; to zoom inside a crop, map through its `region`. The crop comes back at the highest resolution the limits allow, slightly " +
     "widened, and `region` says which part of the page it covers. An entry can run onto the next page: " +
     "`nextImageId` and `previousImageId`, when present, are the pages after and before this one on its film, and " +
-    "each is read by passing it as imageId. A PDF Memory comes back as the PDF, with its `pageCount`; one too " +
+    "each is read by passing it as imageId. For a page read by imageId, `imageArk`, when present, is the page's " +
+    "persistent image ARK: cite it rather than a film viewer link. " +
+    "A PDF Memory comes back as the PDF, with its `pageCount`; one too " +
     "large to return whole comes back as the longest run of pages that fits, from pages.first (default 1) to " +
     "pages.last (default its last page), and `nextPage`, when present, is the page to pass as pages.first next. " +
     "Requires authentication — call the login tool first if not logged in.",

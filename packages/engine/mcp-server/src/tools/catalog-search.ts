@@ -15,6 +15,7 @@ import type { Principal } from "../auth/principal.js";
 import { parseUpstreamErrorBody } from "../utils/search-helpers.js";
 import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
+import { bareFilm } from "../utils/ark.js";
 import { shareBudget } from "../utils/share-budget.js";
 import {
   mapWithConcurrency,
@@ -458,11 +459,6 @@ export function mergeFilmNotes(notes: readonly CatalogFilmNote[]): CatalogFilmNo
     ),
   );
 }
-
-/** A film number or DGS without its leading zeros: the Catalog writes a DGS
- *  unpadded (`7080132`), and FamilySearch pages write it padded (`007080132`).
- *  Takes a number too, which a caller may send for a `filmNumber`. */
-const bareFilm = (v: unknown): string => String(v ?? "").trim().replace(/^0+/, "");
 
 /** Whether an entry is the film a search named, by microfilm number or DGS. */
 const isFilm = (n: CatalogFilmNote, film: string): boolean =>
