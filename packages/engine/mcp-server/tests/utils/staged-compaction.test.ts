@@ -327,6 +327,14 @@ describe("compactStagedFulltextSearch", () => {
         sourceUrl: `https://www.familysearch.org/ark:/61903/3:1:NEWS-${i}`,
         collectionId: "333",
         collectionTitle: "United States, Newspapers",
+        imageGroupNumber: "000000123",
+        // Never cut: a film of several volumes names each one's author.
+        creators: [
+          "Doe, John Arthur (John Arthur), 1850-1905",
+          "Roe, Richard A.",
+          "Smith, Jane Ann, 1831-1899",
+          "Brown, J. H.",
+        ],
         title: "Springfield, Illinois Newspaper 1885",
         recordDate: "1885",
         recordType: "Newspaper",
