@@ -1,0 +1,8 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "annotator": "taiwo-stack",
+  "findings_hash": "9591a6e1b00516369f996bf97471cc1068a56b1eb17e0b1ee50f46545efee145",
+  "blind_bundle_digest": "b44eda25c6a87eeb87b52674bf32934e0037e7a7c2914b12ea81985234139652"
+}

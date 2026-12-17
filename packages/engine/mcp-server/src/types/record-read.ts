@@ -1,8 +1,8 @@
-// record_read tool I/O types and FS recapi response types.
+// record_read tool I/O types and FS record API response types.
 //
 // The tool accepts a FamilySearch historical record ID (either a full ARK like
 // `ark:/61903/1:1:QVS9-DHDB` or a bare entity ID like `QVS9-DHDB`), fetches
-// the record from the recapi endpoint, and returns simplified GEDCOMX.
+// the record from the record API, and returns simplified GEDCOMX.
 
 import type { SimplifiedGedcomX } from "./gedcomx.js";
 import type { SourceLocator } from "../utils/record-index-fields.js";
@@ -16,7 +16,7 @@ export interface RecordReadInput {
 // The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
 
-/** Publication, roll, sheet and page; see `sourceLocator` below. Defined with its
+/** Publication, roll, sheet, volume, page and quarter; see `sourceLocator` below. Defined with its
  *  reader in `utils/record-index-fields.ts`. */
 export type { SourceLocator };
 
@@ -70,8 +70,9 @@ export interface RecordReadAnswerFields {
   /** Where the record sits in its original publication, for a citation only:
    *  `publication` (root `EXT_PUB_NBR_ORIG`, a US census's NARA `T9`), `roll`
    *  (root `EXT_FILM_NBR_ORIG`, leading zeros dropped, only with `publication`),
-   *  `sheet` (`SOURCE_SHEET_NBR_ORIG` then `SOURCE_SHEET_LTR_ORIG`: `297C`) and
-   *  `page` (`SOURCE_PAGE_NBR_ORIG`). Each only when indexed; absent when none
+   *  `sheet` (`SOURCE_SHEET_NBR_ORIG` then `SOURCE_SHEET_LTR_ORIG`: `297C`),
+   *  `volume` and `page` (several labels each) and `quarter` (root
+   *  `EVENT_REG_QTR`, plain or inside `FS_UNSUPPORTED`). Each only when indexed; absent when none
    *  is. The requested persona's own value first, then the root's, then the
    *  other personas' (`sourceLocatorOf`). Live reads only. */
   sourceLocator?: SourceLocator;
@@ -148,9 +149,9 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   personsOmitted?: number;
 };
 
-// ─── FS recapi response (raw API) ─────────────────────────────────────────
+// ─── FS record API response (raw) ─────────────────────────────────────────
 //
-// The recapi endpoint returns a GedcomX document. We reuse the shared
+// The record API returns a GedcomX document. We reuse the shared
 // `GedcomX` type from `./gedcomx.ts` for the actual parse; this file only
 // declares the thin wrapper the endpoint places around it.
 
