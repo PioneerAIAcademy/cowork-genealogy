@@ -225,12 +225,12 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 - **Roles:** `dml_role.py`, in the `migrate` one-shot, creates the DML-only role.
 - **DNS:** `tools` names public resolvers. The host's resolver gives the tailnet address, whose listener refuses a container, and public DNS gives the Funnel relay.
 - **Settings:** compose sets `WEB_PUBLIC_URL` from `PUBLIC_URL`. W2's redirect and budget settings, `FS_REDIRECT_URI` and `GENEALOGY_SIGNIN_CALLS_PER_MINUTE`, are in compose and the env template, unset by default. On `malachi` neither budget is set; the alpha sets no budget either (lead, 2026-11-26).
-- **Make targets:** `malachi-up`, `-check`, `-logs`, `-deploy REF=<sha>`, `-backup`, `-restore-check`, `-restore`, `-prune`, `-down`, `-wipe` and `-rehearsal`; `beta-block-user ACCOUNT=` and `beta-delete-user ACCOUNT= CODE= [CONFIRM=yes]`.
+- **Make targets:** `malachi-up`, `-check`, `-logs`, `-tree-usage [DAYS=7]`, `-deploy REF=<sha>`, `-backup`, `-restore-check`, `-restore`, `-prune`, `-down`, `-wipe` and `-rehearsal`; `beta-block-user ACCOUNT=` and `beta-delete-user ACCOUNT= CODE= [CONFIRM=yes]`.
 - **Never** run `tailscale serve reset`, `tailscale funnel --https=443 off` or `make proto-up` with defaults on `malachi`, and do not reboot it for a test: `/wiki` and `/pop-stats` are production ingress for every installed `.mcpb`.
 
-**D2 Monitoring (issue #4867).** Before invited users: a scheduled `make malachi-check` that emails the lead, and logs that survive a redeploy. The check already ends with tool calls signed in as one user (`CHECK_EMAIL`). The per-call log line ties a call to a user. `make malachi-backup` runs by hand, before each deploy, and nothing schedules it. The limited beta does not need scheduled backups (lead, 2026-11-26); issue #4881, in the icebox, holds them for the move off `malachi`.
+**D2 Monitoring (issue #4867).** Before invited users: a scheduled `make malachi-check` that emails the lead, and logs that survive a redeploy. The second half is built, for the tool server's log: `malachi-up`, `malachi-down` and `make malachi-tree-usage` save it under `DATA_DIR/logs/tools/`, and that last target counts the research sessions that save to the `AI Research` tree. Calls made while a deploy builds are lost. The scheduled check was dropped with the issue. The check already ends with tool calls signed in as one user (`CHECK_EMAIL`). The per-call log line ties a call to a user. `make malachi-backup` runs by hand, before each deploy, and nothing schedules it. The limited beta does not need scheduled backups (lead, 2026-11-26); issue #4881, in the icebox, holds them for the move off `malachi`.
 
-**Done when:** stopping `tools` emails the lead, and yesterday's `ev=tool_call` lines survive a redeploy.
+**Done when:** yesterday's `ev=tool_call` lines survive a redeploy.
 
 **D3 Release.** `make malachi-deploy REF=<sha>` deploys one commit, after `make malachi-backup`. Web and tools come from that commit. The skills plugin is not part of a deploy: every push to main publishes it to the `plugin-latest` release. Freeze tool schemas before the acceptance run. In the one redeploy measured, a new chat took the changed definitions with the connector left in place and approvals held (P0.2 item 5). After each deploy, run one record search in Claude: the signed-in calls in `make malachi-check` reach no search. The lite connector was first deployed on 13 December, once the `old-server` tag existed on origin. A rollback is `make malachi-deploy REF=<previous sha>`, and a tester who removed the plugin would need it again.
 
@@ -256,6 +256,7 @@ The page also says:
 
 The privacy policy covers:
 - what is collected, and why;
+- a log of which tools each account called, and when, in files deleted at the first deploy or count 14 days after they were last written;
 - where it is stored: on the lead's server, with no promise of durability or encryption at rest;
 - who receives it: Anthropic, OpenRouter and Google for transcription, FamilySearch, Wikipedia, and our wiki and population host;
 - that the lead may read a user's project when they write in, and may turn a case into a public test with living people removed;
@@ -293,7 +294,7 @@ The first invited user waits for all of these. The target is that every gate pas
 When FamilySearch hosts the open beta:
 1. Tell the users.
 2. Tell users to remove the connector and the skills plugin, and the earlier plugin if they still have it.
-3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups and any copy of them, the env file and D2's logs.
+3. Stop the edge, then run `make malachi-wipe CONFIRM=yes`, and delete the backups and any copy of them, the env file and the saved log, `DATA_DIR/logs`, which the wipe keeps.
 4. Delete the emailed reports, and any public text that names a user.
 
 ## Changes to the handoff's code
