@@ -417,6 +417,7 @@ sharing the most highlight words was kept.
 | 403 with the firewall's body (JSON `errorCode: "15"`, `readForbidden`) | Throw: `"FamilySearch's firewall blocked the request (403). This is NOT an empty result — coverage is unknown. (status 403; body: ${snippet})"`. No User-Agent or build wording. |
 | Any other 403 | Throw: "FamilySearch refused this full-text search (403). This is NOT an empty result — coverage is unknown. The same search may be answered if tried again later. (status 403; body: ${snippet})" — the body's first 120 characters. No WAF or build wording; the tail is how refusals are diagnosed. |
 | 400 | Parse error body if available, throw with detail. Likely caused by invalid query syntax. |
+| 429 after the retries | Throw: "FamilySearch rate limit reached and did not clear within the retry budget. This is NOT an empty result — coverage is unknown. Wait a minute and try again." Two 429s end earlier with the shared code's own error, rethrown unchanged: one whose `Retry-After` is longer than the retry budget left (`fetchWithRetry`), and a connector user's, when the pause it sets is too long to wait out in that budget (`awaitFsPause`). |
 | Other | Throw with status code and text. |
 
 A nil result is **not** an error, and one case of it is answered rather than

@@ -562,6 +562,21 @@ describe("fulltextSearchTool error propagation", () => {
     expect(err.message).not.toContain("Detail:");
   });
 
+  it("21b. a 429 that outlasts the retries says to wait and try again, and that it is not an empty result", async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: "Too Many Requests",
+      headers: new Headers(),
+    });
+    const err = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL).catch((e: Error) => e);
+    expect((err as Error).message).toBe(
+      "FamilySearch rate limit reached and did not clear within the retry budget. " +
+        "This is NOT an empty result — coverage is unknown. Wait a minute and try again."
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it("22. throws a generic message for other non-OK statuses", async () => {
     mockFetch.mockResolvedValue({
       ok: false,
