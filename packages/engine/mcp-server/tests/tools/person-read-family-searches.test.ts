@@ -16,6 +16,7 @@ import {
   familySearchesFor,
   familySurnameTerm,
   personReadTool,
+  readSisterSpouses,
   treeStopsEarly,
 } from "../../src/tools/person-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
@@ -67,6 +68,16 @@ describe("familySurnameTerm", () => {
     expect(familySurnameTerm(["Engelsen", "Engleson"])).toBe("Eng*s?n");
     expect(familySurnameTerm(["Larsen"])).toBe("Lar*s?n");
     expect(familySurnameTerm(["Andersson", "Anderson"])).toBe("And*s?n");
+  });
+
+  it("builds the wildcard from the letters before the ending, and needs three of them", () => {
+    expect(familySurnameTerm(["Olsen", "Olson"])).toBe("Olsen");
+    expect(familySurnameTerm(["Hansen", "Hanson"])).toBe("Han*s?n");
+    expect(familySurnameTerm(["Engelsen", "Ensen"])).toBe("Engelsen");
+  });
+
+  it("quotes a surname of more than one word", () => {
+    expect(familySurnameTerm(["de la Cruz"])).toBe('"de la Cruz"');
   });
 
   it("sends any other surname as its first spelling", () => {
@@ -136,6 +147,11 @@ describe("familySearchesFor", () => {
       { sister: "Marith", surname: "Holtan" },
     ]);
     expect(out.map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Gunhild"]);
+  });
+
+  it("quotes a married surname of more than one word", () => {
+    const out = familySearchesFor(stoppedEarly([sister]), [{ sister: "Marith", surname: "Van Dyke" }]);
+    expect(out[0].keywords).toBe('+Eng*s?n +"Van Dyke"');
   });
 
   it("offers at most four searches", () => {
@@ -258,6 +274,42 @@ describe("person_read familySearches", () => {
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.persons[0].id).toBe(SUBJECT);
     expect(out.familySearches?.map((s) => s.keywords)).toEqual(["+Eng*s?n +Gunhild"]);
+  });
+
+  it("follows a merged sister to her surviving person", async () => {
+    const bodies = family();
+    const survivor = "SIS-777";
+    bodies[survivor] = {
+      persons: [fsPerson(survivor, "Marith", "Engleson", "Female"), fsPerson(HUSBAND, "Ole", "Holtan", "Male")],
+      relationships: [{
+        type: "http://gedcomx.org/Couple",
+        person1: { resourceId: HUSBAND },
+        person2: { resourceId: survivor },
+      }],
+      childAndParentsRelationships: [],
+    };
+    route(bodies);
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).includes(`/tree/persons/${SISTER}?`)
+        ? Promise.resolve({
+            ok: false,
+            status: 301,
+            json: () => Promise.reject(new Error("no body")),
+            headers: new Headers({ location: `https://api.familysearch.org/platform/tree/persons/${survivor}` }),
+          })
+        : routed(url),
+    );
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.familySearches?.map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Gunhild"]);
+  });
+
+  it("reads no sister once the shared deadline has passed", async () => {
+    route(family());
+    const full = stoppedEarly([tp(SISTER, "Marith", "Engleson", "Female")]);
+    expect(await readSisterSpouses(full, LOCAL, Date.now() - 1)).toEqual([]);
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect((await readSisterSpouses(full, LOCAL, Date.now() + 10_000)).map((m) => m.surname)).toEqual(["Holtan"]);
   });
 
   it("never reads past a starting-tree fixture", async () => {

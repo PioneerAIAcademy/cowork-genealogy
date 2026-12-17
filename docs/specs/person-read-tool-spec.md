@@ -130,14 +130,21 @@ estate in the first five of both.
   Measured over 40 e2e fixture subjects: it fired for 2.
 - **Sisters' married surnames.** Each sister (a sibling with gender Female, at most
   eight) is read once more, with relatives, and each spouse's surname on a Couple
-  naming her is taken. The reads run four at a time with a 10-second timeout each. A
-  failed read yields no surname and never an error: the answer stands without it.
+  naming her is taken. The reads run four at a time on the read's own clock: the
+  deadline `person_read` sets at entry (`PERSON_READ_BUDGET_MS`) bounds the subject
+  read, the parent fan-out and these reads together, each capped at 10 seconds and
+  skipped once the clock is spent. A merged sister (301) is followed once, as a merged
+  parent is. A failed read yields no surname and never an error: the answer stands
+  without it.
 - **The family term.** The subject's surnames, plus each sibling surname that shares
   the subject's first three letters (any other sibling surname is a different name,
   not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
-  included) and shares those three letters, the term is the wildcard
-  `<first three letters>*s?n`; otherwise it is the subject's surname.
-  (`familySurnameTerm`)
+  included) and the letters before that ending are at least three and share their
+  first three, the term is the wildcard `<those three letters>*s?n` (Engelsen,
+  Engleson: `Eng*s?n`); otherwise it is the subject's surname. A wildcard needs three
+  letters, so Olsen and Olson send `Olsen`. (`familySurnameTerm`)
+- **Quoting.** A surname or given name of more than one word is quoted
+  (`+"Van Dyke"`): unquoted, only its first word would be required.
 - **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
@@ -1214,14 +1221,17 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 56 | A ref to `SD_*` metadata, or with no id, is not read and not reported | No speculative reads |
 
 `tests/tools/person-read-family-searches.test.ts` covers `familySearches[]`:
-`familySurnameTerm` (the wildcard for -sen/-son spellings, the first spelling
-otherwise); `treeStopsEarly` (true with an undated death; false with a spouse, a child,
+`familySurnameTerm` (the wildcard for -sen/-son spellings, built from the letters
+before the ending and only when there are three, the first spelling otherwise, a
+quoted multi-word surname); `treeStopsEarly` (true with an undated death; false with a spouse, a child,
 a dated death or burial, or a living subject); `familySearchesFor` (married surname
 then given name, a sibling surname not sharing the first three letters is no spelling,
-the family's own surname is no married name, no repeats, at most four); and through
-`personReadTool`, one sister read and the field for a lost subject, no read and no
-field when the tree has a spouse, the answer kept when the sister read fails, and no
-request at all under a starting-tree fixture.
+the family's own surname is no married name, a quoted multi-word married surname, no
+repeats, at most four); `readSisterSpouses` (no read once the deadline has passed);
+and through `personReadTool`, one sister read and the field for a lost subject, no
+read and no field when the tree has a spouse, the answer kept when the sister read
+fails, a merged sister followed to her survivor, and no request at all under a
+starting-tree fixture.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read
 bound, the raw-description passthrough, dedupe, partial failure and 204, for both
