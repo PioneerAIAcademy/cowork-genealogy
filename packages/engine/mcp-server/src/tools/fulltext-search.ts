@@ -267,6 +267,11 @@ function mapEntry(entry: FSFulltextEntry): FulltextResult | null {
   if (entry.sourceUrl) result.sourceUrl = entry.sourceUrl;
   if (entry.collectionId) result.collectionId = entry.collectionId;
   if (entry.collectionTitle) result.collectionTitle = entry.collectionTitle;
+  if (typeof entry.groupName === "string" && entry.groupName) result.imageGroupNumber = entry.groupName;
+  const creators = Array.isArray(entry.creators)
+    ? dedupeStrings(entry.creators.filter((c): c is string => typeof c === "string" && c.trim() !== "").map((c) => c.trim()))
+    : [];
+  if (creators.length) result.creators = creators;
   if (content?.title) result.title = content.title;
   if (content?.recordDate) result.recordDate = content.recordDate;
   if (content?.recordType) result.recordType = content.recordType;
@@ -453,6 +458,8 @@ export const fulltextSearchToolSchema = {
     "weighted toward English-language records from the Americas, the UK and Australasia, " +
     "and weaker on non-Latin scripts and continental Europe. " +
     "Each result is a triage stub with no transcript. " +
+    "A result's creators are the authors or record offices of every volume on its film, and its imageGroupNumber is that film, " +
+    "to pass back as imageGroupNumber or to catalog_search as filmNumber. " +
     "A long names, places or dates list keeps the entries sharing the most words with highlightTerms, then those nearest them, " +
     "and namesCount, placesCount or datesCount gives the full count. " +
     "Requires authentication — call the login tool first if not logged in.",

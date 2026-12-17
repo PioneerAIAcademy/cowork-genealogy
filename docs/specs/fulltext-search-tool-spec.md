@@ -234,7 +234,10 @@ The output types are the source in `src/types/fulltext-search.ts`; this
 mirrors them. The upstream API sends **no relevance score** (confirmed live
 2026-08-27 — the raw entry carries only `content`, `id`, `sourceUrl`,
 `collectionId`, `collectionTitle`), so results preserve upstream order and no
-`score` field exists.
+`score` field exists. Re-measured 2026-12-17: entries also carry `groupName`
+(a string, the film's image group number) and `creators` (an array of
+strings), on a county-history film and on court-record films alike, and the
+court-record entries `custodians` and `volumes` too, which are not mapped.
 
 ```typescript
 interface FulltextResult {
@@ -246,6 +249,15 @@ interface FulltextResult {
   sourceUrl?: string;
   collectionId?: string;
   collectionTitle?: string;
+  /** The film the page is on (upstream `groupName`, e.g. "004884748"): the
+   *  same value the `imageGroupNumber` input takes, and catalog_search's
+   *  `filmNumber`. */
+  imageGroupNumber?: string;
+  /** The authors, or record-creating offices, of the volume(s) on that film
+   *  (upstream `creators`), trimmed, blanks and repeats dropped. They are the
+   *  film's, not the page's: a film of four books names all four authors on
+   *  every page. Never cut by compaction. */
+  creators?: string[];
   /** Record title (upstream `content.title`). */
   title?: string;
   recordDate?: string;
@@ -380,7 +392,8 @@ Every answer goes through `compactStagedFulltextSearch`
    list cut to 0 is removed and keeps its count. Only `names`, `places` and
    `dates` are cut. `title`, `recordPlace` and the other row fields never are,
    so a page of long titles and places can still be over the budget after the
-   last step.
+   last step. A 50-row page with four `creators` and an `imageGroupNumber` on
+   every row still fits (`staged-compaction.test.ts`).
 5. **`sourceUrl` is dropped where it is exactly
    `"https://www.familysearch.org/" + id`**, and kept otherwise.
 6. **`collectionTitle` stays on each row.** A response-level map of collection
