@@ -40,6 +40,7 @@ import type {
   SimplifiedRelationship,
 } from "../types/gedcomx.js";
 import type {
+  FamilySearch,
   FSChildAndParentsRelationship,
   FSFact,
   FSPerson,
@@ -80,6 +81,10 @@ export const personReadToolSchema = {
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "When the tree has no spouse, child or dated death for the subject, " +
+    "`familySearches` may list ready `fulltext_search` queries that pair the " +
+    "family surname, in every spelling its siblings used, with a sister's " +
+    "married surname or the subject's given name: run each. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -124,7 +129,144 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
     { relativeSources: false, subjectEdgeSourcesOnly: true },
     principal,
   );
-  return trimPersonReadForModel(full);
+  const answer = trimPersonReadForModel(full);
+  const familySearches = await buildFamilySearches(full, principal);
+  return familySearches.length > 0 ? { ...answer, familySearches } : answer;
+}
+
+// ─── Family searches ──────────────────────────────────────────────────────
+
+/** Most sisters read for a married surname, and the timeout on each read. */
+const FAMILY_SEARCH_SISTER_CAP = 8;
+const FAMILY_SEARCH_READ_TIMEOUT_MS = 10_000;
+/** Most searches `familySearches` offers. */
+const FAMILY_SEARCH_MAX = 4;
+
+const surnameKey = (s: string): string => s.trim().toLowerCase();
+const firstWord = (s: string | undefined): string => s?.trim().split(/\s+/)[0] ?? "";
+
+/** A sister's married surname, read from her spouse in the tree. */
+export interface SisterSpouse {
+  sister: string;
+  surname: string;
+}
+
+/**
+ * True when the tree has lost the subject after the start of life: no spouse, no
+ * child and no dated death or burial. Only then does `person_read` look for
+ * family searches, so a well-kept person costs no extra request.
+ */
+export function treeStopsEarly(full: PersonReadResult): boolean {
+  const subject = full.persons[0];
+  if (!subject || subject.living) return false;
+  const married = full.relationships.some(
+    (r) => r.type === "Couple" && (r.person1 === subject.id || r.person2 === subject.id),
+  );
+  const parent = full.relationships.some((r) => r.type === "ParentChild" && r.parent === subject.id);
+  const dies = (subject.facts ?? []).some(
+    (f) => (f.type === "Death" || f.type === "Burial") && (f.standard_date ?? f.date) !== undefined,
+  );
+  return !married && !parent && !dies;
+}
+
+/** One `fulltext_search` term for the family surname in all its spellings. Full-text
+ *  search has no fuzzy matching, so a -sen/-son surname (spelled -son once the family
+ *  settled abroad) becomes a wildcard over both endings and the letters between; any
+ *  other surname is sent as the first spelling. */
+export function familySurnameTerm(spellings: string[]): string {
+  const forms = spellings.map((s) => s.trim()).filter(Boolean);
+  if (forms.length === 0) return "";
+  const prefix = forms[0].slice(0, 3);
+  const patronymic = prefix.length === 3 && forms.every(
+    (s) => /s+[eo]n$/i.test(s) && s.slice(0, 3).toLowerCase() === prefix.toLowerCase(),
+  );
+  return patronymic ? `${prefix}*s?n` : forms[0];
+}
+
+/**
+ * The searches `familySearches` offers, from the read and the sisters' married
+ * surnames. A sibling's surname counts as another spelling of the family's only
+ * when it shares the subject's first three letters; any other is a different name.
+ */
+export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterSpouse[]): FamilySearch[] {
+  const subject = full.persons[0];
+  if (!subject) return [];
+  const own = subject.names.map((n) => n.surname?.trim() ?? "").filter(Boolean);
+  if (own.length === 0) return [];
+  const ownKeys = new Set(own.map(surnameKey));
+  const stem = surnameKey(own[0]).slice(0, 3);
+  const { siblings } = distantRelatives(full.relationships, subject.id);
+  const spellings: string[] = [];
+  for (const p of full.persons) {
+    if (!siblings.has(p.id)) continue;
+    for (const n of p.names) {
+      const s = n.surname?.trim() ?? "";
+      const key = surnameKey(s);
+      if (s === "" || ownKeys.has(key) || key.slice(0, 3) !== stem) continue;
+      if (!spellings.some((x) => surnameKey(x) === key)) spellings.push(s);
+    }
+  }
+  const family = familySurnameTerm([...own, ...spellings]);
+  const familyKeys = new Set([...ownKeys, ...spellings.map(surnameKey)]);
+
+  const searches: FamilySearch[] = [];
+  const add = (keywords: string, why: string): void => {
+    if (!searches.some((s) => s.keywords === keywords)) searches.push({ tool: "fulltext_search", keywords, why });
+  };
+  for (const m of sisterSpouses) {
+    const surname = m.surname.trim();
+    if (surname === "" || familyKeys.has(surnameKey(surname))) continue;
+    add(
+      `+${family} +${surname}`,
+      `the family surname with ${m.sister ? `${m.sister}'s` : "a sister's"} married surname: a sibling's estate, obituary or heir list may name the subject under a later surname and place`,
+    );
+  }
+  const given = firstWord(subject.names[0]?.given);
+  if (given !== "" && spellings.length > 0) {
+    add(`+${family} +${given}`, "the family surname in the spellings its siblings used, with the subject's given name");
+  }
+  return searches.slice(0, FAMILY_SEARCH_MAX);
+}
+
+/** Each sister's married surname, from one read of her with relatives. A failed read
+ *  yields none, never an error: the subject's answer stands without it. */
+async function readSisterSpouses(full: PersonReadResult, principal: Principal): Promise<SisterSpouse[]> {
+  const subject = full.persons[0];
+  if (!subject) return [];
+  const { siblings } = distantRelatives(full.relationships, subject.id);
+  const sisterIds = full.persons
+    .filter((p) => siblings.has(p.id) && p.gender === "Female")
+    .map((p) => p.id)
+    .slice(0, FAMILY_SEARCH_SISTER_CAP);
+  const found = await mapWithConcurrency(sisterIds, SIBLING_FANOUT_CONCURRENCY, async (id) => {
+    try {
+      const res = await fsFetch(principal, buildUrl(id, true, false), {
+        headers: { Accept: ACCEPT_HEADER, "Accept-Language": "en" },
+        redirect: "manual",
+      }, FAMILY_SEARCH_READ_TIMEOUT_MS);
+      if (res.status !== 200) return [];
+      const read = await convertResponse((await res.json()) as FSTreeResponse, id);
+      const spouseIds = read.relationships
+        .filter((r) => r.type === "Couple" && (r.person1 === id || r.person2 === id))
+        .map((r) => (r.person1 === id ? r.person2 : r.person1));
+      const sister = firstWord(read.persons.find((p) => p.id === id)?.names[0]?.given);
+      return read.persons
+        .filter((p) => spouseIds.includes(p.id))
+        .map((p) => ({ sister, surname: p.names[0]?.surname?.trim() ?? "" }))
+        .filter((m) => m.surname !== "");
+    } catch {
+      return [];
+    }
+  });
+  return found.flat();
+}
+
+/** `person_read`'s `familySearches`: empty unless the tree stops early, and never read
+ *  past a starting-tree fixture, which hides the answer. */
+async function buildFamilySearches(full: PersonReadResult, principal: Principal): Promise<FamilySearch[]> {
+  if (!treeStopsEarly(full)) return [];
+  if (await loadTreeFixture(principal)) return [];
+  return familySearchesFor(full, await readSisterSpouses(full, principal));
 }
 
 /**

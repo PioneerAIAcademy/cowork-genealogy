@@ -76,14 +76,15 @@ The tool returns simplified GEDCOMX. The top-level shape is always:
 }
 ```
 
-plus one conditional key:
+plus two conditional keys: `familySearches[]` (below) and `notes[]`:
 
 ```json
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
 `notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) drops edges
+entirely otherwise — so a read that triggers no drop and offers no family search has
+the three-key shape above. It exists because endpoint closure (below) drops edges
 quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
@@ -101,6 +102,51 @@ Family Tree.` The behaviour it had before lives at the `old-server` tag.
 - `relationships[]` and `sources[]` are always present; an empty array means
   FamilySearch holds none, except on the living-person 204 stub, where both are
   empty because nothing could be read
+
+### `familySearches[]`
+
+A second conditional key, on `person_read`'s answer only (never on `readPerson`'s
+full read):
+
+```json
+{ "familySearches": [
+  { "tool": "fulltext_search", "keywords": "+Eng*s?n +Holtan",
+    "why": "the family surname with Marith's married surname: ..." }
+] }
+```
+
+It answers the case where the tree has lost a person after the start of life and the
+person turns up only in a sibling's record: an estate, an obituary or an heir list
+that names them under a later surname and place. Full-text search has no fuzzy
+matching, and a family that settled abroad respelled its name, so a query in the
+tree's spelling can find nothing where the right one finds the record. Measured on the
+comparison test gunhild-engelsen-in-1905: `+Engleson +Holtan` (the tree's spelling)
+returns 0 results, `+Engelson +Holtan` returns 3 and `+Eng*s?n +Holtan` 53, the
+estate in the first five of both.
+
+- **When.** Only when the tree stops early: the subject is not living and has no
+  Couple relationship, no child and no Death or Burial fact with a date
+  (`treeStopsEarly`). Otherwise the key is absent and no extra request is made.
+  Measured over 40 e2e fixture subjects: it fired for 2.
+- **Sisters' married surnames.** Each sister (a sibling with gender Female, at most
+  eight) is read once more, with relatives, and each spouse's surname on a Couple
+  naming her is taken. The reads run four at a time with a 10-second timeout each. A
+  failed read yields no surname and never an error: the answer stands without it.
+- **The family term.** The subject's surnames, plus each sibling surname that shares
+  the subject's first three letters (any other sibling surname is a different name,
+  not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
+  included) and shares those three letters, the term is the wildcard
+  `<first three letters>*s?n`; otherwise it is the subject's surname.
+  (`familySurnameTerm`)
+- **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
+  for each sister's married surname that is not one of the family's own spellings;
+  then, when a sibling spells the surname differently from the subject,
+  `+<term> +<subject's first given name>`. (`familySearchesFor`)
+- **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
+  is never built and no request is made: the fixture hides the answer.
+
+The tool description tells Claude to run each search it lists; `search-records` lists
+`familySearches` among the response fields whose searches run first.
 
 ### `persons[]`
 
@@ -1166,6 +1212,16 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 54 | A ref whose description cannot be read (404, or a rejected fetch) is pruned, the edge and its other refs stay, `notes[]` counts the shortfall, and an edge left with none has no `sources` key | Fail-soft, visible |
 | 55 | A description the body already holds is not read, and one cited by two edges is read once | No wasted reads |
 | 56 | A ref to `SD_*` metadata, or with no id, is not read and not reported | No speculative reads |
+
+`tests/tools/person-read-family-searches.test.ts` covers `familySearches[]`:
+`familySurnameTerm` (the wildcard for -sen/-son spellings, the first spelling
+otherwise); `treeStopsEarly` (true with an undated death; false with a spouse, a child,
+a dated death or burial, or a living subject); `familySearchesFor` (married surname
+then given name, a sibling surname not sharing the first three letters is no spelling,
+the family's own surname is no married name, no repeats, at most four); and through
+`personReadTool`, one sister read and the field for a lost subject, no read and no
+field when the tree has a spouse, the answer kept when the sister read fails, and no
+request at all under a starting-tree fixture.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read
 bound, the raw-description passthrough, dedupe, partial failure and 204, for both
