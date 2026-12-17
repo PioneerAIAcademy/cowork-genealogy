@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Cites the Higüey marriage book 1738-1784 image and index entries X9L8-HNXP and XLLN-5J3, not the listed bride persona XLLN-5JM; the collection, place, year and event identify the same entry."
+  },
+  "annotator": "clack391",
+  "findings_hash": "d850e52fb949721b4490d11dca20ed3fb0837680766170e15fc69e3d9e36331f",
+  "blind_bundle_digest": "0b9721e840bf2f9cf0a12e3af17eecc640435cd470843541170029f93bee0549"
+}

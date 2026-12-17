@@ -172,7 +172,12 @@ anything below that.
    must fit the Places API `type` (`typeWordFits`): `St. Louis City` and
    `St. Louis County` rank together for "St. Louis, Missouri", and only the type
    (`Independent City`) separates them. `County` also admits the wiki's `Parish`
-   (Louisiana) and `Borough`. An unresolved or failed type lookup rejects every
+   (Louisiana) and `Borough`. `Municipality`, the type of Norway's places,
+   admits `Parish` only when nothing but a bracketed name comes between the leaf
+   and the word (`Voss Parish, Hordaland, Norway Genealogy`, `Sigdal (Holem)
+   Parish, Buskerud, Norway Genealogy`): Vejle, Denmark, also a Municipality,
+   ranks `Vejle Valgmenighed Parish, Vejle, Denmark Genealogy`, one congregation
+   inside it (measured 2026-12-17). An unresolved or failed type lookup rejects every
    typed title, so it can cost a page but never return the wrong jurisdiction's.
    A failed lookup is held, and raised if no page is found (step 4).
    When no ranked title matches the leaf, the same titles are matched against
