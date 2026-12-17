@@ -34,7 +34,7 @@ document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
 (`image_index`'s route) differs in the Collection source url, so it is not used
 here. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
-and adds `lineNumber`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
+and adds `lineNumber`, `sourceLocator`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
 fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 "A record read's fuller date").
@@ -129,6 +129,58 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   field is for a citation only, and to read the page with `image_read` on
   `imageArk`, not browse the film. Its `film` and `item` are what `image_search`
   takes, so the description is what stands between it and a browse.
+- **`sourceLocator`**: `{ publication?, roll?, sheet?, volume?, page?, quarter? }`, where the
+  record sits in its original publication, for a citation only: the NARA
+  citation for a census names "microfilm publication T9, roll 708", and the
+  1880 page is "sheet 297C". Each part only when indexed, read by
+  `sourceLocatorOf` (`record-index-fields.ts`); absent when none is. It comes
+  with or without `imageArk`.
+  - `publication` is the ROOT `EXT_PUB_NBR_ORIG` (`T9` on the 1880 census
+    `M6FS-5VZ`, `M432` on the 1850, `M593` on the 1870, `M653` on the 1860).
+  - `roll` is the ROOT `EXT_FILM_NBR_ORIG` with its leading zeros dropped (`0708`
+    gives `708`), and only WITH `publication`. Without one the label is some
+    other original film number that no citation calls a roll. A value that is not
+    all digits is kept as indexed. FamilySearch's own citation of `M6FS-5VZ`
+    reads "roll 708". The 1860 and 1870 records read live carry no roll.
+  - `sheet` is `SOURCE_SHEET_NBR_ORIG` with `SOURCE_SHEET_LTR_ORIG` after it
+    (`297` and `C` give `297C`); the number alone when there is no letter. The
+    letter is read from the same source as the number, so two personas on
+    different sheets never lend each other one.
+  - `volume` is the first of `SOURCE_VOLUME_ORIG`, `SOURCE_VOLUME_NBR_LTR_ORIG`,
+    `SOURCE_VOLUME_NBR_ORIG` and `SOURCE_VOLUME` that is indexed, kept as indexed
+    (`4A`, `10B`, `16`). It is the volume an index or register names, not the
+    top-level `volume`, which is the one the page image is in. It goes with the
+    page: from the page's own source, else the root, or from the requested persona
+    when the page is the root's. One persona's page is never given another
+    persona's volume. With no page indexed it is read as `sheet` is.
+  - `quarter` is the root's `EVENT_REG_QTR` (`Oct-Nov-Dec`), from its own label or
+    from the JSON object in an `FS_UNSUPPORTED` value. `FS_UNSUPPORTED` text that
+    is not a JSON object is passed over.
+  - `page` is `SOURCE_PAGE_NBR_ORIG`, or `SOURCE_PAGE` when no source
+    on the record has that: on the persona in the 1860 and 1870 censuses and the Missouri state census, on the root in the Iowa county death
+    records.
+  - `sheet` and `page` are read from the requested persona first (found as
+    for `imageArk`), then the root, then the other personas in order. A
+    household can run onto a second sheet, and the persona asked for is the one
+    whose own sheet counts; a `1:2:` `recordId` names no persona, so the root and
+    then document order are used.
+  - Measured live on 2026-12-15 across 20 records: the 1850, 1860, 1870 and 1880
+    US censuses carry a publication; only the 1880 carries a sheet; the 1860,
+    1870 and the Missouri 1876 state census carry a page; the Ireland, Uruguay,
+    Ohio marriage and newspaper records carry none of the four. Before this field
+    a record read gave the film and image only, and a comparison test had the
+    browser arm cite "roll 708, sheet 297C" for an 1880 census household that the
+    tools' arm could not.
+  - Measured live on 2026-12-16 across 86 index entries: all 62 from the England
+    and Wales birth, death and marriage indexes carry a volume and a page, under
+    different labels within the marriage index alone, and 47 carry a quarter. Of
+    the other 15, 6 marriages of the 1940s give it in the date (`Jul to Sep 1948`)
+    and 9 deaths from 1925 on give none. Of 24 from the Irish civil registration
+    indexes, all carry a page, 23 a volume and none a quarter. An 1895 marriage
+    (`2D1Z-CVG`: 4A, 1392, `Oct-Nov-Dec`) had given its page only. The General
+    Register Office reference is quarter, district, volume and page, and the page
+    numbers restart each quarter. FamilySearch's own web page for that record does
+    not show the quarter.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
@@ -169,6 +221,17 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
     marriages and deaths together is labelled with one of them (an 1850 Lisková
     baptism, `1:1:KHQN-KC7`, comes back in a `ReligiousDeathRegister`), which
     contradicts the record's own facts.
+  - `recordPlace`: the `Record` source's `coverage.standard_place`, only when it
+    ends in the place of one of the record's facts (`place` or
+    `standard_place`, on a persona or a relationship) of two parts or more,
+    and has more parts than that place: a Find a Grave Index entry's coverage names the cemetery where
+    its burial fact names only the town. Parts are compared without case, and
+    "United States of America" counts as "United States". Absent when a fact's
+    place has the same parts, since the answer already gives it, and when the
+    coverage ends in no fact's place: a pension index entry whose residence is
+    the state of Kansas has its coverage standardized to a Kansas in Illinois.
+    A fact naming only the country does not count, since every place in that
+    country ends in it.
 
   Every `{ref}` list goes with it: on persons, names, facts, relationships and
   relationship facts.
@@ -180,9 +243,9 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A name `type` of `BirthName` goes.
 - A fact's `place` goes when it equals its `standard_place`.
 
-Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `imageArk`,
+Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `sourceLocator`, `imageArk`,
 `viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`,
-`parentBirthplaces`, `volume`.
+`parentBirthplaces`, `volume`, `recordPlace`.
 
 ### 6.2 The persona cap
 

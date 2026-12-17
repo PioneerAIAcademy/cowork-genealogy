@@ -5,6 +5,7 @@
 // the record from the recapi endpoint, and returns simplified GEDCOMX.
 
 import type { SimplifiedGedcomX } from "./gedcomx.js";
+import type { SourceLocator } from "../utils/record-index-fields.js";
 
 // ─── Tool I/O ─────────────────────────────────────────────────────────────
 
@@ -14,6 +15,10 @@ export interface RecordReadInput {
 
 // The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
+
+/** Publication, roll, sheet, volume, page and quarter; see `sourceLocator` below. Defined with its
+ *  reader in `utils/record-index-fields.ts`. */
+export type { SourceLocator };
 
 /** The film, item and image a record's page is; see `filmCitation` below. */
 export interface FilmCitation {
@@ -62,6 +67,15 @@ export interface RecordReadAnswerFields {
    *  ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG` (`"44"` for entry
    *  #44 on a register page). Absent when FamilySearch indexed none. */
   lineNumber?: string;
+  /** Where the record sits in its original publication, for a citation only:
+   *  `publication` (root `EXT_PUB_NBR_ORIG`, a US census's NARA `T9`), `roll`
+   *  (root `EXT_FILM_NBR_ORIG`, leading zeros dropped, only with `publication`),
+   *  `sheet` (`SOURCE_SHEET_NBR_ORIG` then `SOURCE_SHEET_LTR_ORIG`: `297C`),
+   *  `volume` and `page` (several labels each) and `quarter` (root
+   *  `EVENT_REG_QTR`, plain or inside `FS_UNSUPPORTED`). Each only when indexed; absent when none
+   *  is. The requested persona's own value first, then the root's, then the
+   *  other personas' (`sourceLocatorOf`). Live reads only. */
+  sourceLocator?: SourceLocator;
   /** The url of the record's first `DigitalArtifact*` source on an http(s)
    *  host other than familysearch.org: its page image on another site (a
    *  Church History Database page for the Utah pioneer overland records). No
@@ -127,6 +141,10 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
    *  province or county, not where the event happened. From the page image's
    *  source coverage. */
   volume?: RecordReadVolume;
+  /** The record's own place, from its Record source's coverage, given only when
+   *  it names a place inside one a fact gives, more closely: the cemetery of a
+   *  burial whose fact names only the town. */
+  recordPlace?: string;
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;
 };

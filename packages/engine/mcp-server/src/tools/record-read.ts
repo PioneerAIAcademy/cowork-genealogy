@@ -9,7 +9,7 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { recordIndexFields, rootFieldText, type PersonaIndexFields } from "../utils/record-index-fields.js";
+import { recordIndexFields, rootFieldText, sourceLocatorOf, type PersonaIndexFields } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -62,6 +62,12 @@ export const recordReadSchema = {
     "`imageArk`, do not browse the film. " +
     "`lineNumber` is the entry's line (entry) number on its page, when " +
     "FamilySearch indexed it: use it to find the entry on the page image. " +
+    "`sourceLocator` ({publication?, roll?, sheet?, volume?, page?, quarter?}) is where the record sits in its " +
+    "original publication, as indexed, for a citation only: a US census gives its " +
+    "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page; an English or Irish civil " +
+    "registration index its volume (`4A`, not the top-level `volume`) and page, and the English " +
+    "one often its quarter. " +
+    "Absent when the record indexes none; never write one from memory. " +
     "A fact's `standard_date` can be fuller than its `date`: some collections " +
     "index only the year as written, and FamilySearch's interpreted date gives " +
     "the day and month (`date` \"1850\", `standard_date` \"12 Mar 1850\"). " +
@@ -82,7 +88,8 @@ export const recordReadSchema = {
     "`volume` names the register volume the page image is in (`place`, " +
     "`dateRange`): where the register was kept, often a town " +
     "when the index gives only a province or county, not where the event " +
-    "happened. A " +
+    "happened. `recordPlace`, when present, is the record's own place, closer " +
+    "than any fact's: the cemetery of a burial whose fact names only the town. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
     "rest in `personsOmitted`. " +
@@ -270,9 +277,12 @@ export async function recordReadTool(
   const filmCitation = imageArk ? filmCitationOf(body, pageImageCount(simplified)) : undefined;
   // Where the entry sits: its line on the page.
   const lineNumber = rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim();
+  // What a citation names beside the film: publication, roll, sheet, volume, page, quarter.
+  const sourceLocator = sourceLocatorOf(body, findRequestedPersona(simplified, recordId)?.id);
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(lineNumber ? { lineNumber } : {}),
+    ...(sourceLocator ? { sourceLocator } : {}),
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(imageGroupNumber ? { imageGroupNumber } : {}),

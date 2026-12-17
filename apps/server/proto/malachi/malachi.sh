@@ -19,6 +19,9 @@ DEV_VALUES="dev-insecure-secret-change-me dev-insecure-fs-token-key-change-me"
 DEFAULT_WIKI_URL=https://malachi.taild68f1b.ts.net/wiki
 DEFAULT_POP_STATS_URL=https://malachi.taild68f1b.ts.net/pop-stats
 DEFAULT_KEEP=14
+# The service whose log is copied under DATA_DIR/logs: a deploy replaces its container.
+LOGGED_SERVICES="tools"
+LOG_KEEP_DAYS=14
 
 FAILED=0
 
@@ -40,6 +43,18 @@ whole_number() { # name value
     '' | *[!0-9]*) die "$1 must be a whole number, got '$2'" ;;
   esac
   printf '%s' "$2"
+}
+
+# A hung daemon must not hold up a deploy. timeout is coreutils, which a Mac may lack: there
+# the command runs unbounded.
+bounded() { # seconds command...
+  local seconds=$1
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$seconds" "$@"
+  else
+    "$@"
+  fi
 }
 
 # ── the env file ─────────────────────────────────────────────────────────────
@@ -214,7 +229,50 @@ prepare_data_dir() {
     [ -z "$(ls -A "$DATA")" ] || die "$DATA is not empty and holds no $MARKER: not this stack's. Refusing to use it."
     : >"$DATA/$MARKER"
   fi
-  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/backups")
+  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/backups" "$DATA/logs")
+}
+
+# ── logs that outlive a container ────────────────────────────────────────────
+
+# Each line as docker gives it, timestamp first, appended to <dir>/<its UTC date>.log. Prints
+# the last timestamp written, which the next save passes to --since: that re-reads the line at
+# exactly that time, so a line may be saved twice and none is skipped.
+append_by_day() { # dir
+  awk -v dir="$1" -v today="$(date -u +%Y-%m-%d)" '
+    {
+      day = substr($1, 1, 10)
+      if (day ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) last = $1
+      else day = today
+      print >> (dir "/" day ".log")
+    }
+    END { print last }'
+}
+
+save_service_logs() { # service
+  local dir=$DATA/logs/$1 id since last
+  # Bounded, unlike the compose wrapper: nothing here may hold up the deploy that called it.
+  id=$(bounded 60 docker compose -p "$STACK" --env-file "$ENV_FILE" -f "$HERE/compose.yml" ps -a -q "$1") || return 1
+  id=${id%%$'\n'*}
+  [ -n "$id" ] || return 0
+  mkdir -p "$dir" || return 1
+  since=$(cat "$dir/.since" 2>/dev/null || true)
+  last=$(bounded 60 docker logs --timestamps ${since:+--since "$since"} "$id" 2>&1 | append_by_day "$dir") ||
+    return 1
+  [ -n "$last" ] || return 0
+  printf '%s\n' "$last" >"$dir/.since.tmp" && mv "$dir/.since.tmp" "$dir/.since"
+}
+
+# Never fails its caller: a deploy must not stop because a log could not be copied. Writes only
+# under a DATA_DIR that holds this stack's marker, so it never makes a folder up refuses.
+save_logs() {
+  [ -e "$DATA/$MARKER" ] || return 0
+  local service
+  for service in $LOGGED_SERVICES; do
+    (umask 077 && save_service_logs "$service") ||
+      printf 'malachi: could not save the %s log under %s/logs\n' "$service" "$DATA" >&2
+  done
+  # find drops the fraction of a day, so +13 is 14 full days or more since the last write.
+  find "$DATA/logs" -type f -name '*.log' -mtime +"$((LOG_KEEP_DAYS - 1))" -exec rm -f {} + 2>/dev/null || true
 }
 
 edge_setting() {
@@ -234,6 +292,9 @@ cmd_up() {
   check_docker_root
   [ "$FAILED" = 0 ] || die "refusing to build under the floor. make malachi-prune frees space; MIN_DOCKER_FREE_GB= overrides."
   prepare_data_dir
+  # The old container, and its log with it, goes in the next command. Calls made while that
+  # builds are not saved.
+  save_logs
   # --remove-orphans stops a service compose.yml no longer names, which would otherwise keep running.
   compose up -d --build --remove-orphans web tools
   # --wait fails the moment a one-shot exits, so it names the long-running services only.
@@ -270,6 +331,9 @@ cmd_logs() {
 
 cmd_down() {
   load_env
+  # Stopped first, so the copy holds its last lines.
+  compose stop tools
+  save_logs
   compose down --remove-orphans
   printf 'malachi: stack stopped; data kept in %s\n' "$DATA"
 }
@@ -282,7 +346,27 @@ cmd_wipe() {
   # Root and uid 70 own these on Linux, so the delete runs as root in a container.
   compose run --rm --no-deps -T --entrypoint rm -v "$DATA:/wipe" postgres -rf /wipe/postgres
   compose down --remove-orphans
-  printf 'malachi: removed %s/postgres; kept %s/backups and %s\n' "$DATA" "$DATA" "$ENV_FILE"
+  printf 'malachi: removed %s/postgres; kept %s/backups, %s/logs and %s\n' "$DATA" "$DATA" "$DATA" "$ENV_FILE"
+}
+
+# ── who saves to the AI Research tree ────────────────────────────────────────
+
+cmd_tree_usage() {
+  local days
+  days=$(whole_number DAYS "${DAYS:-7}")
+  { [ "$days" -ge 1 ] && [ "$days" -le "$LOG_KEEP_DAYS" ]; } 2>/dev/null ||
+    die "DAYS must be from 1 to $LOG_KEEP_DAYS, got '$days': older logs are deleted"
+  load_env
+  save_logs
+  set -- "$DATA"/logs/tools/*.log
+  if [ ! -e "$1" ]; then
+    printf 'malachi: no tool server log is saved under %s/logs/tools yet\n' "$DATA"
+    return
+  fi
+  # awk 1, not cat: a file with no final newline would swallow the next one's first line.
+  awk 1 "$@" | compose run --rm --no-deps -T \
+    -v "$HERE/tree_usage.py:/opt/malachi/tree_usage.py:ro" \
+    web python /opt/malachi/tree_usage.py --days "$days"
 }
 
 # ── checks ───────────────────────────────────────────────────────────────────
@@ -624,8 +708,9 @@ case "${1:-}" in
   restore) cmd_restore ;;
   block-user) cmd_block_user ;;
   delete-user) cmd_delete_user ;;
+  tree-usage) cmd_tree_usage ;;
   prune) cmd_prune ;;
   down) cmd_down ;;
   wipe) cmd_wipe ;;
-  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|block-user|delete-user|prune|down|wipe" ;;
+  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|block-user|delete-user|tree-usage|prune|down|wipe" ;;
 esac
