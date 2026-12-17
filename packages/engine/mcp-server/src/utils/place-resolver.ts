@@ -1517,6 +1517,21 @@ function onlyHistorical(reps: PlaceRep[]): boolean {
 
 /** Place types that are one town: a settlement, or a municipality. */
 const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
+
+/** The place types that are a church's parish: every type FamilySearch's
+ *  places/types list has that ends in " Parish". A plain Parish is a
+ *  jurisdiction. */
+const CHURCH_PARISH_TYPES: ReadonlySet<string> = new Set([
+  "anglican parish",
+  "catholic parish",
+  "lutheran parish",
+  "protestant parish",
+]);
+
+function isChurchType(key: string): boolean {
+  return CHURCH_PARISH_TYPES.has(key);
+}
+
 /** Farthest apart, in kilometres, two places can be and still be one town. */
 export const SAME_SITE_MAX_KM = 2;
 /** Most of a place's names searched for its other places. */
@@ -1540,7 +1555,10 @@ export interface SameSitePlace {
  * (TOWN_TYPES), it lies within SAME_SITE_MAX_KM of the place, it is neither
  * inside nor above the place by full name, its representations share one of the
  * place's names, and none of them is valid today, so a neighbouring town that
- * still exists (twin towns across a border) is never merged in. Of those, the
+ * still exists (twin towns across a border) is never merged in. A church's
+ * parish (isChurchType) is not a town, but its registers are often
+ * filed under the town at the same spot, valid today: for one, a town-level hit
+ * is kept on the same tests except that one. Of those, the
  * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not
  * depend on search order.
  *
@@ -1573,7 +1591,9 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
     const info = await getRepInfo(own[0].placeRepId);
     if (info) ({ latitude, longitude, type } = info);
   }
-  if (latitude == null || longitude == null || !TOWN_TYPES.has(placeTypeKey(type))) return [];
+  const ownType = placeTypeKey(type);
+  const church = isChurchType(ownType);
+  if (latitude == null || longitude == null || (!TOWN_TYPES.has(ownType) && !church)) return [];
 
   const ownFullNames = own.flatMap((rep) => (rep.fullName ? [foldPlaceName(rep.fullName)] : []));
   const related = (fullName: string): boolean => {
@@ -1595,7 +1615,7 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
   const kept: SameSitePlace[] = [];
   for (const id of candidates) {
     const reps = await placeReps(id);
-    if (reps.length === 0 || !onlyHistorical(reps)) continue;
+    if (reps.length === 0 || (!church && !onlyHistorical(reps))) continue;
     if (!repNames(reps).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
     kept.push({
       placeId: id,

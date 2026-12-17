@@ -833,7 +833,8 @@ each — and that repetition was most of an oversized page.
     "one-line entries in searchableOmitted. " +
     "When the town is also filed under another FamilySearch place, such as an " +
     "earlier jurisdiction (another town-level place within about 2 km that shares a " +
-    "name), that place is searched too and named in alsoSearched. " +
+    "name), that place is searched too and named in alsoSearched. So is the town a " +
+    "church's parish stands in, which often holds that parish's registers. " +
     "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
     "other items that this page did not return, in film order, with the coverage " +
     "FamilySearch gives them; some may be on a later page. otherItemsOnFilmLeftOut " +
@@ -1139,7 +1140,12 @@ to the other.
    search), at once.
 2. The place's position and type come from its own hit in those searches, or
    from its first representation's description when no search returned it. A
-   place that is not town-level, or has no position, gets nothing added.
+   place that is neither town-level nor a church, or has no position, gets
+   nothing added. A church is a church's parish: Anglican Parish, Catholic
+   Parish, Lutheran Parish or Protestant Parish, the four types in
+   FamilySearch's `places/types` list that end in " Parish". A plain Parish is
+   a jurisdiction and is left out, and so is Place of Worship, a single
+   building.
 3. A hit is a candidate when it is another placeId, has a position, is
    town-level, is not inside or above the place by full name (one full name
    ending in `, ` plus the other), and lies within 2 km, unrounded
@@ -1148,7 +1154,14 @@ to the other.
 4. A candidate is kept only when every one of its representations has an end
    date, so it is not valid today, and one of its representations' names is
    one of the place's (folded). A neighbouring town that still exists, across a
-   border or not, is left out. The kept places are ordered by placeId and the
+   border or not, is left out. For a church the first test is dropped: its
+   registers are often filed under the town at the same spot, which is valid
+   today. Measured 2026-12-17: "Saint-Cyprien, Napierville, Napierville, Quebec,
+   Canada" (placeId 10394267, Catholic Parish) has no volumes for 1879; the
+   parish register on film 005463938 is filed under "Saint-Cyprien-de-Napierville,
+   Les Jardins-de-Napierville, Quebec, Canada" (placeId 6305202, City), about
+   0.01 km away, whose representations include "Saint-Cyprien, Napierville,
+   Quebec, Canada". The kept places are ordered by placeId and the
    first 3 taken, so the answer does not depend on the order the searches
    returned them in.
 
