@@ -152,8 +152,9 @@ estate in the first five of both.
 - **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
   is never built and no request is made: the fixture hides the answer.
 
-The tool description tells Claude to run each search it lists; `search-records` lists
-`familySearches` among the response fields whose searches run first.
+The tool description tells Claude to run each search it lists. That sentence is what
+makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
+of 3 ran `+Eng*s?n +Holtan` and reached the estate.
 
 ### `persons[]`
 
