@@ -1523,6 +1523,7 @@ const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipal
 function isChurchType(key: string): boolean {
   return key === "church" || (key.endsWith(" parish") && key !== "civil parish");
 }
+
 /** Farthest apart, in kilometres, two places can be and still be one town. */
 export const SAME_SITE_MAX_KM = 2;
 /** Most of a place's names searched for its other places. */
