@@ -141,6 +141,10 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
    *  province or county, not where the event happened. From the page image's
    *  source coverage. */
   volume?: RecordReadVolume;
+  /** The record's own place, from its Record source's coverage, given only when
+   *  it names a place inside one a fact gives, more closely: the cemetery of a
+   *  burial whose fact names only the town. */
+  recordPlace?: string;
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;
 };

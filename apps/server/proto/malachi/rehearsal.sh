@@ -298,10 +298,23 @@ USER_ROWS=$(rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SELECT
 git -C "$WORK/dev" -c user.name=rehearsal -c user.email=rehearsal@example.test commit -q --allow-empty -m "rehearsal: a new commit"
 git -C "$WORK/dev" push -q origin HEAD:refs/heads/rehearsal-deploy
 REF=$(git -C "$WORK/dev" rev-parse HEAD)
+# Refused for want of an anchor before anything leaves this machine, and logged all the same.
+mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"record_search","arguments":{}}}' >"$WORK/search.json"
+grep -q 'needs at least one anchor' "$WORK/search.json" || fail "record_search with no arguments: $(head -c 400 "$WORK/search.json")"
+sleep 1
+docker logs "$TOOLS_ID" >"$WORK/old-tools.log" 2>&1
+grep -q 'ev=tool_call .*tool=record_search ' "$WORK/old-tools.log" || fail "tools logged no record_search, so the count proves nothing"
 must_pass "malachi-deploy REF=" malachi-deploy "REF=$REF"
 [ "$(container_id web)" != "$WEB_ID" ] || fail "web was not recreated"
 [ "$(container_id tools)" != "$TOOLS_ID" ] || fail "tools was not recreated"
 pass "web and tools recreated"
+if docker inspect "$TOOLS_ID" >/dev/null 2>&1; then fail "the replaced tools container is still here"; fi
+must_pass "malachi-tree-usage DAYS=2" malachi-tree-usage DAYS=2
+grep -Eq '^total +1 ' "$WORK/last.log" || {
+  cat "$WORK/last.log"
+  fail "the research session before the deploy is not counted after it"
+}
+pass "a research session logged by the replaced container is still counted"
 [ "$(started_at edge)" = "$EDGE_START" ] || fail "the edge restarted"
 pass "the edge did not restart"
 [ "$(docker inspect -f '{{index .Config.Labels "genealogy.git-sha"}}' "$(container_id web)")" = "$REF" ] || fail "web's sha label is not the new commit"
@@ -358,8 +371,9 @@ must_refuse "malachi-wipe without CONFIRM" "pass CONFIRM=yes" malachi-wipe
 must_pass "malachi-wipe CONFIRM=yes" malachi-wipe CONFIRM=yes
 [ ! -e "$DATA/postgres" ] || fail "the data survived the wipe"
 [ -d "$DATA/backups/$GOOD" ] || fail "the wipe took the backups"
+[ -n "$(find "$DATA/logs/tools" -name '*.log')" ] || fail "the wipe took the saved logs"
 [ "$(shasum "$ENV_FILE")" = "$ENV_SUM" ] || fail "the wipe changed the env file"
-pass "postgres/ is gone; backups and the env file stayed"
+pass "postgres/ is gone; backups, saved logs and the env file stayed"
 must_pass "malachi-restore" malachi-restore CONFIRM=yes "BACKUP=$GOOD"
 must_pass "malachi-up" malachi-up
 must_pass "malachi-check" malachi-check
