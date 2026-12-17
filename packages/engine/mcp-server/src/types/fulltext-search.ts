@@ -21,6 +21,10 @@ export interface FSFulltextEntry {
   sourceUrl?: string;
   collectionId?: string;
   collectionTitle?: string;
+  /** The image group (DGS) number of the film the page is on, e.g. "004884748". */
+  groupName?: string;
+  /** The authors, or record-creating offices, of the volume(s) on that film. */
+  creators?: string[];
   content?: FSFulltextContent;
 }
 
@@ -68,6 +72,12 @@ export interface FulltextResult {
   sourceUrl?: string;
   collectionId?: string;
   collectionTitle?: string;
+  // The page's film (upstream `groupName`): pass back as imageGroupNumber, or to
+  // catalog_search, to find the film's volumes.
+  imageGroupNumber?: string;
+  // The authors, or record-creating offices, of the volume(s) on that film
+  // (upstream `creators`): of the film, not necessarily of this page's volume.
+  creators?: string[];
   title?: string;
   recordDate?: string;
   recordType?: string;
