@@ -97,12 +97,27 @@ export interface RecordReadAnswerFields {
    *  parents'-birthplace columns, for one. A persona has an entry only when one
    *  of the two is indexed. Absent when no persona has one. Top level only. */
   parentBirthplaces?: Record<string, ParentBirthplaces>;
+  /** Persona id → the years married, number of children and number of them
+   *  living as indexed (`PR_CNT_YEARS_MARRIED`, `PR_CNT_CHILDREN`,
+   *  `PR_CNT_LIVING_CHILDREN`, or their `_ORIG` forms). A persona has an entry
+   *  only when one of the three is indexed. After the persona cap, only for
+   *  personas kept whole, so absent there does not mean the record indexes
+   *  none. Top level only. */
+  familyCounts?: Record<string, FamilyCounts>;
 }
 
 /** One persona's parents' birthplaces as the record indexes them. */
 export interface ParentBirthplaces {
   father?: string;
   mother?: string;
+}
+
+/** One persona's marriage and child counts as the record indexes them: text as
+ *  indexed, `"0"` included. */
+export interface FamilyCounts {
+  yearsMarried?: string;
+  children?: string;
+  livingChildren?: string;
 }
 
 /** A persona cut to its names by `compactRecordReadAnswer`'s persona cap. */
