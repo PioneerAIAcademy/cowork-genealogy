@@ -112,6 +112,54 @@ describe("sameSitePlaces", () => {
     expect(await sameSitePlaces("4280589")).toEqual([]);
   });
 
+  describe("a church's parish", () => {
+    // A parish place at the same spot as the town its registers are filed under,
+    // which is valid today. Synthetic names.
+    const PARISH: PlaceRep[] = [
+      { placeRepId: "501", fullName: "Saint-Lin, Oldtown, Oldcounty, Quebec, Canada", names: ["Saint-Lin"] },
+    ];
+    const TOWN: PlaceRep[] = [
+      { placeRepId: "601", fullName: "Saint-Lin-de-Oldtown, Newcounty, Quebec, Canada", dateRange: "+1855/", names: ["Saint-Lin-de-Oldtown"] },
+      { placeRepId: "602", fullName: "Saint-Lin, Oldtown, Quebec, Canada", dateRange: "+1855/", names: ["Saint-Lin"] },
+    ];
+    const PARISH_HIT = hit({ placeId: "100", placeRepId: "501", fullName: PARISH[0]!.fullName!, type: "Catholic Parish", latitude: 45.1895, longitude: -73.404 });
+    const TOWN_HIT = hit({ placeId: "200", placeRepId: "602", fullName: TOWN[1]!.fullName!, type: "City", latitude: 45.1894, longitude: -73.404 });
+
+    it("finds the town at the same spot, though it is valid today", async () => {
+      serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [PARISH_HIT, TOWN_HIT] });
+
+      expect(await sameSitePlaces("100")).toEqual([
+        { placeId: "200", fullNames: [TOWN[0]!.fullName, TOWN[1]!.fullName], repIds: ["601", "602"] },
+      ]);
+    });
+
+    it("finds it for a Church and another church's parish too", async () => {
+      for (const type of ["Church", "Lutheran Parish"]) {
+        __clearPlaceResolverCachesForTests();
+        serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [{ ...PARISH_HIT, type }, TOWN_HIT] });
+        expect((await sameSitePlaces("100")).map((p) => p.placeId)).toEqual(["200"]);
+      }
+    });
+
+    it("adds nothing for a civil parish or a plain Parish, which are jurisdictions", async () => {
+      for (const type of ["Civil Parish", "Parish"]) {
+        __clearPlaceResolverCachesForTests();
+        serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [{ ...PARISH_HIT, type }, TOWN_HIT] });
+        expect(await sameSitePlaces("100")).toEqual([]);
+      }
+    });
+
+    it("still drops a town farther than 2 km, or one that shares no name", async () => {
+      serve({ "100": PARISH, "200": TOWN }, { "Saint-Lin": [PARISH_HIT, { ...TOWN_HIT, latitude: 45.215 }] });
+      expect(await sameSitePlaces("100")).toEqual([]);
+
+      __clearPlaceResolverCachesForTests();
+      const otherName: PlaceRep[] = [{ ...TOWN[0]! }];
+      serve({ "100": PARISH, "200": otherName }, { "Saint-Lin": [PARISH_HIT, TOWN_HIT] });
+      expect(await sameSitePlaces("100")).toEqual([]);
+    });
+  });
+
   it("adds nothing for a place that is not itself town-level", async () => {
     serve({ "4280589": BOJNICE, "6444417": BAJMOCZ }, { Bojnice: [{ ...SELF, type: "District" }, EARLIER] });
 
