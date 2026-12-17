@@ -57,6 +57,8 @@ function flynnEntry(): FSFulltextEntry {
     sourceUrl: "https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSNL-S98H-M",
     collectionId: "2221234",
     collectionTitle: "Ireland Catholic Parish Registers",
+    groupName: "000000123",
+    creators: ["Doe, J. A.", "Roe, Richard, 1801-1870", "Doe, J. A.", " "], // repeat and blank -> dropped
     content: {
       title: "Last Will and Testament of Patrick Flynn",
       recordDate: "1849",
@@ -560,6 +562,21 @@ describe("fulltextSearchTool error propagation", () => {
     expect(err.message).not.toContain("Detail:");
   });
 
+  it("21b. a 429 that outlasts the retries says to wait and try again, and that it is not an empty result", async () => {
+    mockFetch.mockResolvedValue({
+      ok: false,
+      status: 429,
+      statusText: "Too Many Requests",
+      headers: new Headers(),
+    });
+    const err = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL).catch((e: Error) => e);
+    expect((err as Error).message).toBe(
+      "FamilySearch rate limit reached and did not clear within the retry budget. " +
+        "This is NOT an empty result — coverage is unknown. Wait a minute and try again."
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
   it("22. throws a generic message for other non-OK statuses", async () => {
     mockFetch.mockResolvedValue({
       ok: false,
@@ -589,11 +606,25 @@ describe("fulltextSearchTool response shaping", () => {
     expect(r.sourceUrl).toBeUndefined();
     expect(r.collectionId).toBe("2221234");
     expect(r.collectionTitle).toBe("Ireland Catholic Parish Registers");
+    expect(r.imageGroupNumber).toBe("000000123");
+    expect(r.creators).toEqual(["Doe, J. A.", "Roe, Richard, 1801-1870"]);
+    expect("groupName" in r).toBe(false);
     expect("collections" in result).toBe(false);
     expect(r.title).toBe("Last Will and Testament of Patrick Flynn");
     expect(r.recordDate).toBe("1849");
     expect(r.recordType).toBe("Probate");
     expect(r.recordPlace).toBe("Tipperary, Ireland");
+  });
+
+  it("23b. leaves out imageGroupNumber and creators when upstream sends none or a wrong shape", async () => {
+    const bare: FSFulltextEntry = { id: "3:1:AAAA-BBBB-CCCC" };
+    const odd = { id: "3:1:AAAA-BBBB-DDDD", groupName: 123, creators: "Doe, J. A." } as unknown as FSFulltextEntry;
+    mockFetch.mockResolvedValueOnce(makeOk({ results: 2, index: 0, entries: [bare, odd] }));
+    const result = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL);
+    for (const r of result.results) {
+      expect("imageGroupNumber" in r).toBe(false);
+      expect("creators" in r).toBe(false);
+    }
   });
 
   it("24. normalizes a resolver-URL id to the bare ARK form", async () => {
