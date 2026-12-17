@@ -249,7 +249,7 @@ year range and a place, with corresponding `Exact` toggles.
 | `deathYearExact` | boolean | Strict match on the death-year range. |
 | `deathPlace` | string | Death place name. |
 | `deathPlaceExact` | boolean | Strict match on the death place. |
-| `marriageYearFrom` | number | Lower bound of marriage-year range. |
+| `marriageYearFrom` | number | Lower bound of marriage-year range. A record with no marriage date is kept when its other dates leave a marriage in the range possible, as `m.queryRequireDefault` keeps any record that does not contradict a term; the description says so, and names `recordType` `"marriage"` (with `isPrincipal` `true` for the person's own) for marriage records only. Measured 2026-12-17 by `dev/probe-marriage-year-range.ts` (figures in its header): a range of 1876–1891 kept about a third of the unranged pool, and of the rows `relativeNamed` kept from it all but one carried no Marriage event (a census, a burial, an obituary naming the spouse); an impossible range emptied the pool to real marriages of that year; `recordType` `"marriage"` cut the ranged pool to under 2% of itself, every row read a marriage record. |
 | `marriageYearTo` | number | Upper bound of marriage-year range. |
 | `marriageYearExact` | boolean | Strict match on the marriage-year range. |
 | `marriagePlace` | string | Marriage place name. |
