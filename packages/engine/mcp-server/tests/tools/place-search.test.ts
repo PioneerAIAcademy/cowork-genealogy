@@ -730,6 +730,22 @@ describe("placeSearch (internal)", () => {
     expect(parents).toEqual(["260460", "10896820"]);
   });
 
+  it("reads a later context part 'Armagh' as County Armagh too", async () => {
+    routeByUrl([
+      { match: "%2BparentId%3A4242~", json: searchEntries([["13785666", "Ratarnet", RATARNET]]) },
+      {
+        match: "search?q=name:%22Mullaghbrack%2C%20Armagh%22",
+        json: searchEntries([["4242", "Mullaghbrack", "Mullaghbrack, County Armagh, Ireland"]]),
+      },
+      { match: "description/", ok: false, status: 404 },
+      { match: "attributes", ok: false, status: 404 },
+    ]);
+
+    const result = await placeSearch("Ratarnet", "Mullaghbrack, Armagh");
+
+    expect(result.results.map((r) => r.fullName)).toEqual([RATARNET]);
+  });
+
   it("refuses a context whose places hold no match, naming them (USA is Usa, Palau)", async () => {
     // Live 2026-12-11: "USA" names Usa, Palau and Usa, Oita, Japan, so a search
     // under them for Boston finds nothing; an empty list would blame "Boston".
