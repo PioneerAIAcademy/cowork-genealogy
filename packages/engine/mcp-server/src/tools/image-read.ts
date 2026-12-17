@@ -66,6 +66,25 @@ type Content =
   | { type: "text"; text: string }
   | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
 
+/** How long, once the image is in hand, the read waits for its image ARK. Past
+ *  it the answer goes without `imageArk`; the lookup runs on and keeps its
+ *  answer for the next read of the page. */
+export const IMAGE_ARK_WAIT_MS = 1_500;
+
+/** The promise's value, or undefined if it has not settled within `ms`. */
+async function settledWithin<T>(promise: Promise<T | undefined>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ms);
+    timer.unref?.();
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const base64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
@@ -82,12 +101,12 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
   const { url, label, fallbackUrl, memoryShape } = resolveFsImageInput(forFetch, "image_read");
 
   // A page read by imageId has a persistent ARK to cite; it is looked up beside
-  // the image read, so it costs no time when the image is slower. It never throws.
+  // the image read, and waited for at most IMAGE_ARK_WAIT_MS after it. It never throws.
   const imageArkLookup = input.imageId !== undefined ? lookUpFilmImageArk(input.imageId, principal) : undefined;
 
   const { bytes, contentType, resolvedUrl, finalUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
 
-  const imageArk = await imageArkLookup;
+  const imageArk = imageArkLookup ? await settledWithin(imageArkLookup, IMAGE_ARK_WAIT_MS) : undefined;
   const viewerUrl = imageArk
     ? arkToUrl(imageArk)
     : imageViewerUrl({ imageId: input.imageId, ark: input.ark }, extractImageContextQuery);

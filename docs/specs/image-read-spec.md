@@ -328,7 +328,11 @@ which names a place in a viewer rather than the image. Read by `ark`, no lookup
 is made and nothing changes.
 
 **The lookup** (`lookUpFilmImageArk`, `src/utils/film-image-ark.ts`) starts
-beside the image read, so it adds no time unless it is the slower of the two:
+beside the image read. Once the image is in hand the read waits for it at most
+`IMAGE_ARK_WAIT_MS` (1.5 s) more, and past that answers without `imageArk`; the
+lookup runs on and keeps its answer for the next read of the page. An image id
+is read as film and place with leading zeros dropped (`bareFilm`,
+`src/utils/ark.ts`), and the film is sent as nine digits:
 
 1. The film's listing: `POST https://www.familysearch.org/search/filmdatainfo/film-data`
    with `{"type":"film-data","args":{"dgsNum":"<film>","state":{},"locale":"en"}}`,
@@ -344,16 +348,20 @@ beside the image read, so it adds no time unless it is the slower of the two:
 3. **It is checked.** A film whose image numbering has a gap shifts every later
    place, so the candidate is asked for JSON at its resolver URL on
    `familysearch.org` (`fetchImageNode`, the request `lookUpImageId` makes), and
-   is returned only when the `name` it answers is the `imageId` read.
+   is returned only when the `name` it answers is the same film and place as
+   the `imageId` read.
 
 The listing is kept per film, process-wide, for the 16 films last asked
 (`FILM_LISTINGS_KEPT`), oldest out first: it holds only ARK ids, the same for
-every user, so a second read of the same film, a crop included, asks only step
-3. Only a whole listing is kept: an answer that is not 2xx JSON, names another
-film, has no images, or holds an entry with no image ARK (which would shift the
-later places) is not used and is asked again next time. Any failure, timeout or
-mismatch leaves `imageArk` out and the film viewer link in, and never fails the
-read.
+every user. Reads of one film at the same time share one listing request. Only
+a whole listing is kept: an answer that is not 2xx JSON, names another film,
+has no images, or holds an entry with no image ARK (which would shift the later
+places) is not used and is asked again next time. Each page's checked answer is
+kept too, for the 512 pages last asked (`PAGE_ANSWERS_KEPT`): the ARK, or none
+when the place is past the listing's end or the resolver names another image.
+So a second read of a page, a crop included, asks nothing. A failed request,
+listing or resolver, is not kept. Any failure, timeout or mismatch leaves
+`imageArk` out and the film viewer link in, and never fails the read.
 
 ## Shrinking and cropping
 

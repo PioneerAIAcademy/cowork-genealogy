@@ -14,7 +14,7 @@ vi.mock("../../src/utils/film-image-ark.js", () => ({
   lookUpFilmImageArk: vi.fn(),
 }));
 
-import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
+import { imageReadTool, IMAGE_ARK_WAIT_MS, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { lookUpFilmImageArk } from "../../src/utils/film-image-ark.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
@@ -106,6 +106,20 @@ describe("imageReadTool — imageId input", () => {
 
     expect(meta(result)).not.toHaveProperty("imageArk");
     expect(meta(result).viewerUrl).toBe("https://www.familysearch.org/search/film/000000001?i=41");
+  });
+
+  it("waits at most IMAGE_ARK_WAIT_MS for a slow lookup, then answers without imageArk", async () => {
+    mockImageResponse();
+    mockedLookUpFilmImageArk.mockReturnValueOnce(new Promise<string | undefined>(() => {}));
+
+    const started = Date.now();
+    const result = await imageReadTool({ imageId: "000000001_00042" }, LOCAL);
+    const took = Date.now() - started;
+
+    expect(meta(result)).not.toHaveProperty("imageArk");
+    expect(meta(result).viewerUrl).toBe("https://www.familysearch.org/search/film/000000001?i=41");
+    expect(took).toBeGreaterThanOrEqual(IMAGE_ARK_WAIT_MS - 50);
+    expect(took).toBeLessThan(IMAGE_ARK_WAIT_MS + 2_000);
   });
 
   it("does not look up a film listing for an ark", async () => {

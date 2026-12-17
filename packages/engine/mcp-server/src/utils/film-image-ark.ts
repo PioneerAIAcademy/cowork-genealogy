@@ -4,7 +4,7 @@ import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { fetchImageNode } from "./fs-image-fetch.js";
-import { findDocumentImageArk, IMAGE_ID_PATTERN } from "./ark.js";
+import { bareFilm, findDocumentImageArk, IMAGE_ID_PATTERN } from "./ark.js";
 
 /** The film viewer's own film listing: one image ARK per image, in film order. */
 export const FILM_DATA_URL = "https://www.familysearch.org/search/filmdatainfo/film-data";
@@ -18,22 +18,45 @@ const FILM_DATA_TIMEOUT_MS = 10_000;
  *  serves every caller. Oldest out first. */
 export const FILM_LISTINGS_KEPT = 16;
 
-const listings = new Map<string, string[]>();
+/** Pages whose checked answer is kept: the ARK, or `null` when the listing has
+ *  no such place or the ARK's resolver names another image. A crop of the same
+ *  page then asks nothing. Oldest out first. */
+export const PAGE_ANSWERS_KEPT = 512;
 
-function remember(film: string, arks: string[]): void {
-  listings.delete(film);
-  if (listings.size >= FILM_LISTINGS_KEPT) {
-    const oldest = listings.keys().next().value;
-    if (oldest !== undefined) listings.delete(oldest);
+/** DGS numbers are nine digits; FamilySearch answers a film by that spelling. */
+const DGS_DIGITS = 9;
+
+const listings = new Map<string, string[]>();
+const pendingListings = new Map<string, Promise<string[] | undefined>>();
+const pageAnswers = new Map<string, string | null>();
+
+function keep<V>(map: Map<string, V>, key: string, value: V, limit: number): void {
+  map.delete(key);
+  if (map.size >= limit) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
   }
-  listings.set(film, arks);
+  map.set(key, value);
 }
 
-/** The film's image ARKs in film order, or undefined. Only a whole, usable
+/** The film's image ARKs in film order, or undefined. One request per film at
+ *  a time: a second read of the film waits on the first. Only a whole, usable
  *  listing is kept: a failure is asked again on the next read. */
-async function filmImageArks(film: string, principal: Principal): Promise<string[] | undefined> {
+function filmImageArks(film: string, principal: Principal): Promise<string[] | undefined> {
   const kept = listings.get(film);
-  if (kept) return kept;
+  if (kept) return Promise.resolve(kept);
+  const pending = pendingListings.get(film);
+  if (pending) return pending;
+  const request = fetchFilmImageArks(film, principal).then((arks) => {
+    pendingListings.delete(film);
+    if (arks) keep(listings, film, arks, FILM_LISTINGS_KEPT);
+    return arks;
+  });
+  pendingListings.set(film, request);
+  return request;
+}
+
+async function fetchFilmImageArks(film: string, principal: Principal): Promise<string[] | undefined> {
   try {
     const response = await fsFetchWithTimeout(
       principal,
@@ -41,7 +64,10 @@ async function filmImageArks(film: string, principal: Principal): Promise<string
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": BROWSER_USER_AGENT },
-        body: JSON.stringify({ type: "film-data", args: { dgsNum: film, state: {}, locale: "en" } }),
+        body: JSON.stringify({
+          type: "film-data",
+          args: { dgsNum: film.padStart(DGS_DIGITS, "0"), state: {}, locale: "en" },
+        }),
       },
       FILM_DATA_TIMEOUT_MS,
     );
@@ -52,7 +78,7 @@ async function filmImageArks(film: string, principal: Principal): Promise<string
     }
     const body = (await response.json()) as { dgsNum?: unknown; images?: unknown } | null;
     if (body === null || typeof body !== "object" || !Array.isArray(body.images)) return undefined;
-    if (body.dgsNum !== undefined && body.dgsNum !== film) return undefined;
+    if (body.dgsNum !== undefined && bareFilm(body.dgsNum) !== film) return undefined;
     const arks: string[] = [];
     for (const entry of body.images) {
       const ark = typeof entry === "string" ? findDocumentImageArk(entry) : undefined;
@@ -60,12 +86,19 @@ async function filmImageArks(film: string, principal: Principal): Promise<string
       if (!ark) return undefined;
       arks.push(ark);
     }
-    if (arks.length === 0) return undefined;
-    remember(film, arks);
-    return arks;
+    return arks.length > 0 ? arks : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** An image id as film and place, leading zeros dropped, or undefined. */
+function filmAndPlace(imageId: string): { film: string; place: number } | undefined {
+  if (!IMAGE_ID_PATTERN.test(imageId)) return undefined;
+  const [film, sequence] = imageId.split("_");
+  const place = Number(sequence);
+  if (bareFilm(film) === "" || !Number.isSafeInteger(place) || place < 1) return undefined;
+  return { film: bareFilm(film), place };
 }
 
 /**
@@ -74,22 +107,35 @@ async function filmImageArks(film: string, principal: Principal): Promise<string
  *
  * The film's listing gives the ARK at the imageId's place, `images[sequence - 1]`.
  * A film whose numbering has a gap shifts every later place, so the ARK is
- * reported only when its own resolver names this imageId (`fetchImageNode`).
- * Never throws and never fails the read.
+ * reported only when its own resolver names the same film and place
+ * (`fetchImageNode`), leading zeros aside. A checked answer is kept per page;
+ * a failed request is not. Never throws and never fails the read.
  */
 export async function lookUpFilmImageArk(imageId: string, principal: Principal): Promise<string | undefined> {
-  if (!IMAGE_ID_PATTERN.test(imageId)) return undefined;
-  const [film, sequence] = imageId.split("_");
-  const place = Number(sequence);
-  if (!Number.isSafeInteger(place) || place < 1) return undefined;
-  const arks = await filmImageArks(film, principal);
-  const ark = arks?.[place - 1];
-  if (!ark) return undefined;
+  const page = filmAndPlace(imageId);
+  if (!page) return undefined;
+  const key = `${page.film}_${page.place}`;
+  const answered = pageAnswers.get(key);
+  if (answered !== undefined) return answered ?? undefined;
+
+  const arks = await filmImageArks(page.film, principal);
+  if (!arks) return undefined;
+  const ark = arks[page.place - 1];
+  if (!ark) {
+    keep(pageAnswers, key, null, PAGE_ANSWERS_KEPT);
+    return undefined;
+  }
   const node = await fetchImageNode(`https://familysearch.org/${ark}`, principal);
-  return node?.name === imageId ? ark : undefined;
+  if (!node) return undefined;
+  const named = filmAndPlace(node.name);
+  const same = named !== undefined && named.film === page.film && named.place === page.place;
+  keep(pageAnswers, key, same ? ark : null, PAGE_ANSWERS_KEPT);
+  return same ? ark : undefined;
 }
 
-/** Forget every kept listing (tests). */
+/** Forget every kept listing and answer (tests). */
 export function __resetFilmListingsForTests(): void {
   listings.clear();
+  pendingListings.clear();
+  pageAnswers.clear();
 }
