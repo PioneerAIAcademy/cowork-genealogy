@@ -9,7 +9,7 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { recordHasHousehold, recordIndexFields, rootFieldText, sourceLocatorOf, type PersonaIndexFields } from "../utils/record-index-fields.js";
+import { personaFieldText, recordHasHousehold, recordIndexFields, rootFieldText, sourceLocatorOf, type PersonaIndexFields } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -66,9 +66,9 @@ export const recordReadSchema = {
     "and image the page is, for a citation only: read the page with image_read on " +
     "`imageArk`, do not browse the film. " +
     "`lineNumber` is the entry's line (entry) number on its page, when " +
-    "FamilySearch indexed it: use it to find the entry on the page image. A household " +
-    "(a census) has none: FamilySearch indexes one line for the whole household, so " +
-    "find the person on the page by name. " +
+    "FamilySearch indexed it: use it to find the entry on the page image. In a " +
+    "household (a census) it is given only when FamilySearch indexed that person's " +
+    "own line; otherwise find the person on the page by name. " +
     "`sourceLocator` ({publication?, roll?, sheet?, volume?, page?, quarter?}) is where the record sits in its " +
     "original publication, as indexed, for a citation only: a US census gives its " +
     "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page; an English or Irish civil " +
@@ -282,11 +282,16 @@ export async function recordReadTool(
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
   const filmCitation = imageArk ? filmCitationOf(body, pageImageCount(simplified)) : undefined;
-  // Where the entry sits: its line on the page. A household's root line is one
-  // line for the whole record, not each persona's, so a household gives none.
-  const lineNumber = recordHasHousehold(body) ? undefined : rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim();
+  const requestedPersonaId = findRequestedPersona(simplified, recordId)?.id;
+  // Where the entry sits: its line on the page. The persona's own line first;
+  // else the root line, except in a household, where the root line is one line
+  // for the whole record, not each persona's.
+  const lineNumber = (
+    personaFieldText(body, requestedPersonaId, "SOURCE_LINE_NBR_ORIG")?.trim() ||
+    (recordHasHousehold(body) ? undefined : rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim())
+  ) || undefined;
   // What a citation names beside the film: publication, roll, sheet, volume, page, quarter.
-  const sourceLocator = sourceLocatorOf(body, findRequestedPersona(simplified, recordId)?.id);
+  const sourceLocator = sourceLocatorOf(body, requestedPersonaId);
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(lineNumber ? { lineNumber } : {}),

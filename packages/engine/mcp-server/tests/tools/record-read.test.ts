@@ -1972,14 +1972,6 @@ describe("recordReadTool — the entry's line number (#5126)", () => {
     expect(result).not.toHaveProperty("lineNumber");
   });
 
-  it("reads them from the root, never from a persona's fields", async () => {
-    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
-    body.persons[0].fields = [rootField("SOURCE_LINE_NBR_ORIG", "7")];
-    mockOk(body);
-    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
-    expect(result.lineNumber).toBeUndefined();
-  });
-
   it("gives no blank value", async () => {
     mockOk(withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "  ")));
     const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
@@ -1988,35 +1980,74 @@ describe("recordReadTool — the entry's line number (#5126)", () => {
 
   // A census household's root line is one line for the whole record: a 1900
   // household of four on lines 40 to 43 gave 41 whichever persona was read,
-  // and a 100-person lodging-house record gave 100 for a lodger on line 2
-  // (measured 2026-12-17). A household therefore gives no lineNumber.
-  const householdField = (labelId: string, text: string) => ({
+  // and a 100-person lodging-house record gave 100 for a lodger on line 2.
+  // US 1920 to 1950 and England 1911 index each person's own line on the
+  // persona instead (MDTX-BRS 86 to 89; K72G-LZS 13 to 18, its root only the
+  // last person's 18). Measured 2026-12-17.
+  const personaField = (labelId: string, text: string) => ({
     values: [{ type: "http://gedcomx.org/Original", labelId, text }],
   });
+  type MutableRecord = GedcomX & { persons: Array<Record<string, unknown>> };
+  /** The record read (QVS9-DHDB) and a second persona, p_2. */
+  const twoPersonas = (root: ReturnType<typeof rootField>[], own: unknown[], other: unknown[]): MutableRecord => {
+    const body = withRootFields(...root) as MutableRecord;
+    body.persons[0].fields = own;
+    body.persons.push({ ...structuredClone(body.persons[0]), id: "p_2", fields: other });
+    return body;
+  };
+
+  it("reads the persona's own line in a household, before the root's", async () => {
+    mockOk(twoPersonas(
+      [rootField("SOURCE_LINE_NBR_ORIG", "18")],
+      [personaField("PR_RELATIONSHIP_TO_HEAD", "Son"), personaField("SOURCE_LINE_NBR_ORIG", " 17 ")],
+      [personaField("PR_RELATIONSHIP_TO_HEAD", "Daughter"), personaField("SOURCE_LINE_NBR_ORIG", "18")],
+    ));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("17");
+  });
+
+  it("reads the persona's own line when the record has no root line", async () => {
+    mockOk(twoPersonas(
+      [],
+      [personaField("SOURCE_LINE_NBR_ORIG", "86"), personaField("SOURCE_HOUSEHOLD_ID_ORIG", "103")],
+      [personaField("SOURCE_LINE_NBR_ORIG", "87"), personaField("SOURCE_HOUSEHOLD_ID_ORIG", "103")],
+    ));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("86");
+  });
+
+  it("never gives another persona's own line", async () => {
+    mockOk(twoPersonas([], [], [personaField("SOURCE_LINE_NBR_ORIG", "87")]));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("lineNumber");
+  });
+
   it.each([
     ["PR_RELATIONSHIP_TO_HEAD", "Wife"],
     ["PR_RELATIONSHIP_TO_HEAD_ORIG", "Lodger"],
     ["SOURCE_HOUSEHOLD_ID_ORIG", "1442"],
-  ])("gives none for a household, whose persona carries %s", async (labelId, text) => {
-    const body = withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "41")) as GedcomX & { persons: Array<Record<string, unknown>> };
-    body.persons[0].fields = [householdField(labelId, text)];
-    mockOk(body);
+  ])("gives no root line for a household, whose persona carries %s", async (labelId, text) => {
+    mockOk(twoPersonas([rootField("SOURCE_LINE_NBR_ORIG", "41")], [personaField(labelId, text)], []));
     const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
     expect(result).not.toHaveProperty("lineNumber");
   });
 
-  it("gives none when another persona of the record, not the one read, is in a household", async () => {
-    const body = withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "100")) as GedcomX & { persons: Array<Record<string, unknown>> };
-    body.persons.push({ ...structuredClone(body.persons[0]), id: "p_2", fields: [householdField("PR_RELATIONSHIP_TO_HEAD", "Head")] });
-    mockOk(body);
+  it("gives no root line when another persona of the record, not the one read, is in a household", async () => {
+    mockOk(twoPersonas([rootField("SOURCE_LINE_NBR_ORIG", "100")], [], [personaField("PR_RELATIONSHIP_TO_HEAD", "Head")]));
     const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
     expect(result).not.toHaveProperty("lineNumber");
+  });
+
+  it("keeps the root line of a one-person record whose persona carries a relationship field", async () => {
+    const body = withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "1112")) as MutableRecord;
+    body.persons[0].fields = [personaField("PR_RELATIONSHIP_TO_HEAD", "Head")];
+    mockOk(body);
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.lineNumber).toBe("1112");
   });
 
   it("keeps the line of a register entry whose personas carry other fields", async () => {
-    const body = withRootFields(rootField("SOURCE_LINE_NBR_ORIG", "44")) as GedcomX & { persons: Array<Record<string, unknown>> };
-    body.persons[0].fields = [householdField("FS_SORT_KEY", "0001")];
-    mockOk(body);
+    mockOk(twoPersonas([rootField("SOURCE_LINE_NBR_ORIG", "44")], [personaField("FS_SORT_KEY", "0001")], [personaField("FS_SORT_KEY", "0002")]));
     const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
     expect(result.lineNumber).toBe("44");
   });
