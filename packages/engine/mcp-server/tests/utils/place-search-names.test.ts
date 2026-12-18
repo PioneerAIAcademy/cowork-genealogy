@@ -247,6 +247,12 @@ describe("latestStandardPlace", () => {
     expect(await latestStandardPlace("Cape Colony")).toBe("Cape Province, South Africa");
   });
 
+  it("is null when the name only resembles the place found, so another place is never called its new name", async () => {
+    // The resolver's fallback takes the one place a fuzzy search found; that is not this name's place.
+    capeColonyResolves();
+    expect(await latestStandardPlace("Grahamstown, Albany, Cape")).toBeNull();
+  });
+
   it("is null when the name given is already the latest", async () => {
     rietiResolves();
     expect(await latestStandardPlace(MODERN.toUpperCase())).toBeNull();

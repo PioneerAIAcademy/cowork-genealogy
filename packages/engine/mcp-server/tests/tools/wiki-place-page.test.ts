@@ -301,6 +301,20 @@ describe("wikiPlacePageTool — home section", () => {
     );
   });
 
+  it("still answers no page, without the latest name, when that lookup fails, a spent budget included", async () => {
+    mockLatestStandardPlace.mockRejectedValueOnce(markFsRefusal(new Error("FamilySearch call budget spent")));
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Chelmsford, Essex, England", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Chelmsford, Essex, England". Call again with a broader place: "Essex, England", then "England". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
   it("asks for no latest name when the page resolves", async () => {
     mockFetch.mockResolvedValueOnce(pageResponse("Portugal_Genealogy", "# Portugal"));
 

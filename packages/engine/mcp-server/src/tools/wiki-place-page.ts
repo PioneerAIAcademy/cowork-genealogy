@@ -526,7 +526,12 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new RoutineAnswer(noPlacePageMessage(standardPlace, await latestStandardPlace(standardPlace)));
+  if (!hit) {
+    // The later name only adds to an answer the tool can give without it: any failure of its
+    // lookup, a spent FamilySearch budget included, leaves it out rather than failing the call.
+    const latest = await latestStandardPlace(standardPlace).catch(() => null);
+    throw new RoutineAnswer(noPlacePageMessage(standardPlace, latest));
+  }
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;

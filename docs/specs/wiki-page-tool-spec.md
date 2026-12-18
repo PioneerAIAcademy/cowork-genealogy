@@ -206,8 +206,12 @@ anything below that.
    Africa".` A historical place's own broader places end at a historical country with no
    page ("Cape Colony", whose latest name is "Cape Province, South Africa"), and an agent
    given only those never reached South Africa's `topicPages` (measured 2026-12-18 in a
-   comparison run). That lookup asks Places only when no page resolved; a failed lookup
-   leaves the sentence out, and a spent FamilySearch budget is thrown as it is everywhere. If a Places lookup failed on
+   comparison run). That lookup asks Places only when no page resolved, and only a name
+   that is one of the place's own representations has a later name: a name the Places
+   search matches only loosely gets none, so another place is never called its new name.
+   Any failure of that lookup, a spent FamilySearch budget included, leaves the sentence
+   out: it adds to an answer the tool can give without it, so it never turns "no page"
+   into an error. If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
    never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
