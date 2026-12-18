@@ -87,7 +87,8 @@ Decided first, before any check:
 
 | Reason | When |
 |---|---|
-| `unindexed` | The tree source's url holds no `1:1:` record ARK: an image, a document, or a link to another site. |
+| `unindexed` | The tree source's url holds no FamilySearch record ARK: an image, a document, or a link to another site. |
+| `record_only` | The tree source's url is a `1:2:` record ARK: it names the record, not which person on it. Persona selection is anchored on the attached persona's `1:1:` ARK, so a persona picked by content would be the first unanchored choice, and a wrong pick would give a confident verdict nothing checks. The `1:2:` id is not read as a `1:1:` persona. |
 | `unreadable` | FamilySearch would not return the record. |
 | `budget` | The record was not read by `RECORD_READ_DEADLINE_MS`, or the matcher did not finish by `MATCHER_DEADLINE_MS` and no other check flagged the attachment: it was never scored, so it is not called `fine`. |
 | `reused_hint_no_persona` | The record was read, but no persona of it carries the attachment's ARK. |

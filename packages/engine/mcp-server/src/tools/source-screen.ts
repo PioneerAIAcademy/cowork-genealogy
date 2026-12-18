@@ -19,7 +19,7 @@ import type {
   SourceScreenSignals,
   SourceScreenVerdict,
 } from "../types/source-screen.js";
-import { RECORD_TOKEN } from "../utils/ark.js";
+import { RECORD_TOKEN, RECORD_ONLY_TOKEN } from "../utils/ark.js";
 import { claimPersonas, type RelationshipCitation } from "../utils/attachment-claims.js";
 import {
   type AttachmentSupport,
@@ -130,6 +130,8 @@ interface Row {
   sourceId: string;
   level: "person" | "relationship";
   bare?: string;
+  /** The source url is a `1:2:` record ARK: the record, no persona. Never a `bare`. */
+  recordOnly?: boolean;
   rels: any[];
   out: SourceScreenAttachment;
   // Set once the row is scorable.
@@ -220,8 +222,9 @@ export async function sourceScreenTool(
       return;
     }
     const bare = bareOf(sid);
+    const recordOnly = !bare && RECORD_ONLY_TOKEN.test(String(sourceById.get(sid)?.url ?? ""));
     const row: Row = {
-      sourceId: sid, level, bare, rels: rel ? [rel] : [], mis: [], soft: [],
+      sourceId: sid, level, bare, recordOnly, rels: rel ? [rel] : [], mis: [], soft: [],
       out: { sourceId: sid, recordId: bare ? recordArk(bare) : null, level, verdict: "fine", reasons: [], signals: {} },
     };
     rows.push(row);
@@ -327,6 +330,10 @@ export async function sourceScreenTool(
   const links = personaLinks(research);
   const linkedTo = (bare: string, personaId: string): Set<string> => links.get(`${bare}\u0000${personaId}`) ?? new Set();
   for (const row of rows) {
+    if (row.recordOnly) {
+      notScored(row, "record_only", "the attachment names the record, not which person on it.");
+      continue;
+    }
     if (!row.bare) {
       notScored(row, "unindexed", "the attachment is not an indexed record (an image, a document or a link to another site).");
       continue;
