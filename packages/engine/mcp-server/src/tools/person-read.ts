@@ -84,7 +84,8 @@ export const personReadToolSchema = {
     "When the tree has no spouse, child or dated death for the subject, " +
     "`familySearches` may list ready `fulltext_search` queries that pair the " +
     "family surname, in every spelling its siblings used, with a sister's " +
-    "married surname or the subject's given name: run each. " +
+    "married surname or the subject's given name, or a parent's plain name with the " +
+    "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -237,7 +238,110 @@ export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterS
   if (given !== "" && spellings.length > 0) {
     add(`+${family} +${queryTerm(given)}`, "the family surname in the spellings its siblings used, with the subject's given name");
   }
-  return searches.slice(0, FAMILY_SEARCH_MAX);
+  const kept = searches.slice(0, FAMILY_SEARCH_MAX);
+  for (const p of parentSearches(full)) {
+    if (!kept.some((s) => s.keywords === p.keywords)) kept.push(p);
+  }
+  return kept;
+}
+
+/** Most parent searches `familySearches` adds after the others. */
+const FAMILY_PARENT_SEARCH_MAX = 2;
+/** `fulltext_search` returns 5 unless told; the measured notice was 10th. */
+const PARENT_SEARCH_COUNT = 20;
+const PARENT_SEARCH_YEARS = 60;
+
+const parts = (place: string | undefined): string[] =>
+  (place ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const yearOf = (f: TreeFact): number | undefined => {
+  const m = (f.standard_date ?? f.date)?.match(/\b(\d{4})\b/);
+  return m ? Number(m[1]) : undefined;
+};
+/** A standardized place's country, with a trailing "United Kingdom" dropped for its
+ *  constituent country. */
+const countryOf = (std: string[]): string | undefined => {
+  const p = std.at(-1) === "United Kingdom" && std.length > 1 ? std.slice(0, -1) : std;
+  return p.at(-1);
+};
+/** The town a notice names: the first part of a place, or for a standardized place of
+ *  more than four parts (a district inside a city), the fourth part from the end. */
+const townOf = (f: TreeFact): string | undefined => {
+  const std = parts(f.standard_place);
+  if (std.length > 4) return std[std.length - 4];
+  return std[0] ?? parts(f.place)[0];
+};
+const PATRONYMIC_SURNAME = /(s+[eo]n|dat+er|dot+er|dóttir|dr\.?)$/i;
+
+/**
+ * One search per parent: the parent's first given name with the subject's surname, the
+ * town of the latest dated Residence among the parents and the subject, and the
+ * subject's birth country when both places are standardized and it differs. A death
+ * notice, obituary or estate file far from home names the parents this way, not as the
+ * tree's full names. A father whose surname is not the subject's gets no search (a
+ * stepfather, or a child who took the mother's name), and a patronymic family none.
+ */
+export function parentSearches(full: PersonReadResult): FamilySearch[] {
+  const subject = full.persons[0];
+  if (!subject) return [];
+  const surname = subject.names[0]?.surname?.trim() ?? "";
+  if (surname === "") return [];
+  const parentIds = new Set(
+    full.relationships
+      .filter((r) => r.type === "ParentChild" && r.child === subject.id && r.parent)
+      .map((r) => r.parent as string),
+  );
+  const all = full.persons.filter((p) => parentIds.has(p.id));
+  const otherSurname = (p: TreePerson): boolean => {
+    const s = p.names[0]?.surname?.trim();
+    return p.gender === "Male" && !!s && surnameKey(s) !== surnameKey(surname);
+  };
+  if (PATRONYMIC_SURNAME.test(surname) && all.some(otherSurname)) return [];
+  const parents = [
+    ...all.filter((p) => p.gender === "Male" && !otherSurname(p)),
+    ...all.filter((p) => p.gender !== "Male"),
+  ];
+  if (parents.length === 0) return [];
+
+  let town: TreeFact | undefined;
+  let townYear = -Infinity;
+  for (const p of [...all, subject]) {
+    for (const f of p.facts ?? []) {
+      if (f.type !== "Residence") continue;
+      const y = yearOf(f);
+      if (y !== undefined && townOf(f) && y > townYear) {
+        townYear = y;
+        town = f;
+      }
+    }
+  }
+  const townName = town ? townOf(town) : undefined;
+  if (!town || !townName) return [];
+  const terms = [`+${queryTerm(townName)}`];
+  const birth = (subject.facts ?? []).find(
+    (f) => (f.type === "Birth" || f.type === "Christening") && parts(f.standard_place).length > 0,
+  );
+  const born = birth ? countryOf(parts(birth.standard_place)) : undefined;
+  const townCountry = countryOf(parts(town.standard_place));
+  if (born && townCountry && born !== townCountry) terms.push(`+${queryTerm(born)}`);
+
+  const years = (subject.facts ?? []).map(yearOf).filter((y): y is number => y !== undefined);
+  const last = years.length > 0 ? Math.max(...years) : undefined;
+
+  const out: FamilySearch[] = [];
+  for (const p of parents) {
+    const given = firstWord(p.names[0]?.given);
+    if (given === "") continue;
+    const keywords = [`+"${given} ${surname}"`, ...terms].join(" ");
+    if (out.some((s) => s.keywords === keywords)) continue;
+    out.push({
+      tool: "fulltext_search",
+      keywords,
+      why: `a parent's plain name with the family's last town${terms.length > 1 ? " and the subject's birth country" : ""}: a death notice, obituary or estate file far from home may name the parents this way`,
+      ...(last !== undefined ? { yearFrom: last + 1, yearTo: last + PARENT_SEARCH_YEARS } : {}),
+      count: PARENT_SEARCH_COUNT,
+    });
+  }
+  return out.slice(0, FAMILY_PARENT_SEARCH_MAX);
 }
 
 /** Each sister's married surname, from one read of her with relatives. A failed read
