@@ -2032,3 +2032,146 @@ describe("otherItemsOnFilms — limits (#5118)", () => {
     expect(out.unchecked).toEqual([`${FILM}: these groups could not be read: ${ids[11]} (404)`]);
   });
 });
+
+describe("volumeSearchTool — titleContains (#5276)", () => {
+  // Every volume of a national census sits at the country; only the title names
+  // the parish. The tool reads them all (1,000 a page) and keeps the title matches.
+  const census = (name: string, title: string) =>
+    makeGroup({ groupName: name, title, indexedChildCount: 0, coverages: [{ place: "Norway", datesOrig: "1910/1910" }] });
+
+  function routeFetch(groups: MetadataRmsGroup[]) {
+    const bodies: Array<Record<string, unknown>> = [];
+    mockFetch.mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (url.includes("/fulltext/")) return makeFulltextResponse([]);
+      if (url.includes("group-service/group/search")) {
+        bodies.push(JSON.parse(init?.body ?? "{}"));
+        return makeOkResponse(makeSearchResponse(groups));
+      }
+      return makeOkResponse({});
+    });
+    return bodies;
+  }
+
+  const base: VolumeSearchInput = { standardPlace: "Norway", startYear: 1910, endYear: 1910 };
+
+  it("returns only the volumes whose title names the place, including a spelling one letter off", async () => {
+    const bodies = routeFetch([
+      census("111", "Hjelmeland, Norge, Folketelling"),
+      census("222", "Nerstrand, Norge, Folketelling"),
+      census("333", "Bergen, Norge, Folketelling"),
+    ]);
+    const result = await volumeSearchTool({ ...base, titleContains: ["Nedstrand"] }, LOCAL);
+    expect(result.results.map((g) => g.imageGroupNumber)).toEqual(["222"]);
+    expect(result.totalResults).toBe(1);
+    expect(result.titleSearch).toEqual({ volumesMatched: 3, volumesRead: 3 });
+    expect(result.titleMatchesLeftOut).toBeUndefined();
+    expect(result.nextPageToken).toBeUndefined();
+    expect(result.query.titleContains).toEqual(["Nedstrand"]);
+    expect(bodies[0].pageSize).toBe(1000);
+  });
+
+  it("answers no match as an empty page, still saying how many volumes were read", async () => {
+    routeFetch([census("111", "Hjelmeland, Norge, Folketelling")]);
+    const result = await volumeSearchTool({ ...base, titleContains: ["Tysvær"] }, LOCAL);
+    expect(result.results).toEqual([]);
+    expect(result.totalResults).toBe(0);
+    expect(result.titleSearch).toEqual({ volumesMatched: 1, volumesRead: 1 });
+  });
+
+  it("pages through the matches with a token that needs the same titleContains", async () => {
+    routeFetch([
+      census("1", "Bergen, Norge, Folketelling"),
+      census("2", "Bergen, Norge, Folketelling"),
+      census("3", "Voss, Norge, Folketelling"),
+      census("4", "Bergen, Norge, Folketelling"),
+    ]);
+    const first = await volumeSearchTool({ ...base, titleContains: ["Bergen"], pageSize: 2 }, LOCAL);
+    expect(first.results.map((g) => g.imageGroupNumber)).toEqual(["1", "2"]);
+    expect(first.titleMatchesLeftOut).toBe(1);
+    expect(first.nextPageToken).toMatch(/^vt1\./);
+
+    const second = await volumeSearchTool(
+      { ...base, titleContains: ["Bergen"], pageSize: 2, pageToken: first.nextPageToken },
+      LOCAL
+    );
+    expect(second.results.map((g) => g.imageGroupNumber)).toEqual(["4"]);
+    expect(second.titleMatchesLeftOut).toBeUndefined();
+    expect(second.nextPageToken).toBeUndefined();
+
+    await expect(
+      volumeSearchTool({ ...base, pageSize: 2, pageToken: first.nextPageToken }, LOCAL)
+    ).rejects.toThrow(/same titleContains/);
+  });
+
+  it("pages by group number, so a read in another order neither repeats nor skips a match", async () => {
+    const volumes = ["30", "4", "200", "1"].map((n) => census(n, "Bergen, Norge, Folketelling"));
+    let read = 0;
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.includes("/fulltext/")) return makeFulltextResponse([]);
+      if (url.includes("group-service/group/search")) {
+        read++;
+        return makeOkResponse(makeSearchResponse(read === 1 ? volumes : [...volumes].reverse()));
+      }
+      return makeOkResponse({});
+    });
+    const q = { ...base, titleContains: ["Bergen"], pageSize: 2 };
+    const first = await volumeSearchTool(q, LOCAL);
+    const second = await volumeSearchTool({ ...q, pageToken: first.nextPageToken }, LOCAL);
+    expect(first.results.map((g) => g.imageGroupNumber)).toEqual(["1", "4"]);
+    expect(second.results.map((g) => g.imageGroupNumber)).toEqual(["30", "200"]);
+  });
+
+  it("refuses an ordinary pageToken with titleContains", async () => {
+    routeFetch([]);
+    await expect(
+      volumeSearchTool({ ...base, titleContains: ["Bergen"], pageToken: "upstream-token" }, LOCAL)
+    ).rejects.toThrow(/not one a titleContains search returned/);
+  });
+
+  it("says how many volumes went unread when the place matches more than the read limit", async () => {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.includes("/fulltext/")) return makeFulltextResponse([]);
+      return makeOkResponse(
+        makeSearchResponse([census("222", "Nerstrand, Norge, Folketelling")], { totalCount: 25000 })
+      );
+    });
+    const result = await volumeSearchTool({ ...base, titleContains: ["Nedstrand"] }, LOCAL);
+    expect(result.titleSearch!.volumesMatched).toBe(25000);
+    expect(result.titleSearch!.volumesRead).toBeLessThan(25000);
+  });
+
+  it.each([
+    [[], /1 to 10 words/],
+    [["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"], /1 to 10 words/],
+    [["  "], /at least 3 letters/],
+    [["ab"], /at least 3 letters/],
+    [[42], /1 to 10 words/],
+  ])("refuses titleContains %j before any call", async (terms, message) => {
+    await expect(
+      volumeSearchTool({ ...base, titleContains: terms as string[] }, LOCAL)
+    ).rejects.toThrow(message);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("refuses titleContains with summary", async () => {
+    await expect(
+      volumeSearchTool({ ...base, titleContains: ["Bergen"], summary: true }, LOCAL)
+    ).rejects.toThrow(/omit summary or titleContains/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("leaves a search without titleContains on one upstream page", async () => {
+    const bodies = routeFetch([census("222", "Nerstrand, Norge, Folketelling")]);
+    const result = await volumeSearchTool(base, LOCAL);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].pageSize).toBe(50);
+    expect(result.titleSearch).toBeUndefined();
+    expect(result.query.titleContains).toBeUndefined();
+  });
+
+  it("is described in the schema", () => {
+    const props = volumeSearchSchema.inputSchema.properties as Record<string, unknown>;
+    expect(props.titleContains).toBeDefined();
+    expect(volumeSearchSchema.description).toContain("titleContains");
+  });
+});
