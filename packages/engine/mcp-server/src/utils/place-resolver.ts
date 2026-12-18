@@ -1414,6 +1414,24 @@ export async function placeSearchParent(place: string): Promise<string | null> {
 }
 
 /**
+ * The full name of the latest representation of the place `standardPlace` names: the one valid
+ * today, or else the one that ended last ("Grahamstown, Albany, Cape Colony" is "Makhanda, Sarah
+ * Baartman, Eastern Cape, South Africa"; "Cape Colony", which has none valid today, is "Cape
+ * Province, South Africa"). Null when the name resolves to no one place, when its latest
+ * representation is that name, or when a lookup fails.
+ */
+export async function latestStandardPlace(standardPlace: string): Promise<string | null> {
+  const resolution = await resolveStandardPlaceToPlaceId(standardPlace);
+  if (resolution.kind !== "resolved") return null;
+  const latest = (await placeReps(resolution.placeId))
+    .map((rep) => ({ name: rep.fullName, years: repYears(rep.dateRange) }))
+    .filter((d): d is { name: string; years: YearSpan } => d.years !== null && !!d.name)
+    // Two open ends subtract to NaN, which is falsy: the later start then decides.
+    .sort((a, b) => b.years.to - a.years.to || b.years.from - a.years.from)[0]?.name;
+  return latest && normalizeKey(latest) !== normalizeKey(standardPlace) ? latest : null;
+}
+
+/**
  * The names `record_search` searches a typed place under: the typed text, then
  * every full name the resolved place has had (issue #4067,
  * record-search-tool-spec-v2.md "Life event fields"). FamilySearch matches a

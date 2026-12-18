@@ -15,9 +15,11 @@ vi.mock("../../src/tools/place-search.js", () => ({
 
 const mockStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
 const mockStandardPlaceToRepId = vi.hoisted(() => vi.fn());
+const mockLatestStandardPlace = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/place-resolver.js", () => ({
   standardPlaceToPlaceId: mockStandardPlaceToPlaceId,
   standardPlaceToRepId: mockStandardPlaceToRepId,
+  latestStandardPlace: mockLatestStandardPlace,
 }));
 
 const mockGetPlaceById = vi.hoisted(() => vi.fn());
@@ -112,6 +114,8 @@ beforeEach(() => {
   mockStandardPlaceToPlaceId.mockResolvedValue(null); // default: rely on the leaf name
   mockStandardPlaceToRepId.mockReset();
   mockStandardPlaceToRepId.mockResolvedValue("rep-1");
+  mockLatestStandardPlace.mockReset();
+  mockLatestStandardPlace.mockResolvedValue(null); // default: no later name
   mockGetPlaceById.mockReset();
   mockGetPlaceById.mockResolvedValue(null);
   mockFetch.mockReset();
@@ -245,6 +249,63 @@ describe("wikiPlacePageTool — home section", () => {
     expect(broaderPlaces("Chelmsford, Essex, England")).toEqual(["Essex, England", "England"]);
     expect(broaderPlaces(" Town ,  Country ")).toEqual(["Country"]);
     expect(broaderPlaces("Nowhere")).toEqual([]);
+  });
+
+  it("names a historical place's latest name and its broader places after its own (issue #5274)", async () => {
+    mockLatestStandardPlace.mockResolvedValueOnce("Makhanda, Sarah Baartman, Eastern Cape, South Africa");
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Grahamstown, Albany, Cape Colony", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Grahamstown, Albany, Cape Colony". ' +
+        'Call again with a broader place: "Albany, Cape Colony", then "Cape Colony". ' +
+        `FamilySearch's latest name for this place is "Makhanda, Sarah Baartman, Eastern Cape, South Africa": ` +
+        'call again with "Makhanda, Sarah Baartman, Eastern Cape, South Africa", then "Sarah Baartman, Eastern Cape, South Africa", ' +
+        'then "Eastern Cape, South Africa", then "South Africa". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+    expect(mockLatestStandardPlace).toHaveBeenCalledWith("Grahamstown, Albany, Cape Colony");
+  });
+
+  it("leads a one-part historical place with no broader place of its own on to its latest name", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockLatestStandardPlace.mockResolvedValueOnce("Cape Province, South Africa");
+
+    const routine = await wikiPlacePageTool({ standardPlace: "Cape Colony", section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Colony". ' +
+        `FamilySearch's latest name for this place is "Cape Province, South Africa": ` +
+        'call again with "Cape Province, South Africa", then "South Africa". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("repeats no place the answer already names when the latest name shares its broader places", async () => {
+    mockLatestStandardPlace.mockResolvedValueOnce("New Town, Old County, Country");
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Old Town, Old County, Country", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Old Town, Old County, Country". ' +
+        'Call again with a broader place: "Old County, Country", then "Country". ' +
+        `FamilySearch's latest name for this place is "New Town, Old County, Country": call again with "New Town, Old County, Country". ` +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("asks for no latest name when the page resolves", async () => {
+    mockFetch.mockResolvedValueOnce(pageResponse("Portugal_Genealogy", "# Portugal"));
+
+    await wikiPlacePageTool({ standardPlace: "Portugal", section: "getting_started" }, LOCAL);
+    expect(mockLatestStandardPlace).not.toHaveBeenCalled();
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {
