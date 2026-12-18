@@ -3,7 +3,7 @@
 # from the environment or SAS), migrate.py and sql/ (U9: the start reads the ledger against
 # these files and runs no DDL; `python migrate.py` from /app is the one applier), and the
 # engine's bundled FamilySearch client config, which web/auth.py reads for sign-in -- that
-# file is the client id's sole source (CLAUDE.md, auth). Nothing from apps/server/app is
+# file is the client id's sole source (packages/engine/CLAUDE.md, auth). Nothing from apps/server/app is
 # copied: web/auth.py is a vendored port, not an import.
 
 FROM python:3.12-slim

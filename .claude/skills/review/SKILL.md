@@ -270,7 +270,8 @@ looks like. Say so in the report and name which one:
   every site `CLAUDE.md` lists for a new field.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a
   credential.
-- Reverses something in `docs/adrs/` or contradicts a `CLAUDE.md` rule.
+- Reverses something in `docs/adrs/` or contradicts a rule in `CLAUDE.md`,
+  `packages/engine/CLAUDE.md` or `eval/CLAUDE.md`.
 - Is hard to undo: a data migration, a write to user state, anything
   user-facing or talking to an external service.
 

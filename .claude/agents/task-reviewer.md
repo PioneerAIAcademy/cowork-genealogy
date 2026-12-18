@@ -173,7 +173,8 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
   value on a closed enum, or a tree-shape change.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
 - Adds an MCP tool, or changes an existing tool's contract.
-- Reverses an ADR, or contradicts a `CLAUDE.md` rule.
+- Reverses an ADR, or contradicts a rule in `CLAUDE.md`, `packages/engine/CLAUDE.md` or
+  `eval/CLAUDE.md`.
 - Hard to undo: a data migration, a write to user state, anything user-facing or
   talking to an external service.
 

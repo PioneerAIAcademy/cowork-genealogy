@@ -111,7 +111,8 @@ tool runs RAG retrieval over the FamilySearch Wiki. Both call hosted
 sidecar APIs (Pop Stats and `wiki-query-api`); the compiled-in defaults point at
 a developer's host, publicly reachable through Tailscale Funnel, so every install
 reaches it. `wikiApiUrl` and `popStatsUrl` in `~/.familysearch-mcp/config.json`
-override them (CLAUDE.md, "External service dependencies").
+override them (`packages/engine/CLAUDE.md`, "External service
+dependencies").
 
 Tool specs live in `docs/specs/<tool>-tool-spec.md`.
 
