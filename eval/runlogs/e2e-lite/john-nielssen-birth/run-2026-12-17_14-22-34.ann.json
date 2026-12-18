@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "notes": {
+    "f1": "Gives 19 Mar 1844 at Klep, Bygland from the baptism (a supporting source); does not mention the Åseral birthplace the 1865 and 1875 censuses give, which the finding allows as an alternative."
+  },
+  "annotator": "clack391",
+  "findings_hash": "aae7a2dacb68cc62584736019e3ebf0d73152e86f45b37b78a62c15bd5f59a80",
+  "blind_bundle_digest": "a9b6183b6fd791520d74596ff2ecdc34237f36df0b6685dfd80346cc42fde5e4"
+}
