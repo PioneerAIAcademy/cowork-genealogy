@@ -15,9 +15,11 @@ vi.mock("../../src/tools/place-search.js", () => ({
 
 const mockStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
 const mockStandardPlaceToRepId = vi.hoisted(() => vi.fn());
+const mockPlaceReps = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/place-resolver.js", () => ({
   standardPlaceToPlaceId: mockStandardPlaceToPlaceId,
   standardPlaceToRepId: mockStandardPlaceToRepId,
+  placeReps: mockPlaceReps,
 }));
 
 const mockGetPlaceById = vi.hoisted(() => vi.fn());
@@ -114,6 +116,8 @@ beforeEach(() => {
   mockStandardPlaceToRepId.mockResolvedValue("rep-1");
   mockGetPlaceById.mockReset();
   mockGetPlaceById.mockResolvedValue(null);
+  mockPlaceReps.mockReset();
+  mockPlaceReps.mockResolvedValue([]);
   mockFetch.mockReset();
   mockGetWikiApiUrl.mockReset();
   mockGetWikiApiUrl.mockResolvedValue(API_BASE);
@@ -239,6 +243,115 @@ describe("wikiPlacePageTool — home section", () => {
       'No wiki page found for "Cape Province, South Africa". Call again with a broader place: "South Africa". ' +
         "A broader place's 'home' page lists its record-type pages in topicPages."
     );
+  });
+
+  // Measured 2026-12-17: place 4121519 (Grahamstown) and 6279970 (Cape Colony) in the Places API.
+  const GRAHAMSTOWN_REPS = [
+    { placeRepId: "1", fullName: "Grahamstown, Albany, Cape Province, South Africa", dateRange: "+1910/+1994", names: [] },
+    { placeRepId: "2", fullName: "Makhanda, Sarah Baartman, Eastern Cape, South Africa", dateRange: "+2018/", names: [] },
+    { placeRepId: "3", fullName: "Grahamstown, Albany, Cape Colony", dateRange: "+1812/+1910", names: [] },
+  ];
+  const CAPE_COLONY_REPS = [
+    { placeRepId: "4", fullName: "Cape Province, South Africa", dateRange: "+1910/+1994", names: [] },
+    { placeRepId: "5", fullName: "Cape Colony", dateRange: "+1652/+1910", names: [] },
+  ];
+
+  it("names the country a historical place's later names put it in (issue #5323)", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockStandardPlaceToPlaceId.mockResolvedValue("4121519");
+    mockPlaceReps.mockResolvedValue(GRAHAMSTOWN_REPS);
+    mockGetPlaceCandidateNames.mockResolvedValue([]);
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Grahamstown, Albany, Cape Colony", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Grahamstown, Albany, Cape Colony". Call again with a broader place: ' +
+        '"Albany, Cape Colony", then "Cape Colony", then "South Africa". ' +
+        '"South Africa" is the country the place\'s later names put it in. ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+    expect(mockPlaceReps).toHaveBeenCalledWith("4121519");
+  });
+
+  it("gives a historical country with no parent its later country to call with (issue #5323)", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockStandardPlaceToPlaceId.mockResolvedValue("6279970");
+    mockPlaceReps.mockResolvedValue(CAPE_COLONY_REPS);
+    mockGetPlaceCandidateNames.mockResolvedValue([]);
+
+    const routine = await wikiPlacePageTool({ standardPlace: "Cape Colony", section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Colony". Call again with a broader place: "South Africa". ' +
+        '"South Africa" is the country the place\'s later names put it in. ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("adds no country the place's own name already ends in", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockStandardPlaceToPlaceId.mockResolvedValue("6279970");
+    mockPlaceReps.mockResolvedValue(CAPE_COLONY_REPS);
+    mockGetPlaceCandidateNames.mockResolvedValue([]);
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Cape Province, South Africa", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Province, South Africa". Call again with a broader place: "South Africa". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("adds no later country when the place's own country has a home page", async () => {
+    mockFetch.mockImplementation(async (url: string) =>
+      String(url).endsWith("/page/England_Genealogy") ? pageResponse("England_Genealogy", "# England") : NOT_FOUND,
+    );
+    mockStandardPlaceToPlaceId.mockResolvedValue("1");
+    mockPlaceReps.mockResolvedValue([
+      { placeRepId: "6", fullName: "Chelmsford, Essex, England", dateRange: "+1066/+1801", names: [] },
+      { placeRepId: "7", fullName: "Chelmsford, Essex, England, United Kingdom", dateRange: "+1801/", names: [] },
+    ]);
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Chelmsford, Essex, England", section: "online_records" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Chelmsford, Essex, England". Call again with a broader place: "Essex, England", then "England". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+    expect(mockFetch).toHaveBeenCalledWith(`${API_BASE}/page/England_Genealogy`, expect.objectContaining({ method: "GET" }));
+  });
+
+  it("keeps the plain answer when the later-names lookup fails or finds nothing", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockStandardPlaceToPlaceId.mockRejectedValue(new Error("Places API error: 503"));
+
+    const failed = await wikiPlacePageTool(
+      { standardPlace: "Grahamstown, Albany, Cape Colony", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(RoutineAnswer);
+    expect((failed as Error).message).toBe(
+      'No wiki page found for "Grahamstown, Albany, Cape Colony". Call again with a broader place: ' +
+        '"Albany, Cape Colony", then "Cape Colony". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+
+    mockStandardPlaceToPlaceId.mockResolvedValue("6279970");
+    mockPlaceReps.mockResolvedValue([]);
+    mockGetPlaceCandidateNames.mockResolvedValue([]);
+    const empty = await wikiPlacePageTool({ standardPlace: "Cape Colony", section: "getting_started" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect((empty as Error).message).toBe('No wiki page found for "Cape Colony".');
   });
 
   it("lists the broader places narrowest first", () => {

@@ -197,7 +197,21 @@ anything below that.
    (`broaderPlaces`: `Call again with a broader place: "Essex, England", then "England".
    A broader place's 'home' page lists its record-type pages in topicPages.`), because
    an agent given the bare message for a town stopped surveying instead of broadening
-   (measured 2026-12-14 in a skill case). If a Places lookup failed on
+   (measured 2026-12-14 in a skill case). The list then goes on to the countries the
+   place's **later** Places representations put it in that its own name does not
+   (`laterCountries`: the representations whose date range starts after the one named
+   `standardPlace`, latest first), with the sentence `"South Africa" is the country the
+   place's later names put it in.`, but only when the country its own name ends in has no
+   `home` page: England has one, so `Chelmsford, Essex, England` is not sent on to the
+   United Kingdom. The Places lookup comes first and the country's page is asked for only
+   when a later country turns up, so a place with no later country costs no extra wiki
+   request. A place named for its own date can sit under a
+   historical country the wiki has no page for: `Grahamstown, Albany, Cape Colony`
+   (1812–1910) broadened only to `Cape Colony`, whose answer was the bare message, and an
+   agent took that as the end of the survey and never reached South Africa's record-type
+   pages (measured 2026-12-17 in the `death-abroad` skill case). A place that does
+   not resolve, a `standardPlace` that is none of its representations, or a failed lookup
+   adds nothing, and the answer stays a `RoutineAnswer`. If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
    never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
@@ -433,7 +447,7 @@ the line; they cannot prove a model reads them all.
 | 5xx from API | Throw: `wiki-query-api error: {status}` |
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.`, followed by the country's page and the corpus search's first titles when those lookups find them (see step 4 of `wiki_read`) |
-| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with (see step 4 above) |
+| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part or with later names under another country, by the broader places to call with (see step 4 above) |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
 | `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
 | Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.`; the same set the input schema advertises |
