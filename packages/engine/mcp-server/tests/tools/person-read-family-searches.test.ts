@@ -15,6 +15,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import {
   familySearchesFor,
   familySurnameTerm,
+  parentSearches,
   personReadTool,
   readSisterSpouses,
   treeStopsEarly,
@@ -157,6 +158,119 @@ describe("familySearchesFor", () => {
   it("offers at most four searches", () => {
     const spouses = ["Holtan", "Berg", "Dahl", "Moe", "Lie"].map((surname) => ({ sister: "Marith", surname }));
     expect(familySearchesFor(stoppedEarly([sister]), spouses)).toHaveLength(4);
+  });
+});
+
+describe("parentSearches", () => {
+  /** A subject born in one country and last seen with parents who moved on. */
+  function emigrant(opts: { born?: string; town?: string; dadSurname?: string; noYears?: boolean } = {}): PersonReadResult {
+    const subject: TreePerson = {
+      ...tp(SUBJECT, "James C", "Walker", "Male"),
+      facts: opts.noYears
+        ? [{ type: "Birth", standard_place: opts.born ?? "Scotland, United Kingdom" }]
+        : [
+            { type: "Birth", standard_date: "1888", standard_place: opts.born ?? "Scotland, United Kingdom" },
+            { type: "Residence", standard_date: "31 Mar 1901", standard_place: "West Derby, Lancashire, England, United Kingdom" },
+            { type: "Death" },
+          ],
+    };
+    const later = { type: "Residence", standard_date: "1911", standard_place: opts.town ?? "Liverpool, Lancashire, England, United Kingdom" };
+    return {
+      persons: [
+        subject,
+        { ...tp(DAD, "William", opts.dadSurname ?? "Walker", "Male"), facts: [later] },
+        { ...tp(MUM, "Agnes Arthur", "Smith", "Female"), facts: [later] },
+      ],
+      relationships: [
+        { type: "ParentChild", parent: DAD, child: SUBJECT },
+        { type: "ParentChild", parent: MUM, child: SUBJECT },
+      ],
+      sources: [],
+    };
+  }
+
+  it("names each parent plainly, with the parents' latest town and the birth country", () => {
+    const out = parentSearches(emigrant());
+    expect(out.map((s) => s.keywords)).toEqual([
+      '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
+    ]);
+    expect(out[0]).toMatchObject({ tool: "fulltext_search", yearFrom: 1902, yearTo: 1961, count: 20 });
+    expect(out[0].why).toContain("birth country");
+    expect(out[0].why).toContain("run the mother's search even when the father's finds nothing");
+  });
+
+  it("leaves out the birth country when the town is in it", () => {
+    const out = parentSearches(emigrant({ born: "Ohio, United States", town: "Toledo, Lucas, Ohio, United States" }));
+    expect(out.map((s) => s.keywords)).toEqual(['+"Agnes Walker" +Toledo', '+"William Walker" +Toledo']);
+    expect(out[0].why).not.toContain("birth country");
+  });
+
+  it("quotes a town of more than one word", () => {
+    expect(parentSearches(emigrant({ town: "New York, New York, United States" }))[0].keywords)
+      .toBe('+"Agnes Walker" +"New York" +Scotland');
+  });
+
+  it("gives a father of another surname no search, and a patronymic family none", () => {
+    expect(parentSearches(emigrant({ dadSurname: "Smith" })).map((s) => s.keywords))
+      .toEqual(['+"Agnes Walker" +Liverpool +Scotland']);
+    const patronymic = emigrant({ dadSurname: "Olssen" });
+    patronymic.persons[0].names = [{ given: "Gunhild", surname: "Engelsen" }];
+    expect(parentSearches(patronymic)).toEqual([]);
+  });
+
+  it("puts the mother first, then the family's father, and skips a stepfather of another surname", () => {
+    const tree = emigrant();
+    tree.persons.splice(1, 0, { ...tp("STEP-001", "John", "Smith", "Male"), facts: [] });
+    tree.relationships.push({ type: "ParentChild", parent: "STEP-001", child: SUBJECT });
+    expect(parentSearches(tree).map((s) => s.keywords)).toEqual([
+      '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
+    ]);
+  });
+
+  it("offers none when no residence is dated", () => {
+    const undated = emigrant();
+    for (const p of undated.persons) p.facts = (p.facts ?? []).filter((f) => f.type !== "Residence");
+    expect(parentSearches(undated)).toEqual([]);
+  });
+
+  it("takes the city above a district, and the country only from standardized places", () => {
+    expect(parentSearches(emigrant({ town: "Mossley Hill, Liverpool, Lancashire, England, United Kingdom" }))[0].keywords)
+      .toBe('+"Agnes Walker" +Liverpool +Scotland');
+    const unstandardized = emigrant();
+    unstandardized.persons[0].facts = [{ type: "Birth", standard_date: "1888", place: "Dumbarton" }];
+    expect(parentSearches(unstandardized)[0].keywords).toBe('+"Agnes Walker" +Liverpool');
+  });
+
+  it("takes the birth country from a christening when the birth has no place", () => {
+    const tree = emigrant();
+    tree.persons[0].facts = [
+      { type: "Birth", standard_date: "1888" },
+      { type: "Christening", standard_date: "1888", standard_place: "Bonhill, Dunbartonshire, Scotland, United Kingdom" },
+    ];
+    expect(parentSearches(tree)[0].keywords).toBe('+"Agnes Walker" +Liverpool +Scotland');
+  });
+
+  it("skips a parent with no given name, and gives no years when the subject has no dated fact", () => {
+    const noName = emigrant();
+    noName.persons[2].names = [{ given: "", surname: "Smith" }];
+    expect(parentSearches(noName).map((s) => s.keywords)).toEqual(['+"William Walker" +Liverpool +Scotland']);
+    const out = parentSearches(emigrant({ noYears: true }));
+    expect(out[0].yearFrom).toBeUndefined();
+    expect(out[0].yearTo).toBeUndefined();
+    expect(out[0].count).toBe(20);
+  });
+
+  it("comes after the other family searches, which keep their cap of four", () => {
+    const tree = emigrant();
+    const spouses = ["Holtan", "Berg", "Dahl", "Moe", "Lie"].map((surname) => ({ sister: "Helen", surname }));
+    const out = familySearchesFor(tree, spouses);
+    expect(out).toHaveLength(6);
+    expect(out.slice(4).map((s) => s.keywords)).toEqual([
+      '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
+    ]);
   });
 });
 
@@ -310,6 +424,34 @@ describe("person_read familySearches", () => {
     expect(await readSisterSpouses(full, LOCAL, Date.now() - 1)).toEqual([]);
     expect(mockFetch).not.toHaveBeenCalled();
     expect((await readSisterSpouses(full, LOCAL, Date.now() + 10_000)).map((m) => m.surname)).toEqual(["Holtan"]);
+  });
+
+  it("offers the parent searches for a lost subject whose sisters give no married surname", async () => {
+    const fact = (type: string, date: string, place: string) => ({
+      type: `http://gedcomx.org/${type}`,
+      date: { original: date },
+      place: { original: place },
+    });
+    const later = fact("Residence", "1911", "Liverpool, Lancashire, England, United Kingdom");
+    route({
+      [SUBJECT]: {
+        persons: [
+          { ...fsPerson(SUBJECT, "James C", "Walker", "Male"), facts: [fact("Birth", "1888", "Scotland, United Kingdom")] },
+          { ...fsPerson(DAD, "William", "Walker", "Male"), facts: [later] },
+          { ...fsPerson(MUM, "Agnes Arthur", "Walker", "Female"), facts: [later] },
+        ],
+        relationships: [],
+        childAndParentsRelationships: [capr(SUBJECT)],
+      },
+      [DAD]: { persons: [], relationships: [], childAndParentsRelationships: [] },
+      [MUM]: { persons: [], relationships: [], childAndParentsRelationships: [] },
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.familySearches).toEqual([
+      // The place lookup is mocked to standardize nothing, so no country term.
+      expect.objectContaining({ keywords: '+"Agnes Walker" +Liverpool', yearFrom: 1889, yearTo: 1948, count: 20 }),
+      expect.objectContaining({ keywords: '+"William Walker" +Liverpool', count: 20 }),
+    ]);
   });
 
   it("never reads past a starting-tree fixture", async () => {
