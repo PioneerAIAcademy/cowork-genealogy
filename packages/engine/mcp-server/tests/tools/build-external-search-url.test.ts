@@ -859,7 +859,7 @@ describe("build_external_search_url", () => {
   });
 
   describe("unsupported site", () => {
-    it("names exactly the nineteen supported sites", () => {
+    it("names exactly the twenty supported sites", () => {
       const r = buildExternalSearchUrl({
         site: "wiewaswie",
         attributes: { givenName: "Patrick", surname: "Flynn" },
@@ -889,6 +889,7 @@ describe("build_external_search_url", () => {
           "matricula",
           "openarch",
           "blm_glo",
+          "geneteka",
         ].sort(),
       );
     });
@@ -2278,6 +2279,187 @@ describe("build_external_search_url", () => {
 
     it("is advertised in the schema's site enum", () => {
       expect(buildExternalSearchUrlSchema.inputSchema.properties.site.enum).toContain("blm_glo");
+    });
+  });
+
+  // Geneteka (spec §10.2). Measured 2026-12-10: the province code `w` is
+  // required — no `w`, or a wrong one, returns 0 rows for a search with hits —
+  // so a place that names no current province refuses rather than building a
+  // URL whose nil reads as evidence of absence.
+  describe("geneteka (Polish Genealogical Society index)", () => {
+    const BASE = "https://geneteka.genealodzy.pl/index.php?op=gt&lang=eng";
+    const ok = (r: ReturnType<typeof buildExternalSearchUrl>) => {
+      expect(r.ok).toBe(true);
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      return r;
+    };
+
+    it("a marriage search takes the spouse as the second person, the province from the place, and ±2 years", () => {
+      const r = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: {
+            givenName: "Jan",
+            surname: "Nowak",
+            spouseGivenName: "Anna",
+            spouseSurname: "Kowalska",
+            marriageYear: 1850,
+            marriagePlace: "Ropczyce, Ropczyce-Sędziszów, Podkarpackie, Poland",
+          },
+        }),
+      );
+      expect(r.url).toBe(
+        `${BASE}&bdm=S&w=09pk&rid=S&search_lastname=Nowak&search_name=Jan` +
+          "&search_lastname2=Kowalska&search_name2=Anna&from_date=1848&to_date=1852",
+      );
+      expect(r.access).toBe("free");
+      expect(r.notes.some((n) => /1848–1852, 2 years either side of the marriage year/.test(n))).toBe(true);
+    });
+
+    it("a birth search uses B, and spouse names are reported unused", () => {
+      const r = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: {
+            surname: "Nowak",
+            spouseSurname: "Kowalska",
+            birthYear: 1820,
+            birthPlace: "Kraków, Kraków, Lesser Poland Voivodeship, Poland",
+          },
+        }),
+      );
+      expect(r.url).toBe(`${BASE}&bdm=B&w=06mp&rid=B&search_lastname=Nowak&from_date=1818&to_date=1822`);
+      expect(r.notes.some((n) => /'spouseSurname' is not used by geneteka on a birth search/.test(n))).toBe(true);
+    });
+
+    it("a death search uses D; a birth with a place and no year has no dates", () => {
+      const d = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: { surname: "Nowak", deathYear: 1900, deathPlace: "Lublin, Lublin, Poland" },
+        }),
+      );
+      expect(d.url).toBe(`${BASE}&bdm=D&w=03lb&rid=D&search_lastname=Nowak&from_date=1898&to_date=1902`);
+      const b = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" },
+        }),
+      );
+      expect(b.url).toBe(`${BASE}&bdm=B&w=03lb&rid=B&search_lastname=Nowak`);
+    });
+
+    it("Polish names are sent as UTF-8", () => {
+      const r = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: { givenName: "Łucja", surname: "Skóra", birthPlace: "Mielec, Mielec, Podkarpackie, Poland" },
+        }),
+      );
+      expect(r.url).toBe(`${BASE}&bdm=B&w=09pk&rid=B&search_lastname=Sk%C3%B3ra&search_name=%C5%81ucja`);
+    });
+
+    it.each([
+      ["Wrocław, Wrocław, Lower Silesia, Poland", "01ds"],
+      ["Bydgoszcz, Bydgoszcz, Kuyavia-Pomerania, Poland", "02kp"],
+      ["Lublin, Lublin, Poland", "03lb"],
+      ["Zielona Góra, Zielona Góra, Lubusz, Poland", "04ls"],
+      ["Łódź, Łódź, Łódź, Poland", "05ld"],
+      ["Kraków, Kraków, Lesser Poland Voivodeship, Poland", "06mp"],
+      ["Płock, Płock, Masovia, Poland", "07mz"],
+      ["Warszawa, Warszawa, Masovia, Poland", "71wa"],
+      ["Opole, Opole, Opole, Poland", "08op"],
+      ["Rzeszów, Rzeszów, Podkarpackie, Poland", "09pk"],
+      ["Białystok, Białystok, Podlaskie, Poland", "10pl"],
+      ["Gdańsk, Gdańsk, Pomerania, Poland", "11pm"],
+      ["Katowice, Katowice, Silesia, Poland", "12sl"],
+      ["Kielce, Kielce, Świętokrzyskie, Poland", "13sk"],
+      ["Olsztyn, Olsztyn, Warmia-Masuria, Poland", "14wm"],
+      ["Poznań, Poznań, Greater Poland, Poland", "15wp"],
+      ["Szczecin, Szczecin, West Pomerania, Poland", "16zp"],
+      ["Kielce, Świętokrzyskie Voivodeship, Poland", "13sk"],
+      ["Rzeszów, województwo podkarpackie, Polska", "09pk"],
+      ["Mielec, Subcarpathian Voivodeship, Poland", "09pk"],
+      ["Lviv, Lviv, Ukraine", "21uk"],
+      ["Grodno, Grodno, Belarus", "22br"],
+      ["Vilnius, Vilnius, Lithuania", "23lt"],
+    ] as const)("%s → w=%s", (place, code) => {
+      const r = ok(buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: place } }));
+      expect(new URL(r.url).searchParams.get("w")).toBe(code);
+    });
+
+    it.each([
+      ["a Prussian form whose province name is reused today", "Breslau, Breslau, Silesia, Prussia, Germany"],
+      ["a Prussian Pomerania form", "Stettin, Stettin, Pomerania, Prussia, Germany"],
+      ["an Austrian form", "Przemyśl, Przemyśl District, Galicia"],
+      ["a 1975-1999 province", "Przemyśl, Przemyśl, Poland"],
+      ["a country alone", "Poland"],
+      ["a place outside Poland", "Berlin, Berlin, Germany"],
+    ])("refuses %s as place_unresolved", (_label, place) => {
+      const r = buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: place } });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+      expect(r.errors[0]).toMatch(/ending "<province>, Poland"/);
+    });
+
+    it("refuses a call with no place before checking the surname", () => {
+      const r = buildExternalSearchUrl({ site: "geneteka", attributes: { givenName: "Jan" } });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+    });
+
+    it("refuses a call with no surname as no_attributes, saying why", () => {
+      const r = buildExternalSearchUrl({
+        site: "geneteka",
+        attributes: { givenName: "Jan", birthPlace: "Lublin, Lublin, Poland" },
+      });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("no_attributes");
+      expect(r.errors.some((e) => /geneteka needs a surname/.test(e))).toBe(true);
+    });
+
+    it("takes the province from another event's place when the chosen event has none, and says so", () => {
+      const r = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: { surname: "Nowak", marriageYear: 1850, birthPlace: "Lublin, Lublin, Poland" },
+        }),
+      );
+      expect(r.url).toBe(`${BASE}&bdm=S&w=03lb&rid=S&search_lastname=Nowak&from_date=1848&to_date=1852`);
+      expect(r.notes.some((n) => /province came from 'birthPlace'/.test(n))).toBe(true);
+      expect(r.notes.some((n) => /'birthPlace' is not used/.test(n))).toBe(false);
+    });
+
+    it("reports a losing event's year as unused (one event per search)", () => {
+      const r = ok(
+        buildExternalSearchUrl({
+          site: "geneteka",
+          attributes: {
+            surname: "Nowak",
+            marriageYear: 1850,
+            marriagePlace: "Lublin, Lublin, Poland",
+            birthYear: 1825,
+          },
+        }),
+      );
+      expect(new URL(r.url).searchParams.get("bdm")).toBe("S");
+      expect(r.notes.some((n) => /'birthYear' is not used by geneteka when marriage attributes are supplied/.test(n))).toBe(
+        true,
+      );
+    });
+
+    it("carries the site's standing caution about province and indexed years", () => {
+      const r = ok(
+        buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" } }),
+      );
+      expect(r.notes.some((n) => /one province at a time/.test(n) && /not evidence of absence/.test(n))).toBe(true);
+    });
+
+    it("is advertised in the schema's site enum", () => {
+      expect(buildExternalSearchUrlSchema.inputSchema.properties.site.enum).toContain("geneteka");
     });
   });
 });
