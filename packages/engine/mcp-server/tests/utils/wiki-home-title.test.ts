@@ -134,9 +134,10 @@ describe("typeWordFits", () => {
   });
 
   it("lets a Municipality take the wiki's Parish of the same name, and nothing more", () => {
-    expect(typeWordFits("parish", "Municipality", "Parish")).toBe(true); // Voss, Hordaland, Norway
-    expect(typeWordFits("parish", "Municipality", "(Holem) Parish")).toBe(true); // Sigdal, Buskerud, Norway
-    expect(typeWordFits("parish", "Municipality", "Valgmenighed Parish")).toBe(false); // Vejle, Denmark
+    expect(typeWordFits("parish", "Municipality", "Parish", "Norway")).toBe(true); // Voss, Hordaland, Norway
+    expect(typeWordFits("parish", "Municipality", "(Holem) Parish", "Norway")).toBe(true); // Sigdal, Buskerud, Norway
+    expect(typeWordFits("parish", "Municipality", "Parish", "Denmark")).toBe(false); // Give, Vejle, Denmark
+    expect(typeWordFits("parish", "Municipality", "Valgmenighed Parish", "Norway")).toBe(false); // a congregation, not the municipality's parish
     expect(typeWordFits("parish", "Municipality")).toBe(false);
     expect(typeWordFits("county", "Municipality", "County")).toBe(false);
     expect(typeWordFits("city", "Municipality", "City")).toBe(false); // Vejle City, Vejle, Denmark

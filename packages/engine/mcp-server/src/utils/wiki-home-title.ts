@@ -18,13 +18,14 @@
  *  - The Places API type is not the wiki's word: East Baton Rouge is typed
  *    `County` but the wiki says `Parish` (Louisiana), and Alaska's equivalents
  *    are boroughs. `County` therefore also admits Parish and Borough.
- *  - Norway's places are typed `Municipality`, and the wiki titles each as the
- *    parish of the same name (`Voss Parish, Hordaland, Norway Genealogy`,
- *    `Sigdal (Holem) Parish, Buskerud, Norway Genealogy`). A municipality
- *    admits Parish only when nothing but a bracketed name comes between the
- *    leaf and the word: Vejle, Denmark, also a Municipality, ranks
- *    `Vejle Valgmenighed Parish`, one congregation inside it (measured
- *    2026-12-17).
+ *  - `Municipality` admits `Parish` only in Norway, where FamilySearch keeps no
+ *    parish place apart from the municipality, and only when nothing but a
+ *    bracketed name comes between the leaf and the word (`Voss Parish,
+ *    Hordaland, Norway Genealogy`, `Sigdal (Holem) Parish, Buskerud, Norway
+ *    Genealogy`). Denmark's 1970–2006 municipalities are typed `Municipality`
+ *    too, but each holds its namesake parish as a separate place (`Give, Give,
+ *    Vejle, Denmark` inside `Give, Vejle, Denmark`), so `Give Parish, Vejle,
+ *    Denmark Genealogy` is not Give's page (measured 2026-12-17).
  */
 
 /**
@@ -97,13 +98,15 @@ export function homeTitleShape(title: string, parts: string[]): HomeTitleShape {
 /**
  * Whether a title's type word fits the Places API `type` for the place.
  * `qualifier` is what the title puts between the leaf and its parent
- * (`Parish`, `(Holem) Parish`, `Valgmenighed Parish`).
+ * (`Parish`, `(Holem) Parish`, `Valgmenighed Parish`); `country` is the
+ * standardPlace's last part.
  */
-export function typeWordFits(typeWord: string, placeType: string | null, qualifier = ""): boolean {
+export function typeWordFits(typeWord: string, placeType: string | null, qualifier = "", country = ""): boolean {
   if (!placeType) return false;
   const ty = placeType.toLowerCase();
   if (/^\([^()]+\)\s+/.test(qualifier.trim()) && !ty.includes("municipality")) return false;
   if (ty.includes(typeWord)) return true;
   if (ty.includes("county") && (typeWord === "parish" || typeWord === "borough")) return true;
-  return ty.includes("municipality") && /^(\([^()]+\)\s+)?parish$/i.test(qualifier.trim());
+  return ty.includes("municipality") && country.trim().toLowerCase() === "norway" &&
+    /^(\([^()]+\)\s+)?parish$/i.test(qualifier.trim());
 }

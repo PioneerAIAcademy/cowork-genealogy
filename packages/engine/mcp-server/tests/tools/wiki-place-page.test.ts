@@ -508,6 +508,24 @@ describe("wikiPlacePageTool — a sub-national home page (issue #2486 item B)", 
     expect(result.url).toBe("https://www.familysearch.org/en/wiki/Sigdal_(Holem)_Parish,_Buskerud,_Norway_Genealogy");
   });
 
+  it("never gives a Norwegian municipality a congregation's parish page inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Voss Valgmenighet Parish, Hordaland, Norway Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Voss, Hordaland, Norway", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
+  it("never gives a Danish municipality the parish of the same name inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Give Parish, Vejle, Denmark Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Give, Vejle, Denmark", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
   it("never gives a municipality a congregation's parish page inside it", async () => {
     mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
     mockFetch.mockResolvedValueOnce(
