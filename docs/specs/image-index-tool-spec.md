@@ -24,7 +24,7 @@ different upstream and a different answer shape:
 
 - `record_search` is a ranked search over one search service, answering persona hits;
 - `image_search` lists a volume's image ids from the image-group service;
-- `record_read` reads one persona's record from the recapi persona service.
+- `record_read` reads one persona's record from the record API's persona route.
 
 An image's record list fits none of them. As a mode it would add a set of parameters that are
 mutually exclusive with every existing one on that tool, and on `record_read` it would leak into

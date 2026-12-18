@@ -702,6 +702,50 @@ describe("placeSearch (internal)", () => {
     expect(mockFetch.mock.calls.some(([url]) => String(url).includes("parentId%3A354"))).toBe(false);
   });
 
+  it("searches under the county FamilySearch names 'County Armagh' when the context is 'Armagh'", async () => {
+    // Live 2026-12-16: a search for "Armagh" ranks County Armagh first; its own
+    // name is "County Armagh". Read as the city alone, Ratarnet was refused (#5250).
+    routeByUrl([
+      { match: "%2BparentId%3A260460~", json: searchEntries([["13785666", "Ratarnet", RATARNET]]) },
+      { match: "%2BparentId%3A10896820~", json: { entries: [] } },
+      {
+        match: "search?q=name:%22Armagh%22",
+        json: searchEntries([
+          ["260460", "County Armagh", "County Armagh, Ireland"],
+          ["10896820", "Armagh", "Armagh, County Armagh, Ireland"],
+          ["3406479", "Diocese of Armagh", "Diocese of Armagh, Ireland"],
+        ]),
+      },
+      { match: "description/", ok: false, status: 404 },
+      { match: "attributes", ok: false, status: 404 },
+    ]);
+
+    const result = await placeSearch("Ratarnet", "Armagh");
+
+    expect(result.results.map((r) => r.fullName)).toEqual([RATARNET]);
+    const parents = mockFetch.mock.calls
+      .map(([url]) => decodeURIComponent(String(url)))
+      .filter((u) => u.includes("parentId:"))
+      .map((u) => /parentId:(\d+)~/.exec(u)?.[1]);
+    expect(parents).toEqual(["260460", "10896820"]);
+  });
+
+  it("reads a later context part 'Armagh' as County Armagh too", async () => {
+    routeByUrl([
+      { match: "%2BparentId%3A4242~", json: searchEntries([["13785666", "Ratarnet", RATARNET]]) },
+      {
+        match: "search?q=name:%22Mullaghbrack%2C%20Armagh%22",
+        json: searchEntries([["4242", "Mullaghbrack", "Mullaghbrack, County Armagh, Ireland"]]),
+      },
+      { match: "description/", ok: false, status: 404 },
+      { match: "attributes", ok: false, status: 404 },
+    ]);
+
+    const result = await placeSearch("Ratarnet", "Mullaghbrack, Armagh");
+
+    expect(result.results.map((r) => r.fullName)).toEqual([RATARNET]);
+  });
+
   it("refuses a context whose places hold no match, naming them (USA is Usa, Palau)", async () => {
     // Live 2026-12-11: "USA" names Usa, Palau and Usa, Oita, Japan, so a search
     // under them for Boston finds nothing; an empty list would blame "Boston".
@@ -837,6 +881,8 @@ describe("placeSearch (internal)", () => {
 // ---------------------------------------------------------------------------
 
 /** A search response whose entries are [id, name, fullName]. */
+const RATARNET = "Ratarnet, Mullaghbrack, County Armagh, Ireland";
+
 function searchEntries(rows: Array<[string, string, string]>): FSPlaceSearchResponse {
   return {
     entries: rows.map(([id, name, fullName], i) => ({
@@ -1180,6 +1226,19 @@ describe("placeSearchTool", () => {
           standardPlace: null,
           reason: "Bristol, England, United Kingdom does not lie in Virginia",
         });
+      });
+
+      it("gives a townland of County Armagh for the context 'Armagh'", async () => {
+        routeByUrl([
+          { match: "%2BparentId%3A260460~", json: searchEntries([["60", "Ratarnet", RATARNET]]) },
+          { match: "name:%22Armagh%22", json: searchEntries([["260460", "County Armagh", "County Armagh, Ireland"]]) },
+          { match: "name:%22Ratarnet%2C%20Armagh%22", json: searchEntries([["60", "Ratarnet", RATARNET]]) },
+          { match: "description/60", json: description("60", RATARNET, "8060") },
+          { match: "attributes", ok: false, status: 404 },
+          { match: "places/", ok: false, status: 404 },
+        ]);
+        const result = await placeSearchTool({ placeName: "Ratarnet", contextName: "Armagh" });
+        expect(result.verdict).toEqual({ standardPlace: RATARNET });
       });
 
       it("does not take Kentucky for a place in Kent", async () => {

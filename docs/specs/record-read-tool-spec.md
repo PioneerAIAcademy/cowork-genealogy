@@ -24,15 +24,25 @@ mark is added.
 ## 2. The read
 
 Fetches the record from FamilySearch's record API: a persona from
-`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`, a
-`1:2:` record from `…/recapi/records/{id}.json`. `extractEntityId` returns the
+`https://www.familysearch.org/platform/records/personas/{id}`, a `1:2:` record
+from `…/platform/records/records/{id}`. `extractEntityId` returns the
 id with its kind, so a `1:2:` suffix never reaches the persona route: the two
 are separate id spaces, and a `1:2:` suffix read as a persona once returned an
 unrelated person as a clean success. Both routes return the same
 document: measured 2026-12-14 on `1:2:MH6G-QW2` against its persona
-`1:1:M6N4-PM7`, byte-identical after conversion. `www.familysearch.org/platform/records/records/{id}`
-(`image_index`'s route) differs in the Collection source url, so it is not used
-here. The fetch converts it with
+`1:1:M6N4-PM7`, byte-identical after conversion.
+
+The answer comes gzip-compressed. The recapi routes
+(`https://sg30p0.familysearch.org/service/cds/recapi/records/persona/{id}.json`
+and `…/recapi/records/{id}.json`), read before, send the same document
+uncompressed, with or without `Accept-Encoding: gzip`. Measured 2026-12-17 on
+`1:1:M9PQ-CHK`, a 100-person 1900 census record of 2.1 MB: recapi took 12 to
+120 s over six reads, against the read's 30 s timeout, and the platform route 1
+to 3 s. On four records (`1:1:M9GP-DSM`, `1:1:VJRW-GQY`, `1:1:M6N4-PM7`,
+`1:2:MH6G-QW2`) the two documents differ only in the Collection source's url
+(`…/platform/records/collections/{n}` for `…/service/cds/recapi/collections/{n}`)
+and in `links` on the record and each persona; after conversion only that url
+differs, and the compacted answer carries neither. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `sourceLocator`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
 `externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
@@ -66,11 +76,30 @@ The handler throws; the server returns `{ error }` with `isError: true`.
 
 ## 4. Fields the handler adds
 
-- **`lineNumber`** — the entry's line (entry) number on its page: the text of
-  the raw record's ROOT `fields[]` value labelled `SOURCE_LINE_NBR_ORIG`, read by
-  `rootFieldText` and trimmed (`44` on VJRW-GQY, entry #44 of a Bikács baptism
-  register). Absent when it is missing or blank. A persona's own `fields[]` is
-  never read for it. It comes with or without `imageArk`: with a crowded
+- **`lineNumber`** — the entry's line (entry) number on its page, trimmed;
+  absent when missing or blank. Read in this order:
+  1. The requested persona's own `fields[]` value labelled
+     `SOURCE_LINE_NBR_ORIG` (`personaFieldText`). US 1920, 1930, 1940 and 1950
+     and England 1911 index each person's line there: measured 2026-12-17,
+     `1:1:MDTX-BRS` (1920) 86 to 89, `1:1:XMK3-P9J` (1930) 25 and 26,
+     `1:1:K72G-LZS` (1940) 13 to 18, `1:1:6FMX-FNSG` (1950) 9 to 12,
+     `1:1:X7J7-RQ4` (1911) 1 to 3, one per person. The root carries none on
+     those records, or only the last person's (18 on `K72G-LZS`).
+  2. Else the raw record's ROOT `fields[]` value of the same label
+     (`rootFieldText`): `44` on VJRW-GQY, entry #44 of a Bikács baptism
+     register. **Not for a household** (`recordHasHousehold`: two or more
+     personas, any carrying `PR_RELATIONSHIP_TO_HEAD`,
+     `PR_RELATIONSHIP_TO_HEAD_ORIG`, `SOURCE_HOUSEHOLD_ID_ORIG` or
+     `SOURCE_HOUSEHOLD_ID`). There the root line is one value for the whole
+     record, the same whichever persona is read: the 1900 household of
+     `1:1:M9GP-DSM` (head on line 40, then 41, 42, 43) gave 41 for all four,
+     and the 100-person lodging-house record `1:1:M9PQ-CHK` gave 100 for a
+     lodger on line 2; neither indexes a persona's own line. A one-person
+     record keeps its root line whatever fields its persona carries: it can
+     only be that person's (`1:1:QG29-1G4J`, a head, 1112).
+
+  A persona's `PR_EXT_LINE_NBR_ORIG` (US 1880) is not the printed line: it counts both
+  sides of the sheet, so line 26 of a B side is 76. It comes with or without `imageArk`: with a crowded
   register page open, it says which entry is the record. The page's image
   number (`FS_IMAGE_NBR`) is not given as a field of its own: it counts within
   the film's item, so it means something only beside the film and item of a
