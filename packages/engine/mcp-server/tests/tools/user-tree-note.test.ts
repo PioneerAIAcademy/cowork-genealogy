@@ -432,19 +432,20 @@ describe("a note write that fails", () => {
 describe("the search count, the reminders and the server's instructions", () => {
   // Each half loads the server afresh with the tool list mocked, never the real one, so
   // both halves test the gate whatever the real list holds; and with the search
-  // reminder mocked on, so they do not depend on `SEARCH_REMINDER_ON` either. `"noSave"`
-  // also leaves user_tree_save off the list. `"real"` mocks neither. The search tools
-  // answer from these totals.
+  // reminder mocked on, so they do not depend on `SEARCH_REMINDER_ON` either. A tool's
+  // name, `"user_tree_copy"` or `"user_tree_save"`, also leaves that tool off the list,
+  // with user_tree_note on it. `"real"` mocks neither. The search tools answer from these
+  // totals.
   const totals = { record: 5, fulltext: 7 };
 
-  async function serverWith(on: boolean | "noSave" | "real") {
+  async function serverWith(on: boolean | "user_tree_copy" | "user_tree_save" | "real") {
     vi.resetModules();
     if (on !== "real") {
       vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
         const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
         const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
         const others = actual.allToolSchemas.filter(
-          (s) => s.name !== "user_tree_note" && !(on === "noSave" && s.name === "user_tree_save"),
+          (s) => s.name !== "user_tree_note" && s.name !== on,
         );
         return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
       });
@@ -554,12 +555,15 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
   });
 
-  it("a search's answer carries no reminder while user_tree_save is not on the tool list, though the instructions are sent", async () => {
-    install(base());
-    const noSave = await serverWith("noSave");
-    expect(await noSave.instructions()).toBe(noSave.NOTE_INSTRUCTIONS);
-    for (let i = 0; i < 4; i++) expect(await noSave.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
-  });
+  it.each(["user_tree_copy", "user_tree_save"] as const)(
+    "a search's answer carries no reminder while %s is not on the tool list, though the instructions are sent",
+    async (missing) => {
+      install(base());
+      const without = await serverWith(missing);
+      expect(await without.instructions()).toBe(without.NOTE_INSTRUCTIONS);
+      for (let i = 0; i < 4; i++) expect(await without.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+    },
+  );
 
   it("each researcher has a count of their own", async () => {
     install(base());

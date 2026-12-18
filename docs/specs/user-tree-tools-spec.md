@@ -1315,8 +1315,8 @@ notes").
     tool list;
   - the real server's search answer begins with `reminder` from the third
     search;
-  - a search's answer carries no reminder while user_tree_save is not on the
-    tool list, though the instructions are sent;
+  - a search's answer carries no reminder while user_tree_copy, or
+    user_tree_save, is not on the tool list, though the instructions are sent;
   - a merge of a person with themselves sends nothing, and a merge whose answer
     is lost is not sent twice;
   - a copy of a Family Tree id already linked creates nobody; two copies of one
