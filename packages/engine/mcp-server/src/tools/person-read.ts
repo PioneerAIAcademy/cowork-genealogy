@@ -277,8 +277,10 @@ const PATRONYMIC_SURNAME = /(s+[eo]n|dat+er|dot+er|dóttir|dr\.?)$/i;
  * town of the latest dated Residence among the parents and the subject, and the
  * subject's birth country when both places are standardized and it differs. A death
  * notice, obituary or estate file far from home names the parents this way, not as the
- * tree's full names. A father whose surname is not the subject's gets no search (a
- * stepfather, or a child who took the mother's name), and a patronymic family none.
+ * tree's full names. The mother comes first: a notice often shortens a man's given
+ * name (Wm., Jas.), so the father's search misses more often. A father whose surname
+ * is not the subject's gets no search (a stepfather, or a child who took the mother's
+ * name), and a patronymic family none.
  */
 export function parentSearches(full: PersonReadResult): FamilySearch[] {
   const subject = full.persons[0];
@@ -296,10 +298,9 @@ export function parentSearches(full: PersonReadResult): FamilySearch[] {
     return p.gender === "Male" && !!s && surnameKey(s) !== surnameKey(surname);
   };
   if (PATRONYMIC_SURNAME.test(surname) && all.some(otherSurname)) return [];
-  const parents = [
-    ...all.filter((p) => p.gender === "Male" && !otherSurname(p)),
-    ...all.filter((p) => p.gender !== "Male"),
-  ];
+  const fathers = all.filter((p) => p.gender === "Male" && !otherSurname(p));
+  const mothers = all.filter((p) => p.gender !== "Male");
+  const parents = [...mothers.slice(0, 1), ...fathers.slice(0, 1), ...mothers.slice(1), ...fathers.slice(1)];
   if (parents.length === 0) return [];
 
   let town: TreeFact | undefined;
@@ -336,7 +337,7 @@ export function parentSearches(full: PersonReadResult): FamilySearch[] {
     out.push({
       tool: "fulltext_search",
       keywords,
-      why: `a parent's plain name with the family's last town${terms.length > 1 ? " and the subject's birth country" : ""}: a death notice, obituary or estate file far from home may name the parents this way`,
+      why: `a parent's plain name with the family's last town${terms.length > 1 ? " and the subject's birth country" : ""}: a death notice, obituary or estate file far from home may name the parents this way; it often shortens a man's given name (Wm., Jas.), so run the mother's search even when the father's finds nothing`,
       ...(last !== undefined ? { yearFrom: last + 1, yearTo: last + PARENT_SEARCH_YEARS } : {}),
       count: PARENT_SEARCH_COUNT,
     });

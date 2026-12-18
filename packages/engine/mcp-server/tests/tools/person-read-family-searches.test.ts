@@ -192,22 +192,23 @@ describe("parentSearches", () => {
   it("names each parent plainly, with the parents' latest town and the birth country", () => {
     const out = parentSearches(emigrant());
     expect(out.map((s) => s.keywords)).toEqual([
-      '+"William Walker" +Liverpool +Scotland',
       '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
     ]);
     expect(out[0]).toMatchObject({ tool: "fulltext_search", yearFrom: 1902, yearTo: 1961, count: 20 });
     expect(out[0].why).toContain("birth country");
+    expect(out[0].why).toContain("run the mother's search even when the father's finds nothing");
   });
 
   it("leaves out the birth country when the town is in it", () => {
     const out = parentSearches(emigrant({ born: "Ohio, United States", town: "Toledo, Lucas, Ohio, United States" }));
-    expect(out.map((s) => s.keywords)).toEqual(['+"William Walker" +Toledo', '+"Agnes Walker" +Toledo']);
+    expect(out.map((s) => s.keywords)).toEqual(['+"Agnes Walker" +Toledo', '+"William Walker" +Toledo']);
     expect(out[0].why).not.toContain("birth country");
   });
 
   it("quotes a town of more than one word", () => {
     expect(parentSearches(emigrant({ town: "New York, New York, United States" }))[0].keywords)
-      .toBe('+"William Walker" +"New York" +Scotland');
+      .toBe('+"Agnes Walker" +"New York" +Scotland');
   });
 
   it("gives a father of another surname no search, and a patronymic family none", () => {
@@ -218,13 +219,13 @@ describe("parentSearches", () => {
     expect(parentSearches(patronymic)).toEqual([]);
   });
 
-  it("puts the family's father first and skips a stepfather of another surname", () => {
+  it("puts the mother first, then the family's father, and skips a stepfather of another surname", () => {
     const tree = emigrant();
     tree.persons.splice(1, 0, { ...tp("STEP-001", "John", "Smith", "Male"), facts: [] });
     tree.relationships.push({ type: "ParentChild", parent: "STEP-001", child: SUBJECT });
     expect(parentSearches(tree).map((s) => s.keywords)).toEqual([
-      '+"William Walker" +Liverpool +Scotland',
       '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
     ]);
   });
 
@@ -236,10 +237,10 @@ describe("parentSearches", () => {
 
   it("takes the city above a district, and the country only from standardized places", () => {
     expect(parentSearches(emigrant({ town: "Mossley Hill, Liverpool, Lancashire, England, United Kingdom" }))[0].keywords)
-      .toBe('+"William Walker" +Liverpool +Scotland');
+      .toBe('+"Agnes Walker" +Liverpool +Scotland');
     const unstandardized = emigrant();
     unstandardized.persons[0].facts = [{ type: "Birth", standard_date: "1888", place: "Dumbarton" }];
-    expect(parentSearches(unstandardized)[0].keywords).toBe('+"William Walker" +Liverpool');
+    expect(parentSearches(unstandardized)[0].keywords).toBe('+"Agnes Walker" +Liverpool');
   });
 
   it("takes the birth country from a christening when the birth has no place", () => {
@@ -248,7 +249,7 @@ describe("parentSearches", () => {
       { type: "Birth", standard_date: "1888" },
       { type: "Christening", standard_date: "1888", standard_place: "Bonhill, Dunbartonshire, Scotland, United Kingdom" },
     ];
-    expect(parentSearches(tree)[0].keywords).toBe('+"William Walker" +Liverpool +Scotland');
+    expect(parentSearches(tree)[0].keywords).toBe('+"Agnes Walker" +Liverpool +Scotland');
   });
 
   it("skips a parent with no given name, and gives no years when the subject has no dated fact", () => {
@@ -267,8 +268,8 @@ describe("parentSearches", () => {
     const out = familySearchesFor(tree, spouses);
     expect(out).toHaveLength(6);
     expect(out.slice(4).map((s) => s.keywords)).toEqual([
-      '+"William Walker" +Liverpool +Scotland',
       '+"Agnes Walker" +Liverpool +Scotland',
+      '+"William Walker" +Liverpool +Scotland',
     ]);
   });
 });
@@ -448,8 +449,8 @@ describe("person_read familySearches", () => {
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.familySearches).toEqual([
       // The place lookup is mocked to standardize nothing, so no country term.
-      expect.objectContaining({ keywords: '+"William Walker" +Liverpool', yearFrom: 1889, yearTo: 1948, count: 20 }),
-      expect.objectContaining({ keywords: '+"Agnes Walker" +Liverpool', count: 20 }),
+      expect.objectContaining({ keywords: '+"Agnes Walker" +Liverpool', yearFrom: 1889, yearTo: 1948, count: 20 }),
+      expect.objectContaining({ keywords: '+"William Walker" +Liverpool', count: 20 }),
     ]);
   });
 
