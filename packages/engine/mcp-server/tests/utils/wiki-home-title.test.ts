@@ -101,6 +101,24 @@ describe("homeTitleShape", () => {
   });
 });
 
+describe("homeTitleShape: a bracketed other name before the type word", () => {
+  it("accepts it, keeping the type word", () => {
+    expect(homeTitleShape("Sigdal (Holem) Parish, Buskerud, Norway Genealogy", parts("Sigdal, Buskerud, Norway"))).toEqual({
+      ok: true,
+      typeWord: "parish",
+      head: "Sigdal (Holem) Parish, Buskerud, Norway",
+    });
+    expect(
+      homeTitleShape("%C3%98ye (%C3%98ie) Parish, Oppland, Norway Genealogy", parts("Øye, Oppland, Norway"))
+    ).toMatchObject({ ok: true, typeWord: "parish" });
+  });
+
+  it("still needs the direct parent, and a type word after the bracket", () => {
+    expect(homeTitleShape("Sigdal (Holem) Parish, Hedmark, Norway Genealogy", parts("Sigdal, Buskerud, Norway")).ok).toBe(false);
+    expect(homeTitleShape("Sigdal (Holem) 1850, Buskerud, Norway Genealogy", parts("Sigdal, Buskerud, Norway")).ok).toBe(false);
+  });
+});
+
 describe("typeWordFits", () => {
   it("separates the St. Louis city/county near-tie by the Places API type", () => {
     expect(typeWordFits("city", "Independent City")).toBe(true);
@@ -115,8 +133,25 @@ describe("typeWordFits", () => {
     expect(typeWordFits("parish", "Lutheran Parish")).toBe(true); // Barsebäck
   });
 
+  it("lets a Municipality take the wiki's Parish of the same name, and nothing more", () => {
+    expect(typeWordFits("parish", "Municipality", "Parish", "Norway")).toBe(true); // Voss, Hordaland, Norway
+    expect(typeWordFits("parish", "Municipality", "(Holem) Parish", "Norway")).toBe(true); // Sigdal, Buskerud, Norway
+    expect(typeWordFits("parish", "Municipality", "Parish", "Denmark")).toBe(false); // Give, Vejle, Denmark
+    expect(typeWordFits("parish", "Municipality", "Valgmenighed Parish", "Norway")).toBe(false); // a congregation, not the municipality's parish
+    expect(typeWordFits("parish", "Municipality")).toBe(false);
+    expect(typeWordFits("county", "Municipality", "County")).toBe(false);
+    expect(typeWordFits("city", "Municipality", "City")).toBe(false); // Vejle City, Vejle, Denmark
+  });
+
+  it("gives a bracketed name before the type word only to a Municipality", () => {
+    expect(typeWordFits("county", "County", "(Other Town) County")).toBe(false);
+    expect(typeWordFits("parish", "Lutheran Parish", "(Other) Parish")).toBe(false);
+    expect(typeWordFits("county", "County", "County")).toBe(true);
+  });
+
   it("rejects every type word when the type is unknown", () => {
     expect(typeWordFits("county", null)).toBe(false);
+    expect(typeWordFits("parish", null, "Parish")).toBe(false);
   });
 });
 
