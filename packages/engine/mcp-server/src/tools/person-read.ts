@@ -280,7 +280,8 @@ const PATRONYMIC_SURNAME = /(s+[eo]n|dat+er|dot+er|dóttir|dr\.?)$/i;
  * tree's full names. The mother comes first: a notice often shortens a man's given
  * name (Wm., Jas.), so the father's search misses more often. A father whose surname
  * is not the subject's gets no search (a stepfather, or a child who took the mother's
- * name), and a patronymic family none.
+ * name), and a patronymic family none: the subject's surname and a differing father's
+ * both patronymic, so a Wilson with a stepfather Brown keeps the mother's search.
  */
 export function parentSearches(full: PersonReadResult): FamilySearch[] {
   const subject = full.persons[0];
@@ -297,7 +298,12 @@ export function parentSearches(full: PersonReadResult): FamilySearch[] {
     const s = p.names[0]?.surname?.trim();
     return p.gender === "Male" && !!s && surnameKey(s) !== surnameKey(surname);
   };
-  if (PATRONYMIC_SURNAME.test(surname) && all.some(otherSurname)) return [];
+  const patronymicWord = (name: string): boolean =>
+    name.split(/\s+/).some((w) => PATRONYMIC_SURNAME.test(w));
+  if (
+    PATRONYMIC_SURNAME.test(surname) &&
+    all.some((p) => otherSurname(p) && patronymicWord(p.names[0]?.surname ?? ""))
+  ) return [];
   const fathers = all.filter((p) => p.gender === "Male" && !otherSurname(p));
   const mothers = all.filter((p) => p.gender !== "Male");
   const parents = [...mothers.slice(0, 1), ...fathers.slice(0, 1), ...mothers.slice(1), ...fathers.slice(1)];

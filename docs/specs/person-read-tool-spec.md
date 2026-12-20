@@ -168,7 +168,8 @@ estate in the first five of both.
   even when the father's finds nothing. A father whose
   surname is not the subject's (a stepfather, or a child who took the mother's name)
   gets no search; a patronymic family (the subject's surname ends in -sen, -son,
-  -datter, -dotter, -dóttir or -dr and a father's differs) gets none, since no notice
+  -datter, -dotter, -dóttir or -dr and a father's differs and has such an ending in one
+  of its words) gets none, since no notice
   names its parents by the subject's surname. None either when no Residence is dated.
   No extra request: the read already holds the parents' Residence facts.
   (`parentSearches`)
@@ -1270,7 +1271,7 @@ repeats, at most four); `parentSearches` (each parent's plain name with the pare
 latest town and the birth country, years and `count` 20; no country when the town is
 in it or a place is not standardized; a quoted multi-word town; the city above a
 district; the country from a christening when the birth has no place; a father of
-another surname skipped, the mother first and then the family's father with a
+another surname skipped (a Wilson with a stepfather Brown keeping the mother's search), the mother first and then the family's father with a
 stepfather skipped, a `why` telling Claude to run the mother's search even when the
 father's finds nothing, a patronymic family
 none; none with no dated residence; a parent with no given name skipped; no years with

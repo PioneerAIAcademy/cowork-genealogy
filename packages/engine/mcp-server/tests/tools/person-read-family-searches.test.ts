@@ -229,6 +229,12 @@ describe("parentSearches", () => {
     ]);
   });
 
+  it("keeps the mother's search for an English -son surname with a stepfather of another surname", () => {
+    const tree = emigrant({ dadSurname: "Brown" });
+    for (const p of tree.persons) p.names = p.names.map((n) => ({ ...n, surname: n.surname === "Brown" ? "Brown" : "Wilson" }));
+    expect(parentSearches(tree).map((s) => s.keywords)).toEqual(['+"Agnes Wilson" +Liverpool +Scotland']);
+  });
+
   it("offers none when no residence is dated", () => {
     const undated = emigrant();
     for (const p of undated.persons) p.facts = (p.facts ?? []).filter((f) => f.type !== "Residence");
