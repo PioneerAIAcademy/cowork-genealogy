@@ -8,6 +8,7 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import {
+  CANDIDATES_CHECKED,
   FILM_DATA_URL,
   FILM_LISTINGS_KEPT,
   lookUpFilmImageArk,
@@ -44,6 +45,26 @@ function answer(byUrl: (url: string, init: RequestInit) => unknown) {
 }
 
 const filmDataCalls = () => mockFetch.mock.calls.filter(([url]) => String(url) === FILM_DATA_URL);
+/** The image ARK ids whose resolver was asked, in order. */
+const resolverCalls = () =>
+  mockFetch.mock.calls
+    .map(([url]) => String(url))
+    .filter((url) => url !== FILM_DATA_URL)
+    .map((url) => url.match(/3:1:([A-Z0-9-]+)/)?.[1]);
+
+/**
+ * A film whose numbering has gaps: `places[i]` is the image number the i-th
+ * listing entry's resolver names, so a missing number is a gap.
+ */
+function gappedFilm(places: number[]) {
+  const ids = places.map((p) => `GAPS-GAPS-${String(p).padStart(3, "0")}`);
+  answer((url) => {
+    if (url === FILM_DATA_URL) return listing(FILM, ids);
+    const i = ids.findIndex((id) => url.includes(id));
+    return node(`${FILM}_${String(places[i]).padStart(5, "0")}`);
+  });
+  return (place: number) => `ark:/61903/3:1:GAPS-GAPS-${String(place).padStart(3, "0")}`;
+}
 
 beforeEach(() => {
   mockFetch.mockReset();
@@ -78,8 +99,14 @@ describe("lookUpFilmImageArk", () => {
     expect(await lookUpFilmImageArk(`${FILM}_00002`, LOCAL)).toBeUndefined();
   });
 
+  it("returns nothing for an image past the film's last image, once the last entry's resolver names that image", async () => {
+    answer((url) => (url === FILM_DATA_URL ? listing() : node(`${FILM}_0000${IDS.findIndex((id) => url.endsWith(id)) + 1}`)));
+
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBeUndefined();
+    expect(resolverCalls()).toEqual(["AAAA-AAAA-AAA3"]);
+  });
+
   it.each([
-    ["past the film's last image", `${FILM}_00004`],
     ["sequence 0", `${FILM}_00000`],
   ])("returns nothing for an image %s, asking no resolver", async (_label, imageId) => {
     answer((url) => (url === FILM_DATA_URL ? listing() : node(imageId)));
@@ -195,6 +222,85 @@ describe("lookUpFilmImageArk", () => {
     const found = await Promise.all([1, 2].map((n) => lookUpFilmImageArk(`${FILM}_0000${n}`, LOCAL)));
     expect(found).toEqual(["ark:/61903/3:1:AAAA-AAAA-AAA1", "ark:/61903/3:1:AAAA-AAAA-AAA2"]);
     expect(filmDataCalls()).toHaveLength(2);
+  });
+
+  it("finds a page after a gap in the film's numbering by stepping back by the difference its resolver gives", async () => {
+    const arkOf = gappedFilm([1, 2, 4, 5]); // image 3 is missing
+
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBe(arkOf(4));
+    expect(resolverCalls()).toEqual(["GAPS-GAPS-005", "GAPS-GAPS-004"]);
+    expect(await lookUpFilmImageArk(`${FILM}_00002`, LOCAL)).toBe(arkOf(2));
+  });
+
+  it("finds the film's last page when a gap has made the listing shorter than its numbering", async () => {
+    const arkOf = gappedFilm([1, 2, 4, 5]);
+
+    expect(await lookUpFilmImageArk(`${FILM}_00005`, LOCAL)).toBe(arkOf(5));
+  });
+
+  it("returns nothing for the missing image itself, checking no place twice", async () => {
+    gappedFilm([1, 2, 4, 5]);
+
+    expect(await lookUpFilmImageArk(`${FILM}_00003`, LOCAL)).toBeUndefined();
+    expect(resolverCalls()).toEqual(["GAPS-GAPS-004", "GAPS-GAPS-002"]);
+  });
+
+  it(`checks at most ${CANDIDATES_CHECKED} places, finding a page on the last of them`, async () => {
+    const arkOf = gappedFilm([1, 3, 4, 6, 7, 9]); // images 2, 5 and 8 are missing
+
+    expect(await lookUpFilmImageArk(`${FILM}_00007`, LOCAL)).toBe(arkOf(7));
+    expect(resolverCalls()).toEqual(["GAPS-GAPS-009", "GAPS-GAPS-006", "GAPS-GAPS-007"]);
+  });
+
+  it(`returns nothing, and keeps that, when ${CANDIDATES_CHECKED} places have not found the page`, async () => {
+    gappedFilm([1, 3, 4, 6, 8, 9]); // images 2, 5 and 7 are missing
+
+    expect(await lookUpFilmImageArk(`${FILM}_00007`, LOCAL)).toBeUndefined();
+    expect(resolverCalls()).toHaveLength(CANDIDATES_CHECKED);
+    const asked = mockFetch.mock.calls.length;
+    expect(await lookUpFilmImageArk(`${FILM}_00007`, LOCAL)).toBeUndefined();
+    expect(mockFetch.mock.calls.length).toBe(asked);
+  });
+
+  it("starts the next page of the film from the shift its last found page had", async () => {
+    const arkOf = gappedFilm([1, 2, 4, 5, 6]);
+
+    expect(await lookUpFilmImageArk(`${FILM}_00005`, LOCAL)).toBe(arkOf(5));
+    expect(resolverCalls()).toEqual(["GAPS-GAPS-006", "GAPS-GAPS-005"]);
+    expect(await lookUpFilmImageArk(`${FILM}_00006`, LOCAL)).toBe(arkOf(6));
+    expect(resolverCalls().slice(2)).toEqual(["GAPS-GAPS-006"]);
+    // A page before the gap still checks out, one entry further on.
+    expect(await lookUpFilmImageArk(`${FILM}_00002`, LOCAL)).toBe(arkOf(2));
+  });
+
+  it("returns nothing and keeps nothing when a later check's resolver fails, so the next read asks again", async () => {
+    const places = [1, 2, 4, 5];
+    const ids = places.map((p) => `GAPS-GAPS-00${p}`);
+    let refuse = true;
+    answer((url) => {
+      if (url === FILM_DATA_URL) return listing(FILM, ids);
+      const i = ids.findIndex((id) => url.includes(id));
+      if (places[i] === 4 && refuse) return jsonResponse({ message: "busy" }, 503);
+      return node(`${FILM}_0000${places[i]}`);
+    });
+
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBeUndefined();
+    refuse = false;
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBe("ark:/61903/3:1:GAPS-GAPS-004");
+  });
+
+  it("returns nothing, and keeps that, when a later check's resolver names another film", async () => {
+    const ids = ["GAPS-GAPS-001", "GAPS-GAPS-002", "GAPS-GAPS-004", "GAPS-GAPS-005"];
+    answer((url) => {
+      if (url === FILM_DATA_URL) return listing(FILM, ids);
+      return url.includes("GAPS-GAPS-005") ? node(`${FILM}_00005`) : node("000000002_00004");
+    });
+
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBeUndefined();
+    expect(resolverCalls()).toEqual(["GAPS-GAPS-005", "GAPS-GAPS-004"]);
+    const asked = mockFetch.mock.calls.length;
+    expect(await lookUpFilmImageArk(`${FILM}_00004`, LOCAL)).toBeUndefined();
+    expect(mockFetch.mock.calls.length).toBe(asked);
   });
 
   it("matches an image id written without leading zeros to the padded film and name", async () => {
