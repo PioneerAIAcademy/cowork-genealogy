@@ -263,7 +263,7 @@ describe("lookUpFilmImageArk", () => {
   });
 
   it("starts the next page of the film from the shift its last found page had", async () => {
-    const arkOf = gappedFilm([1, 2, 4, 5, 6]);
+    const arkOf = gappedFilm([1, 2, 4, 5, 6, 7]);
 
     expect(await lookUpFilmImageArk(`${FILM}_00005`, LOCAL)).toBe(arkOf(5));
     expect(resolverCalls()).toEqual(["GAPS-GAPS-006", "GAPS-GAPS-005"]);
