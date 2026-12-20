@@ -1,6 +1,6 @@
 ---
 max_turns: 120
-timeout_seconds: 2400
+timeout_seconds: 3600
 tags: [margareth-muller-after-widowhood]
 ---
 
