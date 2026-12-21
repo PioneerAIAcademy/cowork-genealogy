@@ -71,6 +71,43 @@ describe("build_external_search_url: the geneteka place lookup", () => {
     expect(w(r)).toBe("02kp");
   });
 
+  it("matches a form typed without Polish letters, or ending Polska", async () => {
+    mockSearchPlace.mockResolvedValue([hit("Toruń, Pomerania, Poland", "4450744", "+1918/+1945")]);
+    mockGetPlaceReps.mockResolvedValue([rep("Toruń, Kuyavia-Pomerania, Poland", "+1999/")]);
+    for (const typed of ["Torun, Pomerania, Poland", "Toruń, Pomerania, Polska"]) {
+      const r = await buildExternalSearchUrlTool({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: typed } });
+      expect(w(r)).toBe("02kp");
+    }
+  });
+
+  it("checks every place that matches: an older one sharing a current place's text must agree with it", async () => {
+    mockSearchPlace.mockResolvedValue([
+      hit("Toruń, Pomerania, Poland", "111", "+1999/"),
+      hit("Toruń, Pomerania, Poland", "4450744", "+1918/+1945"),
+    ]);
+    mockGetPlaceReps.mockResolvedValue([rep("Toruń, Kuyavia-Pomerania, Poland", "+1999/")]);
+    expect(await lookupGenetekaPlace("Toruń, Pomerania, Poland")).toEqual({
+      kind: "historical",
+      currentNames: ["Toruń, Pomerania, Poland", "Toruń, Kuyavia-Pomerania, Poland"],
+    });
+    expect(mockGetPlaceReps).toHaveBeenCalledTimes(1);
+    const r = await buildExternalSearchUrlTool({
+      site: "geneteka",
+      attributes: { surname: "Nowak", birthPlace: "Toruń, Pomerania, Poland" },
+    });
+    expect(r.ok).toBe(false);
+  });
+
+  it("calls a place current when every place that matches has a current name (a city and its district)", async () => {
+    mockSearchPlace.mockResolvedValue([
+      hit("Lublin, Lublin, Poland", "5061024", "+1999/"),
+      hit("Lublin, Lublin, Poland", "5061024", "+1919/+1999"),
+      hit("Lublin, Lublin, Poland", "6253223", "+1918/"),
+    ]);
+    expect(await lookupGenetekaPlace("Lublin, Lublin, Poland")).toEqual({ kind: "current" });
+    expect(mockGetPlaceReps).not.toHaveBeenCalled();
+  });
+
   it("trusts a current match's text and fetches no reps", async () => {
     mockSearchPlace.mockResolvedValue([hit("Toruń, Kuyavia-Pomerania, Poland", "4450744", "+1999/")]);
     const r = await buildExternalSearchUrlTool({

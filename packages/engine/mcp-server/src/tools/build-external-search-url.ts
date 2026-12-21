@@ -435,7 +435,7 @@ function genetekaSegments(place: string): string[] {
 
 // The text gate, before any lookup: a place ending Ukraine, Belarus or
 // Lithuania is that country's code; one ending "<something>, Poland" is
-// Polish and is looked up (genetekaProvince); anything else names no province.
+// Polish and is looked up (genetekaVerdict); anything else names no province.
 function genetekaGate(place: string | undefined): { country: string } | "poland" | undefined {
   if (place === undefined) return undefined;
   const segments = genetekaSegments(place);
@@ -447,7 +447,7 @@ function genetekaGate(place: string | undefined): { country: string } | "poland"
 }
 
 // The province named by a Polish place's text: the segment before "Poland".
-// Right only for a current form, which is why genetekaProvince decides when to
+// Right only for a current form, which is why genetekaVerdict decides when to
 // trust it.
 function genetekaTextProvince(place: string): string | undefined {
   const segments = genetekaSegments(place);
@@ -459,9 +459,10 @@ function genetekaTextProvince(place: string): string | undefined {
 }
 
 // What FamilySearch's place search says about a Polish place's text (spec
-// §10.2): `current`, an exact match is a current place; `historical`, only
-// older places match exactly, with each one's current full name (null when it
-// has none); `no_match`, nothing matches exactly, so the text is no
+// §10.2): `current`, every place that matches it exactly is a current place;
+// `historical`, at least one matching place is an older form, with each
+// matching place's name today (the text itself for a current one, null for one
+// with no current form); `no_match`, nothing matches exactly, so the text is no
 // FamilySearch form, old or current; `fault`, the lookup failed.
 export type GenetekaPlaceLookup =
   | { kind: "current" }
@@ -472,23 +473,42 @@ export type GenetekaPlaceLookup =
 // Keyed by the place text exactly as the attribute carries it, trimmed.
 export type GenetekaLookups = ReadonlyMap<string, GenetekaPlaceLookup>;
 
+// A place's code read from its text: a Ukrainian, Belarusian or Lithuanian
+// place is that country's code, a Polish one its province, anything else none.
+// Used on a place's name today, which may lie outside Poland (Lwów → Lviv).
+function genetekaTextCode(place: string): string | undefined {
+  const gate = genetekaGate(place);
+  if (gate === undefined) return undefined;
+  return gate === "poland" ? genetekaTextProvince(place) : gate.country;
+}
+
 // "Toruń, Pomerania, Poland" is a 1918–1945 form whose Pomerania is not
 // today's: Toruń is in Kuyavia-Pomerania (02kp). The text cannot tell the two
 // apart, so a Polish place's province is read from its text only when the
-// place search says the text is a current place or no FamilySearch place at
-// all; an older form is followed to its current place, and every place it can
-// mean must agree. A place not looked up names no province: no path trusts the
-// text unchecked.
-function genetekaProvince(place: string | undefined, lookups: GenetekaLookups | undefined): string | undefined {
+// place search says every place matching it is current, or that no
+// FamilySearch place matches it; an older form is read from the places it
+// means today, and they must all agree. A place not looked up names no
+// province: no path trusts the text unchecked.
+//
+// `stop`: the place was looked up and its province is unknown (a failed
+// lookup, or places that disagree). The call refuses rather than take another
+// event's place, which may lie in another province.
+type GenetekaVerdict = { code: string } | { stop: true } | undefined;
+
+function genetekaVerdict(place: string | undefined, lookups: GenetekaLookups | undefined): GenetekaVerdict {
   const gate = genetekaGate(place);
   if (gate === undefined || place === undefined) return undefined;
-  if (gate !== "poland") return gate.country;
+  if (gate !== "poland") return { code: gate.country };
   const lookup = lookups?.get(place);
-  if (lookup === undefined || lookup.kind === "fault") return undefined;
-  if (lookup.kind === "current" || lookup.kind === "no_match") return genetekaTextProvince(place);
-  const codes = lookup.currentNames.map((name) => (name === null ? undefined : genetekaTextProvince(name)));
+  if (lookup === undefined) return undefined;
+  if (lookup.kind === "fault") return { stop: true };
+  if (lookup.kind === "current" || lookup.kind === "no_match") {
+    const code = genetekaTextProvince(place);
+    return code === undefined ? undefined : { code };
+  }
+  const codes = lookup.currentNames.map((name) => (name === null ? undefined : genetekaTextCode(name)));
   const first = codes[0];
-  return first !== undefined && codes.every((c) => c === first) ? first : undefined;
+  return first !== undefined && codes.every((c) => c === first) ? { code: first } : { stop: true };
 }
 
 // Why a Polish place named no province, for the refusal: one line per place.
@@ -529,21 +549,32 @@ function genetekaPlaces(
   return [...all.filter(([k]) => k === own), ...all.filter(([k]) => k !== own)];
 }
 
+// The first place, chosen event first, that names a province. A place whose
+// lookup ends in `stop` ends the search with none: the call refuses.
 function genetekaResolvedPlace(
   a: BuildExternalSearchUrlAttributes,
   lookups: GenetekaLookups | undefined,
 ): { key: keyof BuildExternalSearchUrlAttributes; code: string } | undefined {
   for (const [key, place] of genetekaPlaces(a)) {
-    const code = genetekaProvince(place, lookups);
-    if (code !== undefined) return { key, code };
+    const verdict = genetekaVerdict(place, lookups);
+    if (verdict === undefined) continue;
+    if ("stop" in verdict) return undefined;
+    return { key, code: verdict.code };
   }
   return undefined;
 }
 
 // The place search for one Polish place (spec §10.2). An exact match is a
-// result whose full name equals the text. Throws only the FS budget refusal.
+// result whose full name equals the text once both are folded the way the
+// province match folds them (no diacritics, any case, "Polska" read as
+// "Poland"). Every distinct place that matches counts: one whose matching name
+// is current stands for the text itself, and an older one is followed to its
+// name today. Throws only the FS budget refusal.
 const GENETEKA_PLACE_SEARCH_COUNT = 50;
-const genetekaFold = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+const genetekaFold = (s: string) =>
+  genetekaSegments(s)
+    .map((seg) => (seg === "polska" ? "poland" : seg))
+    .join(",");
 
 export async function lookupGenetekaPlace(place: string): Promise<GenetekaPlaceLookup> {
   let results: SearchPlaceResult[];
@@ -556,28 +587,38 @@ export async function lookupGenetekaPlace(place: string): Promise<GenetekaPlaceL
   const key = genetekaFold(place);
   const exact = results.filter((r) => genetekaFold(r.fullName) === key);
   if (exact.length === 0) return { kind: "no_match" };
-  if (modernRep(exact) !== undefined) return { kind: "current" };
-  const placeIds = [...new Set(exact.map((r) => r.placeId))];
+  // One group per place; a match with no placeId is a place of its own.
+  const groups = new Map<string, SearchPlaceResult[]>();
+  exact.forEach((r, i) => {
+    const id = r.placeId ?? `#${i}`;
+    groups.set(id, [...(groups.get(id) ?? []), r]);
+  });
   const currentNames: Array<string | null> = [];
-  for (const placeId of placeIds) {
-    if (placeId === undefined) {
+  let historical = false;
+  for (const [id, matches] of groups) {
+    if (modernRep(matches) !== undefined) {
+      currentNames.push(place);
+      continue;
+    }
+    historical = true;
+    if (id.startsWith("#")) {
       currentNames.push(null);
       continue;
     }
     let reps: PlaceRep[];
     try {
-      reps = await getPlaceReps(placeId);
+      reps = await getPlaceReps(id);
     } catch (err) {
       if (isFsBudgetExhausted(err)) throw err;
       return { kind: "fault" };
     }
     currentNames.push(modernRep(reps)?.fullName ?? null);
   }
-  return { kind: "historical", currentNames };
+  return historical ? { kind: "historical", currentNames } : { kind: "current" };
 }
 
 // The lookups a geneteka call needs: its Polish places, chosen event first,
-// stopping at the first that names a province (the one the URL uses).
+// stopping at the first that settles the province (a code, or a stop).
 async function genetekaLookups(a: BuildExternalSearchUrlAttributes): Promise<GenetekaLookups> {
   const lookups = new Map<string, GenetekaPlaceLookup>();
   for (const [, place] of genetekaPlaces(a)) {
@@ -586,7 +627,7 @@ async function genetekaLookups(a: BuildExternalSearchUrlAttributes): Promise<Gen
     if (gate === undefined) continue;
     if (gate !== "poland") break;
     lookups.set(place, await lookupGenetekaPlace(place));
-    if (genetekaProvince(place, lookups) !== undefined) break;
+    if (genetekaVerdict(place, lookups) !== undefined) break;
   }
   return lookups;
 }

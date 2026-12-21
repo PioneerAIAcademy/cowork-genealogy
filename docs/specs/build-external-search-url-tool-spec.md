@@ -598,7 +598,7 @@ nil.
 | `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence |
 | `blm_glo` `baseUrl` on any path but `/s/advanced-search` (the legacy `/search/default.aspx` and `/results/default.aspx`, or the portal root) | `{ ok: false, reason: "invalid_base_url" }` — the legacy paths 301 to `/s/` and drop every parameter, and no other portal path reads `searchTerm`, so the search would run unscoped (§10.1) |
 | `geneteka` with no event place ending `<something>, Poland` (or Ukraine, Belarus, Lithuania) — a historical form such as `…, Galicia` or `…, Silesia, Prussia, Germany`, a bare country, or no place at all | `{ ok: false, reason: "place_unresolved" }` — the site needs its province code, and a search without the right one returns 0 rows where the record exists (§10.2); the error names the place form to pass. Checked before the surname |
-| `geneteka` with a surname and a Polish place that names no province after its place lookup (§10.2): an older FamilySearch form whose places lie in more than one province today, or have no current form; a place whose text names no province (`Przemyśl, Przemyśl, Poland`); or a lookup that failed | `{ ok: false, reason: "place_unresolved" }`, one error per Polish place — naming the current places an older form means, or saying to try again after a failed lookup — then the place rule. A failed lookup never falls back to the text, which would bring the wrong province back. Checked after the surname, so a call with no surname makes no lookup |
+| `geneteka` with a surname and a Polish place that names no province after its place lookup (§10.2): an older FamilySearch form whose places lie in more than one province today, or have no current form; a place whose text names no province (`Przemyśl, Przemyśl, Poland`); or a lookup that failed | `{ ok: false, reason: "place_unresolved" }`, one error per Polish place — naming the current places an older form means, or saying to try again after a failed lookup — then the place rule. A failed lookup never falls back to the text, which would bring the wrong province back, and a failed or disagreeing lookup on the chosen event's place never hands over to another event's place. Checked after the surname, so a call with no surname makes no lookup |
 | `geneteka` with no `surname` | `{ ok: false, reason: "no_attributes" }`, with a note — a given name alone runs no search on the site |
 | `findmypast` call carrying only a tuning knob (`birthYearOffset` / `placeProximityMiles`) | `{ ok: false, reason: "no_attributes" }` — a knob without its slot searches nothing |
 | `attributes` is a JSON string | coerced to the object first; if the result is still not an object, `no_attributes` with an error naming the type |
@@ -705,7 +705,7 @@ nil.
   facet with a note; a state with no name is `no_attributes`; every
   state-land state, DC and a comma-qualified Pennsylvania place refuse as
   `outside_coverage`, and the public-land edges (Ohio, Alaska) build.
-- **`geneteka`** — a marriage takes the spouse as the second person and the year ±2; a birth and a death take `B` and `D`; a birth with a place and no year has no dates; Polish letters are sent as UTF-8; each of FamilySearch's sixteen province names, a Voivodeship/województwo form, Warszawa (`71wa`) and Ukraine, Belarus and Lithuania map to their codes; older FamilySearch forms take the province of the places they mean today (interwar Toruń `02kp`, interwar Siedlce `07mz`, 1921–1939 Mielec and 1945–1975 Przecław `09pk`, 1945–1975 Siedlce `07mz`), and a place the search calls current, or no FamilySearch form, is read from its text; an older form whose places disagree or have no current form, a failed lookup and a Polish place not looked up refuse as `place_unresolved`; Prussian, Austrian and German forms (`Breslau, Silesia, Germany` included), a 1975–1999 shape, a bare country and a place outside Poland refuse as `place_unresolved`; no place refuses before no surname; another event's place is used when the chosen event's lookup failed; `build-external-search-url-lookup.test.ts` covers the lookup itself: an exact match after Unicode normalization and case, no reps fetch for a current match, a failed search or reps fetch as a fault, the FS budget refusal passed through, no lookup for another site, a call with no surname or a Ukrainian place, and a stop at the first place that names a province; a province taken from another event's place says so; a losing event's year gets a note.
+- **`geneteka`** — a marriage takes the spouse as the second person and the year ±2; a birth and a death take `B` and `D`; a birth with a place and no year has no dates; Polish letters are sent as UTF-8; each of FamilySearch's sixteen province names, a Voivodeship/województwo form, Warszawa (`71wa`) and Ukraine, Belarus and Lithuania map to their codes; older FamilySearch forms take the province of the places they mean today (interwar Toruń `02kp`, interwar Siedlce `07mz`, 1921–1939 Mielec and 1945–1975 Przecław `09pk`, 1945–1975 Siedlce `07mz`), and a place the search calls current, or no FamilySearch form, is read from its text; an older form now in Ukraine gives `21uk`, and one now outside Poland and its three neighbours refuses; an older form whose places disagree (a current place and an older one sharing its text included) or have no current form, a failed lookup and a Polish place not looked up refuse as `place_unresolved`, and a failed or disagreeing lookup on the chosen event's place refuses rather than take another event's place, while a Galician chosen place still hands over; Prussian, Austrian and German forms (`Breslau, Silesia, Germany` included), a 1975–1999 shape, a bare country and a place outside Poland refuse as `place_unresolved`; no place refuses before no surname; `build-external-search-url-lookup.test.ts` covers the lookup itself: an exact match after Unicode normalization and case, a form typed without Polish letters or ending `Polska`, every matching place checked (an older place sharing a current place's text, a city and its district both current), no reps fetch for a current match, a failed search or reps fetch as a fault, the FS budget refusal passed through, no lookup for another site, a call with no surname or a Ukrainian place, and a stop at the first place that names a province; a province taken from another event's place says so; a losing event's year gets a note.
 - **`access` classification** — every supported site returns the value in
   §4.1's table; `american_ancestors` returns `"free"` and still carries the
   results-viewing note; `digital_newspaper_archive` returns
@@ -1060,14 +1060,22 @@ user agent, HTTP 200 and no challenge (`access: "free"`):
   would return a nil where the record exists. So `buildExternalSearchUrlTool`
   looks each Polish place up with FamilySearch's place search
   (`searchPlace(place, { count: 50 })`, public, no sign-in) before the build:
-  - an **exact match** is a result whose full name equals the place text after
-    NFC, whitespace and case are normalized;
-  - an exact match that is **current** (open-ended, `modernRep`): the text is a
-    current form, and its province is read from the text;
-  - only **historical** exact matches: each match's placeId is followed to its
-    current representation (`getPlaceReps`, `modernRep`), and the province is
-    read from that full name. The code is used only when every placeId gives
-    the same one; otherwise the call refuses, naming the current places;
+  - an **exact match** is a result whose full name equals the place text once
+    both are folded the way the province match folds them: no diacritics, any
+    case, `Polska` read as `Poland` (so `Torun, Pomerania, Polska` matches
+    `Toruń, Pomerania, Poland`);
+  - every distinct place (placeId) that matches counts, since a city and its
+    district, or a current place and an older one, can share a full name;
+  - **every matching place is current** (its matching name is open-ended,
+    `modernRep`): the text is a current form, and its province is read from the
+    text;
+  - **any matching place is historical**: each historical place is followed to
+    its current representation (`getPlaceReps`, `modernRep`), and a current one
+    stands for the text itself. Each name today is read with the full text
+    rule, so one now in Ukraine, Belarus or Lithuania gives that country's code
+    (interwar Lwów, now `Lviv, Lviv, Ukraine`, gives `21uk`), and one outside
+    all four names none. The code is used only when every place gives the same
+    one; otherwise the call refuses, naming the places today;
   - **no exact match**: the text is not FamilySearch's spelling of any place,
     old or current, so its province is read from the text (the Voivodeship and
     województwo forms, and most hand-written forms);
@@ -1075,9 +1083,14 @@ user agent, HTTP 200 and no challenge (`access: "free"`):
     falls back to the text. The FS budget refusal is thrown, as in every
     place-API caller, and geneteka calls count against that budget.
 
-  The places are looked up chosen event first, stopping at the first that names
-  a province; a call with no surname makes no lookup. Cost: one search per
-  Polish place looked up, plus one reps fetch per historical placeId.
+  The places are looked up chosen event first. A place that names a province
+  sets it. A Polish place whose lookup failed, or whose places disagree, ends
+  the call with a refusal: another event's place may lie in another province,
+  and a marriage searched in the birth province finds nothing where the
+  marriage is. A place that is not Polish, or whose text names no province,
+  is passed over for the next event's place, as before. A call with no surname
+  makes no lookup. Cost: one search per Polish place looked up, plus one reps
+  fetch per historical placeId.
 
   Measured live 2026-12-21 (`dev/probe-geneteka-province.ts`). **Run 1**
   resolved each form to one placeId (`resolveStandardPlaceToPlaceId`): 20 of 26

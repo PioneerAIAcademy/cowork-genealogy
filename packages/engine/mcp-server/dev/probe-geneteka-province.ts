@@ -19,6 +19,12 @@
  *      its current representation; the code is used only if all agree;
  *   3. nothing equals the input (a non-standard spelling) → the text rule.
  *
+ * The RULE lines are run 2's rule as first measured. The tool's rule went on
+ * to check every place that matches (a current place and an older one can
+ * share a text), to fold diacritics and "Polska" in the exact match, and to
+ * read a place's name today with the country check (spec §10.2); the "tool:"
+ * line is that finished rule.
+ *
  * Each row then calls the tool itself (buildExternalSearchUrlTool) and
  * compares its code with the right one; the last line counts the rows that
  * agree.

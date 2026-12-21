@@ -2484,16 +2484,66 @@ describe("build_external_search_url", () => {
       expect(r.reason).toBe("place_unresolved");
     });
 
-    it("takes another event's place when the chosen event's lookup failed", () => {
+    // Another event's place may lie in another province: a marriage searched
+    // in the birth province finds nothing where the marriage is.
+    it.each([
+      ["failed", { kind: "fault" } as GenetekaPlaceLookup, /try again/],
+      [
+        "means places in different provinces",
+        { kind: "historical", currentNames: ["Toruń, Kuyavia-Pomerania, Poland", "Gdańsk, Pomerania, Poland"] } as GenetekaPlaceLookup,
+        /older FamilySearch form/,
+      ],
+    ])("refuses when the chosen event's place lookup %s, rather than take another event's place", (_label, lookup, error) => {
       const lookups = new Map<string, GenetekaPlaceLookup>([
-        ["Toruń, Pomerania, Poland", { kind: "fault" }],
+        ["Toruń, Pomerania, Poland", lookup],
         ["Lublin, Lublin, Poland", CURRENT],
       ]);
+      const r = gt(
+        { surname: "Nowak", marriageYear: 1930, marriagePlace: "Toruń, Pomerania, Poland", birthPlace: "Lublin, Lublin, Poland" },
+        lookups,
+      );
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+      expect(r.errors[0]).toMatch(error);
+    });
+
+    it("still takes another event's place when the chosen event's place is not Polish", () => {
       const r = ok(
-        gt({ surname: "Nowak", marriageYear: 1930, marriagePlace: "Toruń, Pomerania, Poland", birthPlace: "Lublin, Lublin, Poland" }, lookups),
+        gt({ surname: "Nowak", marriageYear: 1850, marriagePlace: "Przemyśl, Przemyśl District, Galicia", birthPlace: "Lublin, Lublin, Poland" }),
       );
       expect(new URL(r.url).searchParams.get("w")).toBe("03lb");
-      expect(r.notes.some((n) => /province came from 'birthPlace'/.test(n))).toBe(true);
+    });
+
+    it("gives an older form now in Ukraine, Belarus or Lithuania that country's code", () => {
+      const r = ok(
+        gt(
+          { surname: "Nowak", birthPlace: "Lwów, Lwów, Lwów, Poland" },
+          new Map([["Lwów, Lwów, Lwów, Poland", { kind: "historical", currentNames: ["Lviv, Lviv, Ukraine"] } as const]]),
+        ),
+      );
+      expect(new URL(r.url).searchParams.get("w")).toBe("21uk");
+    });
+
+    it("refuses an older form whose place today lies outside Poland and its three neighbours", () => {
+      const r = gt(
+        { surname: "Nowak", birthPlace: "Stolp, Pomerania, Poland" },
+        new Map([["Stolp, Pomerania, Poland", { kind: "historical", currentNames: ["Stolp, Pomerania, Germany"] } as const]]),
+      );
+      expect(r.ok).toBe(false);
+    });
+
+    it("refuses when a current place and an older place share the text but lie in different provinces today", () => {
+      const r = gt(
+        { surname: "Nowak", birthPlace: "Toruń, Pomerania, Poland" },
+        new Map([
+          [
+            "Toruń, Pomerania, Poland",
+            { kind: "historical", currentNames: ["Toruń, Pomerania, Poland", "Toruń, Kuyavia-Pomerania, Poland"] } as const,
+          ],
+        ]),
+      );
+      expect(r.ok).toBe(false);
     });
 
     it.each([
