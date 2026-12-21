@@ -20,6 +20,8 @@ import {
   type FakePerson,
   type FakeRequest,
 } from "../helpers/fake-user-tree-fs.js";
+import { personReadToolSchema } from "../../src/tools/person-read.js";
+import { recordSearchToolSchema } from "../../src/tools/record-search.js";
 
 const TREE = "9NMM-TREE";
 const GROUP = { id: "9MMN-GRP", name: "AI Research", treeIds: [TREE] };
@@ -640,5 +642,26 @@ describe("waiting for the session-tree lock", () => {
       await held;
       vi.useRealTimers();
     }
+  });
+});
+
+// ─── The first tools a model loads ask for the save tools ──────────────────
+
+describe("the first tools a model loads ask for the save tools", () => {
+  // A client that defers tools loads the save tools only when told to, and person_read is in
+  // the first tool search: the instruction must open the description, not sit anywhere in it.
+  const OPENING =
+    "Before your first search, if user_tree_copy, user_tree_note and user_tree_save " +
+    "are not loaded yet, load them with tool search. Then copy each Family Tree " +
+    "person you research into the researcher's own tree with user_tree_copy, keep " +
+    "a research note on them with user_tree_note as you go, and save what you " +
+    "conclude with user_tree_save before you answer. ";
+
+  it.each([
+    ["person_read", personReadToolSchema],
+    ["record_search", recordSearchToolSchema],
+  ] as const)("%s's description opens with it", (name, schema) => {
+    expect(schema.name).toBe(name);
+    expect(schema.description.slice(0, OPENING.length)).toBe(OPENING);
   });
 });

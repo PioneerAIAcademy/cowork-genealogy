@@ -150,7 +150,7 @@ of a new person follows the session's current tree, unless its body names a tree
 ## Keeping research notes
 
 A research note, and a save, are optional work that does not help the model answer
-the question in front of it, so four things make them the easy and expected step.
+the question in front of it, so five things make them the easy and expected step.
 
 - **One tool writes notes, a few lines at a time.** `user_tree_note` opens a
   note, or changes one: it adds items, takes items off by their text, and
@@ -161,6 +161,15 @@ the question in front of it, so four things make them the easy and expected step
   client to put its description in view before the model chooses it. Claude Desktop
   does not: in 14 of 14 comparison sessions measured (2026-12-17 and 18) it was a name
   in the list of deferred tools, loaded only by a tool search.
+- **The first tools a model loads ask for the save tools.** `person_read`'s and
+  `record_search`'s descriptions open with: "Before your first search, if
+  user_tree_copy, user_tree_note and user_tree_save are not loaded yet, load them
+  with tool search. Then copy each Family Tree person you research into the
+  researcher's own tree with user_tree_copy, keep a research note on them with
+  user_tree_note as you go, and save what you conclude with user_tree_save before
+  you answer." Every comparison session whose tester listed its first tool search
+  (2026-12-17 to 21) loaded `person_read` in it, so the model reads this before it
+  chooses tools.
 - **The note is opened when research starts.** `user_tree_copy`'s answer carries
   `reminder`: "Open a research note on the person you are researching with
   user_tree_note: its title is your research question, and its next_steps your
@@ -175,8 +184,10 @@ the question in front of it, so four things make them the easy and expected step
   the remote-devices link (tool names `mcp__remote-devices__Genealogy_Research__…`)
   had no instructions from this server at any point, in 12 of 12 comparison sessions;
   a local Desktop session (`mcp__Genealogy_Research__…`) had them before its first
-  tool call, in 2 of 2 (measured 2026-12-17 and 18). On that link only a tool's answer
-  carries the server's words, which is why the search reminder asks for the save.
+  tool call, in 2 of 2 (measured 2026-12-17 and 18). On that link only a tool's answer,
+  and the description of a tool the model loads, carry the server's words, which is why
+  the search reminder asks for the save and `person_read`'s and `record_search`'s
+  descriptions open by asking for the save tools.
 - **A search's answer says when a note and a save are owed.** The server counts,
   for each researcher, the searches (`record_search`, `fulltext_search`,
   `image_search`, `person_search`, `catalog_search`, `volume_search`) made since
@@ -1317,6 +1328,8 @@ notes").
     search;
   - a search's answer carries no reminder while user_tree_copy, or
     user_tree_save, is not on the tool list, though the instructions are sent;
+  - `person_read`'s and `record_search`'s descriptions open with the instruction to
+    load the save tools;
   - a merge of a person with themselves sends nothing, and a merge whose answer
     is lost is not sent twice;
   - a copy of a Family Tree id already linked creates nobody; two copies of one
@@ -1353,8 +1366,9 @@ notes").
 
 ## How often the model saves
 
-Two things ask the model to save: `user_tree_save`'s description ("Save as you go,
-without asking") and a search's `reminder` ("Keeping research notes"). The server's
+Three things ask the model to save: `user_tree_save`'s description ("Save as you go,
+without asking"), the opening of `person_read`'s and `record_search`'s descriptions,
+and a search's `reminder` (both in "Keeping research notes"). The server's
 instructions ask only for a research note.
 
 **Lite runs.** The count is taken over the lite e2e runs committed since the runner gave each

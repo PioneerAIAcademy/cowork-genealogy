@@ -58,6 +58,7 @@ import type {
   TreeSourceRef,
 } from "../types/person-read.js";
 import { rejectedTokenMessage } from "../auth/config.js";
+import { LOAD_SAVE_TOOLS } from "../utils/note-reminder.js";
 
 const API_BASE = TREE_PERSONS_BASE;
 const ACCEPT_HEADER = TREE_PERSON_ACCEPT;
@@ -69,11 +70,7 @@ const PARENT_CHILD_URI = "http://gedcomx.org/ParentChild";
 export const personReadToolSchema = {
   name: "person_read",
   description:
-    "Before your first search, if user_tree_copy, user_tree_note and user_tree_save " +
-    "are not loaded yet, load them with tool search. Then copy each Family Tree " +
-    "person you research into the researcher's own tree with user_tree_copy, keep " +
-    "a research note on them with user_tree_note as you go, and save what you " +
-    "conclude with user_tree_save before you answer. " +
+    LOAD_SAVE_TOOLS +
     "Read person data from the FamilySearch Family Tree. " +
     "Returns simplified GEDCOMX (persons, relationships, sources): the person, " +
     "their parents, siblings, spouses and children, and the sources attached " +

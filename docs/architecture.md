@@ -318,7 +318,9 @@ Other environment differences that bite:
   whose tools arrive as `mcp__remote-devices__Genealogy_Research__…` had none of this
   server's `instructions` in 12 of 12 sessions; a local session had them before its first
   tool call in 2 of 2 (2026-12-17 and 18). Text the model must see on that link goes in a
-  tool's answer (`docs/specs/user-tree-tools-spec.md`, "Keeping research notes").
+  tool's answer, or at the start of the description of a tool it loads first, as
+  `person_read`'s and `record_search`'s ask for the save tools
+  (`docs/specs/user-tree-tools-spec.md`, "Keeping research notes").
 
 ---
 

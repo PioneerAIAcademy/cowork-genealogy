@@ -5,7 +5,9 @@
 // docs/specs/user-tree-tools-spec.md, "Keeping research notes". None of it is sent
 // while `user_tree_note` is not in `allToolSchemas`. The search reminder, whose text
 // also names `user_tree_copy` and `user_tree_save`, is sent only while both of those are
-// in it too (src/server.ts).
+// in it too (src/server.ts). `person_read`'s and `record_search`'s descriptions open
+// with `LOAD_SAVE_TOOLS` whatever the list holds; hiding one of the three tools it names
+// fails tests/packaging/tool-text.test.ts.
 //
 // The count is module state, not the server's: the connector's tool server builds a
 // new `Server` for every request (src/http-server.ts), so a count kept there would
@@ -27,6 +29,15 @@ export const NOTE_INSTRUCTIONS =
   "and person ruled out as you go; and change the conclusion when it moves.";
 
 /** `reminder` on `user_tree_find`'s answer when it returns one person. */
+/** The opening of `person_read`'s and `record_search`'s descriptions: a client that defers tools loads
+ *  the save tools only when told to, and `person_read` is in the first tool search. */
+export const LOAD_SAVE_TOOLS =
+  "Before your first search, if user_tree_copy, user_tree_note and user_tree_save " +
+  "are not loaded yet, load them with tool search. Then copy each Family Tree " +
+  "person you research into the researcher's own tree with user_tree_copy, keep " +
+  "a research note on them with user_tree_note as you go, and save what you " +
+  "conclude with user_tree_save before you answer. ";
+
 export const FIND_REMINDER =
   "Before you search, read this person's notes with user_tree_read; if none holds your research question, " +
   "open one with user_tree_note.";
