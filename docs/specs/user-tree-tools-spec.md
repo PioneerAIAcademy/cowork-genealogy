@@ -1362,16 +1362,31 @@ run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among i
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
 each log's `tool_calls` (never a text search, which also matches a refusal or the
-narration). From the repository root:
+narration). The runs are split two ways, and never pooled: by tool search (the log's
+`tool_search`; a log without it ran with tool search off) and by the search reminder
+(the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
+its `engine_commit`, and one that names a commit git does not hold, or a `.dirty`
+build, is `unknown`). A later change to the reminder or to the server's instructions
+needs its own cut. From the repository root:
 
 ```bash
 python3 -c "
-import glob, json
+import glob, json, re, subprocess
+def reminder(r):
+    if 'search_reminder' in r:
+        return r['search_reminder']
+    shown = subprocess.run(['git', 'show', (r.get('engine_commit') or '') + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
+    found = re.findall(r'SEARCH_REMINDER_ON\s*=\s*(true|false)', shown.stdout) if shown.returncode == 0 else []
+    return found[0] == 'true' if len(found) == 1 else None
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
 bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.get('tool_calls') or [])
-print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note;', sum(bare(r) for r in runs), 'called a user_tree tool by its bare name')
+groups = {}
+for r in runs:
+    groups.setdefault(('on' if r.get('tool_search') else 'off', {True: 'on', False: 'off', None: 'unknown'}[reminder(r)]), []).append(r)
+for (search, rem), rs in sorted(groups.items()):
+    print('tool search', search, '| reminder', rem, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
 "
 ```
 
@@ -1380,8 +1395,19 @@ The model sometimes calls a tool by its bare name (`user_tree_find`, not
 model may then give up on the user tree for the rest of the run and say the tool was
 missing. Such a run counts as not saving; the last figure says how many runs did this.
 
-The number is written here once at least 20 such runs exist. Whether saving helps, and
-how often a save adds someone already in the tree, are not measured yet.
+| Tool search | Search reminder | Runs | Saved | Kept a note | Bare name |
+|---|---|---|---|---|---|
+| Off | Off: runs from 2026-12-15 to 2026-12-20 | 20 | 16 | 19 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21 | 5 | 0 | 4 | 0 |
+| either | On | not counted yet | | | |
+
+With tool search on, the server's tools reach the model only through `ToolSearch`, as
+in Claude Desktop, and no run saved. Two things still differ from Desktop: the CLI
+loads `record_read` and `user_tree_note` up front (`ALWAYS_LOAD`), which Desktop
+ignores, and a lite run has the server's instructions from its start, which a Desktop
+chat on the remote-devices link never has ("The server's instructions say it once a
+conversation"). Whether saving helps, and how often a save adds someone already in the
+tree, are not measured yet.
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line

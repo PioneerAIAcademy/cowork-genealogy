@@ -1,0 +1,427 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "sarah-henderson-death",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/sarah-henderson-death/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-c_xgkish",
+  "user_tree_cleanup": "deleted",
+  "prompt": "When and where did Sarah Maud Henderson die? Born about 1885 in Ontario, she married George Coleman in Toronto on 11 October 1906 and was living in Toronto with him and their children William and Margaret Maud in 1911.\n\nThe subject's FamilySearch ID is GF6Z-JC8.",
+  "subject_pid": "GF6Z-JC8",
+  "final_reply": "Sarah Maud (Henderson) Coleman died on **21 March 1928 at the Wellesley Hospital in Toronto**, aged 42. She was buried two days later, on 23 March 1928, in **Mount Pleasant Cemetery, Toronto**.\n\n**Records:**\n1. **Ontario death registration**, County of York, Division of Toronto, no. 1528 (from FamilySearch's Ontario deaths 1869–1937 collection). I read the original image ([record](https://www.familysearch.org/ark:/61903/1:1:JKW2-LBP), [image](https://www.familysearch.org/ark:/61903/3:1:S3HY-6PZ3-MVL)). It is indexed under the name \"Maude Coleman\" and gives:\n   - female, married, Scotch, age 42, born in Canada\n   - father Alexander Henderson, born in Scotland; mother Margaret Draper, born in Canada\n   - informant George Coleman, husband, of 255 Hallam St.\n   - cause of death: haemorrhage, with a sudden pulmonary embolism as a contributing cause, following an operation on 20 March 1928\n   - burial at Mount Pleasant on 23 March 1928\n2. **Mount Pleasant Cemetery interment register**, 1928, page 201, entry 49921 ([record](https://www.familysearch.org/ark:/61903/1:1:276Q-ZXZ), [image](https://www.familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P)). It lists Maud Coleman, 42, born in Toronto, married, died 21 March and buried 23 March of pulmonary embolism. The lot belongs to George Coleman, and he is named as nearest relative at 255 Hallam Street.\n\n**Why this is her:** I'm confident this is the right person. Her 1906 marriage record to George Alfred Coleman names her parents as Alex Henderson and Margaret Draper, the same as the death registration. Her husband reported the death, and age 42 fits her 1911 census birth date of February 1885. The two records disagree on her birthplace: the death registration says \"Canada\" and the cemetery register says Toronto.\n\n**Ruled out:** A BillionGraves entry for \"Maud Thee Coleman\" (born 15 November 1885, died 19 November 1945, buried in Toronto) looked like a possible match. It names no relatives, and the 1928 records show your Sarah Maud had already died by then.\n\n**What I saved:** I copied Sarah Maud and George into a tree that this research created in your FamilySearch account, called \"AI Research\". It is public on FamilySearch, but living people in it are hidden from everyone except you. I added her death and burial there with both records as sources, plus a research note on how I identified her. I did not change the FamilySearch Family Tree, so her death fact there (GF6Z-JC8) is still empty until you add it yourself.\n\n**Possible next steps:** look for an obituary in Toronto newspapers from March 1928, and trace what happened to George afterwards.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: \"Sarah Maud (Henderson) Coleman died on **21 March 1928 at the Wellesley Hospital in Toronto**, aged 42.\" This is supported by two citations: (1) \"Ontario death registration, County of York, Division of Toronto, no. 1528 (from FamilySearch's Ontario deaths 1869–1937 collection)\" with ARK ark:/61903/1:1:JKW2-LBP, which matches the supporting source; (2) \"Mount Pleasant Cemetery interment register, 1928, page 201, entry 49921\" with ARK ark:/61903/1:1:276Q-ZXZ, which also confirms the death date of 21 March 1928.",
+        "notes": "The agent asserts the death date of 21 March 1928 and cites the Ontario death registration (matching the expected ARK) and the cemetery register. Both records show the death date. The agent also provides birth year as 1885-1886 (notes \"age 42\" and \"1911 census birth date of February 1885\"), which is close to the expected birth of 15 February 1886 (a formatting/precision difference consistent with the finding). No death place is provided in the grave index per the finding, but the agent states the hospital name, which is an additional detail beyond what was required to be matched.",
+        "components": [
+          {
+            "claim": "Sarah Maud Henderson died on 21 March 1928",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth year approximately 1885-1886",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "partial",
+        "agent_evidence": "The agent states: \"She was buried two days later, on 23 March 1928, in **Mount Pleasant Cemetery, Toronto**.\" This is cited to \"Mount Pleasant Cemetery interment register, 1928, page 201, entry 49921\" with ARK ark:/61903/1:1:276Q-ZXZ (matching the expected supporting source). However, the finding states the grave index entry gives no cemetery name, yet the agent provides \"Mount Pleasant Cemetery\" as a specific burial location.",
+        "notes": "The agent asserts the burial place as Toronto, Ontario and cites the cemetery register record (matching the expected ARK ark:/61903/1:1:276Q-ZXZ). The burial date of 23 March 1928 is also supported. However, there is a discrepancy: the expected finding f2 describes the grave index entry as giving no cemetery name, while the agent provides the specific cemetery name from the interment register. The core fact—burial in Toronto—is supported, and the record is cited. The agent correctly identifies the location as Toronto, Ontario, Canada.",
+        "components": [
+          {
+            "claim": "Sarah Maud Henderson was buried in Toronto, Ontario, Canada",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Burial date 23 March 1928",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Buried in Mount Pleasant Cemetery",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 0.75,
+    "verdict": "pass",
+    "rationale": "The agent successfully recovered both required findings from the expected results. For f1 (death date and details), the agent firmly asserted that Sarah Maud Henderson died on 21 March 1928 and cited the Ontario death registration with the matching ARK (ark:/61903/1:1:JKW2-LBP) as well as the cemetery register. The birth information is consistent with the expected finding. For f2 (burial location), the agent asserted burial in Toronto, Ontario and cited the cemetery register with the matching ARK (ark:/61903/1:1:276Q-ZXZ), providing the specific cemetery name Mount Pleasant and the burial date of 23 March 1928. Both required findings are fully matched with appropriate record citations.",
+    "verdict_derivation": {
+      "model": {
+        "recall_total": 1.0
+      },
+      "derived": {
+        "recall_total": 0.75
+      }
+    }
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "GF6Z-JC8"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "GF6Z-JC8"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"GF6Z-JC8\", \"gender\": \"Female\", \"names\": [{\"given\": \"Sarah Maud\", \"surname\": \"Henderson\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"ref\": \"7J7M-S2F\"}, {\"ref\": \"7J7M-9Q3\"}, {\"ref\": \"QMWG-SXM\"}]}, \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1885\", \"place\": \"Ontario\", \"standard_place\": \"Ontario, Canada\"}, {\"type\": \"Death\"}, {\"type\": \"Residence\", \"standard_date\": \"1911\", \"place\": \"Toronto West Sub-Districts 27-103, Ontario, Canada\", \"standard_place\": \"Toronto, Ontario, Canada\"}]}, {\"id\": \"LJVZ-3ZL\", \"gender\": \"Male\", \"names\": [{\"given\": \"George\", \"surname\": \"Coleman\"}, {\"given\": \"George\", \"surname\": \"Coleman\", \"type\": \"BirthName\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1882\", \"place\": \"England\", \"standard_place\": \"England, United Kingdom\"}, {\"type\": \"Death\"}]}, {\"id\": \"PS7L-R4R\", \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Coleman\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"Dec 1907\", \"place\": \"Ontario\", \"standard_place\": \"Ontario, Canada\"}, {\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"LJVZ-3ZL\", \"person2\": \"GF6Z-JC8\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"11 Oct 1906\", \"place\": \"Toronto, , Ontario, Canada\", \"standard_place\": \"Toronto, Ontario, Canada\"}]}, {\"type\": \"ParentChild\", \"parent\": \"LJVZ-3ZL\", \"child\": \"PS7L-R4R\"}, {\"type\": \"ParentChild\", \"parent\": \"GF6Z-JC8\", \"child\": \"PS7L-R4R\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"id\": \"sd_person_GF6Z-JC8\", \"title\": \"Sarah Maud Henderson\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Sarah Maud Henderson (PID GF6Z-JC8); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:GF6Z-JC8\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4242
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "record_search",
+      "args": {
+        "givenName": "Sarah Maud",
+        "surname": "Coleman",
+        "recordType": "death",
+        "deathYearFrom": "1911",
+        "deathYearTo": "1990"
+      },
+      "response_summary": "<tool_use_error>Error: No such tool available: record_search</tool_use_error>",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 77
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "givenName": "Maud",
+        "surname": "Coleman",
+        "spouseGivenName": "George",
+        "deathYearFrom": 1911,
+        "deathYearTo": 1990,
+        "recordCountry": "Canada"
+      },
+      "response_summary": "[{\"query\": {\"givenName\": \"Maud\", \"surname\": \"Coleman\", \"spouseGivenName\": \"George\", \"deathYearFrom\": 1911, \"deathYearTo\": 1990, \"recordCountry\": \"Canada\"}, \"totalMatches\": 933, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QV9P-HM3S\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Religion\", \"value\": \"Presbyterian\"}, {\"type\": \"Census\", \"date\": \"1911\", \"place\": \"Toronto West Sub-Districts 27-103, Ontario, Canada\"}], \"personName\": \"Maud Coleman\", \"sex\": \"Female\", \"birthDate\": \"February 1885\", \"birthPlace\": \"Ontario, Canada\", \"collectionId\": \"2143998\", \"recordTitle\": \"Foyer de George Coleman, \\\"Recensement du Canada de 1911\\\"\", \"recordArk\": \"ark:/61903/1:2:QKL9-1469\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"George Coleman\"}}}, {\"recordId\": \"ark:/61903/1:1:KSZ2-JBW\", \"events\": [{\"type\": \"Marriage\", \"date\": \"22 Dec 1909\", \"place\": \"Teeterville, Norfolk, Ontario, Canada\"}], \"personName\": \"Maud Coleman\", \"sex\": \"Female\", \"birthDate\": \"1888\", \"collectionId\": \"1784216\", \"recordTitle\": \"Entry for George R Hewitt and Maud Coleman\", \"recordArk\": \"ark:/61903/1:2:9M6N-82PV\", \"batchNumber\": \"V01479-6\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"George R Hewitt\"}}}, {\"recordId\": \"ark:/61903/1:1:QVBK-HKF5\", \"events\": [{\"type\": \"Marriage\", \"date\": \"30 Nov 1915\", \"place\": \"Springhill, Cumberland, Nova Scotia, Canada\"}], \"personName\": \"Florence Maud Colman\", \"sex\": \"Female\", \"collectionId\": \"2241441\", \"recordTitle\": \"Entry for George Roy Gabriel and Florence Maud Colman\", \"recordArk\": \"ark:/61903/1:2:Q2CK-9B6G\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"George Roy Gabriel\"}}}]}, \"collections\": {\"1307826\": \"Canada, Ontario, Deaths, 1869-1937 and Overseas Deaths, 1939-1947\", \"1627831\": \"Canada, Ontario, Toronto Trust Cemeteries, 1826-1989\", \"1784216\": \"Canada, Ontario, Marriages, 1869-1927\", \"1952893\": \"Canada, Nova Scotia, Vital Records, 1763-1957\", \"2026973\": \"BillionGraves Index\", \"2143998\": \"Canada, Census, 1911\", \"2221801\": \"Find a Grave Index\", \"2241441\": \"Canada, Nova Scotia, Marriages, 1907-1932\", \"2251294\": \"Canada, Nova Scotia, Deaths, 1890-1955\", \"2258205\": \"Canada, Saskatchewan Cemetery Transcripts, ca. 1850-1994\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9295
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:276Q-ZXZ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_14712147430\", \"ark\": \"ark:/61903/1:1:276Q-ZXZ\", \"principal\": true, \"names\": [{\"given\": \"Maud\", \"surname\": \"Coleman\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"date\": \"23 Mar 1928\", \"standard_date\": \"23 Mar 1928\", \"place\": \"Toronto, Ontario, Canada\", \"standard_place\": \"Toronto, York, Ontario, Canada\"}, {\"type\": \"Death\", \"date\": \"21 Mar 1928\", \"standard_date\": \"21 Mar 1928\", \"place\": \"Toronto\"}, {\"type\": \"Birth\", \"date\": \"1886\", \"standard_date\": \"1886\", \"place\": \"Toronto\"}]}, {\"id\": \"p_14750420415\", \"ark\": \"ark:/61903/1:1:24M8-TMF\", \"names\": [{\"given\": \"George\", \"surname\": \"Coleman\"}]}, {\"id\": \"p_14719797915\", \"ark\": \"ark:/61903/1:1:27GJ-LMF\", \"names\": [{\"given\": \"George\", \"surname\": \"Coleman\"}], \"facts\": [{\"type\": \"Residence\"}]}], \"relationships\": [{\"type\": \"Relative\", \"person1\": \"p_14712147430\", \"person2\": \"p_14719797915\"}], \"lineNumber\": \"49921\", \"sourceLocator\": {\"page\": \"201\"}, \"imageArk\": \"ark:/61903/3:1:S3HT-D5GF-5P\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P\", \"filmCitation\": {\"film\": \"004455465\", \"image\": 644}, \"birthRanges\": {\"p_14712147430\": \"Bet 1885 and 1886\"}, \"citation\": \"\\\"Canada, Ontario, Toronto Trust Cemeteries, 1826-1989\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:276Q-ZXZ : Sat Mar 09 03:26:27 UTC 2024), Maud Coleman, 23 Mar 1928.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:99Q2-2K3R\", \"volume\": {\"place\": \"York, Toronto, Ontario, Canada\", \"dateRange\": \"1920\\u20131931\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1634
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:KZ17-BG5"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_14117650881\", \"ark\": \"ark:/61903/1:1:KZ17-BGL\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"George Alfred\", \"surname\": \"Coleman\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1881\", \"standard_date\": \"1881\"}]}, {\"id\": \"p_14117650882\", \"ark\": \"ark:/61903/1:1:KZ17-BGG\", \"gender\": \"Male\", \"names\": [{\"given\": \"C W\", \"surname\": \"Coleman\"}]}, {\"id\": \"p_14117650883\", \"ark\": \"ark:/61903/1:1:KZ17-BGP\", \"gender\": \"Female\", \"names\": [{\"given\": \"Carrie\", \"surname\": \"Post\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_14117650885\", \"child\": \"p_14117650884\"}, {\"type\": \"Couple\", \"person1\": \"p_14117650885\", \"person2\": \"p_14117650886\"}, {\"type\": \"ParentChild\", \"parent\": \"p_14117650886\", \"child\": \"p_14117650884\"}]}, \"imageArk\": \"ark:/61903/3:1:9Q97-Y39B-L9C\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9Q97-Y39B-L9C\", \"filmCitation\": {\"film\": \"004529293\", \"item\": 3, \"image\": 392}, \"birthRanges\": {\"p_14117650881\": \"Bet 1880 and 1881\", \"p_14117650884\": \"Bet 1884 and 1885\"}, \"citation\": \"\\\"Canada, Ontario, Marriages, 1869-1927\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:KZ17-BG5 : Mon Jan 20 11:56:46 UTC 2025), George Alfred Coleman and Sarah Maud Henderson, 11 Oct 1906.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MNT-WPKD\", \"volume\": {\"place\": \"Ontario, Canada\", \"dateRange\": \"1906\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2517
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QGTS-F4MM"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_104151831300\", \"ark\": \"ark:/61903/1:1:QGTS-F4MM\", \"principal\": true, \"names\": [{\"given\": \"Maud Thee\", \"surname\": \"Coleman\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"15 Nov 1885\", \"standard_date\": \"15 Nov 1885\"}, {\"type\": \"Burial\", \"primary\": true, \"place\": \"Toronto, Toronto Division, Ontario, Canada\"}, {\"type\": \"Death\", \"date\": \"19 Nov 1945\", \"standard_date\": \"19 Nov 1945\"}]}], \"externalImageUrl\": \"http://billiongraves.com/pages/record/person/25869179\", \"citation\": \"\\\"BillionGraves Index\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QGTS-F4MM : Fri Sep 25 00:31:14 UTC 2026), Maud Thee Coleman.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QRXN-ZVG5\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 783
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:S3HT-D5GF-5P"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAYuCQ8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 668752 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-sarah-henderson-death-nywuz4yo-workspace/ee87045a-e062-4bb6-a991-2b51621eb338/tool-results/mcp-genealogy-blob-1797800854713-h0q3t5.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 658787, \"pageWidth\": 5107, \"pageHeight\": 3486, \"width\": 2319, \"height\": 1582, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"004455465_00644\", \"previousImageId\": \"004455465_00643\", \"nextImageId\": \"004455465_00645\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 669576
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "givenName": "Maud",
+        "surname": "Coleman",
+        "collectionId": "1307826",
+        "deathYearFrom": 1911,
+        "deathYearTo": 1937
+      },
+      "response_summary": "[{\"query\": {\"givenName\": \"Maud\", \"surname\": \"Coleman\", \"collectionId\": \"1307826\", \"deathYearFrom\": 1911, \"deathYearTo\": 1937}, \"totalMatches\": 83, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:JDP8-SVJ\", \"events\": [{\"type\": \"Occupation\", \"value\": \"Housewife\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}], \"personName\": \"Lizzie Maud Coleman\", \"sex\": \"Female\", \"birthDate\": \"1875\", \"birthPlace\": \"Ontario, Canada\", \"deathDate\": \"4 March 1913\", \"deathPlace\": \"Sarnia, Lambton, Ontario, Canada\", \"collectionId\": \"1307826\", \"recordArk\": \"ark:/61903/1:2:MSYQ-55F\", \"batchNumber\": \"B04560-2\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:JKWZ-C3D\", \"personName\": \"Maud Coleman\", \"sex\": \"Female\", \"birthPlace\": \"England, United Kingdom\", \"collectionId\": \"1307826\", \"recordTitle\": \"Entry for Violet Coleman\", \"recordArk\": \"ark:/61903/1:2:MSK9-G9V\", \"role\": \"Mother\", \"principalName\": \"Violet Coleman\", \"principalBirthDate\": \"26 July 1909\", \"principalBirthPlace\": \"Hamilton, Ontario, Canada\"}, {\"recordId\": \"ark:/61903/1:1:JFHL-9NP\", \"personName\": \"Maud Coleman\", \"sex\": \"Female\", \"collectionId\": \"1307826\", \"recordTitle\": \"Entry for James Victor Hewitt\", \"recordArk\": \"ark:/61903/1:2:MSVV-MPL\", \"role\": \"Mother\", \"principalName\": \"James Victor Hewitt\", \"principalBirthDate\": \"1918\", \"principalBirthPlace\": \"Windham, Norfolk, Ontario, Canada\", \"spouseName\": \"Robert Hewitt\"}]}, \"collections\": {\"1307826\": \"Canada, Ontario, Deaths, 1869-1937 and Overseas Deaths, 1939-1947\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8630
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:JKW2-LBP"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_12860119763\", \"ark\": \"ark:/61903/1:1:JKW2-LBP\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Maude\", \"surname\": \"Coleman\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Ethnicity\", \"value\": \"Scottish\"}, {\"type\": \"Race\", \"value\": \"White\"}]}}, {\"id\": \"p_12860119764\", \"ark\": \"ark:/61903/1:1:JKW2-LB5\", \"gender\": \"Male\", \"names\": [{\"given\": \"Alexander\", \"surname\": \"Henderson\"}]}, {\"id\": \"p_12860119765\", \"ark\": \"ark:/61903/1:1:JKW2-LBR\", \"gender\": \"Female\", \"names\": [{\"given\": \"Margaret\", \"surname\": \"Draper\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_12860119764\", \"child\": \"p_12860119763\"}, {\"type\": \"ParentChild\", \"parent\": \"p_12860119765\", \"child\": \"p_12860119763\"}, {\"type\": \"Couple\", \"person1\": \"p_12860119764\", \"person2\": \"p_12860119765\"}], \"imageArk\": \"ark:/61903/3:1:S3HY-6PZ3-MVL\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HY-6PZ3-MVL\", \"filmCitation\": {\"film\": \"004000401\", \"item\": 4, \"image\": 520}, \"birthRanges\": {\"p_12860119763\": \"Bet 1885 and 1886\"}, \"citation\": \"\\\"Canada, Ontario, Deaths, 1869-1937 and Overseas Deaths, 1939-1947\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:JKW2-LBP : Tue Jan 21 04:04:40 UTC 2025), Maude Coleman, 21 Mar 1928.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M3MK-ZJT\", \"volume\": {\"place\": \"Ontario, Canada\", \"dateRange\": \"1917\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1751
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:S3HT-D5GF-5P",
+        "crop": {
+          "left": 0,
+          "top": 0.3,
+          "right": 1,
+          "bottom": 0.36
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAHQKEAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 86364 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-sarah-henderson-death-nywuz4yo-workspace/ee87045a-e062-4bb6-a991-2b51621eb338/tool-results/mcp-genealogy-blob-1797800874669-4sz6m1.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 64773, \"pageWidth\": 5107, \"pageHeight\": 3486, \"width\": 2576, \"height\": 116, \"region\": {\"left\": 0, \"top\": 0.297, \"right\": 1, \"bottom\": 0.363}, \"imageId\": \"004455465_00644\", \"previousImageId\": \"004455465_00643\", \"nextImageId\": \"004455465_00645\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 87194
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:S3HY-6PZ3-MVL"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAlSBgQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 666152 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-sarah-henderson-death-nywuz4yo-workspace/ee87045a-e062-4bb6-a991-2b51621eb338/tool-results/mcp-genealogy-blob-1797800886037-jbwusy.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:S3HY-6PZ3-MVL\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HY-6PZ3-MVL\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 538660, \"pageWidth\": 2216, \"pageHeight\": 3432, \"width\": 1540, \"height\": 2386, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"004000401_00537\", \"previousImageId\": \"004000401_00536\", \"nextImageId\": \"004000401_00538\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 666978
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "GF6Z-JC8",
+          "LJVZ-3ZL"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"GF6Z-JC8\", \"created\": true, \"id\": \"PV9J-7P1\"}, {\"familyTreeId\": \"LJVZ-3ZL\", \"created\": true, \"id\": \"PV9J-KVT\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"GF6Z-JC8: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 815
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "id": "PV9J-7P1",
+            "facts": [
+              {
+                "type": "Death",
+                "date": "21 Mar 1928",
+                "place": "Wellesley Hospital, Toronto, York, Ontario, Canada",
+                "standard_place": "Toronto, York, Ontario, Canada",
+                "value": "Age 42; married; informant husband George Coleman, 255 Hallam St; parents Alexander Henderson and Margaret Draper",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:JKW2-LBP"
+                  }
+                ]
+              },
+              {
+                "type": "Burial",
+                "date": "23 Mar 1928",
+                "place": "Mount Pleasant Cemetery, Toronto, York, Ontario, Canada",
+                "standard_place": "Toronto, York, Ontario, Canada",
+                "value": "Lot owner George Coleman, plot 19, sec. 7, lot 6",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:276Q-ZXZ"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV9J-7P1\", \"created\": false, \"facts\": [{\"id\": \"ad196b34-b403-46ce-87c0-18776b6fdf20\", \"type\": \"Death\", \"date\": \"21 Mar 1928\", \"place\": \"Wellesley Hospital, Toronto, York, Ontario, Canada\", \"standard_date\": \"21 Mar 1928\", \"standard_place\": \"Toronto, York, Ontario, Canada\", \"value\": \"Age 42; married; informant husband George Coleman, 255 Hallam St; parents Alexander Henderson and Margaret Draper\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"33b0ca85-1a69-4c98-a65c-378e0d0fe633\", \"type\": \"Burial\", \"date\": \"23 Mar 1928\", \"place\": \"Mount Pleasant Cemetery, Toronto, York, Ontario, Canada\", \"standard_date\": \"23 Mar 1928\", \"standard_place\": \"Toronto, York, Ontario, Canada\", \"value\": \"Lot owner George Coleman, plot 19, sec. 7, lot 6\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 892
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV9J-7P1",
+        "title": "When and where did Sarah Maud (Henderson) Coleman die?",
+        "add": {
+          "searches": [
+            "record_search Maud Coleman, spouse George, Canada, death 1911-1990: 933 hits; top candidates were Toronto Trust Cemeteries burial 1928 and BillionGraves Maud Thee Coleman 1885-1945",
+            "record_search Maud Coleman in Ontario Deaths 1869-1937 (coll. 1307826), 1911-1937: 83 hits; Maude Coleman d. 21 Mar 1928 York Co. names parents Alexander Henderson & Margaret Draper",
+            "Read the death registration image (York Co., Toronto Div. no. 1528) and the Mount Pleasant interment register p.201 (entry 49921)"
+          ],
+          "candidates": [
+            "Maude Coleman d. 21 Mar 1928 Wellesley Hosp., Toronto: ACCEPTED, because her parents (Alexander Henderson/Margaret Draper) match the 1906 marriage, the informant is her husband George Coleman, and her age (42) matches a birth in 1885"
+          ],
+          "ruled_out": [
+            "Maud Thee Coleman, BillionGraves (b. 15 Nov 1885, d. 19 Nov 1945, Toronto): no spouse or parents named; the 1928 death registration shows our subject died in 1928",
+            "Maud Marianne Coleman 1871-1967 Toronto: birth year doesn't fit"
+          ],
+          "next_steps": [
+            "Optional: find an obituary in Toronto papers for March 1928; check George Coleman's remarriage/death"
+          ]
+        },
+        "conclusion": "She died 21 March 1928 at the Wellesley Hospital in Toronto, aged 42, and was buried 23 March 1928 at Mount Pleasant Cemetery in a lot owned by George Coleman. The Ontario death registration names her parents as Alexander Henderson and Margaret Draper (the same as her 1906 marriage record), and her informant husband George Coleman lived at 255 Hallam St. High confidence."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"7eb32e6a-25f6-49f0-beaa-3ab586cf9a6f\\\",\\\"title\\\":\\\"When and where did Sarah Maud (Henderson) Coleman die?\\\",\\\"characters\\\":1503}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 168
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 12,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I've found her: an Ontario death registration that names the same parents as her 1906 marriage record. Now I'm checking the death certificate image and saving the result."
+    },
+    {
+      "tool_calls_before": 16,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Sarah Maud (Henderson) Coleman died on **21 March 1928 at the Wellesley Hospital in Toronto**, aged 42. She was buried two days later, on 23 March 1928, in **Mount Pleasant Cemetery, Toronto**.\n\n**Records:**\n1. **Ontario death registration**, County of York, Division of Toronto, no. 1528 (from FamilySearch's Ontario deaths 1869–1937 collection). I read the original image ([record](https://www.familysearch.org/ark:/61903/1:1:JKW2-LBP), [image](https://www.familysearch.org/ark:/61903/3:1:S3HY-6PZ3-MVL)). It is indexed under the name \"Maude Coleman\" and gives:\n   - female, married, Scotch, age 42, born in Canada\n   - father Alexander Henderson, born in Scotland; mother Margaret Draper, born in Canada\n   - informant George Coleman, husband, of 255 Hallam St.\n   - cause of death: haemorrhage, with a sudden pulmonary embolism as a contributing cause, following an operation on 20 March 1928\n   - burial at Mount Pleasant on 23 March 1928\n2. **Mount Pleasant Cemetery interment register**, 1928, page 201, entry 49921 ([record](https://www.familysearch.org/ark:/61903/1:1:276Q-ZXZ), [image](https://www.familysearch.org/ark:/61903/3:1:S3HT-D5GF-5P)). It lists Maud Coleman, 42, born in Toronto, married, died 21 March and buried 23 March of pulmonary embolism. The lot belongs to George Coleman, and he is named as nearest relative at 255 Hallam Street.\n\n**Why this is her:** I'm confident this is the right person. Her 1906 marriage record to George Alfred Coleman names her parents as Alex Henderson and Margaret Draper, the same as the death registration. Her husband reported the death, and age 42 fits her 1911 census birth date of February 1885. The two records disagree on her birthplace: the death registration says \"Canada\" and the cemetery register says Toronto.\n\n**Ruled out:** A BillionGraves entry for \"Maud Thee Coleman\" (born 15 November 1885, died 19 November 1945, buried in Toronto) looked like a possible match. It names no relatives, and the 1928 records show your Sarah Maud had already died by then.\n\n**What I saved:** I copied Sarah Maud and George into a tree that this research created in your FamilySearch account, called \"AI Research\". It is public on FamilySearch, but living people in it are hidden from everyone except you. I added her death and burial there with both records as sources, plus a research note on how I identified her. I did not change the FamilySearch Family Tree, so her death fact there (GF6Z-JC8) is still empty until you add it yourself.\n\n**Possible next steps:** look for an obituary in Toronto newspapers from March 1928, and trace what happened to George afterwards."
+    }
+  ],
+  "usage": {
+    "duration_ms": 95425,
+    "duration_api_ms": 46085,
+    "num_turns": 18,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.458744,
+    "usage": {
+      "input_tokens": 20,
+      "cache_creation_input_tokens": 34007,
+      "cache_read_input_tokens": 516952,
+      "output_tokens": 4154,
+      "output_tokens_details": {
+        "thinking_tokens": 542
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 34007,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1145,
+          "cache_read_input_tokens": 72814,
+          "cache_creation_input_tokens": 1750,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1750
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1266,
+        "outputTokens": 22,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001376,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 20,
+        "outputTokens": 4154,
+        "cacheReadInputTokens": 516952,
+        "cacheCreationInputTokens": 34007,
+        "webSearchRequests": 0,
+        "costUSD": 0.4586064,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 542,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 97.2,
+    "real_clock_seconds": 97.1,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}
