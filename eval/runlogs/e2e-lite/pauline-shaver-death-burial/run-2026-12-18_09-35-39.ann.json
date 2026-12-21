@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "partial"
+  },
+  "notes": {
+    "f2": "Burial given as 'Shavers Chapel' from the death certificate; it ties that to 'Shavers Cemetery' only as 'probably' (via the husband's tree record), names no Lynn City, and does not cite Find a Grave for the burial place."
+  },
+  "findings_hash": "af2d837d69a329b2a5ec7c95b4fa3390cc70a9d2cc0b86bfb0a2268d8d42fea1",
+  "blind_bundle_digest": "d902b1db506fbe635dea88a534f92b5d77533fcac61afaf0f8058508f4d1dc0e"
+}

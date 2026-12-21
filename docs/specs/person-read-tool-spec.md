@@ -111,7 +111,10 @@ full read):
 ```json
 { "familySearches": [
   { "tool": "fulltext_search", "keywords": "+Eng*s?n +Holtan",
-    "why": "the family surname with Marith's married surname: ..." }
+    "why": "the family surname with Marith's married surname: ..." },
+  { "tool": "fulltext_search", "keywords": "+\"Agnes Walker\" +Liverpool +Scotland",
+    "why": "a parent's plain name with the family's last town and ...",
+    "yearFrom": 1902, "yearTo": 1961, "count": 20 }
 ] }
 ```
 
@@ -149,10 +152,46 @@ estate in the first five of both.
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
   `+<term> +<subject's first given name>`. (`familySearchesFor`)
+- **The parent searches**, after those four, at most two, the mother's first and then
+  the father's: one per parent with a given name, `+"<parent's first given name> <subject's surname>" +<town>`,
+  plus `+<birth country>`. The town comes from the latest dated Residence among the
+  parents and the subject: the first part of its place (`standard_place`, else
+  `place`), or, for a standardized place of more than four parts (a district inside a
+  city), the fourth part from the end. The birth country is the last part of the
+  `standard_place` of the subject's first Birth or Christening that has one, with a
+  trailing "United Kingdom" dropped so the constituent country is used, and is added
+  only when the town's place is standardized too and its country differs. Each search
+  carries `yearFrom` (the latest year among the subject's dated facts, plus one) and
+  `yearTo` (that latest year plus 60), both left out when the subject has no dated
+  fact, and `count: 20`, since `fulltext_search` returns 5 unless told. The `why` says
+  a notice often shortens a man's given name (Wm., Jas.), so the mother's search is run
+  even when the father's finds nothing. A father whose
+  surname is not the subject's (a stepfather, or a child who took the mother's name)
+  gets no search; a patronymic family (the subject's surname ends in -sen, -son,
+  -datter, -dotter, -dóttir or -dr and a father's differs and has such an ending in one
+  of its words) gets none, since no notice
+  names its parents by the subject's surname. None either when no Residence is dated.
+  No extra request: the read already holds the parents' Residence facts.
+  (`parentSearches`)
+
+  It answers a person who left home and died far away, where a death notice, an
+  obituary or an estate file names the parents as plain names (`Wm. Walker and Agnes
+  Walker`), not as the tree's full names, and names the town the family lived in.
+  Measured on the comparison test james-c-walker-west-derby-fate (2026-12-18,
+  `dev/try-fulltext-search.ts`, no place): `+"Agnes Walker" +Liverpool +Scotland`,
+  1902–1961, returns 35 results with the 1929 Orange Free State death notice 10th, so
+  past the default 5 and inside 20; `+"William Walker"` with the same terms returns 238
+  without it, the notice writing "Wm."; the subject's own last place in its place
+  (`+"West Derby" +Scotland`, `+Lancashire +Scotland`) returns 1 and 4, neither the
+  notice, which is why the town is the parents' latest. Every MCP run of that test that
+  searched the tree's full names ("Agnes Arthur Walker") failed. One run given both
+  searches, the father's first, ran only the father's and failed; the mother comes
+  first for that reason.
 - **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
   is never built and no request is made: the fixture hides the answer.
 
-The tool description tells Claude to run each search it lists. That sentence is what
+The tool description tells Claude to run each search it lists, passing its `yearFrom`,
+`yearTo` and `count` when given. That sentence is what
 makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
 of 3 ran `+Eng*s?n +Holtan` and reached the estate.
 
@@ -1228,9 +1267,18 @@ quoted multi-word surname); `treeStopsEarly` (true with an undated death; false 
 a dated death or burial, or a living subject); `familySearchesFor` (married surname
 then given name, a sibling surname not sharing the first three letters is no spelling,
 the family's own surname is no married name, a quoted multi-word married surname, no
-repeats, at most four); `readSisterSpouses` (no read once the deadline has passed);
+repeats, at most four); `parentSearches` (each parent's plain name with the parents'
+latest town and the birth country, years and `count` 20; no country when the town is
+in it or a place is not standardized; a quoted multi-word town; the city above a
+district; the country from a christening when the birth has no place; a father of
+another surname skipped (a Wilson with a stepfather Brown keeping the mother's search), the mother first and then the family's father with a
+stepfather skipped, a `why` telling Claude to run the mother's search even when the
+father's finds nothing, a patronymic family
+none; none with no dated residence; a parent with no given name skipped; no years with
+no dated fact; after the other four); `readSisterSpouses` (no read once the deadline has passed);
 and through `personReadTool`, one sister read and the field for a lost subject, no
-read and no field when the tree has a spouse, the answer kept when the sister read
+read and no field when the tree has a spouse, the parent searches for a lost subject
+whose sisters give no married surname, the answer kept when the sister read
 fails, a merged sister followed to her survivor, and no request at all under a
 starting-tree fixture.
 
