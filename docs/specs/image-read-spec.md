@@ -361,8 +361,9 @@ pages, from `007768678_00327` and `004107645_00319`, came to 616 KB and
 656 KB together (822 and 875 KB of base64), under a single read's cap; each
 took 14–15 s. The cap matters for the lite runner too: the CLI stops a session
 whose output passes 64 MiB (`subprocess stdout exceeded 67108864 bytes`), and
-a search-images case run on 2026-12-20 reached it after 106 images of a median
-667 KB of base64. At three to an answer, a page cost 261–301 KB of base64 in those two reads,
+a search-images case run on 2026-12-20 reached it after 53 pages read one at a
+time, at a median 667 KB of base64 each. The output carries every image twice, so
+those 53 pages were 106 images in it. At three to an answer, a page cost 261–301 KB of base64 in those two reads,
 so the same budget holds more than twice the pages.
 
 ### The page's image ARK
