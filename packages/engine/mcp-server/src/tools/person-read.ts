@@ -143,9 +143,8 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
 /** The note a merged read carries: the id asked for answers 301, the read follows it,
  *  and without this line nothing in the answer says the two ids are one person. */
 export function mergeNote(asked: string, resolvedId: string): string {
-  const from = asked.toUpperCase();
   return (
-    `${from} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
+    `${asked} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
     `the surviving person (persons[0]). Use ${resolvedId} from here on.`
   );
 }
