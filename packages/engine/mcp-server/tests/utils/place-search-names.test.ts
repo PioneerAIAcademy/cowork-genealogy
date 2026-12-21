@@ -13,6 +13,7 @@ import { searchPlace, getPlaceById, getPlaceReps } from "../../src/utils/place-a
 import {
   placeSearchNames,
   placeSearchParent,
+  latestStandardPlace,
   MAX_PLACE_SEARCH_NAMES,
   __clearPlaceResolverCachesForTests,
 } from "../../src/utils/place-resolver.js";
@@ -220,5 +221,64 @@ describe("placeSearchNames", () => {
     const calls = mockSearchPlace.mock.calls.length + mockGetPlaceReps.mock.calls.length + mockGetPlaceById.mock.calls.length;
     expect(await placeSearchNames(PERIOD, true)).toEqual(first);
     expect(mockSearchPlace.mock.calls.length + mockGetPlaceReps.mock.calls.length + mockGetPlaceById.mock.calls.length).toBe(calls);
+  });
+});
+
+describe("latestStandardPlace", () => {
+  /** Place 6279970's two representations, as the live listing gave them on 2026-12-18: none is
+   *  valid today. */
+  const CAPE_COLONY_REPS: Rep[] = [
+    rep("352081", "Cape Province, South Africa", "+1910/+1994"),
+    rep("10925443", "Cape Colony", "+1652/+1910"),
+  ];
+
+  function capeColonyResolves(reps: Rep[] = CAPE_COLONY_REPS): void {
+    mockSearchPlace.mockResolvedValue([entry("10925443", "6279970", "Cape Colony")]);
+    mockGetPlaceReps.mockResolvedValue(reps);
+  }
+
+  it("names the representation valid today, the latest to start when the listing has several", async () => {
+    rietiResolves([...RIETI_REPS.slice(1), RIETI_REPS[0]!]);
+    expect(await latestStandardPlace(PERIOD)).toBe(MODERN);
+  });
+
+  it("names the representation that ended last when none is valid today", async () => {
+    capeColonyResolves([...CAPE_COLONY_REPS].reverse());
+    expect(await latestStandardPlace("Cape Colony")).toBe("Cape Province, South Africa");
+  });
+
+  it("is null when the name only resembles the place found, so another place is never called its new name", async () => {
+    // The resolver's fallback takes the one place a fuzzy search found; that is not this name's place.
+    capeColonyResolves();
+    expect(await latestStandardPlace("Grahamstown, Albany, Cape")).toBeNull();
+  });
+
+  it("is null when the name given is already the latest", async () => {
+    rietiResolves();
+    expect(await latestStandardPlace(MODERN.toUpperCase())).toBeNull();
+  });
+
+  it("is null when the name resolves to no place, and on a failed lookup", async () => {
+    mockSearchPlace.mockResolvedValue([]);
+    expect(await latestStandardPlace("Nowhere")).toBeNull();
+    __clearPlaceResolverCachesForTests();
+    mockSearchPlace.mockRejectedValue(new Error("Places API error: 503"));
+    expect(await latestStandardPlace("Cape Colony")).toBeNull();
+    __clearPlaceResolverCachesForTests();
+    capeColonyResolves();
+    mockGetPlaceReps.mockRejectedValue(new Error("Places API error: 503"));
+    expect(await latestStandardPlace("Cape Colony")).toBeNull();
+  });
+
+  it("passes an exhausted FamilySearch budget through, never as no later name", async () => {
+    const FS_URL = "https://www.familysearch.org/service/places/search";
+    configureFsBudget({ perMinute: 1 });
+    consumeFsBudgetSlot(FS_URL);
+    mockSearchPlace.mockImplementation(() => {
+      consumeFsBudgetSlot(FS_URL); // throws the real refusal, as the fetcher would
+      throw new Error("unreachable");
+    });
+    const err = await latestStandardPlace("Cape Colony").then(() => null, (e: unknown) => e);
+    expect(isFsBudgetExhausted(err)).toBe(true);
   });
 });

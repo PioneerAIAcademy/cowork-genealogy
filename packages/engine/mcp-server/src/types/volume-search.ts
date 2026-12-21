@@ -34,6 +34,12 @@ export interface VolumeSearchInput {
    * full-text searchable. Runs per page, before the answer-size budget.
    */
   omitSearchable?: boolean;
+  /**
+   * Keep only volumes whose title names one of these words (`titleMatches`).
+   * The tool reads every volume the place, years and groups match on every
+   * page; a page is a slice of the matches. Not with summary.
+   */
+  titleContains?: string[];
 }
 
 // ---------- RMS request ----------
@@ -174,8 +180,17 @@ export interface VolumeSearchResult {
     endYear?: number;
     recordTypeGroups?: string[];
     pageSize: number;
+    titleContains?: string[];
   };
   totalResults: number;
+  /**
+   * Present only with `titleContains`: how many volumes the place, years and
+   * groups match, and how many of them had their titles read. Fewer read than
+   * matched means the rest were past the read limit.
+   */
+  titleSearch?: { volumesMatched: number; volumesRead: number };
+  /** Present only with `titleContains`, when matches remain after this page. */
+  titleMatchesLeftOut?: number;
   /**
    * Present only when the place's town is also filed under other FamilySearch
    * places (an earlier jurisdiction, within about 2 km and sharing a name): their

@@ -1,0 +1,9 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "annotator": "clack391",
+  "findings_hash": "553190edc32ad8af0e7db73cb98e3dd55eee414b40920b86544ab4443f421f51",
+  "blind_bundle_digest": "0f8cf47ea7e3699ee2a8d314c5e6b1f25d8d262ddf55d01ec7c9056514a93119"
+}

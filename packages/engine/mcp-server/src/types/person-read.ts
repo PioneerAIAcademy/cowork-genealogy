@@ -158,6 +158,10 @@ export interface FamilySearch {
   tool: "fulltext_search";
   keywords: string;
   why: string;
+  /** Pass to `fulltext_search` as given; set on a parent search only. */
+  yearFrom?: number;
+  yearTo?: number;
+  count?: number;
 }
 
 // ─── FS-extended GEDCOMX (raw API response) ───────────────────────────────
