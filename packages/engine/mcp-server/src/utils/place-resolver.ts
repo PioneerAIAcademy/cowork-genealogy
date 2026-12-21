@@ -1419,7 +1419,8 @@ export async function placeSearchParent(place: string): Promise<string | null> {
  * Baartman, Eastern Cape, South Africa"; "Cape Colony", which has none valid today, is "Cape
  * Province, South Africa"). Null when the name resolves to no one place, when it is none of that
  * place's representations (the resolver's fuzzy fallback found another place), when its latest
- * representation is that name, or when a lookup fails.
+ * representation is that name, or when a lookup fails. An exhausted FamilySearch budget is thrown,
+ * never returned as null.
  */
 export async function latestStandardPlace(standardPlace: string): Promise<string | null> {
   const resolution = await resolveStandardPlaceToPlaceId(standardPlace);
