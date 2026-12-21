@@ -913,8 +913,20 @@ describe("build_external_search_url", () => {
       expect(r.ok).toBe(true);
       if (!r.ok) return;
       expect(r.url).toBe(`${LS}?search=Rachel+Rogers`);
-      expect(r.notes.some((n) => /home page, which does not search/.test(n))).toBe(true);
+      expect(r.notes.some((n) => /no other page of the site searches/.test(n))).toBe(true);
       expect(r.notes.some((n) => /http:/.test(n))).toBe(false);
+    });
+
+    it.each([
+      "https://informationwanted.org/items/show/1057",
+      "https://informationwanted.org/exhibits/show/example",
+      "https://informationwanted.org/search",
+    ])("swaps another page of the site, %s, which ignores search, for the search page", (page) => {
+      const r = buildExternalSearchUrl({ site: "last_seen", baseUrl: page, attributes: RACHEL });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?search=Rachel+Rogers`);
+      expect(r.notes.some((n) => /no other page of the site searches/.test(n))).toBe(true);
     });
 
     it("uses a search-page baseUrl as given, with no swap note", () => {
@@ -926,7 +938,7 @@ describe("build_external_search_url", () => {
       expect(r.ok).toBe(true);
       if (!r.ok) return;
       expect(r.url).toBe(`${LS}?sort_field=added&search=Rachel+Rogers`);
-      expect(r.notes.some((n) => /home page/.test(n))).toBe(false);
+      expect(r.notes.some((n) => /no other page of the site searches/.test(n))).toBe(false);
     });
 
     it("refuses the replay's call: digital_newspaper_archive on Last Seen's host names last_seen", () => {

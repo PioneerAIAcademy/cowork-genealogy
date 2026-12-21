@@ -267,11 +267,12 @@ host of its own, so any archive passes — except a host that is another
 supported site's own domain, which is refused naming that site (its parameter
 table and `access` value apply there, §4.1): an informationwanted.org `baseUrl`
 on `digital_newspaper_archive` is refused naming `last_seen`. For `last_seen`,
-the site's home page as `baseUrl` (`https://informationwanted.org/`, with or
-without the trailing slash, `www.` or `http:` — the form `external_links_search`
-lists) is replaced by its search page, `items/browse`, with a note: the home
-page ignores `search`. The swap replaces `baseUrl` itself, so the `http:` note
-below never fires for it. Any other Last Seen URL is used as given. Existing curated keys are
+any `baseUrl` on the site other than its search page, `items/browse`, is
+replaced by that page, with a note: the home page (`https://informationwanted.org/`,
+with or without the trailing slash, `www.` or `http:` — the form
+`external_links_search` lists), an item page and an exhibit all ignore
+`search`. The swap replaces `baseUrl` itself, so the `http:` note below never
+fires for it. An `items/browse` URL is used as given, its own parameters kept. Existing curated keys are
 compared percent-decoded (`birt%68` is `birth`), and a `;`-joined group in the
 curated query keeps every member the call does not itself set — its first key
 is never treated as the whole group's. A member the call DOES set is replaced,
@@ -521,7 +522,7 @@ here — this section documents the same mapping the implementation embeds.
 | `openarch` | `https://www.openarchieven.nl/search.php` | `lang=en` (§3.4) | `name` only: `givenName`+`surname` (hyphens inside a name part become spaces — a hyphen is the site's *exclude* operator, measured 2026-10-22 turning "Johanna-Willemina" into 542 unrelated rows against the 1 right baptism) plus the chosen event's year as a trailing `YYYY-YYYY` period — the site's own in-field syntax, echoed back as "from the period …"; a single year is passed as both ends. **The site's `eventtype`/`eventplace` URL filters are deliberately never sent** (measured 2026-10-22): `eventtype` matches record-level type values that church-book (DTB) records carry differently per archive, so a 1800 baptism found without it vanishes under `eventtype=Geboorte`; `eventplace` matches the place as each record spells it, so every form of a comma-qualified FamilySearch place returns nothing ('s-Gravenhage vs The Hague). A `notes` entry tells the user to narrow by event type and place on the results page, naming the supplied place. **One event per search**, marriage > birth > death — its year scopes the period, and the losing events' attributes are reported in `notes`. A call with a year/place but no name part refuses as `no_attributes` (a bare period is not a person search). Measured 2026-10-22: the name+period URL for Maijert Zwaan 1827 returns 3 rows including both 24-6-1827 Rijnsburg civil-marriage entries |
 | `blm_glo` | `https://glorecords.blm.gov/s/advanced-search` | — | `searchTerm` only — the portal's embedded search app takes its route in this one parameter, so its value is the app's own query, form-encoded and then encoded again by the outer append: `/search?q=<surname given>&geostatecodes=<POSTAL>&documenttype=Patent&page=1&pageSize=25`. `q` is `surname`+`givenName`, space-joined (the site has one free-text box, no name fields); `geostatecodes` is the upper-case postal code from `usState`, present only when it resolves. A call with no name part refuses as `no_attributes` (a state alone is not a person search); a `usState` that resolves to a state outside the 30 public-land states refuses as `outside_coverage` (§5). Verified in a real browser 2026-11-11 (§10.1) |
 | `geneteka` | `https://geneteka.genealodzy.pl/index.php` | `op=gt`, `lang=eng` (the search form's own hidden fields; §3.4) | `bdm` and `rid` (the same letter: `S` for a marriage, `B` for a birth, `D` for a death — the event chosen marriage first, then birth, then death, as `openarch`), `w` (the province code, §10.2), `search_lastname` (`surname`), `search_name` (`givenName`), `search_lastname2`/`search_name2` (`spouseSurname`/`spouseGivenName`, on a marriage search only), `from_date`/`to_date` (the chosen event's year less and plus 2). The province comes from the chosen event's place, then the other event places; a Polish place is first looked up in FamilySearch's place search, so an older form takes the province of the places it means today (§10.2); a place that does not end `<something>, Poland` (or Ukraine, Belarus, Lithuania) refuses as `place_unresolved`, and a call with no surname as `no_attributes` (§5). Verified against the live site 2026-12-10 (§10.2) |
-| `last_seen` | `https://informationwanted.org/items/browse` | — | `search` only: `givenName`+`surname`+`keywords`, space-joined (the Omeka simple search; `q` is ignored, §10.3). A home-page `baseUrl` is swapped for this page (§3.2) |
+| `last_seen` | `https://informationwanted.org/items/browse` | — | `search` only: `givenName`+`surname`+`keywords`, space-joined (the Omeka simple search; `q` is ignored, §10.3). Any other page of the site as `baseUrl` is swapped for this one (§3.2) |
 | `archion` | `https://www.archion.de/de/` (the site root, returned only without `baseUrl`) | — | none — **browse, not search** (§3.11): the caller's parish `baseUrl` is returned unchanged |
 | `matricula` | `https://data.matricula-online.eu/de/` (likewise) | — | none — **browse, not search** (§3.11) |
 
@@ -724,8 +725,9 @@ nil.
 - **`last_seen`** — name and keywords join `search` (never `q`); a year and a
   place add no parameter and are noted as unused; no name and no keywords is
   `no_attributes`; the home page as `baseUrl` (with or without the trailing
-  slash, `www.`, `http:`) becomes `items/browse` with a note and no `http:`
-  note; an `items/browse` `baseUrl` is used as given; `digital_newspaper_archive`
+  slash, `www.`, `http:`), an item page, an exhibit and `/search` become
+  `items/browse` with a note and no `http:` note; an `items/browse` `baseUrl`
+  is used as given; `digital_newspaper_archive`
   with an informationwanted.org `baseUrl` is `invalid_base_url` naming
   `last_seen`.
 - **`access` classification** — every supported site returns the value in

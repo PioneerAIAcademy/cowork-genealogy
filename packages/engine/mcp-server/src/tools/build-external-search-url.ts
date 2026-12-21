@@ -1016,13 +1016,16 @@ function isBrowseSiteRoot(site: ExternalSearchSite, url: string): boolean {
   }
 }
 
-// Last Seen's home page (any scheme, with or without the trailing slash), which
-// `external_links_search` returns for it (spec §3.2).
-function isLastSeenRoot(site: ExternalSearchSite, url: string): boolean {
+// A Last Seen page other than its search page: the home page `external_links_search`
+// returns, an item page, an exhibit. None of them reads `search` (spec §3.2, §10.3).
+function isLastSeenNonSearchPage(site: ExternalSearchSite, url: string): boolean {
   if (site !== "last_seen") return false;
   try {
     const u = new URL(url);
-    return u.hostname.replace(/^www\./, "") === "informationwanted.org" && /^\/?$/.test(u.pathname);
+    return (
+      u.hostname.replace(/^www\./, "") === "informationwanted.org" &&
+      !/^\/items\/browse\/?$/.test(u.pathname)
+    );
   } catch {
     return false;
   }
@@ -1823,9 +1826,10 @@ export function buildExternalSearchUrl(
     const hostError = baseUrlHostError(site, baseUrl);
     if (hostError) return { ok: false, reason: "invalid_base_url", errors: [hostError] };
   }
-  // `external_links_search` lists Last Seen by its home page, which ignores
-  // `search`; the swap replaces `baseUrl` itself so no later check reads the root.
-  const swappedSiteRoot = baseUrl !== undefined && isLastSeenRoot(site, baseUrl);
+  // `external_links_search` lists Last Seen by its home page, and no page of the
+  // site but `items/browse` reads `search`; the swap replaces `baseUrl` itself so
+  // no later check reads the page it replaced.
+  const swappedSiteRoot = baseUrl !== undefined && isLastSeenNonSearchPage(site, baseUrl);
   if (swappedSiteRoot) baseUrl = SITE_BASE_URL.last_seen as string;
 
   const siteWideUrl = SITE_BASE_URL[site];
@@ -1914,7 +1918,7 @@ export function buildExternalSearchUrl(
   const siteNote = SITE_NOTES[site];
   if (siteNote) notes.push(siteNote);
   if (swappedSiteRoot) {
-    notes.push(`baseUrl was ${site}'s home page, which does not search — used its search page instead`);
+    notes.push(`baseUrl was not ${site}'s search page, and no other page of the site searches — used its search page instead`);
   }
   if (BROWSE_SITES.has(site) && (!baseUrl || isBrowseSiteRoot(site, baseUrl))) {
     notes.push(
