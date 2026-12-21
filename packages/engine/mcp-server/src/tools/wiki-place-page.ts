@@ -178,8 +178,8 @@ async function homeByTitle(
       if (!shape.ok) continue;
       if (shape.typeWord) {
         placeType ??= held(placeTypeOf(standardPlace, { raiseFault: true }), null);
-        if (!typeWordFits(shape.typeWord, await placeType)) {
-          const qualifier = shape.head.split(",")[0].slice(leaf.length).trim();
+        const qualifier = shape.head.split(",")[0].slice(leaf.length).trim();
+        if (!typeWordFits(shape.typeWord, await placeType, qualifier, parts[parts.length - 1])) {
           const ownName = /^\(.+\)$/.test(qualifier) &&
             (await namesOf()).some((n) => n.toLowerCase() === qualifier.slice(1, -1).toLowerCase());
           if (!ownName) continue;

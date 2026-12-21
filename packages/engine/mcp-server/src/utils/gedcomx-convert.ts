@@ -164,7 +164,7 @@ export function toSimplified(gedcomx: GedcomX): SimplifiedGedcomX {
 }
 
 /**
- * `toSimplified` for a record read: the recapi persona body `record_read`
+ * `toSimplified` for a record read: the record-API persona body `record_read`
  * fetches. Two place rules apply only here (gedcomx-convert-spec.md, "Places on
  * facts"): a fact with no `normalized` value takes the chosen `Interpreted`
  * value of its `Place` field as `standard_place`, and the as-written text from
@@ -390,7 +390,7 @@ function placeFieldValues(place: RawPlace): (GedcomXFieldValue & { text: string 
 
 /**
  * The standardized place a record read carries in its `Place` field. A record
- * read (recapi) sends no `normalized` value; FamilySearch's standard full name
+ * read (record API) sends no `normalized` value; FamilySearch's standard full name
  * is the text of an `Interpreted` value whose `resource` is the place's
  * description (`…/places/description/<id>`). Any other value is not a
  * standard: one with no place id often just echoes the as-written text, and a

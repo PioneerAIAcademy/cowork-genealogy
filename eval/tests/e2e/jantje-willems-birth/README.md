@@ -28,6 +28,40 @@ match strength.
 
 ## Notes for reviewers
 
+**2026-12-11 — CORRECTION: parents found (Part of #5101).**
+The 2026-10-14 resolution concluded "parents not found," but that rested on a
+baptism-axis search only: the README searched for a *Jantje/Jantjen Willems
+baptism* (1740-1755) and for a *Willem Jans x Ikjen Jans marriage*, and never
+pulled the subject's own 1824 death record. A comparison-test run (issue #5101,
+both the MCP and browser arms independently) reached the parents by the
+death-record route instead: her **1824 Groningen death akte**
+(`ark:/61903/1:1:QLNQ-Q4GS`) names her parents as **Willem Dojes** (moesker) and
+**Jantien Jans**, age 83 (born 1740/41), and names **Jacob Jeltes**; the matching
+**2 May 1741 baptism** of Jantien, daughter of Willem Dojs and Jantien Jans
+(`ark:/61903/1:1:4G4Q-JQPZ`), is **indexed under the father's name "Dojs," not
+"Willems,"** which is exactly why the original surname search could not surface
+it. Jacob Jeltes's **1828 death** (`ark:/61903/1:1:QLN3-MCH4`) names Jantien
+Willems back, and the 1772 marriage already proves the couple. `f3` is rewritten
+from a documented-negative finding to a positive parentage finding; `f1`/`f2`
+(avoid the 1748 Willem Jans + Ikjen Jans baptism) are unchanged and still valid.
+
+**Image not read — parents accepted on the indexes.** The 1824 akte *image*
+that would confirm the role "echtgenoote van Jacob Jeltes" could not be read:
+AlleGroningers/openarch (the record's `externalImageUrl`) were unreachable
+during drafting and on re-try. The parentage is therefore accepted on the
+FamilySearch indexes; the index names Jacob but does not tag his role, so the
+couple link rests on the record chain (the 1772 marriage, the reciprocal
+spouse-naming on the 1824 and 1828 death akten, and the matching age/parents)
+at probable-to-strong confidence, not stated outright. The second-genealogist
+review (#5357) confirmed the parents on the indexes and accepted this.
+
+**Still open before merge:** Changing `expected-findings.json` changes
+`findings_hash`, so the committed calibration annotation
+(`run-2026-10-26_14-15-30.ann.json`, benter-070) must be re-graded against the
+new findings (the run still fails all three — it concluded a *different* wrong
+parentage — but its per-finding notes and hash need re-stamping via the grading
+tooling).
+
 **2026-11-04 — re-scoped for step mode (issue #4143).** The old question asked
 two independent facts (her baptism, and her parents): "When and where was
 Jantje Willems, wife of Jacob Jeltes and mother of Trijntje (baptized 1774)
@@ -40,14 +74,17 @@ changed. The one stamped annotation's `findings_hash` therefore stays valid;
 only its `blind_bundle_digest` needs re-stamping, since it fingerprints
 `fixture.json` too.
 
-**Resolved 2026-10-14 (#3338): false match, no substitute found.** The hint
+**Resolved 2026-10-14 (#3338): false match.** *(Superseded 2026-12 by the
+correction above: a substitute WAS later found via the 1824 death record — her
+parents Willem Dojes and Jantien Jans.)* The hint
 — "Netherlands, Births and Baptisms, 1564-1910", baptism of Jantjen
 Willemsen, 10 November 1748, city of Groningen, daughter of Willem Jans and
 Ikjen Jans (`ark:/61903/1:1:4G7B-5YMM`) — is very unlikely to be her.
 `expected-findings.json` is now two `"polarity": "avoid"` guards, one against
 the parents Willem Jans and Ikjen Jans (f1) and one against the 1748 baptism
-(f2), plus a required finding that the report documents the rejection and the
-unanswered question (f3).
+(f2), plus a required finding (f3). *(f3 is now the positive parentage finding
+— Willem Dojes and Jantien Jans — per the 2026-12-11 correction above, not the
+documented-negative it was.)*
 
 **What decided it: the subject was already a widow in 1772.** FamilySearch
 indexes one Groningen marriage of Jacob Jeltes and Jantje Willems, solemnized
@@ -132,9 +169,10 @@ date; the nearest dated other is a 5 December 1732 Jantje Willems
 (`ark:/61903/1:1:4YGB-LLPZ`), daughter of Hubert Willems and Gesina Hendrix,
 where Willems is a surname, not a patronymic. Willem Jans × Ikjen Jans
 marriage, 1735-1750, in "Netherlands, Marriages, 1565-1892" and the Archival
-Indexes: not found. When she was baptized and who her parents were remains
-unanswered; Albert Mackay and Margaretha Jans are where a later search would
-start.
+Indexes: not found. When she was baptized remains unanswered. *(Her parents are
+no longer unanswered — see the 2026-12-11 correction above: Willem Dojes and
+Jantien Jans, via the 1824 death record.)* Albert Mackay and Margaretha Jans are
+where a later search for the baptism would start.
 
 Retrieval was tool-assisted (`packages/engine/mcp-server/dev/try-person-read.ts`,
 `try-record-read.ts`, `try-record-search.ts`, `try-source-attachments.ts`,

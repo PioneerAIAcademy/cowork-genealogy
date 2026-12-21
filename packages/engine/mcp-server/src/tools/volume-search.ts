@@ -18,7 +18,8 @@ import {
 import { otherItemsOnFilms } from "../utils/film-items.js";
 import { fetchFulltextSearchable } from "../utils/fulltext-searchable.js";
 import { formatYearRange } from "../utils/search-helpers.js";
-import { volumeRollup } from "../utils/volume-rollup.js";
+import { volumeRollup, fetchAllGroups, ROLLUP_MAX_PAGES, ROLLUP_PAGE_SIZE } from "../utils/volume-rollup.js";
+import { prepareTitleTerms, titleMatches } from "../utils/title-match.js";
 import type {
   VolumeSearchInput,
   VolumeSearchResult,
@@ -77,6 +78,8 @@ export const RESULT_CHAR_BUDGET = TOOL_RESULT_CHAR_BUDGET;
 const COVERAGE_CAPS = [20, 10, 5, 3, 1];
 // Coverage rows kept on each of a film's other items.
 const OTHER_ITEM_COVERAGE_CAP = 3;
+const MAX_TITLE_TERMS = 10;
+const MIN_TITLE_TERM_LENGTH = 3;
 
 function validate(input: VolumeSearchInput): void {
   if (!input.standardPlace) {
@@ -119,6 +122,26 @@ function validate(input: VolumeSearchInput): void {
     // future caller that skips this one — one template, so the two cannot word
     // the same failure differently.
     assertKnownGroupNames(input.recordTypeGroups);
+  }
+  if (input.titleContains != null) {
+    const terms = input.titleContains;
+    if (
+      !Array.isArray(terms) ||
+      terms.length === 0 ||
+      terms.length > MAX_TITLE_TERMS ||
+      !terms.every((t) => typeof t === "string")
+    ) {
+      throw new Error(`titleContains must be an array of 1 to ${MAX_TITLE_TERMS} words.`);
+    }
+    const prepared = prepareTitleTerms(terms);
+    if (prepared.length !== terms.length || prepared.some((t) => t.length < MIN_TITLE_TERM_LENGTH)) {
+      throw new Error(
+        `Each titleContains entry needs at least ${MIN_TITLE_TERM_LENGTH} letters, such as a town's name.`
+      );
+    }
+    if (input.summary) {
+      throw new Error("summary counts every volume, not only those whose titles match; omit summary or titleContains.");
+    }
   }
 }
 
@@ -506,6 +529,33 @@ function unwrapPageToken(pageToken: string): { token: string; carried: CarriedPl
   return { token: t, carried: { repIds: r, alsoSearched: a } };
 }
 
+// With titleContains a page is a slice of the title matches, so its token holds
+// the offset of the next slice, with the other places page 1 searched.
+const TITLE_TOKEN_PREFIX = "vt1.";
+
+function wrapTitleToken(offset: number, carried: CarriedPlaces): string {
+  const body = JSON.stringify({ o: offset, r: carried.repIds, a: carried.alsoSearched });
+  return TITLE_TOKEN_PREFIX + Buffer.from(body, "utf8").toString("base64url");
+}
+
+function unwrapTitleToken(pageToken: string): { offset: number; carried: CarriedPlaces } {
+  let parsed: unknown = null;
+  if (pageToken.startsWith(TITLE_TOKEN_PREFIX)) {
+    try {
+      parsed = JSON.parse(Buffer.from(pageToken.slice(TITLE_TOKEN_PREFIX.length), "base64url").toString("utf8"));
+    } catch {
+      parsed = null;
+    }
+  }
+  const { o, r, a } = (parsed ?? {}) as Record<string, unknown>;
+  if (typeof o !== "number" || !Number.isInteger(o) || o < 0 || !isStrings(r) || !isStrings(a)) {
+    throw new Error(
+      "pageToken is not one a titleContains search returned; re-issue this search from the first page, omitting pageToken."
+    );
+  }
+  return { offset: o, carried: { repIds: r, alsoSearched: a } };
+}
+
 /** What a caller inside the server can turn off. */
 export interface VolumeSearchOptions {
   /** List the page's films' other items (default true). */
@@ -525,7 +575,14 @@ export async function volumeSearch(
   principal: Principal
 ): Promise<VolumeSearchResult> {
   validate(input);
-  const page = input.pageToken ? unwrapPageToken(input.pageToken) : null;
+  if (input.pageToken?.startsWith(TITLE_TOKEN_PREFIX) && !input.titleContains) {
+    throw new Error(
+      "This pageToken came from a titleContains search; send the same titleContains with it."
+    );
+  }
+  const titlePage =
+    input.titleContains && input.pageToken ? unwrapTitleToken(input.pageToken) : null;
+  const page = input.pageToken && !input.titleContains ? unwrapPageToken(input.pageToken) : null;
 
   // fsFetch handles auth internally; the first FS call will surface a login
   // error if needed. Place resolution runs first (no auth required).
@@ -559,8 +616,9 @@ export async function volumeSearch(
   // volumes no search of this place reaches. Extra, so a failed lookup only
   // leaves them out. A later page searches what page 1 did, from its token.
   let carried: CarriedPlaces;
-  if (page) {
-    carried = page.carried;
+  const earlier = page ?? titlePage;
+  if (earlier) {
+    carried = earlier.carried;
   } else {
     const sameSite = await sameSitePlaces(placeId).catch((error: unknown): SameSitePlace[] => {
       if (isFsBudgetExhausted(error)) throw error;
@@ -607,15 +665,39 @@ export async function volumeSearch(
     ...(page ? { nextPageToken: page.token } : {}),
   };
 
-  const [response, summary] = await Promise.all([
-    callGroupSearch(body, principal),
-    // The summary is extra: its failure must never cost the caller the page.
-    input.summary
-      ? volumeRollup(body, principal, callGroupSearch).catch(
-          (error: unknown) => (error instanceof Error ? error.message : String(error))
-        )
-      : undefined,
-  ]);
+  // A volume catalogued at a country can name its town only in its title, and
+  // upstream cannot filter on titles, so every volume the search matches is read
+  // and its title tested here, on every page. validate() has refused summary.
+  let titleSearch: VolumeSearchResult["titleSearch"];
+  let titleMatchesLeftOut = 0;
+  let titleNextToken: string | undefined;
+  let response: MetadataRmsSearchResponse;
+  let summary: Awaited<ReturnType<typeof volumeRollup>> | string | undefined;
+  if (input.titleContains) {
+    const terms = prepareTitleTerms(input.titleContains);
+    const all = await fetchAllGroups(body, principal, callGroupSearch);
+    // Sorted, so a later page's offset lands in the same list whatever order
+    // upstream returns the volumes in on that read.
+    const matched = all.groups
+      .filter((g) => titleMatches(g.title, terms))
+      .sort((a, b) => a.groupName.localeCompare(b.groupName, "en", { numeric: true }));
+    titleSearch = { volumesMatched: all.total, volumesRead: all.groups.length };
+    const offset = titlePage?.offset ?? 0;
+    const end = offset + pageSize;
+    titleMatchesLeftOut = Math.max(0, matched.length - end);
+    response = { groups: matched.slice(offset, end), totalCount: matched.length };
+    if (titleMatchesLeftOut > 0) titleNextToken = wrapTitleToken(end, carried);
+  } else {
+    [response, summary] = await Promise.all([
+      callGroupSearch(body, principal),
+      // The summary is extra: its failure must never cost the caller the page.
+      input.summary
+        ? volumeRollup(body, principal, callGroupSearch).catch(
+            (error: unknown) => (error instanceof Error ? error.message : String(error))
+          )
+        : undefined,
+    ]);
+  }
 
   const groups = response.groups ?? [];
   const groupNames = groups.map((g) => g.groupName);
@@ -639,10 +721,13 @@ export async function volumeSearch(
   if (input.recordTypeGroups?.length) {
     query.recordTypeGroups = input.recordTypeGroups;
   }
+  if (input.titleContains) query.titleContains = input.titleContains;
 
   const result: VolumeSearchResult = {
     query,
     totalResults: response.totalCount ?? 0,
+    ...(titleSearch ? { titleSearch } : {}),
+    ...(titleMatchesLeftOut > 0 ? { titleMatchesLeftOut } : {}),
     ...(alsoSearched.length > 0 ? { alsoSearched } : {}),
     results,
   };
@@ -650,6 +735,7 @@ export async function volumeSearch(
   if (response.nextPageToken != null) {
     result.nextPageToken = wrapPageToken(response.nextPageToken, carried);
   }
+  if (titleNextToken) result.nextPageToken = titleNextToken;
   if (typeof summary === "string") result.summaryError = summary;
   else if (summary) result.summary = summary;
   if (otherItems.items.length > 0) {
@@ -682,6 +768,10 @@ export const volumeSearchSchema = {
     "catalogued at the county, municipality or department above it, and many registers " +
     "are catalogued there: search the place above as well, and read each volume's " +
     "`places` to see where it was catalogued. " +
+    "A volume catalogued at a whole country, as many national censuses are, names its " +
+    "town or parish only in its title: search the country with titleContains set to " +
+    "the town's or parish's name, and only volumes whose title names it are returned. " +
+    "titleSearch then says how many volumes were read. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
     "pass back nextPageToken " +
     "(with the same standardPlace, years, record-type groups and pageSize) as " +
@@ -693,7 +783,8 @@ export const volumeSearchSchema = {
     "one-line entries in searchableOmitted. " +
     "When the town is also filed under another FamilySearch place, such as an " +
     "earlier jurisdiction (another town-level place within about 2 km that shares a " +
-    "name), that place is searched too and named in alsoSearched. " +
+    "name), that place is searched too and named in alsoSearched. So is the town a " +
+    "church's parish stands in, which often holds that parish's registers. " +
     "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
     "other items that this page did not return, in film order, with the coverage " +
     "FamilySearch gives them; some may be on a later page. otherItemsOnFilmLeftOut " +
@@ -773,6 +864,23 @@ export const volumeSearchSchema = {
           "this page only, so results can be empty while nextPageToken is set. " +
           "totalResults is unaffected. A volume carrying imagesViewable: false " +
           "stays in results.",
+      },
+      titleContains: {
+        type: "array",
+        items: { type: "string" },
+        minItems: 1,
+        maxItems: MAX_TITLE_TERMS,
+        description:
+          "Return only volumes whose title names one of these words, such as a " +
+          "town's or parish's name and its older spellings. Case and accents are " +
+          "ignored, and a word of 6 or more letters also matches a title word one " +
+          "letter off. The tool reads every volume the place, years and record-type " +
+          `groups match, up to ${ROLLUP_PAGE_SIZE * ROLLUP_MAX_PAGES}, so give a year range ` +
+          "and recordTypeGroups when searching a country. A page holds up to pageSize " +
+          "matches; titleMatchesLeftOut counts those after it, and nextPageToken, sent " +
+          "back with the same titleContains, gets them. titleSearch gives volumesMatched " +
+          "and volumesRead, and fewer read than matched means some volumes were not " +
+          "read. Not with summary.",
       },
     },
     required: ["standardPlace"],
