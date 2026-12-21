@@ -7,7 +7,8 @@ Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
 comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
 comes back as the PDF, or, when it is too large for one answer, as the longest
-run of its pages that fits. Any caller may use it: desktop, worker and connector.
+run of its pages that fits. With `imageCount`, consecutive pages of a film come
+back in one answer, in order. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -19,6 +20,7 @@ Requires FamilySearch authentication.
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
   pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
+  imageCount?: number        // with imageId: how many pages to read, from imageId on, 1–3
   imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
@@ -62,6 +64,9 @@ before any fetch. See "Shrinking and cropping" below.
 from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
 `pages` are refused before any fetch; `pages` on anything that turns out not to
 be a PDF is refused once the file's type is known. See "A PDF Memory" below.
+
+**`imageCount`** reads that many pages of the film in one answer, from
+`imageId` on, in order. See "Pages in order" below.
 
 ### imageId format
 
@@ -319,6 +324,47 @@ record has none (`image_index` on `ark:/61903/3:1:939F-V1S1-K5`, a page
 
 Fetching requires a valid FamilySearch bearer token.
 
+### Pages in order
+
+`imageCount`, a whole number from 1 to `MAX_IMAGE_COUNT` (3), reads `imageId`
+and the pages after it on its film in one answer, so a caller working through a
+register in order makes a third of the calls. Page *k* is `imageId`'s
+sequence raised by *k* − 1, the same arithmetic as `nextImageId`. The tool
+keeps nothing between calls: the caller reads on from the last page's
+`nextImageId`.
+
+- **Input.** Only with `imageId`, and not with `crop` or `pages`; each is
+  refused before any fetch. `imageCount` 1, or none, is a read of one page.
+- **Answer.** Each page's image block followed by its own metadata block, the
+  same fields a read of that page alone returns (`imageId`, `previousImageId`,
+  `nextImageId`, `imageArk`, `viewerUrl` and the rest), in film order.
+- **Size.** The pages share one answer's `MAX_INLINE_IMAGE_BYTES`: each page is
+  shaped under `floor(MAX_INLINE_IMAGE_BYTES / imageCount)` bytes, 233,333 for
+  three, so the answer is never larger than a single read's. A page is smaller
+  and coarser than when read alone; `crop` on a single read gives its writing
+  at full resolution.
+- **A page that cannot be read.** The pages are fetched side by side. When the
+  first fails, its error is thrown as soon as it comes, as for a single read.
+  When a later one fails, a text block
+  `{"notRead": "<imageId>", "reason": "<the error's message>"}` stands in its
+  place and the pages after it still follow, so the last page's `nextImageId`
+  is always past the pages asked for. A 404 past the film's end lands here.
+
+**Why three.** Measured 2026-12-21 through `dev/try-image-read.ts` on films
+007768678 (landscape two-page openings) and 004107645 (portrait pages): a
+whole page read alone is 317–663 KB (422–884 KB of base64). Shaped to a third
+of the cap, the 13 pages measured came to 199–231 KB each, about 1,600 × 1,200
+pixels for an opening and 975 × 1,545 for a portrait page. The names, dates and
+entry numbers in the margins stay readable; at a quarter of the cap (175 KB,
+about 1,350 × 1,010) the body text starts to blur. Two live reads of three
+pages, from `007768678_00327` and `004107645_00319`, came to 616 KB and
+656 KB together (822 and 875 KB of base64), under a single read's cap; each
+took 14–15 s. The cap matters for the lite runner too: the CLI stops a session
+whose output passes 64 MiB (`subprocess stdout exceeded 67108864 bytes`), and
+a search-images case run on 2026-12-20 reached it after 106 images of a median
+667 KB of base64. At three to an answer, a page cost 261–301 KB of base64 in those two reads,
+so the same budget holds more than twice the pages.
+
 ### The page's image ARK
 
 A page read by `imageId` comes back with `imageArk`, its persistent image ARK
@@ -530,6 +576,10 @@ Two content blocks:
 }
 ```
 
+With `imageCount` above 1, the two blocks come once per page, in film order,
+and a page that could not be read has a `notRead` block in its place ("Pages in
+order").
+
 ## Errors
 
 | Condition | Message |
@@ -541,6 +591,10 @@ Two content blocks:
 | `ark` is not a string | "image_read was given an ark that is not a string ({null, a number, an array, …}). Pass ark as a string: the ARK (ark:/61903/3:1:...) or page URL exactly as it was given." — thrown before any fetch, with or without `imageArk` |
 | Invalid imageId format | "Unrecognized imageId. Expected an Image Group Number of the form NUMBER_NUMBER (e.g. 004884748_02613)." |
 | Invalid ark format | "Unrecognized ark. Expected a FamilySearch document-image ARK (ark:/61903/3:1:... or 3:2:..., a bare 3:1:.../3:2:... id, an unprefixed XXXX-XXXX-XXXX-X id (treated as 3:1:), or a resolver URL for one), a DeepZoomCloud ARK URL (ending in /$dist), or a DGS distribution URL (dgs:.../dist.jpg). Pass the FamilySearch page URL or ARK exactly as the user gave it, including its 3:1:/3:2: prefix; do not build an imageId from a groupId or an i= index." |
+| `imageCount` not a whole number from 1 to 3 | "imageCount needs a whole number from 1 to 3. Received {imageCount}." — before any fetch |
+| `imageCount` above 1 without `imageId` | "imageCount reads pages along a film, so it needs imageId. Ask without imageCount, or by imageId." — before any fetch |
+| `imageCount` above 1 on an `imageId` whose sequence cannot be stepped (past a safe integer) | "imageId {imageId} has no image id after it to read on to. Ask without imageCount." — before any fetch |
+| `imageCount` above 1 with `crop` or `pages` | "imageCount reads whole pages and cannot be used with crop or pages. Ask without one of them." — before any fetch |
 | Malformed crop | "crop needs left, top, right and bottom, each a fraction of the page from 0 to 1, with left < right and top < bottom. Received {crop}." — before any fetch |
 | A Memories page lookup fails, or names no file | The `resolveMemoryArtifactUrl` messages (`src/utils/memories.ts`) |
 | FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
