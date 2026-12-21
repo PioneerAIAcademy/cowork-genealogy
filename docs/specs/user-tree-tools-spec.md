@@ -1403,7 +1403,7 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
 in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
-reminder off (below), against 16 of 20 with tool search off. Two things still differ
+reminder off (below), against 16 of 20 with tool search off, on other fixtures. Two things still differ
 from Desktop: the CLI loads `record_read` and `user_tree_note` up front
 (`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
 chat on the remote-devices link never has ("The server's instructions say it once a
