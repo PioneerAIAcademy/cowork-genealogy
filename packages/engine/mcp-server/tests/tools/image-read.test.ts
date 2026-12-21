@@ -557,6 +557,31 @@ describe("imageReadTool — a PDF Memory", () => {
   });
 });
 
+describe("imageReadTool — a text Memory", () => {
+  const ART = "https://sg30p0.familysearch.org/service/records/storage/a/dist.txt";
+  const STORY = "Amend Newspaper Clippings\n\nThe Salina Daily Union 27 Nov. 1922 – James H. Amend passed away";
+
+  it("comes back as its text, then the metadata", async () => {
+    mockImageResponse(new TextEncoder().encode(STORY), "text/plain");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ type: "text", text: STORY });
+    expect(result.some((x) => x.type === "image" || x.type === "resource")).toBe(false);
+    expect(JSON.parse((result[1] as { text: string }).text)).toEqual({
+      url: ART,
+      mimeType: "text/plain",
+      sizeBytes: new TextEncoder().encode(STORY).length,
+    });
+  });
+
+  it("refuses a crop of a text Memory", async () => {
+    mockImageResponse(new TextEncoder().encode(STORY), "text/plain");
+    await expect(
+      imageReadTool({ memoryArtifactUrl: ART, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } }, LOCAL),
+    ).rejects.toThrow(/text Memory, which cannot be cropped/);
+  });
+});
+
 // ── A PDF Memory a run of pages at a time (#5233) ───────────────────────────
 //
 // A PDF too large for one answer comes back as the longest run of pages that

@@ -134,6 +134,16 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
   if (pages) {
     throw new RoutineAnswer(`${label} is ${contentType}, not a PDF: pages is only for a PDF Memory. Ask without pages.`);
   }
+
+  if (contentType === "text/plain") {
+    if (crop) throw new RoutineAnswer(`${label} is a text Memory, which cannot be cropped. Ask without crop.`);
+    const text = new TextDecoder("utf-8").decode(bytes);
+    const metadata: ImageReadResult = { url: resolvedUrl, mimeType: contentType, sizeBytes: bytes.length };
+    return [
+      { type: "text", text },
+      { type: "text", text: JSON.stringify(metadata) },
+    ];
+  }
   const shaped = shapeImage(bytes, contentType, label, crop);
   // The page's own place on its film: given, or inside a dgs: URL, or asked of
   // the ARK that served the bytes. A Memory has none: lookUpImageId asks only
@@ -183,6 +193,7 @@ export const imageReadToolSchema = {
     "A PDF Memory comes back as the PDF, with its `pageCount`; one too " +
     "large to return whole comes back as the longest run of pages that fits, from pages.first (default 1) to " +
     "pages.last (default its last page), and `nextPage`, when present, is the page to pass as pages.first next. " +
+    "A text Memory (a story) comes back as its text. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",

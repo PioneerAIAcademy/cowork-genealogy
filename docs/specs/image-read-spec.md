@@ -7,7 +7,8 @@ Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
 comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
 comes back as the PDF, or, when it is too large for one answer, as the longest
-run of its pages that fits. Any caller may use it: desktop, worker and connector.
+run of its pages that fits. A text Memory (a story, `text/plain`) comes back as
+its text. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -513,7 +514,12 @@ Two content blocks:
 
 1. **Image block** (`type: "image"`) — base64 bytes and MIME type
    (`image/jpeg` whenever the tool re-encoded). For a PDF Memory, a
-   **resource block** instead (see above).
+   **resource block** instead (see above). For a text Memory, a **text block**
+   instead: the story's words, decoded as UTF-8, as stored. A story is often a
+   relative's typed-out clippings and obituaries. Live (2026-12-21): the memory
+   "James Henry Amend Newspaper Clippings and Obit" (`photos/artifacts/118444222`)
+   is a 1,904-byte `dist.txt` served `text/plain`, and image_read refused it
+   before this. A text Memory's metadata is `url`, `mimeType` and `sizeBytes` only.
 
 2. **Metadata block** (`type: "text"`) — JSON:
 
@@ -565,10 +571,10 @@ Two content blocks:
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
 | A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
-| Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
+| Response is not an image (a PDF or text is accepted for a Memory) | "Expected an image response but got content-type: {type}"; for a Memory, "Expected an image, PDF or text response …" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
-| A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
+| A crop of a PDF, of a text Memory, or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
 | Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
 | `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
