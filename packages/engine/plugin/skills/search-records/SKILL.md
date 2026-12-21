@@ -105,10 +105,19 @@ Rules while varying:
 3. Browse unindexed volumes with `volume_search`, `image_search` and `image_read` when a record set exists only as images.
 4. Find other sites' collections for the place with `external_links_search`, and build their search links with `build_external_search_url`.
 
+## A person who drops out of the records
+
+When the person vanishes while parents or siblings appear in later records:
+
+1. Search the person as an heir where each parent and sibling died: probate, estate and deed records name every child, including one who married, moved away or never emigrated.
+2. In `fulltext_search`, search each part of the given name on its own, and the surname in machine-misread forms: letters dropped, doubled or merged, and a consonant run cut short. Send the spellings with no `+` so a page needs only one.
+3. Search the parents' names with the place they died, and the heirs' land, in the deed and probate collections and films for every year the estate was open.
+
 ## Reading the results
 
 - Check each candidate's role, age or birth year, place and named relatives against what is known. A same-named person with a different birth year, different parents or a different spouse is a different person until another record ties them together.
 - Open a promising result with `record_read` before using what it says.
+- A woman found only under a married name is a candidate, not the person, until a record gives her maiden name or her parents. Keep searching for one that does before building on her.
 - A rejected candidate does not end the search: go on to the next result in the pool.
 
 ## Reporting

@@ -385,7 +385,13 @@ fetched for the id the redirect landed on, not the id the caller passed.
 ```typescript
 {
   name: "person_read",
-  description: "Read person data from the FamilySearch Family Tree. " +
+  description:
+    "Before your first search, if user_tree_copy, user_tree_note and user_tree_save " +
+    "are not loaded yet, load them with tool search. Then copy each Family Tree " +
+    "person you research into the researcher's own tree with user_tree_copy, keep " +
+    "a research note on them with user_tree_note as you go, and save what you " +
+    "conclude with user_tree_save before you answer. " +
+    "Read person data from the FamilySearch Family Tree. " +
     "Returns simplified GEDCOMX (persons, relationships, sources): the person, " +
     "their parents, siblings, spouses and children, and the sources attached " +
     "to the subject (`persons[0]`) and to the relationships that name the " +
