@@ -110,7 +110,7 @@ Rules while varying:
 When the person vanishes while parents or siblings appear in later records:
 
 1. Search the person as an heir where each parent and sibling died: probate, estate and deed records name every child, including one who married, moved away or never emigrated.
-2. In `fulltext_search`, search each part of the given name on its own, and the surname in machine-misread forms: letters dropped, doubled or merged, and a consonant run cut short. Send the spellings with no `+` so a page needs only one.
+2. In `fulltext_search`, pair each part of the given name on its own with the surname written with `*` for its middle letters, keeping its first three letters and its ending, each with + in front: +Given +Abc*xyz. Machine reading drops, doubles and merges letters inside a surname, and the wildcard still matches.
 3. Search the parents' names with the place they died, and the heirs' land, in the deed and probate collections and films for every year the estate was open.
 
 ## Reading the results
