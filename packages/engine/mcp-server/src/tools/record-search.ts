@@ -65,6 +65,7 @@ import {
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { treePersonsBlock, treePersonsSearchInput } from "../utils/tree-persons.js";
+import { loadTreeFixture } from "../utils/tree-fixture.js";
 import { personSearchTool } from "./person-search.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import {
@@ -1733,7 +1734,8 @@ export async function recordSearchTool(
  * `answer` with `treePersons` before `results` when the search is for a named
  * person's death or burial and the tree holds anyone for it
  * (`utils/tree-persons.ts`). The tree search is one `person_search` call; when it
- * fails, the answer goes back without the block.
+ * fails, the answer goes back without the block. Never past a starting-tree
+ * fixture: live Family Tree still holds the answer the fixture hides.
  */
 async function withTreePersons(
   input: RecordSearchInput,
@@ -1742,6 +1744,7 @@ async function withTreePersons(
 ): Promise<RecordSearchToolResponse> {
   const treeInput = treePersonsSearchInput(input as unknown as Record<string, unknown>);
   if (!treeInput) return answer;
+  if (await loadTreeFixture(principal)) return answer;
   let block;
   try {
     block = treePersonsBlock(await personSearchTool(treeInput, principal));

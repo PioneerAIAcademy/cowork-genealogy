@@ -949,7 +949,9 @@ makes none. The tree search sends the name, `sex`, the birth years (both ends)
 and `birthPlace`, the death years (both ends) and `deathPlace`, which a search
 held to a state by `recordSubdivision` and `recordCountry` gives as
 `<subdivision>, <country>`; and `count` 5. It runs once per call, after the
-country-name retries.
+country-name retries. It makes none when the run has a starting-tree fixture
+(`treeFixture`): live Family Tree still holds the answer the fixture hides,
+which is why a lite run refuses `person_search` itself.
 
 Each tree person is `personId`, `name` (the preferred name), and `birth` and
 `death` (date and place, as the tree gives them), each left out when the tree
@@ -2333,7 +2335,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 121 | A mother search's `otherParents` lists the fathers | Other parents, mother search |
 | 122 | A search naming both parents, or only a spouse, has no `otherParents` | No other parent |
 | 123 | A page cut by `resultsCut` has `otherParents` built from the rows shown only | Cut page summary |
-| 124 | A named person's death or burial search makes one tree search and carries `treePersons` before `results`; a failed tree search leaves the answer unchanged; any other search, and a later page, makes none | `treePersons` |
+| 124 | A named person's death or burial search makes one tree search and carries `treePersons` before `results`; a failed tree search leaves the answer unchanged; any other search, a later page, and a run with a starting-tree fixture make none | `treePersons` |
 
 `tests/utils/user-limits.test.ts`: `recordSearchCost` is 0 for `count=0` (any
 offset) and 1 for a URL with no `count`, an empty one, or `count=00`.

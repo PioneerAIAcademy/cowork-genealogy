@@ -9,9 +9,13 @@ vi.mock("../../src/auth/refresh.js", () => ({
 // FamilySearch's matcher unless a test names the service: LOCAL reads the
 // developer's own config.json, which may name the service.
 const matcherSettingsMock = vi.hoisted(() => vi.fn());
+// No starting-tree fixture unless a test sets one: LOCAL reads the developer's own
+// config.json, which a lite run may have left one in.
+const treeFixtureMock = vi.hoisted(() => vi.fn(async (): Promise<unknown> => undefined));
 vi.mock("../../src/auth/config.js", async (orig) => ({
   ...(await orig<typeof import("../../src/auth/config.js")>()),
   getMatcherSettings: matcherSettingsMock,
+  getTreeFixtureSetting: treeFixtureMock,
 }));
 
 // Place standardization runs inside the converter now; stub the network
@@ -2082,6 +2086,16 @@ describe("recordSearchTool — treePersons on a death search", () => {
       const out = await recordSearchTool(input, LOCAL);
       expect(out.treePersons).toBeUndefined();
     }
+    expect(mockFetch.mock.calls.filter(([url]) => isTree(url))).toHaveLength(0);
+  });
+
+  it("makes no tree search when the run has a starting-tree fixture, which hides the answer", async () => {
+    treeFixtureMock.mockResolvedValueOnce({ persons: [], relationships: [], sources: [] });
+    mockFetch.mockImplementation(async (url: unknown) =>
+      isTree(url) ? makeOkResponse(treeAnswer as never) : makeOkResponse(emptyResponse()),
+    );
+    const out = await recordSearchTool({ givenName: "Ida", surname: "Stewart", recordType: "death" }, LOCAL);
+    expect(out.treePersons).toBeUndefined();
     expect(mockFetch.mock.calls.filter(([url]) => isTree(url))).toHaveLength(0);
   });
 });
