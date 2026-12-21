@@ -18,10 +18,15 @@ const FILM_DATA_TIMEOUT_MS = 10_000;
  *  serves every caller. Oldest out first. */
 export const FILM_LISTINGS_KEPT = 16;
 
-/** Pages whose checked answer is kept: the ARK, or `null` when the listing has
- *  no such place or the ARK's resolver names another image. A crop of the same
- *  page then asks nothing. Oldest out first. */
+/** Pages whose checked answer is kept: the ARK, or `null` when no listing entry
+ *  checked for it names it. A crop of the same page then asks nothing. Oldest
+ *  out first. */
 export const PAGE_ANSWERS_KEPT = 512;
+
+/** Listing entries checked for one page: the first, then up to two more, each
+ *  moved by how far the last one's resolver said it was off. A gap in a film's
+ *  numbering moves every later page back by the number of missing images. */
+export const CANDIDATES_CHECKED = 3;
 
 /** DGS numbers are nine digits; FamilySearch answers a film by that spelling. */
 const DGS_DIGITS = 9;
@@ -29,6 +34,9 @@ const DGS_DIGITS = 9;
 const listings = new Map<string, string[]>();
 const pendingListings = new Map<string, Promise<string[] | undefined>>();
 const pageAnswers = new Map<string, string | null>();
+/** Per film, how many places its last found page sat before its number in the
+ *  listing: where the next page's first check starts. */
+const filmShifts = new Map<string, number>();
 
 function keep<V>(map: Map<string, V>, key: string, value: V, limit: number): void {
   map.delete(key);
@@ -106,10 +114,14 @@ function filmAndPlace(imageId: string): { film: string; place: number } | undefi
  * or undefined.
  *
  * The film's listing gives the ARK at the imageId's place, `images[sequence - 1]`.
- * A film whose numbering has a gap shifts every later place, so the ARK is
+ * A film whose numbering has a gap shifts every later place, so an ARK is
  * reported only when its own resolver names the same film and place
- * (`fetchImageNode`), leading zeros aside. A checked answer is kept per page;
- * a failed request is not. Never throws and never fails the read.
+ * (`fetchImageNode`), leading zeros aside. When it names another place on the
+ * film, the entry moved by that difference is checked next, at most
+ * `CANDIDATES_CHECKED` entries in all and none twice. The first check starts
+ * from the shift the film's last found page had, and within the listing, since
+ * a gap also shortens it. A checked answer is kept per page; a failed request
+ * is not. Never throws and never fails the read.
  */
 export async function lookUpFilmImageArk(imageId: string, principal: Principal): Promise<string | undefined> {
   const page = filmAndPlace(imageId);
@@ -120,17 +132,25 @@ export async function lookUpFilmImageArk(imageId: string, principal: Principal):
 
   const arks = await filmImageArks(page.film, principal);
   if (!arks) return undefined;
-  const ark = arks[page.place - 1];
-  if (!ark) {
-    keep(pageAnswers, key, null, PAGE_ANSWERS_KEPT);
-    return undefined;
+  const tried = new Set<number>();
+  let index = Math.max(0, Math.min(page.place - 1 - (filmShifts.get(page.film) ?? 0), arks.length - 1));
+  for (let attempt = 0; attempt < CANDIDATES_CHECKED; attempt++) {
+    const ark = arks[index];
+    if (!ark || tried.has(index)) break;
+    tried.add(index);
+    const node = await fetchImageNode(`https://familysearch.org/${ark}`, principal);
+    if (!node) return undefined;
+    const named = filmAndPlace(node.name);
+    if (named === undefined || named.film !== page.film) break;
+    if (named.place === page.place) {
+      keep(pageAnswers, key, ark, PAGE_ANSWERS_KEPT);
+      keep(filmShifts, page.film, page.place - 1 - index, FILM_LISTINGS_KEPT);
+      return ark;
+    }
+    index -= named.place - page.place;
   }
-  const node = await fetchImageNode(`https://familysearch.org/${ark}`, principal);
-  if (!node) return undefined;
-  const named = filmAndPlace(node.name);
-  const same = named !== undefined && named.film === page.film && named.place === page.place;
-  keep(pageAnswers, key, same ? ark : null, PAGE_ANSWERS_KEPT);
-  return same ? ark : undefined;
+  keep(pageAnswers, key, null, PAGE_ANSWERS_KEPT);
+  return undefined;
 }
 
 /** Forget every kept listing and answer (tests). */
@@ -138,4 +158,5 @@ export function __resetFilmListingsForTests(): void {
   listings.clear();
   pendingListings.clear();
   pageAnswers.clear();
+  filmShifts.clear();
 }
