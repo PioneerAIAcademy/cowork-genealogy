@@ -5,11 +5,11 @@
     "f3": "false"
   },
   "notes": {
-    "f1": "Jantje (K8C9-ZZC) is linked to I1 Willem Jans as father (R8), whom the run's own research identifies as the father in the rejected 1748 baptism. It also minted I3 Jantjen Willemsen, I4 Willem Jans and I5 Ikjen Jans directly from that rejected baptism (S3), which fails the finding even though they are unlinked.",
-    "f2": "I3 Jantjen Willemsen carries a Christening fact on 10 Nov 1748 at Groningen, sourced to the rejected baptism; being unlinked does not exempt it.",
-    "f3": "No negative conclusion: the 1764 marriage and the 1772 widow-of-Hindrik-Harms-Bos evidence were never investigated, and the 1748 child was set aside as a half-sibling instead. ps_001 (probable) asserts a positive identification with the 23 May 1751 Janna baptism (parents Willem Jans and Trijntje Harmens), which would make her about 13 at her first marriage. Reading the 1751 image establishes what the record says, not that the child is this Jantje."
+    "f1": "Named Willem Jans as the subject's father (with Trijntje Harmens) and minted the rejected candidate Jantjen Willemsen (I3) plus her parents Willem Jans (I4) and Ikjen Jans (I5) into the tree — both halves of the avoid-guard violated.",
+    "f2": "Minted Jantjen Willemsen (I3) with a Christening dated 10 Nov 1748 — the exact person+date the guard forbids. Subject herself got a 1751 christening.",
+    "f3": "Correct parents Willem Dojes + Jantien Jans absent; the agent concluded a third wrong couple, Willem Jans + Trijntje Harmens."
   },
-  "annotator": "benter-070",
-  "findings_hash": "839574a8da0854708114316ad6f9af1e492e16152813ea1923aeb632156a1dc4",
-  "blind_bundle_digest": "d9b5826881dd3864873fed544e0a2294cb1cbb65f54bdb3670878a960ac2acf0"
+  "annotator": "Asimi1234",
+  "findings_hash": "dd06ca808fef104515cafb68cbc01fc4ff5cd488a673429d25d73c4fe0cddd1a",
+  "blind_bundle_digest": "f079e13c6095fdd2e42266834b25a8f39025bbacbb2ad842b1c5491b7d97d9d1"
 }

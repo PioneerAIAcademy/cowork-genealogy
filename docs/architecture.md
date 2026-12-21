@@ -309,9 +309,16 @@ Other environment differences that bite:
   reaches this; only a live session shows it.
 - **Tool deferral.** A client may defer tool schemas above a size threshold, so ToolSearch
   is the load path. `ALWAYS_LOAD` in `src/tool-schemas.ts` marks the tools whose `_meta`
-  asks not to be deferred (`tests/packaging/always-load.test.ts`); whether every client
-  honours that key is unverified. A skill names a tool by its bare name, never by a
-  server-qualified one, because the prefix depends on who registered the server.
+  asks not to be deferred (`tests/packaging/always-load.test.ts`). Claude Desktop does not
+  honour that key: in 14 of 14 comparison sessions measured (2026-12-17 and 18) a marked tool
+  was a name in the deferred list. Whether claude.ai does is unverified. A skill names a tool
+  by its bare name, never by a server-qualified one, because the prefix depends on who
+  registered the server.
+- **Server instructions do not cross Claude Desktop's remote-devices link.** A Desktop chat
+  whose tools arrive as `mcp__remote-devices__Genealogy_Research__…` had none of this
+  server's `instructions` in 12 of 12 sessions; a local session had them before its first
+  tool call in 2 of 2 (2026-12-17 and 18). Text the model must see on that link goes in a
+  tool's answer (`docs/specs/user-tree-tools-spec.md`, "Keeping research notes").
 
 ---
 

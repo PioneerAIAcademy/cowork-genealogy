@@ -18,6 +18,14 @@
  *  - The Places API type is not the wiki's word: East Baton Rouge is typed
  *    `County` but the wiki says `Parish` (Louisiana), and Alaska's equivalents
  *    are boroughs. `County` therefore also admits Parish and Borough.
+ *  - `Municipality` admits `Parish` only in Norway, where FamilySearch keeps no
+ *    parish place apart from the municipality, and only when nothing but a
+ *    bracketed name comes between the leaf and the word (`Voss Parish,
+ *    Hordaland, Norway Genealogy`, `Sigdal (Holem) Parish, Buskerud, Norway
+ *    Genealogy`). Denmark's 1970–2006 municipalities are typed `Municipality`
+ *    too, but each holds its namesake parish as a separate place (`Give, Give,
+ *    Vejle, Denmark` inside `Give, Vejle, Denmark`), so `Give Parish, Vejle,
+ *    Denmark Genealogy` is not Give's page (measured 2026-12-17).
  */
 
 /**
@@ -67,7 +75,10 @@ export function homeTitleShape(title: string, parts: string[]): HomeTitleShape {
   const after = first.slice(leaf.length);
   if (after && !/^[\s(]/.test(after)) return { ok: false };
   const remainder = after.trim();
-  if (remainder && !/^\(?[A-Za-z ]+\)?$/.test(remainder)) return { ok: false };
+  // A bracketed other name may come before the type word: `Sigdal (Holem) Parish`.
+  if (remainder && !/^\(?[A-Za-z ]+\)?$/.test(remainder) && !/^\([\p{L}\p{M} .'-]+\)\s+[A-Za-z ]+$/u.test(remainder)) {
+    return { ok: false };
+  }
 
   const parentName = (parts[1] ?? "").trim().normalize("NFC").toLowerCase();
   const container = (rest[0] ?? "").normalize("NFC");
@@ -84,10 +95,18 @@ export function homeTitleShape(title: string, parts: string[]): HomeTitleShape {
   return { ok: true, typeWord, head };
 }
 
-/** Whether a title's type word fits the Places API `type` for the place. */
-export function typeWordFits(typeWord: string, placeType: string | null): boolean {
+/**
+ * Whether a title's type word fits the Places API `type` for the place.
+ * `qualifier` is what the title puts between the leaf and its parent
+ * (`Parish`, `(Holem) Parish`, `Valgmenighed Parish`); `country` is the
+ * standardPlace's last part.
+ */
+export function typeWordFits(typeWord: string, placeType: string | null, qualifier = "", country = ""): boolean {
   if (!placeType) return false;
   const ty = placeType.toLowerCase();
+  if (/^\([^()]+\)\s+/.test(qualifier.trim()) && !ty.includes("municipality")) return false;
   if (ty.includes(typeWord)) return true;
-  return ty.includes("county") && (typeWord === "parish" || typeWord === "borough");
+  if (ty.includes("county") && (typeWord === "parish" || typeWord === "borough")) return true;
+  return ty.includes("municipality") && country.trim().toLowerCase() === "norway" &&
+    /^(\([^()]+\)\s+)?parish$/i.test(qualifier.trim());
 }

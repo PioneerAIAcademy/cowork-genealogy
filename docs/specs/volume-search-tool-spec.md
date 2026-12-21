@@ -105,9 +105,10 @@ place fetchers all hit anonymous endpoints.
 | `endYear` | integer | No | Latest year of interest, inclusive (e.g., `1810`). Must be ≥ `startYear`. Omit for all periods. |
 | `recordTypeGroups` | string[] | No | One or more record-type group names from the closed vocabulary in [Record-type filtering](#record-type-filtering). Results are restricted to volumes carrying at least one matching coverage. Multiple groups are **OR**-ed. Omit to search all record types. |
 | `pageSize` | integer | No | Volumes per page, 1–50. Defaults to **50**, or **10** when `summary` is set (see [Answer size](#answer-size) and [Summary](#summary-record-type-rollup)). Sent as the request body's `pageSize`, so it is part of what a `pageToken` is bound to: the next page sends the `query.pageSize` the previous page echoed. |
-| `pageToken` | string | No | Opaque pagination cursor. Pass back the `nextPageToken` from a previous response to fetch the next page. **Must be sent together with the same `standardPlace`/`startYear`/`endYear`/`recordTypeGroups`/`pageSize`** that produced it (see [Pagination](#pagination)). |
+| `pageToken` | string | No | Opaque pagination cursor. Pass back the `nextPageToken` from a previous response to fetch the next page. **Must be sent together with the same `standardPlace`/`startYear`/`endYear`/`recordTypeGroups`/`pageSize`** (and `titleContains`, when given) that produced it (see [Pagination](#pagination)). |
 | `summary` | boolean | No | First page only (refused with `pageToken`). Adds `summary`: every matching volume, not just this page, counted by record-type group. See [Summary](#summary-record-type-rollup). |
 | `omitSearchable` | boolean | No | Drop already-searchable volumes (`fulltextSearchable: true`, or `recordSearchablePercent` ≥ 50) out of `results`, replacing each with a one-line entry in `searchableOmitted`. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes). A volume carrying `imagesViewable: false` stays in `results`. Ignored by `summary`, which still counts every volume. |
+| `titleContains` | string[] | No | 1–10 words, each at least 3 letters once folded. Keep only volumes whose title names one of them. The tool reads every volume the place, years and groups match, up to 10,000, and tests each title. Refused with `summary`. See [Volumes named only in their title](#volumes-named-only-in-their-title). |
 
 ### Fixed fields (always sent in the group-search request body)
 
@@ -652,8 +653,10 @@ on the full `groupName` is exact — no prefix fallback is needed.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `query` | object | Echo of input (`standardPlace`, `startYear?`, `endYear?`, `recordTypeGroups?`) plus the effective `pageSize`, always present, so a follow-up page can repeat it |
-| `totalResults` | number | `totalCount` from the API (across all pages) — unaffected by `omitSearchable` |
+| `query` | object | Echo of input (`standardPlace`, `startYear?`, `endYear?`, `recordTypeGroups?`, `titleContains?`) plus the effective `pageSize`, always present, so a follow-up page can repeat it |
+| `totalResults` | number | `totalCount` from the API (across all pages) — unaffected by `omitSearchable`. With `titleContains`, the number of volumes whose title matched |
+| `titleSearch` | object? | Present only with `titleContains`: `volumesMatched`, the volumes the place, years and groups match, and `volumesRead`, how many of them had their titles read. Fewer read than matched means the rest were past the read limit |
+| `titleMatchesLeftOut` | number? | Present only with `titleContains`, when title matches remain after this page |
 | `alsoSearched` | string[]? | Present only when the place's town is also filed under other FamilySearch places: their full names, every representation, searched in the same request. See [The same town's other places](#the-same-towns-other-places) |
 | `nextPageToken` | string? | Present only when more pages remain; pass back as `pageToken` |
 | `results` | VolumeGroup[] | The matched image groups (this page), minus any `omitSearchable` moved to `searchableOmitted` |
@@ -822,6 +825,10 @@ each — and that repetition was most of an oversized page.
     "catalogued at the county, municipality or department above it, and many registers " +
     "are catalogued there: search the place above as well, and read each volume's " +
     "`places` to see where it was catalogued. " +
+    "A volume catalogued at a whole country, as many national censuses are, names its " +
+    "town or parish only in its title: search the country with titleContains set to " +
+    "the town's or parish's name, and only volumes whose title names it are returned. " +
+    "titleSearch then says how many volumes were read. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
     "pass back nextPageToken " +
     "(with the same standardPlace, years, record-type groups and pageSize) as " +
@@ -914,6 +921,23 @@ each — and that repetition was most of an oversized page.
           "this page only, so results can be empty while nextPageToken is set. " +
           "totalResults is unaffected. A volume carrying imagesViewable: false " +
           "stays in results.",
+      },
+      titleContains: {
+        type: "array",
+        items: { type: "string" },
+        minItems: 1,
+        maxItems: 10,
+        description:
+          "Return only volumes whose title names one of these words, such as a " +
+          "town's or parish's name and its older spellings. Case and accents are " +
+          "ignored, and a word of 6 or more letters also matches a title word one " +
+          "letter off. The tool reads every volume the place, years and record-type " +
+          "groups match, up to 10000, so give a year range " +
+          "and recordTypeGroups when searching a country. A page holds up to pageSize " +
+          "matches; titleMatchesLeftOut counts those after it, and nextPageToken, sent " +
+          "back with the same titleContains, gets them. titleSearch gives volumesMatched " +
+          "and volumesRead, and fewer read than matched means some volumes were not " +
+          "read. Not with summary.",
       },
     },
     required: ["standardPlace"],
@@ -1239,6 +1263,44 @@ deadline holds to 15 s. A later page does not look the other place up again.
 
 ---
 
+### Volumes named only in their title
+
+A national census is often catalogued at the country alone: the volume's
+coverage names only the country, and its town or parish appears only in its
+title. A search of the town finds none of them, and a search of the country
+returns thousands. Measured 2026-12-17 (`dev/probe-volume-title-place.ts`):
+"Norway", 1910, `recordTypeGroups: ["Census"]` matches 2,185 volumes, every
+coverage at placeRepId 40 ("Norway") and every volume titled. The Nedstrand
+volume, 122925348, is titled "Nerstrand, Norge, Folketelling", and
+`volume_search` for "Nedstrand, Rogaland, Norway (Division)" or "(Place of
+Worship)" returns 0 volumes. FamilySearch's names for Nedstrand do not include
+"Nerstrand", so the place's own names cannot find it.
+
+Upstream has no title filter, so with `titleContains` the tool:
+
+1. Reads every volume the search matches with `fetchAllGroups`
+   (`src/utils/volume-rollup.ts`), the reader `summary` uses: 1,000 a page, at
+   most 10 pages. Reading the 2,185 took about 9 s.
+2. Keeps the volumes whose title matches (`titleMatches`,
+   `src/utils/title-match.ts`): case and accents are ignored and ø, æ, œ, ß, đ,
+   ð, ł, þ and ı fold to plain letters. A term with a space must appear as
+   written. A one-word term matches inside the title, or, at 6 letters or more,
+   a title word within one insertion, deletion or substitution, which is how
+   "Nedstrand" finds "Nerstrand" and "Tysvær" finds "Tysvar".
+3. Sorts the matches by group number, so a later page's offset lands in the
+   same list whatever order upstream returns on that read, and returns the
+   slice at the page's offset, `pageSize` long.
+   `totalResults` is the number of matches, `titleSearch` says how many volumes
+   matched and were read, and `titleMatchesLeftOut` counts the matches after
+   the page. When some remain, `nextPageToken` is a `vt1.` token holding the next
+   offset and the other places page 1 searched; a later page reads every title
+   again. A `vt1.` token is refused without `titleContains`, and any other token
+   with it.
+
+`summary` is refused with `titleContains`: it would count every volume, not the
+matches. On the same 2,185 volumes, "Hjelmeland" and "Tysvær" each matched one
+volume, "Bergen" 64, all titled Bergen, and "Ombo" none.
+
 ## Pagination
 
 The API paginates with an opaque cursor. Constraints (from the API
@@ -1526,6 +1588,18 @@ images are digitized, indexed, or full-text processed.
 | `tests/tools/locality-survey.test.ts`, `tests/tools/locality-survey-volumes.test.ts` (**new**) | Cases 80–81 |
 | `docs/catalog.md` | The `volume_search` row names the two additions and the warning |
 
+### Edits for `titleContains`
+
+| File | Edit |
+|---|---|
+| `src/utils/title-match.ts` | **New.** `titleMatches`, `prepareTitleTerms`, `foldTitleText` |
+| `src/types/volume-search.ts` | `titleContains?` on `VolumeSearchInput` and `query`; `titleSearch?`, `titleMatchesLeftOut?` on `VolumeSearchResult` |
+| `src/tools/volume-search.ts` | Validation; the read-all path through `fetchAllGroups`; the `vt1.` page token; one sentence in the description and the `titleContains` property |
+| `dev/probe-volume-title-place.ts` | **New.** The measurement above |
+| `tests/tools/volume-search.test.ts` | Cases 87–95, 97 |
+| `tests/utils/title-match.test.ts` | **New.** Case 96 |
+| `docs/catalog.md` | The `volume_search` row names `titleContains` |
+
 ### Edits for which volumes this user can view
 
 | File | Edit |
@@ -1639,6 +1713,17 @@ images are digitized, indexed, or full-text processed.
 | 84 | On a later page the mark comes from that page's own counts, with one search and no `permissionCheck` sent | Viewability |
 | 85 | `summary.notViewable` counts a volume with `childCount` 0 | Viewability |
 | 86 | `rollup` counts `childCount` 0 in `notViewable`, and not a volume with no count | Viewability |
+| 87 | `titleContains: ["Nedstrand"]` returns only the volume titled Nerstrand, with `titleSearch`, the echoed terms and one 1,000-a-page read | Title |
+| 88 | No title match answers an empty page that still carries `titleSearch` | Title |
+| 89 | A page of matches carries a `vt1.` token; the next page returns the rest; the token is refused without `titleContains` | Title paging |
+| 90 | An ordinary pageToken is refused with `titleContains` | Title paging |
+| 91 | When the place matches more than the read limit, `volumesRead` is under `volumesMatched` | Read limit |
+| 92 | An empty list, 11 words, a blank word, a 2-letter word and a non-string are refused before any call | Validation |
+| 93 | `titleContains` with `summary` is refused before any call | Validation |
+| 94 | A search without `titleContains` makes one 50-a-page request and carries no `titleSearch` | Unchanged |
+| 95 | The schema and description name `titleContains` | Description |
+| 97 | Two reads in opposite orders page the same matches by group number, with no repeat or gap | Title paging |
+| 96 | `titleMatches`: inside the title, case, one letter off at 6 letters and not under, two letters off never, accents and Nordic letters, multi-word terms as written, any term, no title | Matcher |
 
 ### Smoke test
 

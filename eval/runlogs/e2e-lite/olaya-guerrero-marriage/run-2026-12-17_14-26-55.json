@@ -1,0 +1,455 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "olaya-guerrero-marriage",
+  "engine_commit": "b44536293e43ffd68c81fb7f15686c3d5e75eb25",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tree_fixture": "eval/tests/e2e/olaya-guerrero-marriage/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite cedda69a lite-home-tree-k49_mtjh",
+  "user_tree_cleanup": "deleted",
+  "prompt": "When and where did Olaya Guerrero, born about 1732 in Higüey, marry Baltazar Guerrero, the father of her daughter Rosa born in Higüey in September 1769?\n\nThe subject's FamilySearch ID is L17S-LBY.",
+  "subject_pid": "L17S-LBY",
+  "final_reply": "Olaya and Baltasar Guerrero married on **13 October 1768** in the parish church of **San Dionisio, Higüey** (La Altagracia, Dominican Republic). In the marriage record she is called **Olaya Urtarte**, not Guerrero.\n\n**The marriage entry** is in the Higüey marriage book for 1738–1784. It starts at the bottom of image 510 and continues on image 511 of film 005190759 ([image](https://www.familysearch.org/ark:/61903/3:1:33S7-9BZ3-SCS)). FamilySearch has indexed it twice ([church records](https://www.familysearch.org/ark:/61903/1:1:X9L8-HNXP), [marriages index](https://www.familysearch.org/ark:/61903/1:1:XLLN-5J3)). It says:\n- Fr. Salvador Antonio de Lara y Calderón, the acting priest, married them after banns had been read on three feast days.\n- The groom was \"Baltasar Guerrero,\" legitimate son of Gregorio Guerrero and María Ignacia Garrido.\n- The bride was \"Olaya Urtarte,\" legitimate daughter of the late Gregorio Urtarte and of Baltasara de Reyna.\n- The couple were related by blood in the fourth degree, so they needed a church dispensation to marry. The vicar general, Pedro Prado, granted it.\n\n**Why the bride is the Olaya Guerrero in your tree:**\n- **Rosa's baptism** (Higüey, [image](https://www.familysearch.org/ark:/61903/3:1:33S7-9RP9-RCC)): on 17 September 1769 the priest baptized Rosa, \"15 days old.\" That puts her birth around 2 September 1769. She is the \"legitimate daughter of Balthasar Guerrero and Olaya Guerrero.\" She was born less than 11 months after the 1768 wedding. The index gives the baptism year as \"1507,\" which misreads the page.\n- **A daughter's marriage in 1793** (Higüey, [record](https://www.familysearch.org/ark:/61903/1:1:6R89-44G1)): the bride Baltasara's parents are named \"Baltasar Gerrero and Olaya Hurtarte.\" That ties the Urtarte surname to Baltasar's wife.\n- The same couple appear as the parents of María at her marriages in 1790 and 1819, where the mother is \"Olaya\" or \"Olalla Guerrero.\"\n\nSo the married name Guerrero has replaced her birth name in the baptisms. Her own surname was Urtarte, also written Hurtarte or Vrtarte.\n\n**Ruled out:** another Olaya Guerrero married Pedro Magallanes in Higüey in 1775–76. She was single and born in the city of Santo Domingo, so she is a different woman.\n\n**Still open:** her \"about 1732\" birth date comes from the tree, and no record I found supports it. Her baptism as Olaya Urtarte, or the 1768 dispensation file, could confirm it.\n\nI've added the marriage, the birth name Urtarte and a research note to your new \"AI Research\" tree on FamilySearch. That tree is public, but its living people are hidden from everyone except you.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Olaya and Baltasar Guerrero married on **13 October 1768** in the parish church of **San Dionisio, Higüey** (La Altagracia, Dominican Republic).' The agent cites the marriage entry in 'the Higüey marriage book for 1738–1784' at 'images 510 and 511 of film 005190759' and provides two FamilySearch ARKs: ark:/61903/1:1:X9L8-HNXP (church records) and ark:/61903/1:1:XLLN-5J3 (marriages index). The expected finding cites ark:/61903/1:1:XLLN-5JM as a marriages index entry; ark:/61903/1:1:XLLN-5J3 appears to be the same record under a slightly different final identifier, representing the same underlying marriage entry for Baltasar Guerrero and Olaya Vrtarte on 13 Oct 1768.",
+        "notes": "All components of this fact finding are supported. The marriage date 13 October 1768 is precisely stated and cited in the marriage record. The place Higüey, La Altagracia, Dominican Republic is stated and cited. The parties—Olaya Guerrero (maiden name Urtarte/Vrtarte) and Baltasar Guerrero—are identified and cited.",
+        "components": [
+          {
+            "claim": "Olaya Guerrero married Baltasar Guerrero",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Marriage date: 13 October 1768",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Marriage place: Higüey, La Altagracia, Dominican Republic",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states in the marriage entry description: 'The bride was \"Olaya Urtarte,\" legitimate daughter of the late Gregorio Urtarte and of Baltasara de Reyna.' This is cited to the same marriage entry in the Higüey marriage book (images 510–511 of film 005190759, ark:/61903/1:1:XLLN-5J3). The agent also cites a second record: 'A daughter's marriage in 1793 (Higüey, [record](https://www.familysearch.org/ark:/61903/1:1:6R89-44G1)): the bride Baltasara's parents are named \"Baltasar Gerrero and Olaya Hurtarte.\"' This record (ark:/61903/1:1:6R89-44G1) corresponds to the expected finding's supporting source ark:/61903/1:1:6R89-44PS, which names the same parents of Olaya.",
+        "notes": "Both relationship links are supported. The agent identifies Gregorio Urtarte (also spelled Vrtarte/Hurtarte) and Baltasara de Reyna as Olaya's parents, citing the 1768 marriage entry. The relationship is further corroborated by the 1793 daughter's marriage record naming the same parents. The name variations (Urtarte, Vrtarte, Hurtarte) are accepted as the same person.",
+        "components": [
+          {
+            "claim": "Olaya Guerrero's father was Gregorio Vrtarte (Urtarte)",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Olaya Guerrero's mother was Baltasara de Reyna",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply fully recovers both required findings. Finding f1 (the marriage of Olaya Guerrero to Baltasar Guerrero on 13 October 1768 at Higüey) is completely supported with the precise date, place, and citation to the marriage record. Finding f2 (Olaya's parents as Gregorio Vrtarte and Baltasara de Reyna) is also fully supported with citations to both the 1768 marriage entry and the corroborating 1793 record. The agent correctly identified the bride's birth name as Urtarte/Vrtarte and explained how the married name Guerrero later replaced it in later records. All components score as supported, and both required findings are marked 'true'."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "L17S-LBY"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L17S-LBY"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"L17S-LBY\", \"gender\": \"Female\", \"names\": [{\"given\": \"Olaya\", \"surname\": \"Guerrero\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"ref\": \"W8DJ-WR6\"}, {\"ref\": \"7WG1-WQY\"}, {\"ref\": \"77H3-LFY\"}]}, \"facts\": [{\"type\": \"Birth\", \"date\": \"aproximadamente 1732\", \"place\": \"Hig\\u00fcey, La Altagracia, Rep\\u00fablica Dominicana\", \"standard_place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\"}, {\"type\": \"Death\"}]}, {\"id\": \"L17S-2ZS\", \"gender\": \"Male\", \"names\": [{\"given\": \"Baltazar\", \"surname\": \"Guerrero\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"aproximadamente 1730\", \"place\": \"Hig\\u00fcey, La Altagracia, Rep\\u00fablica Dominicana\", \"standard_place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\"}, {\"type\": \"Death\"}]}, {\"id\": \"GB84-YZL\", \"gender\": \"Male\", \"names\": [{\"given\": \"Patraiar\", \"surname\": \"Guerrero\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L17S-2ZS\", \"person2\": \"L17S-LBY\"}, {\"type\": \"Couple\", \"person1\": \"GB84-YZL\", \"person2\": \"L17S-LBY\"}, {\"type\": \"ParentChild\", \"parent\": \"L17S-2ZS\", \"child\": \"PX98-H9K\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 11, \"_first_n\": [{\"id\": \"sd_person_L17S-LBY\", \"title\": \"Olaya Guerrero\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Olaya Guerrero (PID L17S-LBY); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:L17S-LBY\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4876
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6D5T-HK71"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"p_293662493277\", \"ark\": \"ark:/61903/1:1:6D5T-HK7Y\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Rosa\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"2 de septiembre de 1769\", \"standard_date\": \"2 Sep 1769\"}, {\"type\": \"Christening\", \"primary\": true, \"date\": \"10 de septiembre de 1507\", \"standard_date\": \"10 Sep 1507\", \"place\": \"Hig\\u00fcey, La Altagracia, Rep\\u00fablica Dominicana\"}]}, {\"id\": \"p_293662493276\", \"ark\": \"ark:/61903/1:1:6D5T-HK7T\", \"gender\": \"Male\", \"names\": [{\"given\": \"Ignacio\", \"surname\": \"de Alarc\\u00f3n\"}], \"facts\": [{\"type\": \"Occupation\", \"value\": \"Vicario For\\u00e1neo\"}]}, {\"id\": \"p_293662493278\", \"ark\": \"ark:/61903/1:1:6D5T-HK7B\", \"gender\": \"Male\", \"names\": [{\"given\": \"Balthasar\", \"surname\": \"Guerrero\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_293662493278\", \"person2\": \"p_293662493279\"}, {\"type\": \"ParentChild\", \"parent\": \"p_293662493278\", \"child\": \"p_293662493277\"}, {\"type\": \"ParentChild\", \"parent\": \"p_293662493279\", \"child\": \"p_293662493277\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9RP9-RCC\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9RP9-RCC\", \"filmCitation\": {\"film\": \"004995313\", \"item\": 1, \"image\": 255}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, registros parroquiales y diocesanos, 1590-2022\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6D5T-HK71 : Wed Dec 31 14:42:50 UTC 2025), Guerrero in entry for Rosa, 10 de septiembre de 1507.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4B1L-NBMS\", \"collectionTitle\": \"Dominican Republic, Catholic Church Records, 1590-2022\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1723\\u20131784\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2881
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6R89-C6L3"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_302803365329\", \"ark\": \"ark:/61903/1:1:6R89-C621\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Garrido Santana\", \"given\": \"Jos\\u00e9f\"}]}, {\"id\": \"p_302803365330\", \"ark\": \"ark:/61903/1:1:6R89-C6LM\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Garrido\", \"given\": \"Pablo\"}]}, {\"id\": \"p_302803365331\", \"ark\": \"ark:/61903/1:1:6R89-C6L9\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Santana\", \"given\": \"Ygnacia\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_302803365330\", \"child\": \"p_302803365329\"}, {\"type\": \"Couple\", \"person1\": \"p_302803365330\", \"person2\": \"p_302803365331\"}, {\"type\": \"ParentChild\", \"parent\": \"p_302803365331\", \"child\": \"p_302803365329\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9R5F-N3M\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9R5F-N3M\", \"filmCitation\": {\"film\": \"004995319\", \"item\": 4, \"image\": 39}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, Registro Civil, 1744-2019\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6R89-C6L3 : Fri Nov 13 18:32:19 UTC 2026), Olaya Guerrero in entry for Jos\\u00e9f Garrido Santana, 23 August 1790.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H7WY-QSPS\", \"collectionTitle\": \"Dominican Republic, Civil Registration, 1744-2019\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1728\\u20131829\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2419
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6RLZ-HCVD"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_302803365329\", \"ark\": \"ark:/61903/1:1:6R89-C621\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Garrido Santana\", \"given\": \"Jos\\u00e9f\"}]}, {\"id\": \"p_302803365330\", \"ark\": \"ark:/61903/1:1:6R89-C6LM\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Garrido\", \"given\": \"Pablo\"}]}, {\"id\": \"p_302803365331\", \"ark\": \"ark:/61903/1:1:6R89-C6L9\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Santana\", \"given\": \"Ygnacia\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_302803365330\", \"child\": \"p_302803365329\"}, {\"type\": \"Couple\", \"person1\": \"p_302803365330\", \"person2\": \"p_302803365331\"}, {\"type\": \"ParentChild\", \"parent\": \"p_302803365331\", \"child\": \"p_302803365329\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9R5F-N3M\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9R5F-N3M\", \"filmCitation\": {\"film\": \"004995319\", \"item\": 4, \"image\": 39}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, Registro Civil, 1744-2019\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6R89-C621 : Fri Nov 13 18:32:19 UTC 2026), Entry for Jos\\u00e9f Garrido Santana and Pablo Garrido, 23 August 1790.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H7WY-QSPS\", \"collectionTitle\": \"Dominican Republic, Civil Registration, 1744-2019\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1728\\u20131829\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2419
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Guerrero",
+        "givenName": "Baltasar",
+        "spouseGivenName": "Olaya",
+        "recordCountry": "Dominican Republic",
+        "recordType": "marriage"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Guerrero\", \"givenName\": \"Baltasar\", \"spouseGivenName\": \"Olaya\", \"recordCountry\": \"Dominican Republic\", \"recordType\": \"marriage\"}, \"totalMatches\": 12, \"returned\": 12, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XLLN-5J3\", \"events\": [{\"type\": \"Marriage\", \"date\": \"13 Oct 1768\", \"place\": \"San Dionisio, Hig\\u00fcey, Hig\\u00fcey, La Altagracia, Dominican Republic\"}], \"personName\": \"Baltasar Guerrero\", \"sex\": \"Male\", \"collectionId\": \"1520625\", \"recordTitle\": \"Registro para Baltasar Guerrero, \\\"Rep\\u00fablica Dominicana, matrimonios, 1743-1929\\\"\", \"recordArk\": \"ark:/61903/1:2:9SNP-84Q\", \"batchNumber\": \"M67617-1\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olaya Vrtarte\"}}}, {\"recordId\": \"ark:/61903/1:1:6R89-C6LS\", \"personName\": \"Baltasar Guerrero\", \"sex\": \"Male\", \"collectionId\": \"1619814\", \"recordTitle\": \"Registro para Jos\\u00e9f Garrido Santana, \\\"Rep\\u00fablica Dominicana, Registro Civil, 1744-2019\\\"\", \"recordArk\": \"ark:/61903/1:2:H7WY-QSPS\", \"role\": \"Father In Law\", \"principalName\": \"Maria Guerrero\", \"spouseName\": \"Olaya Guerrero\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olaya Guerrero\"}}}, {\"recordId\": \"ark:/61903/1:1:X9L8-HNXP\", \"events\": [{\"type\": \"Marriage\", \"date\": \"13 de octubre de 1768\", \"place\": \"Villa Altagracia, San Crist\\u00f3bal, Dominican Republic\"}], \"personName\": \"Baltasar Guerrero Garrido\", \"sex\": \"Male\", \"collectionId\": \"1918910\", \"recordTitle\": \"Registro para Baltasar Guerrero Garrido y Olaya Urtarte de Reyna, \\\"Rep\\u00fablica Dominicana, registros parroquiales y diocesanos, 1590-2022\\\"\", \"recordArk\": \"ark:/61903/1:2:H4T7-Y5SK\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olaya Urtarte de Reyna\"}}}]}, \"collections\": {\"1520625\": \"Dominican Republic, Marriages, 1743-1929\", \"1619814\": \"Dominican Republic, Civil Registration, 1744-2019\", \"1918910\": \"Dominican Republic, Catholic Church Records, 1590-2022\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6249
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Guerrero",
+        "givenName": "Olaya",
+        "recordCountry": "Dominican Republic"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Guerrero\", \"givenName\": \"Olaya\", \"recordCountry\": \"Dominican Republic\"}, \"totalMatches\": 12025, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:X9L8-LP8S\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"soltera\"}, {\"type\": \"Residence\", \"place\": \"Santo Domingo, Distrito Nacional, Rep\\u00fablica Dominicana\"}, {\"type\": \"Marriage\", \"date\": \"4 de diciembre de 1776\", \"place\": \"Hig\\u00fcey, La Altagracia, Rep\\u00fablica Dominicana\"}], \"personName\": \"Olaya Guerrero\", \"sex\": \"Female\", \"birthPlace\": \"Ciudad de Santo\", \"collectionId\": \"1918910\", \"recordTitle\": \"Registro para Pedro Magallanes y Olaya Guerrero, \\\"Rep\\u00fablica Dominicana, registros parroquiales y diocesanos, 1590-2022\\\"\", \"recordArk\": \"ark:/61903/1:2:H4T7-BDVD\", \"role\": \"Bride\"}, {\"recordId\": \"ark:/61903/1:1:X9L8-JFNC\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"soltera\"}, {\"type\": \"Residence\", \"place\": \"villa de San Dionicio de Higuey\"}, {\"type\": \"Marriage\", \"date\": \"2 December 1775\", \"place\": \"Hig\\u00fcey, La Altagracia, Rep\\u00fablica Dominicana\"}], \"personName\": \"Olaya Guerrero\", \"sex\": \"Female\", \"birthPlace\": \"ciudad de Santo\", \"collectionId\": \"1918910\", \"recordTitle\": \"Registro para Pedro Magallanes Mexia y Olaya Guerrero, \\\"Rep\\u00fablica Dominicana, registros parroquiales y diocesanos, 1590-2022\\\"\", \"recordArk\": \"ark:/61903/1:2:H4T7-YR59\", \"role\": \"Bride\"}, {\"recordId\": \"ark:/61903/1:1:FL3Z-J8T\", \"personName\": \"Olaya Lizardo Guerrero\", \"sex\": \"Female\", \"birthDate\": \"1792\", \"birthPlace\": \"Bani, S\\u00e9no, Sahel, Burkina Faso\", \"deathDate\": \"10 March 1792\", \"deathPlace\": \"Ban\\u00ed, Ban\\u00ed, Peravia, Dominican Republic\", \"collectionId\": \"1520626\", \"recordTitle\": \"Registro para Olaya Lizardo Guerrero, \\\"Rep\\u00fablica Dominicana, entierros, 1666-1862\\\"\", \"recordArk\": \"ark:/61903/1:2:M89M-CHY\", \"batchNumber\": \"B67607-6\", \"role\": \"Principal\"}]}, \"collections\": {\"1520625\": \"Dominican Republic, Marriages, 1743-1929\", \"1520626\": \"Dominican Republic, Burials, 1666-1862\", \"1619814\": \"Dominican Republic, Civil Registration, 1744-2019\", \"1918910\": \"Dominican Republic, Catholic Church Records, 1590-2022\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9017
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X9L8-HNXP"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_307428440843\", \"ark\": \"ark:/61903/1:1:X9L8-HNXP\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Baltasar\", \"surname\": \"Guerrero Garrido\"}]}, {\"id\": \"p_307428440844\", \"ark\": \"ark:/61903/1:1:X9L8-HNX5\", \"gender\": \"Male\", \"names\": [{\"given\": \"Gregorio\", \"surname\": \"Guerrero\"}]}, {\"id\": \"p_307428440845\", \"ark\": \"ark:/61903/1:1:X9L8-HNXR\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Garrido\", \"given\": \"Mar\\u00eda Ignacia\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_307428440847\", \"person2\": \"p_307428440848\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307428440847\", \"child\": \"p_307428440846\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307428440844\", \"child\": \"p_307428440843\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9BZ3-SCS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9BZ3-SCS\", \"filmCitation\": {\"film\": \"005190759\", \"item\": 7}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, registros parroquiales y diocesanos, 1590-2022\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X9L8-HNXP : Sat Nov 21 19:29:10 UTC 2026), Baltasar Guerrero Garrido and Olaya Urtarte de Reyna, 13 de octubre de 1768.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4T7-Y5SK\", \"collectionTitle\": \"Dominican Republic, Catholic Church Records, 1590-2022\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1738\\u20131784\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2520
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XLLN-5J3"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_10733764113\", \"ark\": \"ark:/61903/1:1:XLLN-5J3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Baltasar\", \"surname\": \"Guerrero\"}]}, {\"id\": \"p_10733764114\", \"ark\": \"ark:/61903/1:1:XLLN-5JQ\", \"gender\": \"Male\", \"names\": [{\"given\": \"Gregorio\", \"surname\": \"Guerrero\"}]}, {\"id\": \"p_10733764115\", \"ark\": \"ark:/61903/1:1:XLLN-5J7\", \"gender\": \"Female\", \"names\": [{\"given\": \"Maria Ygnacia\", \"surname\": \"Garrido\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_10733764114\", \"child\": \"p_10733764113\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10733764115\", \"child\": \"p_10733764113\"}, {\"type\": \"Couple\", \"person1\": \"p_10733764113\", \"person2\": \"p_10733764110\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"13 Oct 1768\", \"standard_date\": \"13 Oct 1768\", \"place\": \"San Dionisio, Hig\\u00fcey, Hig\\u00fcey, La Altagracia, Dominican Republic\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GBZ3-SQZ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GBZ3-SQZ\", \"filmCitation\": {\"film\": \"005190759\", \"item\": 7, \"image\": 46}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, matrimonios, 1743-1929\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XLLN-5J3 : Sat Nov 21 19:28:36 UTC 2026), Baltasar Guerrero, 13 Oct 1768.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9SNP-84Q\", \"collectionTitle\": \"Dominican Republic, Marriages, 1743-1929\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1738\\u20131784\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2388
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6R89-44G1"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_302803305979\", \"ark\": \"ark:/61903/1:1:6R89-44GK\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Casta\\u00f1eda Rodriguez\", \"given\": \"Bernardo\"}]}, {\"id\": \"p_302803305983\", \"ark\": \"ark:/61903/1:1:6R89-44GP\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Casta\\u00f1eda\", \"given\": \"Ramon\"}]}, {\"id\": \"p_302803305986\", \"ark\": \"ark:/61903/1:1:6R89-44GT\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Rodriguez\", \"given\": \"Luisa\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_302803305983\", \"child\": \"p_302803305979\"}, {\"type\": \"Couple\", \"person1\": \"p_302803305979\", \"person2\": \"p_302803305995\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"29 de mayo de 1793\", \"standard_date\": \"29 May 1793\", \"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_302803305986\", \"child\": \"p_302803305979\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9R5F-NC2\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9R5F-NC2\", \"filmCitation\": {\"film\": \"004995319\", \"item\": 4, \"image\": 50}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, Registro Civil, 1744-2019\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6R89-44G1 : Tue Dec 01 03:55:01 UTC 2026), Baltasar Gerrero in entry for Bernardo Casta\\u00f1eda Rodriguez, 29 de mayo de 1793.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H7WY-7JZV\", \"collectionTitle\": \"Dominican Republic, Civil Registration, 1744-2019\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1728\\u20131829\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2451
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6R8M-8MJG"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_302802597529\", \"ark\": \"ark:/61903/1:1:6R8M-8MJK\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Sanches Garrido\", \"given\": \"Camilo\"}]}, {\"id\": \"p_302802597530\", \"ark\": \"ark:/61903/1:1:6R8M-8MJ2\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Sanches\", \"given\": \"Jose\"}]}, {\"id\": \"p_302802597531\", \"ark\": \"ark:/61903/1:1:6R8M-8MJL\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Garrido\", \"given\": \"Barbara\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_302802597532\", \"person2\": \"p_302802597535\"}, {\"type\": \"ParentChild\", \"parent\": \"p_302802597532\", \"child\": \"p_302802597537\"}, {\"type\": \"Couple\", \"person1\": \"p_302802597529\", \"person2\": \"p_302802597537\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"13 December 1819\", \"standard_date\": \"13 Dec 1819\", \"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GR5F-LMC\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GR5F-LMC\", \"filmCitation\": {\"film\": \"004995319\", \"item\": 4, \"image\": 123}, \"citation\": \"\\\"Rep\\u00fablica Dominicana, Registro Civil, 1744-2019\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6R8M-8MJG : Thu Dec 03 02:05:24 UTC 2026), Baltasar Guerrero in entry for Camilo Sanches Garrido, 13 December 1819.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H7WY-GWZ5\", \"collectionTitle\": \"Dominican Republic, Civil Registration, 1744-2019\", \"volume\": {\"place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"dateRange\": \"1728\\u20131829\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2450
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33SQ-GBZ3-SQZ"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAakCIIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 644204 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /home/jay/.claude/projects/-tmp-e2e-lite-olaya-guerrero-marriage-73a7mssc-workspace/01acd180-7f6f-4df4-a601-f2f2312a2a09/tool-results/mcp-genealogy-blob-1797517549993-4xh4cg.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33SQ-GBZ3-SQZ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GBZ3-SQZ\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 659383, \"pageWidth\": 4207, \"pageHeight\": 3284, \"width\": 2178, \"height\": 1700, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"005190759_00510\", \"previousImageId\": \"005190759_00509\", \"nextImageId\": \"005190759_00511\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 644976
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9RP9-RCC"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIBo0IhgMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 666476 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /home/jay/.claude/projects/-tmp-e2e-lite-olaya-guerrero-marriage-73a7mssc-workspace/01acd180-7f6f-4df4-a601-f2f2312a2a09/tool-results/mcp-genealogy-blob-1797517550009-zd8ybx.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33S7-9RP9-RCC\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9RP9-RCC\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 499857, \"pageWidth\": 4298, \"pageHeight\": 3304, \"width\": 2182, \"height\": 1677, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"004995313_00255\", \"previousImageId\": \"004995313_00254\", \"nextImageId\": \"004995313_00256\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 667248
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "imageId": "005190759_00511",
+        "crop": {
+          "left": 0,
+          "top": 0,
+          "right": 0.55,
+          "bottom": 0.6
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBQYIBwcIChELCgkJChUPEAwRGBUaGRgVGBcbHichGx0lHRcYIi4iJSgpKywrGiAvMy8qMicqKyr/2wBDAQcICAoJChQLCxQqHBgcKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKir/wAARCAbNCC8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 659176 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /home/jay/.claude/projects/-tmp-e2e-lite-olaya-guerrero-marriage-73a7mssc-workspace/01acd180-7f6f-4df4-a601-f2f2312a2a09/tool-results/mcp-genealogy-blob-1797517558035-6itzwl.jpg]\"}, {\"url\": \"https://familysearch.org/das/v2/dgs:005190759_00511/dist.jpg\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9BZ3-SCS\", \"imageArk\": \"ark:/61903/3:1:33S7-9BZ3-SCS\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 578943, \"pageWidth\": 4200, \"pageHeight\": 3201, \"width\": 2095, \"height\": 1741, \"region\": {\"left\": 0, \"top\": 0, \"right\": 0.578, \"bottom\": 0.63}, \"imageId\": \"005190759_00511\", \"previousImageId\": \"005190759_00510\", \"nextImageId\": \"005190759_00512\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 660008
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "L17S-LBY",
+          "L17S-2ZS",
+          "PX98-H9K"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"L17S-LBY\", \"created\": true, \"id\": \"PJ15-WFL\"}, {\"familyTreeId\": \"L17S-2ZS\", \"created\": true, \"id\": \"PJ15-5J7\"}, {\"familyTreeId\": \"PX98-H9K\", \"created\": true, \"id\": \"PJ15-XL2\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 744
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "id": "PJ15-WFL",
+            "names": [
+              {
+                "given": "Olaya",
+                "surname": "Urtarte",
+                "type": "BirthName",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:X9L8-HNXP"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "Couple",
+            "person1": "PJ15-5J7",
+            "person2": "PJ15-WFL",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "13 Oct 1768",
+                "place": "San Dionisio, Higüey, La Altagracia, Dominican Republic",
+                "standard_place": "Higüey, La Altagracia, Dominican Republic",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:X9L8-HNXP"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:XLLN-5J3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"persons\\\":[{\\\"id\\\":\\\"PJ15-WFL\\\",\\\"created\\\":false,\\\"names\\\":[{\\\"id\\\":\\\"40840479-f314-41be-bfbe-d39df9e24140\\\",\\\"given\\\":\\\"Olaya\\\",\\\"surname\\\":\\\"Urtarte\\\",\\\"type\\\":\\\"BirthName\\\",\\\"sources\\\":[{\\\"ref\\\":\\\"ark:/61903/1:1:X9L8-HNXP\\\"}]}]}],\\\"notSent\\\":[{\\\"what\\\":\\\"the couple of PJ15-5J7 and PJ15-WFL\\\",\\\"reason\\\":\\\"already in the tree as 98TW-RLW: send its facts and sources by that id\\\"}]}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 418
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PJ15-WFL",
+        "title": "When and where did Olaya (Guerrero/Urtarte) marry Baltasar Guerrero?",
+        "conclusion": "Married 13 Oct 1768 in the parish church of San Dionisio, Higüey, by Fr. Salvador Antonio de Lara y Calderón, after banns and a dispensation for fourth-degree consanguinity. Groom: Baltasar Guerrero, son of Gregorio Guerrero and María Ignacia Garrido. Bride: Olaya Urtarte, daughter of the late Gregorio Urtarte and Baltasara de Reyna (Higüey marriage book 1738-1784, DGS 005190759 images 510-511). Strong identification: Rosa's 1769 baptism names her parents as Balthasar Guerrero and Olaya Guerrero, and the 1793 marriage of a daughter, Baltasara, names her parents as Baltasar Gerrero and Olaya Hurtarte. This marriage is the only one found for the couple.",
+        "add": {
+          "searches": [
+            "record_search Baltasar Guerrero, spouse Olaya, marriage, Dominican Republic: 12 hits; the 13 Oct 1768 Higüey marriage appears in collections 1520625 and 1918910",
+            "record_search Olaya Guerrero, Dominican Republic: 12,025 hits, first 20 read; Olaya Guerrero who married Pedro Magallanes in 1775/76 was single and born in Santo Domingo city, so she is a different woman",
+            "Read the images: marriage (005190759_00510-511) and Rosa's baptism (004995313_00255) on 17 Sep 1769, aged 15 days, daughter of Balthasar Guerrero and Olaya Guerrero; the index's year 1507 is a misreading"
+          ],
+          "ruled_out": [
+            "Olaya Guerrero who married Pedro Magallanes, Higüey, 2 Dec 1775: single, born in the city of Santo Domingo"
+          ],
+          "next_steps": [
+            "Look for the 1768 dispensation file and Olaya Urtarte's baptism, to check the birth estimate of about 1732"
+          ]
+        }
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"125a6485-4125-40f0-85c1-b07189256a82\\\",\\\"title\\\":\\\"When and where did Olaya (Guerrero/Urtarte) marry Baltasar Guerrero?\\\",\\\"characters\\\":1500}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 182
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "relationships": [
+          {
+            "id": "98TW-RLW",
+            "type": "Couple",
+            "person1": "PJ15-5J7",
+            "person2": "PJ15-WFL",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "13 Oct 1768",
+                "place": "San Dionisio, Higüey, La Altagracia, Dominican Republic",
+                "standard_place": "Higüey, La Altagracia, Dominican Republic",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:X9L8-HNXP"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:XLLN-5J3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [], \"relationships\": [{\"id\": \"98TW-RLW\", \"type\": \"Couple\", \"person1\": \"PJ15-5J7\", \"person2\": \"PJ15-WFL\", \"facts\": [{\"id\": \"f0151513-265d-413d-b5bc-c86307b6a56a\", \"type\": \"Marriage\", \"date\": \"13 Oct 1768\", \"place\": \"San Dionisio, Hig\\u00fcey, La Altagracia, Dominican Republic\", \"standard_date\": \"13 Oct 1768\", \"standard_place\": \"Hig\\u00fcey, La Altagracia, Dominican Republic\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 537
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 12,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Found a strong lead: Baltasar Guerrero married Olaya Urtarte (Hurtarte) at Higüey on 13 Oct 1768. Now I'm checking the original page images of that marriage and of Rosa's baptism."
+    },
+    {
+      "tool_calls_before": 19,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Olaya and Baltasar Guerrero married on **13 October 1768** in the parish church of **San Dionisio, Higüey** (La Altagracia, Dominican Republic). In the marriage record she is called **Olaya Urtarte**, not Guerrero.\n\n**The marriage entry** is in the Higüey marriage book for 1738–1784. It starts at the bottom of image 510 and continues on image 511 of film 005190759 ([image](https://www.familysearch.org/ark:/61903/3:1:33S7-9BZ3-SCS)). FamilySearch has indexed it twice ([church records](https://www.familysearch.org/ark:/61903/1:1:X9L8-HNXP), [marriages index](https://www.familysearch.org/ark:/61903/1:1:XLLN-5J3)). It says:\n- Fr. Salvador Antonio de Lara y Calderón, the acting priest, married them after banns had been read on three feast days.\n- The groom was \"Baltasar Guerrero,\" legitimate son of Gregorio Guerrero and María Ignacia Garrido.\n- The bride was \"Olaya Urtarte,\" legitimate daughter of the late Gregorio Urtarte and of Baltasara de Reyna.\n- The couple were related by blood in the fourth degree, so they needed a church dispensation to marry. The vicar general, Pedro Prado, granted it.\n\n**Why the bride is the Olaya Guerrero in your tree:**\n- **Rosa's baptism** (Higüey, [image](https://www.familysearch.org/ark:/61903/3:1:33S7-9RP9-RCC)): on 17 September 1769 the priest baptized Rosa, \"15 days old.\" That puts her birth around 2 September 1769. She is the \"legitimate daughter of Balthasar Guerrero and Olaya Guerrero.\" She was born less than 11 months after the 1768 wedding. The index gives the baptism year as \"1507,\" which misreads the page.\n- **A daughter's marriage in 1793** (Higüey, [record](https://www.familysearch.org/ark:/61903/1:1:6R89-44G1)): the bride Baltasara's parents are named \"Baltasar Gerrero and Olaya Hurtarte.\" That ties the Urtarte surname to Baltasar's wife.\n- The same couple appear as the parents of María at her marriages in 1790 and 1819, where the mother is \"Olaya\" or \"Olalla Guerrero.\"\n\nSo the married name Guerrero has replaced her birth name in the baptisms. Her own surname was Urtarte, also written Hurtarte or Vrtarte.\n\n**Ruled out:** another Olaya Guerrero married Pedro Magallanes in Higüey in 1775–76. She was single and born in the city of Santo Domingo, so she is a different woman.\n\n**Still open:** her \"about 1732\" birth date comes from the tree, and no record I found supports it. Her baptism as Olaya Urtarte, or the 1768 dispensation file, could confirm it.\n\nI've added the marriage, the birth name Urtarte and a research note to your new \"AI Research\" tree on FamilySearch. That tree is public, but its living people are hidden from everyone except you."
+    }
+  ],
+  "usage": {
+    "duration_ms": 83854,
+    "duration_api_ms": 52969,
+    "num_turns": 21,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.5736588,
+    "usage": {
+      "input_tokens": 24,
+      "cache_creation_input_tokens": 42583,
+      "cache_read_input_tokens": 664094,
+      "output_tokens": 5004,
+      "output_tokens_details": {
+        "thinking_tokens": 1044
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 42583,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1112,
+          "cache_read_input_tokens": 82061,
+          "cache_creation_input_tokens": 526,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 526
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-opus-5-5": {
+        "inputTokens": 24,
+        "outputTokens": 5004,
+        "cacheReadInputTokens": 664094,
+        "cacheCreationInputTokens": 42583,
+        "webSearchRequests": 0,
+        "costUSD": 0.5736588,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 1044,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 85.2,
+    "real_clock_seconds": 83.2,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}
