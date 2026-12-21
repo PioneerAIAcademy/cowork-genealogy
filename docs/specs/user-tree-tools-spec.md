@@ -1397,14 +1397,15 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 
 | Tool search | Search reminder | Runs | Saved | Kept a note | Bare name |
 |---|---|---|---|---|---|
-| Off | Off: runs from 2026-12-15 to 2026-12-20 | 20 | 16 | 19 | 4 |
-| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21 | 5 | 0 | 4 | 0 |
+| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | 20 | 16 | 19 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | 5 | 0 | 4 | 0 |
 | either | On | not counted yet | | | |
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
-in Claude Desktop, and no run saved. Two things still differ from Desktop: the CLI
-loads `record_read` and `user_tree_note` up front (`ALWAYS_LOAD`), which Desktop
-ignores, and a lite run has the server's instructions from its start, which a Desktop
+in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
+reminder off (below), against 16 of 20 with tool search off. Two things still differ
+from Desktop: the CLI loads `record_read` and `user_tree_note` up front
+(`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
 chat on the remote-devices link never has ("The server's instructions say it once a
 conversation"). Whether saving helps, and how often a save adds someone already in the
 tree, are not measured yet.
