@@ -772,6 +772,27 @@ describe("personReadTool", () => {
     expect(result.persons[0].id).toBe("GDZW-NZZ");
     // The 301 and the redirected read; the memories leg is another endpoint.
     expect(treeReads()).toHaveLength(2);
+    // Without the note nothing in the answer says K2QT-J56 is GDZW-NZZ.
+    expect(result.notes).toEqual([
+      "K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, " +
+        "the surviving person (persons[0]). Use GDZW-NZZ from here on.",
+    ]);
+  });
+
+  it("adds no merge note when the surviving id itself is asked for, padded", async () => {
+    mockOk({
+      persons: [
+        {
+          id: "GDZW-NZZ",
+          living: false,
+          gender: { type: "http://gedcomx.org/Male" },
+          names: [{ nameForms: [{ fullText: "Resolved Person" }] }],
+        },
+      ],
+    });
+    const result = await personReadTool({ personId: " GDZW-NZZ " }, LOCAL);
+    expect(result.persons[0].id).toBe("GDZW-NZZ");
+    expect(result.notes).toBeUndefined();
   });
 
   // 24. Returns living=true on 204 response

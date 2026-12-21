@@ -82,9 +82,18 @@ plus two conditional keys: `familySearches[]` (below) and `notes[]`:
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
-`notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop and offers no family search has
-the three-key shape above. It exists because endpoint closure (below) drops edges
+`notes[]` is present **only** when something was silently dropped or the person
+asked for was merged into another, and is absent entirely otherwise — so a read that
+triggers no drop, follows no merge and offers no family search has the three-key shape
+above. A merged person answers 301, and the read follows it to the surviving person,
+who is `persons[0]`. The answer then names no one by the id the caller passed, so
+`person_read` adds one line saying so:
+
+```json
+{ "notes": ["K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, the surviving person (persons[0]). Use GDZW-NZZ from here on."] }
+```
+
+The drop notes exist because endpoint closure (below) drops edges
 quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
@@ -1017,7 +1026,7 @@ always.
 | Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person restricted (403) | Throw: `"Person {pid} is restricted and cannot be viewed."` |
-| Person merged (301) | Follow the redirect to the new person ID automatically |
+| Person merged (301) | Follow the redirect to the new person ID automatically, and say so in top-level `notes[]` |
 | Living person (204) | Return result with the person having `living: true`, no facts |
 | Rate limited (429) | Throw: `"FamilySearch rate limit reached. Wait a moment and try again."` |
 | Non-OK status (other) | Throw: `"FamilySearch tree API error: {status}"` |
@@ -1227,7 +1236,7 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 20 | Throws on 404 (person not found) | Error handling |
 | 21 | Throws on 410 (person deleted) | Error handling |
 | 22 | Throws on 403 (restricted person) | Error handling |
-| 23 | Follows 301 redirect (person merged) | Merge handling |
+| 23 | Follows 301 redirect and names the merge in top-level `notes[]` | Merge handling |
 | 24 | Returns living=true on 204 response | Living person |
 | 29 | Carries the subject's person-level sources, dropping refs to descriptions not returned (an `SD_*` target; a relative's ref when the second read fails) | Person-level refs |
 | 30 | Never carries FamilySearch's tags or attribution onto a ref | Person-level refs |

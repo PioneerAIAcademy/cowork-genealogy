@@ -128,14 +128,26 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
   // One clock for the read and the sister reads after it, anchored at entry, so the
   // family searches can never push the call past the bridge abort.
   const deadline = Date.now() + PERSON_READ_BUDGET_MS;
-  const { result: full } = await readPerson(
-    personId.trim(),
+  const asked = personId.trim();
+  const { result: full, resolvedId } = await readPerson(
+    asked,
     { relativeSources: false, subjectEdgeSourcesOnly: true, deadline },
     principal,
   );
-  const answer = trimPersonReadForModel(full);
+  let answer = trimPersonReadForModel(full);
+  if (resolvedId !== asked) answer = { ...answer, notes: [...(answer.notes ?? []), mergeNote(asked, resolvedId)] };
   const familySearches = await buildFamilySearches(full, principal, deadline);
   return familySearches.length > 0 ? { ...answer, familySearches } : answer;
+}
+
+/** The note a merged read carries: the id asked for answers 301, the read follows it,
+ *  and without this line nothing in the answer says the two ids are one person. */
+export function mergeNote(asked: string, resolvedId: string): string {
+  const from = asked.toUpperCase();
+  return (
+    `${from} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
+    `the surviving person (persons[0]). Use ${resolvedId} from here on.`
+  );
 }
 
 // ─── Family searches ──────────────────────────────────────────────────────
