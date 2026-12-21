@@ -2089,6 +2089,24 @@ describe("recordSearchTool — treePersons on a death search", () => {
     expect(mockFetch.mock.calls.filter(([url]) => isTree(url))).toHaveLength(0);
   });
 
+  it("starts the tree search before the record search has answered, not after", async () => {
+    const events: string[] = [];
+    mockFetch.mockImplementation(async (url: unknown) => {
+      if (isTree(url)) {
+        events.push("tree-start");
+        return makeOkResponse(treeAnswer as never);
+      }
+      events.push("record-start");
+      await new Promise((r) => setTimeout(r, 20));
+      events.push("record-end");
+      return makeOkResponse(emptyResponse());
+    });
+    const out = await recordSearchTool({ givenName: "Ida", surname: "Stewart", recordType: "death" }, LOCAL);
+    expect(out.treePersons?.persons[0].personId).toBe("M48P-LL4");
+    expect(events.indexOf("tree-start")).toBeGreaterThan(-1);
+    expect(events.indexOf("tree-start")).toBeLessThan(events.indexOf("record-end"));
+  });
+
   it("makes no tree search when the run has a starting-tree fixture, which hides the answer", async () => {
     treeFixtureMock.mockResolvedValueOnce({ persons: [], relationships: [], sources: [] });
     mockFetch.mockImplementation(async (url: unknown) =>

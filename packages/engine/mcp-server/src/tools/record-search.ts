@@ -1720,6 +1720,9 @@ export async function recordSearchTool(
   if (input.summary === true) {
     throw new Error("record_search's summary is answered by recordSearchSummaryTool.");
   }
+  // Started before the record search and awaited after it, so a death search
+  // waits for the slower of the two, not both in turn.
+  const treeLookup = treePersonsFor(input, principal);
   const answer = await withIndexNameRetries(
     input,
     principal,
@@ -1727,31 +1730,30 @@ export async function recordSearchTool(
     (answer, key, note) => withKeyBeforeResults(answer, key, note as never),
     false,
   );
-  return fitRecordSearchAnswer(await withTreePersons(input, principal, answer));
+  const block = await treeLookup;
+  return fitRecordSearchAnswer(block ? withKeyBeforeResults(answer, "treePersons", block) : answer);
 }
 
 /**
- * `answer` with `treePersons` before `results` when the search is for a named
- * person's death or burial and the tree holds anyone for it
- * (`utils/tree-persons.ts`). The tree search is one `person_search` call; when it
- * fails, the answer goes back without the block. Never past a starting-tree
- * fixture: live Family Tree still holds the answer the fixture hides.
+ * The `treePersons` block when the search is for a named person's death or
+ * burial and the tree holds anyone for it (`utils/tree-persons.ts`), else
+ * undefined. The tree search is one `person_search` call; when it fails, there
+ * is no block. Never past a starting-tree fixture: live Family Tree still holds
+ * the answer the fixture hides. Never rejects, so it may run unawaited while the
+ * record search does.
  */
-async function withTreePersons(
+async function treePersonsFor(
   input: RecordSearchInput,
   principal: Principal,
-  answer: RecordSearchToolResponse,
-): Promise<RecordSearchToolResponse> {
-  const treeInput = treePersonsSearchInput(input as unknown as Record<string, unknown>);
-  if (!treeInput) return answer;
-  if (await loadTreeFixture(principal)) return answer;
-  let block;
+): Promise<ReturnType<typeof treePersonsBlock>> {
   try {
-    block = treePersonsBlock(await personSearchTool(treeInput, principal));
+    const treeInput = treePersonsSearchInput(input as unknown as Record<string, unknown>);
+    if (!treeInput) return undefined;
+    if (await loadTreeFixture(principal)) return undefined;
+    return treePersonsBlock(await personSearchTool(treeInput, principal));
   } catch {
-    return answer;
+    return undefined;
   }
-  return block ? withKeyBeforeResults(answer, "treePersons", block) : answer;
 }
 
 /**

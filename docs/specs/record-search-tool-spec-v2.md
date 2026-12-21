@@ -948,8 +948,9 @@ names a person (`givenName` and `surname`) and looks for a death or burial: a
 makes none. The tree search sends the name, `sex`, the birth years (both ends)
 and `birthPlace`, the death years (both ends) and `deathPlace`, which a search
 held to a state by `recordSubdivision` and `recordCountry` gives as
-`<subdivision>, <country>`; and `count` 5. It runs once per call, after the
-country-name retries. It makes none when the run has a starting-tree fixture
+`<subdivision>, <country>`; and `count` 5. It runs once per call, from the
+input as given, at the same time as the record search and its country-name
+retries, so a death search waits for the slower of the two. It makes none when the run has a starting-tree fixture
 (`treeFixture`): live Family Tree still holds the answer the fixture hides,
 which is why a lite run refuses `person_search` itself.
 
