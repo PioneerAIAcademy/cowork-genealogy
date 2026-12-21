@@ -861,6 +861,87 @@ describe("build_external_search_url", () => {
     });
   });
 
+  describe("last_seen (Last Seen, informationwanted.org)", () => {
+    const LS = "https://informationwanted.org/items/browse";
+    const RACHEL = { givenName: "Rachel", surname: "Rogers" };
+
+    it("sends the name in `search`, the parameter the site reads — never `q`", () => {
+      const r = buildExternalSearchUrl({ site: "last_seen", attributes: RACHEL });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?search=Rachel+Rogers`);
+      expect(r.access).toBe("free_bot_protected");
+      expect(r.notes.some((n) => /given name only/.test(n))).toBe(true);
+    });
+
+    it("joins keywords into the same field", () => {
+      const r = buildExternalSearchUrl({
+        site: "last_seen",
+        attributes: { surname: "Sanders", keywords: "Lancaster" },
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?search=Sanders+Lancaster`);
+    });
+
+    it("adds no year or place parameter and notes both as unused", () => {
+      const r = buildExternalSearchUrl({
+        site: "last_seen",
+        attributes: { ...RACHEL, birthYear: 1849, birthPlace: "Virginia" },
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?search=Rachel+Rogers`);
+      expect(r.notes.some((n) => n.includes("'birthYear'"))).toBe(true);
+      expect(r.notes.some((n) => n.includes("'birthPlace'"))).toBe(true);
+    });
+
+    it("refuses as no_attributes with no name and no keywords", () => {
+      const r = buildExternalSearchUrl({ site: "last_seen", attributes: { birthYear: 1849 } });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("no_attributes");
+    });
+
+    it.each([
+      "https://informationwanted.org/",
+      "https://informationwanted.org",
+      "https://www.informationwanted.org/",
+      "http://informationwanted.org/",
+    ])("swaps the home page %s, as external_links_search lists it, for the search page", (root) => {
+      const r = buildExternalSearchUrl({ site: "last_seen", baseUrl: root, attributes: RACHEL });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?search=Rachel+Rogers`);
+      expect(r.notes.some((n) => /home page, which does not search/.test(n))).toBe(true);
+      expect(r.notes.some((n) => /http:/.test(n))).toBe(false);
+    });
+
+    it("uses a search-page baseUrl as given, with no swap note", () => {
+      const r = buildExternalSearchUrl({
+        site: "last_seen",
+        baseUrl: `${LS}?sort_field=added`,
+        attributes: RACHEL,
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.url).toBe(`${LS}?sort_field=added&search=Rachel+Rogers`);
+      expect(r.notes.some((n) => /home page/.test(n))).toBe(false);
+    });
+
+    it("refuses the replay's call: digital_newspaper_archive on Last Seen's host names last_seen", () => {
+      const r = buildExternalSearchUrl({
+        site: "digital_newspaper_archive",
+        baseUrl: LS,
+        attributes: { surname: "Rogers" },
+      });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("invalid_base_url");
+      expect(r.errors.join(" ")).toContain('site: "last_seen"');
+    });
+  });
+
   describe("unsupported site", () => {
     it("names exactly the twenty supported sites", () => {
       const r = buildExternalSearchUrl({
@@ -893,6 +974,7 @@ describe("build_external_search_url", () => {
           "openarch",
           "blm_glo",
           "geneteka",
+          "last_seen",
         ].sort(),
       );
     });
@@ -1097,6 +1179,8 @@ describe("build_external_search_url", () => {
       // No login and no challenge page in a real browser or a private window
       // (measured 2026-11-11, spec §10).
       ["blm_glo", "free"],
+      // A human-only BitNinja CAPTCHA to a scripted fetch (measured 2026-12-21, spec §10.3).
+      ["last_seen", "free_bot_protected"],
     ] as const)("%s reports access %s", (site, access) => {
       const r = buildExternalSearchUrl({
         site,

@@ -6,7 +6,7 @@
 > requires (which record type/event the search targets, which curated link fits,
 > which attribute values are settled); the tool does only the string-templating.
 
-A tool that builds a pre-filled search URL for one of twenty
+A tool that builds a pre-filled search URL for one of twenty-one
 supported external genealogy sites from structured search attributes, either
 as a fresh site-wide search or by appending parameters onto a FamilySearch-
 curated collection link. It writes nothing (§6), and makes no network call
@@ -74,7 +74,7 @@ build_external_search_url({
       | "chronicling_america" | "digital_newspaper_archive" | "archives_gov"
       | "archive_org" | "billiongraves" | "digitalarkivet" | "antenati"
       | "library_archives_canada" | "american_ancestors" | "italian_genealogy"
-      | "archion" | "matricula" | "openarch" | "blm_glo" | "geneteka",
+      | "archion" | "matricula" | "openarch" | "blm_glo" | "geneteka" | "last_seen",
 
   // A FamilySearch-curated collection link (Case A, §3.2). When
   // present, attributes are appended onto it rather than a fresh site-wide
@@ -108,7 +108,7 @@ build_external_search_url({
     eventYear?: number,            // FindMyPast's generic eventyear slot, for a
                                     // search whose target event isn't birth
 
-    // Free-text terms appended alongside the name. Read by the seven sites
+    // Free-text terms appended alongside the name. Read by the eight sites
     // whose search carries a free-text field — see §3.5.
     keywords?: string,
 
@@ -189,7 +189,9 @@ wants the link uses `url` and ignores this field.
   `blm_glo` (federal land only — the public-land states; patents only, other
   GLO record types via the site's Document Category filter; and a free-text
   name search that can miss a patent indexed under initials; §10.1),
-  and the two browse sites
+  `last_seen` (a notice names the person who placed it and the relatives
+  sought, often by given name only, so search each relative's name too;
+  §10.3), and the two browse sites
   `archion` and `matricula` (the path through the site — parish → register
   type → volume → image — and, for Archion, that viewing needs a pass; §3.11).
 - **A browse site called without `baseUrl`** returns the site root with a note
@@ -263,7 +265,13 @@ every parameter this tool appends, so the search would run unscoped and its
 nil be read as evidence of absence. `digital_newspaper_archive` has no fixed
 host of its own, so any archive passes — except a host that is another
 supported site's own domain, which is refused naming that site (its parameter
-table and `access` value apply there, §4.1). Existing curated keys are
+table and `access` value apply there, §4.1): an informationwanted.org `baseUrl`
+on `digital_newspaper_archive` is refused naming `last_seen`. For `last_seen`,
+the site's home page as `baseUrl` (`https://informationwanted.org/`, with or
+without the trailing slash, `www.` or `http:` — the form `external_links_search`
+lists) is replaced by its search page, `items/browse`, with a note: the home
+page ignores `search`. The swap replaces `baseUrl` itself, so the `http:` note
+below never fires for it. Any other Last Seen URL is used as given. Existing curated keys are
 compared percent-decoded (`birt%68` is `birth`), and a `;`-joined group in the
 curated query keeps every member the call does not itself set — its first key
 is never treated as the whole group's. A member the call DOES set is replaced,
@@ -318,11 +326,11 @@ every call regardless of `baseUrl` (§3.2):
 
 `givenName`/`surname` alone cannot express what the original prose could —
 a record-type hint ("obituary"), a nickname, or an exact phrase. `keywords`
-restores that for the seven sites whose search carries a free-text field:
+restores that for the eight sites whose search carries a free-text field:
 `newspapers` (`query`), `chronicling_america` (`q`),
 `digital_newspaper_archive` (`q`), `archives_gov` (`q`, the record-type slot
 beside `personOrOrg`), `archive_org` (`query`), `american_ancestors`
-(`Keywords`) and `italian_genealogy` (`keywords`).
+(`Keywords`), `italian_genealogy` (`keywords`) and `last_seen` (`search`).
 It is appended after the name, space-joined like the name itself. A caller
 wanting an exact-phrase match includes its own quote marks in `keywords`
 (e.g. `'"Patrick Flynn"'`); the tool does not add or strip quoting, only
@@ -513,6 +521,7 @@ here — this section documents the same mapping the implementation embeds.
 | `openarch` | `https://www.openarchieven.nl/search.php` | `lang=en` (§3.4) | `name` only: `givenName`+`surname` (hyphens inside a name part become spaces — a hyphen is the site's *exclude* operator, measured 2026-10-22 turning "Johanna-Willemina" into 542 unrelated rows against the 1 right baptism) plus the chosen event's year as a trailing `YYYY-YYYY` period — the site's own in-field syntax, echoed back as "from the period …"; a single year is passed as both ends. **The site's `eventtype`/`eventplace` URL filters are deliberately never sent** (measured 2026-10-22): `eventtype` matches record-level type values that church-book (DTB) records carry differently per archive, so a 1800 baptism found without it vanishes under `eventtype=Geboorte`; `eventplace` matches the place as each record spells it, so every form of a comma-qualified FamilySearch place returns nothing ('s-Gravenhage vs The Hague). A `notes` entry tells the user to narrow by event type and place on the results page, naming the supplied place. **One event per search**, marriage > birth > death — its year scopes the period, and the losing events' attributes are reported in `notes`. A call with a year/place but no name part refuses as `no_attributes` (a bare period is not a person search). Measured 2026-10-22: the name+period URL for Maijert Zwaan 1827 returns 3 rows including both 24-6-1827 Rijnsburg civil-marriage entries |
 | `blm_glo` | `https://glorecords.blm.gov/s/advanced-search` | — | `searchTerm` only — the portal's embedded search app takes its route in this one parameter, so its value is the app's own query, form-encoded and then encoded again by the outer append: `/search?q=<surname given>&geostatecodes=<POSTAL>&documenttype=Patent&page=1&pageSize=25`. `q` is `surname`+`givenName`, space-joined (the site has one free-text box, no name fields); `geostatecodes` is the upper-case postal code from `usState`, present only when it resolves. A call with no name part refuses as `no_attributes` (a state alone is not a person search); a `usState` that resolves to a state outside the 30 public-land states refuses as `outside_coverage` (§5). Verified in a real browser 2026-11-11 (§10.1) |
 | `geneteka` | `https://geneteka.genealodzy.pl/index.php` | `op=gt`, `lang=eng` (the search form's own hidden fields; §3.4) | `bdm` and `rid` (the same letter: `S` for a marriage, `B` for a birth, `D` for a death — the event chosen marriage first, then birth, then death, as `openarch`), `w` (the province code, §10.2), `search_lastname` (`surname`), `search_name` (`givenName`), `search_lastname2`/`search_name2` (`spouseSurname`/`spouseGivenName`, on a marriage search only), `from_date`/`to_date` (the chosen event's year less and plus 2). The province comes from the chosen event's place, then the other event places; a Polish place is first looked up in FamilySearch's place search, so an older form takes the province of the places it means today (§10.2); a place that does not end `<something>, Poland` (or Ukraine, Belarus, Lithuania) refuses as `place_unresolved`, and a call with no surname as `no_attributes` (§5). Verified against the live site 2026-12-10 (§10.2) |
+| `last_seen` | `https://informationwanted.org/items/browse` | — | `search` only: `givenName`+`surname`+`keywords`, space-joined (the Omeka simple search; `q` is ignored, §10.3). A home-page `baseUrl` is swapped for this page (§3.2) |
 | `archion` | `https://www.archion.de/de/` (the site root, returned only without `baseUrl`) | — | none — **browse, not search** (§3.11): the caller's parish `baseUrl` is returned unchanged |
 | `matricula` | `https://data.matricula-online.eu/de/` (likewise) | — | none — **browse, not search** (§3.11) |
 
@@ -547,8 +556,8 @@ The static `access` value each site returns (§3.1). `digital_newspaper_archive`
 returns the class value state archives carry generally, `"free_bot_protected"`,
 for whichever archive `baseUrl` names — **not verified per archive** — and
 refuses a `baseUrl` on another supported site's own domain (`invalid_base_url`
-naming that site, §3.2). That refusal covers the other nineteen sites and
-nothing else: a **subscription archive outside** the twenty still receives the
+naming that site, §3.2). That refusal covers the other twenty sites and
+nothing else: a **subscription archive outside** the twenty-one still receives the
 class default, measured 2026-09-15 returning `free_bot_protected` for
 genealogybank.com, newspaperarchive.com, newsbank.com and
 britishnewspaperarchive.co.uk. This matters because a caller must not raise
@@ -562,7 +571,7 @@ round 5).
 | Site | `access` |
 |------|----------|
 | `ancestry`, `myheritage`, `findmypast`, `newspapers`, `archion` | `subscription` |
-| `chronicling_america`, `digital_newspaper_archive`, `library_archives_canada`, `openarch` | `free_bot_protected` |
+| `chronicling_america`, `digital_newspaper_archive`, `library_archives_canada`, `openarch`, `last_seen` | `free_bot_protected` |
 | `findagrave`, `archives_gov`, `archive_org`, `billiongraves`, `digitalarkivet`, `antenati`, `american_ancestors`, `italian_genealogy`, `matricula`, `blm_glo`, `geneteka` | `free` |
 
 `library_archives_canada` moved into `free_bot_protected` on 2026-09-15: the
@@ -572,6 +581,12 @@ under three different user agents including none. That is the same measurement
 that places `chronicling_america` in this tier, and the tier exists so a blocked
 capture is narrated as expected rather than logged as a nil. Measured from one
 network vantage; a second vantage would settle it.
+
+`last_seen` entered the tier on 2026-12-21: from one vantage, every scripted
+curl request to informationwanted.org (with a browser user agent) got HTTP 403
+from "BitNinja Captcha Server", a human-only CAPTCHA, while Claude's WebFetch
+reached an item page on another run. A capture can be blocked, so it narrates
+as expected (§10.3).
 
 `openarch` entered the tier on 2026-10-22 on a different shape of evidence: no
 challenge — the results URL returns HTTP 200 with full result content and no
@@ -645,7 +660,7 @@ nil.
 
 ## 7. Test plan (vitest)
 
-- **One passing case per site** — the twenty rows in §4, each producing the
+- **One passing case per site** — the twenty-one rows in §4, each producing the
   documented parameter names with the correct join/encoding.
 - **openarch's one-event slot** — the chosen event's year rides as a
   `YYYY-YYYY` period inside `name`, and no `eventtype`/`eventplace` parameter
@@ -655,7 +670,7 @@ nil.
   as `no_attributes` with a note saying why.
 - **Chronicling America's corrections** — `dates=YYYY/YYYY` (never
   `start_date`/`end_date`), and `q` (never `qs`).
-- **`keywords`** — appended on the seven free-text sites; produces a "not
+- **`keywords`** — appended on the eight free-text sites; produces a "not
   used" note on a structured-name site; an exact quoted phrase survives
   encoding unmangled.
 - **`searchYear` accepts a range** — a hyphenated string passes through
@@ -673,7 +688,7 @@ nil.
   `base_url_required`; with it, only `q=<given>+<surname>[+<keywords>]` is
   appended, and a facet/date parameter is never invented even if
   `attributes` supplies `searchStartYear`/`usState`.
-- **Unsupported site** — `supportedSites` names exactly the twenty supported
+- **Unsupported site** — `supportedSites` names exactly the twenty-one supported
   sites.
 - **Browse sites** — the Baiersbronn Archion parish page and a Baiersbronn
   viewer URL (`cHash` kept) come back unchanged with `access: "subscription"`
@@ -706,6 +721,13 @@ nil.
   state-land state, DC and a comma-qualified Pennsylvania place refuse as
   `outside_coverage`, and the public-land edges (Ohio, Alaska) build.
 - **`geneteka`** — a marriage takes the spouse as the second person and the year ±2; a birth and a death take `B` and `D`; a birth with a place and no year has no dates; Polish letters are sent as UTF-8; each of FamilySearch's sixteen province names, a Voivodeship/województwo form, Warszawa (`71wa`) and Ukraine, Belarus and Lithuania map to their codes; older FamilySearch forms take the province of the places they mean today (interwar Toruń `02kp`, interwar Siedlce `07mz`, 1921–1939 Mielec and 1945–1975 Przecław `09pk`, 1945–1975 Siedlce `07mz`), and a place the search calls current, or no FamilySearch form, is read from its text; an older form now in Ukraine gives `21uk`, and one now outside Poland and its three neighbours refuses; an older form whose places disagree (a current place and an older one sharing its text included) or have no current form, a failed lookup and a Polish place not looked up refuse as `place_unresolved`, and a failed or disagreeing lookup on the chosen event's place refuses rather than take another event's place, while a Galician chosen place still hands over; Prussian, Austrian and German forms (`Breslau, Silesia, Germany` included), a 1975–1999 shape, a bare country and a place outside Poland refuse as `place_unresolved`; no place refuses before no surname; `build-external-search-url-lookup.test.ts` covers the lookup itself: an exact match after Unicode normalization and case, a form typed without Polish letters or ending `Polska`, every matching place checked (an older place sharing a current place's text, a city and its district both current), no reps fetch for a current match, a failed search or reps fetch as a fault, the FS budget refusal passed through, no lookup for another site, a call with no surname or a Ukrainian place, and a stop at the first place that names a province; a province taken from another event's place says so; a losing event's year gets a note.
+- **`last_seen`** — name and keywords join `search` (never `q`); a year and a
+  place add no parameter and are noted as unused; no name and no keywords is
+  `no_attributes`; the home page as `baseUrl` (with or without the trailing
+  slash, `www.`, `http:`) becomes `items/browse` with a note and no `http:`
+  note; an `items/browse` `baseUrl` is used as given; `digital_newspaper_archive`
+  with an informationwanted.org `baseUrl` is `invalid_base_url` naming
+  `last_seen`.
 - **`access` classification** — every supported site returns the value in
   §4.1's table; `american_ancestors` returns `"free"` and still carries the
   results-viewing note; `digital_newspaper_archive` returns
@@ -1122,6 +1144,35 @@ recorded by the probe, so a change in what FamilySearch's place search returns
 shows only when the probe is run again. An older form whose exact match falls
 outside the first 50 search results is read from its text; the probe found
 none.
+
+### 10.3 `last_seen` — Last Seen: Finding Family After Slavery (2026-12-21)
+
+Last Seen (informationwanted.org) holds "Information Wanted" notices placed by
+people looking for family separated by slavery. A notice names the person who
+placed it and the relatives sought, often by given name only, so the person
+being researched may appear only as "my brother Uriah": the search has to be
+run on each relative's name, a sister's married name included. The site is an
+Omeka installation; its search page is `items/browse`, and its simple search
+reads `search`.
+
+**Why the site has its own entry.** Before it, the only route was
+`digital_newspaper_archive` with a Last Seen `baseUrl`, which sends `q`. A
+reviewer checked by hand in a browser (2026-12-21) that
+`items/browse?q=Rachel+Rogers` shows the same unfiltered list as no search, and
+`items/browse?search=Rachel+Rogers` returns two items, the 1900 notice among
+them. `external_links_search` lists the site by its home page only, so the
+home-page swap in §3.2 is what turns the listed link into a search.
+
+**Measured.**
+- A scripted fetch cannot run the check: from one vantage, every curl request
+  (with a browser user agent) to the home page, `items/browse` and its search
+  URLs got HTTP 403 from "BitNinja Captcha Server", a human-only CAPTCHA, so
+  the access tier is `free_bot_protected` (§4.1). Claude's WebFetch reached an
+  item page on another run, so the block is not universal.
+- The browser check, by a person in Chrome: BROWSER_CHECK_PENDING.
+
+**Not checked.** Whether `search` matches all words or any word; whether a
+year or place filter exists on the advanced search (none is sent).
 
 ## 11. The three unchecked ports, measured (2026-09-24/25)
 

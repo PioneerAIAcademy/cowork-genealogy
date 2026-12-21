@@ -32,7 +32,8 @@ export type ExternalSearchSite =
   | "matricula"
   | "openarch"
   | "blm_glo"
-  | "geneteka";
+  | "geneteka"
+  | "last_seen";
 
 export interface BuildExternalSearchUrlAttributes {
   givenName?: string;
@@ -776,6 +777,10 @@ function siteWideParams(
         fa: state !== undefined ? `location_state:${state}` : undefined,
       };
     }
+    case "last_seen":
+      // Omeka's simple search reads `search` only; `q` returns the unfiltered
+      // list (spec §10.3). No year or place parameter is known to bind.
+      return { search: joinPresent(" ", a.givenName, a.surname, a.keywords) };
     case "digital_newspaper_archive":
       // No fixed URL (SITE_BASE_URL is null, so `baseUrl` is required). Only
       // `q` is appended: an invented facet or date parameter is silently
@@ -975,6 +980,9 @@ const SITE_BASE_URL: Record<ExternalSearchSite, string | null> = {
   blm_glo: "https://glorecords.blm.gov/s/advanced-search",
   // The Polish Genealogical Society's parish-register index (spec §10.2).
   geneteka: "https://geneteka.genealodzy.pl/index.php",
+  // Last Seen: Finding Family After Slavery, an Omeka site of "Information
+  // Wanted" notices. Its search page reads `search`; `q` is ignored (spec §10.3).
+  last_seen: "https://informationwanted.org/items/browse",
   // Browse sites: the site root, returned only when no parish `baseUrl` was
   // supplied (spec §3.11).
   archion: "https://www.archion.de/de/",
@@ -1003,6 +1011,18 @@ function isBrowseSiteRoot(site: ExternalSearchSite, url: string): boolean {
   try {
     const u = new URL(url);
     return u.hostname === new URL(root).hostname && /^\/((de|en)\/?)?$/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+// Last Seen's home page (any scheme, with or without the trailing slash), which
+// `external_links_search` returns for it (spec §3.2).
+function isLastSeenRoot(site: ExternalSearchSite, url: string): boolean {
+  if (site !== "last_seen") return false;
+  try {
+    const u = new URL(url);
+    return u.hostname.replace(/^www\./, "") === "informationwanted.org" && /^\/?$/.test(u.pathname);
   } catch {
     return false;
   }
@@ -1099,6 +1119,10 @@ const SITE_ACCESS: Record<ExternalSearchSite, AccessClassification> = {
   // Measured 2026-12-10: the search page and its results API answer a plain
   // client with HTTP 200 and no challenge.
   geneteka: "free",
+  // Measured 2026-12-21 from one vantage: every scripted curl request got HTTP
+  // 403 from "BitNinja Captcha Server", a human-only CAPTCHA, while Claude's
+  // WebFetch reached an item page on another run (spec §10.3).
+  last_seen: "free_bot_protected",
 };
 
 // US/UK variants share one parameter table (spec §3.9) — confirmed to use the
@@ -1193,6 +1217,10 @@ const SITE_NOTES: Partial<Record<ExternalSearchSite, string>> = {
   openarch:
     "some networks are refused by this site outright (connection drop, no challenge page) — a page " +
     "that never loads is the network being blocked, not evidence the record is missing",
+  last_seen:
+    "notices placed by people looking for family separated by slavery: a notice names the person who " +
+    "placed it and the relatives sought, often by given name only, so search each relative's name too, " +
+    "a sister's married name included; the search matches words, not a person",
   blm_glo:
     "federal land only: patents for the 30 public-land states — the 13 original states and TX, KY, TN, " +
     "VT, ME, WV and HI granted their own land; this search is limited to land patents — for land-status records, survey plats or " +
@@ -1770,7 +1798,7 @@ export function buildExternalSearchUrl(
   // reach the substring append and ship a leading space. "" and
   // whitespace-only are absent (spec §3.7).
   const trimmedBaseUrl = typeof rawBaseUrl === "string" ? rawBaseUrl.trim() : "";
-  const baseUrl = trimmedBaseUrl.length > 0 ? trimmedBaseUrl : undefined;
+  let baseUrl = trimmedBaseUrl.length > 0 ? trimmedBaseUrl : undefined;
 
   // Anything but an absolute http(s) URL is a caller error — a plain label or
   // a `javascript:`/`data:` value must never come back as `{ ok: true }`.
@@ -1795,6 +1823,10 @@ export function buildExternalSearchUrl(
     const hostError = baseUrlHostError(site, baseUrl);
     if (hostError) return { ok: false, reason: "invalid_base_url", errors: [hostError] };
   }
+  // `external_links_search` lists Last Seen by its home page, which ignores
+  // `search`; the swap replaces `baseUrl` itself so no later check reads the root.
+  const swappedSiteRoot = baseUrl !== undefined && isLastSeenRoot(site, baseUrl);
+  if (swappedSiteRoot) baseUrl = SITE_BASE_URL.last_seen as string;
 
   const siteWideUrl = SITE_BASE_URL[site];
   if (!baseUrl && siteWideUrl === null) {
@@ -1881,6 +1913,9 @@ export function buildExternalSearchUrl(
   }
   const siteNote = SITE_NOTES[site];
   if (siteNote) notes.push(siteNote);
+  if (swappedSiteRoot) {
+    notes.push(`baseUrl was ${site}'s home page, which does not search — used its search page instead`);
+  }
   if (BROWSE_SITES.has(site) && (!baseUrl || isBrowseSiteRoot(site, baseUrl))) {
     notes.push(
       `no parish URL supplied — this is ${site}'s site root; ${BROWSE_SITE_ROOT_STEPS[site]}`,
@@ -1993,7 +2028,9 @@ export const buildExternalSearchUrlSchema = {
         enum: [...SUPPORTED_SITES],
         description:
           "Which site to build a search URL for. A newspaper archive not in this list (GenealogyBank, " +
-          "NewspaperArchive, a library's own): digital_newspaper_archive, with that archive's search page as `baseUrl`.",
+          "NewspaperArchive, a library's own): digital_newspaper_archive, with that archive's search page as `baseUrl`. " +
+          "Last Seen (informationwanted.org, notices seeking family separated by slavery): last_seen, never " +
+          "digital_newspaper_archive; its home page as listed by external_links_search may be passed as `baseUrl`.",
       },
       baseUrl: {
         type: "string",
@@ -2048,7 +2085,7 @@ export const buildExternalSearchUrlSchema = {
             description:
               "Additional free-text search terms (a record type like 'obituary', a nickname, or an " +
               "exact phrase in your own quote marks) appended alongside the name. Used by every site " +
-              "with a free-text query field: newspapers, chronicling_america, digital_newspaper_archive, " +
+              "with a free-text query field: newspapers, chronicling_america, digital_newspaper_archive, last_seen, " +
               "archives_gov (its q field), archive_org, american_ancestors, and italian_genealogy — for " +
               "archive_org and italian_genealogy this is the only field available for a record-type term.",
           },

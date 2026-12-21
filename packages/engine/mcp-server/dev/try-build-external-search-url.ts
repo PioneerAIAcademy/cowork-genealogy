@@ -243,6 +243,15 @@ const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearch
     },
   },
   {
+    // Spec §10.3. Open the printed URL in a browser: a scripted fetch gets a CAPTCHA.
+    label: "last_seen, the Rachel Rogers notice, from the home page external_links_search gives",
+    input: {
+      site: "last_seen",
+      baseUrl: "https://informationwanted.org/",
+      attributes: { givenName: "Rachel", surname: "Rogers" },
+    },
+  },
+  {
     // Spec §10.2. Open the printed URL in a browser: the page lists 22 births
     // (measured 2026-12-10). Without `w`, the same search lists none.
     label: "geneteka, a birth search in Podkarpackie",
