@@ -42,7 +42,7 @@ Accept: application/x-gedcomx-atom+json
 **Tree persons a record matches** (`record_person_matches`), in two requests:
 
 ```
-GET  https://sg30p0.familysearch.org/service/cds/recapi/records/persona/<id>.json
+GET  https://www.familysearch.org/platform/records/personas/<id>
 POST https://api.familysearch.org/platform/tree/matches?confidence=&count=
 Accept: application/x-gedcomx-atom+json
 Content-Type: application/x-gedcomx-v1+json

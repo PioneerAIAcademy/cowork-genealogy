@@ -1218,7 +1218,7 @@ describe("record_person_matches posts the record to the tree-match feed", () => 
     await recordPersonMatches({ id: "Q279-HRRX" }, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(String(mockFetch.mock.calls[0][0])).toBe(
-      "https://sg30p0.familysearch.org/service/cds/recapi/records/persona/Q279-HRRX.json",
+      "https://www.familysearch.org/platform/records/personas/Q279-HRRX",
     );
     const [raw, init] = mockFetch.mock.calls[1];
     const url = new URL(raw);
@@ -1242,7 +1242,7 @@ describe("record_person_matches posts the record to the tree-match feed", () => 
     mockJson(RECORD);
     mockJson(FEED);
     const r = await recordPersonMatches({ id }, LOCAL);
-    expect(String(mockFetch.mock.calls[0][0])).toMatch(/\/records\/persona\/Q279-HRRX\.json$/);
+    expect(String(mockFetch.mock.calls[0][0])).toMatch(/\/records\/personas\/Q279-HRRX$/);
     expect(r.queryArk).toBe("ark:/61903/1:1:Q279-HRRX");
   });
 

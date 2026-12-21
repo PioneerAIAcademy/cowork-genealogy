@@ -342,14 +342,30 @@ is read as film and place with leading zeros dropped (`bareFilm`,
    film of 1,504 images, in 0.5 to 1 s; it answers the same with or without a
    bearer, and refuses a non-browser user agent (403). A film that does not
    exist answers 404.
-2. The candidate is `images[sequence - 1]`. Measured 2026-12-17 on four films
-   at the first, middle and last image: every candidate whose resolver answered
-   named that image id; two answered 403 ("Access to artifact denied").
-3. **It is checked.** A film whose image numbering has a gap shifts every later
-   place, so the candidate is asked for JSON at its resolver URL on
+2. The candidate is `images[sequence - 1]`, moved back by the shift the film's
+   last found page had (step 4), and kept within the listing. Measured 2026-12-17
+   on four films at the first, middle and last image: every candidate whose
+   resolver answered named that image id; two answered 403 ("Access to artifact
+   denied").
+3. **It is checked.** The candidate is asked for JSON at its resolver URL on
    `familysearch.org` (`fetchImageNode`, the request `lookUpImageId` makes), and
    is returned only when the `name` it answers is the same film and place as
    the `imageId` read.
+4. **A gap is stepped over.** A film whose image numbering has a gap shifts every
+   later place back by the number of missing images, and shortens the listing by
+   as many. When the candidate's `name` is another place on the same film, the
+   next candidate is the entry moved by the difference: a name one place too high
+   means the entry one place earlier. At most `CANDIDATES_CHECKED` (3) entries are
+   checked for one page, and none twice; a name on another film or not an image
+   id, a step that leaves the listing, or no match within three leaves `imageArk`
+   out. A found page's shift (its place less its entry's) is kept per film, for
+   the 16 films last asked, so the next page after the same gap is found on its
+   first check. Each check is one more request after the listing, so the first
+   read of a page after a gap can outlast `IMAGE_ARK_WAIT_MS` and come back
+   without `imageArk`; the next read of it has the answer. Measured 2026-12-20 on
+   DGS 4107645, whose image 00260 is missing: before this step, `004107645_00100`
+   came back with its `imageArk` and `004107645_00261`, `_00508`, `_00511` and
+   `_00938` without one; with it, all five come back with theirs.
 
 The listing is kept per film, process-wide, for the 16 films last asked
 (`FILM_LISTINGS_KEPT`), oldest out first: it holds only ARK ids, the same for
@@ -358,7 +374,7 @@ a whole listing is kept: an answer that is not 2xx JSON, names another film,
 has no images, or holds an entry with no image ARK (which would shift the later
 places) is not used and is asked again next time. Each page's checked answer is
 kept too, for the 512 pages last asked (`PAGE_ANSWERS_KEPT`): the ARK, or none
-when the place is past the listing's end or the resolver names another image.
+when no entry checked for it names it.
 So a second read of a page, a crop included, asks nothing. A failed request,
 listing or resolver, is not kept. Any failure, timeout or mismatch leaves
 `imageArk` out and the film viewer link in, and never fails the read.

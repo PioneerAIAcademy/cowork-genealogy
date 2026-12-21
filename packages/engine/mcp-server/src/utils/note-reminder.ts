@@ -1,9 +1,11 @@
-// What makes a research note the expected step: the server's instructions, the
-// reminders on `user_tree_find`'s and `user_tree_copy`'s answers, and the count of
+// What makes a research note, and a save, the expected step: the server's instructions,
+// the reminders on `user_tree_find`'s and `user_tree_copy`'s answers, and the count of
 // searches since the researcher's last `user_tree_note` write, which puts a reminder
 // on a search's answer while `SEARCH_REMINDER_ON`. Spec:
 // docs/specs/user-tree-tools-spec.md, "Keeping research notes". None of it is sent
-// while `user_tree_note` is not in `allToolSchemas` (src/server.ts).
+// while `user_tree_note` is not in `allToolSchemas`. The search reminder, whose text
+// also names `user_tree_copy` and `user_tree_save`, is sent only while both of those are
+// in it too (src/server.ts).
 //
 // The count is module state, not the server's: the connector's tool server builds a
 // new `Server` for every request (src/http-server.ts), so a count kept there would
@@ -35,12 +37,12 @@ export const COPY_REMINDER =
   "question, and its next_steps your plan.";
 
 /**
- * Whether a search's answer carries the note reminder. Off for a baseline (lead,
- * 2026-12-14): issue #5181 measures how often notes are written without it, and
- * turning it on waits for that number. The instructions, `user_tree_find`'s and
- * `user_tree_copy`'s reminders do not depend on it.
+ * Whether a search's answer carries the reminder. On since a baseline was taken with it
+ * off (the spec's "How often the model saves"). Setting it false withdraws the reminder
+ * and leaves the instructions, `user_tree_find`'s and `user_tree_copy`'s reminders,
+ * which do not depend on it.
  */
-export const SEARCH_REMINDER_ON = false;
+export const SEARCH_REMINDER_ON = true;
 
 /** The searches counted, each with its answer's total, which is 0 when it found nothing. */
 const SEARCH_TOTALS = {
@@ -73,10 +75,18 @@ export function resetNoteCount(principal: Principal): void {
   counts.delete(keyOf(principal));
 }
 
+/**
+ * Asks for the copy, the note and the save, and is true whether or not anything was
+ * saved: the count is the researcher's, shared by all their conversations.
+ */
 function reminderText(c: Count): string {
+  const one = c.searches === 1;
   return (
-    `${c.searches} ${c.searches === 1 ? "search" : "searches"} since your last research note` +
-    `${c.empty > 0 ? ` (${c.empty} found nothing)` : ""}: add them to it with user_tree_note before you answer.`
+    `${c.searches} ${one ? "search" : "searches"} not yet in a research note` +
+    `${c.empty > 0 ? ` (${c.empty} found nothing)` : ""}. Before you answer, without asking: copy the person ` +
+    "you are researching with user_tree_copy if they are not in the researcher's own tree yet, add " +
+    `${one ? "this search" : "these searches"} to their note with user_tree_note, and save what you conclude ` +
+    "with user_tree_save."
   );
 }
 

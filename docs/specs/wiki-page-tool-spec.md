@@ -172,7 +172,14 @@ anything below that.
    must fit the Places API `type` (`typeWordFits`): `St. Louis City` and
    `St. Louis County` rank together for "St. Louis, Missouri", and only the type
    (`Independent City`) separates them. `County` also admits the wiki's `Parish`
-   (Louisiana) and `Borough`. An unresolved or failed type lookup rejects every
+   (Louisiana) and `Borough`. `Municipality` admits `Parish` only in Norway,
+   where FamilySearch keeps no parish place apart from the municipality, and only
+   when nothing but a bracketed name comes between the leaf and the word (`Voss
+   Parish, Hordaland, Norway Genealogy`, `Sigdal (Holem) Parish, Buskerud, Norway
+   Genealogy`). Denmark's 1970–2006 municipalities are typed `Municipality` too,
+   but each holds its namesake parish as a separate place (`Give, Give, Vejle,
+   Denmark` inside `Give, Vejle, Denmark`), so `Give Parish, Vejle, Denmark
+   Genealogy` is not Give's page (measured 2026-12-17). An unresolved or failed type lookup rejects every
    typed title, so it can cost a page but never return the wrong jurisdiction's.
    A failed lookup is held, and raised if no page is found (step 4).
    When no ranked title matches the leaf, the same titles are matched against
@@ -197,7 +204,21 @@ anything below that.
    (`broaderPlaces`: `Call again with a broader place: "Essex, England", then "England".
    A broader place's 'home' page lists its record-type pages in topicPages.`), because
    an agent given the bare message for a town stopped surveying instead of broadening
-   (measured 2026-12-14 in a skill case). If a Places lookup failed on
+   (measured 2026-12-14 in a skill case). When FamilySearch Places has a later name for
+   the place (`latestStandardPlace`: the place's representation valid today, or else the
+   one that ended last), the message then names it and its broader places, leaving out
+   any it already named: `FamilySearch's latest name for this place is "Makhanda, Sarah
+   Baartman, Eastern Cape, South Africa": call again with "Makhanda, …", then "Sarah
+   Baartman, Eastern Cape, South Africa", then "Eastern Cape, South Africa", then "South
+   Africa".` A historical place's own broader places end at a historical country with no
+   page ("Cape Colony", whose latest name is "Cape Province, South Africa"), and an agent
+   given only those never reached South Africa's `topicPages` (measured 2026-12-18 in a
+   comparison run). That lookup asks Places only when no page resolved, and only a name
+   that is one of the place's own representations has a later name: a name the Places
+   search matches only loosely gets none, so another place is never called its new name.
+   Any failure of that lookup, a spent FamilySearch budget included, leaves the sentence
+   out: it adds to an answer the tool can give without it, so it never turns "no page"
+   into an error. If a Places lookup failed on
    the way, throw the Places error instead (a plain `Error`), so an outage is
    never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
@@ -433,7 +454,7 @@ the line; they cannot prove a model reads them all.
 | 5xx from API | Throw: `wiki-query-api error: {status}` |
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.`, followed by the country's page and the corpus search's first titles when those lookups find them (see step 4 of `wiki_read`) |
-| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with (see step 4 above) |
+| 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".`, followed, for a place with more than one comma part, by the broader places to call with, and for a place Places has since named otherwise, by that name and its broader places (see step 4 above) |
 | A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
 | `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.`; `requireWholeNumber` |
 | Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.`; the same set the input schema advertises |

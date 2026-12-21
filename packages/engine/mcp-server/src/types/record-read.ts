@@ -1,8 +1,8 @@
-// record_read tool I/O types and FS recapi response types.
+// record_read tool I/O types and FS record API response types.
 //
 // The tool accepts a FamilySearch historical record ID (either a full ARK like
 // `ark:/61903/1:1:QVS9-DHDB` or a bare entity ID like `QVS9-DHDB`), fetches
-// the record from the recapi endpoint, and returns simplified GEDCOMX.
+// the record from the record API, and returns simplified GEDCOMX.
 
 import type { SimplifiedGedcomX } from "./gedcomx.js";
 import type { SourceLocator } from "../utils/record-index-fields.js";
@@ -164,9 +164,9 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   personsOmitted?: number;
 };
 
-// ─── FS recapi response (raw API) ─────────────────────────────────────────
+// ─── FS record API response (raw) ─────────────────────────────────────────
 //
-// The recapi endpoint returns a GedcomX document. We reuse the shared
+// The record API returns a GedcomX document. We reuse the shared
 // `GedcomX` type from `./gedcomx.ts` for the actual parse; this file only
 // declares the thin wrapper the endpoint places around it.
 
