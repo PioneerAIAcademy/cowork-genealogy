@@ -499,7 +499,10 @@ export const fulltextSearchToolSchema = {
       },
       collectionId: {
         type: "string",
-        description: "Filter to a specific FamilySearch collection by ID.",
+        description:
+          "Filter to a specific FamilySearch collection by ID. A page is filed in several collections, " +
+          "and a result's own collectionId names only one of them: a result naming another collection is still in the one filtered for. " +
+          "includeFacets: true shows every collection the results are in.",
       },
       imageGroupNumber: {
         type: "string",

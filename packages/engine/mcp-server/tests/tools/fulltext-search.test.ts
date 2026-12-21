@@ -822,6 +822,14 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     expect(text).not.toMatch(/\+Patrick\s+\+Flynn/);
   });
 
+  it("says a result naming another collection is still in the collection filtered for", () => {
+    const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
+    const text = props.collectionId?.description ?? "";
+    expect(text).toContain("A page is filed in several collections");
+    expect(text).toContain("still in the one filtered for");
+    expect(text).toContain("includeFacets: true");
+  });
+
   it("declares no project input of its own", () => {
     const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
     expect(props.projectPath).toBeUndefined();
