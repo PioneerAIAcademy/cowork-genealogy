@@ -560,6 +560,59 @@ describe("wikiPlacePageTool — a sub-national home page (issue #2486 item B)", 
     expect(resolutionCalls()).toHaveLength(2);
   });
 
+  it("gives a Norwegian municipality its parish page of the same name", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch
+      .mockResolvedValueOnce(searchResponse(["Voss Parish, Hordaland, Norway Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Voss_Parish,_Hordaland,_Norway_Genealogy", "# Voss"));
+
+    const result = await wikiPlacePageTool({ standardPlace: "Voss, Hordaland, Norway", section: "home" }, LOCAL);
+
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Voss_Parish,_Hordaland,_Norway_Genealogy");
+    expect(result.placeName).toBe("Voss Parish, Hordaland, Norway");
+  });
+
+  it("gives a municipality its parish page when the title brackets an older name", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch
+      .mockResolvedValueOnce(searchResponse(["Sigdal (Holem) Parish, Buskerud, Norway Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Sigdal_(Holem)_Parish,_Buskerud,_Norway_Genealogy", "# Sigdal"));
+
+    const result = await wikiPlacePageTool({ standardPlace: "Sigdal, Buskerud, Norway", section: "home" }, LOCAL);
+
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Sigdal_(Holem)_Parish,_Buskerud,_Norway_Genealogy");
+  });
+
+  it("never gives a Norwegian municipality a congregation's parish page inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Voss Valgmenighet Parish, Hordaland, Norway Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Voss, Hordaland, Norway", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
+  it("never gives a Danish municipality the parish of the same name inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Give Parish, Vejle, Denmark Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Give, Vejle, Denmark", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
+  it("never gives a municipality a congregation's parish page inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(
+      searchResponse(["Vejle City, Vejle, Denmark Genealogy", "Vejle Valgmenighed Parish, Vejle, Denmark Genealogy"])
+    );
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Vejle, Vejle, Denmark", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+    expect(resolutionCalls()).toHaveLength(1);
+  });
+
   it("returns no page rather than guess when the place type is unknown", async () => {
     mockStandardPlaceToRepId.mockResolvedValueOnce(null);
     mockFetch.mockResolvedValueOnce(
