@@ -1124,6 +1124,17 @@ function repYears(dateRange: string | undefined): YearSpan | null {
   return dateRange === undefined ? { from: -Infinity, to: Infinity } : formalYears(dateRange);
 }
 
+/** A place's current representation: an open-ended one (no range counts as
+ *  open-ended), the latest start year first; undefined when every one has
+ *  ended or none can be read. Takes a place search's results as well as a
+ *  place's reps. */
+export function modernRep<T extends { dateRange?: string }>(reps: T[]): T | undefined {
+  return reps
+    .map((rep) => ({ rep, years: repYears(rep.dateRange) }))
+    .filter((d) => d.years !== null && d.years.to === Infinity)
+    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+}
+
 /** A full name's own name: its first part. */
 function ownName(fullName: string): string {
   return placeSegments(fullName)[0] ?? "";
@@ -1402,10 +1413,7 @@ export async function placeSearchParent(place: string): Promise<string | null> {
   if (names === null) return null;
   const resolution = await resolveStandardPlaceToPlaceId(place);
   if (resolution.kind !== "resolved") return null;
-  const modern = (await placeReps(resolution.placeId))
-    .map((rep) => ({ rep, years: repYears(rep.dateRange) }))
-    .filter((d) => d.years !== null && d.years.to === Infinity)
-    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+  const modern = modernRep(await placeReps(resolution.placeId));
   if (!modern) return null;
   const parent = await modernRepParent(modern.placeRepId);
   if (!parent) return null;
@@ -1451,9 +1459,7 @@ export async function placeSearchNames(
   if (reps.length < 2 && !exact) return null;
 
   const dated = reps.map((rep) => ({ rep, years: repYears(rep.dateRange) }));
-  const modern = dated
-    .filter((d) => d.years !== null && d.years.to === Infinity)
-    .sort((a, b) => b.years!.from - a.years!.from)[0]?.rep;
+  const modern = modernRep(reps);
 
   const names: string[] = [place];
   if (modern?.fullName) names.push(modern.fullName);

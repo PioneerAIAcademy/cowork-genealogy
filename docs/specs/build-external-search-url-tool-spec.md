@@ -6,10 +6,12 @@
 > requires (which record type/event the search targets, which curated link fits,
 > which attribute values are settled); the tool does only the string-templating.
 
-An offline tool that builds a pre-filled search URL for one of twenty
+A tool that builds a pre-filled search URL for one of twenty
 supported external genealogy sites from structured search attributes, either
 as a fresh site-wide search or by appending parameters onto a FamilySearch-
-curated collection link. It writes nothing (§6).
+curated collection link. It writes nothing (§6), and makes no network call
+except a `geneteka` call's place lookup in FamilySearch's public Places API
+(§10.2).
 
 ```
 build_external_search_url({ site, baseUrl?, locale?, attributes }) -> { ok: true, url, handoffLine, summaryStart, notes, access } | { ok: false, reason, errors, supportedSites? }
@@ -59,7 +61,7 @@ Facts still verifiable in the current tree, cited at their current location:
 | Fact | Source |
 |------|--------|
 | `digital_newspaper_archive` is an open bucket for whichever archive `baseUrl` names, not a fixed per-state URL | §3.3 |
-| `convert_calendar` — the architectural precedent for a pure, no-network, no-project-files tool | `packages/engine/mcp-server/src/tools/convert-calendar.ts` |
+| `convert_calendar` — the architectural precedent for a pure, no-network, no-project-files tool; this tool follows it for every site but `geneteka`, whose place lookup is its one network call (§10.2) | `packages/engine/mcp-server/src/tools/convert-calendar.ts` |
 | `SUPPORTED_SITES` is the keys of the tool's own `SITE_BASE_URL`, not the shared `external_site` enum, since that enum also names `familysearch_web`, which the tool has no template for (§8) | `src/tools/build-external-search-url.ts`, `docs/specs/schemas/enums.schema.json` (`$defs.external_site`) |
 
 ---
@@ -510,7 +512,7 @@ here — this section documents the same mapping the implementation embeds.
 | `italian_genealogy` | `https://www.italiangenealogy.com/forum/search` | `terms=all`, `sf=all`, `sr=posts` (the exact fields present on the one confirmed-working search URL — omitting them was not tested) | `keywords` (`givenName`+`surname`+`keywords`, space-joined). A phpBB forum, not a records database — no structured name/date/place fields exist anywhere on the site |
 | `openarch` | `https://www.openarchieven.nl/search.php` | `lang=en` (§3.4) | `name` only: `givenName`+`surname` (hyphens inside a name part become spaces — a hyphen is the site's *exclude* operator, measured 2026-10-22 turning "Johanna-Willemina" into 542 unrelated rows against the 1 right baptism) plus the chosen event's year as a trailing `YYYY-YYYY` period — the site's own in-field syntax, echoed back as "from the period …"; a single year is passed as both ends. **The site's `eventtype`/`eventplace` URL filters are deliberately never sent** (measured 2026-10-22): `eventtype` matches record-level type values that church-book (DTB) records carry differently per archive, so a 1800 baptism found without it vanishes under `eventtype=Geboorte`; `eventplace` matches the place as each record spells it, so every form of a comma-qualified FamilySearch place returns nothing ('s-Gravenhage vs The Hague). A `notes` entry tells the user to narrow by event type and place on the results page, naming the supplied place. **One event per search**, marriage > birth > death — its year scopes the period, and the losing events' attributes are reported in `notes`. A call with a year/place but no name part refuses as `no_attributes` (a bare period is not a person search). Measured 2026-10-22: the name+period URL for Maijert Zwaan 1827 returns 3 rows including both 24-6-1827 Rijnsburg civil-marriage entries |
 | `blm_glo` | `https://glorecords.blm.gov/s/advanced-search` | — | `searchTerm` only — the portal's embedded search app takes its route in this one parameter, so its value is the app's own query, form-encoded and then encoded again by the outer append: `/search?q=<surname given>&geostatecodes=<POSTAL>&documenttype=Patent&page=1&pageSize=25`. `q` is `surname`+`givenName`, space-joined (the site has one free-text box, no name fields); `geostatecodes` is the upper-case postal code from `usState`, present only when it resolves. A call with no name part refuses as `no_attributes` (a state alone is not a person search); a `usState` that resolves to a state outside the 30 public-land states refuses as `outside_coverage` (§5). Verified in a real browser 2026-11-11 (§10.1) |
-| `geneteka` | `https://geneteka.genealodzy.pl/index.php` | `op=gt`, `lang=eng` (the search form's own hidden fields; §3.4) | `bdm` and `rid` (the same letter: `S` for a marriage, `B` for a birth, `D` for a death — the event chosen marriage first, then birth, then death, as `openarch`), `w` (the province code, §10.2), `search_lastname` (`surname`), `search_name` (`givenName`), `search_lastname2`/`search_name2` (`spouseSurname`/`spouseGivenName`, on a marriage search only), `from_date`/`to_date` (the chosen event's year less and plus 2). The province comes from the chosen event's place, then the other event places; a place that does not end `<province>, Poland` (or Ukraine, Belarus, Lithuania) refuses as `place_unresolved`, and a call with no surname as `no_attributes` (§5). Verified against the live site 2026-12-10 (§10.2) |
+| `geneteka` | `https://geneteka.genealodzy.pl/index.php` | `op=gt`, `lang=eng` (the search form's own hidden fields; §3.4) | `bdm` and `rid` (the same letter: `S` for a marriage, `B` for a birth, `D` for a death — the event chosen marriage first, then birth, then death, as `openarch`), `w` (the province code, §10.2), `search_lastname` (`surname`), `search_name` (`givenName`), `search_lastname2`/`search_name2` (`spouseSurname`/`spouseGivenName`, on a marriage search only), `from_date`/`to_date` (the chosen event's year less and plus 2). The province comes from the chosen event's place, then the other event places; a Polish place is first looked up in FamilySearch's place search, so an older form takes the province of the places it means today (§10.2); a place that does not end `<something>, Poland` (or Ukraine, Belarus, Lithuania) refuses as `place_unresolved`, and a call with no surname as `no_attributes` (§5). Verified against the live site 2026-12-10 (§10.2) |
 | `archion` | `https://www.archion.de/de/` (the site root, returned only without `baseUrl`) | — | none — **browse, not search** (§3.11): the caller's parish `baseUrl` is returned unchanged |
 | `matricula` | `https://data.matricula-online.eu/de/` (likewise) | — | none — **browse, not search** (§3.11) |
 
@@ -595,7 +597,8 @@ nil.
 | `chronicling_america` window entirely outside 1798–1963 | `{ ok: false, reason: "outside_coverage" }` — a URL for it could only log a nil as evidence of absence; a window that only partly overlaps succeeds, with a note |
 | `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence |
 | `blm_glo` `baseUrl` on any path but `/s/advanced-search` (the legacy `/search/default.aspx` and `/results/default.aspx`, or the portal root) | `{ ok: false, reason: "invalid_base_url" }` — the legacy paths 301 to `/s/` and drop every parameter, and no other portal path reads `searchTerm`, so the search would run unscoped (§10.1) |
-| `geneteka` with no event place ending `<province>, Poland` (or Ukraine, Belarus, Lithuania) — a historical form such as `…, Galicia` or `…, Silesia, Prussia, Germany`, a 1975–1999 province, or no place at all | `{ ok: false, reason: "place_unresolved" }` — the site needs its province code, and a search without the right one returns 0 rows where the record exists (§10.2); the error names the place form to pass. Checked before the surname |
+| `geneteka` with no event place ending `<something>, Poland` (or Ukraine, Belarus, Lithuania) — a historical form such as `…, Galicia` or `…, Silesia, Prussia, Germany`, a bare country, or no place at all | `{ ok: false, reason: "place_unresolved" }` — the site needs its province code, and a search without the right one returns 0 rows where the record exists (§10.2); the error names the place form to pass. Checked before the surname |
+| `geneteka` with a surname and a Polish place that names no province after its place lookup (§10.2): an older FamilySearch form whose places lie in more than one province today, or have no current form; a place whose text names no province (`Przemyśl, Przemyśl, Poland`); or a lookup that failed | `{ ok: false, reason: "place_unresolved" }`, one error per Polish place — naming the current places an older form means, or saying to try again after a failed lookup — then the place rule. A failed lookup never falls back to the text, which would bring the wrong province back. Checked after the surname, so a call with no surname makes no lookup |
 | `geneteka` with no `surname` | `{ ok: false, reason: "no_attributes" }`, with a note — a given name alone runs no search on the site |
 | `findmypast` call carrying only a tuning knob (`birthYearOffset` / `placeProximityMiles`) | `{ ok: false, reason: "no_attributes" }` — a knob without its slot searches nothing |
 | `attributes` is a JSON string | coerced to the object first; if the result is still not an object, `no_attributes` with an error naming the type |
@@ -628,8 +631,10 @@ nil.
 - **Does not decide which event a search targets, or which of two disputed
   values is right.** Those are the caller's judgments: the tool receives
   already-decided attribute values and templates them.
-- **Does not fetch or validate that the URL resolves.** Pure string
-  construction; no network (§9). It does check that `site` and `baseUrl`
+- **Does not fetch or validate that the URL resolves.** String
+  construction; the only network call is a `geneteka` call's place lookup,
+  which reads FamilySearch's public Places API and never the built URL
+  (§10.2, §9). It does check that `site` and `baseUrl`
   agree by host family, and refuses a retired host (§3.2) — both decidable
   from the call's own arguments, so neither is left to the caller's judgment.
 - **A future addition to the launch-scope list follows the same path.** The
@@ -700,7 +705,7 @@ nil.
   facet with a note; a state with no name is `no_attributes`; every
   state-land state, DC and a comma-qualified Pennsylvania place refuse as
   `outside_coverage`, and the public-land edges (Ohio, Alaska) build.
-- **`geneteka`** — a marriage takes the spouse as the second person and the year ±2; a birth and a death take `B` and `D`; a birth with a place and no year has no dates; Polish letters are sent as UTF-8; each of FamilySearch's sixteen province names, a Voivodeship/województwo form, Warszawa (`71wa`) and Ukraine, Belarus and Lithuania map to their codes; Prussian, Austrian and 1975–1999 forms, a bare country and a place outside Poland refuse as `place_unresolved`; no place refuses before no surname; a province taken from another event's place says so; a losing event's year gets a note.
+- **`geneteka`** — a marriage takes the spouse as the second person and the year ±2; a birth and a death take `B` and `D`; a birth with a place and no year has no dates; Polish letters are sent as UTF-8; each of FamilySearch's sixteen province names, a Voivodeship/województwo form, Warszawa (`71wa`) and Ukraine, Belarus and Lithuania map to their codes; older FamilySearch forms take the province of the places they mean today (interwar Toruń `02kp`, interwar Siedlce `07mz`, 1921–1939 Mielec and 1945–1975 Przecław `09pk`, 1945–1975 Siedlce `07mz`), and a place the search calls current, or no FamilySearch form, is read from its text; an older form whose places disagree or have no current form, a failed lookup and a Polish place not looked up refuse as `place_unresolved`; Prussian, Austrian and German forms (`Breslau, Silesia, Germany` included), a 1975–1999 shape, a bare country and a place outside Poland refuse as `place_unresolved`; no place refuses before no surname; another event's place is used when the chosen event's lookup failed; `build-external-search-url-lookup.test.ts` covers the lookup itself: an exact match after Unicode normalization and case, no reps fetch for a current match, a failed search or reps fetch as a fault, the FS budget refusal passed through, no lookup for another site, a call with no surname or a Ukrainian place, and a stop at the first place that names a province; a province taken from another event's place says so; a losing event's year gets a note.
 - **`access` classification** — every supported site returns the value in
   §4.1's table; `american_ancestors` returns `"free"` and still carries the
   results-viewing note; `digital_newspaper_archive` returns
@@ -1047,6 +1052,46 @@ user agent, HTTP 200 and no challenge (`access: "free"`):
   is anchored to the segment before `Poland`, because Silesia and Pomerania are
   also Prussian province names: a free scan would send a Breslau place to `12sl`
   when Wrocław is in `01ds`.
+- **Older Polish forms share that shape, so the text alone is not enough
+  (found in review, 2026-12-17).** FamilySearch's interwar `Toruń,
+  Pomerania, Poland` (1918–1945) names a Pomerania that is not today's: Toruń's
+  parishes are under `02kp`, and the text gives `11pm`. `Siedlce, Siedlce,
+  Lublin, Poland` (1912–1945) gives `03lb`; its parishes are under `07mz`. Both
+  would return a nil where the record exists. So `buildExternalSearchUrlTool`
+  looks each Polish place up with FamilySearch's place search
+  (`searchPlace(place, { count: 50 })`, public, no sign-in) before the build:
+  - an **exact match** is a result whose full name equals the place text after
+    NFC, whitespace and case are normalized;
+  - an exact match that is **current** (open-ended, `modernRep`): the text is a
+    current form, and its province is read from the text;
+  - only **historical** exact matches: each match's placeId is followed to its
+    current representation (`getPlaceReps`, `modernRep`), and the province is
+    read from that full name. The code is used only when every placeId gives
+    the same one; otherwise the call refuses, naming the current places;
+  - **no exact match**: the text is not FamilySearch's spelling of any place,
+    old or current, so its province is read from the text (the Voivodeship and
+    województwo forms, and most hand-written forms);
+  - a **failed** search or reps fetch refuses, saying to try again. It never
+    falls back to the text. The FS budget refusal is thrown, as in every
+    place-API caller, and geneteka calls count against that budget.
+
+  The places are looked up chosen event first, stopping at the first that names
+  a province; a call with no surname makes no lookup. Cost: one search per
+  Polish place looked up, plus one reps fetch per historical placeId.
+
+  Measured live 2026-12-21 (`dev/probe-geneteka-province.ts`). **Run 1**
+  resolved each form to one placeId (`resolveStandardPlaceToPlaceId`): 20 of 26
+  came back ambiguous, because a city and its district share a full name
+  (Toruń's Independent City and District are both `Toruń, Pomerania, Poland`),
+  and `Warszawa, Warszawa, Masovia, Poland` resolved to a cemetery in Warsaw,
+  which gives `07mz`, not `71wa`. That design was dropped. **Run 2**, the rule
+  above, on 29 forms: four current exact matches, five historical-only (Toruń's
+  two placeIds both lead to `Toruń, Kuyavia-Pomerania, Poland`; interwar
+  Siedlce and 1945–1975 Siedlce lead to `Siedlce, Masovia, Poland`; 1921–1939
+  Mielec and 1945–1975 Przecław lead to `…, Podkarpackie, Poland`), and twenty
+  with no exact match. Run on the finished tool, all 29 give the right
+  result: the two review forms and three other older forms that refused before
+  now build, and every form that built before keeps its code.
 - A surname alone searches; a given name alone returns an empty body.
 - Latin name forms match the Polish index: the URL this tool builds for
   Laurentius Skrzypek and Lucia Skora, marriage 1832 in Podkarpackie, returns
@@ -1059,6 +1104,11 @@ user agent, HTTP 200 and no challenge (`access: "free"`):
 
 **Not checked:** the `pair`, `exac` and `parents` checkboxes; a parish (`rid`
 set to a parish number) instead of a whole province; a second network or day.
+No CI job runs the place lookup live: the unit tests pass the lookup results
+recorded by the probe, so a change in what FamilySearch's place search returns
+shows only when the probe is run again. An older form whose exact match falls
+outside the first 50 search results is read from its text; the probe found
+none.
 
 ## 11. The three unchecked ports, measured (2026-09-24/25)
 

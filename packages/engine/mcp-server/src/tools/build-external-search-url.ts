@@ -7,6 +7,9 @@
 // string-templating. Spec: docs/specs/build-external-search-url-tool-spec.md.
 
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
+import { isFsBudgetExhausted } from "../utils/fs-budget.js";
+import { getPlaceReps, searchPlace, type PlaceRep, type SearchPlaceResult } from "../utils/place-api.js";
+import { modernRep } from "../utils/place-resolver.js";
 import { isFourDigitYear, isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
 
 export type ExternalSearchSite =
@@ -420,18 +423,89 @@ function genetekaNormalize(segment: string): string {
     .trim();
 }
 
-function genetekaProvince(place: string | undefined): string | undefined {
+const GENETEKA_PLACE_RULE =
+  "geneteka searches one province at a time and needs the event place as a FamilySearch standard place ending " +
+  "\"<province>, Poland\" (from place_search, e.g. \"<town>, <county>, Podkarpackie, Poland\"), or ending Ukraine, " +
+  "Belarus or Lithuania; a Galician, Prussian or Russian Empire form, or a place with no province, names none — " +
+  "look up the place's current standard place and pass that";
+
+function genetekaSegments(place: string): string[] {
+  return place.split(",").map(genetekaNormalize).filter((s) => s.length > 0);
+}
+
+// The text gate, before any lookup: a place ending Ukraine, Belarus or
+// Lithuania is that country's code; one ending "<something>, Poland" is
+// Polish and is looked up (genetekaProvince); anything else names no province.
+function genetekaGate(place: string | undefined): { country: string } | "poland" | undefined {
   if (place === undefined) return undefined;
-  const segments = place.split(",").map(genetekaNormalize).filter((s) => s.length > 0);
+  const segments = genetekaSegments(place);
   const last = segments[segments.length - 1];
   if (last === undefined) return undefined;
-  if (GENETEKA_COUNTRY_CODES[last] !== undefined) return GENETEKA_COUNTRY_CODES[last];
-  if (last !== "poland" && last !== "polska") return undefined;
+  if (GENETEKA_COUNTRY_CODES[last] !== undefined) return { country: GENETEKA_COUNTRY_CODES[last] };
+  if ((last === "poland" || last === "polska") && segments.length >= 2) return "poland";
+  return undefined;
+}
+
+// The province named by a Polish place's text: the segment before "Poland".
+// Right only for a current form, which is why genetekaProvince decides when to
+// trust it.
+function genetekaTextProvince(place: string): string | undefined {
+  const segments = genetekaSegments(place);
   const province = segments[segments.length - 2];
   if (province === undefined) return undefined;
   const code = Object.keys(GENETEKA_PROVINCE_ALIASES).find((c) => GENETEKA_PROVINCE_ALIASES[c].includes(province));
   if (code === "07mz" && GENETEKA_WARSAW.has(segments[0])) return "71wa";
   return code;
+}
+
+// What FamilySearch's place search says about a Polish place's text (spec
+// §10.2): `current`, an exact match is a current place; `historical`, only
+// older places match exactly, with each one's current full name (null when it
+// has none); `no_match`, nothing matches exactly, so the text is no
+// FamilySearch form, old or current; `fault`, the lookup failed.
+export type GenetekaPlaceLookup =
+  | { kind: "current" }
+  | { kind: "historical"; currentNames: Array<string | null> }
+  | { kind: "no_match" }
+  | { kind: "fault" };
+
+// Keyed by the place text exactly as the attribute carries it, trimmed.
+export type GenetekaLookups = ReadonlyMap<string, GenetekaPlaceLookup>;
+
+// "Toruń, Pomerania, Poland" is a 1918–1945 form whose Pomerania is not
+// today's: Toruń is in Kuyavia-Pomerania (02kp). The text cannot tell the two
+// apart, so a Polish place's province is read from its text only when the
+// place search says the text is a current place or no FamilySearch place at
+// all; an older form is followed to its current place, and every place it can
+// mean must agree. A place not looked up names no province: no path trusts the
+// text unchecked.
+function genetekaProvince(place: string | undefined, lookups: GenetekaLookups | undefined): string | undefined {
+  const gate = genetekaGate(place);
+  if (gate === undefined || place === undefined) return undefined;
+  if (gate !== "poland") return gate.country;
+  const lookup = lookups?.get(place);
+  if (lookup === undefined || lookup.kind === "fault") return undefined;
+  if (lookup.kind === "current" || lookup.kind === "no_match") return genetekaTextProvince(place);
+  const codes = lookup.currentNames.map((name) => (name === null ? undefined : genetekaTextProvince(name)));
+  const first = codes[0];
+  return first !== undefined && codes.every((c) => c === first) ? first : undefined;
+}
+
+// Why a Polish place named no province, for the refusal: one line per place.
+function genetekaLookupError(place: string, lookups: GenetekaLookups | undefined): string {
+  const lookup = lookups?.get(place);
+  if (lookup?.kind === "fault") {
+    return `could not look "${place}" up in FamilySearch's place list to find its province — try again`;
+  }
+  if (lookup?.kind === "historical") {
+    const now = lookup.currentNames.filter((n): n is string => n !== null);
+    return (
+      `"${place}" is an older FamilySearch form, and the places it can mean ` +
+      (now.length > 0 ? `lie today in ${[...new Set(now)].map((n) => `"${n}"`).join(", ")}` : "have no current form") +
+      ", which name no one geneteka province — pass the event town's current standard place from place_search"
+    );
+  }
+  return `"${place}" names no province geneteka knows`;
 }
 
 const GENETEKA_EVENT_LETTER: Record<ChosenEvent["key"], string> = { birth: "B", marriage: "S", death: "D" };
@@ -457,12 +531,64 @@ function genetekaPlaces(
 
 function genetekaResolvedPlace(
   a: BuildExternalSearchUrlAttributes,
+  lookups: GenetekaLookups | undefined,
 ): { key: keyof BuildExternalSearchUrlAttributes; code: string } | undefined {
   for (const [key, place] of genetekaPlaces(a)) {
-    const code = genetekaProvince(place);
+    const code = genetekaProvince(place, lookups);
     if (code !== undefined) return { key, code };
   }
   return undefined;
+}
+
+// The place search for one Polish place (spec §10.2). An exact match is a
+// result whose full name equals the text. Throws only the FS budget refusal.
+const GENETEKA_PLACE_SEARCH_COUNT = 50;
+const genetekaFold = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+
+export async function lookupGenetekaPlace(place: string): Promise<GenetekaPlaceLookup> {
+  let results: SearchPlaceResult[];
+  try {
+    results = await searchPlace(place, { count: GENETEKA_PLACE_SEARCH_COUNT });
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return { kind: "fault" };
+  }
+  const key = genetekaFold(place);
+  const exact = results.filter((r) => genetekaFold(r.fullName) === key);
+  if (exact.length === 0) return { kind: "no_match" };
+  if (modernRep(exact) !== undefined) return { kind: "current" };
+  const placeIds = [...new Set(exact.map((r) => r.placeId))];
+  const currentNames: Array<string | null> = [];
+  for (const placeId of placeIds) {
+    if (placeId === undefined) {
+      currentNames.push(null);
+      continue;
+    }
+    let reps: PlaceRep[];
+    try {
+      reps = await getPlaceReps(placeId);
+    } catch (err) {
+      if (isFsBudgetExhausted(err)) throw err;
+      return { kind: "fault" };
+    }
+    currentNames.push(modernRep(reps)?.fullName ?? null);
+  }
+  return { kind: "historical", currentNames };
+}
+
+// The lookups a geneteka call needs: its Polish places, chosen event first,
+// stopping at the first that names a province (the one the URL uses).
+async function genetekaLookups(a: BuildExternalSearchUrlAttributes): Promise<GenetekaLookups> {
+  const lookups = new Map<string, GenetekaPlaceLookup>();
+  for (const [, place] of genetekaPlaces(a)) {
+    if (place === undefined || lookups.has(place)) continue;
+    const gate = genetekaGate(place);
+    if (gate === undefined) continue;
+    if (gate !== "poland") break;
+    lookups.set(place, await lookupGenetekaPlace(place));
+    if (genetekaProvince(place, lookups) !== undefined) break;
+  }
+  return lookups;
 }
 
 // A hyphen inside a name part is the site's EXCLUDE operator:
@@ -487,6 +613,7 @@ function openarchNamePart(v: unknown): string | undefined {
 function siteWideParams(
   site: ExternalSearchSite,
   a: BuildExternalSearchUrlAttributes,
+  lookups?: GenetekaLookups,
 ): Record<string, string | undefined> {
   switch (site) {
     case "ancestry":
@@ -739,9 +866,9 @@ function siteWideParams(
       return { searchTerm: `/search?${toQueryString(inner)}` };
     }
     case "geneteka": {
-      // Every read sits above the no-surname return (RECOGNIZED_KEYS). The
-      // province refusal runs earlier, in buildExternalSearchUrl, so a call
-      // that reaches here with a surname always has a `w`. Spouse names fill
+      // Every read sits above the no-surname return (RECOGNIZED_KEYS). With a
+      // surname and no province, `w` is undefined here and buildExternalSearchUrl
+      // refuses after the surname check, so no URL ships without one. Spouse names fill
       // the second-person fields only on a marriage search; on another event
       // `siteNotes` reports them unused. A given name alone runs no search on
       // the site (measured), so with no surname nothing is emitted.
@@ -750,7 +877,7 @@ function siteWideParams(
       const spouseSurname = str(a.spouseSurname);
       const spouseGivenName = str(a.spouseGivenName);
       const event = chosenEvent(a);
-      const resolved = genetekaResolvedPlace(a);
+      const resolved = genetekaResolvedPlace(a, lookups);
       if (surname === undefined) return {};
       const letter = GENETEKA_EVENT_LETTER[event?.key ?? "birth"];
       const year = event?.year === undefined ? undefined : Number(event.year);
@@ -1355,6 +1482,7 @@ function siteNotes(
   site: ExternalSearchSite,
   a: BuildExternalSearchUrlAttributes,
   params: Record<string, string | undefined>,
+  lookups?: GenetekaLookups,
 ): string[] {
   const notes: string[] = [];
   switch (site) {
@@ -1500,7 +1628,7 @@ function siteNotes(
         break;
       }
       const chosen = chosenEvent(a);
-      const resolved = genetekaResolvedPlace(a);
+      const resolved = genetekaResolvedPlace(a, lookups);
       if (resolved !== undefined && chosen !== undefined && resolved.key !== `${chosen.key}Place`) {
         notes.push(`the province came from '${resolved.key}' — the ${chosen.key} place named none`);
       }
@@ -1563,16 +1691,31 @@ function siteNotes(
 
 // ─── Entry point ─────────────────────────────────────────────────────────────
 
-export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): BuildExternalSearchUrlResult {
-  const { site, baseUrl: rawBaseUrl, locale } = input ?? ({} as BuildExternalSearchUrlInput);
-
-  // `attributes` is a nested object — the shape a model most often
-  // stringifies — so it is JSON-coerced like research_log_append's object
-  // arguments before anything reads it.
+// `attributes` is a nested object — the shape a model most often stringifies —
+// so it is JSON-coerced like research_log_append's object arguments before
+// anything reads it.
+function readAttributes(input: BuildExternalSearchUrlInput | undefined): {
+  a: BuildExternalSearchUrlAttributes;
+  attributesIsObject: boolean;
+} {
   const coercedAttributes = coerceJsonArg(input?.attributes);
   const attributesIsObject =
     coercedAttributes !== null && typeof coercedAttributes === "object" && !Array.isArray(coercedAttributes);
   const a = coerceNumericAttributes(attributesIsObject ? (coercedAttributes as BuildExternalSearchUrlAttributes) : {});
+  return { a, attributesIsObject };
+}
+
+/**
+ * The pure build. `lookups` carries the place search for each Polish place a
+ * geneteka call names (buildExternalSearchUrlTool runs them); a Polish place
+ * without one names no province, so a direct call with none refuses it.
+ */
+export function buildExternalSearchUrl(
+  input: BuildExternalSearchUrlInput,
+  lookups?: GenetekaLookups,
+): BuildExternalSearchUrlResult {
+  const { site, baseUrl: rawBaseUrl, locale } = input ?? ({} as BuildExternalSearchUrlInput);
+  const { a, attributesIsObject } = readAttributes(input);
 
   if (rawBaseUrl !== undefined && rawBaseUrl !== null && typeof rawBaseUrl !== "string") {
     return {
@@ -1652,23 +1795,14 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
 
   // No province, no URL: a search without the right `w` returns 0 rows on a
   // site that has the record (spec §10.2), and that nil would be logged as
-  // evidence of absence. Before the surname check, so a call with neither
-  // learns the place rule first.
-  if (site === "geneteka" && genetekaResolvedPlace(a) === undefined) {
-    return {
-      ok: false,
-      reason: "place_unresolved",
-      errors: [
-        "geneteka searches one province at a time and needs the event place in its current form, ending " +
-          "\"<province>, Poland\" (the current FamilySearch standard place from place_search, e.g. \"<town>, " +
-          "<county>, Podkarpackie, Poland\"), or ending Ukraine, Belarus or Lithuania; a historical form " +
-          "(Galicia, Prussia, Russian Empire) or a place with no province names none — look up the place's " +
-          "current standard place and pass that",
-      ],
-    };
+  // evidence of absence. The text gate runs before the surname check, so a
+  // call with neither learns the place rule first; the province itself, which
+  // may need a place lookup, is checked after it.
+  if (site === "geneteka" && !genetekaPlaces(a).some(([, place]) => genetekaGate(place) !== undefined)) {
+    return { ok: false, reason: "place_unresolved", errors: [GENETEKA_PLACE_RULE] };
   }
 
-  const params = siteWideParams(site, a);
+  const params = siteWideParams(site, a, lookups);
   const notes = attributeNotes(a, RECOGNIZED_KEYS[site], site);
   // Built BEFORE the early return, not after it. These carry the per-site
   // diagnostics — an inverted Chronicling America window, a `usState` no
@@ -1680,7 +1814,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
   // unscoped-year note on a zero-attribute call restates the error), which is
   // mild noise; `SITE_NOTES[site]` stays out of this path deliberately, since
   // a site's permanent caution is never why THIS call landed nothing.
-  notes.push(...siteNotes(site, a, params));
+  notes.push(...siteNotes(site, a, params, lookups));
   if (!BROWSE_SITES.has(site) && !Object.values(params).some((v) => v !== undefined)) {
     // The notes ride in `errors` so the caller learns WHY nothing landed —
     // "no attributes" alone reads as "you sent none" when it sent invalid ones.
@@ -1692,6 +1826,16 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
         ...(attributesIsObject ? [] : [`attributes must be an object; got ${describeType(input?.attributes)}`]),
         ...notes,
       ],
+    };
+  }
+  if (site === "geneteka" && genetekaResolvedPlace(a, lookups) === undefined) {
+    const polish = [
+      ...new Set(genetekaPlaces(a).flatMap(([, place]) => (place !== undefined && genetekaGate(place) === "poland" ? [place] : []))),
+    ];
+    return {
+      ok: false,
+      reason: "place_unresolved",
+      errors: [...polish.map((place) => genetekaLookupError(place, lookups)), GENETEKA_PLACE_RULE],
     };
   }
   const siteNote = SITE_NOTES[site];
@@ -1756,11 +1900,19 @@ export function summaryStartFor(handoffLine: string): string {
 
 // ─── The tool: build, then log the hand-off (spec §6) ─────────────────────────
 
-/** The `build_external_search_url` tool call: the pure build of its arguments. */
+/**
+ * The `build_external_search_url` tool call: the build of its arguments. A
+ * geneteka call with a surname first looks its Polish places up in
+ * FamilySearch's Places API (public, no sign-in; spec §10.2); every other call
+ * makes no network call.
+ */
 export async function buildExternalSearchUrlTool(
   input: BuildExternalSearchUrlToolInput,
 ): Promise<BuildExternalSearchUrlToolResult> {
-  return buildExternalSearchUrl(input);
+  if (input?.site !== "geneteka") return buildExternalSearchUrl(input);
+  const { a } = readAttributes(input);
+  if (str(a.surname) === undefined) return buildExternalSearchUrl(input);
+  return buildExternalSearchUrl(input, await genetekaLookups(a));
 }
 
 // ─── MCP schema ──────────────────────────────────────────────────────────────
@@ -1779,8 +1931,9 @@ export const buildExternalSearchUrlSchema = {
     "public-land state as `outside_coverage`. geneteka searches the Polish " +
     "Genealogical Society's index of parish registers for Poland and former Polish " +
     "lands now in Ukraine, Belarus and Lithuania — records FamilySearch has often " +
-    "not indexed; it needs a surname and the event place's current standard place " +
-    "(ending \"<province>, Poland\"), and refuses as `place_unresolved` without one. Pass `locale: " +
+    "not indexed; it needs a surname and the event place as a FamilySearch standard place " +
+    "(ending \"<province>, Poland\"), looks that place up in FamilySearch's place list to find its " +
+    "current province, and refuses as `place_unresolved` without one. Pass `locale: " +
     "\"uk\"` for the .co.uk variant of ancestry or findmypast (ignored, with a " +
     "note, for any other site). You decide which record type/event the search " +
     "targets and how to resolve any conflicts[] entry on a disputed field; the " +
@@ -1788,7 +1941,7 @@ export const buildExternalSearchUrlSchema = {
     "classifies the site as `free`, `free_bot_protected`, or `subscription`. `handoffLine` is the finished hand-off line for the " +
     "researcher, carrying the same URL (and, for a browse site's root, the route to the parish). " +
     "`summaryStart` is a `---` line with `handoffLine` under it. " +
-    "It makes no network call and writes nothing.",
+    "It writes nothing, and makes no network call except a geneteka call's place lookup.",
   inputSchema: {
     type: "object" as const,
     properties: {

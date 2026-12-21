@@ -1,7 +1,9 @@
 /**
- * One-shot smoke test for the build_external_search_url tool. Pure
- * computation, no network, no login — runs every supported site plus the
- * baseUrl-append and unsupported-site branches in one pass. A battery of
+ * One-shot smoke test for the build_external_search_url tool. No login; the
+ * geneteka cases look their Polish places up in FamilySearch's public Places
+ * API (spec §10.2), every other case makes no network call. Runs every
+ * supported site plus the baseUrl-append and unsupported-site branches in one
+ * pass. A battery of
  * fixed cases rather than a single argv-driven case: the input is a nested
  * {site, baseUrl, attributes} object, which doesn't fit a scalar CLI arg.
  *
@@ -9,9 +11,9 @@
  *   cd mcp-server
  *   npx tsx dev/try-build-external-search-url.ts
  */
-import { buildExternalSearchUrl } from "../src/tools/build-external-search-url.js";
+import { buildExternalSearchUrlTool } from "../src/tools/build-external-search-url.js";
 
-const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearchUrl>[0] }> = [
+const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearchUrlTool>[0] }> = [
   {
     label: "ancestry, site-wide",
     input: {
@@ -257,6 +259,15 @@ const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearch
     },
   },
   {
+    // Spec §10.2 and the review on PR #5417: a 1918–1945 form whose
+    // "Pomerania" is not today's. Expect w=02kp (Kuyavia-Pomerania), not 11pm.
+    label: "geneteka, an interwar place form followed to its current province",
+    input: {
+      site: "geneteka",
+      attributes: { surname: "Kowalski", birthYear: 1930, birthPlace: "Toruń, Pomerania, Poland" },
+    },
+  },
+  {
     label: "geneteka, a historical place form (expect place_unresolved, no URL)",
     input: {
       site: "geneteka",
@@ -300,6 +311,6 @@ const cases: Array<{ label: string; input: Parameters<typeof buildExternalSearch
 for (const { label, input } of cases) {
   console.log(`\n=== ${label} ===`);
   console.log("Input:", JSON.stringify(input));
-  const result = buildExternalSearchUrl(input);
+  const result = await buildExternalSearchUrlTool(input);
   console.log("Result:", JSON.stringify(result, null, 2));
 }

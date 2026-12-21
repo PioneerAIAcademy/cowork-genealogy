@@ -6,6 +6,9 @@ import {
   buildExternalSearchUrl,
   buildExternalSearchUrlSchema,
   buildExternalSearchUrlTool,
+  type BuildExternalSearchUrlAttributes,
+  type GenetekaLookups,
+  type GenetekaPlaceLookup,
 } from "../../src/tools/build-external-search-url.js";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -2294,18 +2297,60 @@ describe("build_external_search_url", () => {
       return r;
     };
 
+    // What FamilySearch's place search said about each Polish place these
+    // tests use (dev/probe-geneteka-province.ts, run live 2026-12-21). Most of
+    // the test forms are not FamilySearch's spelling, so nothing matches them
+    // exactly and the text rule applies.
+    const CURRENT = { kind: "current" } as const;
+    const NO_MATCH = { kind: "no_match" } as const;
+    const LOOKUPS: GenetekaLookups = new Map<string, GenetekaPlaceLookup>([
+      ["Ropczyce, Ropczyce-Sędziszów, Podkarpackie, Poland", CURRENT],
+      ["Mielec, Mielec, Podkarpackie, Poland", CURRENT],
+      ["Lublin, Lublin, Poland", CURRENT],
+      ["Wrocław, Wrocław, Lower Silesia, Poland", NO_MATCH],
+      ["Bydgoszcz, Bydgoszcz, Kuyavia-Pomerania, Poland", NO_MATCH],
+      ["Zielona Góra, Zielona Góra, Lubusz, Poland", NO_MATCH],
+      ["Łódź, Łódź, Łódź, Poland", NO_MATCH],
+      ["Kraków, Kraków, Lesser Poland Voivodeship, Poland", NO_MATCH],
+      ["Płock, Płock, Masovia, Poland", NO_MATCH],
+      ["Warszawa, Warszawa, Masovia, Poland", NO_MATCH],
+      ["Opole, Opole, Opole, Poland", NO_MATCH],
+      ["Rzeszów, Rzeszów, Podkarpackie, Poland", NO_MATCH],
+      ["Białystok, Białystok, Podlaskie, Poland", NO_MATCH],
+      ["Gdańsk, Gdańsk, Pomerania, Poland", NO_MATCH],
+      ["Katowice, Katowice, Silesia, Poland", NO_MATCH],
+      ["Kielce, Kielce, Świętokrzyskie, Poland", NO_MATCH],
+      ["Olsztyn, Olsztyn, Warmia-Masuria, Poland", NO_MATCH],
+      ["Poznań, Poznań, Greater Poland, Poland", NO_MATCH],
+      ["Szczecin, Szczecin, West Pomerania, Poland", NO_MATCH],
+      ["Kielce, Świętokrzyskie Voivodeship, Poland", NO_MATCH],
+      ["Rzeszów, województwo podkarpackie, Polska", NO_MATCH],
+      ["Mielec, Subcarpathian Voivodeship, Poland", NO_MATCH],
+      ["Przemyśl, Przemyśl, Poland", NO_MATCH],
+      // Not Polish, so never looked up. The entry lets only the ends-in-Poland
+      // gate make it refuse: without the gate the text rule gives 12sl.
+      ["Breslau, Silesia, Germany", NO_MATCH],
+      [
+        "Toruń, Pomerania, Poland",
+        { kind: "historical", currentNames: ["Toruń, Kuyavia-Pomerania, Poland", "Toruń, Kuyavia-Pomerania, Poland"] },
+      ],
+      ["Siedlce, Siedlce, Lublin, Poland", { kind: "historical", currentNames: ["Siedlce, Masovia, Poland"] }],
+      ["Mielec, Mielec County, Kraków, Poland", { kind: "historical", currentNames: ["Mielec, Mielec, Podkarpackie, Poland"] }],
+      ["Przecław, Mielec, Rzeszów, Poland", { kind: "historical", currentNames: ["Przecław, Mielec, Podkarpackie, Poland"] }],
+      ["Siedlce, Warsaw, Poland", { kind: "historical", currentNames: ["Siedlce, Masovia, Poland", "Siedlce, Masovia, Poland"] }],
+    ]);
+    const gt = (attributes: BuildExternalSearchUrlAttributes, lookups: GenetekaLookups = LOOKUPS) =>
+      buildExternalSearchUrl({ site: "geneteka", attributes }, lookups);
+
     it("a marriage search takes the spouse as the second person, the province from the place, and ±2 years", () => {
       const r = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: {
-            givenName: "Jan",
-            surname: "Nowak",
-            spouseGivenName: "Anna",
-            spouseSurname: "Kowalska",
-            marriageYear: 1850,
-            marriagePlace: "Ropczyce, Ropczyce-Sędziszów, Podkarpackie, Poland",
-          },
+        gt({
+          givenName: "Jan",
+          surname: "Nowak",
+          spouseGivenName: "Anna",
+          spouseSurname: "Kowalska",
+          marriageYear: 1850,
+          marriagePlace: "Ropczyce, Ropczyce-Sędziszów, Podkarpackie, Poland",
         }),
       );
       expect(r.url).toBe(
@@ -2318,14 +2363,11 @@ describe("build_external_search_url", () => {
 
     it("a birth search uses B, and spouse names are reported unused", () => {
       const r = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: {
-            surname: "Nowak",
-            spouseSurname: "Kowalska",
-            birthYear: 1820,
-            birthPlace: "Kraków, Kraków, Lesser Poland Voivodeship, Poland",
-          },
+        gt({
+          surname: "Nowak",
+          spouseSurname: "Kowalska",
+          birthYear: 1820,
+          birthPlace: "Kraków, Kraków, Lesser Poland Voivodeship, Poland",
         }),
       );
       expect(r.url).toBe(`${BASE}&bdm=B&w=06mp&rid=B&search_lastname=Nowak&from_date=1818&to_date=1822`);
@@ -2334,27 +2376,18 @@ describe("build_external_search_url", () => {
 
     it("a death search uses D; a birth with a place and no year has no dates", () => {
       const d = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: { surname: "Nowak", deathYear: 1900, deathPlace: "Lublin, Lublin, Poland" },
-        }),
+        gt({ surname: "Nowak", deathYear: 1900, deathPlace: "Lublin, Lublin, Poland" }),
       );
       expect(d.url).toBe(`${BASE}&bdm=D&w=03lb&rid=D&search_lastname=Nowak&from_date=1898&to_date=1902`);
       const b = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" },
-        }),
+        gt({ surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" }),
       );
       expect(b.url).toBe(`${BASE}&bdm=B&w=03lb&rid=B&search_lastname=Nowak`);
     });
 
     it("Polish names are sent as UTF-8", () => {
       const r = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: { givenName: "Łucja", surname: "Skóra", birthPlace: "Mielec, Mielec, Podkarpackie, Poland" },
-        }),
+        gt({ givenName: "Łucja", surname: "Skóra", birthPlace: "Mielec, Mielec, Podkarpackie, Poland" }),
       );
       expect(r.url).toBe(`${BASE}&bdm=B&w=09pk&rid=B&search_lastname=Sk%C3%B3ra&search_name=%C5%81ucja`);
     });
@@ -2384,11 +2417,87 @@ describe("build_external_search_url", () => {
       ["Grodno, Grodno, Belarus", "22br"],
       ["Vilnius, Vilnius, Lithuania", "23lt"],
     ] as const)("%s → w=%s", (place, code) => {
-      const r = ok(buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: place } }));
+      const r = ok(gt({ surname: "Nowak", birthPlace: place }));
       expect(new URL(r.url).searchParams.get("w")).toBe(code);
     });
 
+    // FamilySearch's older Polish forms share the current shape, with a
+    // province name that covered other ground then. Geneteka files Toruń's
+    // parishes under 02kp and Siedlce's under 07mz (review on #5417). An older
+    // form takes the province of the places it means today.
     it.each([
+      ["Toruń, Pomerania, Poland", "02kp"],
+      ["Siedlce, Siedlce, Lublin, Poland", "07mz"],
+      ["Mielec, Mielec County, Kraków, Poland", "09pk"],
+      ["Przecław, Mielec, Rzeszów, Poland", "09pk"],
+      ["Siedlce, Warsaw, Poland", "07mz"],
+    ] as const)("the older form %s → w=%s", (place, code) => {
+      const r = ok(gt({ surname: "Nowak", birthPlace: place }));
+      expect(new URL(r.url).searchParams.get("w")).toBe(code);
+    });
+
+    it("reads the province from the text when the place search says it is a current place", () => {
+      const r = ok(gt({ surname: "Nowak", birthPlace: "Toruń, Pomerania, Poland" }, new Map([["Toruń, Pomerania, Poland", CURRENT]])));
+      expect(new URL(r.url).searchParams.get("w")).toBe("11pm");
+    });
+
+    it("refuses an older form whose places lie in different provinces today, naming them", () => {
+      const lookups = new Map<string, GenetekaPlaceLookup>([
+        [
+          "Toruń, Pomerania, Poland",
+          { kind: "historical", currentNames: ["Toruń, Kuyavia-Pomerania, Poland", "Gdańsk, Pomerania, Poland"] },
+        ],
+      ]);
+      const r = gt({ surname: "Nowak", birthPlace: "Toruń, Pomerania, Poland" }, lookups);
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+      expect(r.errors[0]).toMatch(/older FamilySearch form/);
+      expect(r.errors[0]).toMatch(/"Toruń, Kuyavia-Pomerania, Poland", "Gdańsk, Pomerania, Poland"/);
+    });
+
+    it("refuses an older form with no current place", () => {
+      const lookups = new Map<string, GenetekaPlaceLookup>([
+        ["Toruń, Pomerania, Poland", { kind: "historical", currentNames: [null] }],
+      ]);
+      const r = gt({ surname: "Nowak", birthPlace: "Toruń, Pomerania, Poland" }, lookups);
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.errors[0]).toMatch(/have no current form/);
+    });
+
+    it("refuses when the place lookup failed, saying to try again, never falling back to the text", () => {
+      const r = gt(
+        { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" },
+        new Map([["Lublin, Lublin, Poland", { kind: "fault" } as const]]),
+      );
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+      expect(r.errors[0]).toMatch(/could not look "Lublin, Lublin, Poland" up .* try again/);
+    });
+
+    it("refuses a Polish place that was not looked up (a direct call with no lookups)", () => {
+      const r = buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" } });
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.reason).toBe("place_unresolved");
+    });
+
+    it("takes another event's place when the chosen event's lookup failed", () => {
+      const lookups = new Map<string, GenetekaPlaceLookup>([
+        ["Toruń, Pomerania, Poland", { kind: "fault" }],
+        ["Lublin, Lublin, Poland", CURRENT],
+      ]);
+      const r = ok(
+        gt({ surname: "Nowak", marriageYear: 1930, marriagePlace: "Toruń, Pomerania, Poland", birthPlace: "Lublin, Lublin, Poland" }, lookups),
+      );
+      expect(new URL(r.url).searchParams.get("w")).toBe("03lb");
+      expect(r.notes.some((n) => /province came from 'birthPlace'/.test(n))).toBe(true);
+    });
+
+    it.each([
+      ["a German form with a province name reused today", "Breslau, Silesia, Germany"],
       ["a Prussian form whose province name is reused today", "Breslau, Breslau, Silesia, Prussia, Germany"],
       ["a Prussian Pomerania form", "Stettin, Stettin, Pomerania, Prussia, Germany"],
       ["an Austrian form", "Przemyśl, Przemyśl District, Galicia"],
@@ -2396,25 +2505,22 @@ describe("build_external_search_url", () => {
       ["a country alone", "Poland"],
       ["a place outside Poland", "Berlin, Berlin, Germany"],
     ])("refuses %s as place_unresolved", (_label, place) => {
-      const r = buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: place } });
+      const r = gt({ surname: "Nowak", birthPlace: place });
       expect(r.ok).toBe(false);
       if (r.ok) return;
       expect(r.reason).toBe("place_unresolved");
-      expect(r.errors[0]).toMatch(/ending "<province>, Poland"/);
+      expect(r.errors.some((e) => /ending "<province>, Poland"/.test(e))).toBe(true);
     });
 
     it("refuses a call with no place before checking the surname", () => {
-      const r = buildExternalSearchUrl({ site: "geneteka", attributes: { givenName: "Jan" } });
+      const r = gt({ givenName: "Jan" });
       expect(r.ok).toBe(false);
       if (r.ok) return;
       expect(r.reason).toBe("place_unresolved");
     });
 
     it("refuses a call with no surname as no_attributes, saying why", () => {
-      const r = buildExternalSearchUrl({
-        site: "geneteka",
-        attributes: { givenName: "Jan", birthPlace: "Lublin, Lublin, Poland" },
-      });
+      const r = gt({ givenName: "Jan", birthPlace: "Lublin, Lublin, Poland" });
       expect(r.ok).toBe(false);
       if (r.ok) return;
       expect(r.reason).toBe("no_attributes");
@@ -2423,10 +2529,7 @@ describe("build_external_search_url", () => {
 
     it("takes the province from another event's place when the chosen event has none, and says so", () => {
       const r = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: { surname: "Nowak", marriageYear: 1850, birthPlace: "Lublin, Lublin, Poland" },
-        }),
+        gt({ surname: "Nowak", marriageYear: 1850, birthPlace: "Lublin, Lublin, Poland" }),
       );
       expect(r.url).toBe(`${BASE}&bdm=S&w=03lb&rid=S&search_lastname=Nowak&from_date=1848&to_date=1852`);
       expect(r.notes.some((n) => /province came from 'birthPlace'/.test(n))).toBe(true);
@@ -2435,14 +2538,11 @@ describe("build_external_search_url", () => {
 
     it("reports a losing event's year as unused (one event per search)", () => {
       const r = ok(
-        buildExternalSearchUrl({
-          site: "geneteka",
-          attributes: {
-            surname: "Nowak",
-            marriageYear: 1850,
-            marriagePlace: "Lublin, Lublin, Poland",
-            birthYear: 1825,
-          },
+        gt({
+          surname: "Nowak",
+          marriageYear: 1850,
+          marriagePlace: "Lublin, Lublin, Poland",
+          birthYear: 1825,
         }),
       );
       expect(new URL(r.url).searchParams.get("bdm")).toBe("S");
@@ -2453,7 +2553,7 @@ describe("build_external_search_url", () => {
 
     it("carries the site's standing caution about province and indexed years", () => {
       const r = ok(
-        buildExternalSearchUrl({ site: "geneteka", attributes: { surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" } }),
+        gt({ surname: "Nowak", birthPlace: "Lublin, Lublin, Poland" }),
       );
       expect(r.notes.some((n) => /one province at a time/.test(n) && /not evidence of absence/.test(n))).toBe(true);
     });
