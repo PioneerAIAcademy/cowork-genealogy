@@ -1,6 +1,6 @@
 import type { Principal } from "../auth/principal.js";
 import { getPlaceCandidateNames } from "./place-search.js";
-import { placeReps, standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-resolver.js";
+import { standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-resolver.js";
 import { getPlaceById } from "../utils/place-api.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { homeTitleShape, typeWordFits } from "../utils/wiki-home-title.js";
@@ -288,66 +288,12 @@ export function broaderPlaces(standardPlace: string): string[] {
   return parts.slice(1).map((_, i) => parts.slice(i + 1).join(", "));
 }
 
-/** The year a representation's `dateRange` starts ("+1910/+1994" is 1910); one with no start
- *  sorts first-ever, one with no range at all (valid at every date) sorts latest. */
-function repStartYear(dateRange: string | undefined): number {
-  if (dateRange === undefined) return Infinity;
-  const start = /^([+-]\d+)/.exec(dateRange);
-  return start ? Number(start[1]) : -Infinity;
-}
-
-/**
- * The countries the place's later Places representations (those starting after the one named
- * `standardPlace`) put it in that its own name does not, latest first, when the country its own
- * name ends in has no wiki home page: "South Africa" for "Grahamstown, Albany, Cape Colony" and
- * for "Cape Colony"; nothing for "Chelmsford, Essex, England", as England has a page. Empty when
- * the place does not resolve, `standardPlace` is none of its representations, or a lookup fails;
- * an exhausted FamilySearch budget is rethrown.
- */
-export async function laterCountries(standardPlace: string, baseUrl: string): Promise<string[]> {
-  const own = new Set(topicCandidates(standardPlace).map((p) => p.toLowerCase()));
-  let placeId: string | null;
-  try {
-    placeId = await standardPlaceToPlaceId(standardPlace);
-  } catch (e) {
-    if (isFsBudgetExhausted(e)) throw e;
-    return [];
-  }
-  if (!placeId) return [];
-  const nameKey = (name: string) => topicCandidates(name).join(", ").toLowerCase();
-  const reps = (await placeReps(placeId)) ?? [];
-  const self = reps.find((rep) => rep.fullName !== undefined && nameKey(rep.fullName) === nameKey(standardPlace));
-  if (!self) return [];
-  const selfStart = repStartYear(self.dateRange);
-  const later = reps
-    .filter((rep) => repStartYear(rep.dateRange) > selfStart)
-    .sort((a, b) => repStartYear(b.dateRange) - repStartYear(a.dateRange));
-  const countries: string[] = [];
-  for (const rep of later) {
-    const laterCountry = topicCandidates(rep.fullName ?? "").at(-1);
-    if (!laterCountry || own.has(laterCountry.toLowerCase()) || countries.includes(laterCountry)) continue;
-    countries.push(laterCountry);
-  }
-  if (countries.length === 0) return [];
-  try {
-    if ((await findPlacePage(topicCandidates(standardPlace).at(-1) ?? "", "home", baseUrl)) !== null) return [];
-  } catch (e) {
-    if (isFsBudgetExhausted(e)) throw e;
-    return [];
-  }
-  return countries;
-}
-
-/** The answer when no wiki page resolves: names the broader places to call with instead, then
- *  the countries the place's later names put it in (`laterCountries`). */
-export function noPlacePageMessage(standardPlace: string, later: string[] = []): string {
-  const broader = [...broaderPlaces(standardPlace), ...later];
+/** The answer when no wiki page resolves: names the broader places to call with instead. */
+export function noPlacePageMessage(standardPlace: string): string {
+  const broader = broaderPlaces(standardPlace);
   const base = `No wiki page found for "${standardPlace}".`;
   if (broader.length === 0) return base;
-  const laterNote = later.length === 0
-    ? ""
-    : ` ${later.map((p) => `"${p}"`).join(" and ")} ${later.length === 1 ? "is the country" : "are the countries"} the place's later names put it in.`;
-  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}.${laterNote} A broader place's 'home' page lists its record-type pages in topicPages.`;
+  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}. A broader place's 'home' page lists its record-type pages in topicPages.`;
 }
 
 const HOME_LINK = /\]\(https:\/\/www\.familysearch\.org\/en\/wiki\/([^)\s"]+)_Genealogy[\s")]/;
@@ -569,7 +515,7 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new RoutineAnswer(noPlacePageMessage(standardPlace, await laterCountries(standardPlace, baseUrl)));
+  if (!hit) throw new RoutineAnswer(noPlacePageMessage(standardPlace));
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;
