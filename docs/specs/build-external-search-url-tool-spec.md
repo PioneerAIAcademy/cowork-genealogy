@@ -1169,7 +1169,15 @@ home-page swap in §3.2 is what turns the listed link into a search.
   URLs got HTTP 403 from "BitNinja Captcha Server", a human-only CAPTCHA, so
   the access tier is `free_bot_protected` (§4.1). Claude's WebFetch reached an
   item page on another run, so the block is not universal.
-- The browser check, by a person in Chrome: BROWSER_CHECK_PENDING.
+- The browser check, by a person in Chrome (2026-12-21):
+  - `items/browse?search=Rachel+Rogers` shows 2 results, "Rachel Rogers" and
+    "Rachel Rogers seeking brothers Nick and Nussau Sanders and sister Sookie
+    Toles": `search` binds;
+  - `items/browse?q=Rachel+Rogers` shows 5291 results, the whole unfiltered
+    list: `q` is ignored, so the old route silently searched nothing;
+  - `items/browse?search=Xqzvbn+Plokker` shows 0 results: the nonsense leg;
+  - `/?search=Rachel+Rogers` shows the home page and no results: the home page
+    ignores `search`, so the swap in §3.2 is needed.
 
 **Not checked.** Whether `search` matches all words or any word; whether a
 year or place filter exists on the advanced search (none is sent).
