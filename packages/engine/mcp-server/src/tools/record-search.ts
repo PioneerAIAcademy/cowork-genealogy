@@ -64,6 +64,8 @@ import {
 } from "../utils/user-limits.js";
 import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { exactFlagsLeftOff, searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
+import { treePersonsBlock, treePersonsSearchInput } from "../utils/tree-persons.js";
+import { personSearchTool } from "./person-search.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import {
   familySearchCountryName,
@@ -1717,15 +1719,36 @@ export async function recordSearchTool(
   if (input.summary === true) {
     throw new Error("record_search's summary is answered by recordSearchSummaryTool.");
   }
-  return fitRecordSearchAnswer(
-    await withIndexNameRetries(
-      input,
-      principal,
-      (searched) => searchOnce(searched, principal, opts),
-      (answer, key, note) => withKeyBeforeResults(answer, key, note as never),
-      false,
-    ),
+  const answer = await withIndexNameRetries(
+    input,
+    principal,
+    (searched) => searchOnce(searched, principal, opts),
+    (answer, key, note) => withKeyBeforeResults(answer, key, note as never),
+    false,
   );
+  return fitRecordSearchAnswer(await withTreePersons(input, principal, answer));
+}
+
+/**
+ * `answer` with `treePersons` before `results` when the search is for a named
+ * person's death or burial and the tree holds anyone for it
+ * (`utils/tree-persons.ts`). The tree search is one `person_search` call; when it
+ * fails, the answer goes back without the block.
+ */
+async function withTreePersons(
+  input: RecordSearchInput,
+  principal: Principal,
+  answer: RecordSearchToolResponse,
+): Promise<RecordSearchToolResponse> {
+  const treeInput = treePersonsSearchInput(input as unknown as Record<string, unknown>);
+  if (!treeInput) return answer;
+  let block;
+  try {
+    block = treePersonsBlock(await personSearchTool(treeInput, principal));
+  } catch {
+    return answer;
+  }
+  return block ? withKeyBeforeResults(answer, "treePersons", block) : answer;
 }
 
 /**
