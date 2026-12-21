@@ -109,6 +109,7 @@ Rules while varying:
 
 - Check each candidate's role, age or birth year, place and named relatives against what is known. A same-named person with a different birth year, different parents or a different spouse is a different person until another record ties them together.
 - Open a promising result with `record_read` before using what it says.
+- A `fulltext_search` hit is judged the same way, with `image_read` in place of `record_read`: its title, names and places are a snippet of the page, not the page itself. A snippet that names the right surname and place but an unfamiliar country, collection or record type is not thereby a different person — it is unread. Open it before ruling it out.
 - A rejected candidate does not end the search: go on to the next result in the pool.
 
 ## Reporting
