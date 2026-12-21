@@ -1,6 +1,6 @@
 import type { Principal } from "../auth/principal.js";
 import { getPlaceCandidateNames } from "./place-search.js";
-import { standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-resolver.js";
+import { latestStandardPlace, standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-resolver.js";
 import { getPlaceById } from "../utils/place-api.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { homeTitleShape, typeWordFits } from "../utils/wiki-home-title.js";
@@ -288,12 +288,23 @@ export function broaderPlaces(standardPlace: string): string[] {
   return parts.slice(1).map((_, i) => parts.slice(i + 1).join(", "));
 }
 
-/** The answer when no wiki page resolves: names the broader places to call with instead. */
-export function noPlacePageMessage(standardPlace: string): string {
+/**
+ * The answer when no wiki page resolves: names the broader places to call with instead and,
+ * for a place FamilySearch has since named otherwise (`latest`, from `latestStandardPlace`),
+ * that name and its broader places, so a historical place ("Cape Colony") leads on to today's.
+ */
+export function noPlacePageMessage(standardPlace: string, latest: string | null = null): string {
+  const quoted = (places: string[]) => places.map((p) => `"${p}"`).join(", then ");
   const broader = broaderPlaces(standardPlace);
-  const base = `No wiki page found for "${standardPlace}".`;
-  if (broader.length === 0) return base;
-  return `${base} Call again with a broader place: ${broader.map((p) => `"${p}"`).join(", then ")}. A broader place's 'home' page lists its record-type pages in topicPages.`;
+  const named = new Set([standardPlace, ...broader].map((p) => p.toLowerCase()));
+  const later = latest ? [latest, ...broaderPlaces(latest)].filter((p) => !named.has(p.toLowerCase())) : [];
+  let message = `No wiki page found for "${standardPlace}".`;
+  if (broader.length > 0) message += ` Call again with a broader place: ${quoted(broader)}.`;
+  if (later.length > 0) message += ` FamilySearch's latest name for this place is "${latest}": call again with ${quoted(later)}.`;
+  if (broader.length > 0 || later.length > 0) {
+    message += " A broader place's 'home' page lists its record-type pages in topicPages.";
+  }
+  return message;
 }
 
 const HOME_LINK = /\]\(https:\/\/www\.familysearch\.org\/en\/wiki\/([^)\s"]+)_Genealogy[\s")]/;
@@ -515,7 +526,12 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new RoutineAnswer(noPlacePageMessage(standardPlace));
+  if (!hit) {
+    // The later name only adds to an answer the tool can give without it: any failure of its
+    // lookup, a spent FamilySearch budget included, leaves it out rather than failing the call.
+    const latest = await latestStandardPlace(standardPlace).catch(() => null);
+    throw new RoutineAnswer(noPlacePageMessage(standardPlace, latest));
+  }
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;
