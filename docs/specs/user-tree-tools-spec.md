@@ -19,8 +19,8 @@ current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
 All six are built and on the tool list. The server's instructions and the
-reminders on `user_tree_find`'s and `user_tree_copy`'s answers are sent; the
-reminder on a search's answer starts off ("Keeping research notes"). Each mapping
+reminders on `user_tree_find`'s, `user_tree_copy`'s and a search's answers are
+sent ("Keeping research notes"). Each mapping
 rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
@@ -149,16 +149,18 @@ of a new person follows the session's current tree, unless its body names a tree
 
 ## Keeping research notes
 
-A research note is optional work that does not help the model answer the
-question in front of it, so four things make it the easy and expected step.
+A research note, and a save, are optional work that does not help the model answer
+the question in front of it, so four things make them the easy and expected step.
 
 - **One tool writes notes, a few lines at a time.** `user_tree_note` opens a
   note, or changes one: it adds items, takes items off by their text, and
   replaces the conclusion or the title. The tool reads the note, makes the
   change and writes it whole ("Notes"), so an update costs the model only the
   lines it changes, and updating after each round of searches stays cheap.
-  `user_tree_save` takes no notes. `user_tree_note` is in `ALWAYS_LOAD`, so its
-  description is in view before the model chooses it.
+  `user_tree_save` takes no notes. `user_tree_note` is in `ALWAYS_LOAD`, which asks a
+  client to put its description in view before the model chooses it. Claude Desktop
+  does not: in 14 of 14 comparison sessions measured (2026-12-17 and 18) it was a name
+  in the list of deferred tools, loaded only by a tool search.
 - **The note is opened when research starts.** `user_tree_copy`'s answer carries
   `reminder`: "Open a research note on the person you are researching with
   user_tree_note: its title is your research question, and its next_steps your
@@ -169,28 +171,41 @@ question in front of it, so four things make it the easy and expected step.
   `instructions` are: "Keep your research thinking in the researcher's own tree: one research note per question, on the person it is about, with user_tree_note. Open it when you start a question; add each search, conflict, candidate and person ruled out as you go; and change the conclusion when it moves." A model has a server's
   instructions only after a conversation's first tool call, on claude.ai, Desktop
   Chat and Incognito (measured, `docs/plan/self-hosted-mcp-beta.md`, item 15),
-  which is before any note is due.
-- **A search's answer says when a note is owed.** The server counts, for each
-  researcher, the searches (`record_search`, `fulltext_search`, `image_search`,
-  `person_search`, `catalog_search`, `volume_search`) made since their last
-  `user_tree_note` write. When three or more are counted, or a search returns
-  nothing, that search's answer begins with `reminder`: "4 searches since your
-  last research note (2 found nothing): add them to it with user_tree_note
-  before you answer." The parenthesis is left out when every search found
-  something. A `user_tree_note` write, of any note, sets the count to zero. The
-  count is kept in memory for each researcher (a bearer's user, or the one
-  desktop user), is lost on a restart, and is shared by a researcher's
-  conversations.
+  which is before any note is due. A Claude Desktop chat whose tools reach it through
+  the remote-devices link (tool names `mcp__remote-devices__Genealogy_Research__…`)
+  had no instructions from this server at any point, in 12 of 12 comparison sessions;
+  a local Desktop session (`mcp__Genealogy_Research__…`) had them before its first
+  tool call, in 2 of 2 (measured 2026-12-17 and 18). On that link only a tool's answer
+  carries the server's words, which is why the search reminder asks for the save.
+- **A search's answer says when a note and a save are owed.** The server counts,
+  for each researcher, the searches (`record_search`, `fulltext_search`,
+  `image_search`, `person_search`, `catalog_search`, `volume_search`) made since
+  their last `user_tree_note` write. When three or more are counted, or a search
+  returns nothing, that search's answer begins with `reminder`: "4 searches not
+  yet in a research note (2 found nothing). Before you answer, without asking:
+  copy the person you are researching with user_tree_copy if they are not in the
+  researcher's own tree yet, add these searches to their note with
+  user_tree_note, and save what you conclude with user_tree_save." The
+  parenthesis is left out when every search found something, and one search
+  reads "1 search … add this search". A `user_tree_note` write, of any note, sets
+  the count to zero; a save does not. The count is kept in memory for each
+  researcher (a bearer's user, or the one desktop user), is lost on a restart,
+  and is shared by a researcher's conversations, so the text says nothing about
+  what this conversation has saved.
 
-**The search reminder starts off, for a baseline** (lead, 2026-12-14): a
-search's answer carries no `reminder`, and no search is counted, while
-`SEARCH_REMINDER_ON` (`src/utils/note-reminder.ts`) is false. How often notes are
-written without it is measured first, and turning it on waits for that number.
-The server's instructions, `user_tree_find`'s `reminder` and `user_tree_copy`'s
-`reminder` do not depend on it.
+**The search reminder is on.** It was off until a baseline was taken without it
+("How often the model saves"). Setting `SEARCH_REMINDER_ON`
+(`src/utils/note-reminder.ts`) to false withdraws it: then a search's answer
+carries no `reminder` and no search is counted. The server's instructions,
+`user_tree_find`'s `reminder` and `user_tree_copy`'s `reminder` do not depend on
+it.
 
-Each `reminder` and the instructions are sent only while `user_tree_note` is in
-`allToolSchemas`: off it, they would name a tool the model does not have.
+The instructions and `user_tree_find`'s and `user_tree_copy`'s reminders are sent
+only while `user_tree_note` is in `allToolSchemas`, and a search's reminder only
+while `user_tree_copy`, `user_tree_note` and `user_tree_save` all are: off it, a
+reminder would name a tool the server does not list. The check is on the server's own
+list, so a client that lists a tool but refuses its calls, as the skill cases do with
+every `user_tree_` tool, still gets the instructions and the reminders.
 
 ## The representation
 
@@ -1187,8 +1202,8 @@ scripts as the pattern, and writes the result into the probe's header.
   a relative the researcher entered, and one somebody else entered. `readPerson`
   expects no body (204) for a person it may not see. The living rule's Family
   Tree check treats a person it may not see as living.
-- Whether claude.ai and Claude Desktop load a tool marked `anthropic/alwaysLoad`
-  up front, as Claude Code does.
+- Whether claude.ai loads a tool marked `anthropic/alwaysLoad` up front. Claude
+  Desktop does not ("Keeping research notes").
 - `GET /platform/trees/{id}/persons` past its first page.
 - How the person-taking tools not listed under "Other tools and a saved person"
   answer for a user-tree person id, and which tools besides `person_ancestors`,
@@ -1298,8 +1313,10 @@ notes").
     three searches with no note write, and not after a note write; and neither
     it nor the server's instructions appear while `user_tree_note` is not on the
     tool list;
-  - a search's answer carries no reminder while user_tree_note is on the tool
-    list;
+  - the real server's search answer begins with `reminder` from the third
+    search;
+  - a search's answer carries no reminder while user_tree_copy, or
+    user_tree_save, is not on the tool list, though the instructions are sent;
   - a merge of a person with themselves sends nothing, and a merge whose answer
     is lost is not sent twice;
   - a copy of a Family Tree id already linked creates nobody; two copies of one
@@ -1336,8 +1353,11 @@ notes").
 
 ## How often the model saves
 
-Nothing tells the model to save but the server's instructions, which ask it to save as
-it goes. The count is taken over the lite e2e runs committed since the runner gave each
+Two things ask the model to save: `user_tree_save`'s description ("Save as you go,
+without asking") and a search's `reminder` ("Keeping research notes"). The server's
+instructions ask only for a research note.
+
+**Lite runs.** The count is taken over the lite e2e runs committed since the runner gave each
 run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among its
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
@@ -1362,3 +1382,14 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 
 The number is written here once at least 20 such runs exist. Whether saving helps, and
 how often a save adds someone already in the tree, are not measured yet.
+
+**Claude Desktop.** The count is taken over the comparison tests' MCP arms
+(`docs/comparison-testing-guide.md`), from each run's comment with the line
+`AI Research tree: saved yes/no`, where `saved` means a `user_tree_save` call made
+before `closing.md` was asked for. A run counts unless its tester marked it as not
+counting, or it ran on a branch build. A run that gives no build ID counts.
+
+| Search reminder | Runs | Saved |
+|---|---|---|
+| Off: from when the save tools went on the tool list, to 2026-12-18 11:15 UTC | 38 (37 tests) | 1 |
+| On | not counted yet | |

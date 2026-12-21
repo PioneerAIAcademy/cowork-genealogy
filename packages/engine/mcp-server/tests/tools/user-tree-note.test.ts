@@ -432,17 +432,21 @@ describe("a note write that fails", () => {
 describe("the search count, the reminders and the server's instructions", () => {
   // Each half loads the server afresh with the tool list mocked, never the real one, so
   // both halves test the gate whatever the real list holds; and with the search
-  // reminder mocked on, since it starts off (`SEARCH_REMINDER_ON`). `"real"` mocks
-  // neither. The search tools answer from these totals.
+  // reminder mocked on, so they do not depend on `SEARCH_REMINDER_ON` either. A tool's
+  // name, `"user_tree_copy"` or `"user_tree_save"`, also leaves that tool off the list,
+  // with user_tree_note on it. `"real"` mocks neither. The search tools answer from these
+  // totals.
   const totals = { record: 5, fulltext: 7 };
 
-  async function serverWith(on: boolean | "real") {
+  async function serverWith(on: boolean | "user_tree_copy" | "user_tree_save" | "real") {
     vi.resetModules();
     if (on !== "real") {
       vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
         const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
         const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
-        const others = actual.allToolSchemas.filter((s) => s.name !== "user_tree_note");
+        const others = actual.allToolSchemas.filter(
+          (s) => s.name !== "user_tree_note" && s.name !== on,
+        );
         return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
       });
       vi.doMock("../../src/utils/note-reminder.js", async (importOriginal) => ({
@@ -462,7 +466,7 @@ describe("the search count, the reminders and the server's instructions", () => 
     const { callTool } = await import("../helpers/call-tool.js");
     const { connectedClient } = await import("../helpers/list-tools.js");
     const { userTreeNoteTool: noteAfterReset } = await import("../../src/tools/user-tree-note.js");
-    const { NOTE_INSTRUCTIONS, FIND_REMINDER, SEARCH_REMINDER_ON } = await import("../../src/utils/note-reminder.js");
+    const { NOTE_INSTRUCTIONS, FIND_REMINDER } = await import("../../src/utils/note-reminder.js");
     const refresh = await import("../../src/auth/refresh.js");
     vi.mocked(refresh.getValidToken).mockResolvedValue("test-token");
     const search = async (tool: "record_search" | "fulltext_search", found: boolean) => {
@@ -487,7 +491,6 @@ describe("the search count, the reminders and the server's instructions", () => 
       note: (input: unknown) => noteAfterReset(input as never, LOCAL),
       NOTE_INSTRUCTIONS,
       FIND_REMINDER,
-      SEARCH_REMINDER_ON,
     };
   }
 
@@ -507,10 +510,16 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(await on.search("fulltext_search", true)).not.toHaveProperty("reminder");
     const third = await on.search("record_search", true);
     expect(Object.keys(third)[0]).toBe("reminder");
-    expect(third.reminder).toBe("3 searches since your last research note: add them to it with user_tree_note before you answer.");
+    expect(third.reminder).toBe(
+      "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
+        "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
+        "user_tree_note, and save what you conclude with user_tree_save.",
+    );
     expect(third.totalMatches).toBe(5);
     expect((await on.search("fulltext_search", false)).reminder).toBe(
-      "4 searches since your last research note (1 found nothing): add them to it with user_tree_note before you answer.",
+      "4 searches not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
+        "are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to " +
+        "their note with user_tree_note, and save what you conclude with user_tree_save.",
     );
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await on.search("record_search", true)).not.toHaveProperty("reminder");
@@ -519,7 +528,9 @@ describe("the search count, the reminders and the server's instructions", () => 
     install(base());
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Salem deaths: nothing"] } });
     expect((await on.search("record_search", false)).reminder).toBe(
-      "1 search since your last research note (1 found nothing): add them to it with user_tree_note before you answer.",
+      "1 search not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
+        "are researching with user_tree_copy if they are not in the researcher's own tree yet, add this search to " +
+        "their note with user_tree_note, and save what you conclude with user_tree_save.",
     );
 
     const off = await serverWith(false);
@@ -527,17 +538,32 @@ describe("the search count, the reminders and the server's instructions", () => 
     for (let i = 0; i < 4; i++) expect(await off.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
   });
 
-  it("a search's answer carries no reminder while user_tree_note is on the tool list", async () => {
+  it("the real server's search answer begins with `reminder` from the third search", async () => {
     install(base());
     const real = await serverWith("real");
-    // The notes are on (the instructions are sent): only the search reminder is off.
     expect(await real.instructions()).toBe(real.NOTE_INSTRUCTIONS);
-    expect(real.SEARCH_REMINDER_ON).toBe(false);
-    for (let i = 0; i < 4; i++) {
-      expect(await real.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
-      expect(await real.search("fulltext_search", false)).not.toHaveProperty("reminder");
-    }
+    expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
+    expect(await real.search("fulltext_search", true)).not.toHaveProperty("reminder");
+    const third = await real.search("record_search", true);
+    expect(Object.keys(third)[0]).toBe("reminder");
+    expect(third.reminder).toBe(
+      "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
+        "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
+        "user_tree_note, and save what you conclude with user_tree_save.",
+    );
+    await real.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
+    expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
   });
+
+  it.each(["user_tree_copy", "user_tree_save"] as const)(
+    "a search's answer carries no reminder while %s is not on the tool list, though the instructions are sent",
+    async (missing) => {
+      install(base());
+      const without = await serverWith(missing);
+      expect(await without.instructions()).toBe(without.NOTE_INSTRUCTIONS);
+      for (let i = 0; i < 4; i++) expect(await without.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+    },
+  );
 
   it("each researcher has a count of their own", async () => {
     install(base());

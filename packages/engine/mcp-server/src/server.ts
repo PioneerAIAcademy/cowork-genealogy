@@ -110,11 +110,15 @@ import { rejectUnknownArgs } from "./utils/unknown-args.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
 /**
- * The server's instructions and each note `reminder` are sent only while
- * user_tree_note is on the tool list: until then they would name a tool the model
- * does not have (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
+ * The server's instructions and `user_tree_find`'s and `user_tree_copy`'s reminders are
+ * sent only while user_tree_note is on the tool list, and a search's reminder only while
+ * user_tree_copy, user_tree_note and user_tree_save all are, since its text names all
+ * three: a reminder never names a tool missing from this server's list. A client that
+ * lists a tool but refuses its calls (the skill-case runner refuses every user_tree_
+ * tool) still gets them (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
  */
 const NOTES_ON = ADVERTISED_TOOLS.has("user_tree_note");
+const SAVES_ON = ["user_tree_copy", "user_tree_note", "user_tree_save"].every((t) => ADVERTISED_TOOLS.has(t));
 
 
 export function createServer(principal: Principal): Server {
@@ -624,13 +628,13 @@ export function createServer(principal: Principal): Server {
   // A connector caller's refusals and raised routine answers (`RoutineAnswer`) are
   // ordinary results (`connectorToolResult`): a host
   // draws `isError` as a red error box in front of the user. Every other surface is as it was.
-  // A search's answer carries the note reminder (`noteSearchReminder`) while it is on
-  // (`SEARCH_REMINDER_ON`, off for a baseline), which replaces only an envelope that
+  // A search's answer carries the reminder (`noteSearchReminder`) while it is on
+  // (`SEARCH_REMINDER_ON`) and its tools are listed (`SAVES_ON`), which replaces only an envelope that
   // is not an error, so the refusal and routine tags `connectorToolResult` reads are
   // never lost.
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const answered = await callTool(request);
-    const result = NOTES_ON && SEARCH_REMINDER_ON ? noteSearchReminder(principal, request.params.name, answered) : answered;
+    const result = SAVES_ON && SEARCH_REMINDER_ON ? noteSearchReminder(principal, request.params.name, answered) : answered;
     return connector ? connectorToolResult(result) : result;
   });
   return server;
