@@ -1365,7 +1365,8 @@ each log's `tool_calls` (never a text search, which also matches a refusal or th
 narration). The runs are split two ways, and never pooled: by tool search (the log's
 `tool_search`; a log without it ran with tool search off) and by the search reminder
 (the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
-its `engine_commit`, and one that names a commit git does not hold, or a `.dirty`
+its `engine_commit`. A commit the clone does not hold, such as one on a branch since
+deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
 build, is `unknown`). A later change to the reminder or to the server's instructions
 needs its own cut. From the repository root:
 
@@ -1375,7 +1376,12 @@ import glob, json, re, subprocess
 def reminder(r):
     if 'search_reminder' in r:
         return r['search_reminder']
-    shown = subprocess.run(['git', 'show', (r.get('engine_commit') or '') + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
+    commit = r.get('engine_commit') or ''
+    show = lambda: subprocess.run(['git', 'show', commit + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
+    shown = show()
+    if shown.returncode != 0 and re.fullmatch('[0-9a-f]{40}', commit):
+        subprocess.run(['git', 'fetch', '-q', 'origin', commit], capture_output=True)
+        shown = show()
     found = re.findall(r'SEARCH_REMINDER_ON\s*=\s*(true|false)', shown.stdout) if shown.returncode == 0 else []
     return found[0] == 'true' if len(found) == 1 else None
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
