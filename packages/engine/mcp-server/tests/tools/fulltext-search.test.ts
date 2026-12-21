@@ -827,7 +827,8 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     const text = props.collectionId?.description ?? "";
     expect(text).toContain("A page is filed in several collections");
     expect(text).toContain("still in the one filtered for");
-    expect(text).toContain("includeFacets: true");
+    expect(text).toContain("includeFacets: true lists the collections");
+    expect(text).not.toContain("every collection");
   });
 
   it("declares no project input of its own", () => {
