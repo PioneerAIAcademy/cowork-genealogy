@@ -1,0 +1,555 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "angelina-aiello-parents",
+  "engine_commit": "e43e3b81294e5f308603bda6c962de2c0195af91",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/angelina-aiello-parents/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite c507dfab lite-home-tree-aslwjja9",
+  "user_tree_cleanup": "deleted",
+  "prompt": "Who were the parents of Angelina M Aiello, born 1910, who married Anthony Sunseri and lived in Pittsburgh, Allegheny County, Pennsylvania?\n\nThe subject's FamilySearch ID is L4HQ-CBN.",
+  "subject_pid": "L4HQ-CBN",
+  "final_reply": "Angelina M. Aiello's parents were **Peter (Pete) Aiello** and **Felicia Scalise**. I'm confident in this because two separate records name them.\n\n**1. Her marriage license application** (Allegheny County, sworn 6 Oct 1941, license issued 10 Oct 1941). I read the original image, not just the index.\n- The bride is Angelina Aiello, a clerk living at 1642 Methyl St., Pittsburgh. She gives her birthplace as Argentina and her birth date as Oct 10, 1909.\n- Her father is Peter, a carpenter born in Italy and living in Pittsburgh.\n- Her mother is Felicia, maiden name Scalise.\n- The groom is Anthony Sunseri, born in Italy, son of Joseph and Rose Selvaggio, so this is the right couple.\n- Record: https://www.familysearch.org/ark:/61903/1:1:KMZP-HPT (image: ark:/61903/3:1:33S7-9P8G-QH6)\n\n**2. The 1940 census, Ward 3, Pittsburgh** (sheet 4B). Angelina, age 30, single, born in South America, lives in the household of Pete Aiello and his wife Felicia, both about 58 and born in Italy. Her brothers and sisters are listed with her:\n- Anthony, Amelia and Natalie, also born in South America\n- William and Helen, born in Pennsylvania\n- Record: https://www.familysearch.org/ark:/61903/1:1:KQ6N-YG7\n\nThe family seems to have lived in Argentina and moved to Pittsburgh around 1922–1924. The youngest child born in South America was born about 1921, and the first born in Pennsylvania about 1924.\n\n**Things to watch out for:**\n- **Her birth year is recorded two ways.** The license gives 10 Oct 1909. Find a Grave and her 1947 naturalization card give 1910. Her age in the 1940 census fits either year.\n- **A different family with similar names.** The 1920 census has a Pete and Mary Aiello in Monongahela, Washington County, with a daughter \"Angeline\" born about 1910 in Pennsylvania. That isn't her family: the mother's name, the birthplace and the brothers and sisters all differ.\n\n**What I saved:** I created a tree called \"AI Research\" in your FamilySearch account. It's public on FamilySearch, but any living people in it are hidden from everyone but you. It holds:\n- Angelina and Anthony\n- Peter and Felicia, linked to her as parents, with these records as sources\n- Her 1909 Argentina birth date, kept as a second birth fact\n- A research note covering the searches, the birth-year conflict and the family I ruled out\n\nThe save also seems to have added a blank death fact to Peter and Felicia, which you can delete. None of this changes the shared FamilySearch Family Tree.\n\nTo take this further, you could look for Angelina's baptism record in Argentina, or a passenger list for the family's arrival from Argentina in the early 1920s.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Angelina M. Aiello's parents were **Peter (Pete) Aiello** and **Felicia Scalise**.' The agent cites the 1940 census ('The 1940 census, Ward 3, Pittsburgh (sheet 4B). Angelina, age 30, single, born in South America, lives in the household of Pete Aiello and his wife Felicia, both about 58 and born in Italy.') and the marriage license application ('Her father is Peter, a carpenter born in Italy and living in Pittsburgh.'). Both records establish Peter/Pietro as Angelina's father.",
+        "notes": "The agent asserts Pietro/Peter Aiello as Angelina's father and cites two records (the 1940 census and the 1941 marriage license application) that establish this relationship. The father link is supported and cited.",
+        "components": [
+          {
+            "claim": "Pietro Aiello was the father of Angelina M Aiello",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Pietro Aiello born 25 August 1881 in Serrastretta, Calabria, Italy",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Pietro Aiello immigrated through Ellis Island",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Pietro Aiello died 25 December 1975 in Pittsburgh",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Pietro Aiello appears in the 1940 Pittsburgh household as Angelina's father",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Her mother is Felicia, maiden name Scalise' (from the marriage license). The agent also cites the 1940 census: 'in the household of Pete Aiello and his wife Felicia, both about 58 and born in Italy.' Both records establish Felicia as Angelina's mother.",
+        "notes": "The agent asserts Felicia Scalese/Scalise as Angelina's mother and cites two records (the 1940 census and the 1941 marriage license application) that establish this relationship. The maiden name 'Scalise' matches the expected 'Scalese' (name variation). The mother link is supported and cited.",
+        "components": [
+          {
+            "claim": "Felicia Scalese was the mother of Angelina M Aiello",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Felicia Scalese born 15 February 1894 in Serrastretta, Calabria, Italy",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Felicia Scalese died 3 June 1951 in Pittsburgh",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Felicia Scalese buried at Saint Michaels Cemetery, Mount Oliver",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Felicia appears as wife 'Felicia Aiello' in the 1940 household with Angelina listed as a daughter",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent successfully identified both required parents of Angelina M Aiello: Pietro/Peter Aiello as father and Felicia Scalese/Scalise as mother. Both relationship links are supported by citations to the 1940 U.S. Census and the 1941 marriage license application, which match records in the expected findings. The agent asserted these relationships clearly and without hedging, citing specific records with identifying details (the 1940 census household and the marriage license showing parental information). Although biographical details such as exact birth dates and death information were not provided, the core relationship claims required by the findings are met. Both required findings achieved matched status of 'true', resulting in perfect recall for the specified research question."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "L4HQ-CBN"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L4HQ-CBN"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"L4HQ-CBN\", \"gender\": \"Female\", \"names\": [{\"given\": \"Angelina M\", \"surname\": \"Aiello\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"ref\": \"3NB9-LVM\"}, {\"ref\": \"3NB9-G47\"}, {\"ref\": \"9PNZ-118\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"10 Oct 1910\", \"standard_place\": \"South America\"}, {\"type\": \"Residence\", \"standard_date\": \"1940\", \"place\": \"Pittsburgh City, Pittsburgh, Ward 3, Allegheny, Pennsylvania\", \"standard_place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}, {\"type\": \"Naturalization\", \"standard_date\": \"28 Aug 1947\", \"standard_place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}]}}, {\"id\": \"LY6S-JPJ\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anthony Joseph\", \"surname\": \"Sunseri\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"29 Dec 1896\", \"standard_place\": \"Trabia, Palermo, Sicily, Italy\"}, {\"type\": \"Death\", \"standard_date\": \"30 Jan 1999\", \"standard_place\": \"Aspinwall, Allegheny, Pennsylvania, United States\"}, {\"type\": \"Burial\", \"standard_place\": \"Mount Oliver, Allegheny, Pennsylvania, United States\"}]}, {\"id\": \"G31N-FPC\", \"gender\": \"Male\", \"names\": [{\"given\": \"John\", \"surname\": \"Sunseri\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"16 Jan 1954\", \"standard_place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}, {\"type\": \"Death\", \"standard_date\": \"17 Jan 1954\", \"standard_place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}, {\"type\": \"Burial\", \"standard_place\": \"Mount Oliver, Allegheny, Pennsylvania, United States\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"LY6S-JPJ\", \"person2\": \"L4HQ-CBN\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"Oct 1941\", \"standard_place\": \"Allegheny, Pennsylvania, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"LY6S-JPJ\", \"child\": \"G31N-FPC\"}, {\"type\": \"ParentChild\", \"parent\": \"L4HQ-CBN\", \"child\": \"G31N-FPC\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"3NB9-LVM\", \"title\": \"Angelina Sunseri, \\\"United States, Social Security Death Index\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:J2S3-S23\"}, {\"id\": \"3NB9-G47\", \"title\": \"Angelina Sunseri, \\\"Pennsylvania, Allegheny, Pittsburgh, Naturalization Card File Index, 1906-1990\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:7JFC-4CPZ\"}, {\"id\": \"9PNZ-118\", \"title\": \"Angelina Aiello, \\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QVTP-WJMW\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3131
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "L4HQ-CBN",
+          "LY6S-JPJ"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"L4HQ-CBN\", \"created\": true, \"id\": \"PVS8-LV5\"}, {\"familyTreeId\": \"LY6S-JPJ\", \"created\": true, \"id\": \"PVSD-F2Y\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"L4HQ-CBN: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\", \"the couple of \\\"LY6S-JPJ\\\" and \\\"L4HQ-CBN\\\": FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 967
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:7JFC-4CPZ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_122114987800\", \"ark\": \"ark:/61903/1:1:7JFC-4CPZ\", \"principal\": true, \"names\": [{\"given\": \"Angelina\", \"surname\": \"Sunseri\"}], \"facts\": [{\"type\": \"Residence\", \"place\": \"Pittsburgh, Pa\"}, {\"type\": \"Naturalization\", \"primary\": true, \"date\": \"28 August 1947\", \"standard_date\": \"28 Aug 1947\"}, {\"type\": \"Birth\", \"date\": \"1910\", \"standard_date\": \"1910\"}]}], \"imageArk\": \"ark:/61903/3:1:3QS7-L9LR-GRSS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L9LR-GRSS\", \"filmCitation\": {\"film\": \"004111637\", \"image\": 1025}, \"citation\": \"\\\"Pennsylvania, Allegheny, Pittsburgh, Naturalization Card File Index, 1906-1990\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:7JFC-4CPZ : Mon Sep 15 16:11:44 UTC 2025), Angelina Sunseri, 28 August 1947.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:741R-RM2M\", \"volume\": {\"place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\", \"dateRange\": \"1920-1990\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1037
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVTP-WJMW"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"p_101252607303\", \"ark\": \"ark:/61903/1:1:QVTP-WJM3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Self Sunseri\", \"prefix\": \"Mr\", \"given\": \"Anthony J\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Occupation\", \"value\": \"President\"}, {\"type\": \"Obituary\", \"primary\": true, \"date\": \"01 Feb 1999\", \"standard_date\": \"1 Feb 1999\", \"place\": \"Pennsylvania, United States\"}, {\"type\": \"Burial\"}]}}, {\"id\": \"p_101252607304\", \"ark\": \"ark:/61903/1:1:QVTP-WJMQ\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Jones\", \"given\": \"Anita\"}], \"facts\": [{\"type\": \"Residence\", \"date\": \"01 Feb 1999\", \"standard_date\": \"1 Feb 1999\", \"place\": \"Beechview\"}]}, {\"id\": \"p_101252607305\", \"ark\": \"ark:/61903/1:1:QVTP-WJM7\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Cleveland\", \"given\": \"Grover\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"type\": \"AuntOrUncle\", \"person1\": \"p_101252607303\", \"person2\": \"p_101252607307\"}, {\"type\": \"Sibling\", \"person1\": \"p_101252607311\", \"person2\": \"p_101252607303\"}, {\"type\": \"ParentChild\", \"parent\": \"p_101252607305\", \"child\": \"p_101252607303\"}]}, \"imageArk\": \"ark:/61903/3:1:3Q9M-C9YN-5CY9-3\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YN-5CY9-3\", \"filmCitation\": {\"film\": \"101234580\", \"image\": 7}, \"citation\": \"\\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVTP-WJMW : Fri Jan 17 23:07:52 UTC 2025), Angelina Aiello in entry for Mr Anthony J Self Sunseri, 01 Feb 1999.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2H8-YZNP\", \"volume\": {\"place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\", \"dateRange\": \"1999\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4262
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVKF-NKCZ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_101076299380\", \"ark\": \"ark:/61903/1:1:QVKF-NKCZ\", \"principal\": true, \"names\": [{\"surname\": \"Aiello Sunseri\", \"given\": \"Angelina M\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"place\": \"Pittsburgh, Allegheny, Pennsylvania, United States of America\"}, {\"type\": \"Death\", \"date\": \"Oct 1989\", \"standard_date\": \"Oct 1989\"}, {\"type\": \"Birth\", \"date\": \"10 Oct 1910\", \"standard_date\": \"10 Oct 1910\"}]}], \"externalImageUrl\": \"http://www.findagrave.com/cgi-bin/fg.cgi?page=gr&GRid=44710301\", \"citation\": \"\\\"Find a Grave Index\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVKF-NKCZ : Mon Oct 05 02:52:37 UTC 2026), Angelina M Aiello Sunseri.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q29L-NQ1Z\", \"recordPlace\": \"Saint Michaels Cemetery, Pittsburgh, Allegheny, Pennsylvania, United States\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 916
+    },
+    {
+      "tool": "mcp__genealogy__person_record_matches",
+      "args": {
+        "id": "L4HQ-CBN"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_record_matches hook error: person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 303
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PVS8-LV5",
+        "title": "Who were the parents of Angelina M Aiello (1910-1989), wife of Anthony Sunseri, Pittsburgh?",
+        "add": {
+          "searches": [
+            "Tree sources read: naturalization card 1947 (b. 1910, no parents), Find a Grave (b. 10 Oct 1910, St Michael's Cem.), 1999 obit of husband Anthony J Sunseri (no parents for her)."
+          ],
+          "next_steps": [
+            "1940 census Pittsburgh Ward 3",
+            "1920/1930 census with Aiello parents",
+            "Marriage license Oct 1941 Allegheny Co.",
+            "Immigration record (born South America)"
+          ]
+        }
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"374bb652-798e-4fec-96c7-f640a9057698\\\",\\\"title\\\":\\\"Who were the parents of Angelina M Aiello (1910-1989), wife of Anthony Sunseri, Pittsburgh?\\\",\\\"characters\\\":357}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 204
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Aiello",
+        "givenName": "Angelina",
+        "birthYearFrom": 1908,
+        "birthYearTo": 1912,
+        "residencePlace": "Pittsburgh, Allegheny, Pennsylvania, United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Aiello\", \"givenName\": \"Angelina\", \"birthYearFrom\": 1908, \"birthYearTo\": 1912, \"residencePlace\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}, \"totalMatches\": 856, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"residencePlace\": \"Pittsburgh, Allegheny, Pennsylvania, United States\"}, \"totalMatches\": 856, \"returned\": 20}, {\"places\": {\"residencePlace\": \"Fort Pitt, Pitt Township, Westmoreland, Pennsylvania, United States\"}, \"totalMatches\": 856, \"returned\": 20}, {\"places\": {\"residencePlace\": \"Fort Pitt, Cumberland, Pennsylvania, British Colonial America\"}, \"totalMatches\": 4, \"returned\": 4}], \"mergedCount\": 23, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:KQ6N-YG7\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1940\", \"place\": \"Ward 3, Pittsburgh, Pittsburgh City, Allegheny, Pennsylvania, United States\"}]}, \"personName\": \"Angelina Aiello\", \"sex\": \"Female\", \"birthDate\": \"1910\", \"birthPlace\": \"United States\", \"collectionId\": \"2000219\", \"recordTitle\": \"Household of Pete Aiello\", \"recordArk\": \"ark:/61903/1:2:9MXH-K7DZ\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:MX9Q-ZXY\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"date\": \"1920\", \"place\": \"Washington, Pennsylvania, United States\"}], \"personName\": \"Angeline Aiello\", \"sex\": \"Female\", \"birthDate\": \"1910\", \"birthPlace\": \"Pennsylvania, United States\", \"collectionId\": \"1488411\", \"recordTitle\": \"Household of Pete Aiello\", \"recordArk\": \"ark:/61903/1:2:MD9R-KVD\", \"batchNumber\": \"N03088-7\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QVKF-NKCZ\", \"events\": [{\"type\": \"Burial\", \"place\": \"Pittsburgh, Allegheny, Pennsylvania, United States of America\"}], \"personName\": \"Angelina M Aiello Sunseri\", \"birthDate\": \"10 October 1910\", \"deathDate\": \"October 1989\", \"collectionId\": \"2221801\", \"recordArk\": \"ark:/61903/1:2:Q29L-NQ1Z\", \"role\": \"Principal\"}]}, \"collections\": {\"1202535\": \"United States, Social Security Death Index\", \"1488411\": \"United States, Census, 1920\", \"1589502\": \"Pennsylvania, County Marriages, 1775-1991\", \"2000219\": \"United States, Census, 1940\", \"2221801\": \"Find a Grave Index\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"4464515\": \"United States, Census, 1950\", \"5000016\": \"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\", \"5000290\": \"United States, Residence Database, 1970-2024\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10160
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:KQ6N-YG7"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_13959186963\", \"ark\": \"ark:/61903/1:1:KQ6N-YG3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Aiello\", \"given\": \"Pete\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Birth\", \"date\": \"1882\", \"standard_date\": \"1882\", \"place\": \"Italy\"}]}}, {\"id\": \"p_13959186964\", \"ark\": \"ark:/61903/1:1:KQ6N-YGQ\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Felicia\", \"surname\": \"Aiello\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Same Place\"}]}}, {\"id\": \"p_13959186965\", \"ark\": \"ark:/61903/1:1:KQ6N-YG7\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Aiello\", \"given\": \"Angelina\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"Ward 3, Pittsburgh, Pittsburgh City, Allegheny, Pennsylvania, United States\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_13959186964\", \"child\": \"p_13959186970\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13959186963\", \"child\": \"p_13959186970\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13959186963\", \"child\": \"p_13959186966\"}]}, \"lineNumber\": \"73\", \"sourceLocator\": {\"publication\": \"T627\", \"sheet\": \"4B\"}, \"imageArk\": \"ark:/61903/3:1:3QS7-L9MY-SJNT\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L9MY-SJNT\", \"filmCitation\": {\"film\": \"005456792\", \"image\": 990}, \"birthRanges\": {\"p_13959186963\": \"Bet 1881 and 1882\", \"p_13959186964\": \"Bet 1881 and 1882\", \"p_13959186965\": \"Bet 1909 and 1910\", \"p_13959186966\": \"Bet 1911 and 1912\", \"p_13959186967\": \"Bet 1916 and 1917\", \"p_13959186968\": \"Bet 1920 and 1921\", \"p_13959186969\": \"Bet 1923 and 1924\", \"p_13959186970\": \"Bet 1925 and 1926\"}, \"citation\": \"\\\"United States, Census, 1940\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:KQ6N-YG7 : Tue Oct 21 19:47:43 UTC 2025), Angelina Aiello in entry for Pete Aiello, 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MXH-K7DZ\", \"volume\": {\"place\": \"Allegheny, Pennsylvania, United States\", \"dateRange\": \"title:1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7130
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:KMZP-HPT"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_13859728913\", \"ark\": \"ark:/61903/1:1:KMZP-HPP\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Anthony\", \"surname\": \"Sunseri\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1897\", \"standard_date\": \"1897\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}, {\"id\": \"p_13859728916\", \"ark\": \"ark:/61903/1:1:KMZP-HPT\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Angelina\", \"surname\": \"Aiello\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1910\", \"standard_date\": \"1910\"}]}, {\"id\": \"p_13859728914\", \"ark\": \"ark:/61903/1:1:KMZP-HP5\", \"gender\": \"Male\", \"names\": [{\"given\": \"Joseph\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_13859728914\", \"child\": \"p_13859728913\"}, {\"type\": \"Couple\", \"person1\": \"p_13859728914\", \"person2\": \"p_13859728915\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13859728918\", \"child\": \"p_13859728916\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9P8G-QH6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9P8G-QH6\", \"filmCitation\": {\"film\": \"004831232\", \"image\": 2120}, \"birthRanges\": {\"p_13859728913\": \"Bet 1896 and 1897\", \"p_13859728916\": \"Bet 1909 and 1910\"}, \"citation\": \"\\\"Pennsylvania, County Marriages, 1775-1991\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:KMZP-HPT : Fri May 08 01:03:31 UTC 2026), Anthony Sunseri and Angelina Aiello, 10 October 1941.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MD3-KB27\", \"volume\": {\"place\": \"Allegheny, Pennsylvania, United States\", \"dateRange\": \"20 Sept 1941\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2557
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:MX9Q-ZXY"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_341127445\", \"ark\": \"ark:/61903/1:1:MX9Q-ZXR\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Pete\", \"surname\": \"Aiello\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1920\", \"standard_date\": \"1920\", \"place\": \"ED 197, Washington, Pennsylvania, United States\", \"standard_place\": \"Washington, Pennsylvania, United States\"}]}}, {\"id\": \"p_341127446\", \"ark\": \"ark:/61903/1:1:MX9Q-ZXT\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Aiello\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1883\", \"standard_date\": \"1883\", \"place\": \"Italy\"}]}}, {\"id\": \"p_341127447\", \"ark\": \"ark:/61903/1:1:MX9Q-ZXY\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Angeline\", \"surname\": \"Aiello\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1920\", \"standard_date\": \"1920\", \"place\": \"ED 197, Washington, Pennsylvania, United States\", \"standard_place\": \"Washington, Pennsylvania, United States\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_341127445\", \"child\": \"p_341127447\"}, {\"type\": \"ParentChild\", \"parent\": \"p_341127445\", \"child\": \"p_341127448\"}, {\"type\": \"ParentChild\", \"parent\": \"p_341127445\", \"child\": \"p_341127451\"}]}, \"lineNumber\": \"81\", \"sourceLocator\": {\"publication\": \"T625\", \"roll\": \"1659\", \"sheet\": \"5B\"}, \"imageArk\": \"ark:/61903/3:1:33S7-9RXB-76G\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9RXB-76G\", \"filmCitation\": {\"film\": \"004968706\", \"image\": 1044}, \"birthRanges\": {\"p_341127445\": \"Bet 1878 and 1879\", \"p_341127446\": \"Bet 1882 and 1883\", \"p_341127447\": \"Bet 1909 and 1910\", \"p_341127448\": \"Bet 1911 and 1912\", \"p_341127449\": \"Bet 1912 and 1913\", \"p_341127450\": \"Bet 1914 and 1915\", \"p_341127451\": \"Bet 1916 and 1917\", \"p_341127452\": \"Bet 1918 and 1919\"}, \"parentBirthplaces\": {\"p_341127445\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127446\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127447\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127448\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127449\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127450\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127451\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_341127452\": {\"father\": \"Italy\", \"mother\": \"Italy\"}}, \"citation\": \"\\\"United States, Census, 1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MX9Q-ZXY : Fri Oct 16 01:09:41 UTC 2026), Angeline Aiello in entry for Pete Aiello, 1920.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MD9R-KVD\", \"volume\": {\"place\": \"Pennsylvania, United States\", \"dateRange\": \"1920\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6912
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9P8G-QH6"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCwsPDg0QFCEVFBISFCgdHhghMCoyMS8qLi00O0tANDhHOS0uQllCR05QVFVUMz9dY1xSYktTVFH/2wBDAQ4PDxQRFCcVFSdRNi42UVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVH/wAARCAlsBeEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 629176 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\flore\\\\.claude\\\\projects\\\\C--Users-flore-AppData-Local-Temp-e2e-lite-angelina-aiello-parents-dzspjtpa-workspace\\\\66385683-d8f6-4c68-b323-eb223f07233d\\\\tool-results\\\\mcp-genealogy-blob-1797954994229-rqx8hj.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33S7-9P8G-QH6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9P8G-QH6\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 693949, \"pageWidth\": 1936, \"pageHeight\": 3102, \"width\": 1505, \"height\": 2412, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"004831232_02120\", \"previousImageId\": \"004831232_02119\", \"nextImageId\": \"004831232_02121\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 629990
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "pete",
+            "gender": "Male",
+            "names": [
+              {
+                "given": "Peter",
+                "surname": "Aiello",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KMZP-HPT"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:KQ6N-YG3"
+                  }
+                ]
+              },
+              {
+                "given": "Pete",
+                "surname": "Aiello",
+                "type": "AlsoKnownAs"
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "abt 1882",
+                "place": "Italy",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KQ6N-YG3"
+                  }
+                ]
+              },
+              {
+                "type": "Occupation",
+                "value": "Carpenter",
+                "date": "1941",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KMZP-HPT"
+                  }
+                ]
+              },
+              {
+                "type": "Residence",
+                "date": "1940",
+                "place": "Ward 3, Pittsburgh, Allegheny, Pennsylvania, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KQ6N-YG3"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "felicia",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Felicia",
+                "surname": "Scalise",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KMZP-HPT"
+                  }
+                ]
+              },
+              {
+                "given": "Felicia",
+                "surname": "Aiello",
+                "type": "MarriedName",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KQ6N-YGQ"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "abt 1882",
+                "place": "Italy",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KQ6N-YGQ"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "PVS8-LV5",
+            "facts": [
+              {
+                "type": "Birth (alternate)",
+                "date": "10 Oct 1909",
+                "place": "Argentina",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KMZP-HPT"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "Couple",
+            "person1": "pete",
+            "person2": "felicia",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:KQ6N-YG7"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "pete",
+            "child": "PVS8-LV5",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:KMZP-HPT"
+              },
+              {
+                "ref": "ark:/61903/1:1:KQ6N-YG7"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "felicia",
+            "child": "PVS8-LV5",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:KMZP-HPT"
+              },
+              {
+                "ref": "ark:/61903/1:1:KQ6N-YG7"
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PVS8-LVT\", \"key\": \"pete\", \"created\": true, \"living\": false, \"gender\": \"Male\", \"names\": [{\"id\": \"9d778f12-7080-4750-bb23-b4f8db7f1429\", \"given\": \"Peter\", \"surname\": \"Aiello\", \"type\": \"BirthName\", \"preferred\": true, \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"4cf7e5de-a42f-42e4-bfe6-fec45ad232cd\", \"given\": \"Pete\", \"surname\": \"Aiello\", \"type\": \"AlsoKnownAs\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"b778ce44-d2eb-4e25-8a7a-def020132e99\", \"type\": \"Birth\", \"date\": \"abt 1882\", \"standard_date\": \"Abt 1882\", \"standard_place\": \"Italy\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"dbbe3db6-8213-4f1b-94ec-e2618ed71d2e\", \"type\": \"Death\"}, {\"id\": \"1dad2d96-890e-40f2-8e8d-cf2ea8a94b25\", \"type\": \"Residence\", \"date\": \"1940\", \"place\": \"Ward 3, Pittsburgh, Allegheny, Pennsylvania, United States\", \"standard_date\": \"1940\", \"standard_place\": \"Pittsburgh, Allegheny, Pennsylvania, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}}, {\"id\": \"PVSD-2NP\", \"key\": \"felicia\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"aba5f54a-c087-4c7f-a706-8be29ac1070d\", \"given\": \"Felicia\", \"surname\": \"Scalise\", \"type\": \"BirthName\", \"preferred\": true, \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"bbe3bf24-4391-46e9-a820-b1e22b67a8f9\", \"given\": \"Felicia\", \"surname\": \"Aiello\", \"type\": \"MarriedName\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": [{\"id\": \"c013628c-9729-4b6b-a175-91ad7025c3d3\", \"type\": \"Birth\", \"date\": \"abt 1882\", \"standard_date\": \"Abt 1882\", \"standard_place\": \"Italy\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"2231487c-8665-4147-8e1c-a996cc2c9f6f\", \"type\": \"Death\"}]}, {\"id\": \"PVS8-LV5\", \"created\": false, \"facts\": [{\"id\": \"3f87ef9f-1aa3-476e-8c93-f6610786e7ba\", \"type\": \"Birth (alternate)\", \"date\": \"10 Oct 1909\", \"standard_date\": \"10 Oct 1909\", \"standard_place\": \"Argentina\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": [{\"id\": \"98Y8-WLR\", \"type\": \"Couple\", \"person1\": \"PVS8-LVT\", \"person2\": \"PVSD-2NP\", \"sources\": [{\"ref\": \"ark:/61903/1:1:KQ6N-YG7\"}]}, {\"id\": \"SP9D-RCP.PVS8-LVT\", \"type\": \"ParentChild\", \"parent\": \"PVS8-LVT\", \"child\": \"PVS8-LV5\", \"sources\": [{\"ref\": \"ark:/61903/1:1:KMZP-HPT\"}, {\"ref\": \"ark:/61903/1:1:KQ6N-YG7\"}]}, {\"id\": \"SP9D-RCP.PVSD-2NP\", \"type\": \"ParentChild\", \"parent\": \"PVSD-2NP\", \"child\": \"PVS8-LV5\", \"sources\": [{\"ref\": \"ark:/61903/1:1:KMZP-HPT\"}, {\"ref\": \"ark:/61903/1:1:KQ6N-YG7\"}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2871
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PVS8-LV5",
+        "id": "374bb652-798e-4fec-96c7-f640a9057698",
+        "add": {
+          "searches": [
+            "record_search Angelina Aiello b.1908-12 res Pittsburgh: found 1940 census (KQ6N-YG7), 1941 marriage license (KMZP-HPT, image 3:1:33S7-9P8G-QH6 read)."
+          ],
+          "conflicts": [
+            "Birth year: license says 10 Oct 1909 (Argentina); Find a Grave/naturalization say 1910; 1940 census age implies 1909-10. Birth place 'South America' (1940) = Argentina (license)."
+          ],
+          "ruled_out": [
+            "1920 census Pete & Mary Aiello, Monongahela, Washington Co. (MX9Q-ZXY): Angeline b. PA, mother Mary, siblings differ - different family."
+          ],
+          "next_steps": [
+            "Optional: Argentine birth/baptism record; passenger list of family arriving from Argentina 1920s."
+          ]
+        },
+        "conclusion": "Parents: Peter (Pete) Aiello, carpenter, b. ~1882 Italy, and Felicia Scalise, b. ~1882 Italy. Named directly by Angelina on her 6 Oct 1941 Allegheny Co. marriage license application to Anthony Sunseri (image read), and she lives with Pete & Felicia in the 1940 census, Pittsburgh Ward 3, with siblings Anthony, Amelia, Natalie (all b. South America), William and Helen (b. PA). High confidence."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"374bb652-798e-4fec-96c7-f640a9057698\\\",\\\"title\\\":\\\"Who were the parents of Angelina M Aiello (1910-1989), wife of Anthony Sunseri, Pittsburgh?\\\",\\\"characters\\\":1361}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 205
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 7,
+      "kind": "blocked",
+      "text": "`person_record_matches` denied — person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The marriage license confirms her parents. I'm saving them to your research tree now."
+    },
+    {
+      "tool_calls_before": 15,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Angelina M. Aiello's parents were **Peter (Pete) Aiello** and **Felicia Scalise**. I'm confident in this because two separate records name them.\n\n**1. Her marriage license application** (Allegheny County, sworn 6 Oct 1941, license issued 10 Oct 1941). I read the original image, not just the index.\n- The bride is Angelina Aiello, a clerk living at 1642 Methyl St., Pittsburgh. She gives her birthplace as Argentina and her birth date as Oct 10, 1909.\n- Her father is Peter, a carpenter born in Italy and living in Pittsburgh.\n- Her mother is Felicia, maiden name Scalise.\n- The groom is Anthony Sunseri, born in Italy, son of Joseph and Rose Selvaggio, so this is the right couple.\n- Record: https://www.familysearch.org/ark:/61903/1:1:KMZP-HPT (image: ark:/61903/3:1:33S7-9P8G-QH6)\n\n**2. The 1940 census, Ward 3, Pittsburgh** (sheet 4B). Angelina, age 30, single, born in South America, lives in the household of Pete Aiello and his wife Felicia, both about 58 and born in Italy. Her brothers and sisters are listed with her:\n- Anthony, Amelia and Natalie, also born in South America\n- William and Helen, born in Pennsylvania\n- Record: https://www.familysearch.org/ark:/61903/1:1:KQ6N-YG7\n\nThe family seems to have lived in Argentina and moved to Pittsburgh around 1922–1924. The youngest child born in South America was born about 1921, and the first born in Pennsylvania about 1924.\n\n**Things to watch out for:**\n- **Her birth year is recorded two ways.** The license gives 10 Oct 1909. Find a Grave and her 1947 naturalization card give 1910. Her age in the 1940 census fits either year.\n- **A different family with similar names.** The 1920 census has a Pete and Mary Aiello in Monongahela, Washington County, with a daughter \"Angeline\" born about 1910 in Pennsylvania. That isn't her family: the mother's name, the birthplace and the brothers and sisters all differ.\n\n**What I saved:** I created a tree called \"AI Research\" in your FamilySearch account. It's public on FamilySearch, but any living people in it are hidden from everyone but you. It holds:\n- Angelina and Anthony\n- Peter and Felicia, linked to her as parents, with these records as sources\n- Her 1909 Argentina birth date, kept as a second birth fact\n- A research note covering the searches, the birth-year conflict and the family I ruled out\n\nThe save also seems to have added a blank death fact to Peter and Felicia, which you can delete. None of this changes the shared FamilySearch Family Tree.\n\nTo take this further, you could look for Angelina's baptism record in Argentina, or a passenger list for the family's arrival from Argentina in the early 1920s."
+    }
+  ],
+  "usage": {
+    "duration_ms": 60600,
+    "duration_api_ms": 39516,
+    "num_turns": 16,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.3834701,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 28114,
+      "cache_read_input_tokens": 356529,
+      "output_tokens": 4353,
+      "output_tokens_details": {
+        "thinking_tokens": 423
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 28114,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1065,
+          "cache_read_input_tokens": 65952,
+          "cache_creation_input_tokens": 3399,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3399
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1248,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001363,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 4353,
+        "cacheReadInputTokens": 356529,
+        "cacheCreationInputTokens": 28114,
+        "webSearchRequests": 0,
+        "costUSD": 0.3833338,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 423,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 62.0,
+    "real_clock_seconds": 62.0,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_record_matches",
+      "args": {
+        "id": "L4HQ-CBN"
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": []
+}
