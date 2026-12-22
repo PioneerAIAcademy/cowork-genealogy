@@ -85,7 +85,7 @@ export const personReadToolSchema = {
     "`familySearches` may list ready `fulltext_search` queries that pair the " +
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
-    "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
+    "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -149,11 +149,18 @@ const FAMILY_SEARCH_MAX = 4;
 const surnameKey = (s: string): string => s.trim().toLowerCase();
 const firstWord = (s: string | undefined): string => s?.trim().split(/\s+/)[0] ?? "";
 
-/** A sister's married surname, read from her spouse in the tree. */
+/** A sister's married surname, read from her spouse in the tree, and the year and
+ *  region of her dated death or burial when the tree has them. */
 export interface SisterSpouse {
   sister: string;
   surname: string;
+  diedYear?: number;
+  diedRegion?: string;
 }
+
+/** Years after a sister's death that her estate search covers: a will is proved
+ *  within months, an heir's own estate can follow years later. */
+const SISTER_SEARCH_YEARS = 10;
 
 /**
  * True when the tree has lost the subject after the start of life: no spouse, no
@@ -223,15 +230,25 @@ export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterS
   const familyKeys = new Set([...ownKeys, ...spellings.map(surnameKey)]);
 
   const searches: FamilySearch[] = [];
-  const add = (keywords: string, why: string): void => {
-    if (!searches.some((s) => s.keywords === keywords)) searches.push({ tool: "fulltext_search", keywords, why });
+  const add = (keywords: string, why: string, extra: Partial<FamilySearch> = {}): void => {
+    if (!searches.some((s) => s.keywords === keywords)) searches.push({ tool: "fulltext_search", keywords, why, ...extra });
   };
   for (const m of sisterSpouses) {
     const surname = m.surname.trim();
     if (surname === "" || familyKeys.has(surnameKey(surname))) continue;
+    const dated = m.diedYear !== undefined;
+    const where = m.diedRegion ? ` in ${m.diedRegion}` : "";
     add(
       `+${family} +${queryTerm(surname)}`,
-      `the family surname with ${m.sister ? `${m.sister}'s` : "a sister's"} married surname: a sibling's estate, obituary or heir list may name the subject under a later surname and place`,
+      `the family surname with ${m.sister ? `${m.sister}'s` : "a sister's"} married surname${dated ? `, where and after she died${where}` : ""}: a sibling's estate, obituary or heir list may name the subject under a later surname and place`,
+      dated
+        ? {
+            ...(m.diedRegion ? { place: m.diedRegion } : {}),
+            yearFrom: m.diedYear,
+            yearTo: (m.diedYear as number) + SISTER_SEARCH_YEARS,
+            count: PARENT_SEARCH_COUNT,
+          }
+        : {},
     );
   }
   const given = firstWord(subject.names[0]?.given);
@@ -263,6 +280,24 @@ const countryOf = (std: string[]): string | undefined => {
   const p = std.at(-1) === "United Kingdom" && std.length > 1 ? std.slice(0, -1) : std;
   return p.at(-1);
 };
+/** The level below the country (a province, state or county), or the country when
+ *  that is all the place has; "United Kingdom" dropped as in `countryOf`. */
+export const regionOf = (std: string[]): string | undefined => {
+  const p = std.at(-1) === "United Kingdom" && std.length > 1 ? std.slice(0, -1) : std;
+  return p.length > 1 ? p.at(-2) : p.at(-1);
+};
+
+/** The year and region of a person's first dated Death, else Burial: the region
+ *  only from a standardized place. */
+export function diedWhereAndWhen(p: TreePerson | undefined): { diedYear?: number; diedRegion?: string } {
+  const facts = p?.facts ?? [];
+  const f =
+    facts.find((x) => x.type === "Death" && yearOf(x) !== undefined) ??
+    facts.find((x) => x.type === "Burial" && yearOf(x) !== undefined);
+  if (!f) return {};
+  const region = regionOf(parts(f.standard_place));
+  return { diedYear: yearOf(f), ...(region ? { diedRegion: region } : {}) };
+}
 /** The town a notice names: the first part of a place, or for a standardized place of
  *  more than four parts (a district inside a city), the fourth part from the end. */
 const townOf = (f: TreeFact): string | undefined => {
@@ -388,10 +423,12 @@ export async function readSisterSpouses(
       const spouseIds = read.relationships
         .filter((r) => r.type === "Couple" && (r.person1 === id || r.person2 === id))
         .map((r) => (r.person1 === id ? r.person2 : r.person1));
-      const sister = firstWord(read.persons.find((p) => p.id === id)?.names[0]?.given);
+      const self = read.persons.find((p) => p.id === id);
+      const sister = firstWord(self?.names[0]?.given);
+      const died = diedWhereAndWhen(self);
       return read.persons
         .filter((p) => spouseIds.includes(p.id))
-        .map((p) => ({ sister, surname: p.names[0]?.surname?.trim() ?? "" }))
+        .map((p) => ({ sister, surname: p.names[0]?.surname?.trim() ?? "", ...died }))
         .filter((m) => m.surname !== "");
     } catch {
       return [];

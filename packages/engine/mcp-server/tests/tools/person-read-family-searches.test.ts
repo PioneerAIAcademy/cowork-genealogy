@@ -13,6 +13,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import {
+  diedWhereAndWhen,
   familySearchesFor,
   familySurnameTerm,
   parentSearches,
@@ -158,6 +159,46 @@ describe("familySearchesFor", () => {
   it("offers at most four searches", () => {
     const spouses = ["Holtan", "Berg", "Dahl", "Moe", "Lie"].map((surname) => ({ sister: "Marith", surname }));
     expect(familySearchesFor(stoppedEarly([sister]), spouses)).toHaveLength(4);
+  });
+
+  it("searches where and after a sister died when her death is dated", () => {
+    const out = familySearchesFor(stoppedEarly([sister]), [
+      { sister: "Marith", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" },
+      { sister: "Anne", surname: "Berg", diedYear: 1901 },
+      { sister: "Kari", surname: "Dahl" },
+    ]);
+    expect(out[0]).toMatchObject({ keywords: "+Eng*s?n +Holtan", place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20 });
+    expect(out[0].why).toContain("where and after she died in Ontario");
+    expect(out[1]).toMatchObject({ keywords: "+Eng*s?n +Berg", yearFrom: 1901, yearTo: 1911, count: 20 });
+    expect(out[1]).not.toHaveProperty("place");
+    expect(out[2].keywords).toBe("+Eng*s?n +Dahl");
+    for (const k of ["place", "yearFrom", "yearTo", "count"]) expect(out[2]).not.toHaveProperty(k);
+    expect(out[2].why).not.toContain("after she died");
+  });
+});
+
+describe("diedWhereAndWhen", () => {
+  const person = (facts: TreePerson["facts"]): TreePerson => ({ ...tp("SIS-009", "Elsa", "Holtan", "Female"), facts });
+
+  it("takes the year and the part above the country", () => {
+    expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "6 October 1899", standard_place: "Perth, Lanark, Ontario, Canada" }])))
+      .toEqual({ diedYear: 1899, diedRegion: "Ontario" });
+    expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "1901", standard_place: "Kilbirnie, Ayrshire, Scotland, United Kingdom" }])))
+      .toEqual({ diedYear: 1901, diedRegion: "Ayrshire" });
+  });
+
+  it("takes the country for a one-part place, and no region without a standardized place", () => {
+    expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "1899", standard_place: "Canada" }])))
+      .toEqual({ diedYear: 1899, diedRegion: "Canada" });
+    expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "1899", place: "Perth, Ontario" }])))
+      .toEqual({ diedYear: 1899 });
+  });
+
+  it("falls back to a dated burial, and gives nothing with no dated death or burial", () => {
+    expect(diedWhereAndWhen(person([{ type: "Death" }, { type: "Burial", date: "1899", standard_place: "Ontario, Canada" }])))
+      .toEqual({ diedYear: 1899, diedRegion: "Ontario" });
+    expect(diedWhereAndWhen(person([{ type: "Death", standard_place: "Ontario, Canada" }]))).toEqual({});
+    expect(diedWhereAndWhen(undefined)).toEqual({});
   });
 });
 
@@ -365,6 +406,24 @@ describe("person_read familySearches", () => {
     route(family());
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.familySearches?.map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Gunhild"]);
+    expect(sisterReads()).toHaveLength(1);
+  });
+
+  it("gives the sister search her death's place and years, from the same sister read", async () => {
+    const bodies = family();
+    bodies[SISTER].persons![0] = {
+      ...fsPerson(SISTER, "Marith", "Engleson", "Female"),
+      facts: [{
+        type: "http://gedcomx.org/Death",
+        date: { original: "6 October 1899", normalized: [{ lang: "en", value: "6 October 1899" }] },
+        place: { original: "Perth, Ontario", normalized: [{ lang: "en", value: "Perth, Lanark, Ontario, Canada" }] },
+      }],
+    } as never;
+    route(bodies);
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.familySearches?.[0]).toMatchObject({
+      keywords: "+Eng*s?n +Holtan", place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20,
+    });
     expect(sisterReads()).toHaveLength(1);
   });
 

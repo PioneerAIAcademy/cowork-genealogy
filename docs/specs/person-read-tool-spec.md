@@ -138,7 +138,11 @@ estate in the first five of both.
   read, the parent fan-out and these reads together, each capped at 10 seconds and
   skipped once the clock is spent. A merged sister (301) is followed once, as a merged
   parent is. A failed read yields no surname and never an error: the answer stands
-  without it.
+  without it. The same read gives her first Death fact with a year, else her first
+  Burial with one: its year, and its region, the part of its `standard_place` above
+  the country (a province, state or county, "United Kingdom" dropped as for the birth
+  country below), or the country when the place has one part. No `standard_place`,
+  no region. (`diedWhereAndWhen`)
 - **The family term.** The subject's surnames, plus each sibling surname that shares
   the subject's first three letters (any other sibling surname is a different name,
   not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
@@ -151,7 +155,18 @@ estate in the first five of both.
 - **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
-  `+<term> +<subject's first given name>`. (`familySearchesFor`)
+  `+<term> +<subject's first given name>`. (`familySearchesFor`) A sister search
+  whose sister has a dated death carries `yearFrom` (that year), `yearTo` (that year
+  plus 10), `count: 20`, and `place` (her region) when there is one, and its `why`
+  says it searches where and after she died. Without a dated death it carries none
+  of them.
+
+  The family name with a married surname alone matches too much. Measured on the
+  comparison test mary-crawford-largs-later-life (2026-12-22,
+  `dev/try-fulltext-search.ts`): `+Crawford +Halliday` returns 16,281 results with the
+  sister's Lanark County, Ontario will not in the first 20; with `place: Ontario` and
+  1899–1910 (her death in 1899) it returns 99 with the will 6th. That will names the
+  subject under her married name, which is what the question needed.
 - **The parent searches**, after those four, at most two, the mother's first and then
   the father's: one per parent with a given name, `+"<parent's first given name> <subject's surname>" +<town>`,
   plus `+<birth country>`. The town comes from the latest dated Residence among the
@@ -403,7 +418,7 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "`familySearches` may list ready `fulltext_search` queries that pair the " +
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
-    "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
+    "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -1282,7 +1297,10 @@ another surname skipped (a Wilson with a stepfather Brown keeping the mother's s
 stepfather skipped, a `why` telling Claude to run the mother's search even when the
 father's finds nothing, a patronymic family
 none; none with no dated residence; a parent with no given name skipped; no years with
-no dated fact; after the other four); `readSisterSpouses` (no read once the deadline has passed);
+no dated fact; after the other four); `diedWhereAndWhen` (the region above the
+country, the country for a one-part place, "United Kingdom" dropped, a burial when no
+death is dated, no region without a standardized place); a sister search's place,
+years and `count` from a dated death, and none without one; `readSisterSpouses` (no read once the deadline has passed);
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read

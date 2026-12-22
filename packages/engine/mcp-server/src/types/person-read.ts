@@ -158,7 +158,10 @@ export interface FamilySearch {
   tool: "fulltext_search";
   keywords: string;
   why: string;
-  /** Pass to `fulltext_search` as given; set on a parent search only. */
+  /** Pass to `fulltext_search` as given: years and count on a parent search and on a
+   *  sister search when her death is dated; place on a sister search when that
+   *  death's place is standardized. */
+  place?: string;
   yearFrom?: number;
   yearTo?: number;
   count?: number;
