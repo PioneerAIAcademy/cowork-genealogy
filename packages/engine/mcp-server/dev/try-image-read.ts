@@ -56,17 +56,23 @@ for (let call = 1; ; call++) {
     LOCAL,
   );
   let next: number | undefined;
-  let image = 0;
+  let page = 0;
   for (const c of content) {
     if (c.type === "text") {
       console.log(c.text);
-      next = (JSON.parse(c.text) as { nextPage?: number }).nextPage;
+      const meta = JSON.parse(c.text) as { nextPage?: number; notRead?: string };
+      next = meta.nextPage;
+      if (meta.notRead !== undefined) page += 1;
     } else {
       const data = c.type === "image" ? c.data : c.resource.blob;
       const bytes = Buffer.from(data, "base64");
       console.log(`${c.type}: ${bytes.length} bytes (${data.length} base64 chars)`);
-      image += 1;
-      const file = walk ? out?.replace(/(\.\w+)?$/, `-${call}$1`) : imageCount ? out?.replace(/(\.\w+)?$/, `-${image}$1`) : out;
+      page += 1;
+      const file = walk
+        ? out?.replace(/(\.\w+)?$/, `-${call}$1`)
+        : imageCount !== undefined && imageCount > 1
+          ? out?.replace(/(\.\w+)?$/, `-${page}$1`)
+          : out;
       if (file) writeFileSync(file, bytes);
     }
   }

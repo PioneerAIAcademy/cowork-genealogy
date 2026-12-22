@@ -144,7 +144,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
       continue;
     }
     const reason = read.reason instanceof Error ? read.reason.message : String(read.reason);
-    content.push({ type: "text", text: JSON.stringify({ notRead: ids[i], reason }) });
+    content.push({ type: "text", text: JSON.stringify({ notRead: ids[i], ...neighbourImageIds(ids[i]), reason }) });
   }
   return content;
 }
@@ -278,7 +278,7 @@ export const imageReadToolSchema = {
         maximum: MAX_IMAGE_COUNT,
         description:
           "Optional, with imageId only. How many pages to read, from imageId on along its film, in one answer " +
-          `(1 to ${MAX_IMAGE_COUNT}; default 1). A page that cannot be read is named in its place by \`notRead\`, with the reason.`,
+          `(1 to ${MAX_IMAGE_COUNT}; default 1). A page that cannot be read is named in its place by \`notRead\`, with the reason and its \`nextImageId\`.`,
       },
       memoryArtifactUrl: {
         type: "string",

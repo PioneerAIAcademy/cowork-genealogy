@@ -1777,8 +1777,23 @@ describe("imageReadTool — imageCount, pages in order", () => {
     expect(result.map((c) => c.type)).toEqual(["image", "text", "text", "image", "text"]);
     const [first, gap, last] = metas(result);
     expect(first.imageId).toBe("000000001_00009");
-    expect(gap).toEqual({ notRead: "000000001_00010", reason: expect.stringMatching(/404.*No image 000000001_00010/) });
+    expect(gap).toEqual({
+      notRead: "000000001_00010",
+      previousImageId: "000000001_00009",
+      nextImageId: "000000001_00011",
+      reason: expect.stringMatching(/404.*No image 000000001_00010/),
+    });
     expect(last).toMatchObject({ imageId: "000000001_00011", nextImageId: "000000001_00012" });
+  });
+
+  it("gives a failed last page its nextImageId, so the read goes on past the pages asked for", async () => {
+    servePages({ "000000001_00009": SMALL, "000000001_00010": SMALL });
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL);
+
+    expect(result.map((c) => c.type)).toEqual(["image", "text", "image", "text", "text"]);
+    const gap = metas(result)[2];
+    expect(gap).toMatchObject({ notRead: "000000001_00011", nextImageId: "000000001_00012" });
   });
 
   it("throws the first page's error without waiting for the pages after it", async () => {

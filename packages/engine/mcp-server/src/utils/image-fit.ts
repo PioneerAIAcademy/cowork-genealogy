@@ -280,7 +280,10 @@ export function shapeImage(
     if (bytes.length > cap) {
       throw new RoutineAnswer(
         `The image ${label} is ${mimeType} and ${(bytes.length / 1_000_000).toFixed(1)} MB, too large to return: ` +
-          `only JPEG and PNG images are shrunk, and the limit for others is ${cap / 1000} KB.`,
+          `only JPEG and PNG images are shrunk, and the limit for others is ${Math.floor(cap / 1000)} KB.` +
+          (cap < MAX_INLINE_IMAGE_BYTES
+            ? ` That limit is for one page of several read together; read this page alone, without imageCount, where it is ${MAX_INLINE_IMAGE_BYTES / 1000} KB.`
+            : ""),
       );
     }
     return { bytes, mimeType, region: WHOLE };

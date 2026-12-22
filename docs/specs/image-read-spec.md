@@ -346,9 +346,10 @@ keeps nothing between calls: the caller reads on from the last page's
 - **A page that cannot be read.** The pages are fetched side by side. When the
   first fails, its error is thrown as soon as it comes, as for a single read.
   When a later one fails, a text block
-  `{"notRead": "<imageId>", "reason": "<the error's message>"}` stands in its
-  place and the pages after it still follow, so the last page's `nextImageId`
-  is always past the pages asked for. A 404 past the film's end lands here.
+  `{"notRead": "<imageId>", "previousImageId": …, "nextImageId": …, "reason": "<the error's message>"}`
+  stands in its place and the pages after it still follow. The last page's
+  `nextImageId`, in its metadata or in its `notRead` block, is always past the
+  pages asked for. A 404 past the film's end lands here.
 
 **Why three.** Measured 2026-12-21 through `dev/try-image-read.ts` on films
 007768678 (landscape two-page openings) and 004107645 (portrait pages): a
@@ -364,7 +365,9 @@ whose output passes 64 MiB (`subprocess stdout exceeded 67108864 bytes`), and
 a search-images case run on 2026-12-20 reached it after 53 pages read one at a
 time, at a median 667 KB of base64 each. The output carries every image twice, so
 those 53 pages were 106 images in it. At three to an answer, a page cost 261–301 KB of base64 in those two reads,
-so the same budget holds more than twice the pages.
+so the same budget holds more than twice the pages. Under search-images' limit
+of 80 pages, the longest widow case run of 2026-12-22 read 72 pages and its
+output came to 47.3 MiB.
 
 ### The page's image ARK
 
@@ -622,7 +625,7 @@ order").
 | A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
-| A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
+| A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, and the limit for others is {cap} KB." With `imageCount` above 1 it adds: "That limit is for one page of several read together; read this page alone, without imageCount, where it is 700 KB." |
 | A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
 | Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
