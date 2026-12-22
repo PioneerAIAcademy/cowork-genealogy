@@ -99,7 +99,7 @@ Rules while varying:
 
 ## When the indexed search finds nothing
 
-Do all four before calling a record not found or a conclusion only probable.
+Do all four before calling a record not found, unviewable or out of reach, or a conclusion only probable.
 
 1. Check what the collections cover: `collections_search` for the place, and `catalog_search` for filmed and image-only holdings.
 2. Search the text of unindexed pages with `fulltext_search`, using the surname with a distinguishing term (a spouse's or parent's name, a place).
@@ -125,3 +125,4 @@ Do all four before calling a record not found or a conclusion only probable.
    - all of this even when every family is ruled out.
 
    Without that list, state no conclusion. When any pool was not read in full, the conclusion is provisional: say so, and name the pools left unread.
+7. A record not found or not viewable, or a conclusion only probable, lists each link `build_external_search_url` built and what it showed. Without them, state no conclusion.
