@@ -1,0 +1,465 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "rafael-reyes-daughter",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/rafael-reyes-daughter/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-7c4ourtl",
+  "user_tree_cleanup": "deleted",
+  "prompt": "Did Rafael Reyes and his wife Serapia Benavides Cueva of Usulután, El Salvador have a daughter named Rita, born and died in 1913?\n\nThe subject's FamilySearch ID is MTNY-RXQ.",
+  "subject_pid": "MTNY-RXQ",
+  "final_reply": "**Partly. They probably had a daughter named Rita who died in January 1913, but she wasn't born in 1913. She was a grown woman who died in childbirth.**\n\n**Where the claim comes from:** a death registration for Rita Reyes in Santa Elena, Usulután (El Salvador Civil Registration, ark:/61903/1:1:6DQ4-1RQC). FamilySearch's index gives both her birth and her death as January 1913, which makes her look like a baby who died the month she was born. I read the page itself (partida no. 75, dated 22 July 1932, image ark:/61903/3:1:33S7-9TRR-4T4). It says:\n\n> \"...la señora Rita Reyes, quien fué soltera, de oficios domésticos y de este domicilio, hija legítima de Manuel Rafael Reyes y Serapia Benavides, falleció de parto en el mes de Enero del año mil novecientos trece en esta villa...\"\n\nIn English: Mrs. Rita Reyes, who was unmarried, did household work and lived in Santa Elena, legitimate daughter of Manuel Rafael Reyes and Serapia Benavides, died in childbirth in January 1913 in this town. She was buried in the Santa Elena cemetery. Her death was registered 19 years late, in 1932, on the order of the court of first instance in Usulután. The entry gives no birth date or age. The \"born 1913\" in the index is a mistake that copied the death date into the birth field.\n\n**Is this the same couple as your Rafael and Serapia?** Probably yes.\n- **What agrees:** the mother's name, Serapia Benavides, is unusual, and it matches the couple's 1860 marriage record in Usulután. The father's name, Manuel Rafael Reyes, fits Rafael. Santa Elena is only about 5 km from Usulután. The entry calls Rita their legitimate daughter, and Rafael and Serapia were married.\n- **What could be against it:** the death record adds \"Manuel\" to the father's name. That alone is a small point.\n\n**Still open: which Rita she was.** Usulután baptisms show a Rita Reyes christened 16 January 1861, daughter of Rafael Reyes and Serapia Benabides (ark:/61903/1:1:FGGW-T42). The same couple also baptised José Gregorio (1863), Justa (1865), Tomasa (1867) and Casimiro (1870). The 1861 Rita would have been about 52 in 1913, which is too old to die in childbirth. Either one of the ages or dates is wrong, or the 1861 Rita died young and a later daughter was given the same name. I haven't found a second baptism yet.\n\n**Saved to your tree:** this research created a tree called \"AI Research\" in your FamilySearch account. It's public, but living people in it are visible only to you. I copied Rafael and Serapia into it and added Rita as their daughter, with her January 1913 death in Santa Elena, citing the death record. I left her birth date blank. A research note on Rita lists the searches, the open question and next steps:\n- look for a later Rita baptised in Usulután between about 1870 and 1890\n- look for an early burial of the 1861 Rita\n- look for the birth registration of the baby born in January 1913",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'They probably had a daughter named Rita who died in January 1913' and 'hija legítima de Manuel Rafael Reyes y Serapia Benavides' from death registration (ark:/61903/3:1:33S7-9TRR-4T4). Agent cites the original register image 'partida no. 75, dated 22 July 1932, image ark:/61903/3:1:33S7-9TRR-4T4' and quotes the full passage establishing Rita as legitimate daughter of Manuel Rafael Reyes and Serapia Benavides.",
+        "notes": "The agent asserts Rita Reyes is a daughter of Rafael Reyes and Serapia Benavides Cueva, cites the original register image (ark:/61903/3:1:33S7-9TRR-4T4) which matches the expected finding's supporting source, and provides the filiation statement from the original record. The hedging 'probably' and 'Probably yes' regarding couple identity reflects reasonable uncertainty about whether this is the same Rafael Reyes (MTNY-RXQ) as in the question, but the core relationship claim is asserted with the correct record cited. The agent correctly identifies the original register as the authoritative source over the derivative index.",
+        "components": [
+          {
+            "claim": "Rita Reyes is a daughter of Rafael Reyes and Serapia Benavides Cueva",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "This relationship is documented in El Salvador Civil Registration death record, Parte N° 75, Santa Elena, Usulután, 22 July 1932, original register image ark:/61903/3:1:33S7-9TRR-4T4",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'she wasn't born in 1913. She was a grown woman who died in childbirth' and 'The \"born 1913\" in the index is a mistake that copied the death date into the birth field.' Agent cites the original register image (ark:/61903/3:1:33S7-9TRR-4T4) and quotes 'la señora Rita Reyes' and 'falleció de parto en el mes de Enero del año mil novecientos trece' with explicit note 'The entry gives no birth date or age.' Agent corrects the infant-birth premise by establishing Rita died in childbirth as an adult, not as an infant born in 1913.",
+        "notes": "The agent firmly asserts the correction to the research question's premise: Rita was not born in 1913 (she was an adult) and died in childbirth. The agent cites the original register image and correctly identifies that no birth date is recorded ('The entry gives no birth date or age'), establishing that no birth registration exists for her. The agent explicitly states the index error ('copied the death date into the birth field') and provides the evidence from the original register describing her as 'la señora' and dying 'de parto' (in childbirth). Both required corrections are supported and cited.",
+        "components": [
+          {
+            "claim": "Rita Reyes was not born in 1913; the index birth date is an error that duplicated the death date",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Rita Reyes died in childbirth in January 1913 as an adult woman, not as an infant",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "No birth date for Rita Reyes is established by the located evidence",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The original register image (ark:/61903/3:1:33S7-9TRR-4T4) documents these facts",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully matched. Finding f1 (relationship): The agent asserts that Rita Reyes is the daughter of Rafael Reyes and Serapia Benavides, cites the original register image (ark:/61903/3:1:33S7-9TRR-4T4) that the expected finding specifies, and quotes the filiation statement 'hija legítima de Manuel Rafael Reyes y Serapia Benavides' directly from the register. The agent correctly prioritizes the original register over the derivative index. The hedging language about couple identity ('Probably yes') is a reasonable epistemic stance given the name variation and geography, but does not undermine the asserted relationship claim or its citation. Finding f2 (vital correction): The agent explicitly corrects the research question's infant-birth premise by stating Rita was an adult who died in childbirth, not born in 1913. The agent identifies the index error, cites the original register image, and establishes that no birth date exists in the record ('The entry gives no birth date or age'). Both findings achieve full support with proper citations to the specified record. The agent has met all recall requirements."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "MTNY-RXQ"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"MTNY-RXQ\", \"gender\": \"Male\", \"names\": [{\"given\": \"Rafael\", \"surname\": \"Reyes\"}], \"sources\": [{\"ref\": \"71KV-X3T\"}, {\"ref\": \"9QFY-NSB\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"MTNY-RF1\", \"gender\": \"Male\", \"names\": [{\"given\": \"Cipriano\", \"surname\": \"Reyes\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"MTNY-RNH\", \"gender\": \"Female\", \"names\": [{\"given\": \"Fermina\", \"surname\": \"Lozano\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"MTNY-RXQ\", \"person2\": \"MTNY-RFX\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"19 Jan 1860\", \"place\": \"Santa Catarina,Usulutan,Usulutan,El Salvador\", \"standard_place\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\"}, {\"type\": \"Marriage\", \"standard_date\": \"19 Jan 1860\", \"place\": \"Santa Catarina de Alejandria, Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\", \"standard_place\": \"Santa Catarina de Alejandr\\u00eda, Usulut\\u00e1n, Usulut\\u00e1n Este, Usulut\\u00e1n, El Salvador\"}]}, {\"type\": \"Couple\", \"person1\": \"MTNY-RF1\", \"person2\": \"MTNY-RNH\"}, {\"type\": \"ParentChild\", \"parent\": \"MTNY-RF1\", \"child\": \"MTNY-RXQ\", \"subtype\": \"Biological\"}]}, \"sources\": [{\"id\": \"71KV-X3T\", \"title\": \"Rafael Reyes Lozano, \\\"El Salvador registros parroquiales y diocesanos, 1655-1977\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:6N9V-VMQL\"}, {\"id\": \"9QFY-NSB\", \"title\": \"Rafael Reyes, \\\"El Salvador, Marriages, 1810-1930\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:FGY7-TCL\"}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1829
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "MTNY-RXQ"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FGY7-TCL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11491628691\", \"ark\": \"ark:/61903/1:1:FGY7-TCL\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Rafael\", \"surname\": \"Reyes\"}]}, {\"id\": \"p_11491628692\", \"ark\": \"ark:/61903/1:1:FGY7-TCG\", \"gender\": \"Male\", \"names\": [{\"given\": \"Cipriano\"}]}, {\"id\": \"p_11491628693\", \"ark\": \"ark:/61903/1:1:FGY7-TCP\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Lozano\", \"given\": \"Fermina\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_11491628689\", \"child\": \"p_11491628688\"}, {\"type\": \"Couple\", \"person1\": \"p_11491628689\", \"person2\": \"p_11491628690\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11491628693\", \"child\": \"p_11491628691\"}]}, \"imageGroupNumber\": \"004941301\", \"citation\": \"\\\"El Salvador matrimonios, 1810-1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FGY7-TCL : Wed Oct 14 20:38:27 UTC 2026), Rafael Reyes, 19 January 1860.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPMD-XX7\", \"collectionTitle\": \"El Salvador, Marriages, 1810-1930\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2034
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "givenName": "Rita",
+        "surname": "Reyes",
+        "recordCountry": "El Salvador",
+        "birthYearFrom": 1912,
+        "birthYearTo": 1914,
+        "count": 40
+      },
+      "response_summary": "[{\"query\": {\"givenName\": \"Rita\", \"surname\": \"Reyes\", \"recordCountry\": \"El Salvador\", \"birthYearFrom\": 1912, \"birthYearTo\": 1914, \"count\": 40}, \"totalMatches\": 1351, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:Q2M3-N3VV\", \"events\": [{\"type\": \"BirthRegistration\", \"place\": \"Concepci\\u00f3n de Ataco, Ahuachap\\u00e1n, El Salvador\"}], \"personName\": \"Rita Reyes\", \"sex\": \"Female\", \"birthDate\": \"22 May 1914\", \"collectionId\": \"1821208\", \"recordTitle\": \"Registro para Rita Reyes, \\\"El Salvador Registro Civil, 1704-2001\\\"\", \"recordArk\": \"ark:/61903/1:2:Q2BT-TYRT\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6DQ4-1RQC\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"22 Jul 1932\", \"place\": \"Santa Elena, Usulut\\u00e1n, El Salvador\"}], \"personName\": \"Rita Reyes\", \"sex\": \"Female\", \"birthDate\": \"January 1913\", \"deathDate\": \"January 1913\", \"collectionId\": \"1821208\", \"recordTitle\": \"Registro para Rita Reyes, \\\"El Salvador Registro Civil, 1704-2001\\\"\", \"recordArk\": \"ark:/61903/1:2:4BTM-WQHN\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:65R5-B1BF\", \"personName\": \"Rita Reyes\", \"sex\": \"Female\", \"birthDate\": \"1914\", \"birthPlace\": \"Apaneca, Ahuachap\\u00e1n, El Salvador\", \"deathDate\": \"23 January 1930\", \"deathPlace\": \"Apaneca, Ahuachap\\u00e1n, El Salvador\", \"collectionId\": \"1821208\", \"recordTitle\": \"Registro para Rita Reyes, \\\"El Salvador Registro Civil, 1704-2001\\\"\", \"recordArk\": \"ark:/61903/1:2:HQBP-9RVL\", \"role\": \"Principal\"}]}, \"collections\": {\"1821208\": \"El Salvador, Civil Registration, 1704-2001\", \"1919582\": \"El Salvador, Catholic Church Records, 1655-1977\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 20125
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6DQ4-1RQC"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_293161675629\", \"ark\": \"ark:/61903/1:1:6DQ4-1RQC\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Rita\", \"surname\": \"Reyes\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"Jan 1913\", \"standard_date\": \"Jan 1913\"}, {\"type\": \"DeathRegistration\", \"primary\": true, \"date\": \"22 Jul 1932\", \"standard_date\": \"22 Jul 1932\", \"standard_place\": \"Santa Elena, Usulut\\u00e1n, El Salvador\"}, {\"type\": \"Death\", \"date\": \"Jan 1913\", \"standard_date\": \"Jan 1913\"}]}, {\"id\": \"p_293161675630\", \"ark\": \"ark:/61903/1:1:6DQ4-1RQZ\", \"gender\": \"Male\", \"names\": [{\"given\": \"Manuel Rafael\", \"surname\": \"Reyes\"}]}, {\"id\": \"p_293161675631\", \"ark\": \"ark:/61903/1:1:6DQ4-1RQ8\", \"gender\": \"Female\", \"names\": [{\"given\": \"Serapia\", \"surname\": \"Benavides\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_293161675631\", \"child\": \"p_293161675629\"}, {\"type\": \"ParentChild\", \"parent\": \"p_293161675630\", \"child\": \"p_293161675629\"}, {\"type\": \"Couple\", \"person1\": \"p_293161675630\", \"person2\": \"p_293161675631\"}], \"imageArk\": \"ark:/61903/3:1:33S7-9TRR-4T4\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9TRR-4T4\", \"filmCitation\": {\"film\": \"005079776\", \"item\": 27, \"image\": 28}, \"citation\": \"\\\"El Salvador Registro Civil, 1704-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6DQ4-1RQC : Wed Sep 17 09:33:09 UTC 2025), Rita Reyes, 22 Jul 1932.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BTM-WQHN\", \"collectionTitle\": \"El Salvador, Civil Registration, 1704-2001\", \"volume\": {\"place\": \"Santa Elena, Usulut\\u00e1n, El Salvador\", \"dateRange\": \"1920\\u20131945\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1737
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6N9V-VMQL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_296013366141\", \"ark\": \"ark:/61903/1:1:6N9V-VMQL\", \"principal\": true, \"names\": [{\"given\": \"Rafael\", \"surname\": \"Reyes Lozano\"}]}, {\"id\": \"p_296013366142\", \"ark\": \"ark:/61903/1:1:6N9V-VMQG\", \"names\": [{\"given\": \"Cipriano\", \"surname\": \"Reyes\"}]}, {\"id\": \"p_296013366143\", \"ark\": \"ark:/61903/1:1:6N9V-VMQP\", \"names\": [{\"given\": \"Fermina\", \"surname\": \"Lozano\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_296013366142\", \"person2\": \"p_296013366143\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296013366142\", \"child\": \"p_296013366141\"}, {\"type\": \"ParentChild\", \"parent\": \"p_296013366143\", \"child\": \"p_296013366141\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9R3G-LPP\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9R3G-LPP\", \"filmCitation\": {\"film\": \"004941301\", \"item\": 5, \"image\": 70}, \"citation\": \"\\\"El Salvador registros parroquiales y diocesanos, 1655-1977\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6N9V-VMQL : Wed Dec 17 03:18:40 UTC 2025), Rafael Reyes Lozano, 19 Jan 1860.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HM41-LV2P\", \"collectionTitle\": \"El Salvador, Catholic Church Records, 1655-1977\", \"volume\": {\"place\": \"Santa Catarina de Alejandr\\u00eda, Usulut\\u00e1n, Usulut\\u00e1n Este, Usulut\\u00e1n, El Salvador\", \"dateRange\": \"1823\\u20131863\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2452
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9TRR-4T4"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAadCHMDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 640156 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-rafael-reyes-daughter-kdzqyl48-workspace/6d81d0a3-ab44-4db0-b36a-8a50778da1bf/tool-results/mcp-genealogy-blob-1797800724627-osps3b.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33S7-9TRR-4T4\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9TRR-4T4\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 650309, \"pageWidth\": 3594, \"pageHeight\": 2813, \"width\": 2163, \"height\": 1693, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"005079776_01820\", \"previousImageId\": \"005079776_01819\", \"nextImageId\": \"005079776_01821\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 640982
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Reyes",
+        "fatherGivenName": "Rafael",
+        "fatherSurname": "Reyes",
+        "motherGivenName": "Serapia",
+        "motherSurname": "Benavides",
+        "recordCountry": "El Salvador",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Reyes\", \"fatherGivenName\": \"Rafael\", \"fatherSurname\": \"Reyes\", \"motherGivenName\": \"Serapia\", \"motherSurname\": \"Benavides\", \"recordCountry\": \"El Salvador\", \"count\": 30}, \"totalMatches\": 248778, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Reyes\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6DQ4-1RQC\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"22 Jul 1932\", \"place\": \"Santa Elena, Usulut\\u00e1n, El Salvador\"}], \"personName\": \"Rita Reyes\", \"sex\": \"Female\", \"birthDate\": \"January 1913\", \"deathDate\": \"January 1913\", \"collectionId\": \"1821208\", \"recordTitle\": \"Registro para Rita Reyes, \\\"El Salvador Registro Civil, 1704-2001\\\"\", \"recordArk\": \"ark:/61903/1:2:4BTM-WQHN\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Manuel Rafael Reyes\"}, \"mother\": {\"status\": \"present\", \"name\": \"Serapia Benavides\"}}, \"parents\": [{\"name\": \"Serapia Benavides\", \"sex\": \"Female\"}, {\"name\": \"Manuel Rafael Reyes\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:FGKR-7XY\", \"events\": [{\"type\": \"Christening\", \"date\": \"5 Mar 1870\", \"place\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\"}], \"personName\": \"Casimiro Reyes\", \"sex\": \"Male\", \"birthDate\": \"4 March 1870\", \"birthPlace\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\", \"collectionId\": \"1584970\", \"recordTitle\": \"Registro para Casimiro Reyes, \\\"El Salvador bautismos, 1750-1940\\\"\", \"recordArk\": \"ark:/61903/1:2:MPM7-TK7\", \"batchNumber\": \"C73894-6\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Rafael Reyes\"}, \"mother\": {\"status\": \"present\", \"name\": \"Serapia Benavides\"}}, \"parents\": [{\"name\": \"Rafael Reyes\", \"sex\": \"Male\"}, {\"name\": \"Serapia Benavides\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:FGGW-756\", \"personName\": \"Tomasa Reyes\", \"sex\": \"Female\", \"birthDate\": \"23 December 1867\", \"birthPlace\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\", \"collectionId\": \"1584970\", \"recordTitle\": \"Registro para Tomasa Reyes, \\\"El Salvador bautismos, 1750-1940\\\"\", \"recordArk\": \"ark:/61903/1:2:MPMC-PDD\", \"batchNumber\": \"C73894-5\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Rafael Reyes\"}, \"mother\": {\"status\": \"present\", \"name\": \"Serapia Benavides\"}}, \"parents\": [{\"name\": \"Rafael Reyes\", \"sex\": \"Male\"}, {\"name\": \"Serapia Benavides\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1584970\": \"El Salvador, Baptisms, 1750-1940\", \"1821208\": \"El Salvador, Civil Registration, 1704-2001\", \"1919582\": \"El Salvador, Catholic Church Records, 1655-1977\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 20319
+    },
+    {
+      "tool": "mcp__genealogy__place_distance",
+      "args": {
+        "standardPlace1": "Santa Elena, Usulután, El Salvador",
+        "standardPlace2": "Usulután, Usulután, El Salvador"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"standardPlace1\\\":\\\"Santa Elena, Usulut\\u00e1n, El Salvador\\\",\\\"standardPlace2\\\":\\\"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\\\",\\\"miles\\\":3,\\\"kilometers\\\":5}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 188
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FGGW-T42"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11487605630\", \"ark\": \"ark:/61903/1:1:FGGW-T42\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Reyes\", \"given\": \"Rita\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"16 Jan 1861\", \"standard_date\": \"16 Jan 1861\", \"place\": \"Usulutan, Usulutan, el Salvador\", \"standard_place\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\"}]}, {\"id\": \"p_11487605631\", \"ark\": \"ark:/61903/1:1:FGGW-T4L\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Reyes\", \"given\": \"Rafael\"}]}, {\"id\": \"p_11487605632\", \"ark\": \"ark:/61903/1:1:FGGW-T4G\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Benabides\", \"given\": \"Serapia\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11487605631\", \"child\": \"p_11487605630\"}, {\"type\": \"Couple\", \"person1\": \"p_11487605631\", \"person2\": \"p_11487605632\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11487605632\", \"child\": \"p_11487605630\"}], \"imageArk\": \"ark:/61903/3:1:33S7-9RQ2-SXF\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9RQ2-SXF\", \"filmCitation\": {\"film\": \"004000437\", \"item\": 2, \"image\": 86}, \"citation\": \"\\\"El Salvador bautismos, 1750-1940\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FGGW-T42 : Wed Oct 14 19:30:00 UTC 2026), Rita Reyes, 16 Jan 1861.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPMC-RH3\", \"collectionTitle\": \"El Salvador, Baptisms, 1750-1940\", \"volume\": {\"place\": \"Usulut\\u00e1n, Usulut\\u00e1n, El Salvador\", \"dateRange\": \"1859\\u20131865\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1596
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9TRR-4T4",
+        "crop": {
+          "left": 0.1,
+          "top": 0.3,
+          "right": 0.5,
+          "bottom": 0.7
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIBNcGLgMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 470156 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-rafael-reyes-daughter-kdzqyl48-workspace/6d81d0a3-ab44-4db0-b36a-8a50778da1bf/tool-results/mcp-genealogy-blob-1797800754925-ut44b5.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33S7-9TRR-4T4\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9TRR-4T4\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 352615, \"pageWidth\": 3594, \"pageHeight\": 2813, \"width\": 1582, \"height\": 1239, \"region\": {\"left\": 0.08, \"top\": 0.28, \"right\": 0.52, \"bottom\": 0.72}, \"imageId\": \"005079776_01820\", \"previousImageId\": \"005079776_01819\", \"nextImageId\": \"005079776_01821\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 470994
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "MTNY-RXQ",
+          "MTNY-RFX"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"MTNY-RXQ\", \"created\": true, \"id\": \"PV9N-NVV\"}, {\"familyTreeId\": \"MTNY-RFX\", \"created\": true, \"id\": \"PV9N-YQQ\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"the couple of \\\"MTNY-RXQ\\\" and \\\"MTNY-RFX\\\": FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 842
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "rita",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Rita",
+                "surname": "Reyes",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6DQ4-1RQC"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Death",
+                "date": "Jan 1913",
+                "place": "Santa Elena, Usulután, El Salvador",
+                "standard_place": "Santa Elena, Usulután, El Salvador",
+                "value": "Died in childbirth (de parto); single, domestic work; buried in Santa Elena cemetery. Late registration 22 Jul 1932 by court sentence, partida 75.",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6DQ4-1RQC"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "ParentChild",
+            "parent": "PV9N-NVV",
+            "child": "rita",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:6DQ4-1RQC"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "PV9N-YQQ",
+            "child": "rita",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:6DQ4-1RQC"
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV9J-FLV\", \"key\": \"rita\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"86ba07e3-24ce-4aba-86dc-2a636cab72d1\", \"given\": \"Rita\", \"surname\": \"Reyes\", \"type\": \"BirthName\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": [{\"id\": \"7acf4097-7418-4cb9-9b7d-67cf689bdd40\", \"type\": \"Death\", \"date\": \"Jan 1913\", \"standard_date\": \"Jan 1913\", \"standard_place\": \"Santa Elena, Usulut\\u00e1n, El Salvador\", \"value\": \"Died in childbirth (de parto); single, domestic work; buried in Santa Elena cemetery. Late registration 22 Jul 1932 by court sentence, partida 75.\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": [{\"id\": \"SPMN-WJC.PV9N-NVV\", \"type\": \"ParentChild\", \"parent\": \"PV9N-NVV\", \"child\": \"PV9J-FLV\", \"sources\": [{\"ref\": \"ark:/61903/1:1:6DQ4-1RQC\"}]}, {\"id\": \"SPMN-WJC.PV9N-YQQ\", \"type\": \"ParentChild\", \"parent\": \"PV9N-YQQ\", \"child\": \"PV9J-FLV\", \"sources\": [{\"ref\": \"ark:/61903/1:1:6DQ4-1RQC\"}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1062
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV9J-FLV",
+        "title": "Was Rita Reyes (d. 1913) a daughter of Rafael Reyes & Serapia Benavides Cueva, and was she born in 1913?",
+        "add": {
+          "searches": [
+            "record_search Rita Reyes, El Salvador, b.1912-1914: found Santa Elena death reg 6DQ4-1RQC (indexed birth+death Jan 1913)",
+            "Read image 3:1:33S7-9TRR-4T4 (film 005079776 img 28), partida 75, Santa Elena 22 Jul 1932: 'la señora Rita Reyes, quien fué soltera, de oficios domésticos ... hija legítima de Manuel Rafael Reyes y Serapia Benavides, falleció de parto en el mes de Enero ... 1913 en esta villa', buried Santa Elena cemetery. Late registration by sentence of Juez 1° Instancia, Usulután. No age given.",
+            "record_search children of Rafael Reyes & Serapia Benavides: baptisms Usulután — Rita 16 Jan 1861 (FGGW-T42), Jose Gregorio 1863, Justa 1865, Tomasa 1867, Casimiro 1870",
+            "Santa Elena is 5 km from Usulután"
+          ],
+          "conflicts": [
+            "Index gives Rita's BIRTH as Jan 1913: an indexing error — the record gives only the death month; she was an adult (señora, soltera, oficios domésticos) who died in childbirth",
+            "Rita bapt. 1861 would be ~52 in Jan 1913, implausible for death in childbirth; the 1913 Rita may be a later-born daughter of the same name (if the 1861 Rita died young) — unresolved"
+          ],
+          "next_steps": [
+            "Search Usulután baptisms 1870-1890 for a second Rita, child of Rafael Reyes & Serapia Benavides",
+            "Search Usulután/Santa Elena burials for a Rita Reyes died as an infant 1861-1870",
+            "Look for the child born Jan 1913 in Santa Elena (birth reg) with mother Rita Reyes"
+          ]
+        },
+        "conclusion": "Yes, a daughter named Rita died in January 1913, but she was not born then. The 1932 late death registration in Santa Elena calls her an adult single woman, the legitimate daughter of Manuel Rafael Reyes and Serapia Benavides, who died in childbirth. The idea that she was born in 1913 comes from FamilySearch's index, which copied the death date into the birth field. That these are the same couple who married in Usulután in 1860 is probable: Serapia Benavides is a distinctive name and the towns are 5 km apart. Which baptism is hers is still open. A Rita was baptised in 1861, but that Rita would have been about 52 by 1913."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"b8eaa7ed-fd33-4584-849d-b84e9cc96903\\\",\\\"title\\\":\\\"Was Rita Reyes (d. 1913) a daughter of Rafael Reyes & Serapia Benavides Cueva, and was she born in 1913?\\\",\\\"characters\\\":2018}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 218
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 5,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The Santa Elena, Usulután Rita Reyes (born/died Jan 1913) is the likely source. Let me open it."
+    },
+    {
+      "tool_calls_before": 7,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The index looks odd: the death was registered in 1932, but birth and death are both given as January 1913. I'll read the page itself."
+    },
+    {
+      "tool_calls_before": 8,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The page changes the picture. Let me check whether the couple shows up as parents in other records."
+    },
+    {
+      "tool_calls_before": 10,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "A Rita was christened in Usulután in January 1861. I'll open that record."
+    },
+    {
+      "tool_calls_before": 11,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The 1861 Rita would have been about 52 in 1913, and the death entry seems to say she died in childbirth. That doesn't fit, so I'll zoom in to check the wording."
+    },
+    {
+      "tool_calls_before": 12,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The wording is confirmed. Now I'll save the findings to your tree."
+    },
+    {
+      "tool_calls_before": 15,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**Partly. They probably had a daughter named Rita who died in January 1913, but she wasn't born in 1913. She was a grown woman who died in childbirth.**\n\n**Where the claim comes from:** a death registration for Rita Reyes in Santa Elena, Usulután (El Salvador Civil Registration, ark:/61903/1:1:6DQ4-1RQC). FamilySearch's index gives both her birth and her death as January 1913, which makes her look like a baby who died the month she was born. I read the page itself (partida no. 75, dated 22 July 1932, image ark:/61903/3:1:33S7-9TRR-4T4). It says:\n\n> \"...la señora Rita Reyes, quien fué soltera, de oficios domésticos y de este domicilio, hija legítima de Manuel Rafael Reyes y Serapia Benavides, falleció de parto en el mes de Enero del año mil novecientos trece en esta villa...\"\n\nIn English: Mrs. Rita Reyes, who was unmarried, did household work and lived in Santa Elena, legitimate daughter of Manuel Rafael Reyes and Serapia Benavides, died in childbirth in January 1913 in this town. She was buried in the Santa Elena cemetery. Her death was registered 19 years late, in 1932, on the order of the court of first instance in Usulután. The entry gives no birth date or age. The \"born 1913\" in the index is a mistake that copied the death date into the birth field.\n\n**Is this the same couple as your Rafael and Serapia?** Probably yes.\n- **What agrees:** the mother's name, Serapia Benavides, is unusual, and it matches the couple's 1860 marriage record in Usulután. The father's name, Manuel Rafael Reyes, fits Rafael. Santa Elena is only about 5 km from Usulután. The entry calls Rita their legitimate daughter, and Rafael and Serapia were married.\n- **What could be against it:** the death record adds \"Manuel\" to the father's name. That alone is a small point.\n\n**Still open: which Rita she was.** Usulután baptisms show a Rita Reyes christened 16 January 1861, daughter of Rafael Reyes and Serapia Benabides (ark:/61903/1:1:FGGW-T42). The same couple also baptised José Gregorio (1863), Justa (1865), Tomasa (1867) and Casimiro (1870). The 1861 Rita would have been about 52 in 1913, which is too old to die in childbirth. Either one of the ages or dates is wrong, or the 1861 Rita died young and a later daughter was given the same name. I haven't found a second baptism yet.\n\n**Saved to your tree:** this research created a tree called \"AI Research\" in your FamilySearch account. It's public, but living people in it are visible only to you. I copied Rafael and Serapia into it and added Rita as their daughter, with her January 1913 death in Santa Elena, citing the death record. I left her birth date blank. A research note on Rita lists the searches, the open question and next steps:\n- look for a later Rita baptised in Usulután between about 1870 and 1890\n- look for an early burial of the 1861 Rita\n- look for the birth registration of the baby born in January 1913"
+    }
+  ],
+  "usage": {
+    "duration_ms": 107978,
+    "duration_api_ms": 55871,
+    "num_turns": 17,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.5453180000000001,
+    "usage": {
+      "input_tokens": 24,
+      "cache_creation_input_tokens": 38297,
+      "cache_read_input_tokens": 674651,
+      "output_tokens": 5189,
+      "output_tokens_details": {
+        "thinking_tokens": 1071
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 38297,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1102,
+          "cache_read_input_tokens": 77623,
+          "cache_creation_input_tokens": 1231,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1231
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1243,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013580000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 24,
+        "outputTokens": 5189,
+        "cacheReadInputTokens": 674651,
+        "cacheCreationInputTokens": 38297,
+        "webSearchRequests": 0,
+        "costUSD": 0.5451822000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 1071,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 110.1,
+    "real_clock_seconds": 110.1,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:judge-a-match"
+  ]
+}

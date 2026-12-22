@@ -1,0 +1,8 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "findings_hash": "3456bef6e24f77b620a662c67069850c4f288b4c8e5d6ff666c6090e8d09ca11",
+  "blind_bundle_digest": "4686413a2f91eafc96a7dcd33ba8f4537529bb2a66ee46021111c98303a7c568"
+}

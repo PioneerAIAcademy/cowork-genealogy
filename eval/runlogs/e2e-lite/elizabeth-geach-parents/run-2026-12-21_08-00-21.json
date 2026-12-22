@@ -1,0 +1,540 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "elizabeth-geach-parents",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": true,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/elizabeth-geach-parents/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-bij0djq8",
+  "user_tree_cleanup": "absent",
+  "prompt": "Who were the parents of Elizabeth Geach, born 17 August 1822 in Washington, Ohio, and wife of Jonathan Slack of Union Township, Licking County, Ohio?\n\nThe subject's FamilySearch ID is 273D-F9Z.",
+  "subject_pid": "273D-F9Z",
+  "final_reply": "Elizabeth's parents were most likely **Peter Geach and Rebecca (Benjamin) Geach**. I haven't found a record that names them as her parents, but several records point the same way. I'd call this probable, not proven.\n\n**What I found:**\n\n1. **Her own records don't name her parents.** FamilySearch's tree has no parents for her. Her 1895 Licking County death record gives only \"b. 1822, Washington Co., O.\" The 1895 newspaper death notice (ark:/61903/1:1:XHQK-7X4J) is indexed with Jonathan Slack, son Charles Slack, William Geach and George Shull, but no parents. The 1880 census of Union Township (ark:/61903/1:1:M89N-JKS) says her father was born in Pennsylvania and her mother in Ohio.\n\n2. **A Rebecca Geach lived beside her and with her daughter.** In the 1870 census of Union Township, Rebecca Geach, aged 69 and born in Ohio, was living with George and Irene Shull (ark:/61903/1:1:M6VT-WXV). Jonathan and Elizabeth Slack's household is on the same page. Irene, born 1849, fits Elizabeth's daughter Mary Irene (born 1848). George Shull is one of the people named in Elizabeth's death notice. A woman of Rebecca's age living with Irene fits a grandmother, and her Ohio birth matches the 1880 census answer for Elizabeth's mother.\n\n3. **Rebecca's maiden name was Benjamin.** Find a Grave lists \"Rebecca Benjamin Geach,\" born April 1801, died 29 August 1870 (ark:/61903/1:1:QVVL-VN2Y). She is buried in Granville, the same place as Elizabeth (Maple Grove Cemetery). There is a further clue in the 1880 census. A widow named Margaret Benjamin, born about 1807 in Ohio, was living in Jonathan and Elizabeth's household. She could be Rebecca's sister, but the census doesn't say how she was related.\n\n4. **Rebecca's husband was Peter Geach.** An 1893 newspaper death notice for Nancy Highbargin of Richwood, Union County, Ohio, names her parents as Peter Geach and Rebecca (ark:/61903/1:1:XH7J-6477). Nancy would then be Elizabeth's sister.\n\n5. **Peter Geach lived in Washington County.** Ohio tax lists show a Peter Geach in Roxbury Township, Washington County, from 1819 to 1838, including 1822. A Peter Geach also appears in Union Township, Licking County, in the 1820 census and on tax lists from 1827 to 1834. That fits a family that moved between the two counties, and it fits Elizabeth's birth in Washington County. It could also mean there were two men named Peter.\n\n**Gaps and conflicts:**\n- I found no marriage record for Peter Geach and Rebecca Benjamin. My one search for it turned up nothing.\n- I didn't find Peter's birthplace, so the Pennsylvania birth from the 1880 census is unconfirmed. I also didn't find a census listing Elizabeth in Peter's household.\n- Sources disagree on her birthday. The tree has 17 August 1822. Find a Grave has 16 July 1822, and the 1895 newspaper notice has 15 July 1822.\n- Jacob D. Geach (born 1818, of Union Township) and Thomas Geach (born 1827) may be her brothers. I haven't checked them.\n\n**Next steps:**\n- Look for the Peter Geach–Rebecca Benjamin marriage, around 1817–1821, in Washington or Licking County marriage records.\n- Look for Peter and Rebecca Geach in the 1850 and 1860 censuses, and for a probate record for Peter.\n- Open the newspaper images for the Highbargin notice and Elizabeth's 1895 notice. They are on NewspaperArchive, so my image tools can't read them.\n\nI couldn't save a research note because you don't have a personal research tree yet. If you want these findings kept, I can copy Elizabeth into a new tree and add the note.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "false",
+        "agent_evidence": "Agent states \"Peter Geach and Rebecca (Benjamin) Geach\" were Elizabeth's parents and says \"I'd call this probable, not proven.\" The agent cites Peter Geach in Washington County tax lists (1819–1838, including 1822) and in Union Township, Licking County census (1820) and tax lists (1827–1834). However, the agent explicitly states \"I found no marriage record for Peter Geach and Rebecca Benjamin\" and \"I didn't find a census listing Elizabeth in Peter's household.\" The agent does NOT cite the probate record that the expected finding identifies as the key supporting source (Licking County probate for Peter Geach's estate naming Rebecca as widow and Elizabeth as minor child).",
+        "notes": "The agent names Peter Geach and asserts he was Elizabeth's father, but hedges the conclusion as 'probable, not proven' and explicitly states the marriage record was not found. The key supporting probate record is not cited. The agent cites tax and census records for Peter Geach's presence in both counties, which are supporting but not the primary probate evidence. One link (father relationship) has circumstantial support but is hedged and lacks citation to the strongest record. This is partial rather than full support. [component-derivation] the judge emitted 'partial' but its own components resolve to 'false' — forced to 'false'",
+        "components": [
+          {
+            "claim": "Peter Geach was the father of Elizabeth Geach",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Peter Geach was a resident and taxpayer of Union Township, Licking County, Ohio, in the 1820s",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Peter Geach held land in Washington County, Ohio",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Peter Geach died in Licking County in the early-to-mid 1830s",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Peter Geach's intestate estate went to probate naming Rebecca Geach as widow and Elizabeth as minor child",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Peter Geach was born about 1791",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ],
+        "matched_model": "partial"
+      },
+      {
+        "finding_id": "f2",
+        "matched": "false",
+        "agent_evidence": "Agent names Rebecca Geach as Elizabeth's mother and states she lived with Elizabeth's daughter in 1870 (1870 census, Union Township, ark:/61903/1:1:M6VT-WXV). Agent asserts Rebecca was the wife of Peter Geach and cites her Find a Grave entry (ark:/61903/1:1:QVVL-VN2Y). However, the agent does NOT cite the probate record that lists Rebecca as Peter's widow and Elizabeth as their minor child—the key supporting source from the expected finding.",
+        "notes": "The agent asserts Rebecca Geach was Elizabeth's mother, identifies her as Peter's wife, and cites the 1870 census and Find a Grave entry. However, the primary supporting source—the Licking County probate record for Peter Geach naming Rebecca as widow and Elizabeth as minor child—is not cited. The 1870 census inference (Rebecca living with Elizabeth's daughter) is suggestive but indirect. The agent does not assert the relationship from the probate record itself. [component-derivation] the judge emitted 'partial' but its own components resolve to 'false' — forced to 'false'",
+        "components": [
+          {
+            "claim": "Rebecca Geach was the mother of Elizabeth Geach",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Rebecca Geach was named as surviving widow and co-administrator of Peter Geach in the Licking County probate record",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Rebecca Geach was born in Ohio",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ],
+        "matched_model": "partial"
+      },
+      {
+        "finding_id": "f3",
+        "matched": "true",
+        "agent_evidence": "Agent states \"Rebecca's maiden name was Benjamin\" and cites Find a Grave: \"Find a Grave lists 'Rebecca Benjamin Geach,' born April 1801, died 29 August 1870 (ark:/61903/1:1:QVVL-VN2Y).\" This ARK matches the supporting source provided in the expected finding.",
+        "notes": "The agent asserts Rebecca's maiden name as Benjamin and cites the Find a Grave memorial (ark:/61903/1:1:QVVL-VN2Y), which matches the supporting source. The claim is clearly stated and properly cited. This is a supported finding.",
+        "components": [
+          {
+            "claim": "Rebecca Geach's maiden name was Benjamin",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 0.0,
+    "recall_total": 0.3333333333333333,
+    "verdict": "fail",
+    "rationale": "The agent recovered Rebecca's maiden name (f3, fully matched) and identified both Peter and Rebecca Geach as Elizabeth's parents. However, for the two required findings (f1 and f2), the agent's recovery is incomplete. For f1 (Peter as father), the agent hedges the conclusion as 'probable, not proven' and explicitly states it did not find the marriage record or census evidence of Elizabeth in Peter's household. Critically, the agent never cites the Licking County probate record for Peter Geach—the key supporting source that names Rebecca as widow and Elizabeth as a minor child—which is the definitive record for establishing parentage. For f2 (Rebecca as mother), the same probate record is absent; the agent infers Rebecca was Elizabeth's mother from her 1870 census presence with Elizabeth's daughter but does not cite the probate evidence of her status as Peter's widow with Elizabeth listed as their child. The agent's reasoning is sound and grounded in real records, but it falls short of asserting the parentage with full citation to the primary probate source. This yields 0.5 out of 1.0 required findings met (or partial credit if f1 and f2 are each counted as 0.5), resulting in a partial verdict.",
+    "component_derivation": {
+      "overrides": [
+        {
+          "finding_id": "f1",
+          "model": "partial",
+          "derived": "false"
+        },
+        {
+          "finding_id": "f2",
+          "model": "partial",
+          "derived": "false"
+        }
+      ]
+    },
+    "verdict_derivation": {
+      "model": {
+        "verdict": "partial",
+        "recall_required": 0.5,
+        "recall_total": 0.67
+      },
+      "derived": {
+        "verdict": "fail",
+        "recall_required": 0.0,
+        "recall_total": 0.3333333333333333
+      }
+    }
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__person_read,mcp__genealogy__record_search,mcp__genealogy__person_ancestors,mcp__genealogy__fulltext_search,mcp__genealogy__person_search,mcp__genealogy__user_tree_find",
+        "max_results": 6
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_read\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__record_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_ancestors\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__fulltext_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__user_tree_find\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 448
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "273D-F9Z"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"273D-F9Z\", \"gender\": \"Female\", \"names\": [{\"given\": \"Elizabeth\", \"surname\": \"Geach\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"ref\": \"921M-64M\"}, {\"ref\": \"3TSZ-QLG\"}, {\"ref\": \"QF9C-GZW\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"17 Aug 1822\", \"standard_place\": \"Washington, Ohio, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1850\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1860\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}]}}, {\"id\": \"273D-6CP\", \"gender\": \"Male\", \"names\": [{\"given\": \"Jonathan\", \"surname\": \"Slack\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"15 Sep 1824\", \"standard_place\": \"Virginia, United States\"}, {\"type\": \"Death\", \"standard_date\": \"21 Dec 1890\", \"place\": \"Union Twp, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"23 Dec 1890\", \"place\": \"Maple Grove Cemetery, Granville, Licking, Ohio\", \"standard_place\": \"Maple Grove Cemetery, Granville, Granville Township, Licking, Ohio, United States\"}]}, {\"id\": \"273D-FWD\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary Irene\", \"surname\": \"Slack\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"13 Sep 1848\", \"standard_place\": \"Newark, Licking, Ohio, United States\"}, {\"type\": \"Death\", \"standard_date\": \"25 Jan 1926\", \"standard_place\": \"Uniontown, Bourbon, Kansas, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 15, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"273D-6CP\", \"person2\": \"273D-F9Z\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"1844\", \"place\": \"Union Twp, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"273D-6CP\", \"child\": \"273D-FWD\"}, {\"type\": \"ParentChild\", \"parent\": \"273D-F9Z\", \"child\": \"273D-FWD\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"921M-64M\", \"title\": \"Elizabeth Slack in household of Johnitta Slack, \\\"United States Census, 1850\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:MX33-KVT\"}, {\"id\": \"3TSZ-QLG\", \"title\": \"Elisabeth Slack, \\\"United States, Census, 1860\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:MCGK-Y2F\"}, {\"id\": \"QF9C-GZW\", \"title\": \"Elizabeth Slack, \\\"United States, Census, 1870\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:M6VT-WXZ\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6885
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "273D-F9Z"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:F6FJ-ZMR"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11263518025\", \"ark\": \"ark:/61903/1:1:F6FJ-ZMR\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Elizabeth\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"MaritalStatus\", \"value\": \"Widowed\"}, {\"type\": \"Occupation\", \"value\": \"Farm\"}]}}], \"imageArk\": \"ark:/61903/3:1:3QSQ-G9ZB-LS4X\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9ZB-LS4X\", \"filmCitation\": {\"film\": \"004017290\", \"item\": 1, \"image\": 288}, \"birthRanges\": {\"p_11263518025\": \"Bet 1821 and 1822\"}, \"citation\": \"\\\"Ohio, County Death Records, 1840-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F6FJ-ZMR : Sun Mar 10 00:24:49 UTC 2024), Elizabeth Slack, 06 Sep 1895.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MXP6-9Q8\", \"volume\": {\"place\": \"Licking, Ohio, United States\", \"dateRange\": \"1875\\u20131881\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1266
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M89N-JKS"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"p_268557871\", \"ark\": \"ark:/61903/1:1:M89N-JK9\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Jonathan\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"Union, ED 173, Licking, OH, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Birth\", \"date\": \"1825\", \"standard_date\": \"1825\", \"place\": \"Virginia, United States\"}, {\"type\": \"Occupation\", \"value\": \"Farmer\"}]}}, {\"id\": \"p_268557872\", \"ark\": \"ark:/61903/1:1:M89N-JKS\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Elisabeth\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1823\", \"standard_date\": \"1823\", \"place\": \"Ohio, United States\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"Union, ED 173, Licking, OH, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_268557873\", \"ark\": \"ark:/61903/1:1:M89N-JK3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Casper\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"Union, ED 173, Licking, OH, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Birth\", \"date\": \"1860\", \"standard_date\": \"1860\", \"place\": \"Ohio, United States\"}, {\"type\": \"Occupation\", \"value\": \"Farmer\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_268557872\", \"child\": \"p_268557874\"}, {\"type\": \"ParentChild\", \"parent\": \"p_268557871\", \"child\": \"p_268557874\"}, {\"type\": \"ParentChild\", \"parent\": \"p_268557871\", \"child\": \"p_268557873\"}]}, \"sourceLocator\": {\"publication\": \"T9\", \"roll\": \"1040\", \"sheet\": \"132C\", \"volume\": \"1\"}, \"imageArk\": \"ark:/61903/3:1:33SQ-GYBG-SFV\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GYBG-SFV\", \"filmCitation\": {\"film\": \"005161998\", \"image\": 268}, \"birthRanges\": {\"p_268557871\": \"Bet 1824 and 1825\", \"p_268557872\": \"Bet 1822 and 1823\", \"p_268557873\": \"Bet 1859 and 1860\", \"p_268557874\": \"Bet 1864 and 1865\", \"p_268557875\": \"Bet 1806 and 1807\"}, \"parentBirthplaces\": {\"p_268557871\": {\"father\": \"New Jersey, United States\", \"mother\": \"Virginia, United States\"}, \"p_268557872\": {\"father\": \"Pennsylvania, United States\", \"mother\": \"Ohio, United States\"}, \"p_268557873\": {\"father\": \"Virginia, United States\", \"mother\": \"Ohio, United States\"}, \"p_268557874\": {\"father\": \"Virginia, United States\", \"mother\": \"Ohio, United States\"}, \"p_268557875\": {\"father\": \"Maryland, United States\", \"mother\": \"Ohio, United States\"}}, \"citation\": \"\\\"United States, Census, 1880\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M89N-JKS : Wed Sep 09 11:12:57 UTC 2026), Elisabeth Slack in entry for Jonathan Slack, 1880.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M4GG-Z6B\", \"volume\": {\"place\": \"Ohio, United States\", \"dateRange\": \"1880\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4895
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "273D-F9Z",
+        "title": "Who were the parents of Elizabeth (Geach) Slack, b. 17 Aug 1822 Washington Co., Ohio?",
+        "add": {
+          "searches": [
+            "FS tree 273D-F9Z: no parents attached; husband Jonathan Slack 273D-6CP, m. 1844 Union Twp, Licking",
+            "Licking Co death record 1895 (F6FJ-ZMR): b. 1822 Washington Co., O.; no parents named",
+            "1880 census Union Twp (M89N-JKS): Elisabeth b. ~1823 OH, father b. PA, mother b. OH; Margret Benjamin 73 widow b. OH (father MD) in household, relationship not indexed"
+          ]
+        }
+      },
+      "response_summary": "{\"error\":\"user_tree_note: 273D-F9Z: the researcher has no AI Research tree yet, so no saved person has that id. A Family Tree person is brought in with user_tree_copy. Nothing was sent.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 187
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Geach",
+        "givenName": "Elizabeth",
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio",
+        "anyYearFrom": 1820,
+        "anyYearTo": 1850
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Geach\", \"givenName\": \"Elizabeth\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Ohio\", \"anyYearFrom\": 1820, \"anyYearTo\": 1850}, \"totalMatches\": 18093, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:X8DR-48N\", \"events\": [{\"type\": \"Burial\", \"date\": \"25 Jan 1912\", \"place\": \"Granville, O.\"}, {\"type\": \"MaritalStatus\", \"value\": \"Widowed\"}, {\"type\": \"Race\", \"value\": \"W\"}], \"personName\": \"Elizabeth Geach\", \"sex\": \"Female\", \"birthDate\": \"3 March 1832\", \"birthPlace\": \"Ohio, United States\", \"deathDate\": \"23 January 1912\", \"deathPlace\": \"Granville Township, Licking, Ohio, United States\", \"collectionId\": \"1307272\", \"recordArk\": \"ark:/61903/1:2:M392-DB7\", \"batchNumber\": \"B03874-3\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QVVL-VN28\", \"events\": [{\"type\": \"Burial\", \"place\": \"Granville, Licking, Ohio, United States of America\"}], \"personName\": \"Elizabeth Moorehead Geach\", \"birthDate\": \"3 March 1832\", \"deathDate\": \"23 January 1912\", \"collectionId\": \"2221801\", \"recordArk\": \"ark:/61903/1:2:Q2MY-VSZ8\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QVVL-VN2R\", \"events\": [{\"type\": \"Burial\", \"place\": \"Granville, Licking, Ohio, United States of America\"}], \"personName\": \"Mary Elizabeth Banner Geach\", \"birthDate\": \"9 November 1834\", \"deathDate\": \"4 September 1911\", \"collectionId\": \"2221801\", \"recordArk\": \"ark:/61903/1:2:Q2MY-VSZR\", \"role\": \"Principal\"}]}, \"collections\": {\"1307272\": \"Ohio, Deaths, 1908-1953\", \"1325221\": \"United States, Census, 1900\", \"1417683\": \"United States, Census, 1880\", \"1438024\": \"United States, Census, 1870\", \"1681001\": \"Ohio, Marriages, 1800-1958\", \"1727033\": \"United States, Census, 1910\", \"1949341\": \"Ohio, Death Index, 1908-1932, 1938-1944, and 1958-2007\", \"2221801\": \"Find a Grave Index\", \"2860782\": \"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9930
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Slack",
+        "givenName": "Jonathan",
+        "recordType": "marriage",
+        "marriageYearFrom": 1840,
+        "marriageYearTo": 1848,
+        "marriagePlace": "Ohio, United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Slack\", \"givenName\": \"Jonathan\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1840, \"marriageYearTo\": 1848, \"marriagePlace\": \"Ohio, United States\"}, \"totalMatches\": 38, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XDGP-3PP\", \"events\": [{\"type\": \"Marriage\", \"date\": \"15 Apr 1841\", \"place\": \"Muskingum, Ohio, United States\"}], \"personName\": \"John T Slack\", \"sex\": \"Male\", \"collectionId\": \"1614804\", \"recordTitle\": \"Entry for John T Slack and Miss R Burton\", \"recordArk\": \"ark:/61903/1:2:1KQZ-CK2\", \"batchNumber\": \"I10722-2\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:XDP3-632\", \"events\": [{\"type\": \"Marriage\", \"date\": \"1847\", \"place\": \"Muskingum, Ohio, United States\"}], \"personName\": \"John Slack\", \"sex\": \"Male\", \"collectionId\": \"1614804\", \"recordTitle\": \"Entry for John Slack and Eliza Ward\", \"recordArk\": \"ark:/61903/1:2:1KQ3-ZZT\", \"batchNumber\": \"M02992-1\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:XZXG-K26\", \"events\": [{\"type\": \"Marriage\", \"date\": \"01 Apr 1847\", \"place\": \"Muskingum, Ohio, United States\"}], \"personName\": \"John Slack\", \"sex\": \"Male\", \"collectionId\": \"1614804\", \"recordTitle\": \"Entry for John Slack and Eliza Ward\", \"recordArk\": \"ark:/61903/1:2:MX8W-WDF\", \"batchNumber\": \"M01372-4\", \"role\": \"Groom\"}]}, \"collections\": {\"1410397\": \"Indiana, Marriages, 1811-2019\", \"1614804\": \"Ohio, County Marriages, 1789-2016\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8345
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XHQK-7X4J"
+      },
+      "response_summary": "{\"error\":\"Request to https://www.familysearch.org/platform/records/personas/XHQK-7X4J timed out after 30000ms.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 112
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:2:HD9L-946F"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"id\": \"p_312124737827\", \"ark\": \"ark:/61903/1:1:XHQK-7X4J\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Geach\", \"given\": \"Elizabeth\"}], \"facts\": [{\"type\": \"Death\", \"date\": \"6 September 1895\", \"standard_date\": \"6 Sep 1895\"}, {\"type\": \"Birth\", \"date\": \"15 July 1822\", \"standard_date\": \"15 Jul 1822\", \"place\": \"Washington County, Ohio, USA\"}, {\"type\": \"DeathNotice\", \"primary\": true, \"date\": \"12 September 1895\", \"standard_date\": \"12 Sep 1895\", \"place\": \"Granville Cemetery, Granville, Jackson, Tennessee, United States\"}]}, {\"id\": \"p_312124737832\", \"ark\": \"ark:/61903/1:1:XHQK-7X4G\", \"names\": [{\"surname\": \"Spiger\", \"given\": \"S. F.\"}]}, {\"id\": \"p_312124737829\", \"ark\": \"ark:/61903/1:1:XHQK-7X4K\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Charles\"}]}]}, \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_312124737831\", \"child\": \"p_312124737829\"}, {\"type\": \"ParentChild\", \"parent\": \"p_312124737827\", \"child\": \"p_312124737829\"}, {\"type\": \"Couple\", \"person1\": \"p_312124737827\", \"person2\": \"p_312124737831\", \"facts\": [{\"type\": \"Marriage\", \"date\": \"14 December 1844\", \"standard_date\": \"14 Dec 1844\"}]}], \"externalImageUrl\": \"https://newspaperarchive.com/newspaper-search/view-record?imageid=274255213_4&view=public&utm_source=familysearch&utm_campaign=searchresults&utm_content=button&utm_medium=partner\", \"citation\": \"\\\"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XHQK-7X4J : Wed Nov 25 17:09:53 UTC 2026), Entry for Elizabeth Geach and S. F. Spiger, 12 September 1895.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HD9L-946F\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2341
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVVL-VJ9F"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_101056911345\", \"ark\": \"ark:/61903/1:1:QVVL-VJ9F\", \"principal\": true, \"names\": [{\"given\": \"Elizabeth\", \"surname\": \"Geach Slack\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"place\": \"Granville, Licking, Ohio, United States of America\"}, {\"type\": \"Death\", \"date\": \"06 Sep 1895\", \"standard_date\": \"6 Sep 1895\"}, {\"type\": \"Birth\", \"date\": \"16 Jul 1822\", \"standard_date\": \"16 Jul 1822\"}]}], \"externalImageUrl\": \"http://www.findagrave.com/cgi-bin/fg.cgi?page=gr&GRid=18479638\", \"citation\": \"\\\"Find a Grave Index\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVVL-VJ9F : Sun Oct 04 00:41:00 UTC 2026), Elizabeth Geach Slack.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2MY-VSLF\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 806
+    },
+    {
+      "tool": "mcp__genealogy__person_search",
+      "args": {
+        "surname": "Geach",
+        "birthPlace": "Washington, Ohio, United States",
+        "birthYearFrom": 1810,
+        "birthYearTo": 1840,
+        "count": 30
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_search hook error: person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Geach",
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio",
+        "anyYearFrom": 1800,
+        "anyYearTo": 1845,
+        "surnameExact": true,
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Geach\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Ohio\", \"anyYearFrom\": 1800, \"anyYearTo\": 1845, \"surnameExact\": true, \"count\": 50}, \"totalMatches\": 298, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:X8DR-48N\", \"events\": [{\"type\": \"Burial\", \"date\": \"25 Jan 1912\", \"place\": \"Granville, O.\"}, {\"type\": \"MaritalStatus\", \"value\": \"Widowed\"}, {\"type\": \"Race\", \"value\": \"W\"}], \"personName\": \"Elizabeth Geach\", \"sex\": \"Female\", \"birthDate\": \"3 March 1832\", \"birthPlace\": \"Ohio, United States\", \"deathDate\": \"23 January 1912\", \"deathPlace\": \"Granville Township, Licking, Ohio, United States\", \"collectionId\": \"1307272\", \"recordArk\": \"ark:/61903/1:2:M392-DB7\", \"batchNumber\": \"B03874-3\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:X8GT-W61\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"w\"}, {\"type\": \"Occupation\", \"value\": \"Machinist\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}, \"personName\": \"William H Geach\", \"sex\": \"Male\", \"birthDate\": \"1845\", \"birthPlace\": \"England, United Kingdom\", \"deathDate\": \"13 July 1920\", \"deathPlace\": \"Lorain, Lorain, Ohio, United States\", \"collectionId\": \"1307272\", \"recordArk\": \"ark:/61903/1:2:M3X6-QY4\", \"batchNumber\": \"B03901-4\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:F6FJ-9T1\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Residence\", \"place\": \"Union Tp.\"}, {\"type\": \"Occupation\", \"value\": \"Farmer\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}, \"personName\": \"Jacob Geach\", \"sex\": \"Male\", \"birthDate\": \"1820\", \"birthPlace\": \"Licking, Ohio, United States\", \"deathDate\": \"6 April 1885\", \"deathPlace\": \"Union Township, Licking, Ohio, United States\", \"collectionId\": \"2128172\", \"recordArk\": \"ark:/61903/1:2:MXPD-1DR\", \"batchNumber\": \"B07097-8\", \"role\": \"Principal\"}]}, \"collections\": {\"1307272\": \"Ohio, Deaths, 1908-1953\", \"1325221\": \"United States, Census, 1900\", \"1417683\": \"United States, Census, 1880\", \"1438024\": \"United States, Census, 1870\", \"1473181\": \"United States, Census, 1860\", \"1473259\": \"Ohio, Tax Records, 1800-1887\", \"1488411\": \"United States, Census, 1920\", \"1727033\": \"United States, Census, 1910\", \"1803955\": \"United States, Census, 1820\", \"1803958\": \"United States, Census, 1830\", \"2128172\": \"Ohio, County Death Records, 1840-2001\", \"2221801\": \"Find a Grave Index\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 22002
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M6VT-WXV"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_331187835\", \"ark\": \"ark:/61903/1:1:M6VT-WXF\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"George\", \"surname\": \"Shull\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1842\", \"standard_date\": \"1842\", \"place\": \"Ohio\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_331187836\", \"ark\": \"ark:/61903/1:1:M6VT-WXN\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Irene\", \"surname\": \"Shull\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1849\", \"standard_date\": \"1849\", \"place\": \"Ohio\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}]}, {\"id\": \"p_331187837\", \"ark\": \"ark:/61903/1:1:M6VT-WXJ\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Nellie\", \"surname\": \"Shull\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Birth\", \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Ohio\"}, {\"type\": \"Race\", \"value\": \"White\"}]}]}, \"sourceLocator\": {\"publication\": \"M593\", \"page\": \"38\"}, \"imageArk\": \"ark:/61903/3:1:S3HT-XCZS-TX6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-XCZS-TX6\", \"filmCitation\": {\"film\": \"004093981\", \"image\": 427}, \"birthRanges\": {\"p_331187835\": \"Bet 1841 and 1842\", \"p_331187836\": \"Bet 1848 and 1849\", \"p_331187837\": \"Bet 1869 and 1870\", \"p_331187838\": \"Bet 1800 and 1801\"}, \"citation\": \"\\\"United States, Census, 1870\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M6VT-WXV : Mon Oct 13 23:14:41 UTC 2025), Rebecca Geach in entry for George Shull, 1870.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MHXC-3VX\", \"volume\": {\"place\": \"Licking, Ohio, United States\", \"dateRange\": \"1870\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2802
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M6VT-WXZ"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_331187829\", \"ark\": \"ark:/61903/1:1:M6VT-WXC\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Jonathan\"}], \"facts\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Birth\", \"date\": \"1824\", \"standard_date\": \"1824\", \"place\": \"Virginia\"}]}, {\"id\": \"p_331187830\", \"ark\": \"ark:/61903/1:1:M6VT-WXZ\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Elizabeth\"}], \"facts\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1822\", \"standard_date\": \"1822\", \"place\": \"Ohio\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}]}, {\"id\": \"p_331187831\", \"ark\": \"ark:/61903/1:1:M6VT-WX8\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Slack\", \"given\": \"Malissa\"}], \"facts\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Union, Licking, Ohio, United States\", \"standard_place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Birth\", \"date\": \"1846\", \"standard_date\": \"1846\", \"place\": \"Ohio\"}]}]}, \"sourceLocator\": {\"publication\": \"M593\", \"page\": \"38\"}, \"imageArk\": \"ark:/61903/3:1:S3HT-XCZS-TX6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-XCZS-TX6\", \"filmCitation\": {\"film\": \"004093981\", \"image\": 427}, \"birthRanges\": {\"p_331187829\": \"Bet 1823 and 1824\", \"p_331187830\": \"Bet 1821 and 1822\", \"p_331187831\": \"Bet 1845 and 1846\", \"p_331187832\": \"Bet 1855 and 1856\", \"p_331187833\": \"Bet 1859 and 1860\", \"p_331187834\": \"Bet 1864 and 1865\"}, \"citation\": \"\\\"United States, Census, 1870\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M6VT-WXZ : Mon Oct 13 22:52:03 UTC 2025), Elizabeth Slack in entry for Jonathan Slack, 1870.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MHXC-3V6\", \"volume\": {\"place\": \"Licking, Ohio, United States\", \"dateRange\": \"1870\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3885
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Geach",
+        "givenName": "Rebecca",
+        "recordCountry": "United States",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Geach\", \"givenName\": \"Rebecca\", \"recordCountry\": \"United States\", \"count\": 30}, \"totalMatches\": 560506, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VG2P-KBZ\", \"personName\": \"Rebecca Emily Geach\", \"sex\": \"Female\", \"birthDate\": \"19 April 1990\", \"birthPlace\": \"Orange, California, United States\", \"collectionId\": \"2001879\", \"recordArk\": \"ark:/61903/1:2:9MHM-CH17\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:V8L8-CWV\", \"personName\": \"Shannon Rebecca Geach\", \"sex\": \"Female\", \"birthDate\": \"16 September 1980\", \"birthPlace\": \"El Paso, Texas, United States\", \"collectionId\": \"1949342\", \"recordArk\": \"ark:/61903/1:2:9M3M-PKRK\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:M6VT-WXV\", \"events\": [{\"type\": \"Census\", \"date\": \"1870\", \"place\": \"Union Township, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Rebecca Geach\", \"sex\": \"Female\", \"birthDate\": \"1801\", \"birthPlace\": \"Ohio, United States\", \"collectionId\": \"1438024\", \"recordTitle\": \"Household of George Shull\", \"recordArk\": \"ark:/61903/1:2:MHXC-3VX\", \"batchNumber\": \"N01613-6\", \"role\": \"Principal\"}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"1438024\": \"United States, Census, 1870\", \"1452395\": \"Michigan, Marriages, 1868-1925\", \"1459684\": \"Michigan, Births, 1867-1902\", \"1675348\": \"Michigan, Births and Christenings, 1775-1995\", \"1675357\": \"Michigan, Deaths and Burials, 1800-1995\", \"1810731\": \"United States, Census, 1930\", \"1923472\": \"Michigan, County Births, 1867-1917\", \"1949342\": \"Texas, Birth Index, 1903-1997\", \"2001879\": \"California, Birth Index, 1905-1995\", \"2015582\": \"California, Death Index, 1940-1997\", \"2199956\": \"United States, Public Records, 1970-2009\", \"2221801\": \"Find a Grave Index\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"5000145\": \"United States, Obituary Records, 2014-2023\", \"5000290\": \"United States, Residence Database, 1970-2024\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 14092
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Geach",
+        "givenName": "Peter",
+        "recordCountry": "United States",
+        "recordType": "marriage",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Geach\", \"givenName\": \"Peter\", \"recordCountry\": \"United States\", \"recordType\": \"marriage\", \"count\": 30}, \"totalMatches\": 30174, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VYFC-TQF\", \"events\": [{\"type\": \"Unknown\", \"place\": \"El Paso\"}, {\"type\": \"Marriage\", \"date\": \"14 Feb 1979\"}, {\"type\": \"Divorce\", \"date\": \"01 Feb 1982\", \"place\": \"El Paso, Texas, United States\"}], \"personName\": \"Peter D Geach\", \"sex\": \"Male\", \"birthDate\": \"1960\", \"collectionId\": \"2038378\", \"recordTitle\": \"Entry for Peter D Geach and Debbi G Geach\", \"recordArk\": \"ark:/61903/1:2:9MZX-RCRV\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:VTL6-1RP\", \"events\": [{\"type\": \"Unknown\", \"place\": \"El Paso\"}, {\"type\": \"Marriage\", \"date\": \"14 Feb 1980\", \"place\": \"El Paso, Texas, United States\"}], \"personName\": \"Peter D Geach\", \"sex\": \"Male\", \"birthDate\": \"1960\", \"collectionId\": \"2031191\", \"recordTitle\": \"Entry for Peter D Geach and Debby G Thomas\", \"recordArk\": \"ark:/61903/1:2:9MZ9-XBXJ\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:K8FK-YC2\", \"personName\": \"Peter Geach\", \"sex\": \"Male\", \"collectionId\": \"1804002\", \"recordTitle\": \"Entry for John Geach and Fannie J Shekell\", \"recordArk\": \"ark:/61903/1:2:9MJW-DLPC\", \"role\": \"Father Of Groom\", \"principalName\": \"John Geach\", \"principalBirthDate\": \"1866\", \"spouseName\": \"Mary Ann Poad\"}]}, \"collections\": {\"1452395\": \"Michigan, Marriages, 1868-1925\", \"1609797\": \"Montana, County Marriages, 1865-1950\", \"1618491\": \"New York, County Marriages, 1778-1848; 1908-1937\", \"1675359\": \"Michigan, Marriages, 1822-1995\", \"1708704\": \"Wisconsin, Marriages, 1836-1930\", \"1804002\": \"California, County Marriages, 1849-1957\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1949340\": \"Florida, Marriage Index, 1822-1875 and 1927-2001\", \"1987653\": \"Vermont, Town Clerk, Vital and Town Records, 1732-2005\", \"2031191\": \"Texas, Marriages, 1966-2010\", \"2038378\": \"Texas, Divorce Index, 1968-2010\", \"2370234\": \"Virginia, Marriage Certificates, 1936-1989\", \"2727138\": \"New York, New York City Marriage Licenses Index, 1950-1995\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12653
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XH7J-6477"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_312147627452\", \"ark\": \"ark:/61903/1:1:XH7J-647S\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Nancy\", \"surname\": \"Highbargin\"}], \"facts\": [{\"type\": \"DeathNotice\", \"primary\": true, \"date\": \"9 March 1893\", \"standard_date\": \"9 Mar 1893\", \"place\": \"Temple Cemetery, Richwood, Union, Ohio, United States\"}, {\"type\": \"Death\", \"date\": \"9 March 1893\", \"standard_date\": \"9 Mar 1893\", \"place\": \"Richwood, Union, Ohio, USA\"}]}, {\"id\": \"p_312147627453\", \"ark\": \"ark:/61903/1:1:XH7J-6473\", \"gender\": \"Male\", \"names\": [{\"given\": \"Henry\", \"surname\": \"Highbargin\"}]}, {\"id\": \"p_312147627455\", \"ark\": \"ark:/61903/1:1:XH7J-6477\", \"gender\": \"Female\", \"names\": [{\"given\": \"Rebecca\", \"surname\": \"Geach\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_312147627455\", \"child\": \"p_312147627452\"}, {\"type\": \"Couple\", \"person1\": \"p_312147627455\", \"person2\": \"p_312147627454\"}, {\"type\": \"Couple\", \"person1\": \"p_312147627453\", \"person2\": \"p_312147627452\"}]}, \"externalImageUrl\": \"https://newspaperarchive.com/newspaper-search/view-record?imageid=253652454_11&view=public&utm_source=familysearch&utm_campaign=searchresults&utm_content=button&utm_medium=partner\", \"citation\": \"\\\"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XH7J-6477 : Mon Nov 30 19:28:49 UTC 2026), Rebecca Geach in entry for Nancy Highbargin, 9 March 1893.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HDSD-FLZZ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1855
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVVL-VN2Y"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_101056911027\", \"ark\": \"ark:/61903/1:1:QVVL-VN2Y\", \"principal\": true, \"names\": [{\"surname\": \"Benjamin Geach\", \"given\": \"Rebecca\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"place\": \"Granville, Licking, Ohio, United States of America\"}, {\"type\": \"Birth\", \"date\": \"Apr 1801\", \"standard_date\": \"Apr 1801\"}, {\"type\": \"Death\", \"date\": \"29 Aug 1870\", \"standard_date\": \"29 Aug 1870\"}]}], \"externalImageUrl\": \"http://www.findagrave.com/cgi-bin/fg.cgi?page=gr&GRid=18479371\", \"citation\": \"\\\"Find a Grave Index\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVVL-VN2Y : Fri Oct 02 00:35:46 UTC 2026), Rebecca Benjamin Geach.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2MY-VSZY\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 803
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Benjamin",
+        "givenName": "Rebecca",
+        "spouseSurname": "Geach",
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio",
+        "recordType": "marriage"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Benjamin\", \"givenName\": \"Rebecca\", \"spouseSurname\": \"Geach\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Ohio\", \"recordType\": \"marriage\"}, \"totalMatches\": 19, \"returned\": 19, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 19, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VN3B-9PL\", \"personName\": \"R. Perry Benjamin\", \"sex\": \"Male\", \"collectionId\": \"1614804\", \"recordTitle\": \"Entry for Reuben E. Benjamin and Cora Bolton\", \"recordArk\": \"ark:/61903/1:2:9MQV-XN3H\", \"batchNumber\": \"M03487-9\", \"role\": \"Father Of Groom\", \"principalName\": \"Reuben E. Benjamin\", \"principalBirthDate\": \"April 0010\", \"relativeTerms\": {\"spouse\": {\"status\": \"absent\"}}}, {\"recordId\": \"ark:/61903/1:1:XD78-N23\", \"personName\": \"R. Perry Benjamin\", \"sex\": \"Male\", \"collectionId\": \"1681001\", \"recordTitle\": \"Entry for Reuben E. Benjamin\", \"recordArk\": \"ark:/61903/1:2:MX8J-B16\", \"batchNumber\": \"M01045-9\", \"role\": \"Father\", \"principalName\": \"Reuben E. Benjamin\", \"relativeTerms\": {\"spouse\": {\"status\": \"absent\"}}}, {\"recordId\": \"ark:/61903/1:1:FNN2-2R3F\", \"personName\": \"Reverend R. C. O. Benjamin\", \"sex\": \"Male\", \"collectionId\": \"5000653\", \"recordTitle\": \"Entry for Reverend W. F. Womack\", \"recordArk\": \"ark:/61903/1:2:Z9R8-91LM\", \"role\": \"Other\", \"principalName\": \"Reverend W. F. Womack\", \"relativeTerms\": {\"spouse\": {\"status\": \"unknown\"}}}]}, \"collections\": {\"1614804\": \"Ohio, County Marriages, 1789-2016\", \"1681001\": \"Ohio, Marriages, 1800-1958\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7095
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Geach",
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio",
+        "recordType": "census",
+        "residenceYearFrom": 1840,
+        "residenceYearTo": 1860,
+        "residencePlace": "Licking, Ohio, United States",
+        "count": 40
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Geach\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Ohio\", \"recordType\": \"census\", \"residenceYearFrom\": 1840, \"residenceYearTo\": 1860, \"residencePlace\": \"Licking, Ohio, United States\", \"count\": 40}, \"totalMatches\": 381, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"census\": {\"schedules\": [{\"year\": 1840, \"census\": \"United States\", \"collectionId\": \"1786457\", \"recorded\": \"names only the head of each household; the others are counted, not named\"}, {\"year\": 1850, \"census\": \"United States\", \"collectionId\": \"1401638\", \"recorded\": \"names every person but has no relationship-to-head column: relationships within a household are inferred from surname, age and listing order, not stated\"}, {\"year\": 1860, \"census\": \"United States\", \"collectionId\": \"1473181\", \"recorded\": \"names every person but has no relationship-to-head column: relationships within a household are inferred from surname, age and listing order, not stated\"}], \"note\": \"From this tool's census table, not from the search results: what each census schedule recorded.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:MCGK-8F6\", \"events\": [{\"type\": \"Census\", \"date\": \"1860\", \"place\": \"Granville Village, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Ida Geach\", \"sex\": \"Female\", \"birthDate\": \"1856\", \"birthPlace\": \"Ohio, United States\", \"collectionId\": \"1473181\", \"recordTitle\": \"Household of J Geach\", \"recordArk\": \"ark:/61903/1:2:M4ZJ-Y7D\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:MCGK-8FX\", \"events\": [{\"type\": \"Census\", \"date\": \"1860\", \"place\": \"Granville Village, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Abby Geach\", \"sex\": \"Female\", \"birthDate\": \"1856\", \"birthPlace\": \"Ohio, United States\", \"collectionId\": \"1473181\", \"recordTitle\": \"Household of J Geach\", \"recordArk\": \"ark:/61903/1:2:M4ZJ-Y7D\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:MCGK-8FD\", \"events\": [{\"type\": \"Census\", \"date\": \"1860\", \"place\": \"Granville Village, Licking, Ohio, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"J Geach\", \"sex\": \"Male\", \"birthDate\": \"1831\", \"birthPlace\": \"Ohio, United States\", \"collectionId\": \"1473181\", \"recordTitle\": \"Household of J Geach\", \"recordArk\": \"ark:/61903/1:2:M4ZJ-Y7D\", \"role\": \"Principal\"}]}, \"collections\": {\"1401638\": \"United States, Census, 1850\", \"1473181\": \"United States, Census, 1860\", \"1786457\": \"United States, Census, 1840\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 19555
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 10,
+      "kind": "api_error",
+      "thread": "main",
+      "text": "API Error: Your computer went to sleep mid-response. The response above may be incomplete."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "blocked",
+      "text": "`person_search` denied — person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 20,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Quick update: the records now point to Peter Geach and Rebecca (Benjamin) Geach. I'm looking for their marriage record and a census showing their household before I write up the answer."
+    },
+    {
+      "tool_calls_before": 22,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Elizabeth's parents were most likely **Peter Geach and Rebecca (Benjamin) Geach**. I haven't found a record that names them as her parents, but several records point the same way. I'd call this probable, not proven.\n\n**What I found:**\n\n1. **Her own records don't name her parents.** FamilySearch's tree has no parents for her. Her 1895 Licking County death record gives only \"b. 1822, Washington Co., O.\" The 1895 newspaper death notice (ark:/61903/1:1:XHQK-7X4J) is indexed with Jonathan Slack, son Charles Slack, William Geach and George Shull, but no parents. The 1880 census of Union Township (ark:/61903/1:1:M89N-JKS) says her father was born in Pennsylvania and her mother in Ohio.\n\n2. **A Rebecca Geach lived beside her and with her daughter.** In the 1870 census of Union Township, Rebecca Geach, aged 69 and born in Ohio, was living with George and Irene Shull (ark:/61903/1:1:M6VT-WXV). Jonathan and Elizabeth Slack's household is on the same page. Irene, born 1849, fits Elizabeth's daughter Mary Irene (born 1848). George Shull is one of the people named in Elizabeth's death notice. A woman of Rebecca's age living with Irene fits a grandmother, and her Ohio birth matches the 1880 census answer for Elizabeth's mother.\n\n3. **Rebecca's maiden name was Benjamin.** Find a Grave lists \"Rebecca Benjamin Geach,\" born April 1801, died 29 August 1870 (ark:/61903/1:1:QVVL-VN2Y). She is buried in Granville, the same place as Elizabeth (Maple Grove Cemetery). There is a further clue in the 1880 census. A widow named Margaret Benjamin, born about 1807 in Ohio, was living in Jonathan and Elizabeth's household. She could be Rebecca's sister, but the census doesn't say how she was related.\n\n4. **Rebecca's husband was Peter Geach.** An 1893 newspaper death notice for Nancy Highbargin of Richwood, Union County, Ohio, names her parents as Peter Geach and Rebecca (ark:/61903/1:1:XH7J-6477). Nancy would then be Elizabeth's sister.\n\n5. **Peter Geach lived in Washington County.** Ohio tax lists show a Peter Geach in Roxbury Township, Washington County, from 1819 to 1838, including 1822. A Peter Geach also appears in Union Township, Licking County, in the 1820 census and on tax lists from 1827 to 1834. That fits a family that moved between the two counties, and it fits Elizabeth's birth in Washington County. It could also mean there were two men named Peter.\n\n**Gaps and conflicts:**\n- I found no marriage record for Peter Geach and Rebecca Benjamin. My one search for it turned up nothing.\n- I didn't find Peter's birthplace, so the Pennsylvania birth from the 1880 census is unconfirmed. I also didn't find a census listing Elizabeth in Peter's household.\n- Sources disagree on her birthday. The tree has 17 August 1822. Find a Grave has 16 July 1822, and the 1895 newspaper notice has 15 July 1822.\n- Jacob D. Geach (born 1818, of Union Township) and Thomas Geach (born 1827) may be her brothers. I haven't checked them.\n\n**Next steps:**\n- Look for the Peter Geach–Rebecca Benjamin marriage, around 1817–1821, in Washington or Licking County marriage records.\n- Look for Peter and Rebecca Geach in the 1850 and 1860 censuses, and for a probate record for Peter.\n- Open the newspaper images for the Highbargin notice and Elizabeth's 1895 notice. They are on NewspaperArchive, so my image tools can't read them.\n\nI couldn't save a research note because you don't have a personal research tree yet. If you want these findings kept, I can copy Elizabeth into a new tree and add the note."
+    }
+  ],
+  "usage": {
+    "duration_ms": 114669,
+    "duration_api_ms": 95510,
+    "num_turns": 24,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.8374788,
+    "usage": {
+      "input_tokens": 26,
+      "cache_creation_input_tokens": 79674,
+      "cache_read_input_tokens": 442636,
+      "output_tokens": 5566,
+      "output_tokens_details": {
+        "thinking_tokens": 1306
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 79674,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1703,
+          "cache_read_input_tokens": 67698,
+          "cache_creation_input_tokens": 11976,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 11976
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1251,
+        "outputTokens": 21,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013560000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 26,
+        "outputTokens": 5566,
+        "cacheReadInputTokens": 442636,
+        "cacheCreationInputTokens": 79674,
+        "webSearchRequests": 0,
+        "costUSD": 0.8373432,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 1306,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 118.7,
+    "real_clock_seconds": 358.6,
+    "slept_seconds": 239.9,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_search",
+      "args": {
+        "surname": "Geach",
+        "birthPlace": "Washington, Ohio, United States",
+        "birthYearFrom": 1810,
+        "birthYearTo": 1840,
+        "count": 30
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}

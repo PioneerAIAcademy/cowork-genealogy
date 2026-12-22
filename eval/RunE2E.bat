@@ -55,9 +55,11 @@ echo.
 
 cd harness
 rem The Makefile's SKILLS=0 (--no-skills) runs the same test without the skills;
-rem set SKILLS=0 in the shell before launching to mirror it.
+rem set SKILLS=0 in the shell before launching to mirror it. Its TOOL_SEARCH=1
+rem (--tool-search) turns tool search on; set TOOL_SEARCH=1 the same way.
 set LITE_FLAGS=%DRY%
 if "%SKILLS%"=="0" set LITE_FLAGS=%LITE_FLAGS% --no-skills
+if "%TOOL_SEARCH%"=="1" set LITE_FLAGS=%LITE_FLAGS% --tool-search
 call uv run python -m e2e.run_lite --test %SLUG%%LITE_FLAGS%
 set LITE_RC=%errorlevel%
 cd ..

@@ -105,7 +105,7 @@ import { allToolSchemas } from "./tool-schemas.js";
 // need `isError` set explicitly — the catch arms below cannot see them.
 import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
-import { COPY_REMINDER, FIND_REMINDER, NOTE_INSTRUCTIONS, SEARCH_REMINDER_ON, noteSearchReminder } from "./utils/note-reminder.js";
+import { FIND_REMINDER, NOTE_INSTRUCTIONS, SEARCH_REMINDER_ON, copyReminder, noteSearchReminder } from "./utils/note-reminder.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
@@ -118,6 +118,7 @@ const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => 
  * tool) still gets them (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
  */
 const NOTES_ON = ADVERTISED_TOOLS.has("user_tree_note");
+const READS_ON = ADVERTISED_TOOLS.has("user_tree_read");
 const SAVES_ON = ["user_tree_copy", "user_tree_note", "user_tree_save"].every((t) => ADVERTISED_TOOLS.has(t));
 
 
@@ -590,7 +591,7 @@ export function createServer(principal: Principal): Server {
       try {
         const args = (request.params.arguments ?? {}) as unknown as UserTreeCopyInput;
         const result = await userTreeCopyTool(args, principal);
-        const answer = NOTES_ON ? { reminder: COPY_REMINDER, ...result } : result;
+        const answer = NOTES_ON ? { reminder: copyReminder(result.persons, READS_ON), ...result } : result;
         return { content: [{ type: "text", text: JSON.stringify(answer) }] };
       } catch (error) {
         return thrownToolResult(error);

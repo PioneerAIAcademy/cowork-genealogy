@@ -14,6 +14,8 @@ import { lookUpFilmImageArk } from "../utils/film-image-ark.js";
 import { memoryPageId, resolveMemoryArtifactUrl } from "../utils/memories.js";
 import { checkCrop, shapeImage, MAX_INLINE_IMAGE_BYTES, type Crop } from "../utils/image-fit.js";
 import { checkPages, readPdfPages, type PageRange } from "../utils/pdf-pages.js";
+import { pageText, requireWholeNumber } from "../utils/text-page.js";
+import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 
 export interface ImageReadInput extends FsImageInput {
   /** Another name for `ark`: record_read returns a page image under it.
@@ -24,6 +26,8 @@ export interface ImageReadInput extends FsImageInput {
   pages?: PageRange;
   /** With imageId: how many pages to read, from imageId on along its film. */
   imageCount?: number;
+  /** For a text Memory: the character to start the part at, 0-based. */
+  offset?: number;
 }
 
 export interface ImageReadResult {
@@ -61,6 +65,12 @@ export interface ImageReadResult {
   fontsLeftOut?: true;
   /** How many JPEG images in the returned PDF were re-encoded smaller. */
   imagesShrunk?: number;
+  /** A text Memory returned in parts, or asked for with `offset`: the story's
+   *  length, where this part starts, whether more follows, and where. */
+  totalChars?: number;
+  offset?: number;
+  truncated?: boolean;
+  nextOffset?: number;
 }
 
 type Content =
@@ -108,8 +118,10 @@ function checkImageCount(input: ImageReadInput): number {
   if (input.imageId === undefined) {
     throw new RoutineAnswer("imageCount reads pages along a film, so it needs imageId. Ask without imageCount, or by imageId.");
   }
-  if (input.crop !== undefined || input.pages !== undefined) {
-    throw new RoutineAnswer("imageCount reads whole pages and cannot be used with crop or pages. Ask without one of them.");
+  if (input.crop !== undefined || input.pages !== undefined || input.offset !== undefined) {
+    throw new RoutineAnswer(
+      "imageCount reads whole pages and cannot be used with crop, pages or offset. Ask without one of them.",
+    );
   }
   return count;
 }
@@ -123,6 +135,28 @@ function imageIdsFrom(imageId: string, count: number): string[] {
     ids.push(next);
   }
   return ids;
+}
+
+/** The story's words, in the charset the response named, else (or when the
+ *  label is one TextDecoder does not know) UTF-8. */
+function decodeText(bytes: Uint8Array, charset: string | undefined): string {
+  try {
+    return new TextDecoder(charset ?? "utf-8").decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}
+
+/** The most a text Memory's part may take once JSON-escaped: the shared budget
+ *  less the rest of the answer, its two blocks' wrapping and the metadata with
+ *  every paging field present at the story's full length, its largest. */
+function textPartBudget(base: ImageReadResult, totalChars: number): number {
+  const largest: ImageReadResult = { ...base, totalChars, offset: totalChars, truncated: false, nextOffset: totalChars };
+  const rest = JSON.stringify([
+    { type: "text", text: "" },
+    { type: "text", text: JSON.stringify(largest) },
+  ]).length;
+  return TOOL_RESULT_CHAR_BUDGET - rest;
 }
 
 export async function imageReadTool(input: ImageReadInput, principal: Principal): Promise<Content[]> {
@@ -152,6 +186,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
 async function readOne(input: ImageReadInput, principal: Principal, cap: number): Promise<Content[]> {
   const crop = input.crop === undefined ? undefined : checkCrop(input.crop);
   const pages = input.pages === undefined ? undefined : checkPages(input.pages);
+  const offset = input.offset === undefined ? undefined : requireWholeNumber("offset", input.offset, 0);
 
   // A Memories page URL names no bytes: look the artifact up first, so the
   // synchronous resolver below only ever sees a bytes URL.
@@ -164,7 +199,10 @@ async function readOne(input: ImageReadInput, principal: Principal, cap: number)
   // the image read, and waited for at most IMAGE_ARK_WAIT_MS after it. It never throws.
   const imageArkLookup = input.imageId !== undefined ? lookUpFilmImageArk(input.imageId, principal) : undefined;
 
-  const { bytes, contentType, resolvedUrl, finalUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
+  const { bytes, contentType, charset, resolvedUrl, finalUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
+  if (offset !== undefined && contentType !== "text/plain") {
+    throw new RoutineAnswer(`${label} is ${contentType}, not a text Memory: offset is only for a text Memory. Ask without offset.`);
+  }
 
   const imageArk = imageArkLookup ? await settledWithin(imageArkLookup, IMAGE_ARK_WAIT_MS) : undefined;
   const viewerUrl = imageArk
@@ -193,6 +231,18 @@ async function readOne(input: ImageReadInput, principal: Principal, cap: number)
 
   if (pages) {
     throw new RoutineAnswer(`${label} is ${contentType}, not a PDF: pages is only for a PDF Memory. Ask without pages.`);
+  }
+
+  if (contentType === "text/plain") {
+    if (crop) throw new RoutineAnswer(`${label} is a text Memory, which cannot be cropped. Ask without crop.`);
+    const text = decodeText(bytes, charset);
+    const base: ImageReadResult = { url: resolvedUrl, mimeType: contentType, sizeBytes: bytes.length };
+    const { content, paging } = pageText(text, offset, textPartBudget(base, text.length));
+    const metadata: ImageReadResult = { ...base, ...paging };
+    return [
+      { type: "text", text: content },
+      { type: "text", text: JSON.stringify(metadata) },
+    ];
   }
   const shaped = shapeImage(bytes, contentType, label, crop, cap);
   // The page's own place on its film: given, or inside a dgs: URL, or asked of
@@ -245,6 +295,9 @@ export const imageReadToolSchema = {
     "A PDF Memory comes back as the PDF, with its `pageCount`; one too " +
     "large to return whole comes back as the longest run of pages that fits, from pages.first (default 1) to " +
     "pages.last (default its last page), and `nextPage`, when present, is the page to pass as pages.first next. " +
+    "A text Memory (a story) comes back as its text; one too long for one answer comes back a part at a time: " +
+    "the metadata then carries `totalChars`, `offset`, `truncated` and `nextOffset`, and when `truncated` is " +
+    "true, call again with `offset: nextOffset` until it is false. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -309,6 +362,13 @@ export const imageReadToolSchema = {
           },
         },
         required: ["first"],
+      },
+      offset: {
+        type: "number",
+        description:
+          "Optional, for a text Memory only. 0-based character offset to start reading from. Default 0. When a " +
+          "result says `truncated: true`, pass its `nextOffset` here to read the next part. Must be a " +
+          "non-negative whole number.",
       },
     },
   },
