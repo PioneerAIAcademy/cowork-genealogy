@@ -143,6 +143,8 @@ function recorded(row: CensusRow): string | undefined {
       return "names every person and states each one's relationship to the head of household";
     case "everyone":
       return "names every person but has no relationship-to-head column: relationships within a household are inferred from surname, age and listing order, not stated";
+    case "card":
+      return "names every person on a card of their own, not grouped by household; it states no relationships";
     default:
       return undefined;
   }

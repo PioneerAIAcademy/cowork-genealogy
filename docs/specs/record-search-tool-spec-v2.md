@@ -853,8 +853,8 @@ the country) and changed no other answer.
 ```
 
 - `schedules` — at most 8, earliest first. `recorded` is present only where the
-  row's `schedule` says what the schedule recorded (`headsOnly`, `everyone` or
-  `relationship`, one sentence each); a row with no `schedule` gets none. Filled:
+  row's `schedule` says what the schedule recorded (`headsOnly`, `everyone`,
+  `relationship` or `card`, one sentence each); a row with no `schedule` gets none. Filled:
   the US federal census (heads only 1790-1840, the relationship-to-head column
   from 1880, `US_RELATIONSHIP_COLUMN_FROM`), England and Wales and Scotland (the
   column from 1851, `BRITISH_RELATIONSHIP_COLUMN_FROM`; both constants are also
@@ -862,7 +862,9 @@ the country) and changed no other answer.
   and 1865 and Wisconsin 1855-1895 state censuses, the state censuses that name
   everyone and state relationships (Colorado 1885, Florida 1885 and 1935,
   Kansas 1925, Nebraska 1885, New York 1855, 1905, 1915 and 1925, Rhode Island
-  1885, 1905, 1915 and 1925, Wisconsin 1905), and Norway 1801, 1865, 1891 and
+  1885, 1905, 1915 and 1925, Wisconsin 1905), the card-file state censuses that
+  name everyone, each on a card of their own and not grouped by household
+  (Rhode Island 1935, South Dakota 1905, 1915, 1935 and 1945), and Norway 1801, 1865, 1891 and
   1900. Each row outside the US
   federal and British censuses cites, in a comment beside it, the FamilySearch
   wiki page its `schedule` was read from. Rows with no `schedule` are blank: the

@@ -59,7 +59,7 @@ describe("censusNote", () => {
     for (const s of note!.schedules) expect(s.recorded).toBeUndefined();
   });
 
-  it("carries on each row exactly what the US federal, British, heads-only, Norway and state relationship rules give, and nothing elsewhere", () => {
+  it("carries on each row exactly what the US federal, British, heads-only, Norway, state relationship and card rules give, and nothing elsewhere", () => {
     const relationshipFrom = (from: number, y: number): ScheduleContents =>
       y >= from ? "relationship" : "everyone";
     const HEADS_ONLY_STATE_ROWS = new Set([
@@ -69,6 +69,9 @@ describe("censusNote", () => {
       "Colorado 1885", "Florida 1885", "Florida 1935", "Kansas 1925", "Nebraska 1885",
       "New York 1855", "New York 1905", "New York 1915", "New York 1925",
       "Rhode Island 1885", "Rhode Island 1905", "Rhode Island 1915", "Rhode Island 1925", "Wisconsin 1905",
+    ]);
+    const CARD_STATE_ROWS = new Set([
+      "Rhode Island 1935", "South Dakota 1905", "South Dakota 1915", "South Dakota 1935", "South Dakota 1945",
     ]);
     for (const r of CENSUS_TABLE) {
       const expected =
@@ -82,7 +85,9 @@ describe("censusNote", () => {
               ? "headsOnly"
               : r.label === "Norway" || RELATIONSHIP_STATE_ROWS.has(`${r.label} ${r.year}`)
                 ? "relationship"
-                : undefined;
+                : CARD_STATE_ROWS.has(`${r.label} ${r.year}`)
+                  ? "card"
+                  : undefined;
       expect(r.schedule, `${r.label} ${r.year}`).toBe(expected);
       expect(r.headsOnly, `${r.label} ${r.year}`).toBe(expected === "headsOnly");
     }
@@ -113,6 +118,24 @@ describe("censusNote", () => {
       const state = note?.schedules.find((s) => s.census !== "United States");
       expect(state?.recorded, place).toBe(
         "names every person and states each one's relationship to the head of household",
+      );
+    }
+  });
+
+  it("says the card-file state censuses name everyone, each on a card, with no relationships", () => {
+    const cases: Array<[number, string]> = [
+      [1935, "Providence, Rhode Island, United States"],
+      [1905, "Minnehaha, South Dakota, United States"],
+      [1915, "Minnehaha, South Dakota, United States"],
+      [1935, "Minnehaha, South Dakota, United States"],
+      [1945, "Minnehaha, South Dakota, United States"],
+    ];
+    for (const [year, place] of cases) {
+      const note = censusNote({ recordType: "census", residenceYearFrom: year, residenceYearTo: year, residencePlace: place });
+      const state = note?.schedules.find((s) => s.census !== "United States");
+      expect(state?.year, `${place} ${year}`).toBe(year);
+      expect(state?.recorded, `${place} ${year}`).toBe(
+        "names every person on a card of their own, not grouped by household; it states no relationships",
       );
     }
   });
