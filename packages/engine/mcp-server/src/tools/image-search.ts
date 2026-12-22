@@ -428,8 +428,9 @@ export const imageSearchSchema = {
     "film number with item and itemImage: you get that image's imageId " +
     "(and the item's imageCount, imageIdRanges, imageGroupNumber and place) " +
     "without paging through the film. " +
-    "To cite an image you hold by id, its image number is its position across " +
-    "all of imageIdRanges, in order, plus one, in its item's own list: the " +
+    "To cite an image you hold by id, its image number counts it from 1 across " +
+    "all of imageIdRanges, in order, in its item's own list (004118710_00554 in " +
+    "item 2's 004118710_00247-00916 is image 308): the " +
     "split imageGroupNumber, or the bare film with item. On a film split into " +
     "items, the bare film's list counts from the film's first image instead. " +
     "A split name's middle part ('007621224_005_M99P-2TQ' -> 5) is its item. " +
