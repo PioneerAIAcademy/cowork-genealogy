@@ -85,7 +85,7 @@ Arabic and Hebrew, and Eastern European records.
     },
     "collectionId": {
       "type": "string",
-      "description": "Filter to a specific FamilySearch collection by ID."
+      "description": "Filter to a specific FamilySearch collection by ID. A page is filed in several collections, and a result's own collectionId names only one of them: a result naming another collection is still in the one filtered for. includeFacets: true lists the collections the results are in (up to 20), with counts."
     },
     "imageGroupNumber": {
       "type": "string",
@@ -238,6 +238,14 @@ mirrors them. The upstream API sends **no relevance score** (confirmed live
 (a string, the film's image group number) and `creators` (an array of
 strings), on a county-history film and on court-record films alike, and the
 court-record entries `custodians` and `volumes` too, which are not mapped.
+
+An entry names **one** collection, but a page is filed in several, so a
+`collectionId` filter returns rows naming other collections. Measured 2026-12-21:
+`+"James Dixon" +Nancy`, 1755–1795, returned 120 results unfiltered and 4 with
+`collectionId: M9J1-7D7`. The 4 rows named `M9K5-LM9` and `M9J1-7SR`, and that
+search's collection facet counted all 4 in `M9J1-7D7` and in `M9K5-LM9`. The
+filter works; reading the rows alone, an agent took it to be ignored. The
+`collectionId` input's description says so.
 
 ```typescript
 interface FulltextResult {

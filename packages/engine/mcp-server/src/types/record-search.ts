@@ -5,6 +5,7 @@ import type { GedcomXField, SimplifiedGedcomX } from "./gedcomx.js";
 import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
+import type { TreePersons } from "../utils/tree-persons.js";
 import type { CensusNote } from "../utils/census-note.js";
 import type { ChildSurnameNote, ChildrenSearchNote, ExactRelativeNameNote, PatronymicSearchNote } from "../utils/search-advice.js";
 
@@ -436,6 +437,10 @@ export interface RecordSearchToolResponse {
   // Halsteinsdr), one entry per qualifying field. Advisory only; serialized
   // BEFORE `results` and never staged. See `utils/surname-variant-hints.ts`.
   surnameVariantHints?: SurnameVariantHints;
+  // On a search for a named person's death or burial: the Family Tree people
+  // with the same name, birth and death, from one `person_search` call. BEFORE
+  // `results`. See `utils/tree-persons.ts`.
+  treePersons?: TreePersons;
   // What the census table in code holds for the year and place a census search
   // names. Advisory only; serialized BEFORE `results` and never staged. See
   // `utils/census-note.ts`.
