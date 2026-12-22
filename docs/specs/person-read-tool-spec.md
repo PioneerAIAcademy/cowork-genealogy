@@ -212,11 +212,16 @@ Tree, from the subject's change log. Present only when something is listed.
 ```
 
 - **What is listed.** Each delete in the first page of the change log (`removalsFrom`,
-  `src/utils/tree-changes.ts`), newest first, at most 20:
+  `src/utils/tree-changes.ts`), at most 20: the relatives first, then the sources whose
+  link is a FamilySearch record (`1:1:`, which `record_read` reads), then the rest, newest
+  first within each:
   - a deleted child-and-parents relationship, a parent taken off one, or a deleted
     couple: the people it joined to the subject who are not in this read's `persons[]`.
     One whose people are all still there is left out: a duplicate relationship tidied
-    away, not a relative lost;
+    away, not a relative lost. So is one removed for a merge, whose reason is
+    FamilySearch's merge text ("the same person as") or says "duplicate": the survivor
+    is still linked. On the subject that showed the need, four of six listed relatives were
+    such merges, ahead of the removed record that mattered;
   - a deleted source reference on the subject: the source's title and link, read by
     description id through the same `fetchSourceDescriptions` the edges use, at most 10.
     One whose description cannot be read is left out.
@@ -229,7 +234,10 @@ Tree, from the subject's change log. Present only when something is listed.
   change log and passed, and the MCP arm, which could not read it, did not. The same
   page holds the removed 1850 census entry that indexes him under another surname.
 - **Leads, not facts.** The description tells Claude so, and to look for a record that
-  proves or disproves the link.
+  proves or disproves the link. It also says a removed source with a record link may be
+  the subject's own record under another name, to be read with `record_read`: the first
+  run with the key had the removed 1850 census entry indexed under another surname listed
+  after six other-site sources, and said the subject was not in 1850.
 - **Fail-soft.** Never for a living subject, never past a starting-tree fixture (no
   request is made), and never past the shared deadline. Any failure of the change-log
   read returns the answer without the key and writes one line to stderr.
@@ -446,7 +454,9 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "`removedFromTree` lists what was taken off the subject in Family Tree, from its " +
     "change log: relatives detached (`personIds`) and sources removed, each with its " +
     "date and the reason given. A relative removed for want of a source may still be " +
-    "right: read them and look for a record that proves or disproves the link. " +
+    "right: read them and look for a record that proves or disproves the link. A " +
+    "removed source with a record link may be the subject's own record under another " +
+    "name: read it with `record_read`. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -1350,9 +1360,10 @@ starting-tree fixture.
 
 `tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
 detached parent the read no longer shows, with the date and reason; a removed
-relationship whose people are all still there left out; a removed source's description
+relationship whose people are all still there left out; a link removed for a merge (merge text, or
+"duplicate") left out while another reason is kept; a removed source's description
 id; additions ignored; a malformed page returns nothing), and through `personReadTool`
-the detached parent and the titled source, no key when the change log answers 403 or
+the detached parent, then the FamilySearch-record source ahead of an other-site one, no key when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture.
 

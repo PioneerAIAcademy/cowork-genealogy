@@ -35,6 +35,7 @@ const DAD = "DAD-001";
 const MUM = "MUM-001";
 const KID = "KID-001";
 const SRC = "SRCD-001";
+const SRC_ANC = "SRCD-002";
 
 const DELETE = "http://familysearch.org/v1/Delete";
 const CAPR = "http://familysearch.org/v1/ChildAndParentsRelationship";
@@ -100,6 +101,21 @@ describe("removalsFrom", () => {
     expect(out.map((r) => r.change)).not.toContain("Child and Parents Relationship Removed");
   });
 
+  it("skips a link removed for a merge, by FamilySearch's merge text or a maker's 'duplicate'", () => {
+    const merged = (reason: string): ChangeLog => ({
+      entries: [{
+        title: "Child and Parents Relationship Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: CAPR, operation: DELETE, reason, removed: { resourceId: "rel-9.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-9.removed", child: ref(KID), parent1: ref(SUBJECT) }] } },
+      }],
+    });
+    const current = new Set([SUBJECT]);
+    expect(removalsFrom(merged("This record contains little information: KID-001. There is enough evidence to believe it is the same person as KID-002."), SUBJECT, current)).toEqual([]);
+    expect(removalsFrom(merged("duplicate"), SUBJECT, current)).toEqual([]);
+    expect(removalsFrom(merged("Not his child"), SUBJECT, current).map((r) => r.personIds)).toEqual([[KID]]);
+  });
+
   it("gives a removed source's description id, and ignores what was added", () => {
     const out = removalsFrom(changeLog(), SUBJECT, new Set([SUBJECT, DAD]));
     expect(out).toHaveLength(2);
@@ -131,10 +147,25 @@ const subjectBody = (living = false): FSTreeResponse => ({
 const ok = (body: unknown) =>
   Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)), headers: new Headers() });
 
+/** The log with an Ancestry-linked source removed before the FamilySearch one. */
+function changeLogWithAncestry(): ChangeLog {
+  const log = changeLog();
+  log.entries!.splice(2, 0, {
+    title: "Person Source Reference Removed",
+    updated: JUNE_2025,
+    changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+    content: { gedcomx: { persons: [{ sources: [{ descriptionId: SRC_ANC }] }] } },
+  });
+  return log;
+}
+
 function route(opts: { living?: boolean; changes?: () => Promise<unknown> } = {}): void {
   mockFetch.mockImplementation((url: string) => {
     const u = String(url);
-    if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return opts.changes ? opts.changes() : ok(changeLog());
+    if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return opts.changes ? opts.changes() : ok(changeLogWithAncestry());
+    if (u.includes(`/sources/descriptions/${SRC_ANC}`)) {
+      return ok({ sourceDescriptions: [{ id: SRC_ANC, titles: [{ value: "1860 United States Federal Census" }], about: "https://search.ancestry.com/collections/7667/records/1" }] });
+    }
     if (u.includes(`/sources/descriptions/${SRC}`)) {
       return ok({ sourceDescriptions: [{ id: SRC, titles: [{ value: "United States Census, 1850" }], about: "https://familysearch.org/ark:/61903/1:1:ABCD-123" }] });
     }
@@ -150,7 +181,7 @@ const changeReads = (): string[] =>
   mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/changes"));
 
 describe("person_read removedFromTree", () => {
-  it("returns the detached parent and the removed source with its title", async () => {
+  it("returns the detached parent, then the FamilySearch-record source, then the rest", async () => {
     route();
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.persons[0].id).toBe(SUBJECT);
@@ -160,6 +191,11 @@ describe("person_read removedFromTree", () => {
         date: "2025-06-27",
         change: "Person Source Reference Removed",
         source: { title: "United States Census, 1850", url: "https://familysearch.org/ark:/61903/1:1:ABCD-123" },
+      },
+      {
+        date: "2025-06-27",
+        change: "Person Source Reference Removed",
+        source: { title: "1860 United States Federal Census", url: "https://search.ancestry.com/collections/7667/records/1" },
       },
     ]);
   });

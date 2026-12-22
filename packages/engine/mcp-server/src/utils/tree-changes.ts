@@ -18,6 +18,9 @@ const RELATIONSHIP_MODIFIERS = new Set([
   "http://gedcomx.org/Couple",
 ]);
 const SOURCE_REFERENCE = "http://gedcomx.org/SourceReference";
+/** A link removed because a duplicate was merged: FamilySearch's own merge text, or a
+ *  maker's "duplicate". The survivor is still linked, so it is no relative lost. */
+const MERGE_REASON = /same person as|\bduplicate/i;
 
 interface ResourceRef {
   resourceId?: string;
@@ -74,7 +77,8 @@ const endsOf = (r: ChangeRelationship): string[] =>
  * - A deleted relationship (a child-and-parents relationship, a parent taken off one, or a
  *   couple) gives the people it joined who are not in `current`, the people the tree
  *   still shows with the subject. One whose people are all still there gives nothing: a
- *   duplicate relationship tidied away, not a relative lost.
+ *   duplicate relationship tidied away, not a relative lost. Nor does one removed for a
+ *   merge (`MERGE_REASON`).
  * - A deleted source reference gives its description id, to be looked up for a title.
  *
  * Pure. Anything malformed is skipped, never thrown.
@@ -91,6 +95,7 @@ export function removalsFrom(log: ChangeLog, subjectId: string, current: Set<str
       };
       const gx = entry.content?.gedcomx;
       if (info.objectModifier !== undefined && RELATIONSHIP_MODIFIERS.has(info.objectModifier)) {
+        if (base.reason !== undefined && MERGE_REASON.test(base.reason)) continue;
         const rels = [...(gx?.["child-and-parents-relationships"] ?? []), ...(gx?.relationships ?? [])];
         const removedId = info.removed?.resourceId;
         const named = rels.filter((r) => r?.id === removedId);

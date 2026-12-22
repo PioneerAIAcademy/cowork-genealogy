@@ -91,7 +91,9 @@ export const personReadToolSchema = {
     "`removedFromTree` lists what was taken off the subject in Family Tree, from its " +
     "change log: relatives detached (`personIds`) and sources removed, each with its " +
     "date and the reason given. A relative removed for want of a source may still be " +
-    "right: read them and look for a record that proves or disproves the link. " +
+    "right: read them and look for a record that proves or disproves the link. A " +
+    "removed source with a record link may be the subject's own record under another " +
+    "name: read it with `record_read`. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -194,7 +196,11 @@ export async function buildRemovedFromTree(
         if (source) out.push({ ...rest, source });
       }
     }
-    return out.slice(0, REMOVED_MAX);
+    // Relatives first, then sources that link to a FamilySearch record (`record_read`
+    // reads them), then the rest; newest first within each. A stable sort.
+    const rank = (r: RemovedFromTree): number =>
+      r.personIds ? 0 : r.source?.url && RECORD_ARK.test(r.source.url) ? 1 : 2;
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, REMOVED_MAX);
   } catch (err) {
     process.stderr.write(`person_read: change log read failed: ${String(err)}\n`);
     return [];
