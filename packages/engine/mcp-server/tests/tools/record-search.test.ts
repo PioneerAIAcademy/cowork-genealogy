@@ -9,9 +9,13 @@ vi.mock("../../src/auth/refresh.js", () => ({
 // FamilySearch's matcher unless a test names the service: LOCAL reads the
 // developer's own config.json, which may name the service.
 const matcherSettingsMock = vi.hoisted(() => vi.fn());
+// No starting-tree fixture unless a test sets one: LOCAL reads the developer's own
+// config.json, which a lite run may have left one in.
+const treeFixtureMock = vi.hoisted(() => vi.fn(async (): Promise<unknown> => undefined));
 vi.mock("../../src/auth/config.js", async (orig) => ({
   ...(await orig<typeof import("../../src/auth/config.js")>()),
   getMatcherSettings: matcherSettingsMock,
+  getTreeFixtureSetting: treeFixtureMock,
 }));
 
 // Place standardization runs inside the converter now; stub the network
@@ -1989,6 +1993,128 @@ describe("recordSearchTool — a parent's exact given name on a children search"
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
     expect(mockFetch.mock.calls[0][0] as string).toContain("q.spouseGivenName.exact=on");
+  });
+});
+
+// The rule is unit-tested in tests/utils/tree-persons.test.ts. This is the
+// tool-level half: one tree search, its block before results, and no harm when
+// the tree search fails or does not apply.
+describe("recordSearchTool — treePersons on a death search", () => {
+  const treeAnswer = {
+    results: 1,
+    index: 0,
+    entries: [
+      {
+        id: "M48P-LL4",
+        score: 5.1,
+        confidence: 4,
+        content: {
+          gedcomx: {
+            persons: [
+              {
+                id: "M48P-LL4",
+                gender: { type: "http://gedcomx.org/Female" },
+                names: [
+                  {
+                    type: "http://gedcomx.org/BirthName",
+                    preferred: true,
+                    nameForms: [
+                      {
+                        fullText: "Ida Stewart",
+                        parts: [
+                          { type: "http://gedcomx.org/Given", value: "Ida" },
+                          { type: "http://gedcomx.org/Surname", value: "Stewart" },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+                facts: [
+                  {
+                    type: "http://gedcomx.org/Death",
+                    date: { original: "15 July 1919" },
+                    place: { original: "Wichita, Sedgwick, Kansas, United States" },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    ],
+  };
+  const isTree = (url: unknown) => String(url).includes("/platform/tree/search");
+
+  it("adds the tree people for a named person's death search, before results, from one tree search", async () => {
+    mockFetch.mockImplementation(async (url: unknown) =>
+      isTree(url) ? makeOkResponse(treeAnswer as never) : makeOkResponse(emptyResponse()),
+    );
+    const out = await recordSearchTool(
+      { givenName: "Ida", surname: "Stewart", deathYearFrom: 1915, deathYearTo: 1950, deathPlace: "Sedgwick, Kansas, United States" },
+      LOCAL,
+    );
+    expect(out.treePersons?.persons[0].personId).toBe("M48P-LL4");
+    expect(out.treePersons?.persons[0].death).toContain("15 July 1919");
+    const keys = Object.keys(out);
+    expect(keys.indexOf("treePersons")).toBe(keys.indexOf("results") - 1);
+    const treeCalls = mockFetch.mock.calls.filter(([url]) => isTree(url));
+    expect(treeCalls).toHaveLength(1);
+    const treeUrl = String(treeCalls[0][0]);
+    expect(treeUrl).toContain("count=5");
+    expect(decodeURIComponent(treeUrl)).toContain("Sedgwick, Kansas, United States");
+  });
+
+  it("answers the record search unchanged when the tree search fails", async () => {
+    mockFetch.mockImplementation(async (url: unknown) =>
+      isTree(url)
+        ? { ok: false, status: 500, statusText: "Server Error", json: async () => ({}), text: async () => "" }
+        : makeOkResponse(emptyResponse()),
+    );
+    const out = await recordSearchTool({ givenName: "Ida", surname: "Stewart", recordType: "death" }, LOCAL);
+    expect(out.treePersons).toBeUndefined();
+    expect(out.totalMatches).toBe(0);
+  });
+
+  it("makes no tree search for any other search", async () => {
+    mockFetch.mockImplementation(async () => makeOkResponse(emptyResponse()));
+    for (const input of [
+      { givenName: "Ida", surname: "Stewart", birthYearFrom: 1855, birthYearTo: 1859 },
+      { givenName: "Ida", surname: "Stewart", recordType: "marriage" as const, deathYearFrom: 1915, deathYearTo: 1950 },
+      { surname: "Stewart", recordType: "death" as const },
+      { givenName: "Ida", surname: "Stewart", recordType: "death" as const, offset: 20 },
+    ]) {
+      const out = await recordSearchTool(input, LOCAL);
+      expect(out.treePersons).toBeUndefined();
+    }
+    expect(mockFetch.mock.calls.filter(([url]) => isTree(url))).toHaveLength(0);
+  });
+
+  it("starts the tree search before the record search has answered, not after", async () => {
+    const events: string[] = [];
+    mockFetch.mockImplementation(async (url: unknown) => {
+      if (isTree(url)) {
+        events.push("tree-start");
+        return makeOkResponse(treeAnswer as never);
+      }
+      events.push("record-start");
+      await new Promise((r) => setTimeout(r, 20));
+      events.push("record-end");
+      return makeOkResponse(emptyResponse());
+    });
+    const out = await recordSearchTool({ givenName: "Ida", surname: "Stewart", recordType: "death" }, LOCAL);
+    expect(out.treePersons?.persons[0].personId).toBe("M48P-LL4");
+    expect(events.indexOf("tree-start")).toBeGreaterThan(-1);
+    expect(events.indexOf("tree-start")).toBeLessThan(events.indexOf("record-end"));
+  });
+
+  it("makes no tree search when the run has a starting-tree fixture, which hides the answer", async () => {
+    treeFixtureMock.mockResolvedValueOnce({ persons: [], relationships: [], sources: [] });
+    mockFetch.mockImplementation(async (url: unknown) =>
+      isTree(url) ? makeOkResponse(treeAnswer as never) : makeOkResponse(emptyResponse()),
+    );
+    const out = await recordSearchTool({ givenName: "Ida", surname: "Stewart", recordType: "death" }, LOCAL);
+    expect(out.treePersons).toBeUndefined();
+    expect(mockFetch.mock.calls.filter(([url]) => isTree(url))).toHaveLength(0);
   });
 });
 

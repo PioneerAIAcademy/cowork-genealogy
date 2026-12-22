@@ -7,7 +7,8 @@ Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
 comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
 comes back as the PDF, or, when it is too large for one answer, as the longest
-run of its pages that fits. Any caller may use it: desktop, worker and connector.
+run of its pages that fits. A text Memory (a story, `text/plain`) comes back as
+its text. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -19,6 +20,7 @@ Requires FamilySearch authentication.
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
   pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
+  offset?: number            // a text Memory's part: the 0-based character to start at
   imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
@@ -62,6 +64,13 @@ before any fetch. See "Shrinking and cropping" below.
 from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
 `pages` are refused before any fetch; `pages` on anything that turns out not to
 be a PDF is refused once the file's type is known. See "A PDF Memory" below.
+
+**`offset`** names where a text Memory's part starts: a 0-based character
+offset (UTF-16 code units), a whole number from 0, the `nextOffset` of the part
+before. One that is not a whole number from 0 (a string, a fraction, a negative)
+is refused before any fetch (`requireWholeNumber`, `src/utils/text-page.ts`);
+`offset` on anything that turns out not to be a text Memory is refused once the
+file's type is known.
 
 ### imageId format
 
@@ -513,7 +522,23 @@ Two content blocks:
 
 1. **Image block** (`type: "image"`) — base64 bytes and MIME type
    (`image/jpeg` whenever the tool re-encoded). For a PDF Memory, a
-   **resource block** instead (see above).
+   **resource block** instead (see above). For a text Memory, a **text block**
+   instead: the story's words, decoded in the `charset` the response's
+   Content-Type names, else (or when `TextDecoder` does not know that label) as
+   UTF-8. A story is often a
+   relative's typed-out clippings and obituaries. Live (2026-12-21): the memory
+   "James Henry Amend Newspaper Clippings and Obit" (`photos/artifacts/118444222`)
+   is a 1,904-byte `dist.txt` served `text/plain`, and image_read refused it
+   before this. A story too long for one answer comes back a part at a time,
+   cut by `pageText` (`src/utils/text-page.ts`, as `wiki_read` cuts a page) so
+   that the whole answer, both blocks JSON-serialized, stays within
+   `TOOL_RESULT_CHAR_BUDGET`: the part's JSON-escaped text gets that budget less
+   the rest of the answer, with the metadata at its largest. A part ends at a heading
+   or a line break past its midpoint when there is one, and never splits a surrogate pair.
+   A text Memory's metadata is `url`, `mimeType` and `sizeBytes`, plus `totalChars`,
+   `offset`, `truncated` and `nextOffset` when the story did not fit or `offset`
+   was given. Walking `nextOffset` until `truncated` is false returns the whole
+   story. One that fits, asked for without `offset`, carries no paging fields.
 
 2. **Metadata block** (`type: "text"`) — JSON:
 
@@ -543,6 +568,10 @@ Two content blocks:
   nextPage?: number    // The page after the returned run, when it stopped short of pages.last
   fontsLeftOut?: true  // The returned PDF leaves out its simple fonts' programs
   imagesShrunk?: number // How many of its JPEG images were re-encoded smaller
+  totalChars?: number  // A text Memory in parts: the story's length in UTF-16 code units
+  offset?: number      // Where this part starts
+  truncated?: boolean  // More of the story follows
+  nextOffset?: number  // Present only when truncated: pass it as offset for the next part
 }
 ```
 
@@ -565,12 +594,14 @@ Two content blocks:
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
 | A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
-| Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
+| Response is not an image (a PDF or text is accepted for a Memory) | "Expected an image response but got content-type: {type}"; for a Memory, "Expected an image, PDF or text response …" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
 | A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
-| A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
+| A crop of a PDF, of a text Memory, or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
 | Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
+| `offset` not a whole number from 0 | "offset must be a whole number ≥ 0 (got {value}). Send it as a number, not a string." — before any fetch |
+| `offset` on anything but a text Memory | "{label} is {type}, not a text Memory: offset is only for a text Memory. Ask without offset." |
 | `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
 | One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
 | A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it decompresses to more than can be read", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |
