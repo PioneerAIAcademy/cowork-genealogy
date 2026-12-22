@@ -787,6 +787,55 @@ describe("user_tree_copy through the server", () => {
     expect(body.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
   });
 
+  // Someone the tree held before the call: a new note would sit beside the one already on them.
+  it("the answer for someone already in the tree tells the model to read their notes first", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()] }));
+    const { callTool } = await import("../helpers/call-tool.js");
+    const { COPY_EXISTING_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KFAT-001"] });
+    const body = JSON.parse(out.text);
+    expect(body.persons).toEqual([{ familyTreeId: "KFAT-001", id: "PLNK-FAT", created: false }]);
+    expect(body.reminder).toBe(COPY_EXISTING_REMINDER);
+  });
+
+  it("a copy that makes one person and finds another already saved gets the already-in-tree reminder", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()] }));
+    const { callTool } = await import("../helpers/call-tool.js");
+    const { COPY_EXISTING_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KCHL-003", "KFAT-001"] });
+    const body = JSON.parse(out.text);
+    expect(body.persons.map((r: { created: boolean }) => r.created)).toEqual([true, false]);
+    expect(body.reminder).toBe(COPY_EXISTING_REMINDER);
+  });
+
+  // A merged id and its survivor are one person: the second row repeats the first, created: false.
+  it("a new person asked for by a merged id and its survivor is not taken for someone already saved", async () => {
+    install(base({ mergedInto: { "KOLD-111": "KCHL-003" } }));
+    const { callTool } = await import("../helpers/call-tool.js");
+    const { COPY_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KCHL-003", "KOLD-111"] });
+    const body = JSON.parse(out.text);
+    expect(body.persons).toHaveLength(2);
+    expect(body.persons[0]).toMatchObject({ familyTreeId: "KCHL-003", created: true });
+    expect(body.persons[1]).toEqual({ familyTreeId: "KOLD-111", id: body.persons[0].id, created: false });
+    expect(body.reminder).toBe(COPY_REMINDER);
+  });
+
+  it("while user_tree_read is not on the tool list, someone already saved gets the plain copy reminder", async () => {
+    install(base({ persons: [john(), savedFather(), ...familyTree()] }));
+    vi.resetModules();
+    vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
+      return { ...actual, allToolSchemas: actual.allToolSchemas.filter((x) => x.name !== "user_tree_read") };
+    });
+    const { callTool } = await import("../helpers/call-tool.js");
+    const { COPY_REMINDER } = await import("../../src/utils/note-reminder.js");
+    const out = await callTool("user_tree_copy", { familyTreeIds: ["KFAT-001"] });
+    const body = JSON.parse(out.text);
+    expect(body.persons[0]).toMatchObject({ familyTreeId: "KFAT-001", created: false });
+    expect(body.reminder).toBe(COPY_REMINDER);
+  });
+
   it("a copied person reads back through user_tree_read by their Family Tree id, with their relationships", async () => {
     install(base());
     const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002", "KCHL-003"] });

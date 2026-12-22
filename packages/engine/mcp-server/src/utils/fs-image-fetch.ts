@@ -110,10 +110,11 @@ export function isMemoryArtifactUrl(url: string): boolean {
 
 // Memory artifacts are NOT all images: the same corpus carried application/pdf
 // (29 of 221), and a PDF is exactly the high-value record type here (wills,
-// certificates, compiled histories); image_read returns one as the PDF.
-// audio/* and video/* never reach here: memories.ts
-// drops them before the artifact is ever resolved.
-const MEMORY_ARTIFACT_CONTENT_TYPES = ["image/", "application/pdf"];
+// certificates, compiled histories); image_read returns one as the PDF. A
+// story is text/plain (memories.ts isStoryText), often a relative's typed-out
+// clippings and obituaries; image_read returns its text. audio/* and video/*
+// never reach here: memories.ts drops them before the artifact is ever resolved.
+const MEMORY_ARTIFACT_CONTENT_TYPES = ["image/", "application/pdf", "text/plain"];
 
 function isAcceptableArtifactType(contentType: string, memoryShape: boolean): boolean {
   if (contentType.startsWith("image/")) return true;
@@ -333,6 +334,8 @@ export interface FetchedFsImage {
   bytes: Uint8Array;
   /** Normalized MIME type, e.g. "image/jpeg" (charset stripped). */
   contentType: string;
+  /** The `charset` the response's Content-Type named, when it named one. */
+  charset?: string;
   sizeBytes: number;
   /** Whichever of url/fallbackUrl actually returned the image — so callers
    *  that report the URL back (e.g. image_read's metadata.url) don't cite
@@ -350,6 +353,7 @@ interface FetchAttempt {
   status: number;
   statusText: string;
   contentType?: string;
+  charset?: string;
   bytes?: Uint8Array;
   /** The response's own `url`, after redirects. */
   finalUrl?: string;
@@ -474,7 +478,7 @@ async function attemptFsImageFetch(
   // caller with no FamilySearch session can still read one -- and no
   // credential is sent to a URL that arrived in a response body.
   const fetchHeaders: Record<string, string> = {
-    Accept: memoryShape ? "image/*,application/pdf,*/*" : "image/*,*/*",
+    Accept: memoryShape ? "image/*,application/pdf,text/plain,*/*" : "image/*,*/*",
     "User-Agent": BROWSER_USER_AGENT,
   };
   // The first request asks for only the file's start. A server that honours
@@ -507,7 +511,9 @@ async function attemptFsImageFetch(
     };
   }
   const contentType = rawContentType.split(";")[0].trim();
-  const range = response.status === 206 ? parseContentRange(response.headers.get("content-range")) : null;
+  const charsetMatch = /;\s*charset\s*=\s*"?([^";\s]+)"?/i.exec(rawContentType);
+  const charset = charsetMatch ? { charset: charsetMatch[1] } : {};
+  const range =response.status === 206 ? parseContentRange(response.headers.get("content-range")) : null;
   if (response.status === 206 && (!range || range.start !== 0)) {
     throw new Error(
       `FamilySearch image fetch failed: the server answered part of the image with an unreadable range (${response.headers.get("content-range") ?? "none"}).`
@@ -521,7 +527,7 @@ async function attemptFsImageFetch(
   const first = new Uint8Array(await response.arrayBuffer());
   if (!range) {
     progress.received = first.byteLength;
-    return { ok: true, status: response.status, statusText: response.statusText, contentType, bytes: first, ...finalUrl };
+    return { ok: true, status: response.status, statusText: response.statusText, contentType, ...charset, bytes: first, ...finalUrl };
   }
   if (first.byteLength !== range.end + 1) {
     throw new Error(
@@ -549,7 +555,7 @@ async function attemptFsImageFetch(
       `FamilySearch image fetch failed: the image's parts add up to ${offset} bytes, not ${range.total}.`
     );
   }
-  return { ok: true, status: 200, statusText: response.statusText, contentType, bytes, ...finalUrl };
+  return { ok: true, status: 200, statusText: response.statusText, contentType, ...charset, bytes, ...finalUrl };
 }
 
 function outOfTimeMessage(url: string, budgetMs: number, progress: ImageReadProgress): string {
@@ -647,7 +653,7 @@ export async function fetchFsImageBytes(
   if (!attempt.ok || !attempt.bytes || attempt.contentType === undefined) {
     if (attempt.nonImageContentType !== undefined) {
       throw new Error(
-        `Expected ${memoryShape ? "an image or PDF" : "an image"} response ` +
+        `Expected ${memoryShape ? "an image, PDF or text" : "an image"} response ` +
           `but got content-type: ${attempt.nonImageContentType}`
       );
     }
@@ -737,6 +743,7 @@ export async function fetchFsImageBytes(
   return {
     bytes: attempt.bytes,
     contentType: attempt.contentType,
+    ...(attempt.charset ? { charset: attempt.charset } : {}),
     resolvedUrl,
     sizeBytes: attempt.bytes.byteLength,
     ...(attempt.finalUrl ? { finalUrl: attempt.finalUrl } : {}),
