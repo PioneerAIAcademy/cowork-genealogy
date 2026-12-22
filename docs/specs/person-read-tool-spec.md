@@ -385,6 +385,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
 ```typescript
 {
   name: "person_read",
+  // Served with LOAD_SAVE_TOOLS in front while user_tree_copy, user_tree_note and
+  // user_tree_save are all listed (user-tree-tools-spec.md, "Keeping research notes").
   description: "Read person data from the FamilySearch Family Tree. " +
     "Returns simplified GEDCOMX (persons, relationships, sources): the person, " +
     "their parents, siblings, spouses and children, and the sources attached " +
@@ -397,6 +399,11 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "When the tree has no spouse, child or dated death for the subject, " +
+    "`familySearches` may list ready `fulltext_search` queries that pair the " +
+    "family surname, in every spelling its siblings used, with a sister's " +
+    "married surname or the subject's given name, or a parent's plain name with the " +
+    "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
