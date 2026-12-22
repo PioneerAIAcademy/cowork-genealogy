@@ -193,6 +193,26 @@ describe("sameSitePlaces", () => {
       ]);
     });
 
+    it("keeps them for the earlier town too, by the full name of the town of its name at the same spot", async () => {
+      serve(reps, { Ormskirk: [OLD_HIT, TOWN_HIT, DISTRICT_HIT, UNION_HIT] });
+
+      expect(await sameSitePlaces("3482113")).toEqual([
+        { placeId: "6256026", fullNames: [name], repIds: ["3041305"] },
+        { placeId: "6256926", fullNames: [name], repIds: ["3040478"] },
+      ]);
+    });
+
+    it("takes no full name from a town of another name, or one farther than 2 km", async () => {
+      const otherName = { ...TOWN_HIT, name: "Aughton" };
+      serve(reps, { Ormskirk: [OLD_HIT, otherName, DISTRICT_HIT] });
+      expect(await sameSitePlaces("3482113")).toEqual([]);
+
+      __clearPlaceResolverCachesForTests();
+      const far = { ...TOWN_HIT, latitude: 53.6 };
+      serve(reps, { Ormskirk: [OLD_HIT, far, DISTRICT_HIT] });
+      expect(await sameSitePlaces("3482113")).toEqual([]);
+    });
+
     it("puts every town-level hit before a district, even one with a lower placeId", async () => {
       const lowDistrict = { ...DISTRICT_HIT, placeId: "5" };
       serve({ ...reps, "5": DISTRICT }, { Ormskirk: [lowDistrict, TOWN_HIT, OLD_HIT] });

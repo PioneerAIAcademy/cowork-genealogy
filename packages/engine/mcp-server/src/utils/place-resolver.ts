@@ -1629,6 +1629,12 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
   };
 
   const ownFullNameSet = new Set(ownFullNames);
+  for (const hit of hits) {
+    if (!hit.fullName || hit.latitude == null || hit.longitude == null) continue;
+    if (!TOWN_TYPES.has(placeTypeKey(hit.type)) || !ownKeys.has(foldPlaceName(hit.name))) continue;
+    if (haversineKm(latitude, longitude, hit.latitude, hit.longitude) > SAME_SITE_MAX_KM) continue;
+    ownFullNameSet.add(foldPlaceName(hit.fullName));
+  }
   const candidates = new Map<string, { town: boolean }>();
   for (const hit of hits) {
     const id = hit.placeId;

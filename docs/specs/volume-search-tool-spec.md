@@ -1183,7 +1183,11 @@ to the other.
    England, United Kingdom" (placeId 6140438, Town) has no volumes for
    1795–1815; the parish registers PR 2886/24 and PR 2886/1/8 (baptisms
    1794–1812) are filed under the place of the same full name typed Civil
-   Registration District (placeId 6256026), about 0.5 km away.
+   Registration District (placeId 6256026), about 0.5 km away. The place's own
+   full names here include those of every town-level hit within 2 km that has
+   one of the place's names, so the earlier town "Ormskirk, Lancashire,
+   England" (placeId 3482113, to 1801), whose own full name has no ", United
+   Kingdom", reaches the same district through the present town's.
 4. A candidate is kept only when every one of its representations has an end
    date, so it is not valid today, and one of its representations' names is
    one of the place's (folded). A neighbouring town that still exists, across a
@@ -1739,6 +1743,7 @@ images are digitized, indexed, or full-text processed.
 | 99 | Every town-level hit comes before a district, even one with a lower placeId | Cap and order |
 | 100 | A district whose full name is not the town's, or that lies more than 2 km off, is dropped | District |
 | 101 | A district whose full name differs from the town's only in case is kept | District |
+| 102 | For Ormskirk's earlier town, the district and the union are kept by the present town's full name; a town of another name, or one more than 2 km off, lends none | District |
 
 ### Smoke test
 
