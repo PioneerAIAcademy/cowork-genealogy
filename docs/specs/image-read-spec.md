@@ -20,6 +20,7 @@ Requires FamilySearch authentication.
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
   pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
+  offset?: number            // a text Memory's part: the 0-based character to start at
   imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
@@ -63,6 +64,13 @@ before any fetch. See "Shrinking and cropping" below.
 from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
 `pages` are refused before any fetch; `pages` on anything that turns out not to
 be a PDF is refused once the file's type is known. See "A PDF Memory" below.
+
+**`offset`** names where a text Memory's part starts: a 0-based character
+offset (UTF-16 code units), a whole number from 0, the `nextOffset` of the part
+before. One that is not a whole number from 0 (a string, a fraction, a negative)
+is refused before any fetch (`requireWholeNumber`, `src/utils/text-page.ts`);
+`offset` on anything that turns out not to be a text Memory is refused once the
+file's type is known.
 
 ### imageId format
 
@@ -515,11 +523,22 @@ Two content blocks:
 1. **Image block** (`type: "image"`) — base64 bytes and MIME type
    (`image/jpeg` whenever the tool re-encoded). For a PDF Memory, a
    **resource block** instead (see above). For a text Memory, a **text block**
-   instead: the story's words, decoded as UTF-8, as stored. A story is often a
+   instead: the story's words, decoded in the `charset` the response's
+   Content-Type names, else (or when `TextDecoder` does not know that label) as
+   UTF-8. A story is often a
    relative's typed-out clippings and obituaries. Live (2026-12-21): the memory
    "James Henry Amend Newspaper Clippings and Obit" (`photos/artifacts/118444222`)
    is a 1,904-byte `dist.txt` served `text/plain`, and image_read refused it
-   before this. A text Memory's metadata is `url`, `mimeType` and `sizeBytes` only.
+   before this. A story too long for one answer comes back a part at a time,
+   cut by `pageText` (`src/utils/text-page.ts`, as `wiki_read` cuts a page) so
+   that the whole answer, both blocks JSON-serialized, stays within
+   `TOOL_RESULT_CHAR_BUDGET`: the part's JSON-escaped text gets that budget less
+   the rest of the answer, with the metadata at its largest. A part ends at a heading
+   or a line break past its midpoint when there is one, and never splits a surrogate pair.
+   A text Memory's metadata is `url`, `mimeType` and `sizeBytes`, plus `totalChars`,
+   `offset`, `truncated` and `nextOffset` when the story did not fit or `offset`
+   was given. Walking `nextOffset` until `truncated` is false returns the whole
+   story. One that fits, asked for without `offset`, carries no paging fields.
 
 2. **Metadata block** (`type: "text"`) — JSON:
 
@@ -549,6 +568,10 @@ Two content blocks:
   nextPage?: number    // The page after the returned run, when it stopped short of pages.last
   fontsLeftOut?: true  // The returned PDF leaves out its simple fonts' programs
   imagesShrunk?: number // How many of its JPEG images were re-encoded smaller
+  totalChars?: number  // A text Memory in parts: the story's length in UTF-16 code units
+  offset?: number      // Where this part starts
+  truncated?: boolean  // More of the story follows
+  nextOffset?: number  // Present only when truncated: pass it as offset for the next part
 }
 ```
 
@@ -577,6 +600,8 @@ Two content blocks:
 | A crop of a PDF, of a text Memory, or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
 | Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |
+| `offset` not a whole number from 0 | "offset must be a whole number ≥ 0 (got {value}). Send it as a number, not a string." — before any fetch |
+| `offset` on anything but a text Memory | "{label} is {type}, not a text Memory: offset is only for a text Memory. Ask without offset." |
 | `pages.first` past the PDF's last page | "{label} has {N} pages; pages.first {first} is past its last page." |
 | One page over the byte cap even with its fonts left out and its JPEG images shrunk | "Page {n} of {label} is {N} KB even with its fonts left out and its JPEG images shrunk, too large to return (the limit is 700 KB). Open it at {url}." |
 | A PDF that cannot be split, over the byte cap or with `pages` | "{label} is a PDF of {size} that could not be split into pages ({why}). Open it at {url}." — {size} in KB under 1 MB, else MB to one place; {why} is "it is encrypted", "it has no page tree", "it decompresses to more than can be read", "it holds more junk between its objects than can be skipped", or "pdf-lib: {its message}" |

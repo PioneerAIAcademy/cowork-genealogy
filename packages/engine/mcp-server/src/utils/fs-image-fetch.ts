@@ -334,6 +334,8 @@ export interface FetchedFsImage {
   bytes: Uint8Array;
   /** Normalized MIME type, e.g. "image/jpeg" (charset stripped). */
   contentType: string;
+  /** The `charset` the response's Content-Type named, when it named one. */
+  charset?: string;
   sizeBytes: number;
   /** Whichever of url/fallbackUrl actually returned the image — so callers
    *  that report the URL back (e.g. image_read's metadata.url) don't cite
@@ -351,6 +353,7 @@ interface FetchAttempt {
   status: number;
   statusText: string;
   contentType?: string;
+  charset?: string;
   bytes?: Uint8Array;
   /** The response's own `url`, after redirects. */
   finalUrl?: string;
@@ -508,7 +511,9 @@ async function attemptFsImageFetch(
     };
   }
   const contentType = rawContentType.split(";")[0].trim();
-  const range = response.status === 206 ? parseContentRange(response.headers.get("content-range")) : null;
+  const charsetMatch = /;\s*charset\s*=\s*"?([^";\s]+)"?/i.exec(rawContentType);
+  const charset = charsetMatch ? { charset: charsetMatch[1] } : {};
+  const range =response.status === 206 ? parseContentRange(response.headers.get("content-range")) : null;
   if (response.status === 206 && (!range || range.start !== 0)) {
     throw new Error(
       `FamilySearch image fetch failed: the server answered part of the image with an unreadable range (${response.headers.get("content-range") ?? "none"}).`
@@ -522,7 +527,7 @@ async function attemptFsImageFetch(
   const first = new Uint8Array(await response.arrayBuffer());
   if (!range) {
     progress.received = first.byteLength;
-    return { ok: true, status: response.status, statusText: response.statusText, contentType, bytes: first, ...finalUrl };
+    return { ok: true, status: response.status, statusText: response.statusText, contentType, ...charset, bytes: first, ...finalUrl };
   }
   if (first.byteLength !== range.end + 1) {
     throw new Error(
@@ -550,7 +555,7 @@ async function attemptFsImageFetch(
       `FamilySearch image fetch failed: the image's parts add up to ${offset} bytes, not ${range.total}.`
     );
   }
-  return { ok: true, status: 200, statusText: response.statusText, contentType, bytes, ...finalUrl };
+  return { ok: true, status: 200, statusText: response.statusText, contentType, ...charset, bytes, ...finalUrl };
 }
 
 function outOfTimeMessage(url: string, budgetMs: number, progress: ImageReadProgress): string {
@@ -738,6 +743,7 @@ export async function fetchFsImageBytes(
   return {
     bytes: attempt.bytes,
     contentType: attempt.contentType,
+    ...(attempt.charset ? { charset: attempt.charset } : {}),
     resolvedUrl,
     sizeBytes: attempt.bytes.byteLength,
     ...(attempt.finalUrl ? { finalUrl: attempt.finalUrl } : {}),
