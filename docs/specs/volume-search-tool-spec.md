@@ -840,7 +840,8 @@ each — and that repetition was most of an oversized page.
     "one-line entries in searchableOmitted. " +
     "When the town is also filed under another FamilySearch place, such as an " +
     "earlier jurisdiction (another town-level place within about 2 km that shares a " +
-    "name), that place is searched too and named in alsoSearched. So is the town a " +
+    "name) or a district of the same full name at the same spot, that place is " +
+    "searched too and named in alsoSearched. So is the town a " +
     "church's parish stands in, which often holds that parish's registers. " +
     "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
     "other items that this page did not return, in film order, with the coverage " +
@@ -1171,10 +1172,18 @@ to the other.
    a jurisdiction and is left out, and so is Place of Worship, a single
    building.
 3. A hit is a candidate when it is another placeId, has a position, is
-   town-level, is not inside or above the place by full name (one full name
-   ending in `, ` plus the other), and lies within 2 km, unrounded
-   (`haversineKm`, `src/utils/geo.ts`). Town-level is `SETTLEMENT_TYPES` (City,
-   Town, Village, Hamlet, Populated Place, …) plus Municipality.
+   town-level or has a full name that is one of the place's own (folded), is
+   not inside or above the place by full name (one full name ending in `, `
+   plus the other), and lies within 2 km, unrounded (`haversineKm`,
+   `src/utils/geo.ts`). Town-level is `SETTLEMENT_TYPES` (City, Town, Village,
+   Hamlet, Populated Place, …) plus Municipality. A hit of another type with
+   the place's own full name is a district named for the town, such as a civil
+   registration district or a poor law union, and parish registers are
+   sometimes catalogued under it. Measured 2026-12-22: "Ormskirk, Lancashire,
+   England, United Kingdom" (placeId 6140438, Town) has no volumes for
+   1795–1815; the parish registers PR 2886/24 and PR 2886/1/8 (baptisms
+   1794–1812) are filed under the place of the same full name typed Civil
+   Registration District (placeId 6256026), about 0.5 km away.
 4. A candidate is kept only when every one of its representations has an end
    date, so it is not valid today, and one of its representations' names is
    one of the place's (folded). A neighbouring town that still exists, across a
@@ -1185,9 +1194,11 @@ to the other.
    parish register on film 005463938 is filed under "Saint-Cyprien-de-Napierville,
    Les Jardins-de-Napierville, Quebec, Canada" (placeId 6305202, City), about
    0.01 km away, whose representations include "Saint-Cyprien, Napierville,
-   Quebec, Canada". The kept places are ordered by placeId and the
-   first 3 taken, so the answer does not depend on the order the searches
-   returned them in.
+   Quebec, Canada". The first test is also dropped for a district named for
+   the town: Ormskirk's civil registration district is valid today (+1837/).
+   The kept places are ordered town-level first, then by placeId, and the
+   first 3 taken, so a district never displaces an earlier town and the answer
+   does not depend on the order the searches returned them in.
 
 The answer's `alsoSearched` lists the kept places' full names. A failed
 lookup adds nothing and never fails the search; only a spent FamilySearch
@@ -1724,6 +1735,10 @@ images are digitized, indexed, or full-text processed.
 | 95 | The schema and description name `titleContains` | Description |
 | 97 | Two reads in opposite orders page the same matches by group number, with no repeat or gap | Title paging |
 | 96 | `titleMatches`: inside the title, case, one letter off at 6 letters and not under, two letters off never, accents and Nordic letters, multi-word terms as written, any term, no title | Matcher |
+| 98 | For Ormskirk's town, `sameSitePlaces` keeps its earlier town, then its civil registration district and poor law union of the same full name, the district though it is valid today | District |
+| 99 | Every town-level hit comes before a district, even one with a lower placeId | Cap and order |
+| 100 | A district whose full name is not the town's, or that lies more than 2 km off, is dropped | District |
+| 101 | A district whose full name differs from the town's only in case is kept | District |
 
 ### Smoke test
 

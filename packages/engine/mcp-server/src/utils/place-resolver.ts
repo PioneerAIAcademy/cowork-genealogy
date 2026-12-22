@@ -1581,9 +1581,13 @@ export interface SameSitePlace {
  * still exists (twin towns across a border) is never merged in. A church's
  * parish (isChurchType) is not a town, but its registers are often
  * filed under the town at the same spot, valid today: for one, a town-level hit
- * is kept on the same tests except that one. Of those, the
- * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not
- * depend on search order.
+ * is kept on the same tests except that one. A hit of any other type is kept
+ * when one of its full names is one of the place's own, within
+ * SAME_SITE_MAX_KM, whether or not it is valid today: a civil registration
+ * district or poor law union named for the town, under which its parish
+ * registers are sometimes catalogued. Of those, the SAME_SITE_MAX_PLACES first,
+ * town-level hits before the others and each by lowest placeId, so the answer
+ * does not depend on search order.
  *
  * Empty when there is nothing to add or a lookup failed. Throws only the FS
  * budget refusal. Every lookup is cached.
@@ -1624,31 +1628,40 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
     return ownFullNames.some((o) => name.endsWith(`, ${o}`) || o.endsWith(`, ${name}`));
   };
 
-  const candidates: string[] = [];
+  const ownFullNameSet = new Set(ownFullNames);
+  const candidates = new Map<string, { town: boolean }>();
   for (const hit of hits) {
     const id = hit.placeId;
-    if (!id || id === placeId || candidates.includes(id)) continue;
+    if (!id || id === placeId || candidates.has(id)) continue;
     if (hit.latitude == null || hit.longitude == null) continue;
-    if (!TOWN_TYPES.has(placeTypeKey(hit.type))) continue;
+    const town = TOWN_TYPES.has(placeTypeKey(hit.type));
+    if (!town && !(hit.fullName && ownFullNameSet.has(foldPlaceName(hit.fullName)))) continue;
     if (related(hit.fullName)) continue;
     if (haversineKm(latitude, longitude, hit.latitude, hit.longitude) > SAME_SITE_MAX_KM) continue;
-    candidates.push(id);
+    candidates.set(id, { town });
   }
 
-  const kept: SameSitePlace[] = [];
-  for (const id of candidates) {
+  const kept: (SameSitePlace & { town: boolean })[] = [];
+  for (const [id, { town }] of candidates) {
     const reps = await placeReps(id);
-    if (reps.length === 0 || (!church && !onlyHistorical(reps))) continue;
+    if (reps.length === 0 || (town && !church && !onlyHistorical(reps))) continue;
     if (!repNames(reps).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
     kept.push({
       placeId: id,
       fullNames: reps.flatMap((rep) => (rep.fullName ? [rep.fullName] : [])),
       repIds: reps.map((rep) => rep.placeRepId),
+      town,
     });
   }
   return kept
-    .sort((a, b) => Number(a.placeId) - Number(b.placeId) || a.placeId.localeCompare(b.placeId))
-    .slice(0, SAME_SITE_MAX_PLACES);
+    .sort(
+      (a, b) =>
+        Number(b.town) - Number(a.town) ||
+        Number(a.placeId) - Number(b.placeId) ||
+        a.placeId.localeCompare(b.placeId),
+    )
+    .slice(0, SAME_SITE_MAX_PLACES)
+    .map(({ town: _town, ...place }) => place);
 }
 
 /** A place's coordinates, with the Places type of the entry they came from

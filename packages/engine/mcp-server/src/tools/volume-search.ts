@@ -783,7 +783,8 @@ export const volumeSearchSchema = {
     "one-line entries in searchableOmitted. " +
     "When the town is also filed under another FamilySearch place, such as an " +
     "earlier jurisdiction (another town-level place within about 2 km that shares a " +
-    "name), that place is searched too and named in alsoSearched. So is the town a " +
+    "name) or a district of the same full name at the same spot, that place is " +
+    "searched too and named in alsoSearched. So is the town a " +
     "church's parish stands in, which often holds that parish's registers. " +
     "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
     "other items that this page did not return, in film order, with the coverage " +
