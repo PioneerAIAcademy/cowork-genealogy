@@ -1,7 +1,8 @@
 // Writes to the researcher's `AI Research` tree: the tree itself (making it,
 // un-hiding it), one write, and the read rule 1 of "Only the `AI Research` tree is
 // written" checks before anything is sent (`checkTreePeople`, for user_tree_save and
-// user_tree_note). Spec: docs/specs/user-tree-tools-spec.md,
+// user_tree_note). The same read refuses a saved person's id to a tool that reads
+// Family Tree (`refuseUserTreePerson`). Spec: docs/specs/user-tree-tools-spec.md,
 // "Mapping to FamilySearch" and "Writes that fail". Every shape here was measured on
 // production (`dev/probe-user-tree*.ts`).
 //
@@ -10,7 +11,7 @@
 // write landed.
 
 import type { Principal } from "../auth/principal.js";
-import { rejectedTokenMessage } from "../auth/config.js";
+import { getUserTreeName, rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type { FSChildAndParentsRelationship, FSFact, FSRelationship } from "../types/person-read.js";
@@ -19,7 +20,6 @@ import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { isFetchTimeout } from "./http.js";
 import {
   AI_RESEARCH_TREE_LABEL,
-  AI_RESEARCH_TREE_NAME,
   FS_API,
   FS_MEDIA,
   treeGet,
@@ -411,6 +411,34 @@ export async function checkTreePeople(
   return reads;
 }
 
+/**
+ * For a tool that reads Family Tree: refuses, before anything else is sent, an id
+ * whose read names a tree (a person saved in the researcher's own tree, whose
+ * Family Tree reads come back without facts). A read that names no tree is a
+ * Family Tree person (measured under either selection); one with no person (204,
+ * 404, 410) or a 403 refuses nothing, and the tool's own read reports it.
+ */
+export async function refuseUserTreePerson(
+  principal: Principal,
+  tool: string,
+  pid: string,
+  deadline: number,
+): Promise<void> {
+  let read: TreePersonRead | null;
+  try {
+    read = await readTreePerson(principal, pid, deadline);
+  } catch (e) {
+    if (e instanceof Error && /^FamilySearch answered 403\b/.test(e.message)) return;
+    throw e;
+  }
+  if (read && treeIdOf(read.person) !== undefined) {
+    throw new RoutineAnswer(
+      `${tool}: ${pid} is a person in the researcher's own tree, and ${tool} reads FamilySearch's Family Tree. ` +
+        "Read the person with user_tree_read, and pass their family_tree_id here when they have one.",
+    );
+  }
+}
+
 // ─── The tree ─────────────────────────────────────────────────────────────
 
 const TREE_DESCRIPTION = "What the researcher's AI research assistant found and concluded.";
@@ -433,24 +461,26 @@ function passOn(o: WriteOutcome, what: string, warn: Warn | undefined): void {
 }
 
 /**
- * Makes the `AI Research` tree: a group (unless `groupId` names one with no tree),
+ * Makes the `AI Research` tree (in a lite e2e run, the run's own, `getUserTreeName`):
+ * a group (unless `groupId` names one with no tree),
  * then a tree in it, and goes on with the id the tree's create returned (measured).
  * Throws when FamilySearch refuses either create, and `TreeCreateLost` when one got
  * no answer: it may have landed, and nothing else can be saved. A `Warning` on
  * either create goes to `warn`.
  */
 export async function createResearchTree(w: TreeWriter, groupId?: string, warn?: Warn): Promise<ResearchTree> {
+  const name = await getUserTreeName(w.principal);
   let gid = groupId;
   if (!gid) {
     const g = await w.send({
       method: "POST",
       path: "/platform/groups",
-      body: { groups: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION }] },
+      body: { groups: [{ name, description: TREE_DESCRIPTION }] },
     });
     if (g.kind === "lost" || (g.kind === "ok" && !g.entityId)) {
       throw new TreeCreateLost(
         "the AI Research tree's group",
-        `sent once with no answer${g.kind === "lost" ? ` (${g.reason})` : ""}, so it was not sent again; the next save finds the group if it was made`,
+        `sent once with no answer${g.kind === "lost" ? ` (${g.reason})` : ""}, so it was not sent again; the next save or copy finds the group if it was made`,
       );
     }
     if (g.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree's group: ${describe(g)}.`);
@@ -460,12 +490,12 @@ export async function createResearchTree(w: TreeWriter, groupId?: string, warn?:
   const t = await w.send({
     method: "POST",
     path: "/platform/trees",
-    body: { trees: [{ name: AI_RESEARCH_TREE_NAME, description: TREE_DESCRIPTION, groupIds: [gid] }] },
+    body: { trees: [{ name, description: TREE_DESCRIPTION, groupIds: [gid] }] },
   });
   if (t.kind === "lost" || (t.kind === "ok" && !t.entityId)) {
     throw new TreeCreateLost(
       "the AI Research tree",
-      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, so it was not sent again; the next save finds it if it was made`,
+      `sent once with no answer${t.kind === "lost" ? ` (${t.reason})` : ""}, so it was not sent again; the next save or copy finds it if it was made`,
     );
   }
   if (t.kind !== "ok") throw new Error(`FamilySearch did not make the AI Research tree: ${describe(t)}.`);

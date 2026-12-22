@@ -117,6 +117,25 @@ export function rootFieldText(
   return readLabel(gedcomx, [labelId]);
 }
 
+/**
+ * The text of one persona's own `fields[]` value labelled `labelId`, the persona
+ * found on the raw record by its id (as `sourceLocatorOf` finds it). Undefined
+ * when there is no id, no such persona, or no such value. US 1920 to 1950 and
+ * England 1911 index each person's own `SOURCE_LINE_NBR_ORIG` here, where the
+ * root carries none or only one person's.
+ */
+export function personaFieldText(
+  rawBody: unknown,
+  personaId: string | undefined,
+  labelId: string,
+): string | undefined {
+  if (!personaId) return undefined;
+  const persons = (rawBody as { persons?: unknown })?.persons;
+  if (!Array.isArray(persons)) return undefined;
+  const persona = persons.find((p) => (p as { id?: unknown })?.id === personaId);
+  return readLabel(persona, [labelId]);
+}
+
 /** Read one label off a raw object's own `fields[]` (a person, or the document
  *  root via `rootFieldText`), first match wins. */
 function readLabel(person: unknown, labels: readonly string[]): string | undefined {
@@ -135,6 +154,146 @@ function readLabel(person: unknown, labels: readonly string[]): string | undefin
     }
   }
   return undefined;
+}
+
+/**
+ * Whether a raw record is a census household: two or more personas, any of
+ * them carrying a household field (relationship to head, or household id).
+ * Where its personas carry no line of their own, its ROOT
+ * `SOURCE_LINE_NBR_ORIG` is one line for the whole record, the same whichever
+ * persona is read, so it is not each persona's line. Measured 2026-12-17: a
+ * 1900 household of four on lines 40 to 43 gave 41 for all four, and a
+ * 100-person lodging-house record gave 100 for a lodger on line 2. A register
+ * entry (a baptism: child and parents) carries neither field, and its root line
+ * is the entry's; so is a one-person record's, whatever fields it carries.
+ */
+export function recordHasHousehold(rawBody: unknown): boolean {
+  const persons = (rawBody as { persons?: unknown })?.persons;
+  if (!Array.isArray(persons) || persons.length < 2) return false;
+  const labels = [...LABELS.relationshipToHead, ...LABELS.householdId];
+  return persons.some((p) => readLabel(p, labels) !== undefined);
+}
+
+/** Where a record sits in its original publication, as FamilySearch indexed it:
+ *  what a citation needs beside the film (`record-read-tool-spec.md` §4). */
+export interface SourceLocator {
+  /** The microfilm publication's number (`EXT_PUB_NBR_ORIG`): a US census's NARA
+   *  `T9`, `M593`. */
+  publication?: string;
+  /** The roll within that publication (`EXT_FILM_NBR_ORIG`), leading zeros
+   *  dropped (`0708` is roll `708`). Only with `publication`: without one the
+   *  label is some other original film number, which no citation calls a roll. */
+  roll?: string;
+  /** The sheet: `SOURCE_SHEET_NBR_ORIG` with the letter `SOURCE_SHEET_LTR_ORIG`
+   *  after it (`297` and `C` give `297C`), as the 1880 census numbers its sheets. */
+  sheet?: string;
+  /** The register or index volume, as indexed (`4A`, `10B`, `16`): `VOLUME_LABELS`. */
+  volume?: string;
+  /** The page (`PAGE_LABELS`). */
+  page?: string;
+  /** The registration quarter of a civil registration index entry, as indexed
+   *  (`Oct-Nov-Dec`): `registrationQuarter`. */
+  quarter?: string;
+}
+
+/** The labels one index volume goes under. The England and Wales marriage index
+ *  alone uses three of them, and the Irish index a fourth (read live 2026-12-16). */
+const VOLUME_LABELS = [
+  "SOURCE_VOLUME_ORIG",
+  "SOURCE_VOLUME_NBR_LTR_ORIG",
+  "SOURCE_VOLUME_NBR_ORIG",
+  "SOURCE_VOLUME",
+] as const;
+
+const PAGE_LABELS = ["SOURCE_PAGE_NBR_ORIG", "SOURCE_PAGE"] as const;
+
+/** The root's `EVENT_REG_QTR`: its own label on some entries, and on others a key
+ *  of the JSON object in an `FS_UNSUPPORTED` value, which a field can hold more
+ *  than one of. Text that is not such an object is passed over. */
+function registrationQuarter(rawBody: unknown): string | undefined {
+  const own = readLabel(rawBody, ["EVENT_REG_QTR"])?.trim();
+  if (own) return own;
+  const fields = (rawBody as { fields?: unknown })?.fields;
+  if (!Array.isArray(fields)) return undefined;
+  for (const field of fields) {
+    const values = (field as { values?: unknown })?.values;
+    if (!Array.isArray(values)) continue;
+    for (const value of values) {
+      const v = value as { labelId?: unknown; text?: unknown };
+      if (v?.labelId !== "FS_UNSUPPORTED" || typeof v.text !== "string") continue;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(v.text);
+      } catch {
+        continue;
+      }
+      const quarter = (parsed as { EVENT_REG_QTR?: unknown } | null)?.EVENT_REG_QTR;
+      if (typeof quarter === "string" && quarter.trim()) return quarter.trim();
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The publication, roll, sheet, volume, page and quarter a record's index
+ * carries, for a citation. `publication`, `roll` and `quarter` are on the ROOT
+ * `fields[]`; `sheet`, `volume` and `page` are on a persona in a census and on the root in a register, so they are
+ * read from the requested persona first, then the root, then the other
+ * personas in order (a volume only from the page's source, the root, or the
+ * requested persona when the page is the root's): a household can run onto a second sheet, and the persona
+ * asked for is the one whose own sheet counts. A persona's own `fields[]` that
+ * names none falls through to the next, and a blank value is none.
+ *
+ * Returns `undefined` when the record indexes none of them, which is most
+ * collections (measured 2026-12-15 on 20 live records: only the NARA censuses
+ * carried a publication, and a register carried a page or nothing).
+ */
+export function sourceLocatorOf(
+  rawBody: unknown,
+  requestedPersonaId?: string,
+): SourceLocator | undefined {
+  const persons = ((rawBody as { persons?: unknown })?.persons ?? []) as unknown[];
+  const list = Array.isArray(persons) ? persons : [];
+  const requested = requestedPersonaId
+    ? list.find((p) => (p as { id?: unknown })?.id === requestedPersonaId)
+    : undefined;
+  const sources = [requested, rawBody, ...list.filter((p) => p !== requested)];
+  const first = (from: unknown[], labels: readonly string[]): string | undefined => {
+    for (const source of from) {
+      const text = readLabel(source, labels)?.trim();
+      if (text) return text;
+    }
+    return undefined;
+  };
+
+  const publication = readLabel(rawBody, ["EXT_PUB_NBR_ORIG"])?.trim();
+  const rollText = publication ? readLabel(rawBody, ["EXT_FILM_NBR_ORIG"])?.trim() : undefined;
+  const roll = rollText && /^\d+$/.test(rollText) ? rollText.replace(/^0+(?=\d)/, "") : rollText;
+  // The letter comes from the same source as the number: two personas on
+  // different sheets must not lend each other a letter.
+  const sheetSource = sources.find((s) => readLabel(s, ["SOURCE_SHEET_NBR_ORIG"])?.trim());
+  const sheetNumber = readLabel(sheetSource, ["SOURCE_SHEET_NBR_ORIG"])?.trim();
+  const sheetLetter = readLabel(sheetSource, ["SOURCE_SHEET_LTR_ORIG"])?.trim();
+  // One label through every source before the next, so `SOURCE_PAGE` never
+  // displaces a `SOURCE_PAGE_NBR_ORIG`.
+  const pageLabel = PAGE_LABELS.find((label) => first(sources, [label]));
+  const pageSource = pageLabel && sources.find((s) => readLabel(s, [pageLabel])?.trim());
+  const page = pageLabel && first([pageSource], [pageLabel]);
+  // The volume goes with that page: from the same source, or between the root and
+  // the persona. Two personas must not lend each other one.
+  const volumeSources = !page ? sources : pageSource === rawBody ? [rawBody, requested] : [pageSource, rawBody];
+  const volume = first(volumeSources, VOLUME_LABELS);
+  const quarter = registrationQuarter(rawBody);
+
+  const out: SourceLocator = {
+    ...(publication ? { publication } : {}),
+    ...(roll ? { roll } : {}),
+    ...(sheetNumber ? { sheet: `${sheetNumber}${sheetLetter ?? ""}` } : {}),
+    ...(volume ? { volume } : {}),
+    ...(page ? { page } : {}),
+    ...(quarter ? { quarter } : {}),
+  };
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** Lift one raw person's index fields, or `undefined` when it carries none.

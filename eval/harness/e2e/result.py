@@ -27,7 +27,7 @@ Each run also carries provenance (issue #1091): `git_sha` (the tree it started
 from) and `skills_hash` (a digest of the skill + agent prompts it staged), so a
 committed run can be tied to the prompt that produced it. See e2e/provenance.py.
 
-See e2e-test-spec.md §8.
+See e2e-test-spec.md §8 at the `old-server` tag; main's copy of the spec covers lite runs (§17).
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ from typing import Any
 #       head-truncated at 497 chars (GitHub issue #1073). A reader MUST branch on
 #       this: 48% of captures differ in format from a v1 log, so diffing a v1
 #       against a v2 log shows changes that are not agent or skill regressions.
-#       See `docs/specs/e2e-test-spec.md` §15 step 4. This is the field to read —
+#       See `docs/specs/e2e-test-spec.md` §15 at the `old-server` tag, step 4. This is the field to read:
 #       a timestamp cannot answer it, because the change was authored days before
 #       it merged, so v1 logs exist with timestamps later than the authoring date.
 #   3 — `tool_calls[]` carries `is_error`, joined from `ToolResultBlock.is_error`
@@ -82,7 +82,7 @@ from typing import Any
 #       before the join can hard-fail after it from an identical trace, and
 #       `compliance` is not comparable across it. `outcome` IS: since entry 6 it
 #       is the verdict, which these arms never touched. Measured on the committed corpus, though,
-#       that is ~1 entry in 555 runs: see `docs/specs/e2e-test-spec.md` §7.5,
+#       that is ~1 entry in 555 runs: see `docs/specs/e2e-test-spec.md` §7.5 at the `old-server` tag,
 #       which also explains why `e2e/guardrail_shadow_report.py` does not split
 #       its corpus by version (#911 / #1176 / #1231 read that number).
 #   4 — `tool_calls[].is_error` widens from "the tool THREW" to "the tool threw
@@ -105,7 +105,7 @@ from typing import Any
 #       444/3071 (14%), `extraction_append` 102/386 (26%), `tree_edit` 89/476
 #       (19%), `research_log_append` 19/1510, `tree_correct` 2/70,
 #       `materialize_facts` 1/455. That is three orders of magnitude more than
-#       entry 3's ~1 entry, so §7.5's argument for NOT splitting the corpus by
+#       entry 3's ~1 entry, so §7.5's argument (at the `old-server` tag) for NOT splitting the corpus by
 #       version rests on entry 3's figure and does not carry to this boundary.
 #       `merge_warnings` is deliberately excluded — its `ok: false` is a dry-run
 #       verdict about a merge, not the tool failing — so its 16/25 do not move.
@@ -223,7 +223,7 @@ class E2eResult:
     # `outcome` is this verdict rather than a fusion of the two.
     verdict: str
 
-    # Why the run stopped. See spec §6.5.
+    # Why the run stopped. See e2e-test-spec.md §6 at the `old-server` tag, step 5.
     # One of: completed | inactivity | timeout | tool_cap | cost_cap |
     # max_turns | natural_end | error | host_slept
     # (`host_slept`, issue #2974: the host slept past the inactivity cap — the
@@ -265,7 +265,7 @@ class E2eResult:
     #
     #   "tree"    — reading the answer off the live tree (person_read /
     #               person_search / person_ancestors are disabled in e2e runs,
-    #               e2e-test-spec.md §6.1). The agent tried to shortcut
+    #               e2e-test-spec.md §6.1 at the `old-server` tag). The agent tried to shortcut
     #               research; the verdict is still earned from records, but
     #               it's worth a reviewer's eye.
     #   "fixture" — blocked by the fixture's own `blocked_tools`.
@@ -280,7 +280,7 @@ class E2eResult:
     # matching entry there, carrying the deny reason as `response_summary` and,
     # from HARNESS_SCHEMA_VERSION 3, `is_error: true`). This list is the
     # structured record — read `blocked_by` from here rather than pattern-
-    # matching the summary — and it is what tells a §15 reader that an
+    # matching the summary, and it is what tells a reader of §15 (at the `old-server` tag) that an
     # `is_error: true` entry is a policy denial, not an upstream failure.
     blocked_tree_reads: list[dict[str, Any]] = field(default_factory=list)
 
@@ -354,7 +354,7 @@ class E2eResult:
     # edit that `git_sha` cannot (the PR #1079 case this was filed for), since it
     # hashes working-tree content. It hashes the source, not the staged copy, so
     # it does not move with `--agent-model` (see `subagent_model_override`, and
-    # e2e-test-spec.md §8.1.3). Known limit: a hash proves WHETHER two runs used the
+    # e2e-test-spec.md §8.1.3 at the `old-server` tag). Known limit: a hash proves WHETHER two runs used the
     # same prompt, never WHAT changed — reconstruct that from the SHA + a re-hash
     # on a clean tree. Evidence for a reviewer, not a gate: no CI reads either.
     git_sha: str | None = None
@@ -442,7 +442,7 @@ class E2eResult:
         #
         # Accepted cost, stated in the ruling: a run that bypasses a guardrail
         # now exits green, and the exit code reveals pass/fail to a blind
-        # grader (spec §7.4's residual leak becomes unconditional).
+        # grader (e2e-test-spec.md §7.4 at the `old-server` tag: its residual leak becomes unconditional).
         self.outcome = self.verdict
 
 
@@ -486,7 +486,7 @@ def runlog_prefix(verdict: str, stop_reason: str | None = None) -> str:
 
     Keyed on the GENEALOGICAL verdict, deliberately — not on `outcome`. A run
     whose judge never ran has nothing to grade no matter what the guardrail
-    check found, and `e2e-test-spec.md` §7.2 already says such a run gets the
+    check found, and `e2e-test-spec.md` §7.2 at the `old-server` tag says such a run gets the
     gitignored prefix. (Before the issue-#972 split, a guardrail violation
     forced `verdict="fail"`, which force-committed exactly those ungradeable
     runs.) The lone exception is `stop_reason == "host_slept"`, committed despite

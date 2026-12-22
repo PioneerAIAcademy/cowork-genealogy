@@ -327,6 +327,14 @@ describe("compactStagedFulltextSearch", () => {
         sourceUrl: `https://www.familysearch.org/ark:/61903/3:1:NEWS-${i}`,
         collectionId: "333",
         collectionTitle: "United States, Newspapers",
+        imageGroupNumber: "000000123",
+        // Never cut: a film of several volumes names each one's author.
+        creators: [
+          "Doe, John Arthur (John Arthur), 1850-1905",
+          "Roe, Richard A.",
+          "Smith, Jane Ann, 1831-1899",
+          "Brown, J. H.",
+        ],
         title: "Springfield, Illinois Newspaper 1885",
         recordDate: "1885",
         recordType: "Newspaper",
@@ -527,6 +535,70 @@ describe("compactRecordReadAnswer", () => {
       "p1",
     );
     expect(out.volume).toBeUndefined();
+  });
+
+  describe("recordPlace", () => {
+    const read = (coverage: string | undefined, facts: Array<Record<string, string>>, relFacts: Array<Record<string, string>> = []) =>
+      compactRecordReadAnswer(
+        {
+          persons: [{ id: "p1", facts: facts.map((f) => ({ type: "Burial", ...f })) }],
+          relationships: relFacts.length ? [{ type: "Couple", person1: "p1", person2: "p2", facts: relFacts.map((f) => ({ type: "Marriage", ...f })) }] : undefined,
+          sources: [
+            {
+              id: "s1",
+              resource_type: "Record",
+              citation: "Entry.",
+              coverage: coverage === undefined ? { date_range: "1909" } : { standard_place: coverage, date_range: "1909" },
+            },
+          ],
+        } as RecordReadResult,
+        "p1",
+      ) as Record<string, any>;
+
+    it("keeps the record's place when it names a place inside a fact's, such as a cemetery inside the town", () => {
+      const out = read("Oak Hill Cemetery, Millbrook, Dane, Ohio, United States", [
+        { place: "Millbrook, Dane, Ohio, United States of America" },
+      ]);
+      expect(out.recordPlace).toBe("Oak Hill Cemetery, Millbrook, Dane, Ohio, United States");
+      expect(compactRecordReadAnswer(structuredClone(out) as RecordReadResult, "p1")).toEqual(out);
+    });
+
+    it("matches a relationship fact's place and a fact's standard_place, without case", () => {
+      expect(read("Millbrook, Dane, Ohio, United States", [], [{ place: "dane, ohio, united states" }]).recordPlace).toBe(
+        "Millbrook, Dane, Ohio, United States",
+      );
+      expect(
+        read("Millbrook, Dane, Ohio, United States", [{ place: "Dane Co.", standard_place: "Dane, Ohio, United States" }]).recordPlace,
+      ).toBe("Millbrook, Dane, Ohio, United States");
+    });
+
+    it("adds nothing when a fact already gives the same place", () => {
+      expect(read("Millbrook, Dane, Ohio, United States", [{ place: "Millbrook, Dane, Ohio, United States of America" }]).recordPlace).toBeUndefined();
+      expect(
+        read("Millbrook, Dane, Ohio, United States", [
+          { place: "Ohio, United States" },
+          { standard_place: "Millbrook, Dane, Ohio, United States" },
+        ]).recordPlace,
+      ).toBeUndefined();
+    });
+
+    it("adds nothing when the record's place ends in no fact's place, as a same-named place elsewhere does", () => {
+      expect(read("Ohio, Fulton, Illinois, United States", [{ place: "Ohio, United States" }]).recordPlace).toBeUndefined();
+      expect(read("Millbrook, Dane, Ohio, United States", [{ place: "Millbrook" }]).recordPlace).toBeUndefined();
+      expect(
+        read("Ohio, Fulton, Illinois, United States", [{ place: "Ohio, United States" }, { place: "United States" }]).recordPlace,
+      ).toBeUndefined();
+    });
+
+    it("adds nothing with no fact place, no coverage place or no Record source", () => {
+      expect(read("Millbrook, Dane, Ohio, United States", [{ date: "1909" }]).recordPlace).toBeUndefined();
+      expect(read(undefined, [{ place: "Ohio, United States" }]).recordPlace).toBeUndefined();
+      const noRecord = compactRecordReadAnswer(
+        { persons: [{ id: "p1", facts: [{ type: "Burial", place: "Ohio, United States" }] }], sources: [] } as unknown as RecordReadResult,
+        "p1",
+      );
+      expect(noRecord.recordPlace).toBeUndefined();
+    });
   });
 
   it("leaves out the volume's catalog record type, which a mixed parish book gets wrong", () => {

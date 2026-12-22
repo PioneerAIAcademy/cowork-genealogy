@@ -41,7 +41,7 @@ The functions accept the subset of GedcomX that FamilySearch returns through
 the `person_read`, `cets`, `record_search` and `record_read` endpoints.
 (`record_search` runs each search entry's `content.gedcomx` through
 `toSimplified` so downstream tools get the faithful record shape instead of the
-flattened summary; `record_read` runs the recapi persona body through
+flattened summary; `record_read` runs the record API's persona body through
 `toSimplifiedRecordRead`.)
 Fields outside this subset are dropped during simplification.
 
@@ -437,7 +437,7 @@ FamilySearch's own standardized name, read from the response with no lookup
 2. Record reads only (`toSimplifiedRecordRead`): else an `Interpreted` value of
    the place's `http://gedcomx.org/Place` field that has both text and a
    `resource` that is a place description URL (`…/places/description/<id>`). A
-   record read (the recapi persona endpoint) never sends `normalized`; this
+   record read (the record API's persona route) never sends `normalized`; this
    value's text is FamilySearch's standard full name, in the record's language
    as sent ("Kuopio, Kuopio, Suomi"). Among such values take the one marked
    with the `http://familysearch.org/types/qualifiers/Preferred` qualifier;

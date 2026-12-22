@@ -69,7 +69,7 @@ Arabic and Hebrew, and Eastern European records.
   "properties": {
     "keywords": {
       "type": "string",
-      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. Example: \"+Patrick +Flynn\", \"+\\\"Last Will and Testament\\\" +Flynn\". A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
+      "description": "Full-text search query using Lucene-style operators. Use + to require a term, - to exclude, \"...\" for phrase search, * for wildcard (min 3 chars). Default is OR across terms — always use + for required terms. A + word matches anywhere on the page, even in another person's name, so quote a full name. A quoted name misses a page that writes it surname first or with a middle name. For any one of several spellings, send them with no + at all: \"John Smith\" \"Jno Smith\". Beside a + term an unprefixed term filters nothing, so pair a required word with one spelling per search. Examples: +\"Patrick Flynn\" +Boston, +\"Last Will and Testament\" +Flynn. A hyphenated word such as Wilkes-Barre is quoted for you, so its hyphen is not read as an exclude."
     },
     "name": {
       "type": "string",
@@ -85,7 +85,7 @@ Arabic and Hebrew, and Eastern European records.
     },
     "collectionId": {
       "type": "string",
-      "description": "Filter to a specific FamilySearch collection by ID."
+      "description": "Filter to a specific FamilySearch collection by ID. A page is filed in several collections, and a result's own collectionId names only one of them: a result naming another collection is still in the one filtered for. includeFacets: true lists the collections the results are in (up to 20), with counts."
     },
     "imageGroupNumber": {
       "type": "string",
@@ -147,6 +147,24 @@ Each `recordPlaceN` must match `^\d+(,[^,]+){N}$` — a leading numeric segment
 followed by exactly N non-empty comma-separated segments. Plain text is refused
 with an actionable error directing the caller to use `includeFacets: true` and
 pass the `filterParam` value from the facet response.
+
+`keywords` and `place` are refused when an `OR` or `||` outside parentheses has a
+`+`-prefixed term beside it (`requiredTermJoinedByOr`). The service ignores
+such an `OR`: two spellings of one surname, `+A OR +B`, returned exactly the
+pages `+A +B` did (4, measured 2026-12-16), and four spellings of one name,
+each under `+`, returned none. The error says to
+send the spellings with no `+`, and to run one search per spelling when they
+must go with a required word. Measured the same day, 1834–1850: two name
+phrases with no `+` returned 117 pages, about the sum of each alone (102 and
+18), so under `m.queryRequireDefault` a page needs one of them; beside a `+`
+term, unprefixed terms filter nothing (`+A B C` returned exactly the pages `+A`
+did); and a `+(...)` group is no substitute: two phrases in one returned
+over four million pages, their words matched loose, and two surnames in one returned
+the pages of the first alone. An `OR` inside a group or a phrase, or with no
+`+` beside it, is sent as typed. `place` follows the same operators: two
+places each under `+` returned none, and the same two with no `+` returned the
+sum of each alone. `name` is not checked: a given name and its abbreviation
+joined by `OR`, with a surname, returns pages there.
 
 ## Query parameter mapping
 
@@ -216,7 +234,18 @@ The output types are the source in `src/types/fulltext-search.ts`; this
 mirrors them. The upstream API sends **no relevance score** (confirmed live
 2026-08-27 — the raw entry carries only `content`, `id`, `sourceUrl`,
 `collectionId`, `collectionTitle`), so results preserve upstream order and no
-`score` field exists.
+`score` field exists. Re-measured 2026-12-17: entries also carry `groupName`
+(a string, the film's image group number) and `creators` (an array of
+strings), on a county-history film and on court-record films alike, and the
+court-record entries `custodians` and `volumes` too, which are not mapped.
+
+An entry names **one** collection, but a page is filed in several, so a
+`collectionId` filter returns rows naming other collections. Measured 2026-12-21:
+`+"James Dixon" +Nancy`, 1755–1795, returned 120 results unfiltered and 4 with
+`collectionId: M9J1-7D7`. The 4 rows named `M9K5-LM9` and `M9J1-7SR`, and that
+search's collection facet counted all 4 in `M9J1-7D7` and in `M9K5-LM9`. The
+filter works; reading the rows alone, an agent took it to be ignored. The
+`collectionId` input's description says so.
 
 ```typescript
 interface FulltextResult {
@@ -228,6 +257,15 @@ interface FulltextResult {
   sourceUrl?: string;
   collectionId?: string;
   collectionTitle?: string;
+  /** The film the page is on (upstream `groupName`, e.g. "004884748"): the
+   *  same value the `imageGroupNumber` input takes, and catalog_search's
+   *  `filmNumber`. */
+  imageGroupNumber?: string;
+  /** The authors, or record-creating offices, of the volume(s) on that film
+   *  (upstream `creators`), trimmed, blanks and repeats dropped. They are the
+   *  film's, not the page's: a film of four books names all four authors on
+   *  every page. Never cut by compaction. */
+  creators?: string[];
   /** Record title (upstream `content.title`). */
   title?: string;
   recordDate?: string;
@@ -362,7 +400,8 @@ Every answer goes through `compactStagedFulltextSearch`
    list cut to 0 is removed and keeps its count. Only `names`, `places` and
    `dates` are cut. `title`, `recordPlace` and the other row fields never are,
    so a page of long titles and places can still be over the budget after the
-   last step.
+   last step. A 50-row page with four `creators` and an `imageGroupNumber` on
+   every row still fits (`staged-compaction.test.ts`).
 5. **`sourceUrl` is dropped where it is exactly
    `"https://www.familysearch.org/" + id`**, and kept otherwise.
 6. **`collectionTitle` stays on each row.** A response-level map of collection
@@ -386,6 +425,7 @@ sharing the most highlight words was kept.
 | 403 with the firewall's body (JSON `errorCode: "15"`, `readForbidden`) | Throw: `"FamilySearch's firewall blocked the request (403). This is NOT an empty result — coverage is unknown. (status 403; body: ${snippet})"`. No User-Agent or build wording. |
 | Any other 403 | Throw: "FamilySearch refused this full-text search (403). This is NOT an empty result — coverage is unknown. The same search may be answered if tried again later. (status 403; body: ${snippet})" — the body's first 120 characters. No WAF or build wording; the tail is how refusals are diagnosed. |
 | 400 | Parse error body if available, throw with detail. Likely caused by invalid query syntax. |
+| 429 after the retries | Throw: "FamilySearch rate limit reached and did not clear within the retry budget. This is NOT an empty result — coverage is unknown. Wait a minute and try again." Two 429s end earlier with the shared code's own error, rethrown unchanged: one whose `Retry-After` is longer than the retry budget left (`fetchWithRetry`), and a connector user's, when the pause it sets is too long to wait out in that budget (`awaitFsPause`). |
 | Other | Throw with status code and text. |
 
 A nil result is **not** an error, and one case of it is answered rather than

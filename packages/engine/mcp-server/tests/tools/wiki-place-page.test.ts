@@ -15,9 +15,11 @@ vi.mock("../../src/tools/place-search.js", () => ({
 
 const mockStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
 const mockStandardPlaceToRepId = vi.hoisted(() => vi.fn());
+const mockLatestStandardPlace = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/place-resolver.js", () => ({
   standardPlaceToPlaceId: mockStandardPlaceToPlaceId,
   standardPlaceToRepId: mockStandardPlaceToRepId,
+  latestStandardPlace: mockLatestStandardPlace,
 }));
 
 const mockGetPlaceById = vi.hoisted(() => vi.fn());
@@ -112,6 +114,8 @@ beforeEach(() => {
   mockStandardPlaceToPlaceId.mockResolvedValue(null); // default: rely on the leaf name
   mockStandardPlaceToRepId.mockReset();
   mockStandardPlaceToRepId.mockResolvedValue("rep-1");
+  mockLatestStandardPlace.mockReset();
+  mockLatestStandardPlace.mockResolvedValue(null); // default: no later name
   mockGetPlaceById.mockReset();
   mockGetPlaceById.mockResolvedValue(null);
   mockFetch.mockReset();
@@ -237,7 +241,7 @@ describe("wikiPlacePageTool — home section", () => {
     expect(routine).toBeInstanceOf(RoutineAnswer);
     expect((routine as Error).message).toBe(
       'No wiki page found for "Cape Province, South Africa". Call again with a broader place: "South Africa". ' +
-        "A country's 'home' page lists its record-type pages in topicPages."
+        "A broader place's 'home' page lists its record-type pages in topicPages."
     );
   });
 
@@ -245,6 +249,77 @@ describe("wikiPlacePageTool — home section", () => {
     expect(broaderPlaces("Chelmsford, Essex, England")).toEqual(["Essex, England", "England"]);
     expect(broaderPlaces(" Town ,  Country ")).toEqual(["Country"]);
     expect(broaderPlaces("Nowhere")).toEqual([]);
+  });
+
+  it("names a historical place's latest name and its broader places after its own (issue #5274)", async () => {
+    mockLatestStandardPlace.mockResolvedValueOnce("Makhanda, Sarah Baartman, Eastern Cape, South Africa");
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Grahamstown, Albany, Cape Colony", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Grahamstown, Albany, Cape Colony". ' +
+        'Call again with a broader place: "Albany, Cape Colony", then "Cape Colony". ' +
+        `FamilySearch's latest name for this place is "Makhanda, Sarah Baartman, Eastern Cape, South Africa": ` +
+        'call again with "Makhanda, Sarah Baartman, Eastern Cape, South Africa", then "Sarah Baartman, Eastern Cape, South Africa", ' +
+        'then "Eastern Cape, South Africa", then "South Africa". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+    expect(mockLatestStandardPlace).toHaveBeenCalledWith("Grahamstown, Albany, Cape Colony");
+  });
+
+  it("leads a one-part historical place with no broader place of its own on to its latest name", async () => {
+    mockFetch.mockResolvedValue(NOT_FOUND);
+    mockLatestStandardPlace.mockResolvedValueOnce("Cape Province, South Africa");
+
+    const routine = await wikiPlacePageTool({ standardPlace: "Cape Colony", section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Cape Colony". ' +
+        `FamilySearch's latest name for this place is "Cape Province, South Africa": ` +
+        'call again with "Cape Province, South Africa", then "South Africa". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("repeats no place the answer already names when the latest name shares its broader places", async () => {
+    mockLatestStandardPlace.mockResolvedValueOnce("New Town, Old County, Country");
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Old Town, Old County, Country", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Old Town, Old County, Country". ' +
+        'Call again with a broader place: "Old County, Country", then "Country". ' +
+        `FamilySearch's latest name for this place is "New Town, Old County, Country": call again with "New Town, Old County, Country". ` +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("still answers no page, without the latest name, when that lookup fails, a spent budget included", async () => {
+    mockLatestStandardPlace.mockRejectedValueOnce(markFsRefusal(new Error("FamilySearch call budget spent")));
+
+    const routine = await wikiPlacePageTool(
+      { standardPlace: "Chelmsford, Essex, England", section: "getting_started" },
+      LOCAL
+    ).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toBe(
+      'No wiki page found for "Chelmsford, Essex, England". Call again with a broader place: "Essex, England", then "England". ' +
+        "A broader place's 'home' page lists its record-type pages in topicPages."
+    );
+  });
+
+  it("asks for no latest name when the page resolves", async () => {
+    mockFetch.mockResolvedValueOnce(pageResponse("Portugal_Genealogy", "# Portugal"));
+
+    await wikiPlacePageTool({ standardPlace: "Portugal", section: "getting_started" }, LOCAL);
+    expect(mockLatestStandardPlace).not.toHaveBeenCalled();
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {
@@ -485,6 +560,59 @@ describe("wikiPlacePageTool — a sub-national home page (issue #2486 item B)", 
     expect(resolutionCalls()).toHaveLength(2);
   });
 
+  it("gives a Norwegian municipality its parish page of the same name", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch
+      .mockResolvedValueOnce(searchResponse(["Voss Parish, Hordaland, Norway Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Voss_Parish,_Hordaland,_Norway_Genealogy", "# Voss"));
+
+    const result = await wikiPlacePageTool({ standardPlace: "Voss, Hordaland, Norway", section: "home" }, LOCAL);
+
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Voss_Parish,_Hordaland,_Norway_Genealogy");
+    expect(result.placeName).toBe("Voss Parish, Hordaland, Norway");
+  });
+
+  it("gives a municipality its parish page when the title brackets an older name", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch
+      .mockResolvedValueOnce(searchResponse(["Sigdal (Holem) Parish, Buskerud, Norway Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Sigdal_(Holem)_Parish,_Buskerud,_Norway_Genealogy", "# Sigdal"));
+
+    const result = await wikiPlacePageTool({ standardPlace: "Sigdal, Buskerud, Norway", section: "home" }, LOCAL);
+
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Sigdal_(Holem)_Parish,_Buskerud,_Norway_Genealogy");
+  });
+
+  it("never gives a Norwegian municipality a congregation's parish page inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Voss Valgmenighet Parish, Hordaland, Norway Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Voss, Hordaland, Norway", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
+  it("never gives a Danish municipality the parish of the same name inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Give Parish, Vejle, Denmark Genealogy"]));
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Give, Vejle, Denmark", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+  });
+
+  it("never gives a municipality a congregation's parish page inside it", async () => {
+    mockGetPlaceById.mockResolvedValue(placeOfType("Municipality"));
+    mockFetch.mockResolvedValueOnce(
+      searchResponse(["Vejle City, Vejle, Denmark Genealogy", "Vejle Valgmenighed Parish, Vejle, Denmark Genealogy"])
+    );
+
+    await expect(
+      wikiPlacePageTool({ standardPlace: "Vejle, Vejle, Denmark", section: "home" }, LOCAL)
+    ).rejects.toThrow(/No wiki page found/);
+    expect(resolutionCalls()).toHaveLength(1);
+  });
+
   it("returns no page rather than guess when the place type is unknown", async () => {
     mockStandardPlaceToRepId.mockResolvedValueOnce(null);
     mockFetch.mockResolvedValueOnce(
@@ -624,11 +752,14 @@ const SCHUYLKILL_SLUG = "Schuylkill_County,_Pennsylvania_Genealogy";
 /** Every GET answers with this page; Portugal resolves on its first candidate. */
 function servePortugal(content: string | undefined): void {
   mockFetch.mockReset();
-  mockFetch.mockImplementation(async () =>
-    content === undefined
+  mockFetch.mockImplementation(async (url: string) => {
+    const slug = String(url).split("/page/")[1] ?? "";
+    // A topic page has its own text: the home fixture's breadcrumb would name another place.
+    if (WIKI_TOPIC_SUFFIXES.some((suffix) => slug.endsWith(`_${suffix}`))) return pageResponse(slug, "# Topic");
+    return content === undefined
       ? { ok: true, status: 200, json: async () => ({ title: "Portugal_Genealogy", source_url: PORTUGAL_URL }) }
-      : pageResponse("Portugal_Genealogy", content),
-  );
+      : pageResponse("Portugal_Genealogy", content);
+  });
 }
 
 /** A county page, found the long way: the wiki's own search ranks its title, then the page is fetched. */
@@ -1086,7 +1217,7 @@ describe("wikiPlacePageSchema, paging", () => {
   });
 });
 
-describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
+describe("wikiPlacePageTool, topic pages (issue #4516)", () => {
   /** Serve these slugs; every other GET is a 404. */
   function serveSlugs(pages: Record<string, string>): void {
     mockFetch.mockReset();
@@ -1109,14 +1240,219 @@ describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
   const crumbed = (home: string, body = "# T") =>
     `${body}\n\n[${home.split(",")[0]}](https://www.familysearch.org/en/wiki/${home.replace(/ /g, "_")}_Genealogy "${home} Genealogy")\n\nTopic\n`;
 
-  it("titles a topic by the broadest part that has its page, falling through to a narrower one", async () => {
-    serveSlugs({ England_Genealogy: "# England", England_Church_Records: crumbed("England") });
+  /** As `serveSlugs`, for a county: the wiki's search finds `homeTitle` and its page answers. */
+  function serveCounty(homeTitle: string, pages: Record<string, string>): void {
+    serveSlugs(pages);
+    mockGetPlaceById.mockResolvedValueOnce(placeOfType("County"));
+    const homeSlug = homeTitle.replace(/ /g, "_");
+    mockFetch.mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/search")) return searchResponse([homeTitle]);
+      const slug = String(url).split("/page/")[1];
+      if (slug === homeSlug) return pageResponse(slug, "# Home");
+      return slug !== undefined && slug in pages ? pageResponse(slug, pages[slug]) : NOT_FOUND;
+    });
+  }
+
+  /** The GETs made for one topic suffix, in order. */
+  const triedFor = (suffix: string) =>
+    mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.endsWith(`_${suffix}`));
+
+  it("titles a topic by a one-word page directly under the country, and stops there", async () => {
+    serveSlugs({ England_Genealogy: "# England", England_Church_Records: crumbed("England"), United_Kingdom_Church_Records: "# UK" });
     const result = await wikiPlacePageTool({ standardPlace: "England, United Kingdom", section: "home" }, LOCAL);
     expect(result.topicPages).toEqual([
       { topic: "Church Records", url: "https://www.familysearch.org/en/wiki/England_Church_Records" },
     ]);
-    const tried = mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.endsWith("_Church_Records"));
-    expect(tried).toEqual([`${API_BASE}/page/United_Kingdom_Church_Records`, `${API_BASE}/page/England_Church_Records`]);
+    expect(triedFor("Church_Records")).toEqual([`${API_BASE}/page/England_Church_Records`]);
+  });
+
+  it("lists a province's page whose breadcrumb names the province alone", async () => {
+    serveCounty("Victoria, British Columbia Genealogy", {
+      British_Columbia_Census: crumbed("British Columbia"),
+      Canada_Census: "# C",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Victoria, British Columbia, Canada", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Census", url: "https://www.familysearch.org/en/wiki/British_Columbia_Census" },
+    ]);
+  });
+
+  it("titles a topic by the narrowest part whose page names its parent, and stops there", async () => {
+    serveSlugs({ Essex_Genealogy: "# Essex", Essex_Census: crumbed("Essex, England") + "x".repeat(2_500), England_Census: "# E" });
+    const result = await wikiPlacePageTool({ standardPlace: "Essex, England", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Census", url: "https://www.familysearch.org/en/wiki/Essex_Census" },
+    ]);
+    expect(triedFor("Census")).toEqual([`${API_BASE}/page/Essex_Census`]);
+  });
+
+  it("passes over a county's near-empty page for the next part's, and keeps a full one", async () => {
+    serveCounty("Essex, England Genealogy", {
+      Essex_Cemeteries: crumbed("Essex, England", "# Essex Cemeteries") + "x".repeat(1_000),
+      England_Cemeteries: crumbed("England", "# England Cemeteries") + "x".repeat(8_000),
+      Essex_Probate_Records: crumbed("Essex, England", "# Essex Probate") + "x".repeat(2_500),
+      England_Probate_Records: crumbed("England", "# England Probate") + "x".repeat(20_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Essex, England, United Kingdom", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Essex_Probate_Records" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/England_Cemeteries" },
+    ]);
+  });
+
+  it("measures the county under England when United Kingdom is left off", async () => {
+    serveCounty("Chelmsford, Essex, England Genealogy", {
+      Essex_Cemeteries: crumbed("Essex, England", "# Essex Cemeteries") + "x".repeat(1_000),
+      England_Cemeteries: crumbed("England", "# England Cemeteries") + "x".repeat(8_000),
+      Essex_Probate_Records: crumbed("Essex, England", "# Essex Probate") + "x".repeat(2_500),
+      England_Probate_Records: crumbed("England", "# England Probate") + "x".repeat(20_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Chelmsford, Essex, England", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Essex_Probate_Records" },
+      { topic: "Cemeteries", url: "https://www.familysearch.org/en/wiki/England_Cemeteries" },
+    ]);
+  });
+
+  it("keeps a state or province page however short it is", async () => {
+    serveCounty("Victoria, British Columbia Genealogy", {
+      British_Columbia_Probate_Records: crumbed("British Columbia", "# BC Probate") + "x".repeat(500),
+      Canada_Probate_Records: "# Canada Probate\n" + "x".repeat(9_000),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Victoria, British Columbia, Canada", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/British_Columbia_Probate_Records" },
+    ]);
+  });
+
+  it("lists a state's own page instead of its country's when both exist", async () => {
+    serveCounty("Polk County, Iowa Genealogy", {
+      Iowa_Probate_Records: crumbed("Iowa, United States"),
+      United_States_Probate_Records: "# US",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Iowa_Probate_Records" },
+    ]);
+    expect(triedFor("Probate_Records")).toEqual([
+      `${API_BASE}/page/Polk_Probate_Records`,
+      `${API_BASE}/page/Iowa_Probate_Records`,
+    ]);
+  });
+
+  it("falls back to the country's page, tried last, for a type no narrower part has", async () => {
+    serveCounty("Polk County, Iowa Genealogy", { United_States_Probate_Records: "# US" });
+    const result = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/United_States_Probate_Records" },
+    ]);
+    expect(triedFor("Probate_Records")).toEqual([
+      `${API_BASE}/page/Polk_Probate_Records`,
+      `${API_BASE}/page/Iowa_Probate_Records`,
+      `${API_BASE}/page/United_States_Probate_Records`,
+    ]);
+  });
+
+  it("skips a same-named place elsewhere and lists the next part's page", async () => {
+    serveCounty("Victoria, British Columbia Genealogy", {
+      Victoria_Census: crumbed("Victoria, Australia"),
+      British_Columbia_Census: crumbed("British Columbia, Canada"),
+      Canada_Census: "# C",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Victoria, British Columbia, Canada", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Census", url: "https://www.familysearch.org/en/wiki/British_Columbia_Census" },
+    ]);
+  });
+
+  it("does not take a county's name for the state of the same name", async () => {
+    serveCounty("Delaware County, Ohio Genealogy", {
+      Delaware_Probate_Records: crumbed("Delaware, United States"),
+      Ohio_Probate_Records: crumbed("Ohio, United States"),
+      United_States_Probate_Records: "# US",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Delaware, Ohio, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/Ohio_Probate_Records" },
+    ]);
+  });
+
+  it("lists a state's page whose breadcrumb names the country before the state", async () => {
+    const countryFirst = (state: string, country: string) =>
+      `# T\n\n[${country}](https://www.familysearch.org/en/wiki/${country.replace(/ /g, "_")}_Genealogy "${country} Genealogy")` +
+      ` [${state}](https://www.familysearch.org/en/wiki/${state.replace(/ /g, "_")},_${country.replace(/ /g, "_")}_Genealogy "${state}, ${country} Genealogy")\n\nTopic\n`;
+    serveCounty("Polk County, Iowa Genealogy", {
+      Iowa_Military_Records: countryFirst("Iowa", "United States"),
+      United_States_Military_Records: "# US",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Military Records", url: "https://www.familysearch.org/en/wiki/Iowa_Military_Records" },
+    ]);
+  });
+
+  it("does not take a town's name for the country of the same name", async () => {
+    serveCounty("Lebanon County, Pennsylvania Genealogy", {
+      Lebanon_Church_Records: crumbed("Lebanon"),
+      Pennsylvania_Church_Records: crumbed("Pennsylvania, United States"),
+      United_States_Church_Records: "# US",
+      Lebanon_Civil_Registration: crumbed("Lebanon"),
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Lebanon, Pennsylvania, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Church Records", url: "https://www.familysearch.org/en/wiki/Pennsylvania_Church_Records" },
+    ]);
+  });
+
+  it("goes on to the next part when a narrower part's lookup fails, and does not cache the list", async () => {
+    serveCounty("Polk County, Iowa Genealogy", { United_States_Probate_Records: "# US" });
+    const served = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation(async (url: string, init?: unknown) =>
+      String(url).endsWith("/page/Iowa_Probate_Records") ? { ok: false, status: 503, json: async () => ({}) } : served(url, init),
+    );
+    const result = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Probate Records", url: "https://www.familysearch.org/en/wiki/United_States_Probate_Records" },
+    ]);
+    serveCounty("Polk County, Iowa Genealogy", {
+      Iowa_Probate_Records: crumbed("Iowa, United States"),
+      United_States_Probate_Records: "# US",
+    });
+    const again = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(again.topicPages?.map((p) => p.url.split("/wiki/")[1])).toEqual(["Iowa_Probate_Records"]);
+  });
+
+  it("fetches a slug once when a place repeats a part", async () => {
+    serveCounty("New York County, New York Genealogy", {
+      New_York_Census: crumbed("New York, United States"),
+      United_States_Census: "# US",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "New York, New York, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Census", url: "https://www.familysearch.org/en/wiki/New_York_Census" },
+    ]);
+    expect(triedFor("Census")).toEqual([`${API_BASE}/page/New_York_Census`]);
+  });
+
+  it("does not list a country page whose breadcrumb names a place elsewhere", async () => {
+    serveSlugs({ Tbilisi_Genealogy: "# Tbilisi", Georgia_Vital_Records: crumbed("Georgia, United States") });
+    const result = await wikiPlacePageTool({ standardPlace: "Tbilisi, Georgia", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([]);
+  });
+
+  it("reads only a page's first three breadcrumb links", async () => {
+    const link = (place: string) =>
+      `[${place}](https://www.familysearch.org/en/wiki/${place.replace(/ /g, "_")}_Genealogy "${place} Genealogy")`;
+    serveCounty("Polk County, Iowa Genealogy", {
+      Iowa_Census:
+        `# T\n\n${link("Nebraska, United States")} ${link("Nebraska, United States")} ${link("Nebraska, United States")}\n\n` +
+        `See also ${link("Iowa, United States")}.\n`,
+      United_States_Census: "# US",
+    });
+    const result = await wikiPlacePageTool({ standardPlace: "Polk, Iowa, United States", section: "home" }, LOCAL);
+    expect(result.topicPages).toEqual([
+      { topic: "Census", url: "https://www.familysearch.org/en/wiki/United_States_Census" },
+    ]);
   });
 
   it("lists the country's newspapers, cemeteries and emigration pages (issue #5274)", async () => {
@@ -1171,7 +1507,7 @@ describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
 
   it("returns by the deadline with the topics found so far when lookups answer slowly, and does not cache them", async () => {
     // Each Census lookup answers just inside the per-request timeout, one candidate after the
-    // other: United Kingdom, then England. Together they would end past the bridge's 60 s abort.
+    // other: England (no page), then United Kingdom. Together they end past the deadline.
     const SLOW_MS = 29_000;
     const later = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), SLOW_MS));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -1181,8 +1517,8 @@ describe("wikiPlacePageTool, country topic pages (issue #4516)", () => {
         const slug = String(url).split("/page/")[1];
         if (slug === "England_Genealogy") return Promise.resolve(pageResponse(slug, "# England"));
         if (slug === "England_Church_Records") return Promise.resolve(pageResponse(slug, crumbed("England")));
-        if (slug === "United_Kingdom_Census") return later(NOT_FOUND);
-        if (slug === "England_Census") return later(pageResponse(slug, crumbed("England")));
+        if (slug === "England_Census") return later(NOT_FOUND);
+        if (slug === "United_Kingdom_Census") return later(pageResponse(slug, "# UK"));
         return Promise.resolve(NOT_FOUND);
       });
       let settled = false;

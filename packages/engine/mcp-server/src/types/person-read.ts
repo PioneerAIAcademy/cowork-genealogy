@@ -150,6 +150,18 @@ export interface PersonReadResult {
    *  partial loss, and "a quiet partial loss of the subject's own parentage is
    *  worse than the refusal it replaces if nobody can see it happened." */
   notes?: string[];
+  /** `person_read` only: full-text searches through the subject's siblings. */
+  familySearches?: FamilySearch[];
+}
+
+export interface FamilySearch {
+  tool: "fulltext_search";
+  keywords: string;
+  why: string;
+  /** Pass to `fulltext_search` as given; set on a parent search only. */
+  yearFrom?: number;
+  yearTo?: number;
+  count?: number;
 }
 
 // ─── FS-extended GEDCOMX (raw API response) ───────────────────────────────

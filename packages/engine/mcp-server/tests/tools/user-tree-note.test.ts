@@ -10,6 +10,7 @@ import { userTreeNoteTool } from "../../src/tools/user-tree-note.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import type { ResearchNoteFields, UserTreeNoteResult } from "../../src/types/user-tree.js";
 import { noteText, parseNote, readNotes } from "../../src/utils/research-note.js";
+import { LOCK_WAIT_MESSAGE, withSessionLock } from "../../src/utils/session-tree.js";
 import {
   FAMILY_TREE,
   createFakeFamilySearch,
@@ -430,18 +431,29 @@ describe("a note write that fails", () => {
 
 describe("the search count, the reminders and the server's instructions", () => {
   // Each half loads the server afresh with the tool list mocked, never the real one, so
-  // both halves keep testing the gate once issue #5176 puts user_tree_note on the list.
-  // The search tools answer from these totals.
+  // both halves test the gate whatever the real list holds; and with the search
+  // reminder mocked on, so they do not depend on `SEARCH_REMINDER_ON` either. A tool's
+  // name, `"user_tree_copy"` or `"user_tree_save"`, also leaves that tool off the list,
+  // with user_tree_note on it. `"real"` mocks neither. The search tools answer from these
+  // totals.
   const totals = { record: 5, fulltext: 7 };
 
-  async function serverWith(on: boolean) {
+  async function serverWith(on: boolean | "user_tree_copy" | "user_tree_save" | "real") {
     vi.resetModules();
-    vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
-      const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
-      const others = actual.allToolSchemas.filter((s) => s.name !== "user_tree_note");
-      return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
-    });
+    if (on !== "real") {
+      vi.doMock("../../src/tool-schemas.js", async (importOriginal) => {
+        const actual = await importOriginal<typeof import("../../src/tool-schemas.js")>();
+        const { userTreeNoteSchema } = await import("../../src/tools/user-tree-note.js");
+        const others = actual.allToolSchemas.filter(
+          (s) => s.name !== "user_tree_note" && s.name !== on,
+        );
+        return { ...actual, allToolSchemas: on ? [...others, userTreeNoteSchema] : others };
+      });
+      vi.doMock("../../src/utils/note-reminder.js", async (importOriginal) => ({
+        ...(await importOriginal<typeof import("../../src/utils/note-reminder.js")>()),
+        SEARCH_REMINDER_ON: true,
+      }));
+    }
     vi.doMock("../../src/tools/record-search.js", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../../src/tools/record-search.js")>()),
       // The server calls recordSearchAnswer, which picks the search or the survey.
@@ -472,11 +484,19 @@ describe("the search count, the reminders and the server's instructions", () => 
         await client.close();
       }
     };
-    return { callTool, search, instructions, note: (input: unknown) => noteAfterReset(input as never, LOCAL), NOTE_INSTRUCTIONS, FIND_REMINDER };
+    return {
+      callTool,
+      search,
+      instructions,
+      note: (input: unknown) => noteAfterReset(input as never, LOCAL),
+      NOTE_INSTRUCTIONS,
+      FIND_REMINDER,
+    };
   }
 
   afterEach(() => {
     vi.doUnmock("../../src/tool-schemas.js");
+    vi.doUnmock("../../src/utils/note-reminder.js");
     vi.doUnmock("../../src/tools/record-search.js");
     vi.doUnmock("../../src/tools/fulltext-search.js");
     vi.resetModules();
@@ -490,10 +510,16 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(await on.search("fulltext_search", true)).not.toHaveProperty("reminder");
     const third = await on.search("record_search", true);
     expect(Object.keys(third)[0]).toBe("reminder");
-    expect(third.reminder).toBe("3 searches since your last research note: add them to it with user_tree_note before you answer.");
+    expect(third.reminder).toBe(
+      "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
+        "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
+        "user_tree_note, and save what you conclude with user_tree_save.",
+    );
     expect(third.totalMatches).toBe(5);
     expect((await on.search("fulltext_search", false)).reminder).toBe(
-      "4 searches since your last research note (1 found nothing): add them to it with user_tree_note before you answer.",
+      "4 searches not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
+        "are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to " +
+        "their note with user_tree_note, and save what you conclude with user_tree_save.",
     );
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await on.search("record_search", true)).not.toHaveProperty("reminder");
@@ -502,13 +528,42 @@ describe("the search count, the reminders and the server's instructions", () => 
     install(base());
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Salem deaths: nothing"] } });
     expect((await on.search("record_search", false)).reminder).toBe(
-      "1 search since your last research note (1 found nothing): add them to it with user_tree_note before you answer.",
+      "1 search not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
+        "are researching with user_tree_copy if they are not in the researcher's own tree yet, add this search to " +
+        "their note with user_tree_note, and save what you conclude with user_tree_save.",
     );
 
     const off = await serverWith(false);
     expect(await off.instructions()).toBeUndefined();
     for (let i = 0; i < 4; i++) expect(await off.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
   });
+
+  it("the real server's search answer begins with `reminder` from the third search", async () => {
+    install(base());
+    const real = await serverWith("real");
+    expect(await real.instructions()).toBe(real.NOTE_INSTRUCTIONS);
+    expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
+    expect(await real.search("fulltext_search", true)).not.toHaveProperty("reminder");
+    const third = await real.search("record_search", true);
+    expect(Object.keys(third)[0]).toBe("reminder");
+    expect(third.reminder).toBe(
+      "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
+        "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
+        "user_tree_note, and save what you conclude with user_tree_save.",
+    );
+    await real.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
+    expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
+  });
+
+  it.each(["user_tree_copy", "user_tree_save"] as const)(
+    "a search's answer carries no reminder while %s is not on the tool list, though the instructions are sent",
+    async (missing) => {
+      install(base());
+      const without = await serverWith(missing);
+      expect(await without.instructions()).toBe(without.NOTE_INSTRUCTIONS);
+      for (let i = 0; i < 4; i++) expect(await without.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
+    },
+  );
 
   it("each researcher has a count of their own", async () => {
     install(base());
@@ -556,5 +611,34 @@ describe("the search count, the reminders and the server's instructions", () => 
     const offOne = JSON.parse((await off.callTool("user_tree_find", { name: "John Doe" })).text);
     expect(offOne.rows).toHaveLength(1);
     expect(offOne).not.toHaveProperty("reminder");
+  });
+});
+
+// ─── Waiting for the session-tree lock ─────────────────────────────────────
+
+describe("waiting for the session-tree lock", () => {
+  it("a wait past the call's deadline rejects with the lock message and sends nothing", async () => {
+    install(base());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let release!: () => void;
+    const held = withSessionLock(LOCAL, () => new Promise<void>((r) => (release = r)));
+    try {
+      let outcome = "pending";
+      void note({ personId: "PSAV-JOHN", title: "Q", add: { candidates: ["Omega Doe"] } }).then(
+        () => (outcome = "resolved"),
+        (e: Error) => (outcome = e.message),
+      );
+      await vi.advanceTimersByTimeAsync(39_000);
+      expect(outcome).toBe("pending");
+      expect(fake.state.requests).toEqual([]);
+      // Read without awaiting the call: a call that never stops must not hang the test.
+      await vi.advanceTimersByTimeAsync(1_001);
+      expect(outcome).toBe(LOCK_WAIT_MESSAGE);
+      expect(fake.state.requests).toEqual([]);
+    } finally {
+      release();
+      await held;
+      vi.useRealTimers();
+    }
   });
 });

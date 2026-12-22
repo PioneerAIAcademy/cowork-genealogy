@@ -1414,6 +1414,29 @@ export async function placeSearchParent(place: string): Promise<string | null> {
 }
 
 /**
+ * The full name of the latest representation of the place `standardPlace` names: the one valid
+ * today, or else the one that ended last ("Grahamstown, Albany, Cape Colony" is "Makhanda, Sarah
+ * Baartman, Eastern Cape, South Africa"; "Cape Colony", which has none valid today, is "Cape
+ * Province, South Africa"). Null when the name resolves to no one place, when it is none of that
+ * place's representations (the resolver's fuzzy fallback found another place), when its latest
+ * representation is that name, or when a lookup fails. An exhausted FamilySearch budget is thrown,
+ * never returned as null.
+ */
+export async function latestStandardPlace(standardPlace: string): Promise<string | null> {
+  const resolution = await resolveStandardPlaceToPlaceId(standardPlace);
+  if (resolution.kind !== "resolved") return null;
+  const reps = await placeReps(resolution.placeId);
+  const given = normalizeKey(standardPlace);
+  if (!reps.some((rep) => rep.fullName && normalizeKey(rep.fullName) === given)) return null;
+  const latest = reps
+    .map((rep) => ({ name: rep.fullName, years: repYears(rep.dateRange) }))
+    .filter((d): d is { name: string; years: YearSpan } => d.years !== null && !!d.name)
+    // Two open ends subtract to NaN, which is falsy: the later start then decides.
+    .sort((a, b) => b.years.to - a.years.to || b.years.from - a.years.from)[0]?.name;
+  return latest && normalizeKey(latest) !== given ? latest : null;
+}
+
+/**
  * The names `record_search` searches a typed place under: the typed text, then
  * every full name the resolved place has had (issue #4067,
  * record-search-tool-spec-v2.md "Life event fields"). FamilySearch matches a
@@ -1517,6 +1540,21 @@ function onlyHistorical(reps: PlaceRep[]): boolean {
 
 /** Place types that are one town: a settlement, or a municipality. */
 const TOWN_TYPES: ReadonlySet<string> = new Set([...SETTLEMENT_TYPES, "municipality"]);
+
+/** The place types that are a church's parish: every type FamilySearch's
+ *  places/types list has that ends in " Parish". A plain Parish is a
+ *  jurisdiction. */
+const CHURCH_PARISH_TYPES: ReadonlySet<string> = new Set([
+  "anglican parish",
+  "catholic parish",
+  "lutheran parish",
+  "protestant parish",
+]);
+
+function isChurchType(key: string): boolean {
+  return CHURCH_PARISH_TYPES.has(key);
+}
+
 /** Farthest apart, in kilometres, two places can be and still be one town. */
 export const SAME_SITE_MAX_KM = 2;
 /** Most of a place's names searched for its other places. */
@@ -1540,7 +1578,10 @@ export interface SameSitePlace {
  * (TOWN_TYPES), it lies within SAME_SITE_MAX_KM of the place, it is neither
  * inside nor above the place by full name, its representations share one of the
  * place's names, and none of them is valid today, so a neighbouring town that
- * still exists (twin towns across a border) is never merged in. Of those, the
+ * still exists (twin towns across a border) is never merged in. A church's
+ * parish (isChurchType) is not a town, but its registers are often
+ * filed under the town at the same spot, valid today: for one, a town-level hit
+ * is kept on the same tests except that one. Of those, the
  * SAME_SITE_MAX_PLACES lowest placeIds, in that order, so the answer does not
  * depend on search order.
  *
@@ -1573,7 +1614,9 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
     const info = await getRepInfo(own[0].placeRepId);
     if (info) ({ latitude, longitude, type } = info);
   }
-  if (latitude == null || longitude == null || !TOWN_TYPES.has(placeTypeKey(type))) return [];
+  const ownType = placeTypeKey(type);
+  const church = isChurchType(ownType);
+  if (latitude == null || longitude == null || (!TOWN_TYPES.has(ownType) && !church)) return [];
 
   const ownFullNames = own.flatMap((rep) => (rep.fullName ? [foldPlaceName(rep.fullName)] : []));
   const related = (fullName: string): boolean => {
@@ -1595,7 +1638,7 @@ export async function sameSitePlaces(placeId: string): Promise<SameSitePlace[]> 
   const kept: SameSitePlace[] = [];
   for (const id of candidates) {
     const reps = await placeReps(id);
-    if (reps.length === 0 || !onlyHistorical(reps)) continue;
+    if (reps.length === 0 || (!church && !onlyHistorical(reps))) continue;
     if (!repNames(reps).some((name) => ownKeys.has(foldPlaceName(name)))) continue;
     kept.push({
       placeId: id,

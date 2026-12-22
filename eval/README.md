@@ -56,13 +56,19 @@ A run writes `run-<ts>.json` and `run-<ts>.final-reply.md` under
 - **Never happened** (exit 2): nothing was written. Usually a sign-in, a wrong slug or
   a stale build. Fix it and run again.
 
+On macOS and Linux, read the code from make's last line (`Error 1` or `Error 2`): `make`
+itself exits 2 whenever the runner does not exit 0. The same holds for the skill cases
+below.
+
 ### Grade it, then read it
 
 1. In Claude Code at the repo root, run **`/grade-e2e-run`** and label each expected
    finding true, partial or false. It shows you only the question, the expected
    findings and the reply, and writes `run-<ts>.ann.json`. Never edit that file by hand.
-2. Then run **`/interpret-e2e-result`** to see what the run found and why. Read it
-   after grading: reading it first anchors your grade.
+2. Then read what the run found and why: the reply, then the judge's labels in
+   `run-<ts>.json` (`docs/e2e-testing-guide.md`, Step 7). Read them after grading:
+   reading them first anchors your grade. `/interpret-e2e-result` reads old-stack
+   runs, not a lite run's reply.
 3. Commit the run's `.json`, `.final-reply.md` and `.ann.json` together in one PR.
 
 ### Keep the machine awake during a run

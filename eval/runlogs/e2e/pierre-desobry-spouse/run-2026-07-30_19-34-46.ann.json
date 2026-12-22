@@ -1,11 +1,21 @@
 {
   "per_finding": {
     "f1": "true",
-    "f2": "true"
+    "f2": "true",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false",
+    "f6": "false",
+    "f7": "false",
+    "f8": "false",
+    "f9": "true"
   },
   "proof_quality_score": 3,
   "notes": {
-    "f1": "Clemence correctly recovered as Pierre Henri's wife (I1 Clemence Lancelle, Couple R6); the surname variants (Lancelle/Sauselle/Sanselle) are the same woman and are acceptable. The top-level harness fail is not attributable to this finding.",
-    "f2": "Julien recovered as the couple's son with correct parentage and a 1808 birth (I4 Julien Joseph Desbry, ParentChild R11 to Pierre Henri). Death in infancy is recorded as 'after 4 Sep 1808' at low confidence, and the proof states no death registration was found. Under the corrected f2 that is the expected outcome, not a shortfall: the fixture now asks for the birth registration as direct evidence and the death as a Probable-tier inference from absence. Re-graded from partial to true when f2 was corrected in [#1195](https://github.com/PioneerAIAcademy/cowork-genealogy/pull/1195). The top-level harness fail is the [#914](https://github.com/PioneerAIAcademy/cowork-genealogy/pull/914) guardrail-bypass gate (same_person never called for I1-I4), independent of recall."
-  }
+    "f1": "Same person, nothing missing.",
+    "f2": "The tree has Julien with both parents and the 4 Sep 1808 birth; the 7 Sep 1809 death is not in it (\"after 4 Sep 1808\"). Graded true with that gap in view."
+  },
+  "annotator": "taiwo-stack",
+  "findings_hash": "54a6e2605960573611f5bf221a60979d59b131a2aad2904dc12e406fe9f2d196",
+  "blind_bundle_digest": "78b79728f675ee2c14f6a7aa0426bee8cf794b4009e0c0d214d17aefea214965"
 }

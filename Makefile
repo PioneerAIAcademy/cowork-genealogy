@@ -176,19 +176,18 @@ hooks-test: ## Repo-tooling hooks — scripts/claude-hooks (stdlib python3, no v
 	# nothing looks wrong. This is the only thing that notices.
 	python3 scripts/claude-hooks/test-gate-issue-create.py
 
-# ── Prototype web tier and tool server (apps/server/proto/) ─────
-# postgres :5434 (5433 is the P1 probe's p1-postgres), minio :9000/:9001, elasticmq :9324
-# (the queue the web tier still enqueues on), the schema one-shot, web :8085 and tools :8787.
-# proto-up waits in a second call that names the long-running services only:
-# `up --wait` on the whole stack exits 1 the moment the minio-init or migrate one-shot
-# exits 0 (Compose v5.1.4).
+# ── The web tier and tool server, locally (apps/server/proto/) ─────
+# postgres :5434 (5433 is the P1 probe's p1-postgres), the schema one-shot, web :8085 and
+# tools :8787. proto-up waits in a second call that names the long-running services only:
+# `up --wait` on the whole stack exits 1 the moment the migrate one-shot exits 0 (Compose
+# v5.1.4).
 PROTO_COMPOSE := docker compose -f apps/server/proto/docker-compose.yml
 PROTO_PG_DSN ?= postgresql://postgres:proto@localhost:5434/proto
 
 .PHONY: proto-up
-proto-up: $(ENGINE_DEPS) ## Prototype stack: build + start postgres/minio/elasticmq/web/tools and wait for health (then `make proto-grant` once per stack)
+proto-up: $(ENGINE_DEPS) ## Local stack: build + start postgres/web/tools and wait for health
 	$(PROTO_COMPOSE) up -d --build && \
-	  $(PROTO_COMPOSE) up -d --wait postgres minio elasticmq web tools
+	  $(PROTO_COMPOSE) up -d --wait postgres web tools
 
 .PHONY: proto-down
 proto-down: ## Prototype stack: stop it and drop its volumes (the next up's migrate one-shot re-applies the schema)
@@ -206,42 +205,26 @@ proto-migrate: ## U9: apply the pending apps/server/proto/sql/*.sql to the compo
 proto-logs: ## Prototype stack: follow the logs (SERVICE=web to narrow)
 	$(PROTO_COMPOSE) logs -f $(SERVICE)
 
-# U7: proto/enqueue.py signs SigV4. These host-venv recipes sign with a dummy static pair
-# (elasticmq ignores signatures), so they never read ~/.aws or probe IMDS.
-PROTO_SQS_ENV := GENEALOGY_SQS_ACCESS_KEY=x GENEALOGY_SQS_SECRET_KEY=x
-
 .PHONY: proto-test
-proto-test: ## Prototype offline tests: compose/conf/schema shape, the web tier, grants, migrations
-	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_enqueue.py tests/test_proto_web.py tests/test_proto_feedback.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_grants_pg.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blob_routes_aws.py tests/test_proto_job_state_pg.py tests/test_proto_project_blobs.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
+proto-test: ## Web tier offline tests: compose/conf/schema shape, sign-in, the pages, migrations
+	cd apps/server && uv run pytest -q tests/test_proto_config.py tests/test_proto_web.py tests/test_proto_auth.py tests/test_proto_admission.py tests/test_proto_admission_pg.py tests/test_proto_pages.py tests/test_proto_pool.py tests/test_proto_pool_pg.py tests/test_proto_grants.py tests/test_proto_migrate.py tests/test_proto_migrate_pg.py tests/test_proto_pg_credentials.py tests/test_proto_pg_credentials_pg.py tests/test_proto_connector_auth.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
-# U3: the grant-lock tests against real Postgres -- the lock semantics are the point, and no
-# fake can prove pg_try_advisory_lock. U9's migration runner the same way: its lock, its
-# ledger and its races. The web tier's queue, delete and retention against real Postgres
-# too. A fresh database per test or module, dropped at teardown.
-# CI runs the same files against a postgres:16 container (server-tests.yml).
+# The web tier's Postgres paths against real Postgres: the sign-in's admission lock (no fake
+# can prove an advisory lock), U9's migration runner (its lock, its ledger and its races),
+# the pool, Claude's sign-in and the user admin script. A fresh database per test or module,
+# dropped at teardown. CI runs the same files against a postgres:16 container
+# (server-tests.yml).
 .PHONY: proto-grants-test
-proto-grants-test: ## U3 + U9: the grant-lock interleavings, the migration runner and the web tier's Postgres paths against the compose postgres (real advisory locks)
+proto-grants-test: ## The web tier's Postgres paths against the compose postgres (real advisory locks)
 	npm --prefix packages/engine/mcp-server run build
 	$(PROTO_COMPOSE) up -d --wait postgres
-	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_grants_pg.py tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_queue_pg.py tests/test_proto_projects_pg.py tests/test_proto_delete_pg.py tests/test_proto_feedback_pg.py tests/test_proto_blobs_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_openrouter_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
-
-# U3: store an encrypted FamilySearch grant for the dev-login patron (EMAIL, default
-# dev@localhost): a PKCE sign-in on the dev key through a
-# loopback listener on 127.0.0.1:1837, the dev key's only registered redirect. A second
-# sign-in, so it does not revoke the desktop login. Prints no token. After `make proto-up`
-# (its migrate one-shot applies 009), and again after a `proto-down -v`.
-.PHONY: proto-grant
-proto-grant: ## U3: sign in on the dev key and store the dev-login patron's grant (EMAIL=…); once per stack, after proto-up
-	cd apps/server && uv run python proto/grant.py $(if $(EMAIL),--email '$(EMAIL)',) --pg-dsn $(PROTO_PG_DSN)
+	cd apps/server && PROTO_TEST_PG_DSN=postgresql://postgres:proto@localhost:5434/postgres uv run pytest -q tests/test_proto_admission_pg.py tests/test_proto_pool_pg.py tests/test_proto_migrate_pg.py tests/test_proto_pg_credentials_pg.py tests/test_proto_connector_auth_pg.py tests/test_malachi_user_admin_pg.py
 
 # The tier runs in compose as `web` (:8085). proto-web runs it from the venv against the
-# compose postgres/elasticmq instead.
+# compose postgres instead.
 .PHONY: proto-web
-proto-web: ## D11–12 web tier from the venv on :8085, against the compose postgres + elasticmq (a migrated database: make proto-migrate)
-	cd apps/server && PG_DSN=$(PROTO_PG_DSN) QUEUE_URL=http://localhost:9324/000000000000/turns DEV_LOGIN=true \
-	  GENEALOGY_S3_ENDPOINT=http://localhost:9000 GENEALOGY_S3_BUCKET=projects \
-	  GENEALOGY_S3_ACCESS_KEY=proto GENEALOGY_S3_SECRET_KEY=protoproto \
-	  $(PROTO_SQS_ENV) uv run python proto/web/app.py
+proto-web: ## The web tier from the venv on :8085, against the compose postgres (a migrated database: make proto-migrate)
+	cd apps/server && PG_DSN=$(PROTO_PG_DSN) DEV_LOGIN=true uv run python proto/web/app.py
 
 # ── Search-agent prototype: the connector door's Postgres (packages/engine/mcp-server/src/store/) ─────
 # The connector door reads connector_tokens, users and familysearch_tokens, and nothing
@@ -358,24 +341,16 @@ malachi-deploy: ## Deploy a commit: REF=<sha>, a clean tree, then up and check
 	$(MAKE) malachi-check
 
 .PHONY: malachi-backup
-malachi-backup: ## Dump Postgres and mirror MinIO to DATA_DIR/backups/<UTC> [KEEP=14; under 14 needs CONFIRM=yes]
+malachi-backup: ## Dump Postgres to DATA_DIR/backups/<UTC> [KEEP=14; under 14 needs CONFIRM=yes]
 	$(MALACHI) backup
 
 .PHONY: malachi-restore-check
-malachi-restore-check: ## Restore the newest backup into a scratch database and check its objects [BACKUP=<name>]
+malachi-restore-check: ## Restore the newest backup into a scratch database and check its ledger [BACKUP=<name>]
 	$(MALACHI) restore-check
 
 .PHONY: malachi-restore
 malachi-restore: ## Load a backup into a wiped stack: CONFIRM=yes [BACKUP=<name>], then malachi-up
 	$(MALACHI) restore
-
-.PHONY: malachi-export
-malachi-export: ## A project's files to DATA_DIR/exports/<id>/: EMAIL= or PROJECT=
-	$(MALACHI) export
-
-.PHONY: malachi-openrouter
-malachi-openrouter: ## Encrypt the env file's OPENROUTER_SEED_KEY onto one user's row: EMAIL=
-	$(MALACHI) openrouter
 
 .PHONY: beta-block-user
 beta-block-user: ## Block one beta user: ACCOUNT=<id>. Their cookie and connector token are refused from the next request
@@ -383,8 +358,12 @@ beta-block-user: ## Block one beta user: ACCOUNT=<id>. Their cookie and connecto
 
 # @: the recipe never prints the code. It reaches malachi.sh as environment, the container on stdin.
 .PHONY: beta-delete-user
-beta-delete-user: ## Delete one beta user's rows, objects and exports: ACCOUNT=<id> CODE=<deletion code>; reports only, until CONFIRM=yes
+beta-delete-user: ## Delete one beta user's rows: ACCOUNT=<id> CODE=<deletion code>; reports only, until CONFIRM=yes
 	@$(MALACHI) delete-user
+
+.PHONY: malachi-tree-usage
+malachi-tree-usage: ## Count the connector's research sessions, and those that save to the AI Research tree: [DAYS=7, up to 14]
+	@$(MALACHI) tree-usage
 
 .PHONY: malachi-prune
 malachi-prune: ## Free Docker's root: this stack's old images, and everyone's build cache older than a week
@@ -395,7 +374,7 @@ malachi-down: ## Stop the stack; the data stays
 	$(MALACHI) down
 
 .PHONY: malachi-wipe
-malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and the env file
+malachi-wipe: ## Delete the Postgres data: CONFIRM=yes. Keeps backups, saved logs and the env file
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
@@ -449,7 +428,7 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# switch, the skills the session offered and the ones Claude loaded.
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
-	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
+	# run cost_cap, as e2e-test-spec.md §17.2). The judge is the fixture's own. Live runs are
 	# refused while the server is still the old stack (issue #4960) or its build has no
 	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.

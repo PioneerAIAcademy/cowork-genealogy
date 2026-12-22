@@ -70,11 +70,11 @@ Start a new chat in Claude Desktop.
    that **Genealogy Research** is on.
 2. Send: `Call auth_status and tell me whether I am signed in to FamilySearch.` The reply
    should say you are signed in.
-3. Type `/` in the message box. The list should include `search-records` and
-   `judge-a-match`.
+3. Type `/` in the message box. The list should include `search-records`,
+   `judge-a-match`, `search-images` and `survey-the-place`.
 
 If the reply says you are not signed in, open **Settings**, then **Plugins**, then
-**Genealogy Research**, and connect it again. If the two skills are missing, do step 3
+**Genealogy Research**, and connect it again. If the skills are missing, do step 3
 again.
 
 ## Using it
@@ -88,7 +88,7 @@ you have one, and say what you want to find out, such as "Who were his parents?"
 - **Check what it reads.** Claude can misread handwriting. Check names, dates and numbers
   against the record before you rely on them.
 - **Do not enter information about living people.** This is an alpha.
-- **Copy what you want to keep.** The server stores no research. Your work is in the chat.
+- **It keeps your research in a tree of your own.** The first time Claude saves something, it makes a tree named AI Research in your FamilySearch account and tells you. The tree is public on FamilySearch, and its living people are hidden from everyone but you. Every chat adds to it. Don't rename it: the next chat would start a new one.
 
 **When FamilySearch signs you out,** Claude's reply gives a sign-in link. Sign in, go back
 to the chat and say "continue", and the step that stopped runs again. In Claude Desktop

@@ -600,8 +600,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.runlog_root.is_dir():
         print(
             f"Run-log root not found: {args.runlog_root}\n"
-            "Run a fixture and grade it (see docs/e2e-testing-guide.md -> "
-            "Grading a run).",
+            "Run a fixture and grade it (see docs/e2e-testing-guide.md, "
+            "'Step 6: Grade the run').",
             file=sys.stderr,
         )
         return 2

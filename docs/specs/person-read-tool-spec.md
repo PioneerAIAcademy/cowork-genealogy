@@ -76,14 +76,15 @@ The tool returns simplified GEDCOMX. The top-level shape is always:
 }
 ```
 
-plus one conditional key:
+plus two conditional keys: `familySearches[]` (below) and `notes[]`:
 
 ```json
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
 `notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) drops edges
+entirely otherwise — so a read that triggers no drop and offers no family search has
+the three-key shape above. It exists because endpoint closure (below) drops edges
 quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
@@ -101,6 +102,98 @@ Family Tree.` The behaviour it had before lives at the `old-server` tag.
 - `relationships[]` and `sources[]` are always present; an empty array means
   FamilySearch holds none, except on the living-person 204 stub, where both are
   empty because nothing could be read
+
+### `familySearches[]`
+
+A second conditional key, on `person_read`'s answer only (never on `readPerson`'s
+full read):
+
+```json
+{ "familySearches": [
+  { "tool": "fulltext_search", "keywords": "+Eng*s?n +Holtan",
+    "why": "the family surname with Marith's married surname: ..." },
+  { "tool": "fulltext_search", "keywords": "+\"Agnes Walker\" +Liverpool +Scotland",
+    "why": "a parent's plain name with the family's last town and ...",
+    "yearFrom": 1902, "yearTo": 1961, "count": 20 }
+] }
+```
+
+It answers the case where the tree has lost a person after the start of life and the
+person turns up only in a sibling's record: an estate, an obituary or an heir list
+that names them under a later surname and place. Full-text search has no fuzzy
+matching, and a family that settled abroad respelled its name, so a query in the
+tree's spelling can find nothing where the right one finds the record. Measured on the
+comparison test gunhild-engelsen-in-1905: `+Engleson +Holtan` (the tree's spelling)
+returns 0 results, `+Engelson +Holtan` returns 3 and `+Eng*s?n +Holtan` 53, the
+estate in the first five of both.
+
+- **When.** Only when the tree stops early: the subject is not living and has no
+  Couple relationship, no child and no Death or Burial fact with a date
+  (`treeStopsEarly`). Otherwise the key is absent and no extra request is made.
+  Measured over 40 e2e fixture subjects: it fired for 2.
+- **Sisters' married surnames.** Each sister (a sibling with gender Female, at most
+  eight) is read once more, with relatives, and each spouse's surname on a Couple
+  naming her is taken. The reads run four at a time on the read's own clock: the
+  deadline `person_read` sets at entry (`PERSON_READ_BUDGET_MS`) bounds the subject
+  read, the parent fan-out and these reads together, each capped at 10 seconds and
+  skipped once the clock is spent. A merged sister (301) is followed once, as a merged
+  parent is. A failed read yields no surname and never an error: the answer stands
+  without it.
+- **The family term.** The subject's surnames, plus each sibling surname that shares
+  the subject's first three letters (any other sibling surname is a different name,
+  not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
+  included) and the letters before that ending are at least three and share their
+  first three, the term is the wildcard `<those three letters>*s?n` (Engelsen,
+  Engleson: `Eng*s?n`); otherwise it is the subject's surname. A wildcard needs three
+  letters, so Olsen and Olson send `Olsen`. (`familySurnameTerm`)
+- **Quoting.** A surname or given name of more than one word is quoted
+  (`+"Van Dyke"`): unquoted, only its first word would be required.
+- **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
+  for each sister's married surname that is not one of the family's own spellings;
+  then, when a sibling spells the surname differently from the subject,
+  `+<term> +<subject's first given name>`. (`familySearchesFor`)
+- **The parent searches**, after those four, at most two, the mother's first and then
+  the father's: one per parent with a given name, `+"<parent's first given name> <subject's surname>" +<town>`,
+  plus `+<birth country>`. The town comes from the latest dated Residence among the
+  parents and the subject: the first part of its place (`standard_place`, else
+  `place`), or, for a standardized place of more than four parts (a district inside a
+  city), the fourth part from the end. The birth country is the last part of the
+  `standard_place` of the subject's first Birth or Christening that has one, with a
+  trailing "United Kingdom" dropped so the constituent country is used, and is added
+  only when the town's place is standardized too and its country differs. Each search
+  carries `yearFrom` (the latest year among the subject's dated facts, plus one) and
+  `yearTo` (that latest year plus 60), both left out when the subject has no dated
+  fact, and `count: 20`, since `fulltext_search` returns 5 unless told. The `why` says
+  a notice often shortens a man's given name (Wm., Jas.), so the mother's search is run
+  even when the father's finds nothing. A father whose
+  surname is not the subject's (a stepfather, or a child who took the mother's name)
+  gets no search; a patronymic family (the subject's surname ends in -sen, -son,
+  -datter, -dotter, -dóttir or -dr and a father's differs and has such an ending in one
+  of its words) gets none, since no notice
+  names its parents by the subject's surname. None either when no Residence is dated.
+  No extra request: the read already holds the parents' Residence facts.
+  (`parentSearches`)
+
+  It answers a person who left home and died far away, where a death notice, an
+  obituary or an estate file names the parents as plain names (`Wm. Walker and Agnes
+  Walker`), not as the tree's full names, and names the town the family lived in.
+  Measured on the comparison test james-c-walker-west-derby-fate (2026-12-18,
+  `dev/try-fulltext-search.ts`, no place): `+"Agnes Walker" +Liverpool +Scotland`,
+  1902–1961, returns 35 results with the 1929 Orange Free State death notice 10th, so
+  past the default 5 and inside 20; `+"William Walker"` with the same terms returns 238
+  without it, the notice writing "Wm."; the subject's own last place in its place
+  (`+"West Derby" +Scotland`, `+Lancashire +Scotland`) returns 1 and 4, neither the
+  notice, which is why the town is the parents' latest. Every MCP run of that test that
+  searched the tree's full names ("Agnes Arthur Walker") failed. One run given both
+  searches, the father's first, ran only the father's and failed; the mother comes
+  first for that reason.
+- **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
+  is never built and no request is made: the fixture hides the answer.
+
+The tool description tells Claude to run each search it lists, passing its `yearFrom`,
+`yearTo` and `count` when given. That sentence is what
+makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
+of 3 ran `+Eng*s?n +Holtan` and reached the estate.
 
 ### `persons[]`
 
@@ -304,6 +397,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "source-style memories (scanned wills, certificates, obituaries) as a " +
     "title and links (`url`, `artifact_url`) with no text: `image_read` " +
     "(memoryArtifactUrl) shows one. " +
+    "To keep what you find about a Family Tree person, copy them into the " +
+    "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -736,6 +831,30 @@ relationship in the subject's own read that has no refs takes those of the same 
 id (see "5. Relationships"). That adds nothing the subject's read does not already hold, so
 it leaves the rule above as it is.
 
+**Why not one `/families` call.** `GET /platform/tree/persons/{pid}/families` returns the
+subject's parent and spouse families in one call, and it would find the same siblings, but
+it cannot replace the parent reads because it lacks the relationship refs above. It follows
+the person read's rule: a relationship carries refs only when it names the person asked
+about. Measured 2026-12-15 on 45 subjects (`npx tsx dev/probe-person-families.ts --scan
+30`), comparing a `/families`-based merge with this fan-out:
+
+- Persons, siblings, and parent-child edges with their subtypes: identical on all 45.
+  Relatives' facts: identical on all 506 compared. The subject's own refs: 410 of 410
+  resolve in `/families?sourceDescriptions=true`. Couples match by construction, so they
+  prove nothing: both sides take them from the subject's own read, and the fan-out merges
+  no Couple.
+- Refs only a parent read carries: 23 relationships on 16 subjects (18 Couples, 3 sibling
+  child-and-parents relationships, 2 making a parent the child). `/families` carries refs
+  for none of them. 15 of the 23 reach this tool's answer (12 Couples, 3 sibling
+  relationships, on 13 subjects); the other 8 name a person outside `persons[]` and are
+  dropped with their edge.
+- Calls: 126 with the fan-out, 90 with `/families`. Saving those 36 would lose the
+  source refs of 15 relationships from the answer.
+
+Reading each such relationship by id instead does not help: which ones carry refs is not
+known in advance, so it takes one read per parents' Couple and per sibling relationship,
+more than reading the parents.
+
 **Every endpoint of every relationship in the response is a person in
 `persons[]`.** The response is endpoint-closed: a caller can resolve any
 `parent`, `child`, `person1` or `person2` against `persons[]` and will always
@@ -863,7 +982,9 @@ is living.
 
 When the local config carries `treeFixture` (a starting tree in simplified GedcomX),
 `readPerson` answers from it and reaches no FamilySearch endpoint, so `person_read` and
-every other caller of `readPerson` (`person_warnings` today) answer from that tree. Only
+every other caller of `readPerson` (`person_warnings` today) answer from that tree, except
+`user_tree_read`, which passes `liveOnly`: its people are in the run's own user tree
+(`user-tree-tools-spec.md`, rule 4). Only
 the lite e2e runner writes the key, into a settings folder of the run's own
 (`e2e-test-spec.md` §17.3). A bearer principal never honours it: the hosted tool server
 reads only the live tree. The read lives in `src/utils/tree-fixture.ts`
@@ -1138,6 +1259,28 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 54 | A ref whose description cannot be read (404, or a rejected fetch) is pruned, the edge and its other refs stay, `notes[]` counts the shortfall, and an edge left with none has no `sources` key | Fail-soft, visible |
 | 55 | A description the body already holds is not read, and one cited by two edges is read once | No wasted reads |
 | 56 | A ref to `SD_*` metadata, or with no id, is not read and not reported | No speculative reads |
+
+`tests/tools/person-read-family-searches.test.ts` covers `familySearches[]`:
+`familySurnameTerm` (the wildcard for -sen/-son spellings, built from the letters
+before the ending and only when there are three, the first spelling otherwise, a
+quoted multi-word surname); `treeStopsEarly` (true with an undated death; false with a spouse, a child,
+a dated death or burial, or a living subject); `familySearchesFor` (married surname
+then given name, a sibling surname not sharing the first three letters is no spelling,
+the family's own surname is no married name, a quoted multi-word married surname, no
+repeats, at most four); `parentSearches` (each parent's plain name with the parents'
+latest town and the birth country, years and `count` 20; no country when the town is
+in it or a place is not standardized; a quoted multi-word town; the city above a
+district; the country from a christening when the birth has no place; a father of
+another surname skipped (a Wilson with a stepfather Brown keeping the mother's search), the mother first and then the family's father with a
+stepfather skipped, a `why` telling Claude to run the mother's search even when the
+father's finds nothing, a patronymic family
+none; none with no dated residence; a parent with no given name skipped; no years with
+no dated fact; after the other four); `readSisterSpouses` (no read once the deadline has passed);
+and through `personReadTool`, one sister read and the field for a lost subject, no
+read and no field when the tree has a spouse, the parent searches for a lost subject
+whose sisters give no married surname, the answer kept when the sister read
+fails, a merged sister followed to her survivor, and no request at all under a
+starting-tree fixture.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read
 bound, the raw-description passthrough, dedupe, partial failure and 204, for both

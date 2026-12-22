@@ -9,7 +9,7 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { recordIndexFields, rootFieldText, type PersonaIndexFields } from "../utils/record-index-fields.js";
+import { personaFieldText, recordHasHousehold, recordIndexFields, rootFieldText, sourceLocatorOf, type PersonaIndexFields } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -27,7 +27,12 @@ import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { RoutineAnswer } from "../tool-result.js";
 
-const RECAPI_RECORDS = "https://sg30p0.familysearch.org/service/cds/recapi/records";
+/** The record API: `personas/{id}` for a `1:1:` persona, `records/{id}` for a
+ *  `1:2:` record. It sends its answer gzip-compressed. The recapi route
+ *  (`sg30p0…/service/cds/recapi/records`) sends the same document uncompressed:
+ *  measured 2026-12-17 on a 100-person 1900 census record (2.1 MB), recapi took
+ *  12 to 120 s against 1 to 3 s here, past the read's 30 s timeout. */
+const RECORDS_API = "https://www.familysearch.org/platform/records";
 
 /** A read's retries: the request's own three in about a second lost three of the
  *  five records attached to a subject in a thomas-hanrahan-marriage e2e run
@@ -61,7 +66,15 @@ export const recordReadSchema = {
     "and image the page is, for a citation only: read the page with image_read on " +
     "`imageArk`, do not browse the film. " +
     "`lineNumber` is the entry's line (entry) number on its page, when " +
-    "FamilySearch indexed it: use it to find the entry on the page image. " +
+    "FamilySearch indexed it: use it to find the entry on the page image. In a " +
+    "household (a census) it is given only when FamilySearch indexed that person's " +
+    "own line; otherwise find the person on the page by name. " +
+    "`sourceLocator` ({publication?, roll?, sheet?, volume?, page?, quarter?}) is where the record sits in its " +
+    "original publication, as indexed, for a citation only: a US census gives its " +
+    "NARA publication (`T625`), its roll (`1031`) and its sheet (`12B`) or page; an English or Irish civil " +
+    "registration index its volume (`4A`, not the top-level `volume`) and page, and the English " +
+    "one often its quarter. " +
+    "Absent when the record indexes none; never write one from memory. " +
     "A fact's `standard_date` can be fuller than its `date`: some collections " +
     "index only the year as written, and FamilySearch's interpreted date gives " +
     "the day and month (`date` \"1850\", `standard_date` \"12 Mar 1850\"). " +
@@ -82,7 +95,8 @@ export const recordReadSchema = {
     "`volume` names the register volume the page image is in (`place`, " +
     "`dateRange`): where the register was kept, often a town " +
     "when the index gives only a province or county, not where the event " +
-    "happened. A " +
+    "happened. `recordPlace`, when present, is the record's own place, closer " +
+    "than any fact's: the cemetery of a burial whose fact names only the town. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
     "rest in `personsOmitted`. " +
@@ -135,8 +149,8 @@ export class RecordUnavailable extends Error {
   }
 }
 
-/** One live recapi read of a record: the body as FamilySearch sent it. A `1:1:`
- *  persona reads `…/records/persona/{id}`; a `1:2:` record reads `…/records/{id}`
+/** One live read of a record: the body as FamilySearch sent it. A `1:1:`
+ *  persona reads `…/records/personas/{id}`; a `1:2:` record reads `…/records/records/{id}`
  *  and only when `allowRecord` is set. A `deadline` bounds the read, its retries
  *  included. */
 export async function fetchRecordBody(
@@ -153,8 +167,8 @@ export async function fetchRecordBody(
         "a 1:2: suffix is unrelated to any persona's.",
     );
   }
-  const path = kind === "persona" ? "persona/" : "";
-  const url = `${RECAPI_RECORDS}/${path}${encodeURIComponent(entityId)}.json`;
+  const route = kind === "persona" ? "personas" : "records";
+  const url = `${RECORDS_API}/${route}/${encodeURIComponent(entityId)}`;
   const left = opts.deadline === undefined ? undefined : Math.max(1, opts.deadline - Date.now());
 
   const res = await fsFetch(
@@ -187,7 +201,7 @@ export async function fetchRecordBody(
     );
   }
   if (!res.ok) {
-    throw new Error(`FamilySearch recapi error: ${res.status}`);
+    throw new Error(`FamilySearch record API error: ${res.status}`);
   }
 
   return { kind, entityId, body: (await res.json()) as GedcomX };
@@ -268,11 +282,20 @@ export async function recordReadTool(
   const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
   const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
   const filmCitation = imageArk ? filmCitationOf(body, pageImageCount(simplified)) : undefined;
-  // Where the entry sits: its line on the page.
-  const lineNumber = rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim();
+  const requestedPersonaId = findRequestedPersona(simplified, recordId)?.id;
+  // Where the entry sits: its line on the page. The persona's own line first;
+  // else the root line, except in a household, where the root line is one line
+  // for the whole record, not each persona's.
+  const lineNumber = (
+    personaFieldText(body, requestedPersonaId, "SOURCE_LINE_NBR_ORIG")?.trim() ||
+    (recordHasHousehold(body) ? undefined : rootFieldText(body, "SOURCE_LINE_NBR_ORIG")?.trim())
+  ) || undefined;
+  // What a citation names beside the film: publication, roll, sheet, volume, page, quarter.
+  const sourceLocator = sourceLocatorOf(body, requestedPersonaId);
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(lineNumber ? { lineNumber } : {}),
+    ...(sourceLocator ? { sourceLocator } : {}),
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(imageGroupNumber ? { imageGroupNumber } : {}),
@@ -410,7 +433,7 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
 }
 
 /**
- * record_read's document from a raw recapi body (persona or record route): the
+ * record_read's document from a raw record-API body (persona or record route): the
  * record-read conversion, each fact's FamilySearch standard named by its place
  * id, and each coverage place named by its id. A live read returns exactly this
  * (the response adds `imageArk` / `viewerUrl`), so a caller holding a saved raw body reproduces record_read's
@@ -430,7 +453,7 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
  * re-measure with dev/probe-record-read-places.ts.
  *
  * Naming by id is not that: it looks up the place FamilySearch itself chose. A
- * recapi record never sends `normalized` (0 of the 28); its standard is an
+ * record-API read never sends `normalized` (0 of the 28); its standard is an
  * `Interpreted` value of the place's `Place` field (gedcomx-convert-spec.md,
  * "Places on facts"), whose text is in the record's language ("Piauí, Brasil").
  * The engine compares standard places as English text (materialize_facts'
@@ -542,7 +565,7 @@ export type RecordIdKind = "persona" | "record";
 // record ARK is `1:2:M413-54G`, so a persona's `1:1:` suffix and its record's
 // `1:2:` suffix are unrelated id spaces (#2061).
 //
-// So a `1:2:` id is read on the record route (`…/recapi/records/{id}`), never
+// So a `1:2:` id is read on the record route (`…/records/records/{id}`), never
 // the persona one. Measured 2026-12-14 on `1:2:MH6G-QW2`: the record route's
 // document is identical to a persona read of the same record (#5332). A caller
 // that builds a `1:1:` ARK from `id` must check `kind` first.

@@ -123,6 +123,11 @@ export function arkToUrl(value: string): string {
 // imageViewerUrl (viewer-link construction).
 export const IMAGE_ID_PATTERN = /^\d+_\d+$/;
 
+/** A film number or DGS without its leading zeros: the Catalog writes a DGS
+ *  unpadded (`7080132`), and FamilySearch pages write it padded (`007080132`).
+ *  Takes a number too, which a caller may send for a `filmNumber`. */
+export const bareFilm = (v: unknown): string => String(v ?? "").trim().replace(/^0+/, "");
+
 // An image-ARK id with its `3:1:` prefix dropped, as a delegating agent passed
 // it in an alpha-feedback run. Only the 4-4-4-1 shape: in the repo, 161 distinct
 // prefixed ids of that shape are 3:1: and 1 is 3:2: (a test value), while
