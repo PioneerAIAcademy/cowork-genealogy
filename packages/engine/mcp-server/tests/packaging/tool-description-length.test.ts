@@ -265,7 +265,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 15740 -> 15991: `marriageYearFrom` says a record with no marriage date still
   // matches when its other dates allow one in the range, and names
   // recordType "marriage" for marriage records only (+251).
-  ["record_search", 15991],
+  // 15991 -> 16430: the tool-level description opens with LOAD_SAVE_TOOLS, which asks
+  // the model to load and use the save tools and says the researcher's own tree is not
+  // Family Tree (+439; src/utils/note-reminder.ts).
+  ["record_search", 16430],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
