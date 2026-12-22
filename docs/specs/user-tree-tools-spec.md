@@ -1407,38 +1407,52 @@ run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among i
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
 each log's `tool_calls` (never a text search, which also matches a refusal or the
-narration). The runs are split two ways, and never pooled: by tool search (the log's
-`tool_search`; a log without it ran with tool search off) and by the search reminder
+narration). The runs are split three ways, and never pooled: by tool search (the log's
+`tool_search`; a log without it ran with tool search off), by the search reminder
 (the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
 its `engine_commit`. A commit the clone does not hold, such as one on a branch since
 deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
-build, is `unknown`). A later change to the reminder, to the server's instructions or
-to a tool's description needs its own cut, split at the commit that merged it. From
-the repository root:
+build, is `unknown`), and by whether `person_read`'s and `record_search`'s
+descriptions open by asking for the save tools: whether `note-reminder.ts` at the
+`engine_commit` defines `LOAD_SAVE_TOOLS`, which main has from `c419c190b`; an unread
+build is `unknown`. A later change to the reminder, to the server's instructions or to the
+save wording in a tool's description needs its own cut, split at the commit that
+merged it. From the repository root:
 
 ```bash
 python3 -c "
 import glob, json, re, subprocess
+def held(commit):
+    known = lambda: subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'], capture_output=True).returncode == 0
+    if not re.fullmatch('[0-9a-f]{40}', commit):
+        return False
+    if not known():
+        subprocess.run(['git', 'fetch', '-q', 'origin', commit], capture_output=True)
+    return known()
+def source(r):
+    commit = r.get('engine_commit') or ''
+    if not held(commit):
+        return None
+    shown = subprocess.run(['git', 'show', commit + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
+    return shown.stdout if shown.returncode == 0 else None
 def reminder(r):
     if 'search_reminder' in r:
         return r['search_reminder']
-    commit = r.get('engine_commit') or ''
-    show = lambda: subprocess.run(['git', 'show', commit + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
-    shown = show()
-    if shown.returncode != 0 and re.fullmatch('[0-9a-f]{40}', commit):
-        subprocess.run(['git', 'fetch', '-q', 'origin', commit], capture_output=True)
-        shown = show()
-    found = re.findall(r'SEARCH_REMINDER_ON\s*=\s*(true|false)', shown.stdout) if shown.returncode == 0 else []
+    found = re.findall(r'SEARCH_REMINDER_ON\s*=\s*(true|false)', source(r) or '')
     return found[0] == 'true' if len(found) == 1 else None
+def opening(r):
+    text = source(r)
+    return None if text is None else bool(re.search(r'export const LOAD_SAVE_TOOLS\b', text))
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
 bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.get('tool_calls') or [])
 groups = {}
 for r in runs:
-    groups.setdefault(('on' if r.get('tool_search') else 'off', {True: 'on', False: 'off', None: 'unknown'}[reminder(r)]), []).append(r)
-for (search, rem), rs in sorted(groups.items()):
-    print('tool search', search, '| reminder', rem, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
+    word = {True: 'on', False: 'off', None: 'unknown'}
+    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)]), []).append(r)
+for (search, rem, opens), rs in sorted(groups.items()):
+    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
 "
 ```
 
@@ -1447,15 +1461,16 @@ The model sometimes calls a tool by its bare name (`user_tree_find`, not
 model may then give up on the user tree for the rest of the run and say the tool was
 missing. Such a run counts as not saving; the last figure says how many runs did this.
 
-| Tool search | Search reminder | Runs | Saved | Kept a note | Bare name |
-|---|---|---|---|---|---|
-| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | 20 | 16 | 19 | 4 |
-| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | 5 | 0 | 4 | 0 |
-| either | On | not counted yet | | | |
+| Tool search | Search reminder | Save-tools opening | Runs | Saved | Kept a note | Bare name |
+|---|---|---|---|---|---|---|
+| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | 22 | 17 | 21 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | 5 | 0 | 4 | 0 |
+| either | On | Off | not counted yet | | | |
+| either | On | On: main from `c419c190b` | not counted yet | | | |
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
 in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
-reminder off (below), against 16 of 20 with tool search off, on other fixtures. Two things still differ
+reminder off (below), against 17 of 22 with tool search off, on other fixtures. Two things still differ
 from Desktop: the CLI loads `record_read` and `user_tree_note` up front
 (`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
 chat on the remote-devices link never has ("The server's instructions say it once a
