@@ -155,19 +155,22 @@ estate in the first five of both.
 - **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
-  `+<term> +<subject's first given name>`. (`familySearchesFor`) A sister search
-  whose sister has a dated death carries `yearFrom` (that year), `yearTo` (that year
-  plus 10), `count: 20`, and `place` (her region) when there is one, and its `why`
-  says it searches where and after she died. Without a dated death it carries none
-  of them.
+  `+<term> +<subject's first given name>`. (`familySearchesFor`) None of these
+  carries a place or years.
+- **The narrowed sister searches**, after those four, at most two: for each sister
+  with a dated death, in the sisters' order, the same `+<term> +<married surname>`
+  again with `yearFrom` (that year), `yearTo` (that year plus 10), `count: 20`, and
+  `place` (her region) when there is one. Its `why` says it is the same search
+  narrowed to where and after she died, for when the wide one returns too many.
 
-  The family name with a married surname alone matches too much. Measured on the
-  comparison test mary-crawford-largs-later-life (2026-12-22,
-  `dev/try-fulltext-search.ts`): `+Crawford +Halliday` returns 16,281 results with the
-  sister's Lanark County, Ontario will not in the first 20; with `place: Ontario` and
-  1899–1910 (her death in 1899) it returns 99 with the will 6th. That will names the
-  subject under her married name, which is what the question needed.
-- **The parent searches**, after those four, at most two, the mother's first and then
+  Both are kept because each finds a record the other misses. Measured with
+  `dev/try-fulltext-search.ts`: on the comparison test mary-crawford-largs-later-life
+  (2026-12-22) `+Crawford +Halliday` returns 16,281 results with the sister's Lanark
+  County, Ontario will not in the first 20; with `place: Ontario` and 1899–1910 (her
+  death in 1899) it returns 99 with the will 6th. On gunhild-engelsen-in-1905 the
+  wide `+Eng*s?n +Holtan` finds a brother's 1905 estate in Wisconsin, a state where
+  the sister did not die, so a search narrowed to her death's place would miss it.
+- **The parent searches**, after the narrowed ones, at most two, the mother's first and then
   the father's: one per parent with a given name, `+"<parent's first given name> <subject's surname>" +<town>`,
   plus `+<birth country>`. The town comes from the latest dated Residence among the
   parents and the subject: the first part of its place (`standard_place`, else
@@ -1299,8 +1302,9 @@ father's finds nothing, a patronymic family
 none; none with no dated residence; a parent with no given name skipped; no years with
 no dated fact; after the other four); `diedWhereAndWhen` (the region above the
 country, the country for a one-part place, "United Kingdom" dropped, a burial when no
-death is dated, no region without a standardized place); a sister search's place,
-years and `count` from a dated death, and none without one; `readSisterSpouses` (no read once the deadline has passed);
+death is dated, no region without a standardized place); the wide sister searches
+kept with no place or years, and a narrowed one after them from a dated death (place,
+years and `count`), none without one, at most two, never displacing a wide one; `readSisterSpouses` (no read once the deadline has passed);
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read

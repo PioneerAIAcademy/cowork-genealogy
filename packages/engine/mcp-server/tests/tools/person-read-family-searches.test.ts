@@ -161,19 +161,29 @@ describe("familySearchesFor", () => {
     expect(familySearchesFor(stoppedEarly([sister]), spouses)).toHaveLength(4);
   });
 
-  it("searches where and after a sister died when her death is dated", () => {
+  it("keeps the wide sister searches and adds a narrowed one where and after a dated sister died", () => {
     const out = familySearchesFor(stoppedEarly([sister]), [
       { sister: "Marith", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" },
       { sister: "Anne", surname: "Berg", diedYear: 1901 },
       { sister: "Kari", surname: "Dahl" },
     ]);
-    expect(out[0]).toMatchObject({ keywords: "+Eng*s?n +Holtan", place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20 });
-    expect(out[0].why).toContain("where and after she died in Ontario");
-    expect(out[1]).toMatchObject({ keywords: "+Eng*s?n +Berg", yearFrom: 1901, yearTo: 1911, count: 20 });
-    expect(out[1]).not.toHaveProperty("place");
-    expect(out[2].keywords).toBe("+Eng*s?n +Dahl");
-    for (const k of ["place", "yearFrom", "yearTo", "count"]) expect(out[2]).not.toHaveProperty(k);
-    expect(out[2].why).not.toContain("after she died");
+    expect(out.map((s) => s.keywords)).toEqual([
+      "+Eng*s?n +Holtan", "+Eng*s?n +Berg", "+Eng*s?n +Dahl", "+Eng*s?n +Gunhild", "+Eng*s?n +Holtan", "+Eng*s?n +Berg",
+    ]);
+    for (const s of out.slice(0, 4)) {
+      for (const k of ["place", "yearFrom", "yearTo", "count"]) expect(s).not.toHaveProperty(k);
+    }
+    expect(out[4]).toMatchObject({ keywords: "+Eng*s?n +Holtan", place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20 });
+    expect(out[4].why).toContain("where and after Marith died in Ontario");
+    expect(out[5]).toMatchObject({ keywords: "+Eng*s?n +Berg", yearFrom: 1901, yearTo: 1911, count: 20 });
+    expect(out[5]).not.toHaveProperty("place");
+  });
+
+  it("never lets a narrowed search take a wide one's place, and adds at most two", () => {
+    const spouses = ["Holtan", "Berg", "Dahl", "Moe", "Lie"].map((surname) => ({ sister: "Marith", surname, diedYear: 1900 }));
+    const out = familySearchesFor(stoppedEarly([sister]), spouses);
+    expect(out.filter((s) => s.yearFrom === undefined)).toHaveLength(4);
+    expect(out.filter((s) => s.yearFrom !== undefined).map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Berg"]);
   });
 });
 
@@ -421,8 +431,10 @@ describe("person_read familySearches", () => {
     } as never;
     route(bodies);
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
-    expect(out.familySearches?.[0]).toMatchObject({
-      keywords: "+Eng*s?n +Holtan", place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20,
+    expect(out.familySearches?.[0]).toEqual(expect.objectContaining({ keywords: "+Eng*s?n +Holtan" }));
+    expect(out.familySearches?.[0]).not.toHaveProperty("place");
+    expect(out.familySearches?.find((s) => s.yearFrom !== undefined && s.keywords === "+Eng*s?n +Holtan")).toMatchObject({
+      place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20,
     });
     expect(sisterReads()).toHaveLength(1);
   });

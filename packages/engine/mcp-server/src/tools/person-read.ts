@@ -161,6 +161,8 @@ export interface SisterSpouse {
 /** Years after a sister's death that her estate search covers: a will is proved
  *  within months, an heir's own estate can follow years later. */
 const SISTER_SEARCH_YEARS = 10;
+/** Most narrowed sister searches `familySearches` adds after the wide ones. */
+const FAMILY_DATED_SEARCH_MAX = 2;
 
 /**
  * True when the tree has lost the subject after the start of life: no spouse, no
@@ -230,32 +232,32 @@ export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterS
   const familyKeys = new Set([...ownKeys, ...spellings.map(surnameKey)]);
 
   const searches: FamilySearch[] = [];
-  const add = (keywords: string, why: string, extra: Partial<FamilySearch> = {}): void => {
-    if (!searches.some((s) => s.keywords === keywords)) searches.push({ tool: "fulltext_search", keywords, why, ...extra });
+  const dated: FamilySearch[] = [];
+  const add = (keywords: string, why: string): void => {
+    if (!searches.some((s) => s.keywords === keywords)) searches.push({ tool: "fulltext_search", keywords, why });
   };
   for (const m of sisterSpouses) {
     const surname = m.surname.trim();
     if (surname === "" || familyKeys.has(surnameKey(surname))) continue;
-    const dated = m.diedYear !== undefined;
-    const where = m.diedRegion ? ` in ${m.diedRegion}` : "";
-    add(
-      `+${family} +${queryTerm(surname)}`,
-      `the family surname with ${m.sister ? `${m.sister}'s` : "a sister's"} married surname${dated ? `, where and after she died${where}` : ""}: a sibling's estate, obituary or heir list may name the subject under a later surname and place`,
-      dated
-        ? {
-            ...(m.diedRegion ? { place: m.diedRegion } : {}),
-            yearFrom: m.diedYear,
-            yearTo: (m.diedYear as number) + SISTER_SEARCH_YEARS,
-            count: PARENT_SEARCH_COUNT,
-          }
-        : {},
-    );
+    const keywords = `+${family} +${queryTerm(surname)}`;
+    const whose = m.sister ? `${m.sister}'s` : "a sister's";
+    add(keywords, `the family surname with ${whose} married surname: a sibling's estate, obituary or heir list may name the subject under a later surname and place`);
+    if (m.diedYear === undefined || dated.some((s) => s.keywords === keywords)) continue;
+    dated.push({
+      tool: "fulltext_search",
+      keywords,
+      why: `the same search narrowed to where and after ${m.sister ?? "the sister"} died${m.diedRegion ? ` in ${m.diedRegion}` : ""}, for when the wide one returns too many to read: her estate or obituary may name the subject`,
+      ...(m.diedRegion ? { place: m.diedRegion } : {}),
+      yearFrom: m.diedYear,
+      yearTo: m.diedYear + SISTER_SEARCH_YEARS,
+      count: PARENT_SEARCH_COUNT,
+    });
   }
   const given = firstWord(subject.names[0]?.given);
   if (given !== "" && spellings.length > 0) {
     add(`+${family} +${queryTerm(given)}`, "the family surname in the spellings its siblings used, with the subject's given name");
   }
-  const kept = searches.slice(0, FAMILY_SEARCH_MAX);
+  const kept = [...searches.slice(0, FAMILY_SEARCH_MAX), ...dated.slice(0, FAMILY_DATED_SEARCH_MAX)];
   for (const p of parentSearches(full)) {
     if (!kept.some((s) => s.keywords === p.keywords)) kept.push(p);
   }
