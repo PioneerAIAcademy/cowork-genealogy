@@ -831,6 +831,14 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
     expect(text).not.toContain("every collection");
   });
 
+  it("says a hit is judged by opening it, not by its triage stub alone", () => {
+    const text = fulltextSearchToolSchema.description;
+    expect(text).toContain("triage stub");
+    expect(text).toContain("judge a hit by opening it with image_read");
+    expect(text).toContain("not by its title, names or places alone");
+    expect(text).toContain("not thereby a different person");
+  });
+
   it("declares no project input of its own", () => {
     const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
     expect(props.projectPath).toBeUndefined();
