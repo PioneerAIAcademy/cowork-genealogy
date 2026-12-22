@@ -129,6 +129,29 @@ describe("removalsFrom", () => {
     expect(removalsFrom(log("Not a duplicate - a different Nancy, no source to prove relationship"), SUBJECT, current)).toHaveLength(1);
     expect(removalsFrom(log("Not the same person as the census entry"), SUBJECT, current)).toHaveLength(1);
     expect(removalsFrom(log("duplicate, but not her mother"), SUBJECT, current)).toHaveLength(1);
+    expect(removalsFrom(log("Duplicate. Not her mother, no source"), SUBJECT, current)).toHaveLength(1);
+    expect(removalsFrom(log("Duplicate; this isn't his father"), SUBJECT, current)).toHaveLength(1);
+  });
+
+  it("names a child or a spouse taken off the subject by role", () => {
+    const COUPLE = "http://gedcomx.org/Couple";
+    const log: ChangeLog = {
+      entries: [
+        {
+          title: "Child Removed",
+          updated: JUNE_2025,
+          changeInfo: [{ objectModifier: CAPR, objectType: "http://gedcomx.org/Child", operation: DELETE, removed: { resourceId: "rel-c.removed" } }],
+          content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-c.removed", child: ref(KID), parent1: ref(SUBJECT) }] } },
+        },
+        {
+          title: "Spouse Removed",
+          updated: JUNE_2025,
+          changeInfo: [{ objectModifier: COUPLE, objectType: "http://familysearch.org/v1/Spouse2", operation: DELETE, removed: { resourceId: "rel-s.removed" } }],
+          content: { gedcomx: { relationships: [{ id: "rel-s.removed", person1: ref(SUBJECT), person2: ref(MUM) }] } },
+        },
+      ],
+    };
+    expect(removalsFrom(log, SUBJECT, new Set([SUBJECT])).map((r) => r.personIds)).toEqual([[KID], [MUM]]);
   });
 
   it("lists no relative for a fact or a source deleted from a relationship, and lists that source", () => {
@@ -249,8 +272,8 @@ describe("person_read removedFromTree", () => {
     ]);
   });
 
-  it("keeps a FamilySearch record source removed long ago behind ten newer other-site ones", async () => {
-    const other = Array.from({ length: 10 }, (_, i) => `ANC-${i}`);
+  it("keeps a FamilySearch record source removed long ago behind 45 newer other-site ones", async () => {
+    const other = Array.from({ length: 45 }, (_, i) => `ANC-${i}`);
     const entry = (id: string) => ({
       title: "Person Source Reference Removed",
       updated: JUNE_2025,
@@ -274,7 +297,42 @@ describe("person_read removedFromTree", () => {
     });
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.removedFromTree?.[0].source?.url).toBe("https://familysearch.org/ark:/61903/1:1:ABCD-123");
-    expect(out.removedFromTree).toHaveLength(11);
+    expect(out.removedFromTree).toHaveLength(20);
+  });
+
+  it("follows the log's next link to an older page, on the API's host only", async () => {
+    const API = "https://api.familysearch.org/platform/tree/persons";
+    const page2 = `${API}/${SUBJECT}/changes?flag=fsh&from=older`;
+    const elsewhere = "https://evil.example.com/platform/tree/persons/x/changes";
+    const older = changeLog();
+    older.entries = older.entries!.slice(0, 1);
+    route({
+      changes: () => Promise.reject(new Error("unused")),
+    });
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u === page2) return ok({ ...older, links: { next: { href: elsewhere } } });
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return ok({ entries: [], links: { next: { href: page2 } } });
+      return routed(url);
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.map((r) => r.personIds)).toEqual([[MUM]]);
+    expect(changeReads()).toHaveLength(2);
+    expect(mockFetch.mock.calls.some((c) => String(c[0]).startsWith("https://evil."))).toBe(false);
+  });
+
+  it("does not read the same page twice when next points back", async () => {
+    route();
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return ok({ ...changeLogWithAncestry(), links: { next: { href: u } } });
+      return routed(url);
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(changeReads()).toHaveLength(1);
+    expect(out.removedFromTree).toHaveLength(3);
   });
 
   it("titles a removed source that answers under another description id", async () => {

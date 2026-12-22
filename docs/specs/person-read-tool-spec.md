@@ -211,23 +211,26 @@ Tree, from the subject's change log. Present only when something is listed.
 ] }
 ```
 
-- **What is listed.** Each delete in the first page of the change log (`removalsFrom`,
+- **What is listed.** Each delete in the change log, every page of it (`removalsFrom`,
   `src/utils/tree-changes.ts`), at most 20: the relatives first, then the sources whose
   link is a FamilySearch record (`1:1:`, which `record_read` reads), then the rest, newest
   first within each:
-  - a deleted child-and-parents relationship, a parent taken off one (`BiologicalParent`,
-    `Parent1` and the like), or a deleted couple: the people it joined to the subject who
+  - a deleted child-and-parents relationship or couple, or a person's place in one taken
+    away by role (`BiologicalParent`, `Parent1`, `Child`, `Spouse2` and the like): the
+    people it joined to the subject who
     are not in this read's `persons[]`. A fact, note or source deleted from a relationship
     names no relative;
     One whose people are all still there is left out: a duplicate relationship tidied
     away, not a relative lost. So is one removed for a merge, whose reason is
     FamilySearch's merge text ("There is enough evidence to believe it is the same person
-    as") or begins "duplicate" with no "not" after it: the survivor is still linked. A
-    reason that denies a duplicate ("Not a duplicate", "not the same person as") is kept. On the subject that showed the need, four of six listed relatives were
+    as") or begins "duplicate" and nowhere says "not": the survivor is still linked. A
+    reason that denies a duplicate or the link ("Not a duplicate", "not the same person
+    as", "Duplicate. Not her mother") is kept. On the subject that showed the need, four of six listed relatives were
     such merges, ahead of the removed record that mattered;
   - a deleted source reference, on the subject or on a relationship: the source's title
     and link, read by description id through the same `fetchSourceDescriptions` the edges
-    use, up to 40, all before the ranking. Each is listed once, and not at all when the
+    use, up to 100, all before the ranking: a description id does not say which site a
+    source is from. Each is listed once, and not at all when the
     read's own `sources[]` still holds it (re-attached since). A description that answers
     under another id is matched through `idsBy`. One whose description cannot be read is
     left out.
@@ -554,13 +557,19 @@ GET /platform/tree/persons/{pid}/changes
 Accept: application/x-gedcomx-atom+json
 ```
 
-One call per `person_read` of a non-living subject, bounded by `min(10 s, budget left)` on
-the shared deadline, for `removedFromTree[]`. Returns `entries[]`, newest first; each has
+For `removedFromTree[]` of a non-living subject: the first page, then each page its
+`links.next.href` leads to, each call bounded by `min(10 s, budget left)` on the shared
+deadline. A page after the first is read only while 10 s of the deadline is left for the
+source lookups, at most 25 pages, a `next` link only on `api.familysearch.org` and never
+twice; a later page that fails ends the read with what is in hand. `count` is ignored
+(probe, 2026-12-22, KNDX-MKG: `count=500` still 130 entries). Returns `entries[]`, newest
+first; each has
 `title`, `updated` (ms), `changeInfo[]` (`operation`, `objectType`, `objectModifier`,
 `reason`, `removed.resourceId`) and `content.gedcomx` holding the removed object: the
 relationship in `child-and-parents-relationships[]` or `relationships[]` with that id, or
 the person's removed `sources[]` by `descriptionId` (probe, 2026-12-22, KZ4N-H9V: 200, 80
-entries on the first page).
+entries and no `next`; KNDX-MKG: 130 entries back to 2020, then a `next` page of 124 back
+to 2018 whose deletes include a `Couple` relationship; `dev/probe-paging.ts`).
 
 ### Endpoint: Person details
 
@@ -1367,12 +1376,15 @@ starting-tree fixture.
 `tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
 detached parent the read no longer shows, with the date and reason; a removed
 relationship whose people are all still there left out; a link removed for a merge (merge text, or
-"duplicate") left out while another reason, or one denying a duplicate, is kept; a fact
+"duplicate") left out while another reason, or one denying a duplicate or the link in
+any sentence, is kept; a child and a spouse taken off by role; a fact
 or source deleted from a couple naming no relative, and that source listed; a removed
 source listed once and not when attached again; a removed source's description
 id; additions ignored; a malformed page returns nothing), and through `personReadTool`
 the detached parent, then the FamilySearch-record source ahead of an other-site one,
-a FamilySearch-record source removed before ten other-site ones still listed first, a
+a FamilySearch-record source removed before 45 other-site ones still listed first, a
+removal on a later page reached through `next` while a `next` on another host is not
+followed, a `next` pointing back not read twice, a
 source titled when its description answers under another id, no key when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture.

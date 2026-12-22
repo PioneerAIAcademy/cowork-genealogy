@@ -155,10 +155,12 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
 
 // ─── Removed from the tree ────────────────────────────────────────────────
 
-/** Most removed sources looked up for a title (concurrently, on the shared deadline), and
- *  most entries returned. The lookup takes every source before the ranking, so a
- *  FamilySearch record removed long ago is not cut for newer other-site links. */
-const REMOVED_SOURCE_LOOKUP_MAX = 40;
+/** Most removed sources looked up for a title (six at a time, on the shared deadline), and
+ *  most entries returned. The lookup comes before the ranking, and a description id does
+ *  not say which site the source is from, so the cap is set past any removed-source count
+ *  measured (7 on KZ4N-H9V): a FamilySearch record removed long ago is not cut for newer
+ *  other-site links. */
+const REMOVED_SOURCE_LOOKUP_MAX = 100;
 const REMOVED_MAX = 20;
 
 /**

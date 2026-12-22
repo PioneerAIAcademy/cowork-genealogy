@@ -11,20 +11,27 @@ import { TREE_PERSONS_BASE } from "./tree-person-status.js";
 
 const CHANGES_ACCEPT = "application/x-gedcomx-atom+json";
 const CHANGES_READ_TIMEOUT_MS = 10_000;
+/** The log comes about 125 entries a page, newest first (`count` is ignored; measured on
+ *  KNDX-MKG). Pages are followed while this much of the deadline is left for the source
+ *  lookups after them, and at most this many: 25 pages is past 3,000 changes. */
+const CHANGES_RESERVE_MS = 10_000;
+const CHANGES_MAX_PAGES = 25;
 
 const DELETE = "http://familysearch.org/v1/Delete";
 const SOURCE_REFERENCE = "http://gedcomx.org/SourceReference";
 /** What a relationship delete takes away: the relationship itself, or a person's place in
- *  it (`BiologicalParent`, `AdoptiveParent`, `Parent1` and the like). A fact, note or
- *  source deleted from a relationship is not a relative lost. */
-const isRelationshipRemoval = (objectType: string | undefined): boolean => {
-  const kind = objectType?.split("/").pop() ?? "";
-  return kind === "ChildAndParentsRelationship" || kind === "Couple" || /Parent\d?$/.test(kind);
-};
+ *  it, by role (`BiologicalParent`, `AdoptiveParent`, `Parent1`, `Child`, `Spouse2` and the
+ *  like). A fact, note or source deleted from a relationship is not a relative lost. */
+const RELATIONSHIP_KIND = /^(ChildAndParentsRelationship|Couple|Child|Spouse\d?|Person\d|Man|Woman|Father|Mother|\w*Parent\d?)$/;
+const isRelationshipRemoval = (objectType: string | undefined): boolean =>
+  RELATIONSHIP_KIND.test(objectType?.split("/").pop() ?? "");
 /** A link removed because a duplicate was merged: FamilySearch's own merge text, or a
- *  reason that is only "duplicate". The survivor is still linked, so it is no relative
- *  lost. Anchored, so "Not a duplicate" or "not the same person as" is not a merge. */
-const MERGE_REASON = /enough evidence to believe it is the same person as|^\s*duplicates?\b(?![^.;]*\bnot\b)/i;
+ *  reason that starts "duplicate" and nowhere says "not". The survivor is still linked,
+ *  so it is no relative lost. "Not a duplicate", "Duplicate. Not her mother" and "not the
+ *  same person as" are not merges. */
+const isMergeReason = (reason: string): boolean =>
+  /enough evidence to believe it is the same person as/i.test(reason) ||
+  (/^\s*duplicates?\b/i.test(reason) && !/\bnot\b|n't\b/i.test(reason));
 
 interface ResourceRef {
   resourceId?: string;
@@ -63,6 +70,7 @@ interface ChangeEntry {
 
 export interface ChangeLog {
   entries?: ChangeEntry[];
+  links?: { next?: { href?: string } };
 }
 
 /** One removal before its source is looked up: `descriptionId` in place of `source`. */
@@ -77,7 +85,7 @@ const endsOf = (r: ChangeRelationship): string[] =>
     .filter((id): id is string => typeof id === "string" && id !== "");
 
 /**
- * The removals in one page of a person's change log, newest first.
+ * The removals in a person's change log, newest first.
  *
  * - A deleted relationship (a child-and-parents relationship, a parent taken off one, or a
  *   couple) gives the people it joined who are not in `current`, the people the tree
@@ -120,7 +128,7 @@ export function removalsFrom(
           out.push({ ...base, descriptionId: id });
         }
       } else if (isRelationshipRemoval(info.objectType)) {
-        if (base.reason !== undefined && MERGE_REASON.test(base.reason)) continue;
+        if (base.reason !== undefined && isMergeReason(base.reason)) continue;
         const rels = [...(gx?.["child-and-parents-relationships"] ?? []), ...(gx?.relationships ?? [])];
         const removedId = info.removed?.resourceId;
         const named = rels.filter((r) => r?.id === removedId);
@@ -134,20 +142,53 @@ export function removalsFrom(
   return out;
 }
 
-/** The subject's change log, or null when it cannot be read in time. Never throws. */
-export async function readChangeLog(pid: string, principal: Principal, deadline: number): Promise<ChangeLog | null> {
-  const left = deadline - Date.now();
-  if (left <= 0) return null;
+/** One page of the log, or null. Never throws. */
+async function readPage(url: string, principal: Principal, timeout: number): Promise<ChangeLog | null> {
   try {
     const res = await fsFetch(
       principal,
-      `${TREE_PERSONS_BASE}/${encodeURIComponent(pid)}/changes`,
+      url,
       { headers: { Accept: CHANGES_ACCEPT, "Accept-Language": "en", "User-Agent": BROWSER_USER_AGENT } },
-      Math.min(CHANGES_READ_TIMEOUT_MS, left),
+      timeout,
     );
-    if (!res.ok) return null;
-    return (await res.json()) as ChangeLog;
+    return res.ok ? ((await res.json()) as ChangeLog) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * The subject's change log, every page its `next` links lead to, as one list of entries
+ * newest first; null when the first page cannot be read in time. A later page that fails
+ * or runs past the deadline ends the read with what is in hand. A `next` link is followed
+ * only on the API's own host, and never twice. Never throws.
+ */
+export async function readChangeLog(pid: string, principal: Principal, deadline: number): Promise<ChangeLog | null> {
+  const host = new URL(TREE_PERSONS_BASE).host;
+  const entries: ChangeEntry[] = [];
+  const seen = new Set<string>();
+  let url: string | undefined = `${TREE_PERSONS_BASE}/${encodeURIComponent(pid)}/changes`;
+  for (let page = 0; url !== undefined && page < CHANGES_MAX_PAGES; page++) {
+    // The first page may use the whole deadline; a later one only what the lookups spare.
+    const left = deadline - Date.now() - (page === 0 ? 0 : CHANGES_RESERVE_MS);
+    if (left <= 0) break;
+    seen.add(url);
+    const got = await readPage(url, principal, Math.min(CHANGES_READ_TIMEOUT_MS, left));
+    if (!got) {
+      if (page === 0) return null;
+      break;
+    }
+    if (Array.isArray(got.entries)) entries.push(...got.entries);
+    const next: string | undefined = got.links?.next?.href;
+    url = undefined;
+    if (typeof next === "string") {
+      try {
+        const u = new URL(next);
+        if (u.protocol === "https:" && u.host === host && !seen.has(u.href)) url = u.href;
+      } catch {
+        // A malformed link ends the read.
+      }
+    }
+  }
+  return { entries };
 }
