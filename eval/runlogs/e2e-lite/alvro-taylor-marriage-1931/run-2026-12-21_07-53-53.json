@@ -1,0 +1,637 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "alvro-taylor-marriage-1931",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": true,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/alvro-taylor-marriage-1931/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-aufdnigh",
+  "user_tree_cleanup": "not run",
+  "prompt": "Whom did Alvro Bair Taylor marry, and when and where did the marriage take place?\n\nThe subject's FamilySearch ID is KWJZ-ZNT.",
+  "subject_pid": "KWJZ-ZNT",
+  "final_reply": "Alvro Bair Taylor married **Mildred M. (Martha) Misner** on **25 April 1931** at the office of the Justice of the Peace in **Tillamook County, Oregon**.\n\n**The original marriage certificate.** It is from Tillamook County, Oregon (image [ark:/61903/3:1:3QSQ-G991-37MK](https://www.familysearch.org/ark:/61903/3:1:3QSQ-G991-37MK), film 005543724, image 49). It says:\n- The Tillamook County Clerk issued the license on 25 April 1931, and the couple married the same day.\n- The groom was \"Alvro Bair Taylor\" of Tillamook County, Oregon.\n- The bride was \"Mildred M. Misner\" of Columbia County, Oregon.\n- The witnesses were Mrs. J. Taylor and Benj Rowe.\n- E. W. Stanley, Justice of the Peace, performed the ceremony.\n\nFamilySearch's searchable index doesn't include this marriage. I found it by searching the text of the scanned page images.\n\n**Other records that agree:**\n- **1930 census**, East Garibaldi, Tillamook County: Alvro, 20, was single and living with his parents.\n- **1940 census**, Clatskanie, Columbia County: \"Al B Taylor\" was married to Mildred, born about 1912 in Wisconsin. Both had lived in rural Tillamook County in 1935.\n- **His Oregon death certificate** (11 August 1940, Portland) names his wife as Mildred Martha.\n- **His obituaries** (13 and 14 August 1940) name his widow, Mildred.\n- **A family group sheet** in the Church of Jesus Christ of Latter-day Saints archive lists his wife as Mildred Misner.\n\nThe middle initial \"M.\" on the certificate fits \"Martha\" on the death certificate. Mildred being from Columbia County fits the couple living in Clatskanie in 1940.\n\n**What I haven't checked:** a second page for this marriage, probably the license, may give ages, birthplaces or parents. The automatic transcription read her surname there as \"Milne\". I haven't looked at that page, so this is an open question.\n\nI saved Alvro to a new tree called \"AI Research\" in your FamilySearch account, with a note listing these sources and next steps. The tree is public on FamilySearch, but living people in it are hidden from everyone but you. Later research conversations will add to it.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: \"Alvro Bair Taylor married **Mildred M. (Martha) Misner**\" and cites multiple supporting records including the original marriage certificate from Tillamook County, Oregon (ark:/61903/3:1:3QSQ-G991-37MK), 1940 census (Clatskanie, Columbia County), death certificate (11 August 1940), obituaries, and a family group sheet. The agent also cites the 1930 census showing Alvro single at age 20 with his parents.",
+        "notes": "The spouse relationship is asserted and well-supported. Mildred M. (Martha) Misner is identified as his wife through multiple records: the marriage certificate, 1940 census (shows them married), 1940 death certificate naming her as wife, 1940 obituaries naming her as widow, and family group sheet. All records are specifically cited with collection names and details. The name variation (M. vs Martha) is explained and consistent across records.",
+        "components": [
+          {
+            "claim": "Alvro Bair Taylor married Mildred Martha Misner",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Mildred Martha Misner was born 28 November 1911 in Rusk, Wisconsin, United States",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "Agent states: \"Alvro Bair Taylor married **Mildred M. (Martha) Misner** on **25 April 1931** at the office of the Justice of the Peace in **Tillamook County, Oregon**.\" Agent cites the original marriage certificate from Tillamook County, Oregon (ark:/61903/3:1:3QSQ-G991-37MK, film 005543724, image 49) which explicitly states: \"The Tillamook County Clerk issued the license on 25 April 1931, and the couple married the same day.\" and identifies the groom as \"Alvro Bair Taylor\" and bride as \"Mildred M. Misner\" with E. W. Stanley, Justice of the Peace, performing the ceremony.",
+        "notes": "All three components of the marriage fact are directly supported: the date (25 April 1931) and place (Tillamook County, Oregon) are explicitly stated on the cited marriage certificate. The place specificity is slightly different (certificate shows Tillamook County; finding specifies Tillamook, Tillamook County) but the finding's place is consistent with and more specific than the certificate evidence, which is acceptable. The spouse identity was confirmed in f1.",
+        "components": [
+          {
+            "claim": "Marriage date: 25 April 1931",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Marriage place: Tillamook, Tillamook County, Oregon, United States",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Spouse: Mildred Martha Misner",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent successfully recovered both required findings with strong documentary support. Finding f1 (spouse relationship) is fully supported: the agent asserts that Alvro Bair Taylor married Mildred Martha Misner and cites multiple corroborating records including the original marriage certificate, 1940 census, death certificate, obituaries, and a family group sheet. The name variation (M. vs Martha) is properly reconciled. Finding f2 (marriage date and place) is fully supported: the agent provides the specific date of 25 April 1931 and place in Tillamook County, Oregon, citing the original marriage certificate which explicitly confirms both. The agent also cites the ARK identifier matching the supporting source. Both required findings match completely, meeting the pass standard."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__person_read,mcp__genealogy__record_search,mcp__genealogy__person_record_matches,mcp__genealogy__user_tree_find",
+        "max_results": 5
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_read\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__record_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_record_matches\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__user_tree_find\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 303
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "KWJZ-ZNT"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"KWJZ-ZNT\", \"gender\": \"Male\", \"names\": [{\"given\": \"Alvro Bair\", \"surname\": \"Taylor\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"ref\": \"7HSC-9PS\"}, {\"ref\": \"QC8V-XGR\"}, {\"ref\": \"3X44-6WC\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"4 Sep 1909\", \"standard_place\": \"Marsh Center, Bannock, Idaho, United States\"}, {\"type\": \"Death\", \"standard_date\": \"11 Aug 1940\", \"standard_place\": \"Portland, Multnomah, Oregon, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1910\", \"place\": \"Robin, Bannock, Idaho, USA\", \"standard_place\": \"Robin, Bannock, Idaho, United States\"}]}}, {\"id\": \"KW8G-33L\", \"gender\": \"Male\", \"names\": [{\"given\": \"Silvester Jay\", \"surname\": \"Taylor\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"29 May 1877\", \"standard_place\": \"Fairview, Franklin, Idaho, United States\"}, {\"type\": \"Death\", \"standard_date\": \"10 Mar 1944\", \"standard_place\": \"Garibaldi, Tillamook, Oregon, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"17 Mar 1944\", \"standard_place\": \"Lincoln Memorial Park, Portland, Multnomah, Oregon, United States\"}]}, {\"id\": \"KWZ8-3RD\", \"gender\": \"Female\", \"names\": [{\"given\": \"Autossie Ann\", \"surname\": \"Bair\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"21 May 1883\", \"standard_place\": \"Richmond, Cache, Utah, United States\"}, {\"type\": \"Death\", \"standard_date\": \"24 Nov 1962\", \"standard_place\": \"Winnemucca, Humboldt, Nevada, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"Aft 24 Nov 1962\", \"standard_place\": \"Portland, Multnomah, Oregon, United States\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"KW8G-33L\", \"person2\": \"KWZ8-3RD\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"21 Oct 1901\", \"standard_place\": \"Logan, Cache, Utah, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"KW8G-33L\", \"child\": \"KWJZ-ZNT\", \"subtype\": \"Biological\"}, {\"type\": \"ParentChild\", \"parent\": \"KWZ8-3RD\", \"child\": \"KWJZ-ZNT\", \"subtype\": \"Biological\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"7HSC-9PS\", \"title\": \"Alvro Bair Taylor, \\\"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QP1Y-3SQ2\"}, {\"id\": \"QC8V-XGR\", \"title\": \"Alvro Bair Taylor, \\\"Oregon, Oregon State Archives, Death Records, 1864-1968\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:ZKS3-7NPZ\"}, {\"id\": \"3X44-6WC\", \"title\": \"Al B Taylor, \\\"United States, Census, 1940\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:VRRV-DFJ\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 5119
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "KWJZ-ZNT"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VRRV-DFJ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13750247267\", \"ark\": \"ark:/61903/1:1:VRRV-DFJ\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Al B\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Rural, Tillamook, Oregon\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"Clatskanie Election Precinct 2, Clatskanie Election Precinct 2, 5-7, Columbia, Oregon, United States\", \"standard_place\": \"Clatskanie Election Precinct 2, Columbia, Oregon, United States\"}, {\"type\": \"Birth\", \"date\": \"1909\", \"standard_date\": \"1909\", \"place\": \"Idaho\"}]}}, {\"id\": \"p_13750247268\", \"ark\": \"ark:/61903/1:1:VRRV-DFV\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Mildred\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1912\", \"standard_date\": \"1912\", \"place\": \"Wisconsin\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"Clatskanie Election Precinct 2, Clatskanie Election Precinct 2, 5-7, Columbia, Oregon, United States\", \"standard_place\": \"Clatskanie Election Precinct 2, Columbia, Oregon, United States\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Rural, Tillamook, Oregon\"}]}}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_13750247267\", \"person2\": \"p_13750247268\"}], \"lineNumber\": \"64\", \"sourceLocator\": {\"publication\": \"T627\", \"sheet\": \"5B\"}, \"imageArk\": \"ark:/61903/3:1:3QSQ-G9MR-49V5\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9MR-49V5\", \"filmCitation\": {\"film\": \"005449186\", \"image\": 83}, \"birthRanges\": {\"p_13750247267\": \"Bet 1908 and 1909\", \"p_13750247268\": \"Bet 1911 and 1912\"}, \"citation\": \"\\\"United States, Census, 1940\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VRRV-DFJ : Fri Jan 03 01:30:17 UTC 2025), Al B Taylor, 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MC2-LW18\", \"volume\": {\"place\": \"Columbia, Oregon, United States\", \"dateRange\": \"title:1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2341
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:ZKS3-7NPZ"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_232602180100\", \"ark\": \"ark:/61903/1:1:ZKS3-7NPZ\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Alvro Bair\"}], \"facts\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1909\", \"standard_date\": \"1909\", \"place\": \"Mccamon, Idaho\"}, {\"type\": \"Death\", \"primary\": true, \"date\": \"11 Aug 1940\", \"standard_date\": \"11 Aug 1940\", \"place\": \"Portland, Oregon, United States\", \"standard_place\": \"Portland, Multnomah, Oregon, United States\"}]}, {\"id\": \"p_232602180200\", \"ark\": \"ark:/61903/1:1:ZKS3-7NT2\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Sylvester Jay\"}], \"facts\": [{\"type\": \"Birth\", \"place\": \"Fairview, Idaho\"}]}, {\"id\": \"p_232602180300\", \"ark\": \"ark:/61903/1:1:ZKS3-7JMM\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Bair\", \"given\": \"Autossie Ann\"}], \"facts\": [{\"type\": \"Birth\", \"place\": \"Richmond, Utah\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_232602180100\", \"person2\": \"p_232602180400\"}, {\"type\": \"Couple\", \"person1\": \"p_232602180200\", \"person2\": \"p_232602180300\"}, {\"type\": \"ParentChild\", \"parent\": \"p_232602180200\", \"child\": \"p_232602180100\"}]}, \"imageArk\": \"ark:/61903/3:1:3QHV-P3FB-896W-9\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHV-P3FB-896W-9\", \"filmCitation\": {\"film\": \"107155403\", \"image\": 1010}, \"birthRanges\": {\"p_232602180100\": \"Bet 1909 and 1910\"}, \"citation\": \"\\\"Oregon, Oregon State Archives, Death Records, 1864-1968\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:ZKS3-7NPZ : Tue Jan 21 02:01:39 UTC 2025), Alvro Bair Taylor, 11 Aug 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:49SW-RQ2M\", \"volume\": {\"place\": \"Oregon, United States\", \"dateRange\": \"1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2069
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QP1Y-3SQ2"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"id\": \"p_104973652940\", \"ark\": \"ark:/61903/1:1:QP1Y-3SQ2\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Bair Taylor\", \"given\": \"Alvro\"}], \"facts\": [{\"type\": \"Obituary\", \"primary\": true, \"date\": \"13 Aug 1940\", \"standard_date\": \"13 Aug 1940\", \"standard_place\": \"United States\"}, {\"type\": \"Death\", \"date\": \"About 13 Aug 1940\", \"standard_date\": \"Abt 13 Aug 1940\"}]}, {\"id\": \"p_104973652941\", \"ark\": \"ark:/61903/1:1:QP1Y-3SQL\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mildred\"}]}, {\"id\": \"p_104973652942\", \"ark\": \"ark:/61903/1:1:QP1Y-3SQG\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"prefix\": \"Mr\", \"given\": \"S J\"}], \"facts\": [{\"type\": \"Residence\", \"date\": \"11 Aug 1940\", \"standard_date\": \"11 Aug 1940\", \"place\": \"Garibaldi, Oregon\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_104973652941\", \"child\": \"p_104973652952\"}, {\"type\": \"ParentChild\", \"parent\": \"p_104973652940\", \"child\": \"p_104973652952\"}, {\"type\": \"Sibling\", \"person1\": \"p_104973652944\", \"person2\": \"p_104973652940\"}]}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CSWV-99VP-V\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSWV-99VP-V\", \"filmCitation\": {\"film\": \"102091361\", \"image\": 602}, \"citation\": \"\\\"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QP1Y-3SQ2 : Sat Jul 25 17:54:23 UTC 2026), Alvro Bair Taylor, 13 Aug 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QTST-JKKM\", \"volume\": {\"place\": \"Portland, Multnomah, Oregon, United States\", \"dateRange\": \"1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4245
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:83XK-9RW2"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_243112639700\", \"ark\": \"ark:/61903/1:1:83XK-9RW2\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Alvive Barr\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1921\", \"standard_date\": \"1921\", \"place\": \"Portneuf Idaho Stake\"}, {\"type\": \"Birth\", \"date\": \"1909\", \"standard_date\": \"1909\", \"place\": \"North America\"}]}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C34L-CQ4R-B\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C34L-CQ4R-B\", \"filmCitation\": {\"film\": \"008622644\", \"image\": 1194}, \"citation\": \"\\\"The Church of Jesus Christ of Latter-day Saints, Church Census Records (Worldwide), 1914-1960\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:83XK-9RW2 : Mon Mar 30 07:17:40 UTC 2026), Alvive Barr Taylor, 1921.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:43D3-YLW2\", \"volume\": {\"place\": \"Utah, United States\", \"dateRange\": \"1914-1935\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1023
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XCS8-45D"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_10426624030\", \"ark\": \"ark:/61903/1:1:XCS8-45Z\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Jay S\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1877\", \"standard_date\": \"1877\", \"place\": \"Idaho\"}]}}, {\"id\": \"p_10426624031\", \"ark\": \"ark:/61903/1:1:XCS8-458\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Autossie A\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1884\", \"standard_date\": \"1884\", \"place\": \"Utah\"}]}}, {\"id\": \"p_10426624032\", \"ark\": \"ark:/61903/1:1:XCS8-45D\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Taylor\", \"given\": \"Alvro B\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1930\", \"standard_date\": \"1930\", \"place\": \"East Garibaldi, Tillamook, Oregon, United States\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_10426624031\", \"child\": \"p_10426624037\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10426624030\", \"child\": \"p_10426624037\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10426624030\", \"child\": \"p_10426624032\"}]}, \"lineNumber\": \"25\", \"sourceLocator\": {\"publication\": \"T626\", \"roll\": \"1955\", \"sheet\": \"1A\"}, \"imageArk\": \"ark:/61903/3:1:33SQ-GRZH-8PL\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GRZH-8PL\", \"filmCitation\": {\"film\": \"004952898\", \"image\": 949}, \"birthRanges\": {\"p_10426624030\": \"Bet 1876 and 1877\", \"p_10426624031\": \"Bet 1883 and 1884\", \"p_10426624032\": \"Bet 1909 and 1910\", \"p_10426624033\": \"Bet 1912 and 1913\", \"p_10426624034\": \"Bet 1917 and 1918\", \"p_10426624035\": \"Bet 1919 and 1920\", \"p_10426624036\": \"Bet 1921 and 1922\", \"p_10426624037\": \"Bet 1922 and 1923\"}, \"parentBirthplaces\": {\"p_10426624030\": {\"father\": \"Virginia\", \"mother\": \"North Carolina\"}, \"p_10426624031\": {\"father\": \"Utah\", \"mother\": \"Utah\"}, \"p_10426624032\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}, \"p_10426624033\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}, \"p_10426624034\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}, \"p_10426624035\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}, \"p_10426624036\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}, \"p_10426624037\": {\"father\": \"Idaho\", \"mother\": \"Utah\"}}, \"citation\": \"\\\"United States, Census, 1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XCS8-45D : Sat Dec 19 02:22:07 UTC 2026), Alvro B Taylor in entry for Jay S Taylor, 1930.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:1B82-199\", \"volume\": {\"place\": \"United States\", \"dateRange\": \"1930\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6618
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "Alvro",
+        "recordType": "marriage",
+        "marriageYearFrom": 1926,
+        "marriageYearTo": 1940,
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"givenName\": \"Alvro\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1926, \"marriageYearTo\": 1940, \"recordCountry\": \"United States\"}, \"totalMatches\": 15449, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QV19-M2H4\", \"personName\": \"Alover Taylor\", \"sex\": \"Male\", \"collectionId\": \"2370234\", \"recordTitle\": \"Entry for John Edward Hill and Edith Mae Taylor\", \"recordArk\": \"ark:/61903/1:2:Q2CR-YLCQ\", \"role\": \"Father In Law\", \"principalName\": \"Edith Mae Taylor\", \"principalBirthDate\": \"1928\", \"spouseName\": \"Maude Sutton\"}, {\"recordId\": \"ark:/61903/1:1:F37K-1KN\", \"personName\": \"Alverdos Taylor\", \"sex\": \"Male\", \"collectionId\": \"1609797\", \"recordTitle\": \"Entry for Myron Taylor and Mabel Hellem\", \"recordArk\": \"ark:/61903/1:2:91R2-NZ1\", \"batchNumber\": \"I10514-4\", \"role\": \"Father Of Groom\", \"principalName\": \"Myron Taylor\", \"principalBirthDate\": \"1906\", \"spouseName\": \"Nellie Hodge\"}, {\"recordId\": \"ark:/61903/1:1:QP9L-FF5X\", \"personName\": \"Alveador Sigman Taylor\", \"sex\": \"Female\", \"collectionId\": \"1726957\", \"recordTitle\": \"Entry for Rudolph Paul Zinn and Louise Virginia Taylor\", \"recordArk\": \"ark:/61903/1:2:QRVH-2HVX\", \"role\": \"Mother Of Bride\", \"principalName\": \"Louise Virginia Taylor\", \"principalBirthDate\": \"1917\", \"spouseName\": \"J L Taylor\"}]}, \"collections\": {\"1609797\": \"Montana, County Marriages, 1865-1950\", \"1726957\": \"North Carolina, County Marriages, 1762-2011 \", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1949340\": \"Florida, Marriage Index, 1822-1875 and 1927-2001\", \"2370234\": \"Virginia, Marriage Certificates, 1936-1989\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6523
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "Alvro",
+        "spouseGivenName": "Mildred",
+        "recordType": "marriage",
+        "marriageYearFrom": 1929,
+        "marriageYearTo": 1940,
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"givenName\": \"Alvro\", \"spouseGivenName\": \"Mildred\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1929, \"marriageYearTo\": 1940, \"recordCountry\": \"United States\"}, \"totalMatches\": 2335, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QP92-JW6L\", \"events\": [{\"type\": \"Marriage\", \"date\": \"4 April 1936\", \"place\": \"Pitt, North Carolina, United States\"}], \"personName\": \"Ralph A Taylor\", \"sex\": \"Male\", \"birthDate\": \"1916\", \"collectionId\": \"1726957\", \"recordTitle\": \"Entry for Ralph A Taylor and Mildred Taylor\", \"recordArk\": \"ark:/61903/1:2:QRVH-S2H8\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:QJ81-WJ1L\", \"events\": [{\"type\": \"Marriage\", \"date\": \"04 Apr 1936\", \"place\": \"Pitt, North Carolina, United States\"}], \"personName\": \"Ralph A Taylor\", \"sex\": \"Male\", \"birthDate\": \"1916\", \"collectionId\": \"1726957\", \"recordTitle\": \"Entry for Ralph A Taylor and Mildred Taylor\", \"recordArk\": \"ark:/61903/1:2:QKS8-XCL2\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:VFQZ-JRP\", \"events\": [{\"type\": \"Marriage\", \"date\": \"17 September 1938\", \"place\": \"Mount Pleasant, Westmoreland, Pennsylvania, United States\"}], \"personName\": \"James A. Taylor\", \"sex\": \"Male\", \"birthDate\": \"1911\", \"collectionId\": \"1589502\", \"recordTitle\": \"Entry for James A. Taylor and Mildred M. Bitner\", \"recordArk\": \"ark:/61903/1:2:9MQC-M856\", \"batchNumber\": \"I10983-0\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred M. Bitner\"}}}]}, \"collections\": {\"1388247\": \"Pennsylvania, Philadelphia, Marriage Indexes, 1885-1951\", \"1463145\": \"Illinois, Cook County Marriages, 1871-1969\", \"1534448\": \"Washington, County Marriages, 1855-2008\", \"1589502\": \"Pennsylvania, County Marriages, 1775-1991\", \"1614804\": \"Ohio, County Marriages, 1789-2016\", \"1675514\": \"North Carolina, Marriages, 1759-1979\", \"1726957\": \"North Carolina, County Marriages, 1762-2011 \", \"1803985\": \"Texas, County Marriage Records, 1837-2010\", \"1804888\": \"Kentucky, County Marriages, 1786-1965\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10305
+    },
+    {
+      "tool": "mcp__genealogy__person_record_matches",
+      "args": {
+        "id": "KWJZ-ZNT",
+        "includeSummary": true
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_record_matches hook error: person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 303
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "United States",
+        "givenName": "Mildred",
+        "spouseSurname": "Taylor",
+        "spouseGivenName": "Alvro",
+        "recordType": "marriage",
+        "marriageYearFrom": 1929,
+        "marriageYearTo": 1940,
+        "sex": "Female",
+        "marriagePlace": "Oregon, United States"
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"United States\", \"givenName\": \"Mildred\", \"spouseSurname\": \"Taylor\", \"spouseGivenName\": \"Alvro\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1929, \"marriageYearTo\": 1940, \"sex\": \"Female\", \"marriagePlace\": \"Oregon, United States\"}, \"totalMatches\": 1, \"returned\": 1, \"offset\": 0, \"hasMore\": false, \"results\": [{\"recordId\": \"ark:/61903/1:1:QPQJ-L8QQ\", \"events\": [{\"type\": \"Marriage\", \"date\": \"29 Jun 1940\", \"place\": \"United States\"}], \"personName\": \"Katherine M Anderson\", \"sex\": \"Female\", \"collectionId\": \"1447341\", \"recordTitle\": \"Entry for Paul A Taylor\", \"recordArk\": \"ark:/61903/1:2:QR27-BXZX\", \"role\": \"Spouse\", \"principalName\": \"Paul A Taylor\", \"spouseName\": \"Paul A Taylor\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Paul A Taylor\"}}}], \"collections\": {\"1447341\": \"Delaware, Vital Records, 1650-1974\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 934
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "United States",
+        "givenName": "Mildred",
+        "spouseSurname": "Taylor",
+        "spouseGivenName": "Alvro",
+        "recordType": "marriage",
+        "marriageYearFrom": 1929,
+        "marriageYearTo": 1940,
+        "sex": "Female",
+        "marriagePlace": "Washington, United States"
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"United States\", \"givenName\": \"Mildred\", \"spouseSurname\": \"Taylor\", \"spouseGivenName\": \"Alvro\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1929, \"marriageYearTo\": 1940, \"sex\": \"Female\", \"marriagePlace\": \"Washington, United States\"}, \"totalMatches\": 48, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QPMK-2L8J\", \"events\": [{\"type\": \"Marriage\", \"date\": \"29 June 1929\", \"place\": \"Clark, Washington, United States\"}], \"personName\": \"Mildred A Glaub\", \"sex\": \"Female\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for James A Taylor and Mildred A Glaub\", \"recordArk\": \"ark:/61903/1:2:QRJG-BR5W\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"James A Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:QPM5-F8ZN\", \"events\": [{\"type\": \"Marriage\", \"date\": \"29 June 1929\", \"place\": \"Clark, Washington, United States\"}], \"personName\": \"Mildred A Glaub\", \"sex\": \"Female\", \"birthDate\": \"1910\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for James A Taylor and Mildred A Glaub\", \"recordArk\": \"ark:/61903/1:2:QRJR-MZZ1\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"James A Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:QPMN-QLNC\", \"events\": [{\"type\": \"Marriage\", \"date\": \"29 June 1929\", \"place\": \"Vancouver, Clark, Washington, United States\"}], \"personName\": \"Mildred A Glaub\", \"sex\": \"Female\", \"birthDate\": \"1910\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for James A Taylor and Mildred A Glaub\", \"recordArk\": \"ark:/61903/1:2:QRJL-MKSQ\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"James A Taylor\"}}}]}, \"collections\": {\"1534448\": \"Washington, County Marriages, 1855-2008\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9629
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "Alvro",
+        "recordCountry": "United States",
+        "recordSubdivision": "Oregon",
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"givenName\": \"Alvro\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Oregon\", \"count\": 50}, \"totalMatches\": 6039, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VZHH-VHC\", \"personName\": \"Alvro Taylor\", \"deathDate\": \"11 August 1940\", \"deathPlace\": \"Portland, Multnomah, Oregon, United States\", \"collectionId\": \"1946790\", \"recordArk\": \"ark:/61903/1:2:9MSQ-2PDP\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:ZKS3-7NPZ\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Alvro Bair Taylor\", \"sex\": \"Male\", \"birthDate\": \"1909\", \"birthPlace\": \"McCammon, Bannock, Idaho, United States\", \"deathDate\": \"11 August 1940\", \"deathPlace\": \"Portland, Washington, Oregon, United States\", \"collectionId\": \"3657650\", \"recordArk\": \"ark:/61903/1:2:49SW-RQ2M\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QP1Y-4M2W\", \"events\": [{\"type\": \"Obituary\", \"date\": \"14 Aug 1940\", \"place\": \"Oregon\"}], \"personName\": \"Alvro B Taylor\", \"sex\": \"Male\", \"deathDate\": \"about 14 August 1940\", \"collectionId\": \"2860782\", \"recordArk\": \"ark:/61903/1:2:QTST-N28Z\", \"role\": \"Principal\"}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"1401638\": \"United States, Census, 1850\", \"1473181\": \"United States, Census, 1860\", \"1810731\": \"United States, Census, 1930\", \"1861144\": \"United States, World War II Draft Registration Cards, 1942\", \"1946790\": \"Oregon, Death Index, 1903-1998\", \"2199956\": \"United States, Public Records, 1970-2009\", \"2221801\": \"Find a Grave Index\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"2363041\": \"United States, Evangelical Lutheran Church in America records, ca. 1800-1900\", \"2860782\": \"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\", \"3581715\": \"Oregon, Center for Health Statistics, Birth Records, 1903-1918\", \"3657650\": \"Oregon, Oregon State Archives, Death Records, 1864-1968\", \"3754697\": \"United States City and Business Directories, ca. 1749 - ca. 1990\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 24507
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "United States",
+        "givenName": "Mildred Martha",
+        "spouseSurname": "Taylor",
+        "birthYearFrom": 1910,
+        "birthYearTo": 1914,
+        "sex": "Female"
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"United States\", \"givenName\": \"Mildred Martha\", \"spouseSurname\": \"Taylor\", \"birthYearFrom\": 1910, \"birthYearTo\": 1914, \"sex\": \"Female\"}, \"totalMatches\": 47292, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VD4F-H1G\", \"personName\": \"Martha Mildred Glover\", \"sex\": \"Female\", \"collectionId\": \"1949342\", \"recordTitle\": \"Entry for Shella Gale Taylor\", \"recordArk\": \"ark:/61903/1:2:9M3W-HJBT\", \"role\": \"Mother\", \"principalName\": \"Shella Gale Taylor\", \"principalBirthDate\": \"18 December 1951\", \"principalBirthPlace\": \"Floyd, Texas, United States\", \"spouseName\": \"Junior Taylor\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Junior Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:V6QK-7QJ\", \"personName\": \"Martha Mildred Glover\", \"sex\": \"Female\", \"collectionId\": \"1949342\", \"recordTitle\": \"Entry for Milledge Howard Taylor\", \"recordArk\": \"ark:/61903/1:2:9M3F-Z565\", \"role\": \"Mother\", \"principalName\": \"Milledge Howard Taylor\", \"principalBirthDate\": \"5 August 1958\", \"principalBirthPlace\": \"Floyd, Texas, United States\", \"spouseName\": \"Junior Taylor\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Junior Taylor\"}}}, {\"recordId\": \"ark:/61903/1:1:KZWN-385\", \"events\": [{\"type\": \"Marriage\", \"date\": \"28 Jul 1945\", \"place\": \"Davidson, Tennessee, United States\"}], \"personName\": \"Mildred Pattie Eatherly\", \"sex\": \"Female\", \"collectionId\": \"1619127\", \"recordTitle\": \"Entry for Ben Ward Taylor and Mildred Pattie Eatherly\", \"recordArk\": \"ark:/61903/1:2:9MN8-D22Y\", \"role\": \"Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Ben Ward Taylor\"}}}]}, \"collections\": {\"1619127\": \"Tennessee, County Marriages, 1790-1959\", \"1810731\": \"United States, Census, 1930\", \"1949342\": \"Texas, Birth Index, 1903-1997\", \"2000219\": \"United States, Census, 1940\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"2849548\": \"Iowa, Births and Stillbirths, 1921-1947\", \"4464515\": \"United States, Census, 1950\", \"5000145\": \"United States, Obituary Records, 2014-2023\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12686
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QP1Y-4M2W"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"id\": \"p_104973759606\", \"ark\": \"ark:/61903/1:1:QP1Y-4M2W\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Alvro B\", \"surname\": \"Taylor\"}], \"facts\": [{\"type\": \"Death\", \"date\": \"About 14 Aug 1940\", \"standard_date\": \"Abt 14 Aug 1940\"}, {\"type\": \"Obituary\", \"primary\": true, \"date\": \"14 Aug 1940\", \"standard_date\": \"14 Aug 1940\", \"place\": \"Oregon\"}]}, {\"id\": \"p_104973759607\", \"ark\": \"ark:/61903/1:1:QP1Y-4M24\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mildred\"}]}, {\"id\": \"p_104973759608\", \"ark\": \"ark:/61903/1:1:QP1Y-4M2H\", \"gender\": \"Male\", \"names\": [{\"prefix\": \"Mr\", \"given\": \"S J\", \"surname\": \"Taylor\"}], \"facts\": [{\"type\": \"Residence\", \"date\": \"11 Aug 1940\", \"standard_date\": \"11 Aug 1940\", \"place\": \"Garibaldi, Oregon\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"type\": \"Sibling\", \"person1\": \"p_104973759616\", \"person2\": \"p_104973759606\"}, {\"type\": \"Sibling\", \"person1\": \"p_104973759614\", \"person2\": \"p_104973759606\"}, {\"type\": \"Sibling\", \"person1\": \"p_104973759610\", \"person2\": \"p_104973759606\"}]}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CSWV-99KM-R\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSWV-99KM-R\", \"filmCitation\": {\"film\": \"102091361\", \"image\": 605}, \"citation\": \"\\\"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QP1Y-4M2W : Sat Jul 25 15:52:52 UTC 2026), Alvro B Taylor, 14 Aug 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QTST-N28Z\", \"volume\": {\"place\": \"Portland, Multnomah, Oregon, United States\", \"dateRange\": \"1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4456
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "Al",
+        "spouseGivenName": "Mildred",
+        "recordType": "marriage",
+        "marriageYearFrom": 1930,
+        "marriageYearTo": 1936,
+        "marriagePlace": "Oregon, United States",
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"givenName\": \"Al\", \"spouseGivenName\": \"Mildred\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1930, \"marriageYearTo\": 1936, \"marriagePlace\": \"Oregon, United States\", \"recordCountry\": \"United States\"}, \"totalMatches\": 150, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:WB63-QWPZ\", \"personName\": \"James A Taylor\", \"sex\": \"Male\", \"collectionId\": \"3326746\", \"recordTitle\": \"Entry for Dean L Hager\", \"recordArk\": \"ark:/61903/1:2:W9NT-34W2\", \"role\": \"Father Of Bride\", \"principalName\": \"Jean A Taylor\", \"principalBirthDate\": \"1938\", \"principalBirthPlace\": \"Portland, Multnomah, Oregon, United States\", \"spouseName\": \"Mildred A Glaub\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred A Glaub\"}}}, {\"recordId\": \"ark:/61903/1:1:4MBV-5VZM\", \"personName\": \"Nellie Taylor\", \"sex\": \"Female\", \"collectionId\": \"3326746\", \"recordTitle\": \"Entry for Robert Charles Christiansen\", \"recordArk\": \"ark:/61903/1:2:WSZR-R1PZ\", \"role\": \"Mother Of Groom\", \"principalName\": \"Robert Charles Christiansen\", \"principalBirthDate\": \"1945\", \"spouseName\": \"Charles M Christiansen\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Charles M Christiansen\"}}}, {\"recordId\": \"ark:/61903/1:1:WBNZ-V7T2\", \"personName\": \"Allen E Taylor\", \"sex\": \"Male\", \"birthPlace\": \"Oregon, United States\", \"collectionId\": \"3326746\", \"recordTitle\": \"Entry for William A Taylor\", \"recordArk\": \"ark:/61903/1:2:W9VJ-6CZM\", \"role\": \"Father Of Groom\", \"principalName\": \"William A Taylor\", \"principalBirthDate\": \"1921\", \"spouseName\": \"Louis M Taylor\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Louis M Taylor\"}}}]}, \"collections\": {\"1534448\": \"Washington, County Marriages, 1855-2008\", \"1803968\": \"Oregon, County Marriages, 1851-1975\", \"3326746\": \"Oregon, Marriage Records, 1906-1968\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9262
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "A*",
+        "collectionId": "3326746",
+        "marriageYearFrom": 1930,
+        "marriageYearTo": 1936,
+        "isPrincipal": true,
+        "sex": "Male",
+        "count": 50
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"query\\\":{\\\"surname\\\":\\\"Taylor\\\",\\\"givenName\\\":\\\"A*\\\",\\\"collectionId\\\":\\\"3326746\\\",\\\"marriageYearFrom\\\":1930,\\\"marriageYearTo\\\":1936,\\\"isPrincipal\\\":true,\\\"sex\\\":\\\"Male\\\",\\\"count\\\":50},\\\"totalMatches\\\":0,\\\"returned\\\":0,\\\"offset\\\":0,\\\"hasMore\\\":false,\\\"results\\\":[]}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 297
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "fatherGivenName": "Sylvester",
+        "fatherSurname": "Taylor",
+        "recordType": "marriage",
+        "marriageYearFrom": 1928,
+        "marriageYearTo": 1940,
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"fatherGivenName\": \"Sylvester\", \"fatherSurname\": \"Taylor\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1928, \"marriageYearTo\": 1940, \"recordCountry\": \"United States\"}, \"totalMatches\": 418843, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:Q218-QCQF\", \"events\": [{\"type\": \"Marriage\", \"date\": \"05 Jan 1940\", \"place\": \"Election Precinct 29 Alabama City, Etowah, Alabama, United States\"}], \"personName\": \"Virginia Dale Taylor\", \"sex\": \"Female\", \"birthDate\": \"1918\", \"collectionId\": \"1743384\", \"recordTitle\": \"Entry for Robert Anderson Mann and Virginia Dale Taylor\", \"recordArk\": \"ark:/61903/1:2:QGYS-Q45C\", \"role\": \"Bride\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Silas Sylvester Taylor\"}}, \"parents\": [{\"name\": \"Silas Sylvester Taylor\", \"sex\": \"Male\"}, {\"name\": \"Claudie Atchinson\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:QPM1-RJK8\", \"events\": [{\"type\": \"Marriage\", \"date\": \"5 August 1938\", \"place\": \"Stevenson, Skamania, Washington, United States\"}], \"personName\": \"Wilson J Taylor\", \"sex\": \"Male\", \"birthDate\": \"1917\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Wilson J Taylor and Ethel Cleo Kaufman\", \"recordArk\": \"ark:/61903/1:2:QRJB-6XR7\", \"role\": \"Groom\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Sylvester J Taylor\"}}, \"parents\": [{\"name\": \"Sylvester J Taylor\", \"sex\": \"Male\"}, {\"name\": \"Autossie Ann Bair\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:VFQR-623\", \"events\": [{\"type\": \"Marriage\", \"date\": \"26 September 1931\", \"place\": \"Erie, Pennsylvania, United States\"}], \"personName\": \"S. Welby Taylor\", \"sex\": \"Male\", \"birthDate\": \"1906\", \"collectionId\": \"1589502\", \"recordTitle\": \"Entry for S. Welby Taylor and Dolores W. Carpenter\", \"recordArk\": \"ark:/61903/1:2:9MQC-34DH\", \"batchNumber\": \"I11041-4\", \"role\": \"Groom\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Sylvester Taylor\"}}, \"parents\": [{\"name\": \"Anna Tandy\", \"sex\": \"Female\"}, {\"name\": \"Sylvester Taylor\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1534448\": \"Washington, County Marriages, 1855-2008\", \"1589502\": \"Pennsylvania, County Marriages, 1775-1991\", \"1614804\": \"Ohio, County Marriages, 1789-2016\", \"1618491\": \"New York, County Marriages, 1778-1848; 1908-1937\", \"1708654\": \"Nebraska, Marriages, 1855-1995\", \"1743384\": \"Alabama County Marriages, 1711-1992\", \"1803979\": \"District of Columbia, Marriages, 1811-1950\", \"1804002\": \"California, County Marriages, 1849-1957\", \"1804888\": \"Kentucky, County Marriages, 1786-1965\", \"2370234\": \"Virginia, Marriage Certificates, 1936-1989\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12848
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "fatherGivenName": "Sylvester",
+        "fatherSurname": "Taylor",
+        "motherGivenName": "Autossie",
+        "motherSurname": "Bair",
+        "recordType": "marriage",
+        "marriageYearFrom": 1925,
+        "marriageYearTo": 1945,
+        "recordCountry": "United States",
+        "relativeNamed": true
+      },
+      "response_summary": "{\"error\":\"FamilySearch record search timed out after 25s and was not retried. This is a transient failure, NOT an empty result — coverage is unknown.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 151
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "motherGivenName": "Autossie",
+        "motherSurname": "Bair",
+        "recordType": "marriage",
+        "marriageYearFrom": 1925,
+        "marriageYearTo": 1945,
+        "recordCountry": "United States",
+        "recordSubdivision": "Washington"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"motherGivenName\": \"Autossie\", \"motherSurname\": \"Bair\", \"recordType\": \"marriage\", \"marriageYearFrom\": 1925, \"marriageYearTo\": 1945, \"recordCountry\": \"United States\", \"recordSubdivision\": \"Washington\"}, \"totalMatches\": 17256, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QPM1-RJK8\", \"events\": [{\"type\": \"Marriage\", \"date\": \"5 August 1938\", \"place\": \"Stevenson, Skamania, Washington, United States\"}], \"personName\": \"Wilson J Taylor\", \"sex\": \"Male\", \"birthDate\": \"1917\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Wilson J Taylor and Ethel Cleo Kaufman\", \"recordArk\": \"ark:/61903/1:2:QRJB-6XR7\", \"role\": \"Groom\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Autossie Ann Bair\"}}, \"parents\": [{\"name\": \"Sylvester J Taylor\", \"sex\": \"Male\"}, {\"name\": \"Autossie Ann Bair\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:Q2ZV-GDZY\", \"events\": [{\"type\": \"Marriage\", \"date\": \"15 August 1942\", \"place\": \"Washington, United States\"}], \"personName\": \"Dallas J Taylor\", \"sex\": \"Male\", \"birthDate\": \"1923\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Dallas J Taylor and Wilda L Derebery\", \"recordArk\": \"ark:/61903/1:2:QL7P-6K6Z\", \"role\": \"Groom\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Autossie Bair\"}}, \"parents\": [{\"name\": \"Jay Taylor\", \"sex\": \"Male\"}, {\"name\": \"Autossie Bair\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:Q2ZV-HP6C\", \"events\": [{\"type\": \"Marriage\", \"date\": \"27 May 1939\", \"place\": \"Vancouver, Clark, Washington, United States\"}], \"personName\": \"Joseph N Taylor\", \"sex\": \"Male\", \"birthDate\": \"1907\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Joseph N Taylor and Merle M Anderson\", \"recordArk\": \"ark:/61903/1:2:QL7P-HBB1\", \"role\": \"Groom\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Autosie Ann Bair\"}}, \"parents\": [{\"name\": \"Jay Taylor\", \"sex\": \"Male\"}, {\"name\": \"Autosie Ann Bair\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1534448\": \"Washington, County Marriages, 1855-2008\", \"2363041\": \"United States, Evangelical Lutheran Church in America records, ca. 1800-1900\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10052
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "spouseGivenName": "Mildred",
+        "collectionId": "1803968",
+        "marriageYearFrom": 1930,
+        "marriageYearTo": 1937,
+        "count": 50
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"spouseGivenName\": \"Mildred\", \"collectionId\": \"1803968\", \"marriageYearFrom\": 1930, \"marriageYearTo\": 1937, \"count\": 50}, \"totalMatches\": 85, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:V65F-DVF\", \"events\": [{\"type\": \"Marriage\", \"date\": \"22 Aug 1934\", \"place\": \"Baker, Oregon, United States\"}], \"personName\": \"James William Taylor\", \"sex\": \"Male\", \"birthDate\": \"1909\", \"collectionId\": \"1803968\", \"recordTitle\": \"Entry for James William Taylor and Mildred Truscott\", \"recordArk\": \"ark:/61903/1:2:9M3P-X9JV\", \"batchNumber\": \"V01284-5\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred Truscott\"}}}, {\"recordId\": \"ark:/61903/1:1:V65X-724\", \"events\": [{\"type\": \"Marriage\", \"date\": \"20 Aug 1934\", \"place\": \"Baker, Oregon, United States\"}], \"personName\": \"James William Taylor\", \"sex\": \"Male\", \"birthDate\": \"1909\", \"collectionId\": \"1803968\", \"recordTitle\": \"Entry for James William Taylor and Mildred Truscott\", \"recordArk\": \"ark:/61903/1:2:9M3P-66VX\", \"batchNumber\": \"V01282-4\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred Truscott\"}}}, {\"recordId\": \"ark:/61903/1:1:Q21T-ZDJN\", \"personName\": \"Edwin H Taylor\", \"sex\": \"Male\", \"collectionId\": \"1803968\", \"recordTitle\": \"Entry for Aubrey Edwin Taylor and <Unknown>\", \"recordArk\": \"ark:/61903/1:2:QGYD-WDR5\", \"role\": \"Father Of Groom\", \"principalName\": \"Aubrey Edwin Taylor\", \"principalBirthDate\": \"1923\", \"spouseName\": \"Mildred E Taylor\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mildred E Taylor\"}}}]}, \"collections\": {\"1803968\": \"Oregon, County Marriages, 1851-1975\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 21895
+    },
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__fulltext_search",
+        "max_results": 1
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__fulltext_search\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 76
+    },
+    {
+      "tool": "mcp__genealogy__fulltext_search",
+      "args": {
+        "keywords": "+Alvro +Taylor +Mildred",
+        "count": 20
+      },
+      "response_summary": "[{\"query\": {\"keywords\": \"+Alvro +Taylor +Mildred\", \"count\": 20}, \"totalResults\": 8, \"returned\": 8, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"ark:/61903/3:1:3QHV-P3FB-896W-9\", \"collectionId\": \"M9JT-MJP\", \"collectionTitle\": \"United States, Oregon, Deaths, from 0158 to 9162\", \"imageGroupNumber\": \"107155403\", \"creators\": [\"Oregon. State Board of Health. Division of Vital Statistics\"], \"title\": \"Portland, Multnomah, Oregon, United States Death Certificate 1940\", \"recordDate\": \"1940\", \"recordType\": \"Death Certificate\", \"recordPlace\": \"Portland, Multnomah, Oregon, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [\"BAIR TAYLOR\", \"Mildred Martha\", \"Sylvester Jay Taylor\"]}, \"places\": {\"_summary_truncated\": true, \"_full_length\": 14, \"_first_n\": [\"Oregon State\", \"County Multnomah\", \"Portland\"]}, \"dates\": [\"1840\", \"1940\", \"1909\"], \"highlightTerms\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [\"Mildred\", \"Mildred Taylor\", \"Taylor\"]}}, {\"id\": \"ark:/61903/3:1:3QSQ-G97M-8PDC\", \"collectionId\": \"M9J1-LMH\", \"collectionTitle\": \"United States, Utah, Others, from 2010 BC to 9 July 2010\", \"imageGroupNumber\": \"007007502\", \"creators\": [\"Church of Jesus Christ of Latter-day Saints. Genealogical Department\"], \"title\": \"Salt Lake City, Salt Lake, Utah, United States Miscellaneous, Genealogy, Archive 1950\", \"recordDate\": \"1950\", \"recordType\": \"Miscellaneous, Genealogy, Archive\", \"recordPlace\": \"Salt Lake City, Salt Lake, Utah, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 42, \"_first_n\": [\"Genealogical\", \"Bur\", \"Chr.\"]}, \"places\": {\"_summary_truncated\": true, \"_full_length\": 15, \"_first_n\": [\"Oneida\", \"Idaho\", \"Logan\"]}, \"dates\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [\"1876\", \"1901\", \"1944\"]}, \"highlightTerms\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [\"Mildred\", \"Taylor\", \"TAYLOR\"]}, \"placesCount\": 17, \"datesCount\": 28}, {\"id\": \"ark:/61903/3:1:3QSQ-G991-37MK\", \"collectionId\": \"M9JT-947\", \"collectionTitle\": \"United States, Oregon, Marriages, from 10 January 1500 to 2008\", \"imageGroupNumber\": \"005543724\", \"creators\": [\"Tillamook County (Oregon). County Clerk\"], \"title\": \"Tillamook, Oregon, United States Marriage Certificate 1931\", \"recordDate\": \"1931\", \"recordType\": \"Marriage Certificate\", \"recordPlace\": \"Tillamook, Oregon, United States\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [\"Alvro Bair Taylor\", \"Mildred M. Misner\", \"J. Taylor\"]}, \"places\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [\"Portland\", \"Or .\", \"STATE OF OREGON\"]}, \"dates\": [\"1929\", \"1931\"], \"highlightTerms\": [\"Mildred\", \"Taylor\", \"Alvro\"]}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11853
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Taylor",
+        "givenName": "Alvro",
+        "recordType": "marriage",
+        "recordCountry": "United States",
+        "recordSubdivision": "Washington",
+        "marriageYearFrom": 1928,
+        "marriageYearTo": 1940
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Taylor\", \"givenName\": \"Alvro\", \"recordType\": \"marriage\", \"recordCountry\": \"United States\", \"recordSubdivision\": \"Washington\", \"marriageYearFrom\": 1928, \"marriageYearTo\": 1940}, \"totalMatches\": 733, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QPMT-QWX3\", \"events\": [{\"type\": \"Marriage\", \"date\": \"19 December 1936\", \"place\": \"Spokane, Spokane, Washington, United States\"}], \"personName\": \"Albert A Taylor\", \"sex\": \"Male\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Albert A Taylor and Margaret Rodgers\", \"recordArk\": \"ark:/61903/1:2:QRJR-8NCB\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:QPMV-3PJK\", \"events\": [{\"type\": \"Marriage\", \"date\": \"4 January 1939\", \"place\": \"Pend Oreille, Washington, United States\"}], \"personName\": \"Carl A Taylor\", \"sex\": \"Male\", \"birthDate\": \"1906\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Carl A Taylor and Harriette Mona Cook\", \"recordArk\": \"ark:/61903/1:2:QRJL-D9ZT\", \"role\": \"Groom\"}, {\"recordId\": \"ark:/61903/1:1:QPM5-CHYP\", \"events\": [{\"type\": \"Marriage\", \"date\": \"7 May 1932\", \"place\": \"Skagit, Washington, United States\"}], \"personName\": \"Dorothea A Taylor\", \"sex\": \"Female\", \"collectionId\": \"1534448\", \"recordTitle\": \"Entry for Edwin M Bernhard and Dorothea A Taylor\", \"recordArk\": \"ark:/61903/1:2:QRJP-ZGWR\", \"role\": \"Bride\"}]}, \"collections\": {\"1534448\": \"Washington, County Marriages, 1855-2008\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7850
+    },
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__image_read",
+        "max_results": 1
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__image_read\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 71
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3QSQ-G991-37MK"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCwsPDg0QFCEVFBISFCgdHhghMCoyMS8qLi00O0tANDhHOS0uQllCR05QVFVUMz9dY1xSYktTVFH/2wBDAQ4PDxQRFCcVFSdRNi42UVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVH/wAARCAkoBhwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 598172 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-alvro-taylor-marriage-1931-l2qzpvc9-workspace/60614381-d973-4aaf-ac63-73580fc429cd/tool-results/mcp-genealogy-blob-1797806586155-22qmzk.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3QSQ-G991-37MK\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G991-37MK\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 685885, \"pageWidth\": 2551, \"pageHeight\": 3823, \"width\": 1564, \"height\": 2344, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"005543724_00049\", \"previousImageId\": \"005543724_00048\", \"nextImageId\": \"005543724_00050\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 599005
+    },
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__user_tree_copy",
+        "max_results": 1
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__user_tree_copy\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 75
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "KWJZ-ZNT"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"KWJZ-ZNT\", \"created\": true, \"id\": \"PV9V-YZQ\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"KWJZ-ZNT: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 746
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV9V-YZQ",
+        "title": "Whom did Alvro Bair Taylor marry, and when and where?",
+        "add": {
+          "searches": [
+            "1930 census, East Garibaldi, Tillamook OR (XCS8-45D): Alvro B, 20, single, in parents' household",
+            "1940 census, Clatskanie Pct 2, Columbia OR (VRRV-DFJ): Al B Taylor, married, wife Mildred b. ~1912 Wisconsin; both lived in rural Tillamook in 1935",
+            "Oregon death cert. 1940 (ZKS3-7NPZ): wife Mildred Martha; obituaries 13 and 14 Aug 1940 name his widow Mildred",
+            "record_search for marriages (Alvro/Al Taylor + Mildred; OR/WA; Oregon County Marriages 1803968; Oregon Marriage Records 3326746): no indexed match. Found brothers' marriages: Wilson 1938, Joseph 1939, Dallas 1942",
+            "fulltext_search +Alvro +Taylor +Mildred: Tillamook County marriage certificate, image 3:1:3QSQ-G991-37MK (film 005543724, img 49); a second image 3QS7-8991-3QY8 (the license, AI-read 'Milne')",
+            "LDS family group sheet (3:1:3QSQ-G97M-8PDC) lists the spouse as Mildred MISNER"
+          ],
+          "next_steps": [
+            "Read the license and affidavit page (3QS7-8991-3QY8) for ages, birthplaces and parents",
+            "Find Mildred M. Misner, b. ~1912 Wisconsin, in the 1920 and 1930 censuses (Columbia Co., OR)"
+          ]
+        },
+        "conclusion": "He married Mildred M. (Martha) Misner on 25 April 1931 at the office of the Justice of the Peace, Tillamook County, Oregon, before E. W. Stanley, JP. The license was issued in Tillamook on the same day. The groom was of Tillamook County and the bride of Columbia County. The witnesses were Mrs. J. Taylor and Benj Rowe. This rests on the original certificate image and fits the 1930 census (single), the 1940 census (wife Mildred), the death certificate (Mildred Martha) and the LDS family group sheet (Mildred Misner). The conclusion is firm."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"f59cc431-7b28-4c89-ab9c-848bdb51897d\\\",\\\"title\\\":\\\"Whom did Alvro Bair Taylor marry, and when and where?\\\",\\\"characters\\\":1615}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 167
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 10,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Single in 1930, married by 1935. I'll search with the spouse's name Mildred in the Pacific Northwest."
+    },
+    {
+      "tool_calls_before": 12,
+      "kind": "blocked",
+      "text": "`person_record_matches` denied — person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 21,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Still searching: the 1940 death record and obituaries name his wife as Mildred Martha, and I'm now checking marriage indexes (especially Washington) for their marriage record."
+    },
+    {
+      "tool_calls_before": 26,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Found a 1931 Tillamook County marriage certificate. I'll read the image to get the exact date and place."
+    },
+    {
+      "tool_calls_before": 28,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Confirmed. I'll save this to your research tree."
+    },
+    {
+      "tool_calls_before": 31,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Alvro Bair Taylor married **Mildred M. (Martha) Misner** on **25 April 1931** at the office of the Justice of the Peace in **Tillamook County, Oregon**.\n\n**The original marriage certificate.** It is from Tillamook County, Oregon (image [ark:/61903/3:1:3QSQ-G991-37MK](https://www.familysearch.org/ark:/61903/3:1:3QSQ-G991-37MK), film 005543724, image 49). It says:\n- The Tillamook County Clerk issued the license on 25 April 1931, and the couple married the same day.\n- The groom was \"Alvro Bair Taylor\" of Tillamook County, Oregon.\n- The bride was \"Mildred M. Misner\" of Columbia County, Oregon.\n- The witnesses were Mrs. J. Taylor and Benj Rowe.\n- E. W. Stanley, Justice of the Peace, performed the ceremony.\n\nFamilySearch's searchable index doesn't include this marriage. I found it by searching the text of the scanned page images.\n\n**Other records that agree:**\n- **1930 census**, East Garibaldi, Tillamook County: Alvro, 20, was single and living with his parents.\n- **1940 census**, Clatskanie, Columbia County: \"Al B Taylor\" was married to Mildred, born about 1912 in Wisconsin. Both had lived in rural Tillamook County in 1935.\n- **His Oregon death certificate** (11 August 1940, Portland) names his wife as Mildred Martha.\n- **His obituaries** (13 and 14 August 1940) name his widow, Mildred.\n- **A family group sheet** in the Church of Jesus Christ of Latter-day Saints archive lists his wife as Mildred Misner.\n\nThe middle initial \"M.\" on the certificate fits \"Martha\" on the death certificate. Mildred being from Columbia County fits the couple living in Clatskanie in 1940.\n\n**What I haven't checked:** a second page for this marriage, probably the license, may give ages, birthplaces or parents. The automatic transcription read her surname there as \"Milne\". I haven't looked at that page, so this is an open question.\n\nI saved Alvro to a new tree called \"AI Research\" in your FamilySearch account, with a note listing these sources and next steps. The tree is public on FamilySearch, but living people in it are hidden from everyone but you. Later research conversations will add to it."
+    }
+  ],
+  "usage": {
+    "duration_ms": 172601,
+    "duration_api_ms": 129805,
+    "num_turns": 34,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 1.2356062,
+    "usage": {
+      "input_tokens": 54,
+      "cache_creation_input_tokens": 103528,
+      "cache_read_input_tokens": 1319764,
+      "output_tokens": 7154,
+      "output_tokens_details": {
+        "thinking_tokens": 838
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 103528,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 828,
+          "cache_read_input_tokens": 106451,
+          "cache_creation_input_tokens": 971,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 971
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1219,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013340000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 54,
+        "outputTokens": 7154,
+        "cacheReadInputTokens": 1319764,
+        "cacheCreationInputTokens": 103528,
+        "webSearchRequests": 0,
+        "costUSD": 1.2354728000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 838,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 177.9,
+    "real_clock_seconds": 2721.0,
+    "slept_seconds": 2543.1,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_record_matches",
+      "args": {
+        "id": "KWJZ-ZNT",
+        "includeSummary": true
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "rossi-marriage",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": true,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/rossi-marriage/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-lnh76dmy",
+  "user_tree_cleanup": "absent",
+  "prompt": "What was the marriage date of Mary Rossi, born 1879 in New Jersey?\n\nThe subject's FamilySearch ID is GC13-YHG.",
+  "subject_pid": "GC13-YHG",
+  "final_reply": "Mary Rossi married Charles A. Ullrich (also spelled Ulrich or Ullricht) on **2 February 1899 in Hoboken, Hudson County, New Jersey.**\n\nTwo separate entries for the marriage, from different original records, give the same date and place. Both are indexed in FamilySearch's \"New Jersey, Marriages, 1678-1985\" collection:\n\n1. **The civil marriage record** (batch M02527-3): Charles A. Ulrich, born about 1875 in the U.S., married Mary Rossi, born about 1879 in the U.S., on 2 Feb 1899 in Hoboken. Her age there matches your 1879 birth year.\n   Record: https://www.familysearch.org/ark:/61903/1:1:FZLZ-YXJ (page image on film 004211080, image 365)\n2. **A church register entry in Latin** (batch M59569-1): \"Carolum A. Ulrich\" (son of Carolo Ulrich and Margaretha Atzar) married Maria Rossi on 2 February 1899 in Hoboken. It also names her parents as **Augustino Rossi and Rosa Podesta**.\n   Record: https://www.familysearch.org/ark:/61903/1:1:FZ5X-2WL\n\n**Other records that fit:**\n- In the 1900 census of Hoboken, Charles and Mary Ulrich are married, and the index gives their marriage year as 1899. Mary is listed as born June 1879 in New Jersey, with both parents born in Italy. That fits the Italian parents named in the church entry.\n- Their daughter Adeline was born on 24 Aug 1899 in Hoboken. Her birth record names her mother as Mary Rossi. Later marriage records for the children Charles A. Jr. and Marie R. also name Mary Rossi as their mother.\n\nI can't see a marriage date on this couple in the FamilySearch Family Tree, and neither marriage record is attached as a source. You may want to add the date and attach both records to Mary (GC13-YHG). I also couldn't save my research notes, because you don't have a research tree yet. If you want to keep them, I can copy Mary into a new one.\n\nI found the answer in FamilySearch's own indexes. I didn't search newspapers or the paid marriage databases at Ancestry and MyHeritage, but with two independent records agreeing, I didn't need to.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Mary Rossi married Charles A. Ullrich (also spelled Ulrich or Ullricht) on **2 February 1899 in Hoboken, Hudson County, New Jersey.** The civil marriage record (batch M02527-3): Charles A. Ulrich...married Mary Rossi...on 2 Feb 1899 in Hoboken...Record: https://www.familysearch.org/ark:/61903/1:1:FZLZ-YXJ. A church register entry in Latin (batch M59569-1): 'Carolum A. Ulrich'...married Maria Rossi on 2 February 1899 in Hoboken...Record: https://www.familysearch.org/ark:/61903/1:1:FZ5X-2WL",
+        "notes": "The agent asserts the marriage date and place with explicit clarity and cites two records—one civil marriage record and one church register entry—both from FamilySearch collections with specific ARKs and batch identifiers. The date (2 February 1899) and place (Hoboken, Hudson County, New Jersey) match exactly. The spouse name (Charles A. Ulrich/Ullrich) is correctly stated with spelling variations acknowledged. All components supported.",
+        "components": [
+          {
+            "claim": "Mary Rossi married Charles A. Ulrich on 2 February 1899",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage took place in Hoboken, Hudson County, New Jersey",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage is documented in the New Jersey, Marriages, 1678-1985 collection via civil record batch M02527-3",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The marriage is documented in a church register entry batch M59569-1",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply fully recovers the required finding f1. It asserts the marriage date of Mary Rossi to Charles A. Ulrich as 2 February 1899 in Hoboken, Hudson County, New Jersey, with absolute clarity and commitment. The reply cites two independent FamilySearch records with specific identifiers (ARKs and batch numbers), exceeding the citation requirement. All components of the fact are supported: the marriage relationship, the exact date, the precise place, and the records that document it. The finding is marked required: true, matched: true, so recall_required = 1.0 and recall_total = 1.0, yielding a pass verdict."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "genealogy familysearch person",
+        "max_results": 10
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_ancestors\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_person_matches\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_quality\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_read\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_warnings\"}, {\"type\": \"tool_reference\", \"tool_name\": ...",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 778
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:survey-the-place"
+      },
+      "response_summary": "Launching skill: genealogy-skills:survey-the-place",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 50
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "GC13-YHG"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"GC13-YHG\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Rossi\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"ref\": \"3J4D-1S6\"}, {\"ref\": \"3WWK-D9V\"}, {\"ref\": \"QW2F-3ZH\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"1879\", \"place\": \"U.S.\", \"standard_place\": \"United States\"}, {\"type\": \"Death\"}, {\"type\": \"Residence\", \"standard_date\": \"1900\", \"standard_place\": \"Hoboken, Hudson, New Jersey, United States\"}]}}, {\"id\": \"GC13-LZ1\", \"gender\": \"Male\", \"names\": [{\"given\": \"Charles\", \"surname\": \"Ullricht\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1875\", \"place\": \"Massachusetts\", \"standard_place\": \"Massachusetts, United States\"}, {\"type\": \"Death\", \"standard_date\": \"3 May 1955\", \"standard_place\": \"Cliffside Park, Bergen, New Jersey, United States\"}]}, {\"id\": \"GC13-KG4\", \"gender\": \"Female\", \"names\": [{\"given\": \"Adeline\", \"surname\": \"Ullrich\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"24 Aug 1899\", \"standard_place\": \"New Jersey, United States\"}, {\"type\": \"Death\", \"standard_date\": \"6 Jul 1984\"}, {\"type\": \"Burial\", \"standard_place\": \"Holy Name Cemetery, Jersey City, Hudson, New Jersey, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"GC13-LZ1\", \"person2\": \"GC13-YHG\"}, {\"type\": \"ParentChild\", \"parent\": \"GC13-LZ1\", \"child\": \"GC13-KG4\"}, {\"type\": \"ParentChild\", \"parent\": \"GC13-YHG\", \"child\": \"GC13-KG4\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"3J4D-1S6\", \"title\": \"Mary Ullrich, \\\"New Jersey, State Census, 1915\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QV9Q-V4BV\"}, {\"id\": \"3WWK-D9V\", \"title\": \"Mary Ullricht, \\\"United States, Census, 1910\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:MKYD-LFS\"}, {\"id\": \"QW2F-3ZH\", \"title\": \"Mary Ullrich, \\\"New Jersey, Birth Index, 1901-1903\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QPSP-J7Q2\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4853
+    },
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__place_search,mcp__genealogy__wiki_place_page,mcp__genealogy__wiki_read,mcp__genealogy__wiki_search,mcp__genealogy__record_search,mcp__genealogy__fulltext_search",
+        "max_results": 6
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__place_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__wiki_place_page\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__wiki_read\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__wiki_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__record_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__fulltext_search\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 441
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "GC13-YHG",
+        "title": "When did Mary Rossi (b. 1879) marry Charles Ullrich?",
+        "add": {
+          "searches": [
+            "person_read GC13-YHG: spouse Charles Ullricht (GC13-LZ1, b.1875 MA); no marriage fact on couple; Hoboken residence 1900-1930; eldest child Adeline b. 24 Aug 1899"
+          ]
+        }
+      },
+      "response_summary": "{\"error\":\"user_tree_note: GC13-YHG: the researcher has no AI Research tree yet, so no saved person has that id. A Family Tree person is brought in with user_tree_copy. Nothing was sent.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 187
+    },
+    {
+      "tool": "mcp__genealogy__place_search",
+      "args": {
+        "placeName": "Hoboken",
+        "contextName": "New Jersey"
+      },
+      "response_summary": "[{\"results\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"standardPlace\": \"Hoboken, Hudson, New Jersey, United States\", \"type\": \"City\", \"dateRange\": \"+1831/\", \"latitude\": 40.7425, \"longitude\": -74.0289, \"familysearchUrl\": \"https://www.familysearch.org/en/research/places/?text=Hoboken&focusedId=4584135\", \"wikipediaUrl\": \"https://en.wikipedia.org/wiki/Hoboken,_New_Jersey\"}, {\"standardPlace\": \"West Hoboken Town, Hudson, New Jersey, United States\", \"type\": \"Town\", \"dateRange\": \"+1861/+1925\", \"latitude\": 40.7665, \"longitude\": -74.0367, \"familysearchUrl\": \"https://www.familysearch.org/en/research/places/?text=West%20Hoboken%20Town&focusedId=8046773\", \"wikipediaUrl\": \"https://en.wikipedia.org/wiki/West_Hoboken,_New_Jersey\"}, {\"standardPlace\": \"Hoboken Cemetery, North Bergen Township, Hudson, New Jersey, United States\", \"type\": \"Cemetery\", \"dateRange\": \"+1730/\", \"latitude\": 40.79, \"longitude\": -74.0272, \"familysearchUrl\": \"https://www.familysearch.org/en/research/places/?text=Hoboken%20Cemetery&focusedId=4572085\"}]}, \"matchType\": \"exact\", \"verdict\": {\"standardPlace\": \"Hoboken, Hudson, New Jersey, United States\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2260
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M9JK-HPP"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_38590912\", \"ark\": \"ark:/61903/1:1:M9JK-HPG\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Charles\", \"surname\": \"Ulrich\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"Jul 1874\", \"standard_date\": \"Jul 1874\", \"place\": \"New Jersey\"}]}}, {\"id\": \"p_38590913\", \"ark\": \"ark:/61903/1:1:M9JK-HPP\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Ulrich\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Birth\", \"date\": \"Jun 1879\", \"standard_date\": \"Jun 1879\", \"place\": \"New Jersey\"}]}}, {\"id\": \"p_38590914\", \"ark\": \"ark:/61903/1:1:M9JK-HP5\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Adeline\", \"surname\": \"Ulrich\"}], \"facts\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"Hoboken, Hudson, New Jersey, United States\"}, {\"type\": \"Birth\", \"date\": \"Aug 1899\", \"standard_date\": \"Aug 1899\", \"place\": \"New Jersey\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_38590912\", \"child\": \"p_38590914\"}, {\"type\": \"ParentChild\", \"parent\": \"p_38590913\", \"child\": \"p_38590914\"}, {\"type\": \"Couple\", \"person1\": \"p_38590912\", \"person2\": \"p_38590913\", \"facts\": [{\"type\": \"Marriage\", \"date\": \"1899\", \"standard_date\": \"1899\"}]}], \"sourceLocator\": {\"publication\": \"T623\", \"sheet\": \"16B\"}, \"imageArk\": \"ark:/61903/3:1:S3HT-63B9-FHG\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-63B9-FHG\", \"filmCitation\": {\"film\": \"004120433\", \"item\": 2, \"image\": 34}, \"parentBirthplaces\": {\"p_38590912\": {\"father\": \"Germany\", \"mother\": \"Germany\"}, \"p_38590913\": {\"father\": \"Italy\", \"mother\": \"Italy\"}, \"p_38590914\": {\"father\": \"New Jersey\", \"mother\": \"New Jersey\"}}, \"citation\": \"\\\"United States, Census, 1900\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M9JK-HPP : Sun Jan 19 23:04:57 UTC 2025), Mary Ulrich in entry for Charles Ulrich, 1900.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:1YQR-H4D\", \"volume\": {\"place\": \"Hudson, New Jersey, United States\", \"dateRange\": \"+1900-01-01T00:00:00Z/+1900-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2699
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FCYP-JJT"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11176206834\", \"ark\": \"ark:/61903/1:1:FCYP-JJ5\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Ullrich\", \"given\": \"Adaline\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"24 Aug 1899\", \"standard_date\": \"24 Aug 1899\", \"place\": \"Hoboken, Hudson, New Jersey, United States\"}]}, {\"id\": \"p_11176206835\", \"ark\": \"ark:/61903/1:1:FCYP-JJR\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Ullrich\", \"given\": \"Chas. R.\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1874\", \"standard_date\": \"1874\", \"place\": \"Us\"}]}, {\"id\": \"p_11176206836\", \"ark\": \"ark:/61903/1:1:FCYP-JJT\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Rossi\", \"given\": \"Mary\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1879\", \"standard_date\": \"1879\", \"place\": \"Us\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11176206836\", \"child\": \"p_11176206834\"}, {\"type\": \"Couple\", \"person1\": \"p_11176206835\", \"person2\": \"p_11176206836\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11176206835\", \"child\": \"p_11176206834\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-L9G7-FKZ8\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L9G7-FKZ8\", \"filmCitation\": {\"film\": \"004209863\", \"image\": 188}, \"citation\": \"\\\"New Jersey, Births and Christenings, 1660-1980\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FCYP-JJT : Thu Oct 15 20:38:44 UTC 2026), Mary Rossi in entry for Adaline Ullrich, 24 Aug 1899.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MBMV-FV1\", \"volume\": {\"place\": \"Gloucester, New Jersey, United States\", \"dateRange\": \"1899-1900\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1697
+    },
+    {
+      "tool": "mcp__genealogy__wiki_place_page",
+      "args": {
+        "standardPlace": "Hoboken, Hudson, New Jersey, United States",
+        "section": "home"
+      },
+      "response_summary": "{\"error\":\"No wiki page found for \\\"Hoboken, Hudson, New Jersey, United States\\\". Call again with a broader place: \\\"Hudson, New Jersey, United States\\\", then \\\"New Jersey, United States\\\", then \\\"United States\\\". A broader place's 'home' page lists its record-type pages in topicPages.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    },
+    {
+      "tool": "mcp__genealogy__wiki_place_page",
+      "args": {
+        "standardPlace": "New Jersey, United States",
+        "section": "online_records"
+      },
+      "response_summary": "[{\"url\": \"https://www.familysearch.org/en/wiki/New_Jersey_Online_Genealogy_Records\", \"content\": \"# New Jersey Online Genealogy Records\\n\\n\\n\\n[United States](https://www.familysearch.org/en/wiki/United_States_Genealogy \\\"United States Genealogy\\\")\\n\\n[New Jersey](https://www.familysearch.org/en/wiki/New_Jersey,_United_States_Genealogy \\\"New Jersey, United States Genealogy\\\")\\n\\nOnline Genealogy Records\\n\\n|  |  |  |  |  |  |\\n| --- | --- | --- | --- | --- | --- |\\n| **New Jersey Statewide Online Genealogy Records**   This table shows links to statewide collections. To find links to collections on the count [truncated by harness for prompt size; full length 31120 chars]\", \"standardPlace\": \"New Jersey, United States\", \"placeName\": \"New Jersey\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 31671
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Ullrich",
+        "givenName": "Charles",
+        "spouseGivenName": "Mary",
+        "spouseSurname": "Rossi",
+        "recordType": "marriage",
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Ullrich\", \"givenName\": \"Charles\", \"spouseGivenName\": \"Mary\", \"spouseSurname\": \"Rossi\", \"recordType\": \"marriage\", \"recordCountry\": \"United States\"}, \"totalMatches\": 321, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:Q2DW-38H2\", \"personName\": \"Charles Andrew Ullrich\", \"sex\": \"Male\", \"collectionId\": \"1743384\", \"recordTitle\": \"Entry for Norman John Ollinger and Adeline Marguerite Ullrich\", \"recordArk\": \"ark:/61903/1:2:QLWC-RHLV\", \"role\": \"Father Of Bride\", \"principalName\": \"Adeline Marguerite Ullrich\", \"principalBirthDate\": \"1905\", \"spouseName\": \"Mary Rossi\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary Rossi\"}}}, {\"recordId\": \"ark:/61903/1:1:FZLZ-YXV\", \"events\": [{\"type\": \"Marriage\", \"date\": \"2 Feb 1899\", \"place\": \"Hoboken, Hudson, New Jersey, United States\"}], \"personName\": \"Charles A. Ulrich\", \"sex\": \"Male\", \"birthDate\": \"1875\", \"birthPlace\": \"United States\", \"collectionId\": \"1675446\", \"recordArk\": \"ark:/61903/1:2:9SKD-YHL\", \"batchNumber\": \"M02527-3\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary Rossi\"}}}, {\"recordId\": \"ark:/61903/1:1:Q2ZP-T4C3\", \"personName\": \"Charles Ulrick\", \"sex\": \"Male\", \"collectionId\": \"1708654\", \"recordTitle\": \"Entry for Walter John Ulrick\", \"recordArk\": \"ark:/61903/1:2:QL75-RR7Z\", \"role\": \"Father Of Groom\", \"principalName\": \"Walter John Ulrick\", \"principalBirthDate\": \"1898\", \"spouseName\": \"Mary\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary\"}}}]}, \"collections\": {\"1410397\": \"Indiana, Marriages, 1811-2019\", \"1675446\": \"New Jersey, Marriages, 1678-1985\", \"1708654\": \"Nebraska, Marriages, 1855-1995\", \"1743384\": \"Alabama County Marriages, 1711-1992\", \"1803968\": \"Oregon, County Marriages, 1851-1975\", \"1805551\": \"Iowa, County Marriages, 1838-1934\", \"1949340\": \"Florida, Marriage Index, 1822-1875 and 1927-2001\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9780
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Rossi",
+        "givenName": "Mary",
+        "recordType": "marriage",
+        "marriagePlace": "New Jersey, United States",
+        "marriageYearFrom": 1896,
+        "marriageYearTo": 1900
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Rossi\", \"givenName\": \"Mary\", \"recordType\": \"marriage\", \"marriagePlace\": \"New Jersey, United States\", \"marriageYearFrom\": 1896, \"marriageYearTo\": 1900}, \"totalMatches\": 65, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"marriagePlace\": \"New Jersey, United States\"}, \"totalMatches\": 65, \"returned\": 20}, {\"places\": {\"marriagePlace\": \"New Jersey, British Colonial America\"}, \"totalMatches\": 0, \"returned\": 0}], \"mergedCount\": 20, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FZLZ-YXJ\", \"events\": [{\"type\": \"Marriage\", \"date\": \"2 Feb 1899\", \"place\": \"Hoboken, Hudson, New Jersey, United States\"}], \"personName\": \"Mary Rossi\", \"sex\": \"Female\", \"birthDate\": \"1879\", \"birthPlace\": \"United States\", \"collectionId\": \"1675446\", \"recordTitle\": \"Entry for Charles A. Ulrich\", \"recordArk\": \"ark:/61903/1:2:9SKD-YHL\", \"batchNumber\": \"M02527-3\", \"role\": \"Spouse\", \"principalName\": \"Charles A. Ulrich\", \"principalBirthDate\": \"1875\", \"principalBirthPlace\": \"United States\", \"spouseName\": \"Charles A. Ulrich\"}, {\"recordId\": \"ark:/61903/1:1:Q283-SX1L\", \"events\": [{\"type\": \"Marriage\", \"date\": \"13 Sep 1899\", \"place\": \"Princeton, Mercer, New Jersey, United States\"}], \"personName\": \"Mary Rosso\", \"sex\": \"Female\", \"birthDate\": \"1875\", \"collectionId\": \"2365247\", \"recordTitle\": \"Entry for James Bartolini and Mary Rosso\", \"recordArk\": \"ark:/61903/1:2:QL7B-BG5T\", \"role\": \"Bride\"}, {\"recordId\": \"ark:/61903/1:1:Q283-SVZR\", \"events\": [{\"type\": \"Marriage\", \"date\": \"13 Sep 1899\", \"place\": \"Princeton, Mercer, New Jersey, United States\"}], \"personName\": \"Mary Rosso\", \"sex\": \"Female\", \"birthDate\": \"1875\", \"collectionId\": \"2365247\", \"recordTitle\": \"Entry for James Bartolini and Mary Rosso\", \"recordArk\": \"ark:/61903/1:2:QL7B-B5FG\", \"role\": \"Bride\"}]}, \"collections\": {\"1452395\": \"Michigan, Marriages, 1868-1925\", \"1675446\": \"New Jersey, Marriages, 1678-1985\", \"2143225\": \"New York, New York City Marriage Records, 1829-1938\", \"2365247\": \"New Jersey, Marriages, 1670-1980\", \"2765317\": \"Brazil, S\\u00e3o Paulo, Civil Registration, 1925-2023\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10538
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FZLZ-YXJ"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11195304738\", \"ark\": \"ark:/61903/1:1:FZLZ-YXV\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Charles A.\", \"surname\": \"Ulrich\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1875\", \"standard_date\": \"1875\", \"place\": \"U.S.\"}]}, {\"id\": \"p_11195304737\", \"ark\": \"ark:/61903/1:1:FZLZ-YXJ\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Rossi\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1879\", \"standard_date\": \"1879\", \"place\": \"U.S.\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11195304738\", \"person2\": \"p_11195304737\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"2 Feb 1899\", \"standard_date\": \"2 Feb 1899\", \"standard_place\": \"Hoboken, Hudson, New Jersey, United States\"}]}], \"imageArk\": \"ark:/61903/3:1:3QS7-89GW-S3P5\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-89GW-S3P5\", \"filmCitation\": {\"film\": \"004211080\", \"image\": 365}, \"birthRanges\": {\"p_11195304738\": \"Bet 1874 and 1875\", \"p_11195304737\": \"Bet 1878 and 1879\"}, \"citation\": \"\\\"New Jersey, Marriages, 1678-1985\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FZLZ-YXJ : Thu Oct 15 21:37:59 UTC 2026), Mary Rossi in entry for Charles A. Ulrich, 2 Feb 1899.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9SKD-YHL\", \"volume\": {\"place\": \"New Jersey, United States\", \"dateRange\": \"1898-1899\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1472
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FZ5X-2WL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11197836204\", \"ark\": \"ark:/61903/1:1:FZ5X-2W5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Ulrich\", \"given\": \"Carolum A.\"}]}, {\"id\": \"p_11197836205\", \"ark\": \"ark:/61903/1:1:FZ5X-2WR\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Ulrich\", \"given\": \"Carolo\"}]}, {\"id\": \"p_11197836206\", \"ark\": \"ark:/61903/1:1:FZ5X-2WT\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Atzar\", \"given\": \"Margaretha\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_11197836202\", \"person2\": \"p_11197836203\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11197836202\", \"child\": \"p_11197836201\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11197836203\", \"child\": \"p_11197836201\"}]}, \"imageGroupNumber\": \"007433501\", \"citation\": \"\\\"New Jersey, Marriages, 1678-1985\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FZ5X-2WL : Thu Oct 15 22:48:28 UTC 2026), Maria Rossi in entry for Carolum A. Ulrich, 2 February 1899.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9SKN-TDD\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2029
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 2,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Reading the tree person first."
+    },
+    {
+      "tool_calls_before": 14,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Mary Rossi married Charles A. Ullrich (also spelled Ulrich or Ullricht) on **2 February 1899 in Hoboken, Hudson County, New Jersey.**\n\nTwo separate entries for the marriage, from different original records, give the same date and place. Both are indexed in FamilySearch's \"New Jersey, Marriages, 1678-1985\" collection:\n\n1. **The civil marriage record** (batch M02527-3): Charles A. Ulrich, born about 1875 in the U.S., married Mary Rossi, born about 1879 in the U.S., on 2 Feb 1899 in Hoboken. Her age there matches your 1879 birth year.\n   Record: https://www.familysearch.org/ark:/61903/1:1:FZLZ-YXJ (page image on film 004211080, image 365)\n2. **A church register entry in Latin** (batch M59569-1): \"Carolum A. Ulrich\" (son of Carolo Ulrich and Margaretha Atzar) married Maria Rossi on 2 February 1899 in Hoboken. It also names her parents as **Augustino Rossi and Rosa Podesta**.\n   Record: https://www.familysearch.org/ark:/61903/1:1:FZ5X-2WL\n\n**Other records that fit:**\n- In the 1900 census of Hoboken, Charles and Mary Ulrich are married, and the index gives their marriage year as 1899. Mary is listed as born June 1879 in New Jersey, with both parents born in Italy. That fits the Italian parents named in the church entry.\n- Their daughter Adeline was born on 24 Aug 1899 in Hoboken. Her birth record names her mother as Mary Rossi. Later marriage records for the children Charles A. Jr. and Marie R. also name Mary Rossi as their mother.\n\nI can't see a marriage date on this couple in the FamilySearch Family Tree, and neither marriage record is attached as a source. You may want to add the date and attach both records to Mary (GC13-YHG). I also couldn't save my research notes, because you don't have a research tree yet. If you want to keep them, I can copy Mary into a new one.\n\nI found the answer in FamilySearch's own indexes. I didn't search newspapers or the paid marriage databases at Ancestry and MyHeritage, but with two independent records agreeing, I didn't need to."
+    }
+  ],
+  "usage": {
+    "duration_ms": 101753,
+    "duration_api_ms": 74360,
+    "num_turns": 16,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.38126629999999995,
+    "usage": {
+      "input_tokens": 18,
+      "cache_creation_input_tokens": 34977,
+      "cache_read_input_tokens": 226727,
+      "output_tokens": 2795,
+      "output_tokens_details": {
+        "thinking_tokens": 429
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 34977,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 859,
+          "cache_read_input_tokens": 56182,
+          "cache_creation_input_tokens": 1964,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1964
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1214,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001329,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 18,
+        "outputTokens": 2795,
+        "cacheReadInputTokens": 226727,
+        "cacheCreationInputTokens": 34977,
+        "webSearchRequests": 0,
+        "costUSD": 0.38113339999999996,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 429,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 106.3,
+    "real_clock_seconds": 2239.6,
+    "slept_seconds": 2133.4,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:survey-the-place"
+  ]
+}

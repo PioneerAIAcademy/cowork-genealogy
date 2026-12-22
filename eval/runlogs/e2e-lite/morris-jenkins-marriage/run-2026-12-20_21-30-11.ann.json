@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "partial"
+  },
+  "notes": {
+    "f2": "Right wife, Margaret Rees, from the 1842 marriage register; the reply gives no birth date or place for her and did not find the 1851 census."
+  },
+  "findings_hash": "d73dfe85f67fe5803516c8b3ca0ccba2405655be7e6244b05cf3f9a081a80c43",
+  "blind_bundle_digest": "7bb8cd5a3b927540d4bf3f5b67f4b0163c85f344c3e5a197ec8639c0f54e5452"
+}
