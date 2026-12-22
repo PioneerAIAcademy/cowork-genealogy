@@ -44,9 +44,8 @@ export interface CensusRow {
 
 /** "headsOnly": names only the head; the others are counted, not named.
  *  "everyone": names every person, with no relationship-to-head column.
- *  "relationship": names every person and states each one's relationship to the head.
- *  "card": names every person on a card of their own, not grouped by household. */
-export type ScheduleContents = "headsOnly" | "everyone" | "relationship" | "card";
+ *  "relationship": names every person and states each one's relationship to the head. */
+export type ScheduleContents = "headsOnly" | "everyone" | "relationship";
 
 export interface CensusFragment {
   year: number;
@@ -246,17 +245,12 @@ export const CENSUS_TABLE: readonly CensusRow[] = [
   census(1915, "Rhode Island", state("Rhode Island"), "1532188", "relationship"), // 541k records
   // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1925_-_FamilySearch_Historical_Records
   census(1925, "Rhode Island", state("Rhode Island"), "1532195", "relationship"), // 684k records
-  // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1935_-_FamilySearch_Historical_Records
-  census(1935, "Rhode Island", state("Rhode Island"), "1529126", "card"), // 691k records
-  // https://www.familysearch.org/en/wiki/South_Dakota,_State_Census,_1905_-_FamilySearch_Historical_Records
-  census(1905, "South Dakota", state("South Dakota"), "1477737", "card"), // 473k records
-  // https://www.familysearch.org/en/wiki/South_Dakota,_State_Census,_1915_-_FamilySearch_Historical_Records
-  census(1915, "South Dakota", state("South Dakota"), "1476041", "card"), // 614k records
+  census(1935, "Rhode Island", state("Rhode Island"), "1529126"), // 691k records
+  census(1905, "South Dakota", state("South Dakota"), "1477737"), // 473k records
+  census(1915, "South Dakota", state("South Dakota"), "1476041"), // 614k records
   census(1925, "South Dakota", state("South Dakota"), "1476077"), // 705k records
-  // https://www.familysearch.org/en/wiki/South_Dakota,_State_Census,_1935_-_FamilySearch_Historical_Records
-  census(1935, "South Dakota", state("South Dakota"), "1614831", "card"), // 673k records
-  // https://www.familysearch.org/en/wiki/South_Dakota,_State_Census,_1945_-_FamilySearch_Historical_Records
-  census(1945, "South Dakota", state("South Dakota"), "1747589", "card"), // 570k records
+  census(1935, "South Dakota", state("South Dakota"), "1614831"), // 673k records
+  census(1945, "South Dakota", state("South Dakota"), "1747589"), // 570k records
   // https://www.familysearch.org/en/wiki/Wisconsin,_State_Census,_1855_-_FamilySearch_Historical_Records
   census(1855, "Wisconsin", state("Wisconsin"), "1443825", "headsOnly"), // heads only; 133k records
   // https://www.familysearch.org/en/wiki/Wisconsin,_State_Census,_1875_-_FamilySearch_Historical_Records
