@@ -98,6 +98,13 @@ Genealogists cite an image as "DGS 004528134, Item 5, Image 10", counting
 images within the item, while the image tools take the film-wide id
 (`004528134_00632`). `item` and `itemImage` do the conversion inside this tool.
 
+The other way, an image id to its number, is arithmetic the description states:
+the image's position in its item's list, plus one. Live on 2026-12-22 it gives
+`record_read`'s `filmCitation` on both records tried: `1:1:M9QT-WWR` cites film
+004118710, item 2, image 308, and its page `004118710_00554` is the 308th of
+item 2 (00247–00916); `1:1:DH12-1G3Z` cites 005190397, item 1, image 160, and
+its page is `005190397_00160`. The bare film's list gives 554, the film-wide count.
+
 **Why `image_search` only (lead, 2026-09-29).** `image_search` already
 branches on bare versus split group numbers, so the resolution lives in one
 function, and the `imageId` it returns goes straight to `image_read`.
@@ -281,6 +288,11 @@ internally — the caller no longer constructs the URL.
     "film number with item and itemImage: you get that image's imageId " +
     "(and the item's imageCount, imageIdRanges, imageGroupNumber and place) " +
     "without paging through the film. " +
+    "To cite an image you hold by id, its image number is its position across " +
+    "all of imageIdRanges, in order, plus one, in its item's own list: the " +
+    "split imageGroupNumber, or the bare film with item. On a film split into " +
+    "items, the bare film's list counts from the film's first image instead. " +
+    "A split name's middle part ('007621224_005_M99P-2TQ' -> 5) is its item. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
