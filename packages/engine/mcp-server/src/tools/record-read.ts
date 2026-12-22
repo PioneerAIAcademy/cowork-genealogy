@@ -19,6 +19,7 @@ import type { RecordSearchResult } from "../types/record-search.js";
 import type {
   CompactRecordReadAnswer,
   RecordReadInput,
+  FamilyCounts,
   FilmCitation,
   ParentBirthplaces,
   RecordReadResult,
@@ -88,8 +89,14 @@ export const recordReadSchema = {
     "A top-level `parentBirthplaces` maps a persona id to its father's and " +
     "mother's birthplaces as indexed ({father?, mother?}), as on the 1880 US " +
     "census; absent when the record indexes none. " +
+    "A top-level `familyCounts` maps a persona id to the years married, the " +
+    "number of children and the number of them living, as indexed " +
+    "({yearsMarried?, children?, livingChildren?}); only for personas kept " +
+    "whole, and absent when none of them has one. An index can misread a " +
+    "count: check it on the page image before relying on it. " +
     "One read returns every persona on the record, so reading another persona " +
-    "of the same record adds nothing. The answer is compacted: no `sources`, " +
+    "of the same record adds nothing, except for a names-only stub: read it by " +
+    "its own ark for its facts and counts. The answer is compacted: no `sources`, " +
     "`places` or name/fact/relationship ids; `citation` and `recordUrl` (plus " +
     "`collectionTitle` when the citation lacks it) describe the source. " +
     "`volume` names the register volume the page image is in (`place`, " +
@@ -276,6 +283,7 @@ export async function recordReadTool(
     : undefined;
   const birthRanges = birthRangesFor(simplified, indexFields);
   const parentBirthplaces = parentBirthplacesOf(indexFields);
+  const familyCounts = familyCountsOf(indexFields);
   // The first two only without a page image: with `imageArk` the page itself
   // is readable. With it, the film goes out only as `filmCitation`, whose
   // description says it is for a citation, not a film to browse.
@@ -303,6 +311,7 @@ export async function recordReadTool(
     ...(filmCitation ? { filmCitation } : {}),
     ...(birthRanges ? { birthRanges } : {}),
     ...(parentBirthplaces ? { parentBirthplaces } : {}),
+    ...(familyCounts ? { familyCounts } : {}),
   };
 
   return withImageArk;
@@ -321,6 +330,27 @@ export function parentBirthplacesOf(
     const mother = f.motherBirthPlace?.trim();
     if (!father && !mother) continue;
     out[id] = { ...(father ? { father } : {}), ...(mother ? { mother } : {}) };
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Persona id → its years married, children and living children as indexed,
+ *  from the raw record's per-persona fields. Undefined when no persona has
+ *  any. */
+export function familyCountsOf(
+  indexFields: Record<string, PersonaIndexFields> | undefined,
+): Record<string, FamilyCounts> | undefined {
+  const out: Record<string, FamilyCounts> = {};
+  for (const [id, f] of Object.entries(indexFields ?? {})) {
+    const yearsMarried = f.yearsMarried?.trim();
+    const children = f.childCount?.trim();
+    const livingChildren = f.livingChildCount?.trim();
+    if (!yearsMarried && !children && !livingChildren) continue;
+    out[id] = {
+      ...(yearsMarried ? { yearsMarried } : {}),
+      ...(children ? { children } : {}),
+      ...(livingChildren ? { livingChildren } : {}),
+    };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
