@@ -1,0 +1,197 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { LOCAL, localPrincipal } from "../../src/auth/principal.js";
+import type { AppConfig } from "../../src/types/auth.js";
+
+vi.mock("../../src/auth/refresh.js", () => ({
+  getValidToken: vi.fn(),
+}));
+
+vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
+  return { ...actual, resolveStandardPlace: vi.fn().mockResolvedValue(null) };
+});
+
+import { personReadTool } from "../../src/tools/person-read.js";
+import { removalsFrom, type ChangeLog } from "../../src/utils/tree-changes.js";
+import { getValidToken } from "../../src/auth/refresh.js";
+import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
+
+const mockFetch = vi.fn();
+vi.stubGlobal("fetch", mockFetch);
+
+beforeEach(() => {
+  mockFetch.mockReset();
+  vi.mocked(getValidToken).mockReset();
+  vi.mocked(getValidToken).mockResolvedValue("test-token");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const SUBJECT = "SUBJ-001";
+const DAD = "DAD-001";
+const MUM = "MUM-001";
+const KID = "KID-001";
+const SRC = "SRCD-001";
+
+const DELETE = "http://familysearch.org/v1/Delete";
+const CAPR = "http://familysearch.org/v1/ChildAndParentsRelationship";
+const JUNE_2025 = Date.UTC(2025, 5, 27, 12);
+
+const ref = (id: string) => ({ resource: `https://familysearch.org/ark:/61903/4:1:${id}`, resourceId: id });
+
+/** A change-log page shaped as FamilySearch sends it (probed 2026-12-22). */
+function changeLog(): ChangeLog {
+  return {
+    entries: [
+      {
+        title: "Biological Parent Removed",
+        updated: JUNE_2025,
+        changeInfo: [{
+          objectModifier: CAPR,
+          objectType: "http://gedcomx.org/BiologicalParent",
+          operation: DELETE,
+          reason: "No source to prove relationship",
+          removed: { resourceId: "rel-1.removed" },
+        }],
+        content: { gedcomx: { "child-and-parents-relationships": [
+          { id: "rel-1.removed", child: ref(SUBJECT), parent1: ref(DAD), parent2: ref(MUM) },
+        ] } },
+      },
+      {
+        title: "Child and Parents Relationship Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: CAPR, operation: DELETE, removed: { resourceId: "rel-2.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [
+          { id: "rel-2.removed", child: ref(SUBJECT), parent1: ref(DAD) },
+        ] } },
+      },
+      {
+        title: "Person Source Reference Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+        content: { gedcomx: { persons: [{ sources: [{ descriptionId: SRC }] }] } },
+      },
+      {
+        title: "Biological Parent Added",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: "http://gedcomx.org/BiologicalParent", operation: "http://familysearch.org/v1/Create" }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ child: ref(SUBJECT), parent2: ref(KID) }] } },
+      },
+    ],
+  };
+}
+
+describe("removalsFrom", () => {
+  it("names a detached parent the tree no longer shows, with the date and the reason", () => {
+    const out = removalsFrom(changeLog(), SUBJECT, new Set([SUBJECT, DAD]));
+    expect(out[0]).toEqual({
+      date: "2025-06-27",
+      change: "Biological Parent Removed",
+      reason: "No source to prove relationship",
+      personIds: [MUM],
+    });
+  });
+
+  it("skips a removed relationship whose people are all still with the subject", () => {
+    const out = removalsFrom(changeLog(), SUBJECT, new Set([SUBJECT, DAD]));
+    expect(out.map((r) => r.change)).not.toContain("Child and Parents Relationship Removed");
+  });
+
+  it("gives a removed source's description id, and ignores what was added", () => {
+    const out = removalsFrom(changeLog(), SUBJECT, new Set([SUBJECT, DAD]));
+    expect(out).toHaveLength(2);
+    expect(out[1]).toEqual({ date: "2025-06-27", change: "Person Source Reference Removed", descriptionId: SRC });
+  });
+
+  it("returns nothing, and does not throw, for a malformed page", () => {
+    expect(removalsFrom({} as ChangeLog, SUBJECT, new Set())).toEqual([]);
+    expect(removalsFrom({ entries: [null, { changeInfo: [null] }] } as unknown as ChangeLog, SUBJECT, new Set())).toEqual([]);
+  });
+});
+
+// ─── Through the tool ─────────────────────────────────────────────────────
+
+const fsPerson = (id: string, living = false) => ({
+  id,
+  living,
+  gender: { type: "http://gedcomx.org/Male" },
+  names: [{ nameForms: [{ fullText: `Name ${id}` }] }],
+  facts: [],
+});
+
+const subjectBody = (living = false): FSTreeResponse => ({
+  persons: [fsPerson(SUBJECT, living), fsPerson(DAD)],
+  relationships: [],
+  childAndParentsRelationships: [{ parent1: { resourceId: DAD }, child: { resourceId: SUBJECT } }],
+});
+
+const ok = (body: unknown) =>
+  Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)), headers: new Headers() });
+
+function route(opts: { living?: boolean; changes?: () => Promise<unknown> } = {}): void {
+  mockFetch.mockImplementation((url: string) => {
+    const u = String(url);
+    if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return opts.changes ? opts.changes() : ok(changeLog());
+    if (u.includes(`/sources/descriptions/${SRC}`)) {
+      return ok({ sourceDescriptions: [{ id: SRC, titles: [{ value: "United States Census, 1850" }], about: "https://familysearch.org/ark:/61903/1:1:ABCD-123" }] });
+    }
+    if (/\/tree\/persons\/[^/?]+(\?|$)/.test(u)) {
+      if (u.includes(`/${SUBJECT}`)) return ok(subjectBody(opts.living));
+      if (u.includes(`/${DAD}`)) return ok({ persons: [fsPerson(DAD)], relationships: [], childAndParentsRelationships: [] });
+    }
+    return ok({});
+  });
+}
+
+const changeReads = (): string[] =>
+  mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/changes"));
+
+describe("person_read removedFromTree", () => {
+  it("returns the detached parent and the removed source with its title", async () => {
+    route();
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.persons[0].id).toBe(SUBJECT);
+    expect(out.removedFromTree).toEqual([
+      { date: "2025-06-27", change: "Biological Parent Removed", reason: "No source to prove relationship", personIds: [MUM] },
+      {
+        date: "2025-06-27",
+        change: "Person Source Reference Removed",
+        source: { title: "United States Census, 1850", url: "https://familysearch.org/ark:/61903/1:1:ABCD-123" },
+      },
+    ]);
+  });
+
+  it("keeps the read and returns no field when the change log fails", async () => {
+    route({ changes: () => Promise.resolve({ ok: false, status: 403, json: () => Promise.reject(new Error("no body")), headers: new Headers() }) });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.persons[0].id).toBe(SUBJECT);
+    expect(out.removedFromTree).toBeUndefined();
+  });
+
+  it("keeps the read when the change log throws", async () => {
+    route({ changes: () => Promise.reject(new TypeError("network down")) });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.persons[0].id).toBe(SUBJECT);
+    expect(out.removedFromTree).toBeUndefined();
+  });
+
+  it("reads no change log for a living subject", async () => {
+    route({ living: true });
+    await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(changeReads()).toHaveLength(0);
+  });
+
+  it("reads no change log past a starting-tree fixture", async () => {
+    const tree: PersonReadResult = {
+      persons: [{ id: SUBJECT, gender: "Male", names: [{ given: "Name", surname: SUBJECT }] }],
+      relationships: [],
+      sources: [],
+    };
+    const out = await personReadTool({ personId: SUBJECT }, localPrincipal({ treeFixture: tree } as AppConfig));
+    expect(out.removedFromTree).toBeUndefined();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});

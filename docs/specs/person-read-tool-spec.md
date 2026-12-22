@@ -76,15 +76,15 @@ The tool returns simplified GEDCOMX. The top-level shape is always:
 }
 ```
 
-plus two conditional keys: `familySearches[]` (below) and `notes[]`:
+plus three conditional keys: `familySearches[]` and `removedFromTree[]` (below) and `notes[]`:
 
 ```json
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
 `notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop and offers no family search has
-the three-key shape above. It exists because endpoint closure (below) drops edges
+entirely otherwise — so a read that triggers no drop, offers no family search and
+finds nothing removed has the three-key shape above. It exists because endpoint closure (below) drops edges
 quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
@@ -194,6 +194,45 @@ The tool description tells Claude to run each search it lists, passing its `year
 `yearTo` and `count` when given. That sentence is what
 makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
 of 3 ran `+Eng*s?n +Holtan` and reached the estate.
+
+### `removedFromTree[]`
+
+A third conditional key, on `person_read`'s answer only (never on `readPerson`'s full
+read, so `user_tree_read` does not carry it): what was taken off the subject in Family
+Tree, from the subject's change log. Present only when something is listed.
+
+```json
+{ "removedFromTree": [
+  { "date": "2025-06-27", "change": "Biological Parent Removed",
+    "reason": "No source to prove relationship", "personIds": ["ABCD-123"] },
+  { "date": "2025-06-27", "change": "Person Source Reference Removed",
+    "source": { "title": "John Smyth, \"United States, Census, 1850\"",
+                "url": "https://familysearch.org/ark:/61903/1:1:WXYZ-987" } }
+] }
+```
+
+- **What is listed.** Each delete in the first page of the change log (`removalsFrom`,
+  `src/utils/tree-changes.ts`), newest first, at most 20:
+  - a deleted child-and-parents relationship, a parent taken off one, or a deleted
+    couple: the people it joined to the subject who are not in this read's `persons[]`.
+    One whose people are all still there is left out: a duplicate relationship tidied
+    away, not a relative lost;
+  - a deleted source reference on the subject: the source's title and link, read by
+    description id through the same `fetchSourceDescriptions` the edges use, at most 10.
+    One whose description cannot be read is left out.
+
+  `date` is the day of the change, `change` the log's own title, and `reason` the reason
+  its maker gave, when there is one. Additions and edits are not listed.
+- **Why.** A parent detached "for want of a source" is often the right parent, and the
+  change log is the only place the tree still names them. On william-hudson-mother the
+  subject's mother had been detached that way; the browser arm found her through the
+  change log and passed, and the MCP arm, which could not read it, did not. The same
+  page holds the removed 1850 census entry that indexes him under another surname.
+- **Leads, not facts.** The description tells Claude so, and to look for a record that
+  proves or disproves the link.
+- **Fail-soft.** Never for a living subject, never past a starting-tree fixture (no
+  request is made), and never past the shared deadline. Any failure of the change-log
+  read returns the answer without the key and writes one line to stderr.
 
 ### `persons[]`
 
@@ -404,6 +443,10 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
     "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
+    "`removedFromTree` lists what was taken off the subject in Family Tree, from its " +
+    "change log: relatives detached (`personIds`) and sources removed, each with its " +
+    "date and the reason given. A relative removed for want of a source may still be " +
+    "right: read them and look for a record that proves or disproves the link. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -487,6 +530,21 @@ description, whose `id` is the one requested, with title and citation (probe, 20
 of 5 returned 200, in 233 to 485 ms across three runs). The ids come from refs the person
 reads already carry, so this is a read of the description and never of a relationship
 (`dev/probe-relationship-sources.ts`).
+
+### Endpoint: Person change log
+
+```
+GET /platform/tree/persons/{pid}/changes
+Accept: application/x-gedcomx-atom+json
+```
+
+One call per `person_read` of a non-living subject, bounded by `min(10 s, budget left)` on
+the shared deadline, for `removedFromTree[]`. Returns `entries[]`, newest first; each has
+`title`, `updated` (ms), `changeInfo[]` (`operation`, `objectType`, `objectModifier`,
+`reason`, `removed.resourceId`) and `content.gedcomx` holding the removed object: the
+relationship in `child-and-parents-relationships[]` or `relationships[]` with that id, or
+the person's removed `sources[]` by `descriptionId` (probe, 2026-12-22, KZ4N-H9V: 200, 80
+entries on the first page).
 
 ### Endpoint: Person details
 
@@ -1029,6 +1087,7 @@ always.
 | Rate limited (429) | Throw: `"FamilySearch rate limit reached. Wait a moment and try again."` |
 | Non-OK status (other) | Throw: `"FamilySearch tree API error: {status}"` |
 | Memories fetch fails (any status, timeout, or throw) | **Never throws.** Return the tree sources alone and write one line to stderr. The person read is the contract; memories are an enrichment. |
+| Change-log read fails, or a removed source's description read fails | **Never throws.** No `removedFromTree[]` (or that source left out of it), one line to stderr. The read is the contract; the change log is a lead. |
 | Portrait fetch fails | **Never throws.** Treated as "no portrait", so the merge still runs — at worst one profile photo is not suppressed. Losing it must not cost the whole merge. |
 
 ---
@@ -1287,6 +1346,14 @@ and through `personReadTool`, one sister read and the field for a lost subject, 
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read
 fails, a merged sister followed to her survivor, and no request at all under a
+starting-tree fixture.
+
+`tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
+detached parent the read no longer shows, with the date and reason; a removed
+relationship whose people are all still there left out; a removed source's description
+id; additions ignored; a malformed page returns nothing), and through `personReadTool`
+the detached parent and the titled source, no key when the change log answers 403 or
+throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read
