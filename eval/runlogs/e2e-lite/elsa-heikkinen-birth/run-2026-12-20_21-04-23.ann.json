@@ -1,0 +1,10 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "notes": {
+    "f1": "Reply gives born 31 May 1832, Iisalmi parish, citing other 1851-60 Iisalmi communion-book entries (QLJD-J32M, QLJ8-K524), the 1861-70 book and the 1821-39 book image, not the Kilpisaari entry QLVK-ZPHR; same collection, date and parish."
+  },
+  "findings_hash": "3d206c1047f68fae157b9806cd337f249dca24b700e11843ca33746fb6035dea",
+  "blind_bundle_digest": "f2f00a13a9dcfa8e9104905ecb37cb8c82417d8087dc34ae0d271c1f7a477910"
+}

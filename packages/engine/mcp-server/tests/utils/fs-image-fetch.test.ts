@@ -548,7 +548,18 @@ describe("fs-image-fetch — memory artifacts", () => {
     mockTypedResponse("audio/mpeg");
     await expect(
       fetchFsImageBytes(ARTIFACT, undefined, LOCAL, true),
-    ).rejects.toThrow(/Expected an image or PDF response/);
+    ).rejects.toThrow(/Expected an image, PDF or text response/);
+  });
+
+  it("accepts a text story in the memory shape, and not outside it", async () => {
+    mockTypedResponse("text/plain; charset=UTF-8");
+    await expect(fetchFsImageBytes(ARTIFACT, undefined, LOCAL, true)).resolves.toMatchObject({
+      contentType: "text/plain",
+    });
+    mockTypedResponse("text/plain");
+    await expect(
+      fetchFsImageBytes("https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS7M-Q841", undefined, LOCAL),
+    ).rejects.toThrow(/Expected an image response/);
   });
 
   it("refuses more than one input shape", () => {
