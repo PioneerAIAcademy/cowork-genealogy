@@ -1367,8 +1367,9 @@ narration). The runs are split two ways, and never pooled: by tool search (the l
 (the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
 its `engine_commit`. A commit the clone does not hold, such as one on a branch since
 deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
-build, is `unknown`). A later change to the reminder or to the server's instructions
-needs its own cut. From the repository root:
+build, is `unknown`). A later change to the reminder, to the server's instructions or
+to a tool's description needs its own cut, split at the commit that merged it. From
+the repository root:
 
 ```bash
 python3 -c "
