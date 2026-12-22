@@ -116,6 +116,55 @@ describe("removalsFrom", () => {
     expect(removalsFrom(merged("Not his child"), SUBJECT, current).map((r) => r.personIds)).toEqual([[KID]]);
   });
 
+  it("keeps a removal whose reason denies a duplicate", () => {
+    const log = (reason: string): ChangeLog => ({
+      entries: [{
+        title: "Biological Parent Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: "http://gedcomx.org/BiologicalParent", operation: DELETE, reason, removed: { resourceId: "rel-8.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-8.removed", child: ref(SUBJECT), parent2: ref(MUM) }] } },
+      }],
+    });
+    const current = new Set([SUBJECT]);
+    expect(removalsFrom(log("Not a duplicate - a different Nancy, no source to prove relationship"), SUBJECT, current)).toHaveLength(1);
+    expect(removalsFrom(log("Not the same person as the census entry"), SUBJECT, current)).toHaveLength(1);
+    expect(removalsFrom(log("duplicate, but not her mother"), SUBJECT, current)).toHaveLength(1);
+  });
+
+  it("lists no relative for a fact or a source deleted from a relationship, and lists that source", () => {
+    const COUPLE = "http://gedcomx.org/Couple";
+    const log: ChangeLog = {
+      entries: [
+        {
+          title: "Marriage Removed",
+          updated: JUNE_2025,
+          changeInfo: [{ objectModifier: COUPLE, objectType: "http://gedcomx.org/Marriage", operation: DELETE, removed: { resourceId: "c-1.removed" } }],
+          content: { gedcomx: { relationships: [{ id: "c-1.removed", person1: ref(SUBJECT), person2: ref("WIFE-OLD") }] } },
+        },
+        {
+          title: "Couple Relationship Source Reference Removed",
+          updated: JUNE_2025,
+          changeInfo: [{ objectModifier: COUPLE, objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+          content: { gedcomx: { relationships: [{ id: "c-2.removed", person1: ref(SUBJECT), person2: ref("WIFE-OLD"), sources: [{ descriptionId: "SRCD-077" }] }] } },
+        },
+      ],
+    };
+    expect(removalsFrom(log, SUBJECT, new Set([SUBJECT]))).toEqual([
+      { date: "2025-06-27", change: "Couple Relationship Source Reference Removed", descriptionId: "SRCD-077" },
+    ]);
+  });
+
+  it("lists a removed source once, and not when it is attached again", () => {
+    const removed = (id: string) => ({
+      title: "Person Source Reference Removed",
+      updated: JUNE_2025,
+      changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+      content: { gedcomx: { persons: [{ sources: [{ descriptionId: id }] }] } },
+    });
+    const log: ChangeLog = { entries: [removed(SRC), removed(SRC), removed("SRCD-BACK")] };
+    expect(removalsFrom(log, SUBJECT, new Set([SUBJECT]), new Set(["SRCD-BACK"])).map((r) => r.descriptionId)).toEqual([SRC]);
+  });
+
   it("gives a removed source's description id, and ignores what was added", () => {
     const out = removalsFrom(changeLog(), SUBJECT, new Set([SUBJECT, DAD]));
     expect(out).toHaveLength(2);
@@ -197,6 +246,49 @@ describe("person_read removedFromTree", () => {
         change: "Person Source Reference Removed",
         source: { title: "1860 United States Federal Census", url: "https://search.ancestry.com/collections/7667/records/1" },
       },
+    ]);
+  });
+
+  it("keeps a FamilySearch record source removed long ago behind ten newer other-site ones", async () => {
+    const other = Array.from({ length: 10 }, (_, i) => `ANC-${i}`);
+    const entry = (id: string) => ({
+      title: "Person Source Reference Removed",
+      updated: JUNE_2025,
+      changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+      content: { gedcomx: { persons: [{ sources: [{ descriptionId: id }] }] } },
+    });
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return ok({ entries: [...other.map(entry), entry(SRC)] });
+      const m = u.match(/\/sources\/descriptions\/([^/?]+)/);
+      if (m) {
+        const id = decodeURIComponent(m[1]);
+        const about = id === SRC ? "https://familysearch.org/ark:/61903/1:1:ABCD-123" : `https://search.ancestry.com/collections/1/records/${id}`;
+        return ok({ sourceDescriptions: [{ id, titles: [{ value: `Title ${id}` }], about }] });
+      }
+      if (/\/tree\/persons\/[^/?]+(\?|$)/.test(u)) {
+        if (u.includes(`/${SUBJECT}`)) return ok(subjectBody());
+        if (u.includes(`/${DAD}`)) return ok({ persons: [fsPerson(DAD)], relationships: [], childAndParentsRelationships: [] });
+      }
+      return ok({});
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.[0].source?.url).toBe("https://familysearch.org/ark:/61903/1:1:ABCD-123");
+    expect(out.removedFromTree).toHaveLength(11);
+  });
+
+  it("titles a removed source that answers under another description id", async () => {
+    route();
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).includes(`/sources/descriptions/${SRC_ANC}`)
+        ? ok({ sourceDescriptions: [{ id: "SRCD-NEW", titles: [{ value: "1860 United States Federal Census" }], about: "https://search.ancestry.com/collections/7667/records/1" }] })
+        : routed(url),
+    );
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.map((r) => r.source?.title).filter(Boolean)).toEqual([
+      "United States Census, 1850",
+      "1860 United States Federal Census",
     ]);
   });
 

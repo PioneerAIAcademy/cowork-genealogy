@@ -155,8 +155,10 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
 
 // ─── Removed from the tree ────────────────────────────────────────────────
 
-/** Most removed sources looked up for a title, and most entries returned. */
-const REMOVED_SOURCE_LOOKUP_MAX = 10;
+/** Most removed sources looked up for a title (concurrently, on the shared deadline), and
+ *  most entries returned. The lookup takes every source before the ranking, so a
+ *  FamilySearch record removed long ago is not cut for newer other-site links. */
+const REMOVED_SOURCE_LOOKUP_MAX = 40;
 const REMOVED_MAX = 20;
 
 /**
@@ -177,15 +179,23 @@ export async function buildRemovedFromTree(
     if (await loadTreeFixture(principal)) return [];
     const log = await readChangeLog(subject.id, principal, deadline);
     if (!log) return [];
-    const drafts = removalsFrom(log, subject.id, new Set(full.persons.map((p) => p.id)));
+    const drafts = removalsFrom(
+      log,
+      subject.id,
+      new Set(full.persons.map((p) => p.id)),
+      new Set(full.sources.map((s) => s.id)),
+    );
     const lookups = [
       ...new Set(drafts.map((d) => d.descriptionId).filter((id): id is string => !!id)),
     ].slice(0, REMOVED_SOURCE_LOOKUP_MAX);
     const titled = new Map<string, { title: string; url?: string }>();
     if (lookups.length > 0) {
       const got = await fetchSourceDescriptions(lookups, principal, deadline);
-      for (const s of shapeDescriptions(got.descriptions)) {
-        titled.set(s.id, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+      const shaped = new Map(shapeDescriptions(got.descriptions).map((s) => [s.id, s]));
+      // Keyed by the id asked for: a description can answer under another id.
+      for (const asked of lookups) {
+        const s = shaped.get(asked) ?? shaped.get(got.idsBy?.[asked]?.[0] ?? "");
+        if (s) titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
       }
     }
     const out: RemovedFromTree[] = [];

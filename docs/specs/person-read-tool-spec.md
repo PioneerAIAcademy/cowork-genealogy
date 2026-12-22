@@ -215,16 +215,22 @@ Tree, from the subject's change log. Present only when something is listed.
   `src/utils/tree-changes.ts`), at most 20: the relatives first, then the sources whose
   link is a FamilySearch record (`1:1:`, which `record_read` reads), then the rest, newest
   first within each:
-  - a deleted child-and-parents relationship, a parent taken off one, or a deleted
-    couple: the people it joined to the subject who are not in this read's `persons[]`.
+  - a deleted child-and-parents relationship, a parent taken off one (`BiologicalParent`,
+    `Parent1` and the like), or a deleted couple: the people it joined to the subject who
+    are not in this read's `persons[]`. A fact, note or source deleted from a relationship
+    names no relative;
     One whose people are all still there is left out: a duplicate relationship tidied
     away, not a relative lost. So is one removed for a merge, whose reason is
-    FamilySearch's merge text ("the same person as") or says "duplicate": the survivor
-    is still linked. On the subject that showed the need, four of six listed relatives were
+    FamilySearch's merge text ("There is enough evidence to believe it is the same person
+    as") or begins "duplicate" with no "not" after it: the survivor is still linked. A
+    reason that denies a duplicate ("Not a duplicate", "not the same person as") is kept. On the subject that showed the need, four of six listed relatives were
     such merges, ahead of the removed record that mattered;
-  - a deleted source reference on the subject: the source's title and link, read by
-    description id through the same `fetchSourceDescriptions` the edges use, at most 10.
-    One whose description cannot be read is left out.
+  - a deleted source reference, on the subject or on a relationship: the source's title
+    and link, read by description id through the same `fetchSourceDescriptions` the edges
+    use, up to 40, all before the ranking. Each is listed once, and not at all when the
+    read's own `sources[]` still holds it (re-attached since). A description that answers
+    under another id is matched through `idsBy`. One whose description cannot be read is
+    left out.
 
   `date` is the day of the change, `change` the log's own title, and `reason` the reason
   its maker gave, when there is one. Additions and edits are not listed.
@@ -1361,9 +1367,13 @@ starting-tree fixture.
 `tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
 detached parent the read no longer shows, with the date and reason; a removed
 relationship whose people are all still there left out; a link removed for a merge (merge text, or
-"duplicate") left out while another reason is kept; a removed source's description
+"duplicate") left out while another reason, or one denying a duplicate, is kept; a fact
+or source deleted from a couple naming no relative, and that source listed; a removed
+source listed once and not when attached again; a removed source's description
 id; additions ignored; a malformed page returns nothing), and through `personReadTool`
-the detached parent, then the FamilySearch-record source ahead of an other-site one, no key when the change log answers 403 or
+the detached parent, then the FamilySearch-record source ahead of an other-site one,
+a FamilySearch-record source removed before ten other-site ones still listed first, a
+source titled when its description answers under another id, no key when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture.
 

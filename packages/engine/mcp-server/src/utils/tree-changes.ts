@@ -13,14 +13,18 @@ const CHANGES_ACCEPT = "application/x-gedcomx-atom+json";
 const CHANGES_READ_TIMEOUT_MS = 10_000;
 
 const DELETE = "http://familysearch.org/v1/Delete";
-const RELATIONSHIP_MODIFIERS = new Set([
-  "http://familysearch.org/v1/ChildAndParentsRelationship",
-  "http://gedcomx.org/Couple",
-]);
 const SOURCE_REFERENCE = "http://gedcomx.org/SourceReference";
+/** What a relationship delete takes away: the relationship itself, or a person's place in
+ *  it (`BiologicalParent`, `AdoptiveParent`, `Parent1` and the like). A fact, note or
+ *  source deleted from a relationship is not a relative lost. */
+const isRelationshipRemoval = (objectType: string | undefined): boolean => {
+  const kind = objectType?.split("/").pop() ?? "";
+  return kind === "ChildAndParentsRelationship" || kind === "Couple" || /Parent\d?$/.test(kind);
+};
 /** A link removed because a duplicate was merged: FamilySearch's own merge text, or a
- *  maker's "duplicate". The survivor is still linked, so it is no relative lost. */
-const MERGE_REASON = /same person as|\bduplicate/i;
+ *  reason that is only "duplicate". The survivor is still linked, so it is no relative
+ *  lost. Anchored, so "Not a duplicate" or "not the same person as" is not a merge. */
+const MERGE_REASON = /enough evidence to believe it is the same person as|^\s*duplicates?\b(?![^.;]*\bnot\b)/i;
 
 interface ResourceRef {
   resourceId?: string;
@@ -36,6 +40,7 @@ interface ChangeInfo {
 
 interface ChangeRelationship {
   id?: string;
+  sources?: Array<{ descriptionId?: string }>;
   child?: ResourceRef;
   parent1?: ResourceRef;
   parent2?: ResourceRef;
@@ -79,12 +84,20 @@ const endsOf = (r: ChangeRelationship): string[] =>
  *   still shows with the subject. One whose people are all still there gives nothing: a
  *   duplicate relationship tidied away, not a relative lost. Nor does one removed for a
  *   merge (`MERGE_REASON`).
- * - A deleted source reference gives its description id, to be looked up for a title.
+ * - A deleted source reference, on the subject or on a relationship, gives its description
+ *   id, to be looked up for a title: once, and not when `currentSources` (the read's own
+ *   sources) still holds it, a source re-attached since.
  *
  * Pure. Anything malformed is skipped, never thrown.
  */
-export function removalsFrom(log: ChangeLog, subjectId: string, current: Set<string>): RemovalDraft[] {
+export function removalsFrom(
+  log: ChangeLog,
+  subjectId: string,
+  current: Set<string>,
+  currentSources: Set<string> = new Set(),
+): RemovalDraft[] {
   const out: RemovalDraft[] = [];
+  const sourcesListed = new Set<string>();
   for (const entry of Array.isArray(log?.entries) ? log.entries : []) {
     for (const info of Array.isArray(entry?.changeInfo) ? entry.changeInfo : []) {
       if (info?.operation !== DELETE) continue;
@@ -94,7 +107,19 @@ export function removalsFrom(log: ChangeLog, subjectId: string, current: Set<str
         ...(typeof info.reason === "string" && info.reason.trim() !== "" ? { reason: info.reason.trim() } : {}),
       };
       const gx = entry.content?.gedcomx;
-      if (info.objectModifier !== undefined && RELATIONSHIP_MODIFIERS.has(info.objectModifier)) {
+      if (info.objectType === SOURCE_REFERENCE) {
+        const holders = [
+          ...(gx?.persons ?? []),
+          ...(gx?.["child-and-parents-relationships"] ?? []),
+          ...(gx?.relationships ?? []),
+        ];
+        for (const s of holders.flatMap((h) => h?.sources ?? [])) {
+          const id = s?.descriptionId;
+          if (typeof id !== "string" || id === "" || currentSources.has(id) || sourcesListed.has(id)) continue;
+          sourcesListed.add(id);
+          out.push({ ...base, descriptionId: id });
+        }
+      } else if (isRelationshipRemoval(info.objectType)) {
         if (base.reason !== undefined && MERGE_REASON.test(base.reason)) continue;
         const rels = [...(gx?.["child-and-parents-relationships"] ?? []), ...(gx?.relationships ?? [])];
         const removedId = info.removed?.resourceId;
@@ -103,9 +128,6 @@ export function removalsFrom(log: ChangeLog, subjectId: string, current: Set<str
           (id) => id !== subjectId && !current.has(id),
         );
         if (people.length > 0) out.push({ ...base, personIds: people });
-      } else if (info.objectType === SOURCE_REFERENCE) {
-        const ids = (gx?.persons ?? []).flatMap((p) => p?.sources ?? []).map((s) => s?.descriptionId);
-        for (const id of ids) if (typeof id === "string" && id !== "") out.push({ ...base, descriptionId: id });
       }
     }
   }
