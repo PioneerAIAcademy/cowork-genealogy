@@ -657,7 +657,7 @@ on the full `groupName` is exact — no prefix fallback is needed.
 | `totalResults` | number | `totalCount` from the API (across all pages) — unaffected by `omitSearchable`. With `titleContains`, the number of volumes whose title matched |
 | `titleSearch` | object? | Present only with `titleContains`: `volumesMatched`, the volumes the place, years and groups match, and `volumesRead`, how many of them had their titles read. Fewer read than matched means the rest were past the read limit |
 | `titleMatchesLeftOut` | number? | Present only with `titleContains`, when title matches remain after this page |
-| `alsoSearched` | string[]? | Present only when the place's town is also filed under other FamilySearch places: their full names, every representation, searched in the same request. See [The same town's other places](#the-same-towns-other-places) |
+| `alsoSearched` | string[]? | Present only when the place's town is also filed under other FamilySearch places: their full names, every representation, searched in the same request; a district kept by its full name has its Places type after it in parentheses ("Ormskirk, Lancashire, England, United Kingdom (Civil Registration District)"). See [The same town's other places](#the-same-towns-other-places) |
 | `nextPageToken` | string? | Present only when more pages remain; pass back as `pageToken` |
 | `results` | VolumeGroup[] | The matched image groups (this page), minus any `omitSearchable` moved to `searchableOmitted` |
 | `searchableOmitted` | string[]? | Present only when `omitSearchable` was set. See [Omitting already-searchable volumes](#omitting-already-searchable-volumes) |
@@ -1185,9 +1185,13 @@ to the other.
    1794–1812) are filed under the place of the same full name typed Civil
    Registration District (placeId 6256026), about 0.5 km away. The place's own
    full names here include those of every town-level hit within 2 km that has
-   one of the place's names, so the earlier town "Ormskirk, Lancashire,
-   England" (placeId 3482113, to 1801), whose own full name has no ", United
-   Kingdom", reaches the same district through the present town's.
+   one of the place's names, unless both it and the place are valid today and
+   the place is not a church, so a neighbouring town that still exists lends
+   none. The earlier town "Ormskirk, Lancashire, England" (placeId 3482113, to
+   1801), whose own full name has no ", United Kingdom", reaches the same
+   district through the present town's. A placeId counts as town-level when
+   any of its hits that pass these tests is, so a place returned once as a
+   Borough and once as a Town gets the same answer in either order.
 4. A candidate is kept only when every one of its representations has an end
    date, so it is not valid today, and one of its representations' names is
    one of the place's (folded). A neighbouring town that still exists, across a
@@ -1204,7 +1208,11 @@ to the other.
    first 3 taken, so a district never displaces an earlier town and the answer
    does not depend on the order the searches returned them in.
 
-The answer's `alsoSearched` lists the kept places' full names. A failed
+The answer's `alsoSearched` lists the kept places' full names. A place kept
+by its full name, not as a town, carries its Places type (`SameSitePlace.type`),
+and its names are followed by that type in parentheses: the earlier town's
+answer would otherwise name the present town's full name, which shares the
+district's, though the present town was not searched. A failed
 lookup adds nothing and never fails the search; only a spent FamilySearch
 budget is rethrown, as by every resolver function.
 
@@ -1744,6 +1752,9 @@ images are digitized, indexed, or full-text processed.
 | 100 | A district whose full name is not the town's, or that lies more than 2 km off, is dropped | District |
 | 101 | A district whose full name differs from the town's only in case is kept | District |
 | 102 | For Ormskirk's earlier town, the district and the union are kept by the present town's full name; a town of another name, or one more than 2 km off, lends none | District |
+| 103 | A neighbouring town valid today lends no full name to a place valid today, so its district is not kept; a present town still borrows an earlier town's, and a church its town's | District |
+| 104 | A place whose hits come back as two types gets the same answer in either order, valid today (dropped) or not (kept) | Cap and order |
+| 105 | A district's name in `alsoSearched` is followed by its type in parentheses; a town's is not | District |
 
 ### Smoke test
 

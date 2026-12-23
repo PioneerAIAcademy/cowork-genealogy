@@ -188,8 +188,8 @@ describe("sameSitePlaces", () => {
 
       expect(await sameSitePlaces("6140438")).toEqual([
         { placeId: "3482113", fullNames: ["Ormskirk, Lancashire, England"], repIds: ["10608926"] },
-        { placeId: "6256026", fullNames: [name], repIds: ["3041305"] },
-        { placeId: "6256926", fullNames: [name], repIds: ["3040478"] },
+        { placeId: "6256026", fullNames: [name], repIds: ["3041305"], type: "Civil Registration District" },
+        { placeId: "6256926", fullNames: [name], repIds: ["3040478"], type: "Poor Law Union" },
       ]);
     });
 
@@ -197,8 +197,73 @@ describe("sameSitePlaces", () => {
       serve(reps, { Ormskirk: [OLD_HIT, TOWN_HIT, DISTRICT_HIT, UNION_HIT] });
 
       expect(await sameSitePlaces("3482113")).toEqual([
-        { placeId: "6256026", fullNames: [name], repIds: ["3041305"] },
-        { placeId: "6256926", fullNames: [name], repIds: ["3040478"] },
+        { placeId: "6256026", fullNames: [name], repIds: ["3041305"], type: "Civil Registration District" },
+        { placeId: "6256926", fullNames: [name], repIds: ["3040478"], type: "Poor Law Union" },
+      ]);
+    });
+
+    it("lets the present town borrow the earlier town's full name", async () => {
+      const oldDistrict = { ...DISTRICT_HIT, fullName: "Ormskirk, Lancashire, England" };
+      serve(reps, { Ormskirk: [TOWN_HIT, OLD_HIT, oldDistrict] });
+
+      expect((await sameSitePlaces("6140438")).map((p) => p.placeId)).toEqual(["3482113", "6256026"]);
+    });
+
+    describe("a neighbouring town that still exists", () => {
+      // Synthetic: two towns of one name across a border, both valid today,
+      // and a district with the neighbour's full name.
+      const HERE: PlaceRep[] = [{ placeRepId: "71", fullName: "Grenz, Ost, Landa", dateRange: "+1990/", names: ["Grenz"] }];
+      const THERE: PlaceRep[] = [{ placeRepId: "81", fullName: "Grenz, West, Landb", dateRange: "+1990/", names: ["Grenz"] }];
+      const DIST: PlaceRep[] = [{ placeRepId: "91", fullName: "Grenz, West, Landb", dateRange: "+1990/", names: ["Grenz"] }];
+      const HERE_HIT = hit({ placeId: "70", placeRepId: "71", fullName: "Grenz, Ost, Landa", type: "Town", latitude: 50, longitude: 10 });
+      const THERE_HIT = hit({ placeId: "80", placeRepId: "81", fullName: "Grenz, West, Landb", type: "Town", latitude: 50.005, longitude: 10 });
+      const DIST_HIT = hit({ placeId: "90", placeRepId: "91", fullName: "Grenz, West, Landb", type: "Civil Registration District", latitude: 50.005, longitude: 10 });
+
+      it("lends no full name, so its district is not searched", async () => {
+        serve({ "70": HERE, "80": THERE, "90": DIST }, { Grenz: [HERE_HIT, THERE_HIT, DIST_HIT] });
+        expect(await sameSitePlaces("70")).toEqual([]);
+      });
+
+      it("lends none when either side has an undated representation", async () => {
+        const undated: PlaceRep[] = [{ placeRepId: "81", fullName: "Grenz, West, Landb", names: ["Grenz"] }];
+        serve({ "70": HERE, "80": undated, "90": DIST }, { Grenz: [HERE_HIT, THERE_HIT, DIST_HIT] });
+        expect(await sameSitePlaces("70")).toEqual([]);
+
+        __clearPlaceResolverCachesForTests();
+        const hereUndated: PlaceRep[] = [{ placeRepId: "71", fullName: "Grenz, Ost, Landa", names: ["Grenz"] }];
+        serve({ "70": hereUndated, "80": THERE, "90": DIST }, { Grenz: [HERE_HIT, THERE_HIT, DIST_HIT] });
+        expect(await sameSitePlaces("70")).toEqual([]);
+      });
+
+      it("still lends to a church's parish, whose registers are filed under its town", async () => {
+        const PARISH: PlaceRep[] = [{ placeRepId: "61", fullName: "St Grenz, Ost, Landa", names: ["Grenz"] }];
+        const PARISH_HIT = hit({ placeId: "60", placeRepId: "61", fullName: "St Grenz, Ost, Landa", type: "Catholic Parish", latitude: 50, longitude: 10 });
+        serve({ "60": PARISH, "80": THERE, "90": DIST }, { Grenz: [PARISH_HIT, THERE_HIT, DIST_HIT] });
+
+        expect((await sameSitePlaces("60")).map((p) => p.placeId)).toEqual(["80", "90"]);
+      });
+    });
+
+    it("gives a place returned as two types the same answer in either order", async () => {
+      const asDistrict = { ...OLD_HIT, placeId: "77", fullName: name, type: "Civil Registration District" };
+      const asTown = { ...OLD_HIT, placeId: "77", fullName: name, type: "Town" };
+      const today: PlaceRep[] = [{ placeRepId: "78", fullName: name, dateRange: "+1801/", names: ["Ormskirk"] }];
+      const ended: PlaceRep[] = [{ placeRepId: "78", fullName: name, dateRange: "+1189/+1801", names: ["Ormskirk"] }];
+      for (const [placeReps77, expected] of [[today, []], [ended, [{ placeId: "77", fullNames: [name], repIds: ["78"] }]]] as const) {
+        for (const order of [[asDistrict, asTown], [asTown, asDistrict]]) {
+          __clearPlaceResolverCachesForTests();
+          serve({ "6140438": TOWN, "77": [...placeReps77] }, { Ormskirk: [TOWN_HIT, ...order] });
+          expect(await sameSitePlaces("6140438")).toEqual(expected);
+        }
+      }
+    });
+
+    it("keeps a place's type when a town hit for it lies farther than 2 km", async () => {
+      const farTown = { ...DISTRICT_HIT, type: "Town", latitude: 53.6 };
+      serve(reps, { Ormskirk: [TOWN_HIT, farTown, DISTRICT_HIT] });
+
+      expect(await sameSitePlaces("6140438")).toEqual([
+        { placeId: "6256026", fullNames: [name], repIds: ["3041305"], type: "Civil Registration District" },
       ]);
     });
 
