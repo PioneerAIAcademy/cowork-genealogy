@@ -25,13 +25,26 @@ const SOURCE_REFERENCE = "http://gedcomx.org/SourceReference";
 const RELATIONSHIP_KIND = /^(ChildAndParentsRelationship|Couple|Child|Spouse\d?|Person\d|Man|Woman|Father|Mother|\w*Parent\d?)$/;
 const isRelationshipRemoval = (objectType: string | undefined): boolean =>
   RELATIONSHIP_KIND.test(objectType?.split("/").pop() ?? "");
-/** A link removed because a duplicate was merged: FamilySearch's own merge text, or a
- *  reason that starts "duplicate" and nowhere says "not". The survivor is still linked,
- *  so it is no relative lost. "Not a duplicate", "Duplicate. Not her mother" and "not the
- *  same person as" are not merges. */
-const isMergeReason = (reason: string): boolean =>
-  /enough evidence to believe it is the same person as/i.test(reason) ||
-  (/^\s*duplicates?\b/i.test(reason) && !/\bnot\b|n't\b/i.test(reason));
+const DENIAL = /\b(?:not|no|never|cannot|wrong)\b|n't\b/i;
+const PERSON_ID = /\b[A-Z0-9]{4}-[A-Z0-9]{3,4}\b/g;
+/** A link removed because a duplicate was merged. The survivor is still linked, so it is
+ *  no relative lost. A merge is:
+ *  - FamilySearch's English merge text ("There is enough evidence to believe it is the
+ *    same person as");
+ *  - a reason that starts "duplicate" and nowhere denies anything ("not", "no", "never",
+ *    "cannot", "wrong", "-n't");
+ *  - a reason naming two or more person ids, one of them a person of the removed link,
+ *    with no English denial: FamilySearch's merge text in the merger's own language names
+ *    both ids ("... Azonosítók: LZ32-315 és LZ7H-1Y2.", LZ7C-JLQ).
+ *  "Not a duplicate", "Duplicate. Not her mother", "Duplicate - cannot be her mother" and
+ *  "There is not enough evidence ..." are not merges. */
+const isMergeReason = (reason: string, ends: string[]): boolean => {
+  if (/\bthere is enough evidence to believe it is the same person as\b/i.test(reason)) return true;
+  if (DENIAL.test(reason)) return false;
+  if (/^\s*duplicates?\b/i.test(reason)) return true;
+  const named = new Set(reason.match(PERSON_ID) ?? []);
+  return named.size >= 2 && ends.some((id) => named.has(id));
+};
 
 interface ResourceRef {
   resourceId?: string;
@@ -91,7 +104,8 @@ const endsOf = (r: ChangeRelationship): string[] =>
  *   couple) gives the people it joined who are not in `current`, the people the tree
  *   still shows with the subject. One whose people are all still there gives nothing: a
  *   duplicate relationship tidied away, not a relative lost. Nor does one removed for a
- *   merge (`MERGE_REASON`).
+ *   merge (`isMergeReason`). Each relative is listed once, under the newest removal that
+ *   names them, so a parent is not listed again under the other parent's reason.
  * - A deleted source reference, on the subject or on a relationship, gives its description
  *   id, to be looked up for a title: once, and not when `currentSources` (the read's own
  *   sources) still holds it, a source re-attached since.
@@ -106,6 +120,7 @@ export function removalsFrom(
 ): RemovalDraft[] {
   const out: RemovalDraft[] = [];
   const sourcesListed = new Set<string>();
+  const peopleListed = new Set<string>();
   for (const entry of Array.isArray(log?.entries) ? log.entries : []) {
     for (const info of Array.isArray(entry?.changeInfo) ? entry.changeInfo : []) {
       if (info?.operation !== DELETE) continue;
@@ -128,13 +143,15 @@ export function removalsFrom(
           out.push({ ...base, descriptionId: id });
         }
       } else if (isRelationshipRemoval(info.objectType)) {
-        if (base.reason !== undefined && isMergeReason(base.reason)) continue;
         const rels = [...(gx?.["child-and-parents-relationships"] ?? []), ...(gx?.relationships ?? [])];
         const removedId = info.removed?.resourceId;
         const named = rels.filter((r) => r?.id === removedId);
-        const people = [...new Set((named.length > 0 ? named : rels).flatMap(endsOf))].filter(
-          (id) => id !== subjectId && !current.has(id),
+        const ends = [...new Set((named.length > 0 ? named : rels).flatMap(endsOf))];
+        if (base.reason !== undefined && isMergeReason(base.reason, ends)) continue;
+        const people = ends.filter(
+          (id) => id !== subjectId && !current.has(id) && !peopleListed.has(id),
         );
+        for (const id of people) peopleListed.add(id);
         if (people.length > 0) out.push({ ...base, personIds: people });
       }
     }

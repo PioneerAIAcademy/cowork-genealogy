@@ -180,7 +180,10 @@ export async function buildRemovedFromTree(
     if (!subject || subject.living) return [];
     if (await loadTreeFixture(principal)) return [];
     const log = await readChangeLog(subject.id, principal, deadline);
-    if (!log) return [];
+    if (!log) {
+      process.stderr.write(`person_read: change log not read for ${subject.id}\n`);
+      return [];
+    }
     const drafts = removalsFrom(
       log,
       subject.id,
@@ -193,6 +196,9 @@ export async function buildRemovedFromTree(
     const titled = new Map<string, { title: string; url?: string }>();
     if (lookups.length > 0) {
       const got = await fetchSourceDescriptions(lookups, principal, deadline);
+      if (got.skipped.length > 0) {
+        process.stderr.write(`person_read: ${got.skipped.length} removed source(s) not read for ${subject.id}\n`);
+      }
       const shaped = new Map(shapeDescriptions(got.descriptions).map((s) => [s.id, s]));
       // Keyed by the id asked for: a description can answer under another id.
       for (const asked of lookups) {

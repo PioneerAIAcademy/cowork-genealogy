@@ -221,11 +221,17 @@ Tree, from the subject's change log. Present only when something is listed.
     are not in this read's `persons[]`. A fact, note or source deleted from a relationship
     names no relative;
     One whose people are all still there is left out: a duplicate relationship tidied
-    away, not a relative lost. So is one removed for a merge, whose reason is
-    FamilySearch's merge text ("There is enough evidence to believe it is the same person
-    as") or begins "duplicate" and nowhere says "not": the survivor is still linked. A
-    reason that denies a duplicate or the link ("Not a duplicate", "not the same person
-    as", "Duplicate. Not her mother") is kept. On the subject that showed the need, four of six listed relatives were
+    away, not a relative lost. So is one removed for a merge (`isMergeReason`), the
+    survivor being still linked: a reason that is FamilySearch's English merge text
+    ("There is enough evidence to believe it is the same person as"); or that begins
+    "duplicate" and denies nothing ("not", "no", "never", "cannot", "wrong", "-n't"); or
+    that names two or more person ids, one of them a person of the removed link, and
+    denies nothing, which is FamilySearch's merge text in the merger's own language
+    ("... Azonosítók: LZ32-315 és LZ7H-1Y2.", on LZ7C-JLQ, where three of four listed
+    relatives were such merges before this rule). A reason that denies a duplicate or the
+    link is kept: "Not a duplicate", "Duplicate. Not her mother", "Duplicate - cannot be
+    her mother", "There is not enough evidence to believe it is the same person as".
+    Each relative is listed once, under the newest removal that names them. On the subject that showed the need, four of six listed relatives were
     such merges, ahead of the removed record that mattered;
   - a deleted source reference, on the subject or on a relationship: the source's title
     and link, read by description id through the same `fetchSourceDescriptions` the edges
@@ -1375,19 +1381,26 @@ starting-tree fixture.
 
 `tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
 detached parent the read no longer shows, with the date and reason; a removed
-relationship whose people are all still there left out; a link removed for a merge (merge text, or
-"duplicate") left out while another reason, or one denying a duplicate or the link in
-any sentence, is kept; a child and a spouse taken off by role; a fact
+relationship whose people are all still there left out; a link removed for a merge (merge text, a
+"duplicate" reason in five spellings, or a merge text in Hungarian by the two ids it
+names) left out while another reason, one denying a duplicate or the link in any
+sentence or with "cannot", "never", "no" or "wrong", or one naming two ids neither of
+them on the link, is kept; each parent listed once under their own removal when both
+were detached apart; a child and a spouse taken off by role; a fact
 or source deleted from a couple naming no relative, and that source listed; a removed
 source listed once and not when attached again; a removed source's description
 id; additions ignored; a malformed page returns nothing), and through `personReadTool`
 the detached parent, then the FamilySearch-record source ahead of an other-site one,
 a FamilySearch-record source removed before 45 other-site ones still listed first, a
 removal on a later page reached through `next` while a `next` on another host is not
-followed, a `next` pointing back not read twice, a
-source titled when its description answers under another id, no key when the change log answers 403 or
+followed, a `next` over plain http not followed, a `next` pointing back not read
+twice, page 1 kept when page 2 answers 404, a log read no further than the first page
+once the subject's read has used the 10 s reserve (on the read's own deadline), a
+removed source whose description answers 404 left out with one stderr line, a
+source titled when its description answers under another id, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
-starting-tree fixture.
+starting-tree fixture; and `readChangeLog` directly, an endless `next` chain read for 25
+pages with 40 s left and for 1 with 9 s left.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read
 bound, the raw-description passthrough, dedupe, partial failure and 204, for both

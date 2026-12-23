@@ -13,7 +13,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import { personReadTool } from "../../src/tools/person-read.js";
-import { removalsFrom, type ChangeLog } from "../../src/utils/tree-changes.js";
+import { readChangeLog, removalsFrom, type ChangeLog } from "../../src/utils/tree-changes.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
 
@@ -112,7 +112,9 @@ describe("removalsFrom", () => {
     });
     const current = new Set([SUBJECT]);
     expect(removalsFrom(merged("This record contains little information: KID-001. There is enough evidence to believe it is the same person as KID-002."), SUBJECT, current)).toEqual([]);
-    expect(removalsFrom(merged("duplicate"), SUBJECT, current)).toEqual([]);
+    for (const reason of ["duplicate", "Duplicate.", "Duplicates", "Duplicate of K2QT-J56", "Duplicate record"]) {
+      expect(removalsFrom(merged(reason), SUBJECT, current)).toEqual([]);
+    }
     expect(removalsFrom(merged("Not his child"), SUBJECT, current).map((r) => r.personIds)).toEqual([[KID]]);
   });
 
@@ -131,6 +133,53 @@ describe("removalsFrom", () => {
     expect(removalsFrom(log("duplicate, but not her mother"), SUBJECT, current)).toHaveLength(1);
     expect(removalsFrom(log("Duplicate. Not her mother, no source"), SUBJECT, current)).toHaveLength(1);
     expect(removalsFrom(log("Duplicate; this isn't his father"), SUBJECT, current)).toHaveLength(1);
+    for (const reason of [
+      "Duplicate - cannot be her mother",
+      "Duplicate parent. Never his mother",
+      "Duplicate entry; wrong family",
+      "Duplicate, no record links them",
+      "There is not enough evidence to believe it is the same person as KJ5Z-19W",
+    ]) {
+      expect(removalsFrom(log(reason), SUBJECT, current)).toHaveLength(1);
+    }
+  });
+
+  it("skips a merge whose text is in another language by the two ids it names, and keeps a plain reason", () => {
+    const log = (reason: string, parent: string): ChangeLog => ({
+      entries: [{
+        title: "Child and Parents Relationship Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: CAPR, operation: DELETE, reason, removed: { resourceId: "rel-h.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-h.removed", child: ref("LZ7C-JLQ"), parent1: ref(parent) }] } },
+      }],
+    });
+    const current = new Set(["LZ7C-JLQ"]);
+    const hu = "A legtöbb alapadat és kapcsolat egyezik. Bizonyos adatokban apró ellentmondások vannak.\nAzonosítók: LZ32-315 és LZ7H-1Y2.";
+    expect(removalsFrom(log(hu, "LZ32-315"), "LZ7C-JLQ", current)).toEqual([]);
+    expect(removalsFrom(log("Téves", "LZ7H-1Y2"), "LZ7C-JLQ", current).map((r) => r.personIds)).toEqual([["LZ7H-1Y2"]]);
+    // Two ids named, but neither is a person of the removed link.
+    expect(removalsFrom(log("Same family as GFGY-LGS and GFGT-BCN", "KJ5Z-19W"), "LZ7C-JLQ", current)).toHaveLength(1);
+    // Two ids named, one of them the parent, with a denial.
+    expect(removalsFrom(log("KJ5Z-19W is not the mother of GFGY-LGS", "KJ5Z-19W"), "LZ7C-JLQ", current)).toHaveLength(1);
+  });
+
+  it("lists each parent once, under their own removal, when both were detached apart", () => {
+    const removal = (resourceId: string, reason: string, ends: object): ChangeLog["entries"] extends (infer E)[] | undefined ? E : never => ({
+      title: "Biological Parent Removed",
+      updated: JUNE_2025,
+      changeInfo: [{ objectModifier: CAPR, objectType: "http://gedcomx.org/BiologicalParent", operation: DELETE, reason, removed: { resourceId } }],
+      content: { gedcomx: { "child-and-parents-relationships": [{ id: resourceId, child: ref(SUBJECT), ...ends }] } },
+    });
+    const log: ChangeLog = {
+      entries: [
+        removal("rel-m.removed", "Not her mother", { parent2: ref(MUM) }),
+        removal("rel-f.removed", "Wrong father", { parent1: ref(DAD), parent2: ref(MUM) }),
+      ],
+    };
+    expect(removalsFrom(log, SUBJECT, new Set([SUBJECT])).map((r) => [r.reason, r.personIds])).toEqual([
+      ["Not her mother", [MUM]],
+      ["Wrong father", [DAD]],
+    ]);
   });
 
   it("names a child or a spouse taken off the subject by role", () => {
@@ -252,6 +301,28 @@ function route(opts: { living?: boolean; changes?: () => Promise<unknown> } = {}
 const changeReads = (): string[] =>
   mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/changes"));
 
+describe("readChangeLog", () => {
+  const endless = () => {
+    let n = 0;
+    mockFetch.mockImplementation(() =>
+      ok({ entries: [], links: { next: { href: `https://api.familysearch.org/platform/tree/persons/${SUBJECT}/changes?from=${++n}` } } }),
+    );
+  };
+
+  it("reads at most 25 pages of an endless next chain", async () => {
+    endless();
+    const log = await readChangeLog(SUBJECT, LOCAL, Date.now() + 40_000);
+    expect(log).toEqual({ entries: [] });
+    expect(changeReads()).toHaveLength(25);
+  });
+
+  it("reads only the first page when less than the 10 s reserve is left", async () => {
+    endless();
+    await readChangeLog(SUBJECT, LOCAL, Date.now() + 9_000);
+    expect(changeReads()).toHaveLength(1);
+  });
+});
+
 describe("person_read removedFromTree", () => {
   it("returns the detached parent, then the FamilySearch-record source, then the rest", async () => {
     route();
@@ -350,18 +421,86 @@ describe("person_read removedFromTree", () => {
     ]);
   });
 
-  it("keeps the read and returns no field when the change log fails", async () => {
+  it("keeps the read and returns no field when the change log fails, and says so on stderr", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     route({ changes: () => Promise.resolve({ ok: false, status: 403, json: () => Promise.reject(new Error("no body")), headers: new Headers() }) });
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.persons[0].id).toBe(SUBJECT);
     expect(out.removedFromTree).toBeUndefined();
+    expect(err.mock.calls.map((c) => String(c[0]))).toContain(`person_read: change log not read for ${SUBJECT}\n`);
   });
 
-  it("keeps the read when the change log throws", async () => {
+  it("keeps the read when the change log throws, and says so on stderr", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     route({ changes: () => Promise.reject(new TypeError("network down")) });
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.persons[0].id).toBe(SUBJECT);
     expect(out.removedFromTree).toBeUndefined();
+    expect(err.mock.calls.map((c) => String(c[0]))).toContain(`person_read: change log not read for ${SUBJECT}\n`);
+  });
+
+  it("leaves out a removed source whose description answers 404, and says so on stderr", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    route();
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).includes(`/sources/descriptions/${SRC_ANC}`)
+        ? Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), text: () => Promise.resolve(""), headers: new Headers() })
+        : routed(url),
+    );
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.map((r) => r.source?.title ?? "relative")).toEqual(["relative", "United States Census, 1850"]);
+    expect(err.mock.calls.map((c) => String(c[0]))).toContain(`person_read: 1 removed source(s) not read for ${SUBJECT}\n`);
+  });
+
+  it("does not follow a next link over plain http", async () => {
+    route();
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) {
+        return ok({ ...changeLogWithAncestry(), links: { next: { href: `http://api.familysearch.org/platform/tree/persons/${SUBJECT}/changes?from=x` } } });
+      }
+      return routed(url);
+    });
+    await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(changeReads()).toHaveLength(1);
+  });
+
+  it("keeps the first page's removals when a later page fails", async () => {
+    route();
+    const routed = mockFetch.getMockImplementation()!;
+    const page2 = `https://api.familysearch.org/platform/tree/persons/${SUBJECT}/changes?from=older`;
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u === page2) return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}), headers: new Headers() });
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return ok({ ...changeLogWithAncestry(), links: { next: { href: page2 } } });
+      return routed(url);
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(changeReads()).toHaveLength(2);
+    expect(out.removedFromTree).toHaveLength(3);
+  });
+
+  it("reads no page past the first once the subject's read has used the reserve", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      route();
+      const routed = mockFetch.getMockImplementation()!;
+      let n = 0;
+      mockFetch.mockImplementation((url: string) => {
+        const u = String(url);
+        if (u.includes(`/tree/persons/${SUBJECT}/changes`)) {
+          return ok({ ...changeLogWithAncestry(), links: { next: { href: `https://api.familysearch.org/platform/tree/persons/${SUBJECT}/changes?from=${++n}` } } });
+        }
+        if (/\/tree\/persons\/[^/?]+(\?|$)/.test(u) && u.includes(`/${SUBJECT}`)) vi.setSystemTime(Date.now() + 35_000);
+        return routed(url);
+      });
+      await personReadTool({ personId: SUBJECT }, LOCAL);
+      expect(changeReads()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reads no change log for a living subject", async () => {
