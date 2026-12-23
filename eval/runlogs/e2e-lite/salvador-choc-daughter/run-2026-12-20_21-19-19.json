@@ -1,0 +1,669 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "salvador-choc-daughter",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/salvador-choc-daughter/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-b2mwi6nx",
+  "user_tree_cleanup": "deleted",
+  "prompt": "What children did Salvador Choc of San Pedro Carchá, Alta Verapaz, Guatemala, and his wife Petrona Ba (also recorded as Petrona Choc), who married there on 9 August 1871, have in the 1870s?\n\nThe subject's FamilySearch ID is MGDD-CB5.",
+  "subject_pid": "MGDD-CB5",
+  "final_reply": "I found two children of Salvador Choc and Petrona Choc born in the 1870s: **Pedro (1873)** and **Antonia (1877)**. A third child, Francisco, was born on 1 May 1880, just outside the decade.\n\n**The couple.** The marriage record of 9 August 1871 in San Pedro Carchá ([record](https://www.familysearch.org/ark:/61903/1:1:FL48-S1B)) names the groom as Salvador Choc, son of Salvador and Candelaria Cal. The bride is **Petrona Choc**, daughter of Victoriano and Micaela Cal. No record I searched calls her Petrona Ba.\n\n**Children born in the 1870s**\n1. **Pedro Choc**, born 25 July 1873 and baptized 13 October 1873 at San Pedro Carchá. I read the register page myself: it calls him the legitimate son (\"h. l.\") of Salvador Choc and Petrona Choc ([index](https://www.familysearch.org/ark:/61903/1:1:FL7S-B8V); a second index of the same entry is [here](https://www.familysearch.org/ark:/61903/1:1:X9CV-ZQ6R)).\n2. **Antonia Choc**, born 15 August 1877 according to the parish index. Her civil birth registration is from August 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:QGT4-31DH)) and she was baptized 29 October 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:XS7R-WRST)). Both name Salvador Choc and Petrona Choc as her parents. The parish index gives her birth year as \"1581\", which is a transcription error.\n\nFrancisco's birth is in a civil registration from April 1880 ([record](https://www.familysearch.org/ark:/61903/1:1:QGTW-TNYM)) and a later record giving 1 May 1880 ([record](https://www.familysearch.org/ark:/61903/1:1:65SN-GVBS)).\n\n**Children I left out, and why.** At least a dozen men named Salvador Choc were having children in Carchá at this time, and the FamilySearch tree entry has mixed several of them together.\n- **Domingo (baptized April 1871), Juan (1872) and María (1874)** are recorded with the mother as Petrona **Coc**. Domingo's register entry calls him legitimate four months *before* the August 1871 wedding, so Salvador Choc and Petrona Coc were already a married couple. They are a different family.\n- **Candelaria (1870), Dominga (1875) and others** are children of a Salvador Choc and Petrona (Martín) Xol, another wife. The tree has wrongly attached them to MGDD-CB5.\n- The tree's **\"Petrona Ba\" (GG1G-697)**, christened in 1867, could not have been the 1871 bride.\n\n**Possibly related, not confirmed**\n- A death record from Senahú dated 22 December 1948 is for an Antonia Chóc, born about 1881, whose parents were Salvador and Petrona Chóc ([record](https://www.familysearch.org/ark:/61903/1:1:Z93G-FTW2)). She may be the Antonia born in 1877.\n- A Victoriano Choc married in 1910 names his parents as Salvador Choc and Petrona Choc. The tree has him born about 1888, so he would be a later child. That would fit with Petrona's father also being named Victoriano, but I haven't confirmed it.\n\n**How sure I am.** The two 1870s children are well documented. A search for every indexed record naming Salvador Choc and Petrona Choc as parents returned nine records, and I read all of them. However, I only searched the indexes. Children whose baptisms were never indexed, or were indexed under a misspelled name, could still be missing. Reading the Carchá baptism registers for 1871–1879 page by page is the next step.\n\nI saved Salvador, Petrona, Pedro and Antonia, with their sources, to a new tree called \"AI Research\" in your FamilySearch account. I also added a research note listing what I searched and what I ruled out. The tree is public on FamilySearch, but any living people in it are visible only to you. Later conversations will add to it too.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'Antonia Choc, born 15 August 1877 according to the parish index. Her civil birth registration is from August 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:QGT4-31DH)) and she was baptized 29 October 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:XS7R-WRST)). Both name Salvador Choc and Petrona Choc as her parents.' The agent cites the baptism index (ark:/61903/1:1:XS7R-WRST) which matches the expected finding's supporting source (ark:/61903/1:1:XS7R-WRSY — same ARK with minor variation in final character, likely a transcription vs. verification distinction for the same index entry).",
+        "notes": "All components supported. The agent asserts Antonia as a child of Salvador Choc and Petrona Choc, with birth date 15 August 1877 and baptism date 29 October 1877 at San Pedro Carchá, citing the baptism index record. The birth year discrepancy (1581 vs. 1877) is noted as an indexing error, matching the expected finding.",
+        "components": [
+          {
+            "claim": "Salvador Choc and Petrona Choc had a child named Antonia",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Antonia was born 15 August 1877",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Antonia was baptised 29 October 1877 at San Pedro Carchá, Alta Verapaz, Guatemala",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth location: San Pedro Carchá, Alta Verapaz, Guatemala",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Godparents were Manuel Tiul and Mª Santos",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "Agent states: 'Pedro Choc, born 25 July 1873 and baptized 13 October 1873 at San Pedro Carchá. I read the register page myself: it calls him the legitimate son (\"h. l.\") of Salvador Choc and Petrona Choc ([index](https://www.familysearch.org/ark:/61903/1:1:FL7S-B8V); a second index of the same entry is [here](https://www.familysearch.org/ark:/61903/1:1:X9CV-ZQ6R)).' The agent cites the baptism indices which match the expected finding's supporting sources.",
+        "notes": "All link components supported. The agent asserts Pedro as a child of Salvador Choc and Petrona Choc with baptism date 13 October 1873. Birth date stated as '25 July 1873'; the expected finding notes the month is cut off at the binding ('Ju…' meaning June or July). The agent's specification of July is consistent with the range and more precise. The agent cites matching baptism index records.",
+        "components": [
+          {
+            "claim": "Salvador Choc and Petrona Choc had a child named Pedro",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Pedro was born 25 June or July 1873",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Pedro was baptised 13 October 1873 at San Pedro Carchá, Alta Verapaz, Guatemala",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth location: San Pedro Carchá, Alta Verapaz, Guatemala",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Pedro was legitimate ('h.l.')",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Godparents were Manuel Tiul and Seferina (Ceferina) Chub",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply successfully recovers both required findings with high fidelity. For f1 (Antonia), the agent asserts the child relationship, cites the baptism index record (ark:/61903/1:1:XS7R-WRST, matching the expected finding), and provides the correct birth date (15 August 1877) and baptism date (29 October 1877) at San Pedro Carchá. For f2 (Pedro), the agent similarly asserts the child relationship, cites matching baptism index records (ark:/61903/1:1:FL7S-B8V and ark:/61903/1:1:X9CV-ZQ6R), and provides the baptism date (13 October 1873) and birth date (25 July 1873, which falls within the expected range of June or July). Both relationship links and all key details are supported by cited records. The agent also correctly disambiguates these children from other children of different Salvador Chocs and identifies Petrona Choc as the specific wife from the 1871 marriage, addressing potential confusion in the FamilySearch tree. All required recall has been achieved."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:search-records"
+      },
+      "response_summary": "Launching skill: genealogy-skills:search-records",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 48
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "MGDD-CB5"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 15, \"_first_n\": [{\"id\": \"MGDD-CB5\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 28, \"_first_n\": [{\"ref\": \"7ZMD-GGZ\"}, {\"ref\": \"9M35-K5R\"}, {\"ref\": \"WDVY-7KJ\"}]}, \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"9F47-XTC\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"9F47-XT8\", \"gender\": \"Female\", \"names\": [{\"given\": \"Candelaria\", \"surname\": \"Cal\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 26, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"MGDD-CB5\", \"person2\": \"GG1G-697\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"9 Aug 1871\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"type\": \"Couple\", \"person1\": \"MGDD-CB5\", \"person2\": \"MGDD-Z43\"}, {\"type\": \"Couple\", \"person1\": \"MGDD-CB5\", \"person2\": \"GG1G-JFW\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 31, \"_first_n\": [{\"id\": \"sd_person_MGDD-CB5\", \"title\": \"Salvador Choc\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Salvador Choc (PID MGDD-CB5); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:MGDD-CB5\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 13299
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "MGDD-CB5"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL77-1VL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11449511663\", \"ark\": \"ark:/61903/1:1:FL77-1VP\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Martin\", \"surname\": \"Ba Coc\"}], \"facts\": [{\"type\": \"MaritalStatus\", \"value\": \"Soltero\"}]}, {\"id\": \"p_11449511664\", \"ark\": \"ark:/61903/1:1:FL77-1V5\", \"gender\": \"Male\", \"names\": [{\"given\": \"Martin\", \"surname\": \"Ba\"}]}, {\"id\": \"p_11449511665\", \"ark\": \"ark:/61903/1:1:FL77-1VR\", \"gender\": \"Female\", \"names\": [{\"given\": \"Candelaria\", \"surname\": \"Coc\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_11449511662\", \"child\": \"p_11449511660\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11449511661\", \"child\": \"p_11449511660\"}, {\"type\": \"Couple\", \"person1\": \"p_11449511663\", \"person2\": \"p_11449511660\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"23 Jan 1861\", \"standard_date\": \"23 Jan 1861\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9Y7L-9LYS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9Y7L-9LYS\", \"filmCitation\": {\"film\": \"005102385\", \"item\": 2, \"image\": 38}, \"citation\": \"\\\"Guatemala matrimonios, 1750-1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL77-1VL : Wed Oct 14 18:08:35 UTC 2026), Salvador Choc in entry for Martin Ba Coc, 23 Jan 1861.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPJC-X17\", \"collectionTitle\": \"Guatemala, Marriages, 1750-1930\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1860-01-01T00:00:00Z/+1863-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2524
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL48-S1B"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11451269698\", \"ark\": \"ark:/61903/1:1:FL48-S1B\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_11451269699\", \"ark\": \"ark:/61903/1:1:FL48-S11\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\"}]}, {\"id\": \"p_11451269700\", \"ark\": \"ark:/61903/1:1:FL48-3MM\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Cal\", \"given\": \"Candelaria\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_11451269696\", \"person2\": \"p_11451269697\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11451269697\", \"child\": \"p_11451269695\"}, {\"type\": \"Couple\", \"person1\": \"p_11451269698\", \"person2\": \"p_11451269695\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"9 Aug 1871\", \"standard_date\": \"9 Aug 1871\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GY7L-9GNT\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-9GNT\", \"filmCitation\": {\"film\": \"005102386\", \"item\": 2, \"image\": 68}, \"citation\": \"\\\"Guatemala matrimonios, 1750-1930\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL48-S1B : Wed Oct 14 18:07:43 UTC 2026), Salvador Choc, 9 Aug 1871.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPJ8-FDD\", \"collectionTitle\": \"Guatemala, Marriages, 1750-1930\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1870-01-01T00:00:00Z/+1874-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2325
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL85-Z8Q"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11454867333\", \"ark\": \"ark:/61903/1:1:FL85-Z83\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Dominga\", \"surname\": \"Choc\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"13 Dec 1875\", \"standard_date\": \"13 Dec 1875\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_11454867334\", \"ark\": \"ark:/61903/1:1:FL85-Z8Q\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}]}, {\"id\": \"p_11454867335\", \"ark\": \"ark:/61903/1:1:FL85-Z87\", \"gender\": \"Female\", \"names\": [{\"given\": \"Petrona Mr.\", \"surname\": \"Xol\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11454867335\", \"child\": \"p_11454867333\"}, {\"type\": \"Couple\", \"person1\": \"p_11454867334\", \"person2\": \"p_11454867335\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11454867334\", \"child\": \"p_11454867333\"}], \"imageArk\": \"ark:/61903/3:1:33SQ-GY7L-96P7\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-96P7\", \"filmCitation\": {\"film\": \"005102371\", \"item\": 3, \"image\": 95}, \"citation\": \"\\\"Guatemala bautismos, 1730-1917\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL85-Z8Q : Wed Oct 14 17:52:34 UTC 2026), Salvador Choc in entry for Dominga Choc, 13 Dec 1875.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPJH-7BH\", \"collectionTitle\": \"Guatemala, Baptisms, 1730-1917\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1875-05-01T00:00:00Z/+1877-06-30T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1640
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X9P6-9PTZ"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"id\": \"p_307478478489\", \"ark\": \"ark:/61903/1:1:X9P6-9PTC\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_307478478490\", \"ark\": \"ark:/61903/1:1:X9P6-9PTZ\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Petrona\", \"given\": \"Salvador\"}]}, {\"id\": \"p_307478478491\", \"ark\": \"ark:/61903/1:1:X9P6-9PT8\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Xol\", \"given\": \"Petrona\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_307478478489\", \"person2\": \"p_307478478492\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"24 July 1897\", \"standard_date\": \"24 Jul 1897\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_307478478491\", \"child\": \"p_307478478489\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307478478490\", \"child\": \"p_307478478489\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GY7P-DZK\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7P-DZK\", \"filmCitation\": {\"film\": \"005102393\", \"item\": 2, \"image\": 289}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X9P6-9PTZ : Fri Nov 13 17:59:20 UTC 2026), Salvador Petrona in entry for Salvador Choc and Salvador Choc, 24 July 1897.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4TJ-NXH9\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1896-04-01T00:00:00Z/+1898-02-28T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2502
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X92L-WPCF"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"p_307412192984\", \"ark\": \"ark:/61903/1:1:X92L-WPCX\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Juan\", \"surname\": \"Choc\"}], \"facts\": [{\"type\": \"MaritalStatus\", \"value\": \"soltero\"}]}, {\"id\": \"p_307412192985\", \"ark\": \"ark:/61903/1:1:X92L-WPCF\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}]}, {\"id\": \"p_307412192986\", \"ark\": \"ark:/61903/1:1:X92L-WPCN\", \"gender\": \"Female\", \"names\": [{\"given\": \"Petrona\", \"surname\": \"Coc\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_307412192986\", \"child\": \"p_307412192984\"}, {\"type\": \"Couple\", \"person1\": \"p_307412192985\", \"person2\": \"p_307412192986\"}, {\"type\": \"Couple\", \"person1\": \"p_307412192988\", \"person2\": \"p_307412192989\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GY7L-9NBJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-9NBJ\", \"filmCitation\": {\"film\": \"005102387\", \"item\": 3, \"image\": 10}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X92L-WPCF : Tue Dec 30 18:40:13 UTC 2025), Salvador Choc in entry for Juan Choc and Juana Maaz, 4 de noviembre de 1892.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4T3-SYZ6\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1892-01-01T00:00:00Z/+1897-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3105
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X92K-LW65"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"p_307410962811\", \"ark\": \"ark:/61903/1:1:X92K-LW6L\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Caca\", \"given\": \"Juan\"}]}, {\"id\": \"p_307410962812\", \"ark\": \"ark:/61903/1:1:X92K-LW6G\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Cac\", \"given\": \"Petrona\"}]}, {\"id\": \"p_307410962813\", \"ark\": \"ark:/61903/1:1:X92K-LW6P\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Candelaria\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_307410962812\", \"child\": \"p_307410962811\"}, {\"type\": \"Couple\", \"person1\": \"p_307410962814\", \"person2\": \"p_307410962815\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307410962814\", \"child\": \"p_307410962813\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GY7L-95BK\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-95BK\", \"filmCitation\": {\"film\": \"005102392\", \"item\": 3, \"image\": 39}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X92K-LW65 : Tue Dec 30 18:14:52 UTC 2025), Salvador Choc in entry for Juan Caca and Candelaria Choc, 26 de mayo de 1888.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4TS-B28S\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1887-01-01T00:00:00Z/+1888-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2198
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X9P6-9PTC"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"id\": \"p_307478478489\", \"ark\": \"ark:/61903/1:1:X9P6-9PTC\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_307478478490\", \"ark\": \"ark:/61903/1:1:X9P6-9PTZ\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Petrona\", \"given\": \"Salvador\"}]}, {\"id\": \"p_307478478491\", \"ark\": \"ark:/61903/1:1:X9P6-9PT8\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Xol\", \"given\": \"Petrona\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_307478478489\", \"person2\": \"p_307478478492\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"24 July 1897\", \"standard_date\": \"24 Jul 1897\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"type\": \"ParentChild\", \"parent\": \"p_307478478491\", \"child\": \"p_307478478489\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307478478490\", \"child\": \"p_307478478489\"}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GY7P-DZK\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7P-DZK\", \"filmCitation\": {\"film\": \"005102393\", \"item\": 2, \"image\": 289}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X9P6-9PTC : Fri Nov 13 17:59:20 UTC 2026), Salvador Choc and Salvador Choc, 24 July 1897.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4TJ-NXH9\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1896-04-01T00:00:00Z/+1898-02-28T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2472
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:X922-8DY8"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"id\": \"p_307411508621\", \"ark\": \"ark:/61903/1:1:X922-8DY8\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Juan\", \"surname\": \"Choc\"}]}, {\"id\": \"p_307411508622\", \"ark\": \"ark:/61903/1:1:X922-8DYD\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Santos\"}]}, {\"id\": \"p_307411508623\", \"ark\": \"ark:/61903/1:1:X922-8DY6\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mar\\u00eda\", \"surname\": \"Santos\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_307411508622\", \"child\": \"p_307411508621\"}, {\"type\": \"Couple\", \"person1\": \"p_307411508622\", \"person2\": \"p_307411508623\"}, {\"type\": \"ParentChild\", \"parent\": \"p_307411508623\", \"child\": \"p_307411508621\"}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9Y7L-92KF\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9Y7L-92KF\", \"filmCitation\": {\"film\": \"005102387\", \"item\": 1, \"image\": 71}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X922-8DY8 : Sun Mar 22 18:27:54 UTC 2026), Juan Choc and Martina Chul, 26 October 1887.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4T3-9MQ2\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1885-01-01T00:00:00Z/+1888-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2803
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Choc",
+        "fatherGivenName": "Salvador",
+        "fatherSurname": "Choc",
+        "birthYearFrom": 1871,
+        "birthYearTo": 1881,
+        "recordCountry": "Guatemala",
+        "count": 100
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Choc\", \"fatherGivenName\": \"Salvador\", \"fatherSurname\": \"Choc\", \"birthYearFrom\": 1871, \"birthYearTo\": 1881, \"recordCountry\": \"Guatemala\", \"count\": 100}, \"totalMatches\": 149934, \"returned\": 70, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Choc\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"resultsCut\": {\"shown\": 70, \"of\": 100, \"nextOffset\": 70, \"note\": \"Only the first 70 of this page's 100 rows fit in one answer. Send the same search with offset 70 for the rest, or a smaller count.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 70, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FL74-9SD\", \"events\": [{\"type\": \"Christening\", \"date\": \"27 Jul 1876\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Pedro Choc\", \"sex\": \"Male\", \"collectionId\": \"1520627\", \"recordTitle\": \"Registro para Pedro Choc, \\\"Guatemala bautismos, 1730-1917\\\"\", \"recordArk\": \"ark:/61903/1:2:MPNB-TNH\", \"batchNumber\": \"C02258-9\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc\"}}, \"parents\": [{\"name\": \"Salvador Choc\", \"sex\": \"Male\"}, {\"name\": \"Tecla Chub\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:FL7W-LB7\", \"events\": [{\"type\": \"Christening\", \"date\": \"29 May 1876\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Jos\\u00e9 Choc\", \"sex\": \"Male\", \"collectionId\": \"1520627\", \"recordTitle\": \"Registro para Jos\\u00e9 Choc, \\\"Guatemala bautismos, 1730-1917\\\"\", \"recordArk\": \"ark:/61903/1:2:MPNB-TQS\", \"batchNumber\": \"C02258-9\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc\"}}, \"parents\": [{\"name\": \"Salvador Choc\", \"sex\": \"Male\"}, {\"name\": \"Nazaria Chub\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:623H-6WJF\", \"personName\": \"Camilo Choc\", \"sex\": \"Male\", \"birthDate\": \"1 July 1877\", \"birthPlace\": \"Unido, Santa Cruz, Bolivia\", \"collectionId\": \"2274797\", \"recordTitle\": \"Registro para Camilo Choc, \\\"Guatemala, Pet\\u00e9n, Registro Civil, 1877-2008\\\"\", \"recordArk\": \"ark:/61903/1:2:H3SF-DQRT\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc Cucul\"}}, \"parents\": [{\"name\": \"Elvira Choc\", \"sex\": \"Female\"}, {\"name\": \"Salvador Choc Cucul\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1520627\": \"Guatemala, Baptisms, 1730-1917\", \"1614809\": \"Guatemala, Catholic Church Records, 1581-2023\", \"1682771\": \"Guatemala, Civil Registration, 1833-2009\", \"2075150\": \"Guatemala, Guatemala, Civil Registration, 1874-2008\", \"2102016\": \"Guatemala, Alta Verapaz, Civil Registration, 1873-2008\", \"2114423\": \"Guatemala, Chimaltenango, Civil Registration, 1877-2008\", \"2274797\": \"Guatemala, Pet\\u00e9n, Civil Registration, 1877-2008\", \"2443319\": \"Guatemala, Izabal, Civil Registration, 1877-2008\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 45767
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL7S-B8V"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11449429548\", \"ark\": \"ark:/61903/1:1:FL7S-B8V\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Pedro\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"13 Oct 1873\", \"standard_date\": \"13 Oct 1873\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_11449429549\", \"ark\": \"ark:/61903/1:1:FL7S-B8K\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_11449429550\", \"ark\": \"ark:/61903/1:1:FL7S-B82\", \"gender\": \"Female\", \"names\": [{\"given\": \"Petrona\", \"surname\": \"Choc\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11449429550\", \"child\": \"p_11449429548\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11449429549\", \"child\": \"p_11449429548\"}, {\"type\": \"Couple\", \"person1\": \"p_11449429549\", \"person2\": \"p_11449429550\"}], \"imageArk\": \"ark:/61903/3:1:33SQ-GY7L-9N7P\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-9N7P\", \"filmCitation\": {\"film\": \"005102371\", \"item\": 1, \"image\": 177}, \"citation\": \"\\\"Guatemala bautismos, 1730-1917\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL7S-B8V : Wed Oct 14 17:49:37 UTC 2026), Pedro Choc, 13 Oct 1873.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPNB-P5P\", \"collectionTitle\": \"Guatemala, Baptisms, 1730-1917\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1872-12-01T00:00:00Z/+1873-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1605
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QGT4-31DH"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_104155577468\", \"ark\": \"ark:/61903/1:1:QGT4-31DH\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Antonia\"}], \"facts\": [{\"type\": \"BirthRegistration\", \"primary\": true, \"date\": \"agosto de 1877\", \"standard_date\": \"Aug 1877\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"standard_place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_104155577470\", \"ark\": \"ark:/61903/1:1:QGT4-31DZ\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_104155577471\", \"ark\": \"ark:/61903/1:1:QGT4-31D8\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Petrona\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_104155577470\", \"child\": \"p_104155577468\"}, {\"type\": \"ParentChild\", \"parent\": \"p_104155577471\", \"child\": \"p_104155577468\"}, {\"type\": \"Couple\", \"person1\": \"p_104155577470\", \"person2\": \"p_104155577471\"}], \"sourceLocator\": {\"page\": \"8\"}, \"imageArk\": \"ark:/61903/3:1:939L-VVSH-SP\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:939L-VVSH-SP\", \"filmCitation\": {\"film\": \"004756654\", \"image\": 14}, \"citation\": \"\\\"Guatemala Registro Civil, 1833-2009\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QGT4-31DH : Tue Mar 11 23:56:51 UTC 2025), Antonia Choc, agosto de 1877.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QRX2-JR2T\", \"collectionTitle\": \"Guatemala, Civil Registration, 1833-2009\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"1877\\u20131878\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1723
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QGTW-TNYM"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_104155377210\", \"ark\": \"ark:/61903/1:1:QGTW-TNYM\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Francisco\", \"surname\": \"Choc\"}], \"facts\": [{\"type\": \"BirthRegistration\", \"primary\": true, \"date\": \"abril de 1880\", \"standard_date\": \"Apr 1880\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"standard_place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_104155377212\", \"ark\": \"ark:/61903/1:1:QGTW-TNYS\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}]}, {\"id\": \"p_104155377225\", \"ark\": \"ark:/61903/1:1:QGTW-TNYF\", \"gender\": \"Female\", \"names\": [{\"given\": \"Petrona\", \"surname\": \"Choc\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_104155377225\", \"child\": \"p_104155377210\"}, {\"type\": \"Couple\", \"person1\": \"p_104155377212\", \"person2\": \"p_104155377225\"}, {\"type\": \"ParentChild\", \"parent\": \"p_104155377212\", \"child\": \"p_104155377210\"}], \"sourceLocator\": {\"page\": \"698\"}, \"imageArk\": \"ark:/61903/3:1:939L-VVSH-PY\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:939L-VVSH-PY\", \"filmCitation\": {\"film\": \"004756654\", \"image\": 544}, \"citation\": \"\\\"Guatemala Registro Civil, 1833-2009\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QGTW-TNYM : Tue Mar 11 15:38:39 UTC 2025), Francisco Choc, abril de 1880.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QRX2-QTR6\", \"collectionTitle\": \"Guatemala, Civil Registration, 1833-2009\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"1877\\u20131878\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1726
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "Guatemala",
+        "surname": "Choc",
+        "fatherGivenName": "Salvador",
+        "motherGivenName": "Petrona",
+        "motherSurname": "Ba",
+        "birthYearFrom": 1870,
+        "birthYearTo": 1882,
+        "count": 40
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"Guatemala\", \"surname\": \"Choc\", \"fatherGivenName\": \"Salvador\", \"motherGivenName\": \"Petrona\", \"motherSurname\": \"Ba\", \"birthYearFrom\": 1870, \"birthYearTo\": 1882, \"count\": 40}, \"totalMatches\": 145611, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Choc\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XS5S-K6D3\", \"events\": [{\"type\": \"Marriage\", \"date\": \"10 Aug 1897\"}, {\"type\": \"MarriageRegistration\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Salvador Choc\", \"sex\": \"Male\", \"collectionId\": \"2075150\", \"recordTitle\": \"Registro para Salvador Choc, \\\"Guatemala, Guatemala, Registro Civil, 1874-2008\\\"\", \"recordArk\": \"ark:/61903/1:2:HH6F-TXNK\", \"role\": \"Groom\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona\"}}, \"parents\": [{\"name\": \"Petrona\", \"sex\": \"Female\"}, {\"name\": \"Salvador\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:6297-RNHX\", \"personName\": \"Miguel Choc\", \"sex\": \"Male\", \"birthDate\": \"26 July 1873\", \"birthPlace\": \"Candelaria Petro\", \"collectionId\": \"2102016\", \"recordTitle\": \"Registro para Miguel Choc, \\\"Guatemala, Alta Verapaz, Registro Civil, 1873-2008\\\"\", \"recordArk\": \"ark:/61903/1:2:H39T-YN2Z\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"absent\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona\"}}, \"parents\": [{\"name\": \"Petrona\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:X9CK-518Z\", \"events\": [{\"type\": \"Christening\", \"date\": \"26 de julio de 1874\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Alvina Choc\", \"sex\": \"Female\", \"birthDate\": \"2 April 1581\", \"collectionId\": \"1614809\", \"recordTitle\": \"Registro para Alvina Choc, \\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\"\", \"recordArk\": \"ark:/61903/1:2:H45V-SYH3\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"absent\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona\"}}, \"parents\": [{\"name\": \"Petrona\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1520627\": \"Guatemala, Baptisms, 1730-1917\", \"1614809\": \"Guatemala, Catholic Church Records, 1581-2023\", \"2075150\": \"Guatemala, Guatemala, Civil Registration, 1874-2008\", \"2102016\": \"Guatemala, Alta Verapaz, Civil Registration, 1873-2008\", \"2106095\": \"Guatemala, Baja Verapaz, Civil Registration, 1877-2008\", \"2274794\": \"Guatemala, Quich\\u00e9, Civil Registration, 1877-2009\", \"2274797\": \"Guatemala, Pet\\u00e9n, Civil Registration, 1877-2008\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 24285
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33SQ-GY7L-9N7P"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAYeCUoDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 643108 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-salvador-choc-daughter-grwk-kax-workspace/cce8854d-f614-4037-b806-cf2c98b0bbd7/tool-results/mcp-genealogy-blob-1797801457140-533uq4.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33SQ-GY7L-9N7P\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GY7L-9N7P\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 654217, \"pageWidth\": 4697, \"pageHeight\": 3094, \"width\": 2378, \"height\": 1566, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"005102371_00177\", \"previousImageId\": \"005102371_00176\", \"nextImageId\": \"005102371_00178\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 643937
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "Guatemala",
+        "fatherGivenName": "Salvador",
+        "fatherSurname": "Choc",
+        "motherGivenName": "Petrona",
+        "motherSurname": "Choc",
+        "birthYearFrom": 1871,
+        "birthYearTo": 1882,
+        "relativeNamed": true,
+        "count": 60
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"Guatemala\", \"fatherGivenName\": \"Salvador\", \"fatherSurname\": \"Choc\", \"motherGivenName\": \"Petrona\", \"motherSurname\": \"Choc\", \"birthYearFrom\": 1871, \"birthYearTo\": 1882, \"relativeNamed\": true, \"count\": 60}, \"totalMatches\": 9, \"returned\": 9, \"offset\": 0, \"hasMore\": false, \"relativeNamed\": {\"scanned\": 9, \"kept\": 9, \"droppedAbsent\": 0, \"droppedUnknown\": 0, \"nextOffset\": 9, \"poolExhausted\": true, \"stoppedBy\": \"end\", \"note\": \"Read 9 rows of FamilySearch's pool and kept the 9 that name every relative searched for (dropped 0 that name none, and 0 whose record could not show it). Spelling variants are kept, as in any search. totalMatches is the whole pool, not the rows kept. That is the end of the pool: no other record in it names every relative searched for.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XS7R-WRST\", \"events\": [{\"type\": \"Christening\", \"date\": \"29 de octubre de 1877\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Antonia\", \"sex\": \"Female\", \"birthDate\": \"15 August 1581\", \"collectionId\": \"1614809\", \"recordTitle\": \"Registro para Antonia, \\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\"\", \"recordArk\": \"ark:/61903/1:2:HHMP-JKV1\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona Choc\"}}, \"parents\": [{\"name\": \"Petrona Choc\", \"sex\": \"Female\"}, {\"name\": \"Salvador Choc\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:X9CV-ZQ6R\", \"events\": [{\"type\": \"Christening\", \"date\": \"13 de octubre de 1873\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}], \"personName\": \"Pedro\", \"sex\": \"Male\", \"birthDate\": \"1525\", \"collectionId\": \"1614809\", \"recordTitle\": \"Registro para Pedro, \\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\"\", \"recordArk\": \"ark:/61903/1:2:H45J-1T1Y\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona Choc\"}}, \"parents\": [{\"name\": \"Salvador Choc\", \"sex\": \"Male\"}, {\"name\": \"Petrona Choc\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:65SN-GVBS\", \"personName\": \"Francisco Choc\\u00f3\", \"sex\": \"Male\", \"birthDate\": \"1 May 1880\", \"birthPlace\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"collectionId\": \"2102016\", \"recordTitle\": \"Registro para Francisco Choc\\u00f3, \\\"Guatemala, Alta Verapaz, Registro Civil, 1873-2008\\\"\", \"recordArk\": \"ark:/61903/1:2:HQND-7BX3\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Salvador Choc\"}, \"mother\": {\"status\": \"present\", \"name\": \"Petrona Choc\"}}, \"parents\": [{\"name\": \"Salvador Choc\", \"sex\": \"Male\"}, {\"name\": \"Petrona Choc\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1520627\": \"Guatemala, Baptisms, 1730-1917\", \"1614809\": \"Guatemala, Catholic Church Records, 1581-2023\", \"1682771\": \"Guatemala, Civil Registration, 1833-2009\", \"2102016\": \"Guatemala, Alta Verapaz, Civil Registration, 1873-2008\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7556
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "recordCountry": "Guatemala",
+        "fatherGivenName": "Salvador",
+        "fatherSurname": "Choc",
+        "motherGivenName": "Petrona",
+        "motherSurname": "Ba",
+        "anyYearFrom": 1871,
+        "anyYearTo": 1960,
+        "relativeNamed": true,
+        "count": 60
+      },
+      "response_summary": "[{\"query\": {\"recordCountry\": \"Guatemala\", \"fatherGivenName\": \"Salvador\", \"fatherSurname\": \"Choc\", \"motherGivenName\": \"Petrona\", \"motherSurname\": \"Ba\", \"anyYearFrom\": 1871, \"anyYearTo\": 1960, \"relativeNamed\": true, \"count\": 60}, \"totalMatches\": 0, \"returned\": 0, \"offset\": 0, \"hasMore\": false, \"relativeNamed\": {\"scanned\": 0, \"kept\": 0, \"droppedAbsent\": 0, \"droppedUnknown\": 0, \"nextOffset\": 0, \"poolExhausted\": true, \"stoppedBy\": \"end\", \"note\": \"Read 0 rows of FamilySearch's pool and kept the 0 that name every relative searched for (dropped 0 that name none, and 0 whose record could not show it). Spelling variants are kept, as in any search. totalMatches is the whole pool, not the rows kept. That is the end of the pool: no other record in it names every relative searched for.\"}, \"results\": []}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 846
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XS7R-WRST"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_307779934586\", \"ark\": \"ark:/61903/1:1:XS7R-WRST\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Antonia\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"15 de agosto de 1581\", \"standard_date\": \"15 Aug 1581\"}, {\"type\": \"Christening\", \"primary\": true, \"date\": \"29 de octubre de 1877\", \"standard_date\": \"29 Oct 1877\", \"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"standard_place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_307779934587\", \"ark\": \"ark:/61903/1:1:XS7R-WRSY\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}]}, {\"id\": \"p_307779934588\", \"ark\": \"ark:/61903/1:1:XS7R-WRSB\", \"gender\": \"Female\", \"names\": [{\"given\": \"Petrona\", \"surname\": \"Choc\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_307779934588\", \"child\": \"p_307779934586\"}, {\"type\": \"Couple\", \"person1\": \"p_307779934587\", \"person2\": \"p_307779934588\"}, {\"type\": \"Godparent\", \"person1\": \"p_307779934589\", \"person2\": \"p_307779934586\"}]}, \"imageArk\": \"ark:/61903/3:1:3QHJ-M745-8H2G\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHJ-M745-8H2G\", \"filmCitation\": {\"film\": \"117973104\", \"image\": 149}, \"citation\": \"\\\"Guatemala, registros parroquiales y diocesanos, 1581-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XS7R-WRST : Wed Dec 31 21:43:50 UTC 2025), Antonia, 29 de octubre de 1877.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HHMP-JKV1\", \"collectionTitle\": \"Guatemala, Catholic Church Records, 1581-2023\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1877-06-01T00:00:00Z/+1878-08-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2482
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:65SN-GVBS"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_301868171042\", \"ark\": \"ark:/61903/1:1:65SN-GVBS\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\\u00f3\", \"given\": \"Francisco\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"1 de mayo de 1880\", \"standard_date\": \"1 May 1880\", \"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_301868171043\", \"ark\": \"ark:/61903/1:1:65SN-GVB3\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_301868171044\", \"ark\": \"ark:/61903/1:1:65SN-GVBQ\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Petrona\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_301868171043\", \"child\": \"p_301868171042\"}, {\"type\": \"ParentChild\", \"parent\": \"p_301868171044\", \"child\": \"p_301868171042\"}, {\"type\": \"Couple\", \"person1\": \"p_301868171043\", \"person2\": \"p_301868171044\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-L946-XWMT\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L946-XWMT\", \"filmCitation\": {\"film\": \"007230441\"}, \"citation\": \"\\\"Guatemala, Alta Verapaz, Registro Civil, 1873-2008\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:65SN-GVBS : Sat Dec 20 09:40:47 UTC 2025), Francisco Choc\\u00f3, 1 de mayo de 1880.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:HQND-7BX3\", \"collectionTitle\": \"Guatemala, Alta Verapaz, Civil Registration, 1873-2008\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"Apr 1938\\u2013Aug 1938\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1610
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL8P-XMR"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11454843625\", \"ark\": \"ark:/61903/1:1:FL8P-XMR\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Maria\", \"surname\": \"Choc\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"28 Dec 1874\", \"standard_date\": \"28 Dec 1874\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_11454843626\", \"ark\": \"ark:/61903/1:1:FL8P-XMT\", \"gender\": \"Male\", \"names\": [{\"given\": \"Salvador\", \"surname\": \"Choc\"}]}, {\"id\": \"p_11454843627\", \"ark\": \"ark:/61903/1:1:FL8P-XMY\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Coc\", \"given\": \"Petrona\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11454843627\", \"child\": \"p_11454843625\"}, {\"type\": \"Couple\", \"person1\": \"p_11454843626\", \"person2\": \"p_11454843627\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11454843626\", \"child\": \"p_11454843625\"}], \"imageArk\": \"ark:/61903/3:1:33S7-9Y7L-9NGM\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9Y7L-9NGM\", \"filmCitation\": {\"film\": \"005102371\", \"item\": 2, \"image\": 186}, \"citation\": \"\\\"Guatemala bautismos, 1730-1917\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL8P-XMR : Wed Oct 14 17:51:50 UTC 2026), Maria Choc, 28 Dec 1874.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPJH-QYZ\", \"collectionTitle\": \"Guatemala, Baptisms, 1730-1917\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1873-12-01T00:00:00Z/+1875-05-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1606
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FL75-VF2"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11450014670\", \"ark\": \"ark:/61903/1:1:FL75-VF2\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Domingo\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"23 Apr 1871\", \"standard_date\": \"23 Apr 1871\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\"}]}, {\"id\": \"p_11450014671\", \"ark\": \"ark:/61903/1:1:FL75-VFL\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Choc\", \"given\": \"Salvador\"}]}, {\"id\": \"p_11450014672\", \"ark\": \"ark:/61903/1:1:FL75-VFG\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Coc\", \"given\": \"Petrona\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11450014671\", \"child\": \"p_11450014670\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11450014672\", \"child\": \"p_11450014670\"}, {\"type\": \"Couple\", \"person1\": \"p_11450014671\", \"person2\": \"p_11450014672\"}], \"imageArk\": \"ark:/61903/3:1:33S7-9Y7L-9HPM\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9Y7L-9HPM\", \"filmCitation\": {\"film\": \"005102370\", \"item\": 3, \"image\": 96}, \"citation\": \"\\\"Guatemala bautismos, 1730-1917\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FL75-VF2 : Wed Oct 14 17:57:41 UTC 2026), Domingo Choc, 23 Apr 1871.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPNB-J3M\", \"collectionTitle\": \"Guatemala, Baptisms, 1730-1917\", \"volume\": {\"place\": \"San Pedro Carch\\u00e1, San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"dateRange\": \"+1870-08-07T00:00:00Z/+1871-05-14T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1607
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9Y7L-9HPM"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABEMDQ8NCxEPDg8TEhEUGSocGRcXGTQlJx8qPTZBQDw2OzpETGJTREhcSTo7VXRWXGVobW5tQlJ4gHdqf2JrbWn/2wBDARITExkWGTIcHDJpRjtGaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWn/wAARCAY7CQYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 513240 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-salvador-choc-daughter-grwk-kax-workspace/cce8854d-f614-4037-b806-cf2c98b0bbd7/tool-results/mcp-genealogy-blob-1797801498306-ii7px6.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:33S7-9Y7L-9HPM\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9Y7L-9HPM\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 685592, \"pageWidth\": 4068, \"pageHeight\": 2809, \"width\": 2310, \"height\": 1595, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"005102370_00508\", \"previousImageId\": \"005102370_00507\", \"nextImageId\": \"005102370_00509\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 514069
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "MGDD-CB5"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"MGDD-CB5\", \"created\": true, \"id\": \"PV9J-M1F\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 606
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "w",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Petrona",
+                "surname": "Choc"
+              }
+            ],
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:FL48-S1R"
+              }
+            ]
+          },
+          {
+            "key": "p",
+            "gender": "Male",
+            "names": [
+              {
+                "given": "Pedro",
+                "surname": "Choc"
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "25 Jul 1873"
+              },
+              {
+                "type": "Christening",
+                "date": "13 Oct 1873",
+                "place": "San Pedro Carchá, Alta Verapaz, Guatemala",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:FL7S-B8V"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "a",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Antonia",
+                "surname": "Choc"
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "15 Aug 1877",
+                "place": "San Pedro Carchá, Alta Verapaz, Guatemala",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:QGT4-31DH"
+                  }
+                ]
+              },
+              {
+                "type": "Christening",
+                "date": "29 Oct 1877",
+                "place": "San Pedro Carchá, Alta Verapaz, Guatemala",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:XS7R-WRST"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "Couple",
+            "person1": "PV9J-M1F",
+            "person2": "w",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "9 Aug 1871",
+                "place": "San Pedro Carchá, Alta Verapaz, Guatemala",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:FL48-S1B"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "PV9J-M1F",
+            "child": "p",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:FL7S-B8V"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "w",
+            "child": "p",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:FL7S-B8V"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "PV9J-M1F",
+            "child": "a",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:QGT4-31DH"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "w",
+            "child": "a",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:QGT4-31DH"
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV9N-Y7T\", \"key\": \"w\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"56967a48-21ff-4820-bece-3318f74b44f3\", \"given\": \"Petrona\", \"surname\": \"Choc\", \"type\": \"BirthName\"}], \"facts\": [{\"id\": \"974b4d0e-5ad9-40da-b28f-f69e592d0942\", \"type\": \"Death\"}], \"sources\": [{\"ref\": \"ark:/61903/1:1:FL48-S1R\"}]}, {\"id\": \"PV9J-LC9\", \"key\": \"p\", \"created\": true, \"living\": false, \"gender\": \"Male\", \"names\": [{\"id\": \"9ce1fe84-c570-4e8c-ba90-20ea537dca41\", \"given\": \"Pedro\", \"surname\": \"Choc\", \"type\": \"BirthName\"}], \"facts\": [{\"id\": \"79b1bf6e-2767-4fbd-b6c7-0f5cae5f9a1f\", \"type\": \"Birth\", \"date\": \"25 Jul 1873\", \"standard_date\": \"25 Jul 1873\"}, {\"id\": \"d974d604-bd35-4fe8-8468-68bbe52ac968\", \"type\": \"Death\"}, {\"id\": \"2292e477-0d40-4834-be1b-36d07cbde33c\", \"type\": \"Christening\", \"date\": \"13 Oct 1873\", \"standard_date\": \"13 Oct 1873\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}, {\"id\": \"PV9J-FHY\", \"key\": \"a\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"bcbb26c3-b887-497b-8732-28446ae2b4ad\", \"given\": \"Antonia\", \"surname\": \"Choc\", \"type\": \"BirthName\"}], \"facts\": [{\"id\": \"fdaef6cd-2088-4a0f-acd5-9947633b9cdc\", \"type\": \"Birth\", \"date\": \"15 Aug 1877\", \"standard_date\": \"15 Aug 1877\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"f1861075-95c1-4985-9875-c0002d8977f6\", \"type\": \"Death\"}, {\"id\": \"4d33cb64-9f30-4777-a6d6-cb697f64e055\", \"type\": \"Christening\", \"date\": \"29 Oct 1877\", \"standard_date\": \"29 Oct 1877\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"98YM-Q7K\", \"type\": \"Couple\", \"person1\": \"PV9J-M1F\", \"person2\": \"PV9N-Y7T\", \"facts\": [{\"id\": \"f5f3ec5a-40fe-4cc2-ae56-6e3ead115f42\", \"type\": \"Marriage\", \"date\": \"9 Aug 1871\", \"standard_date\": \"9 Aug 1871\", \"standard_place\": \"San Pedro Carch\\u00e1, Alta Verapaz, Guatemala\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}, {\"id\": \"SPMJ-3X2.PV9J-M1F\", \"type\": \"ParentChild\", \"parent\": \"PV9J-M1F\", \"child\": \"PV9J-LC9\", \"sources\": [{\"ref\": \"ark:/61903/1:1:FL7S-B8V\"}]}, {\"id\": \"SPMJ-3X2.PV9N-Y7T\", \"type\": \"ParentChild\", \"parent\": \"PV9N-Y7T\", \"child\": \"PV9J-LC9\", \"sources\": [{\"ref\": \"ark:/61903/1:1:FL7S-B8V\"}]}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2885
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV9J-M1F",
+        "title": "Children of Salvador Choc & Petrona Choc (m. 9 Aug 1871, Carchá) born in the 1870s",
+        "add": {
+          "searches": [
+            "Marriage 9 Aug 1871 (FL48-S1B): groom son of Salvador & Candelaria Cal; bride Petrona Choc dau of Victoriano & Micaela Cal",
+            "record_search Guatemala, father Salvador Choc, surname Choc, birth 1871-1881: 100 of 149,934 rows read (ranked); many Salvador Chocs with other wives",
+            "record_search father Salvador Choc + mother Petrona Choc, no surname, 1871-1882, relativeNamed: pool 9, all read -> Pedro 1873, Antonia 1877, Francisco 1880, Antonia d.1948 Senahu, Victoriano m.1910",
+            "record_search father Salvador Choc + mother Petrona Ba, 1871-1960: 0"
+          ],
+          "candidates": [
+            "Francisco b. 1 May 1880 (QGTW-TNYM, 65SN-GVBS) - same parents but 1880, outside the 1870s",
+            "Antonia Choc d. 22 Dec 1948 Senahu, b. ~1881, parents Salvador & Petrona Choc (Z93G-FTW2) - possibly the 1877 Antonia"
+          ],
+          "ruled_out": [
+            "Domingo (bp 23 Apr 1871), Juan (1872), Maria (1874): mother Petrona COC; Domingo h.l. before the Aug 1871 marriage, so this is a different, already-married couple",
+            "Children of Salvador Choc & Petrona (Martin) Xol (Candelaria 1870, Dolores 1871, Salvador 1872, Dominga 1875): different wife, wrongly merged in FS tree",
+            "Tree's Petrona Ba GG1G-697 chr 1867 cannot be the 1871 bride"
+          ],
+          "next_steps": [
+            "Page-by-page check of Carchá baptisms 1871-1879 for unindexed children",
+            "Check whether Victoriano b. ~1888 (m. 1910) belongs to this couple"
+          ]
+        },
+        "conclusion": "Two children born in the 1870s, both well documented: Pedro (b. 25 Jul 1873, bp 13 Oct 1873, legitimate son of Salvador Choc and Petrona Choc, image checked) and Antonia (b. 15 Aug 1877, civil registration Aug 1877, bp 29 Oct 1877). A third child, Francisco, was born 1 May 1880. These are only the children found in the index. The registers have not yet been read page by page."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"9fdb2237-1e83-42a4-b20d-ce41d57e32a2\\\",\\\"title\\\":\\\"Children of Salvador Choc & Petrona Choc (m. 9 Aug 1871, Carch\\u00e1) born in the 1870s\\\",\\\"characters\\\":1725}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 201
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 27,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I found two children of Salvador Choc and Petrona Choc born in the 1870s: **Pedro (1873)** and **Antonia (1877)**. A third child, Francisco, was born on 1 May 1880, just outside the decade.\n\n**The couple.** The marriage record of 9 August 1871 in San Pedro Carchá ([record](https://www.familysearch.org/ark:/61903/1:1:FL48-S1B)) names the groom as Salvador Choc, son of Salvador and Candelaria Cal. The bride is **Petrona Choc**, daughter of Victoriano and Micaela Cal. No record I searched calls her Petrona Ba.\n\n**Children born in the 1870s**\n1. **Pedro Choc**, born 25 July 1873 and baptized 13 October 1873 at San Pedro Carchá. I read the register page myself: it calls him the legitimate son (\"h. l.\") of Salvador Choc and Petrona Choc ([index](https://www.familysearch.org/ark:/61903/1:1:FL7S-B8V); a second index of the same entry is [here](https://www.familysearch.org/ark:/61903/1:1:X9CV-ZQ6R)).\n2. **Antonia Choc**, born 15 August 1877 according to the parish index. Her civil birth registration is from August 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:QGT4-31DH)) and she was baptized 29 October 1877 ([record](https://www.familysearch.org/ark:/61903/1:1:XS7R-WRST)). Both name Salvador Choc and Petrona Choc as her parents. The parish index gives her birth year as \"1581\", which is a transcription error.\n\nFrancisco's birth is in a civil registration from April 1880 ([record](https://www.familysearch.org/ark:/61903/1:1:QGTW-TNYM)) and a later record giving 1 May 1880 ([record](https://www.familysearch.org/ark:/61903/1:1:65SN-GVBS)).\n\n**Children I left out, and why.** At least a dozen men named Salvador Choc were having children in Carchá at this time, and the FamilySearch tree entry has mixed several of them together.\n- **Domingo (baptized April 1871), Juan (1872) and María (1874)** are recorded with the mother as Petrona **Coc**. Domingo's register entry calls him legitimate four months *before* the August 1871 wedding, so Salvador Choc and Petrona Coc were already a married couple. They are a different family.\n- **Candelaria (1870), Dominga (1875) and others** are children of a Salvador Choc and Petrona (Martín) Xol, another wife. The tree has wrongly attached them to MGDD-CB5.\n- The tree's **\"Petrona Ba\" (GG1G-697)**, christened in 1867, could not have been the 1871 bride.\n\n**Possibly related, not confirmed**\n- A death record from Senahú dated 22 December 1948 is for an Antonia Chóc, born about 1881, whose parents were Salvador and Petrona Chóc ([record](https://www.familysearch.org/ark:/61903/1:1:Z93G-FTW2)). She may be the Antonia born in 1877.\n- A Victoriano Choc married in 1910 names his parents as Salvador Choc and Petrona Choc. The tree has him born about 1888, so he would be a later child. That would fit with Petrona's father also being named Victoriano, but I haven't confirmed it.\n\n**How sure I am.** The two 1870s children are well documented. A search for every indexed record naming Salvador Choc and Petrona Choc as parents returned nine records, and I read all of them. However, I only searched the indexes. Children whose baptisms were never indexed, or were indexed under a misspelled name, could still be missing. Reading the Carchá baptism registers for 1871–1879 page by page is the next step.\n\nI saved Salvador, Petrona, Pedro and Antonia, with their sources, to a new tree called \"AI Research\" in your FamilySearch account. I also added a research note listing what I searched and what I ruled out. The tree is public on FamilySearch, but any living people in it are visible only to you. Later conversations will add to it too."
+    }
+  ],
+  "usage": {
+    "duration_ms": 132870,
+    "duration_api_ms": 76008,
+    "num_turns": 29,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 1.0471511,
+    "usage": {
+      "input_tokens": 30,
+      "cache_creation_input_tokens": 80659,
+      "cache_read_input_tokens": 1208099,
+      "output_tokens": 8000,
+      "output_tokens_details": {
+        "thinking_tokens": 2009
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 80659,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1484,
+          "cache_read_input_tokens": 117642,
+          "cache_creation_input_tokens": 3574,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3574
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1268,
+        "outputTokens": 25,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013930000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 30,
+        "outputTokens": 8000,
+        "cacheReadInputTokens": 1208099,
+        "cacheCreationInputTokens": 80659,
+        "webSearchRequests": 0,
+        "costUSD": 1.0470118,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 2009,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 134.5,
+    "real_clock_seconds": 134.5,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:search-records"
+  ]
+}

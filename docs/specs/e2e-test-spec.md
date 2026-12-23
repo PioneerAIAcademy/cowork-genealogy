@@ -1268,11 +1268,21 @@ the same directory. Old-stack runs are made from a worktree at the
 - **The session** (`build_lite_options`): an empty temporary workspace,
   `setting_sources=[]`, `tools=[]` (no built-in tools; `Skill` alone in a run that
   loads skills, next bullet) and the built-ins named again in `disallowed_tools`, the
-  genealogy server as every run spawns it, tool search off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
+  genealogy server as every run spawns it, tool search off unless asked for (two bullets down), the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
   The only hook is the run's PreToolUse hook: no relay, routing or sources note.
-  Tool search has to be off: `ToolSearch` is a built-in, and the run does not hold it.
-  The old stack ran with tool search on, so a lite run's cost and time differ from an
-  old-stack run's on that axis as well as on the model and the plugin.
+  Tool search is off unless the run asks for it: `ToolSearch` is a built-in, and the
+  run holds it only then. The old stack ran with tool search on, so a lite run's cost
+  and time differ from an old-stack run's on that axis as well as on the model and the
+  plugin.
+- **Tool search.** `TOOL_SEARCH=1` (`--tool-search`) sets `ENABLE_TOOL_SEARCH` to
+  `true`, adds `ToolSearch` to `tools=` and takes it off `disallowed_tools`. The
+  server's tools are then deferred, as in Claude Desktop, except `record_read` and
+  `user_tree_note`, which the server marks to load up front; Claude Desktop ignores
+  that mark. The hook lets a `ToolSearch` call through and counts it toward the
+  tool-call cap. Three `ToolSearch` calls that find no tool, before the run's first
+  genealogy call, end `mcp_unavailable` (`mcp_health.tool_search_miss_streak`; a
+  search that finds some other tool does not reset the count): the server's tools never
+  reached the session. `--grade-run` takes no `--tool-search`.
 - **The skills.** A run asks for every folder under `packages/engine/plugin/skills/`
   that holds a `SKILL.md`, by its full name, `genealogy-skills:<folder>`. It copies
   `.claude-plugin/` and `skills/`, which is what `make plugin` ships, into its own
@@ -1300,8 +1310,9 @@ the same directory. Old-stack runs are made from a worktree at the
   server tool ends `lite_tool_surface`: the options did not bind. So does a genealogy
   tool the lite list (`manifest.json`, which equals the server's list) does not hold,
   listed at session start or called later: a stale build, or a server entry pointed
-  at the old stack, still serves `project_create`. `Skill` is the one exception, in a
-  run that loads skills and only there. Such a run ends `skills_unavailable` when the
+  at the old stack, still serves `project_create`. `Skill` is one exception, in a
+  run that loads skills and only there, and `ToolSearch` the other, in a run with tool
+  search on and only there. A run that loads skills ends `skills_unavailable` when the
   session reports a plugin that failed to load (`plugin_errors`), or does not list one
   of the run's skills: otherwise a plugin that failed to load would produce a "with
   skills" run with no skill in it. A genealogy server that is unavailable before the
@@ -1333,8 +1344,10 @@ the same directory. Old-stack runs are made from a worktree at the
   run still needs a Claude sign-in, since it builds the session's options.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
   `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`,
-  `user_tree_name`, `user_tree_cleanup`, the
-  prompt, the engine commit, the final
+  `user_tree_name`, `user_tree_cleanup`, `tool_search` (the switch),
+  `search_reminder` (whether the server build's answers carry the search reminder, read
+  from its `utils/note-reminder.js`; `null` when that file is missing or does not say),
+  the prompt, the engine commit, the final
   reply and the judge's output, and three fields on the skills: `skills_enabled` (the
   switch), `skills_offered` (the plugin's skills in the list the session gave at its
   start, not a listing of the folder, which says nothing about what bound) and

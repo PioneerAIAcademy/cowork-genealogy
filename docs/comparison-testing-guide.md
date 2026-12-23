@@ -146,7 +146,9 @@ Chrome open.
 ### 3. Start the research
 
 Paste the opening prompt from the issue, then the one line the issue gives for
-this arm.
+this arm, then this line, in both arms:
+
+`In every web search, put github.com in the search tool's blocked domains, and add -site:github.com to any search you type into a search engine, so that no result comes from github.com.`
 
 ### 4. Watch, and do not steer
 
@@ -204,9 +206,7 @@ this arm.
 6. Read the websites and github.com pages in `closing.md`. If Claude opened
    github.com, or a github.com page showed up in its search results, the run
    does not count: the answer keys are public there. If the MCP arm has run, do
-   "Deleting your AI Research tree" first. Run that arm again, and
-   every later run of this test, with this line after the opening prompt:
-   `In every web search, add -github.com to the query, so that no result comes from github.com.`
+   "Deleting your AI Research tree" first. Then run that arm again.
 7. Check that nothing changed in Family Tree. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
    today means Claude edited Family Tree. Undo it there and write what happened
@@ -500,13 +500,12 @@ happened. If the test's MCP arm has run, do "Deleting your AI Research tree" fir
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
 - Claude opened github.com, or a github.com page showed up in its search
-  results. The answer keys are public there. Add the line in item 6 of step 5
-  to this run and every later run of this test.
+  results. The answer keys are public there.
 - Claude changed something in Family Tree. Undo the change before you run again.
 - A run started while your AI Research tree still held an earlier run of the same
   test.
 - You told Claude something that is not in the issue, other than the
-  github.com line above. Asking it to save to your AI Research tree is one.
+  github.com line in step 3. Asking it to save to your AI Research tree is one.
 
 These do not void a run. Record them and go on:
 
