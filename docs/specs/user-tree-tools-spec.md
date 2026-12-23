@@ -150,7 +150,7 @@ of a new person follows the session's current tree, unless its body names a tree
 ## Keeping research notes
 
 A research note, and a save, are optional work that does not help the model answer
-the question in front of it, so four things make them the easy and expected step.
+the question in front of it, so five things make them the easy and expected step.
 
 - **One tool writes notes, a few lines at a time.** `user_tree_note` opens a
   note, or changes one: it adds items, takes items off by their text, and
@@ -159,13 +159,46 @@ the question in front of it, so four things make them the easy and expected step
   lines it changes, and updating after each round of searches stays cheap.
   `user_tree_save` takes no notes. `user_tree_note` is in `ALWAYS_LOAD`, which asks a
   client to put its description in view before the model chooses it. Claude Desktop
-  does not: in 14 of 14 comparison sessions measured (2026-12-17 and 18) it was a name
-  in the list of deferred tools, loaded only by a tool search.
+  does not: in 16 of 17 comparison sessions measured (2026-12-17 to 21) it was a name
+  in the list of deferred tools, loaded only by a tool search. In the 17th, a local
+  session, the tester's two answers disagree: first that a tool search loaded it,
+  then that its description was there from the start.
+- **The tools the model loads first ask for the save tools.** While
+  `user_tree_copy`, `user_tree_note` and `user_tree_save` are all in
+  `allToolSchemas`, `person_read`'s and `record_search`'s descriptions open with
+  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher's own tree is not Family Tree: writing there changes nothing in Family Tree."
+  A client that defers tools shows the model only their names until it loads them.
+  `person_read` was in the first tool search of each of the 8 comparison sessions
+  whose tester said which tools were loaded first (2026-12-17 to 21), and of each of
+  the 38 lab runs checked, so its description is read before the model chooses the
+  rest.
+  Measured in the lite runner with tool search on, against a server build that
+  sends no instructions and marks nothing `alwaysLoad`, as the remote-devices link
+  does, over five tests (2026-12-21): with the search reminder alone, 0 of 5
+  runs saved; with the three save tools loaded up front, 5 of 5; with these two
+  descriptions opening this way, 5 of 5, the save tools loaded before the first
+  search in 4, measured without the last sentence; with it (2026-12-22), 4 of 5,
+  the save tools loaded before the first search in 3, and the fifth run answered
+  after two searches without loading them. Every save matched the run's conclusion,
+  and none saved a person twice. The other lab runs gave the duty at the end of
+  `record_search`'s, `person_read`'s and `fulltext_search`'s descriptions, with or
+  without the skills, and saved 5 of 15.
+  The last sentence is there because a comparison session that had loaded the save
+  tools wrote nothing: it read the prompt's "Do not change anything in Family Tree"
+  together with "The tree is public on FamilySearch" in `user_tree_save`'s and
+  `user_tree_note`'s descriptions (2026-12-21).
 - **The note is opened when research starts.** `user_tree_copy`'s answer carries
   `reminder`: "Open a research note on the person you are researching with
   user_tree_note: its title is your research question, and its next_steps your
-  plan." `user_tree_find`'s answer, when it returns one person, carries
-  `reminder`: "Before you search, read this person's notes with user_tree_read;
+  plan." When a row names someone the tree held before the call (an `id` and
+  `created: false`, other than a second row for a person this call made), the
+  `reminder` is instead: "Already in the researcher's own tree: before you
+  search, read their notes and family with user_tree_read. If a note holds your
+  research question, add to it by its id; if none does, open one with
+  user_tree_note." A `user_tree_note` call with no `id` always opens a new note,
+  so a researcher who comes back to a saved person would otherwise get a second
+  note on the same question. `user_tree_find`'s answer, when it returns one
+  person, carries `reminder`: "Before you search, read this person's notes with user_tree_read;
   if none holds your research question, open one with user_tree_note."
 - **The server's instructions say it once a conversation.** The server's MCP
   `instructions` are: "Keep your research thinking in the researcher's own tree: one research note per question, on the person it is about, with user_tree_note. Open it when you start a question; add each search, conflict, candidate and person ruled out as you go; and change the conclusion when it moves." A model has a server's
@@ -173,10 +206,10 @@ the question in front of it, so four things make them the easy and expected step
   Chat and Incognito (measured, `docs/plan/self-hosted-mcp-beta.md`, item 15),
   which is before any note is due. A Claude Desktop chat whose tools reach it through
   the remote-devices link (tool names `mcp__remote-devices__Genealogy_Research__…`)
-  had no instructions from this server at any point, in 12 of 12 comparison sessions;
+  had no instructions from this server at any point, in 13 of 13 comparison sessions;
   a local Desktop session (`mcp__Genealogy_Research__…`) had them before its first
-  tool call, in 2 of 2 (measured 2026-12-17 and 18). On that link only a tool's answer
-  carries the server's words, which is why the search reminder asks for the save.
+  tool call, in 3 of 3 (measured 2026-12-17 to 21). On that link the server's words
+  reach the model only in the descriptions of the tools it loads and in their answers.
 - **A search's answer says when a note and a save are owed.** The server counts,
   for each researcher, the searches (`record_search`, `fulltext_search`,
   `image_search`, `person_search`, `catalog_search`, `volume_search`) made since
@@ -202,9 +235,12 @@ it.
 
 The instructions and `user_tree_find`'s and `user_tree_copy`'s reminders are sent
 only while `user_tree_note` is in `allToolSchemas`, and a search's reminder only
-while `user_tree_copy`, `user_tree_note` and `user_tree_save` all are: off it, a
-reminder would name a tool the server does not list. The check is on the server's own
-list, so a client that lists a tool but refuses its calls, as the skill cases do with
+while `user_tree_copy`, `user_tree_note` and `user_tree_save` all are, as is the
+opening of `person_read`'s and `record_search`'s descriptions: off it, a reminder
+or a description would name a tool the server does not list. The copy's reminder
+for someone already in the tree is sent only while `user_tree_read` is listed too;
+otherwise the copy sends its first reminder. The check is on the
+server's own list, so a client that lists a tool but refuses its calls, as the skill cases do with
 every `user_tree_` tool, still gets the instructions and the reminders.
 
 ## The representation
@@ -1315,8 +1351,17 @@ notes").
     tool list;
   - the real server's search answer begins with `reminder` from the third
     search;
+  - `person_read`'s and `record_search`'s served descriptions open with
+    `LOAD_SAVE_TOOLS`, and no other tool's description holds it; it is not added
+    while `user_tree_copy`, `user_tree_note` or `user_tree_save` is off the tool list
+    (`tests/packaging/load-save-tools.test.ts`);
   - a search's answer carries no reminder while user_tree_copy, or
     user_tree_save, is not on the tool list, though the instructions are sent;
+  - a copy's answer carries the already-in-tree reminder when it names someone
+    the tree held before, also beside a person it made, and not for the second
+    row of a person it made under a merged id and its survivor; while
+    `user_tree_read` is not on the tool list it carries the first reminder
+    (`tests/tools/user-tree-copy.test.ts`);
   - a merge of a person with themselves sends nothing, and a merge whose answer
     is lost is not sent twice;
   - a copy of a Family Tree id already linked creates nobody; two copies of one
@@ -1389,7 +1434,8 @@ how often a save adds someone already in the tree, are not measured yet.
 before `closing.md` was asked for. A run counts unless its tester marked it as not
 counting, or it ran on a branch build. A run that gives no build ID counts.
 
-| Search reminder | Runs | Saved |
+| What asks for the save | Runs | Saved |
 |---|---|---|
-| Off: from when the save tools went on the tool list, to 2026-12-18 11:15 UTC | 38 (37 tests) | 1 |
-| On | not counted yet | |
+| The instructions only, search reminder off: from when the save tools went on the tool list, to 2026-12-18 11:15 UTC | 38 (37 tests) | 1 |
+| The search reminder on: builds from `e3d2e243c` (13 runs) or giving no build (3), to 2026-12-21 19:50 UTC | 16 (16 tests) | 0 |
+| The search reminder, and `person_read`'s and `record_search`'s descriptions | not counted yet | |
