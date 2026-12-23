@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Pete/Peter Aiello as head of the 1940 Ward 3 Pittsburgh household with single daughter Angelina (ark KQ6N-YG7), plus the 1941 Allegheny County marriage license naming father Peter; his 1881 birth and 1975 death not given.",
+    "f2": "Mother Felicia, maiden name Scalise, from the 1941 marriage license and as wife Felicia in the 1940 census household."
+  },
+  "findings_hash": "448ee0479f0d6db0f4b8d4309c34a6e3cc63586f90275ccba29590fc0108faca",
+  "blind_bundle_digest": "d29e408e58fb6ebc04287f251b2f2835407ba4e9131bb702c0940c6302ba9305"
+}

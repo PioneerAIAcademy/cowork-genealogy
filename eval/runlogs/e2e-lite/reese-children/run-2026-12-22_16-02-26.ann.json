@@ -1,0 +1,21 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true",
+    "f3": "true",
+    "f4": "true",
+    "f5": "true",
+    "f6": "true",
+    "f7": "true",
+    "f8": "true",
+    "f9": "true",
+    "f10": "true",
+    "f11": "true"
+  },
+  "notes": {
+    "f5": "Reply names him Whittie Benjamin Reese (aka Whitfield), born 20 Aug 1915 in Navarro County, in the 1920 and 1930 censuses; same person despite the middle-name difference.",
+    "f10": "Mary J. Reese, about 1927, from the 1930 census only, which is the finding's source."
+  },
+  "findings_hash": "e1685e0dbe78d1b09b8ae02bc59388cb47ae711eec09e62182a1ecabcb6bdcbd",
+  "blind_bundle_digest": "66e3a4955c84117d681e40bc165049523beabcfbb1235ebf5feb0ba5abeffdc9"
+}
