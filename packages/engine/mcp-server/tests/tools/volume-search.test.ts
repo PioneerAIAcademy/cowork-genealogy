@@ -1690,6 +1690,22 @@ describe("volumeSearchTool — the same town's other places (#5118)", () => {
     expect(mockSameSitePlaces).toHaveBeenCalledWith("6137147");
   });
 
+  it("names a district kept by its full name with its type, and a town without one", async () => {
+    mockPlaceIdToRepIds.mockResolvedValueOnce(["10608926"]);
+    mockSameSitePlaces.mockResolvedValueOnce([
+      { placeId: "6256026", fullNames: ["Ormskirk, Lancashire, England, United Kingdom"], repIds: ["3041305"], type: "Civil Registration District" },
+      { placeId: "6444417", fullNames: ["Bajmócz, Nyitra, Hungary"], repIds: ["3411409"] },
+    ]);
+    serveFilmPage([ITEM_4]);
+
+    const result = await volumeSearchTool({ standardPlace: BOJNICE }, LOCAL);
+
+    expect(result.alsoSearched).toEqual([
+      "Ormskirk, Lancashire, England, United Kingdom (Civil Registration District)",
+      "Bajmócz, Nyitra, Hungary",
+    ]);
+  });
+
   it("leaves alsoSearched off and the request unchanged when there is no other place", async () => {
     setupCalls([2968392], makeSearchResponse([makeGroup()]), []);
 
