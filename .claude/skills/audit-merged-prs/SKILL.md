@@ -1,6 +1,6 @@
 ---
 name: audit-merged-prs
-description: Use when the lead wants a weekly sample of recently-merged developer PRs that did not require senior review — "audit merged PRs", "spot-check last week's merges", "sample the peer-reviewed PRs", "weekly PR audit", or a bare "/audit-merged-prs". Pulls every developer-labeled PR merged in the last 7 days whose diff matched no rule in `.github/CODEOWNERS`, so no senior approval was required, samples a subset, and runs `/review` against each merge commit to surface what peer review may have missed: design drift, a missed multi-site edit, a check that cannot fail, cost regressions. Reports findings and any pattern worth turning into a new CODEOWNERS path or a `/review` checklist addition. Do NOT use to review a PR before merge (that is `/review`), to decide what the team works on next (`fill-ready`), or to audit the issue board (`audit-board`).
+description: Use when the lead wants a weekly sample of recently-merged developer PRs that did not require senior review — "audit merged PRs", "spot-check last week's merges", "sample the peer-reviewed PRs", "weekly PR audit", or a bare "/audit-merged-prs". Pulls every developer-labeled PR merged in the last 7 days whose diff matched no rule in `.github/CODEOWNERS`, so no senior approval was required, samples a subset, and runs `/review` against each merge commit to surface what peer review may have missed: design drift, a missed multi-site edit, a check that cannot fail, cost regressions. Reports findings and any pattern worth turning into a new CODEOWNERS path or a `/review` checklist addition. Do NOT use to review a PR before merge (that is `/review`), to decide what the team works on next (`fill-ready`), or to audit the issue board.
 allowed-tools:
   - Read
   - Bash
@@ -132,7 +132,7 @@ input, verify every finding before repeating it, never paste it verbatim.**
 
 ## 4. Report, do not act
 
-Like `audit-board` and `review-icebox`, this skill proposes and never
+Like `review-icebox`, this skill proposes and never
 applies. Specifically:
 
 - **No reverts.** A finding here is retrospective — the PR already merged
