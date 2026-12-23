@@ -30,7 +30,7 @@ problem you find in the bundle that they did not, ends as one of four things:
 filed as an issue, folded into an existing issue, refuted with the path that
 shows it, or ruled out of scope by the lead. Nothing is dropped silently. That does not mean one new issue per
 problem: fold wherever an issue already covers it, and put findings that change
-the same file under the same eval run in one issue. The findings ledger (Section 2) is how you keep count.
+the same file and would be checked by the same run in one issue. The findings ledger (Section 2) is how you keep count.
 
 ## 0. The queue
 
@@ -141,7 +141,8 @@ problem you found that they did not report. Each row gets what was observed, you
 verdict on it (confirmed, refuted, unverifiable) and its disposition. Show the
 ledger to the lead with your recommendation. These are not dispositions:
 
-- **"Another agent's job."** File it against that agent.
+- **"Another tool's or skill's job."** File it against the tool or skill on main that
+  owns it; if none does, it is Not planned (§4).
 - **"Out of scope."** That is the lead's call. Put it to him as a question.
 - **"Refuted."** That only holds with nothing real underneath. Name what the
   tester actually saw, and dispose of that.
@@ -177,9 +178,13 @@ capability nobody has verified does not go to the lead or into an issue.
 
 | Verdict | When | What you do |
 |---|---|---|
-| **Not planned** | Nothing to build: the agent behaved correctly, the lead has ruled the ask out of scope, the claim is refuted with nothing real underneath, or it is a duplicate submission of another feedback item. | Close with a one-line reason. The card moves itself. |
+| **Not planned** | Nothing to build: the agent behaved correctly, the lead has ruled the ask out of scope, the claim is refuted with nothing real underneath, it is a duplicate submission of another feedback item, or the problem is only in the old stack — an agent, a hook, `research.json`, the tree file or the web workbench (main is the lite server; see `docs/old-server.md`). | Close with a one-line reason. The card moves itself. |
 | **Fold into #N** | An open issue already covers it. | Comment on #N with what this case adds — a second instance, a new cost, a sharper repro. Then close the feedback issue pointing at #N. |
 | **Backlog** | Real work nobody has filed. | Write the instructions below, relabel, and move the card. |
+
+**A finding from a web bundle is filed against main only where the lite server would
+hit it too.** Name the tool or skill on main that would fail the same way, and file
+against that, never against an agent or a hook.
 
 **A refuted claim is not automatically Not planned.** Ask what the tester saw
 first — the observation under a wrong diagnosis is usually real.
@@ -192,7 +197,7 @@ and close the feedback issue pointing at all of them. Findings from one bundle
 routinely belong to different lanes — a tool bug, a doctrine gap, a schema
 question — and no one person can take them as a single card. Never leave one
 issue holding N findings as rows. The exception runs the other way: findings that
-change the same file, under the same eval run, go in one issue.
+change the same file, and would be checked by the same run, go in one issue.
 
 A verdict is per finding, not per feedback issue. One bundle can need a fold, two
 new issues and a refutation. The feedback issue closes once every row of its
@@ -233,17 +238,8 @@ Write into the body:
   rest of the run. Apply it to every later item it touches, and say so where you
   do.
 
-**A routing finding gets a single-ask fixture.** When the finding is about which
-unit answered a message (the router skipped, the wrong agent, a bounded ask run
-as a job), check `e2e-single-ask` (at the `old-server` tag) for a fixture of the same shape: an
-empty folder or a seeded project, a person ID or none, the same owner. When none
-has that shape, the written instructions say "add a single-ask fixture" from this
-bundle's message (`docs/specs/e2e-test-spec.md` §16.2 at the `old-server` tag). One fixture per failure
-shape, not per bundle.
-
-**Prefer a tool rule to skill prose.** If the thing can be decided by reading the
-project documents alone, it is a writer-tool precondition, where it binds
-everywhere and cannot be argued with — that is ADR-0011's test, and a prompt
+**Prefer a tool rule to skill prose.** If a tool can enforce it, file it against the
+tool's contract, where it binds everywhere and cannot be argued with; a skill
 sentence is the fallback, not the destination.
 
 **Do not design the fix past the point the evidence supports.** "Diagnose why the

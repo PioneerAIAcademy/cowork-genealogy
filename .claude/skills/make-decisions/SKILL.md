@@ -1,6 +1,6 @@
 ---
 name: make-decisions
-description: Use when the architect wants to answer the questions the board has queued for him — "make decisions", "what needs my ruling", "drain the decision queue", "answer the needs-decision items", or a bare "/make-decisions". Reads every open `needs-decision` issue, presents each as a question with its options and a recommendation, records the ruling on the issue, and removes the label so the next `/fill-ready` can rank and promote it. Run it daily; it is cheap by design. Do NOT use to choose what the team works on or to move anything on the board — that is `/fill-ready`, which promotes the items this skill unblocks. Do NOT use to hunt for structural bets — that is `/find-big-wins`. Never promotes, never starts the work.
+description: Use when the architect wants to answer the questions the board has queued for him — "make decisions", "what needs my ruling", "drain the decision queue", "answer the needs-decision items", or a bare "/make-decisions". Reads every open `needs-decision` issue, presents each as a question with its options and a recommendation, records the ruling on the issue, and removes the label so the next `/fill-ready` can rank and promote it. Run it daily; it is cheap by design. Do NOT use to choose what the team works on or to move anything on the board — that is `/fill-ready`, which promotes the items this skill unblocks. Do NOT use to hunt for structural bets. Never promotes, never starts the work.
 allowed-tools:
   - Agent
   - Read
@@ -20,16 +20,12 @@ daily. **This skill is the only thing that empties it.**
 `/review-ready` writes the question, the options and its recommendation into the
 body before labelling. Your job on those is to read, ask, and record. If you find
 yourself sweeping the corpus, reading ADRs, or re-litigating whether the work is
-worth doing, you have drifted into `/find-big-wins`. `/fill-ready` already ranked
-these; the question is never "should we do this."
+worth doing, you have drifted. `/fill-ready` already ranked these; the question is
+never "should we do this."
 
 **Never move a card.** Removing the label is the whole delivery — the next
 `/fill-ready` ranks the item in a junior pool and promotes it. Moving an item up
 the board is `/fill-ready`'s job and never yours.
-
-**`/find-big-wins` reads this queue but must never drain it.** A question that
-keeps coming back is evidence for that skill that doctrine is missing. One
-remover, or the two disagree about what is still open.
 
 ## 0. Two sweeps, first
 
@@ -284,5 +280,5 @@ Short. Five lines and a list.
   issue #607 was 48 days old and one day into the queue.
 
 **A question that reaches you for the third time is not a decision.** Say so in
-the report — it is doctrine nobody has written down, and it belongs to
-`/find-big-wins` as a proposal, not here as a recurring ask.
+the report — it is doctrine nobody has written down, and it belongs in a spec or
+an ADR as a proposal, not here as a recurring ask.

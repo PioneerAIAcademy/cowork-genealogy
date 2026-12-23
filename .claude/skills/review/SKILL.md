@@ -264,10 +264,8 @@ Read the whole diff first. Do not flag anything the diff already fixes.
 **Stop and go to the lead** — these are not yours to approve, whatever the diff
 looks like. Say so in the report and name which one:
 
-- Changes `research.json` or simplified-GedcomX **schema** — a required field, a
-  new section, a new value on a closed enum, or a renamed or removed field. A new
-  optional field on an existing section is a senior's to approve: check it is in
-  every site `CLAUDE.md` lists for a new field.
+- Changes the simplified GedcomX a tool returns
+  (`docs/specs/simplified-gedcomx-spec.md`) — a new, renamed or removed field.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a
   credential.
 - Reverses something in `docs/adrs/` or contradicts a `CLAUDE.md` rule.
@@ -283,10 +281,9 @@ the plan** line is silent — meaning nobody raised it.
 - **Enum and value completeness.** A new enum value, status or type constant
   must be traced through every consumer — `Grep` for its siblings and *read*
   each hit. In this repo one enum change touches
-  `docs/specs/schemas/enums.schema.json` and the prose tables. See CLAUDE.md §
-  "Researcher profile".
-- **LLM output trust boundary.** Model-generated values written to
-  `research.json` or the tree without shape or enum validation.
+  `docs/specs/schemas/enums.schema.json` and the prose tables.
+- **LLM output trust boundary.** Model-generated values a `user_tree_*` tool
+  writes to FamilySearch without shape or enum validation.
 - **A check that cannot fail.** A lint, guard or test that passes in the case it
   exists to catch — a stale allow-list, an unreachable regex, an early `return`
   that skips the assertion, a `|| true` on the one command that matters. This is
@@ -302,10 +299,6 @@ the plan** line is silent — meaning nobody raised it.
   `write_text`, tests included. Breaks the Windows genealogists.
 - Skill scripts that need the network, or non-stdlib imports (the VM has
   neither).
-- Agent `tools:` entries missing any of the three server spellings. (No agent
-  declares `disallowedTools:` — a deny only restates the omission, and one that
-  names a granted tool can make the runtime refuse the agent.)
-- A `research.json` or tree-schema change that misses one of its edit sites.
 - Docs that describe changed behaviour and were not updated.
 - Prose added to a doc juniors read (`DEVELOPMENT.md`, `docs/task-lifecycle.md`,
   README-style guides) whose whole job is justification — history, what-we-tried,
@@ -317,9 +310,8 @@ the plan** line is silent — meaning nobody raised it.
 - Duplicated logic where something equivalent already exists (CLAUDE.md
   § "Code reuse"), or a second mechanism doing a job the first already does.
 - **Cost, in the two places it is real here.** An MCP tool called once per item
-  where a batched call exists — that is what regressed e2e latency when
-  `materialize_facts` shipped unbatched. And prose added to a `SKILL.md` or an
-  agent body, which is billed on every run of that skill forever; ~98% of e2e
+  where a batched call exists. And prose added to a `SKILL.md`, which is billed on
+  every run of that skill forever; ~98% of e2e
   wall-clock is model generation, so a paragraph is not free. Ordinary
   application-code micro-performance is not worth a finding.
 

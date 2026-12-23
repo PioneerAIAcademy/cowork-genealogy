@@ -103,12 +103,12 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
    **A fork reaches the lead only if at least one live option does one of these
    four.** Otherwise you decide it.
    1. Spends real money the card does not already budget: a subscription, a
-      paid run on an eval slot the card does not already buy. A $7–25 run the
-      card already pays for is not this.
+      paid run (comparison runs, or a skill's `make skill-cases`) the card does
+      not already buy. A run the card already pays for is not this.
    2. Sets or changes doctrine or precedent: a first of its kind, a rule other
       cards will cite, an ADR or spec rule change.
-   3. Adds surface that is hard to reverse: a persisted `research.json` or tree
-      field, an MCP tool parameter, a manifest shape.
+   3. Adds surface that is hard to reverse: an MCP tool parameter, a manifest
+      shape.
    4. Contradicts or reinterprets an earlier lead ruling whose premises still
       hold, or the two nearest rulings point opposite ways. If a fact a ruling
       rested on is now false, name the fact: the ruling no longer binds, and the
@@ -169,8 +169,8 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
 - Green-and-wrong risk: correctness rests on something in §9.4.
 - Spans subsystems — more than about three modules, or engine *and* web.
 - Inverts an existing mechanism, or commits spend or doctrine.
-- Changes `research.json` or simplified-GedcomX **schema**: a new field, a new
-  value on a closed enum, or a tree-shape change.
+- Changes the simplified GedcomX a tool returns
+  (`docs/specs/simplified-gedcomx-spec.md`): a new, renamed or removed field.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
 - Adds an MCP tool, or changes an existing tool's contract.
 - Reverses an ADR, or contradicts a `CLAUDE.md` rule.
