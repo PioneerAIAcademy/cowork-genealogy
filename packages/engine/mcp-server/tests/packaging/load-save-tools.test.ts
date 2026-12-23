@@ -27,6 +27,7 @@ describe("the descriptions that ask the model to load the save tools", () => {
   // public tree; the descriptions they read say a write there is expected.
   it("says a write to the researcher's own tree needs no request, in the opening and ahead of the public-tree notice and the living-person rule in user_tree_note's and user_tree_save's served descriptions", async () => {
     expect(LOAD_SAVE_TOOLS).toContain(OWN_TREE_EXPECTED);
+    expect(OWN_TREE_EXPECTED).toContain("unless they have said not to write to it");
     const client = await connectedClient("own-tree-expected-test");
     try {
       const { tools } = await client.listTools();

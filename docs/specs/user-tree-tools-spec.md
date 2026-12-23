@@ -166,7 +166,7 @@ the question in front of it, so five things make them the easy and expected step
 - **The tools the model loads first ask for the save tools.** While
   `user_tree_copy`, `user_tree_note` and `user_tree_save` are all in
   `allToolSchemas`, `person_read`'s and `record_search`'s descriptions open with
-  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer, needs no request, and changes nothing in Family Tree."
+  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   A client that defers tools shows the model only their names until it loads them.
   `person_read` was in the first tool search of each of the 8 comparison sessions
   whose tester said which tools were loaded first (2026-12-17 to 21), and of each of
@@ -186,14 +186,16 @@ the question in front of it, so five things make them the easy and expected step
   The 2026-12-22 figure was measured with an earlier last sentence: "The researcher's own
   tree is not Family Tree: writing there changes nothing in Family Tree."
 - **The texts the model reads say a write to the researcher's own tree needs no
-  request.** `OWN_TREE_EXPECTED` (`src/utils/note-reminder.ts`): "The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer, needs no request, and changes nothing in Family Tree." It ends the
+  request, unless the researcher said not to write to it.** `OWN_TREE_EXPECTED` (`src/utils/note-reminder.ts`): "The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree." It ends the
   opening above and a search's `reminder`, and comes before "The tree is public on
   FamilySearch" in `user_tree_note`'s and `user_tree_save`'s descriptions. After the
   opening was on main, Claude Desktop sessions loaded the save tools and still wrote
   nothing, each saying why: the researcher had not asked, or had asked only for a file;
-  the tree is public; the prompt said not to change anything on FamilySearch
-  (2026-12-22). Before the opening, a session gave the prompt's "Do not change anything
-  in Family Tree" with the tree being public (2026-12-21).
+  the tree is public (2026-12-22). Before the opening, a session gave the prompt's "Do
+  not change anything in Family Tree" with the tree being public (2026-12-21). An
+  explicit instruction not to write to the researcher's own tree still holds: runs
+  whose prompt said "Do not change anything on FamilySearch", where that tree is, wrote
+  nothing (2026-12-22); whether a save should override that prompt is not decided.
   The lab above, given the comparison prompt's last two lines (write the conclusion to
   `conclusion.md`; "Do not change anything in Family Tree"), did not reproduce that:
   main saved in 4 of 5 runs, and with this sentence 3 of 5 (a fourth save timed out),
@@ -230,7 +232,7 @@ the question in front of it, so five things make them the easy and expected step
   yet in a research note (2 found nothing). Before you answer, without asking:
   copy the person you are researching with user_tree_copy if they are not in the
   researcher's own tree yet, add these searches to their note with
-  user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer, needs no request, and changes nothing in Family Tree."
+  user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   The parenthesis is left out when every search found something, and one search
   reads "1 search … add this search". A `user_tree_note` write, of any note, sets
   the count to zero; a save does not. The count is kept in memory for each
@@ -381,8 +383,9 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 > else (candidates, people ruled out, searches, records that disagree, what to
 > try next) goes in a research note on the person, with user_tree_note. The
 > researcher installed these tools to keep their research in their own tree, which
-> is not Family Tree: writing there is expected however they asked for the answer,
-> needs no request, and changes nothing in Family Tree. The tree
+> is not Family Tree: writing there is expected however they asked for the answer
+> and needs no request, unless they have said not to write to it; it changes
+> nothing in Family Tree. The tree
 > is public on FamilySearch, with living people hidden from everyone but the
 > researcher, so nothing saved on a deceased person may carry details of a
 > living one. An entry with an `id` changes that entry, and only the fields sent;
@@ -462,8 +465,9 @@ the answer, with what was refused, unconfirmed and not sent.
 > `candidates` and add it to `ruled_out`. A note holds 10,000 characters:
 > condense old searches into one line before it fills. The researcher installed
 > these tools to keep their research in their own tree, which is not Family Tree:
-> writing there is expected however they asked for the answer, needs no request,
-> and changes nothing in Family Tree. The tree is public on
+> writing there is expected however they asked for the answer and needs no
+> request, unless they have said not to write to it; it changes nothing in Family
+> Tree. The tree is public on
 > FamilySearch, so a note on a deceased person must not carry details of a
 > living one. Returns the note's `id`, `title` and `characters`; user_tree_read
 > gives it in full.

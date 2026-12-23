@@ -270,7 +270,9 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // Family Tree (+439; src/utils/note-reminder.ts).
   // 16430 -> 16558: LOAD_SAVE_TOOLS ends with OWN_TREE_EXPECTED, that the researcher
   // installed these tools to keep their research and a write there needs no request (+128).
-  ["record_search", 16558],
+  // 16558 -> 16602: OWN_TREE_EXPECTED keeps an explicit instruction not to write to the
+  // researcher's own tree in force ("unless they have said not to write to it", +44).
+  ["record_search", 16602],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

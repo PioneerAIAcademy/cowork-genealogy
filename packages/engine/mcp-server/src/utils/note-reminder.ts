@@ -57,13 +57,13 @@ export function copyReminder(rows: readonly UserTreeCopyRow[], readListed: boole
 
 /**
  * Why a write to the researcher's own tree needs no request: Desktop runs that loaded the save
- * tools declined them because the researcher had not asked, had asked only for a file, or had
- * said not to change anything on FamilySearch, and because the tree is public.
+ * tools declined them because the researcher had not asked or had asked only for a file, and
+ * because the tree is public. An explicit instruction not to write to it still holds.
  */
 export const OWN_TREE_EXPECTED =
   "The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
-  "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
-  "Family Tree.";
+  "writing there is expected however they asked for the answer and needs no request, unless they have said " +
+  "not to write to it; it changes nothing in Family Tree.";
 
 /**
  * Opens `person_read`'s and `record_search`'s descriptions while the three save tools are

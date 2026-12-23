@@ -10,6 +10,7 @@ import { userTreeNoteTool } from "../../src/tools/user-tree-note.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
 import type { ResearchNoteFields, UserTreeNoteResult } from "../../src/types/user-tree.js";
 import { noteText, parseNote, readNotes } from "../../src/utils/research-note.js";
+import { OWN_TREE_EXPECTED } from "../../src/utils/note-reminder.js";
 import { LOCK_WAIT_MESSAGE, withSessionLock } from "../../src/utils/session-tree.js";
 import {
   FAMILY_TREE,
@@ -514,18 +515,16 @@ describe("the search count, the reminders and the server's instructions", () => 
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
         "user_tree_note, and save what you conclude with user_tree_save." +
-        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
-        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
-        "Family Tree.",
+        " " +
+        OWN_TREE_EXPECTED,
     );
     expect(third.totalMatches).toBe(5);
     expect((await on.search("fulltext_search", false)).reminder).toBe(
       "4 searches not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to " +
         "their note with user_tree_note, and save what you conclude with user_tree_save." +
-        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
-        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
-        "Family Tree.",
+        " " +
+        OWN_TREE_EXPECTED,
     );
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await on.search("record_search", true)).not.toHaveProperty("reminder");
@@ -537,9 +536,8 @@ describe("the search count, the reminders and the server's instructions", () => 
       "1 search not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add this search to " +
         "their note with user_tree_note, and save what you conclude with user_tree_save." +
-        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
-        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
-        "Family Tree.",
+        " " +
+        OWN_TREE_EXPECTED,
     );
 
     const off = await serverWith(false);
@@ -559,9 +557,8 @@ describe("the search count, the reminders and the server's instructions", () => 
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
         "user_tree_note, and save what you conclude with user_tree_save." +
-        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
-        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
-        "Family Tree.",
+        " " +
+        OWN_TREE_EXPECTED,
     );
     await real.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
