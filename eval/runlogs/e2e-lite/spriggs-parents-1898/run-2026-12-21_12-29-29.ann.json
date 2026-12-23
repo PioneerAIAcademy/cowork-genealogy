@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Reply names Charlotte Westby as Reuben's mother and cites the 1910 census (Belle Prairie, Beadle Co., SD: Charlotte with son Rueben S) and the 1920 census (same township, Will and Charlott), both supporting sources. Birth given as about 1877 (census) rather than 13 June 1876; the relationship is what the finding grades."
+  },
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "144c6a94a68939f7a00baed04e89d35f922f1ac9a48082d91ec71e9b4a61c5ed"
+}

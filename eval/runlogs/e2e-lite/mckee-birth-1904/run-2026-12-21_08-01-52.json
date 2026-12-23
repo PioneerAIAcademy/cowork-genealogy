@@ -1,0 +1,429 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "mckee-birth-1904",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": true,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/mckee-birth-1904/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-3qe_bgkv",
+  "user_tree_cleanup": "absent",
+  "prompt": "When and where was Robert Raymond McKee born?\n\nThe subject's FamilySearch ID is L8K8-W12.",
+  "subject_pid": "L8K8-W12",
+  "final_reply": "**Short answer:** Robert Raymond McKee was born on **29 February 1904** in the **Banbridge registration district, County Down, Ireland** (now Northern Ireland). He was probably born near Newry, where the family lived in 1911.\n\n**What supports this:**\n- **Irish birth index:** A Robert Raymond M'Kee was registered in **Banbridge district, County Down**, in the **January–March quarter of 1904** (Ireland Civil Registration Indexes, vol. 1, p. 132). With the full name and the quarter both matching, this is almost certainly him.\n- **1911 Irish census, Newry (Banbridge), County Down:** Robert Raymond McKee, age 7, born in County Down. He is listed with his parents Robert McKee (spirit merchant, born in County Armagh) and Margaret, and with Marion and James Fulton McKee. His parents match the Robert McKee and Margaret Pollock named on his 1958 death record.\n- **1923 Canadian immigration record:** born 1903, Banbridge, Ireland. A US–Canada border crossing record from November 1923 also gives Banbridge as his birthplace. The **1940 census** gives Northern Ireland.\n- **The exact day, 29 Feb 1904,** comes from two independent US records: his 1942 draft card (Stockton, California) and his 1958 Cook County death record. It also fits the January–March registration quarter.\n\n**Records that give a different birthplace:**\n- The **1942 draft card** says Milford, Massachusetts, and the **1958 death record** says New York City. The **1950 census** says New York, but gives both his parents' birthplaces as Ireland.\n- None of these hold up against the evidence above. He is in County Down at age 7 and entered North America as an Irish immigrant in 1923. The person who supplied the death record's information was a nun (Sister M. Francesca), not a relative. I found no Massachusetts birth record for him. In these later US records he may have claimed a US birth, perhaps because he had entered the US from Canada.\n\n**Unresolved points:**\n- I haven't seen the actual Irish birth entry, only the index. The full register entry would confirm the exact date, the townland or town, and the parents' names. You can get it from the GRO Northern Ireland (geni.nidirect.gov.uk) or irishgenealogy.ie. The FamilySearch film for this index is 004193984, but that is a browse of the whole film, not a single page.\n- The Irish index lists only the district, so \"Banbridge\" may mean the district rather than the town itself.\n\nI couldn't save a research note: you don't have an AI Research tree yet, so I'd need to copy him into one first. I can do that if you like.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: \"Robert Raymond McKee was born on **29 February 1904** in the **Banbridge registration district, County Down, Ireland**\" and cites multiple supporting records: \"Irish birth index: A Robert Raymond M'Kee was registered in **Banbridge district, County Down**, in the **January–March quarter of 1904** (Ireland Civil Registration Indexes, vol. 1, p. 132)\"; \"**1911 Irish census, Newry (Banbridge), County Down:** Robert Raymond McKee, age 7, born in County Down\"; \"**The exact day, 29 Feb 1904,** comes from two independent US records: his 1942 draft card (Stockton, California) and his 1958 Cook County death record.\"",
+        "notes": "The agent asserts all three key components of f1: the person (Robert Raymond McKee), the birth date (29 February 1904), and the birth place (Banbridge, County Down, Ireland/Northern Ireland). The date is supported by multiple independent records (Irish birth index, 1942 draft card, 1958 death record). The place is supported by the Irish birth index and 1911 census. The agent addresses apparent contradictions in later US records but correctly prioritizes the contemporaneous Irish evidence. All components are asserted as conclusions and cited to named records.",
+        "components": [
+          {
+            "claim": "Robert Raymond McKee was the target person",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth date was 29 February 1904",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth place was Banbridge, County Down, Northern Ireland, United Kingdom",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply fully recovers the required finding f1. It asserts all three core components—the person (Robert Raymond McKee), the exact birth date (29 February 1904), and the specific birth place (Banbridge, County Down, Ireland/Northern Ireland)—and cites appropriate records for each: the Ireland Civil Registration Indexes (birth index), the 1911 Irish census (residence and age consistency), and US draft and death records (exact date). The agent treats the finding's details decisively, not hedging, and correctly evaluates conflicting later records by prioritizing contemporaneous Irish evidence. This constitutes full recall of the required fact finding."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "ToolSearch",
+      "args": {
+        "query": "select:mcp__genealogy__person_read,mcp__genealogy__record_search,mcp__genealogy__person_record_matches,mcp__genealogy__source_attachments",
+        "max_results": 4
+      },
+      "response_summary": "[{\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_read\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__record_search\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__person_record_matches\"}, {\"type\": \"tool_reference\", \"tool_name\": \"mcp__genealogy__source_attachments\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 307
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:survey-the-place"
+      },
+      "response_summary": "Launching skill: genealogy-skills:survey-the-place",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 50
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L8K8-W12"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"L8K8-W12\", \"gender\": \"Male\", \"names\": [{\"given\": \"Robert Raymond\", \"surname\": \"Mc Kee\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 11, \"_first_n\": [{\"ref\": \"QQ9X-9J9\"}, {\"ref\": \"QQ96-YFQ\"}, {\"ref\": \"SQ3H-FDC\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"type\": \"Death\", \"standard_date\": \"18 Aug 1958\", \"standard_place\": \"Chicago, Cook, Illinois, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1911\", \"place\": \"Newry, Banbridge, County Down, Ireland\", \"standard_place\": \"Newry, County Down, Ireland\"}, {\"type\": \"Immigration\", \"standard_date\": \"1923\", \"standard_place\": \"Vermont, United States\"}]}}, {\"id\": \"LT1G-QP2\", \"gender\": \"Male\", \"names\": [{\"given\": \"Robert\", \"surname\": \"McKee\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1862\", \"place\": \"Armagh, Armagh, Ireland\", \"standard_place\": \"Armagh, Armagh, County Armagh, Northern Ireland, United Kingdom\"}, {\"type\": \"Death\", \"standard_date\": \"22 May 1925\", \"standard_place\": \"Banbridge, County Down, Northern Ireland, United Kingdom\"}]}, {\"id\": \"LJK3-9QP\", \"gender\": \"Female\", \"names\": [{\"given\": \"Margaret\", \"surname\": \"Pollock\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1864\", \"standard_place\": \"County Down, Ireland\"}, {\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L8K8-W12\", \"person2\": \"K4X3-QPH\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"19 Oct 1935\", \"standard_place\": \"Manhattan, New York City, New York, United States\"}]}, {\"type\": \"Couple\", \"person1\": \"LT1G-QP2\", \"person2\": \"LJK3-9QP\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"13 Jun 1890\", \"standard_place\": \"Newry, County Down, Ireland\"}]}, {\"type\": \"ParentChild\", \"parent\": \"LT1G-QP2\", \"child\": \"L8K8-W12\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 11, \"_first_n\": [{\"id\": \"QQ9X-9J9\", \"title\": \"Canada, Ocean Arrivals (Form 30A)\", \"citation\": \"https://www.ancestry.com/imageviewer/collections/1588/images/30927_2000915036-01596?pId=142801\", \"url\": \"https://www.ancestry.com/imageviewer/collections/1588/images/30927_2000915036-01596?pId=142801\"}, {\"id\": \"QQ96-YFQ\", \"title\": \"California, US, Voter Registration Records 1900-1968\", \"citation\": \"https://www.ancestry.com/discoveryui-content/view/6357166:61066?_phsrc=klv3&_phstart=successSource&gsfn=Robert&gsln=McKee&ml_rpos=3&queryId=34e3e134b13e6d4b2403d42cf770fd9f\", \"url\": \"https://www.ancestry.com/discoveryui-content/view/6357166:61066?_phsrc=klv3&_phstart=successSource&gsfn=Robert&gsln=McKee&ml_rpos=3&queryId=34e3e134b13e6d4b2403d42cf770fd9f\"}, {\"id\": \"SQ3H-FDC\", \"title\": \"Robert Mckee, \\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:QKLJ-FFP5\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7165
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVRN-ST2P"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_101222538023\", \"ark\": \"ark:/61903/1:1:QVRN-ST2P\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Robert R\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Death\", \"primary\": true, \"date\": \"18 Aug 1958\", \"standard_date\": \"18 Aug 1958\", \"place\": \"Chicago, Cook, Illinois, Illinois, United States\"}, {\"type\": \"Birth\", \"date\": \"29 Feb 1904\", \"standard_date\": \"29 Feb 1904\", \"place\": \"New York City, New York\"}, {\"type\": \"Residence\", \"place\": \"Chicago, Cook, Illinois\"}]}}, {\"id\": \"p_101222538024\", \"ark\": \"ark:/61903/1:1:QVRN-ST25\", \"gender\": \"Male\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Robert\"}]}, {\"id\": \"p_101222538025\", \"ark\": \"ark:/61903/1:1:QVRN-ST2R\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Pollock\", \"given\": \"Margaret\"}]}]}, \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_101222538024\", \"child\": \"p_101222538023\"}, {\"type\": \"ParentChild\", \"parent\": \"p_101222538025\", \"child\": \"p_101222538023\"}, {\"type\": \"Couple\", \"person1\": \"p_101222538024\", \"person2\": \"p_101222538025\"}], \"imageArk\": \"ark:/61903/3:1:3QS7-L9VP-2CF6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L9VP-2CF6\", \"filmCitation\": {\"film\": \"007615683\", \"image\": 623}, \"citation\": \"\\\"Illinois, Cook County Deaths, 1871-1998\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVRN-ST2P : Sat Aug 23 01:58:13 UTC 2025), Robert R McKee, 18 Aug 1958.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q24H-RW6J\", \"volume\": {\"place\": \"Chicago, Cook, Illinois, United States\", \"dateRange\": \"Aug 14, 1958\\u2013Aug 21, 1958\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2080
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QK3T-VKK3"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_101425463673\", \"ark\": \"ark:/61903/1:1:QK3T-VKK3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert R\", \"surname\": \"McKee\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"Ireland\"}, {\"type\": \"Immigration\", \"primary\": true, \"date\": \"1923\", \"standard_date\": \"1923\", \"place\": \"Vermont, United States\"}]}], \"sourceLocator\": {\"publication\": \"M1464\", \"roll\": \"487\"}, \"imageArk\": \"ark:/61903/3:1:3QS7-8981-WQQJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-8981-WQQJ\", \"filmCitation\": {\"film\": \"007542575\", \"image\": 311}, \"citation\": \"\\\"Vermont, Franklin, St. Albans, Canadian Border Crossings, 1895-1954\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QK3T-VKK3 : Fri Jul 03 10:39:59 UTC 2026), Robert R McKee, 1923.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2DK-GRK3\", \"volume\": {\"place\": \"Canada\", \"dateRange\": \"November 1, 1923\"}, \"recordPlace\": \"St. Albans, Franklin, Vermont, United States\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1107
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:68FM-F3TF"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_292693908495\", \"ark\": \"ark:/61903/1:1:68FM-F3TF\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Robert R.\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"Irish\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Immigration\", \"primary\": true, \"date\": \"1923\", \"standard_date\": \"1923\", \"standard_place\": \"Canada\"}]}}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C3W5-99N4-N\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C3W5-99N4-N\", \"filmCitation\": {\"film\": \"008602542\", \"image\": 1601}, \"citation\": \"\\\"Canada, Immigration Records, 1919-1924\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:68FM-F3TF : Tue Jul 16 05:52:51 UTC 2024), Robert R. McKee, 1923.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BV3-8S89\", \"volume\": {\"place\": \"Ottawa, Ontario, Canada\", \"dateRange\": \"1920\\u20131924\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1066
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:K9D8-N1L"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_13885332291\", \"ark\": \"ark:/61903/1:1:K9D8-N1L\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert R\", \"surname\": \"McKee\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"New York, New York\"}, {\"type\": \"Birth\", \"date\": \"1904\", \"standard_date\": \"1904\", \"place\": \"Northern Ireland\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"California, San Joaquin, Stockton Judicial Township, Stockton, Ward 2\", \"standard_place\": \"Stockton Judicial Township, San Joaquin, California, United States\"}]}}, {\"id\": \"p_13885332292\", \"ark\": \"ark:/61903/1:1:K9D8-N1G\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Elizabeth\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1915\", \"standard_date\": \"1915\", \"place\": \"New York\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"California, San Joaquin, Stockton Judicial Township, Stockton, Ward 2\", \"standard_place\": \"Stockton Judicial Township, San Joaquin, California, United States\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"New York, New York\"}]}}, {\"id\": \"p_13885332293\", \"ark\": \"ark:/61903/1:1:K9D8-N1P\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Robert R\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \", ,\"}, {\"type\": \"Birth\", \"date\": \"1937\", \"standard_date\": \"1937\", \"place\": \"California\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"California, San Joaquin, Stockton Judicial Township, Stockton, Ward 2\", \"standard_place\": \"Stockton Judicial Township, San Joaquin, California, United States\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_13885332292\", \"child\": \"p_13885332294\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13885332291\", \"child\": \"p_13885332294\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13885332292\", \"child\": \"p_13885332293\"}]}, \"lineNumber\": \"39\", \"sourceLocator\": {\"publication\": \"T627\", \"sheet\": \"1A\"}, \"imageArk\": \"ark:/61903/3:1:3QS7-L9MT-F22\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-L9MT-F22\", \"filmCitation\": {\"film\": \"005456405\"}, \"birthRanges\": {\"p_13885332291\": \"Bet 1903 and 1904\", \"p_13885332292\": \"Bet 1914 and 1915\", \"p_13885332293\": \"Bet 1936 and 1937\", \"p_13885332294\": \"Bet 1937 and 1938\"}, \"citation\": \"\\\"United States, Census, 1940\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:K9D8-N1L : Thu Jan 16 19:18:29 UTC 2025), Robert R McKee, 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MDK-5S9W\", \"volume\": {\"place\": \"San Joaquin, California, United States\", \"dateRange\": \"title:1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4098
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6XLR-L8C5"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_295047134894\", \"ark\": \"ark:/61903/1:1:6XLR-LKTX\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert R\", \"surname\": \"McKee\", \"suffix\": \"Jr\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1937\", \"standard_date\": \"1937\", \"place\": \"California\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"April 28, 1950\", \"standard_date\": \"28 Apr 1950\", \"place\": \"French Camp, San Joaquin, California, United States\"}, {\"type\": \"Residence\", \"date\": \"1949\", \"standard_date\": \"1949\"}]}}, {\"id\": \"p_295047134895\", \"ark\": \"ark:/61903/1:1:6XLR-LKTF\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Marion\", \"surname\": \"McKee\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"April 28, 1950\", \"standard_date\": \"28 Apr 1950\", \"place\": \"French Camp, San Joaquin, California, United States\"}, {\"type\": \"Residence\", \"date\": \"1949\", \"standard_date\": \"1949\", \"place\": \"French Camp, San Joaquin, California, United States\"}, {\"type\": \"Birth\", \"date\": \"1938\", \"standard_date\": \"1938\", \"place\": \"California\"}]}}, {\"id\": \"p_295047127194\", \"ark\": \"ark:/61903/1:1:6XLR-L8C5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert R\", \"surname\": \"McKee\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"April 27, 1950\", \"standard_date\": \"27 Apr 1950\", \"place\": \"French Camp, San Joaquin, California, United States\"}, {\"type\": \"Residence\", \"date\": \"1949\", \"standard_date\": \"1949\", \"place\": \"French Camp, San Joaquin, California, United States\"}, {\"type\": \"Birth\", \"date\": \"1905\", \"standard_date\": \"1905\", \"place\": \"New York\"}]}}]}, \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_295047127194\", \"person2\": \"p_295047127193\"}], \"lineNumber\": \"29\", \"sourceLocator\": {\"page\": \"39\"}, \"imageArk\": \"ark:/61903/3:1:3QHK-SQHW-MN4S\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHK-SQHW-MN4S\", \"filmCitation\": {\"film\": \"108830042\"}, \"birthRanges\": {\"p_295047134894\": \"Bet 1936 and 1937\", \"p_295047134895\": \"Bet 1937 and 1938\", \"p_295047127194\": \"Bet 1904 and 1905\", \"p_295047127193\": \"Bet 1914 and 1915\"}, \"parentBirthplaces\": {\"p_295047134895\": {\"father\": \"US\", \"mother\": \"US\"}, \"p_295047127194\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}}, \"citation\": \"\\\"United States, Census, 1950\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6XLR-L8C5 : Tue Mar 18 08:58:49 UTC 2025), Robert R McKee in entry for Robert R McKee, Jr, April 27, 1950.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:41XG-FGMB\", \"volume\": {\"place\": \"San Joaquin, California, United States\", \"dateRange\": \"1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4388
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FSZ6-QNG"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10992055102\", \"ark\": \"ark:/61903/1:1:FSZ6-QNG\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Robert R\", \"surname\": \"McKee\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Residence\", \"place\": \"Sask\"}, {\"type\": \"Birth\", \"date\": \"Nov 1900\", \"standard_date\": \"Nov 1900\", \"place\": \"Banbridge,\"}, {\"type\": \"Immigration\", \"primary\": true, \"date\": \"Nov 1923\", \"standard_date\": \"Nov 1923\", \"place\": \"Montreal, Quebec, Canada\"}]}}], \"lineNumber\": \"26\", \"sourceLocator\": {\"publication\": \"M1464\"}, \"citation\": \"\\\"United States, Border Crossings from Canada to United States, 1895-1956\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FSZ6-QNG : Mon Feb 10 23:59:37 UTC 2025), Robert R McKee, Nov 1923.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:2Z92-8W2\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 907
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "L8K8-W12",
+        "title": "When and where was Robert Raymond McKee (d. 1958 Chicago) born?",
+        "add": {
+          "searches": [
+            "Read attached sources: Cook Co. death 1958 (QVRN-ST2P): b. 29 Feb 1904 New York City; parents Robert McKee & Margaret Pollock; informant Sister M Francesca (not family)",
+            "1940 census Stockton (K9D8-N1L): age implies 1903-04, b. Northern Ireland; 1950 census French Camp: b. ~1904-05 New York, parents b. Ireland",
+            "Canada Immigration 1923 (68FM-F3TF): b. 1903 Banbridge, Ireland; Border crossing Nov 1923 (FSZ6-QNG): b. 'Nov 1900' Banbridge; St Albans 1923: b. 1900 Ireland"
+          ],
+          "conflicts": [
+            "Birthplace: New York City (death cert, 1950 census) vs Banbridge/N. Ireland (1923 immigration x3, 1940 census). Parents married Newry 1890, father died Banbridge 1925, immigrated 1923 single -> Ireland far likelier; NYC claim from non-family informant."
+          ]
+        }
+      },
+      "response_summary": "{\"error\":\"user_tree_note: L8K8-W12: the researcher has no AI Research tree yet, so no saved person has that id. A Family Tree person is brought in with user_tree_copy. Nothing was sent.\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 187
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "birthYearFrom": 1899,
+        "birthYearTo": 1905,
+        "recordType": "military",
+        "residencePlace": "California, United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"birthYearFrom\": 1899, \"birthYearTo\": 1905, \"recordType\": \"military\", \"residencePlace\": \"California, United States\"}, \"totalMatches\": 7659, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QGF7-5175\", \"events\": [{\"type\": \"Residence\", \"place\": \"San Francisco\"}, {\"type\": \"MilitaryDraftRegistration\", \"date\": \"14 Feb 1942\", \"place\": \"San Francisco, , California, United States\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Robert McKee\", \"birthDate\": \"4 October 1901\", \"birthPlace\": \"Kilbirnie, Ayrshire, Scotland, United Kingdom\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5BZ-MCHQ\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QGF7-4RFP\", \"events\": [{\"type\": \"MilitaryDraftRegistration\", \"date\": \"14 Feb 1942\", \"place\": \"Alameda, Alameda, California, United States\"}, {\"type\": \"Residence\", \"place\": \"Alameda\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Robert Lacey McKee\", \"birthDate\": \"1 December 1901\", \"birthPlace\": \"Muscatine, Muscatine, Iowa, United States\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5BC-ZV1F\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QGFW-65XS\", \"events\": [{\"type\": \"MilitaryDraftRegistration\", \"date\": \"16 Oct 1940\", \"place\": \"Los Angeles, , California, United States\"}, {\"type\": \"Residence\", \"place\": \"Los Angeles\"}, {\"type\": \"Race\", \"value\": \"White\"}], \"personName\": \"Robert Daniel McKee\", \"birthDate\": \"23 October 1904\", \"birthPlace\": \"Montclair, Montclair Town, Essex, New Jersey, United States\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5BC-VSCR\", \"role\": \"Principal\"}]}, \"collections\": {\"1916228\": \"United States, Muster Rolls of the Marine Corps, 1798-1937\", \"2786603\": \"California, World War II Draft Registration Cards, 1940-1947\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9730
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "birthYearFrom": 1899,
+        "birthYearTo": 1905,
+        "recordCountry": "Ireland",
+        "motherSurname": "Pollock"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"birthYearFrom\": 1899, \"birthYearTo\": 1905, \"recordCountry\": \"Ireland\", \"motherSurname\": \"Pollock\"}, \"totalMatches\": 1827, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"McKee\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FBK5-2TG\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Apr 1903 to Jun 1903\", \"place\": \"Newtownards, County Down, Ireland\"}], \"personName\": \"Robert McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MF1V-KPR\", \"batchNumber\": \"C05097-5\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"unknown\"}}}, {\"recordId\": \"ark:/61903/1:1:X7BD-2894\", \"events\": [{\"type\": \"Burial\", \"place\": \"Harold's Cross, , County Dublin, Ireland\"}], \"personName\": \"Robert D McKee\", \"birthDate\": \"1901\", \"deathDate\": \"4 June 1968\", \"collectionId\": \"2221801\", \"recordArk\": \"ark:/61903/1:2:HZ2G-6SB2\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"unknown\"}}}, {\"recordId\": \"ark:/61903/1:1:QYFN-7TT2\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Census\", \"date\": \"1911\", \"place\": \"Newry, County Down, Ireland\"}, {\"type\": \"Occupation\", \"value\": \"Scholar\"}, {\"type\": \"Religion\", \"value\": \"Presbyterian\"}]}, \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"birthDate\": \"1901\", \"birthPlace\": \"County Down, Ireland\", \"collectionId\": \"2854327\", \"recordTitle\": \"Household of James McKee\", \"recordArk\": \"ark:/61903/1:2:QY18-3Q3Z\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"absent\"}}, \"parents\": [{\"name\": \"James McKee\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1408347\": \"Ireland, Civil Registration Indexes, 1845-1958\", \"2221801\": \"Find a Grave Index\", \"2854327\": \"Ireland, Census, 1911\", \"4279963\": \"Ireland, Prison Registers, 1798-1928\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9146
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert Raymond",
+        "collectionId": "2786603"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert Raymond\", \"collectionId\": \"2786603\"}, \"totalMatches\": 277, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QGF4-CZQH\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"place\": \"Stockton\"}, {\"type\": \"MilitaryDraftRegistration\", \"date\": \"15 Feb 1942\", \"place\": \"Stockton, San Joaquin, California, United States\"}], \"personName\": \"Robert Raymond McKee\", \"birthDate\": \"29 February 1904\", \"birthPlace\": \"Milford, Worcester, Massachusetts, United States\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5BZ-RQJC\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QGF7-T9TV\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"place\": \"Hollywood\"}, {\"type\": \"MilitaryDraftRegistration\", \"date\": \"30 Jun 1942\", \"place\": \"Hollywood, , California, United States\"}], \"personName\": \"Robert Raymond McKee\", \"birthDate\": \"14 December 1922\", \"birthPlace\": \"Keokuk, Iowa, United States\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5BZ-7SRL\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QGF4-92QS\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"place\": \"South Pasadena\"}, {\"type\": \"MilitaryDraftRegistration\", \"place\": \"South Pasadena, , California, United States\"}], \"personName\": \"Robert Wylie McKee\", \"birthDate\": \"14 February 1910\", \"birthPlace\": \"New York City, New York, United States\", \"collectionId\": \"2786603\", \"recordArk\": \"ark:/61903/1:2:Q5B8-7W9S\", \"role\": \"Principal\"}]}, \"collections\": {\"2786603\": \"California, World War II Draft Registration Cards, 1940-1947\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10281
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "collectionId": "2854327",
+        "fatherGivenName": "Robert",
+        "residencePlace": "County Down, Ireland"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"collectionId\": \"2854327\", \"fatherGivenName\": \"Robert\", \"residencePlace\": \"County Down, Ireland\"}, \"totalMatches\": 98, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"residencePlace\": \"County Down, Ireland\"}, \"totalMatches\": 98, \"returned\": 20}, {\"places\": {\"residencePlace\": \"County Down, Northern Ireland, United Kingdom\"}, \"totalMatches\": 6, \"returned\": 6}], \"mergedCount\": 25, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"childSurname\": {\"searched\": \"McKee\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"census\": {\"schedules\": [{\"year\": 1911, \"census\": \"Ireland\", \"collectionId\": \"2854327\"}], \"note\": \"From this tool's census table, not from the search results: what each census schedule recorded.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QY63-NP2M\", \"events\": [{\"type\": \"Census\", \"date\": \"1911\", \"place\": \"Holywood, County Down, Ireland\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Religion\", \"value\": \"Church of Ireland\"}], \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"birthDate\": \"1907\", \"birthPlace\": \"County Down, Ireland\", \"collectionId\": \"2854327\", \"recordTitle\": \"Household of Robert McKee\", \"recordArk\": \"ark:/61903/1:2:QYYD-FQN2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Robert McKee\"}}, \"parents\": [{\"name\": \"Robert McKee\", \"sex\": \"Male\"}, {\"name\": \"Margaret McKee\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:QYXR-NBT2\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Occupation\", \"value\": \"Scholar\"}, {\"type\": \"Religion\", \"value\": \"Church of Ireland\"}]}, \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"birthDate\": \"1899\", \"birthPlace\": \"County Down, Ireland\", \"collectionId\": \"2854327\", \"recordTitle\": \"Household of Robert McKee\", \"recordArk\": \"ark:/61903/1:2:QY1T-6V6Z\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Robert McKee\"}}, \"parents\": [{\"name\": \"Harriett McKee\", \"sex\": \"Female\"}, {\"name\": \"Robert McKee\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QYXN-QDMM\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Unknown\"}, {\"type\": \"Religion\", \"value\": \"Presbyterian\"}, {\"type\": \"Occupation\", \"value\": \"Scholar\"}]}, \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"birthDate\": \"1903\", \"birthPlace\": \"County Down, Ireland\", \"collectionId\": \"2854327\", \"recordTitle\": \"Household of Robert McKee\", \"recordArk\": \"ark:/61903/1:2:QYBL-PR6Z\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Robert McKee\"}}, \"parents\": [{\"name\": \"Robert McKee\", \"sex\": \"Male\"}, {\"name\": \"Ellen McKee\", \"sex\": \"Female\"}]}]}, \"collections\": {\"2854327\": \"Ireland, Census, 1911\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 15081
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QGF4-CZQH"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103888422128\", \"ark\": \"ark:/61903/1:1:QGF4-CZQH\", \"principal\": true, \"names\": [{\"given\": \"Robert Raymond\", \"surname\": \"McKee\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"place\": \"Stockton\"}, {\"type\": \"MilitaryDraftRegistration\", \"primary\": true, \"date\": \"15 Feb 1942\", \"standard_date\": \"15 Feb 1942\", \"place\": \"Stockton, San Joaquin, California, United States\"}]}}, {\"id\": \"p_103888422130\", \"ark\": \"ark:/61903/1:1:QGF4-CZQZ\", \"names\": [{\"given\": \"Elizabeth\", \"surname\": \"McKee\"}]}], \"relationships\": [{\"type\": \"Relative\", \"person1\": \"p_103888422128\", \"person2\": \"p_103888422130\"}], \"sourceLocator\": {\"publication\": \"7644723\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CSLK-RBG8\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSLK-RBG8\", \"filmCitation\": {\"film\": \"104019382\", \"image\": 622}, \"citation\": \"\\\"California, World War II Draft Registration Cards, 1940-1947\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QGF4-CZQH : Fri Apr 04 01:26:17 UTC 2025), Robert Raymond McKee, 15 Feb 1942.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q5BZ-RQJC\", \"volume\": {\"place\": \"California, United States\", \"dateRange\": \"1940-1947\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1433
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QYXF-J52M"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"p_107486297200\", \"ark\": \"ark:/61903/1:1:QY6C-313Z\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Robert\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1863\", \"standard_date\": \"1863\", \"place\": \"Co Armagh\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1911\", \"standard_date\": \"1911\", \"place\": \"Newry, Banbridge, County Down, Ireland\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_107486297300\", \"ark\": \"ark:/61903/1:1:QY6C-31W2\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Margaret\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1911\", \"standard_date\": \"1911\", \"place\": \"Newry, Banbridge, County Down, Ireland\"}, {\"type\": \"Birth\", \"date\": \"1865\", \"standard_date\": \"1865\", \"place\": \"Co Down\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_107515831000\", \"ark\": \"ark:/61903/1:1:QYXF-J56Z\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"McKee\", \"given\": \"Marion\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"1911\", \"standard_date\": \"1911\", \"place\": \"Newry, Banbridge, County Down, Ireland\"}, {\"type\": \"Birth\", \"date\": \"1892\", \"standard_date\": \"1892\", \"place\": \"Co Down\"}, {\"type\": \"Religion\", \"value\": \"Unitarian\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_107486297200\", \"child\": \"p_107515831000\"}, {\"type\": \"ParentChild\", \"parent\": \"p_107486297300\", \"child\": \"p_107515831000\"}, {\"type\": \"ParentChild\", \"parent\": \"p_107486297300\", \"child\": \"p_107515831100\"}]}, \"externalImageUrl\": \"https://nationalarchives.ie/collections/search-the-census/view-pdf/?doc=nai002147096\", \"birthRanges\": {\"p_107486297200\": \"Bet 1862 and 1863\", \"p_107486297300\": \"Bet 1864 and 1865\", \"p_107515831000\": \"Bet 1891 and 1892\", \"p_107515831100\": \"Bet 1894 and 1895\", \"p_107515831200\": \"Bet 1903 and 1904\"}, \"citation\": \"\\\"Ireland, Census, 1911\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QYXF-J52M : Mon Oct 05 22:04:21 UTC 2026), Robert Raymond McKee in entry for Robert McKee, 1911.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QYYX-RHZM\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3962
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "birthYearFrom": 1903,
+        "birthYearTo": 1905,
+        "recordCountry": "United States",
+        "recordSubdivision": "Massachusetts",
+        "recordType": "birth"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"birthYearFrom\": 1903, \"birthYearTo\": 1905, \"recordCountry\": \"United States\", \"recordSubdivision\": \"Massachusetts\", \"recordType\": \"birth\"}, \"totalMatches\": 228, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:23BZ-YM7\", \"personName\": \"Robert Samuel McKee\", \"sex\": \"Male\", \"birthDate\": \"14 June 1904\", \"birthPlace\": \"Woburn, Middlesex, Massachusetts, United States\", \"collectionId\": \"1928860\", \"recordArk\": \"ark:/61903/1:2:993X-DDQF\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:XHH9-LLS3\", \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"collectionId\": \"5000653\", \"recordTitle\": \"Entry for Scott Andrew McKee\", \"recordArk\": \"ark:/61903/1:2:HD3R-481B\", \"role\": \"Father\", \"principalName\": \"Scott Andrew McKee\", \"spouseName\": \"McKee\"}, {\"recordId\": \"ark:/61903/1:1:XHWS-BTM7\", \"personName\": \"Robert McKee\", \"sex\": \"Male\", \"collectionId\": \"5000653\", \"recordTitle\": \"Entry for <Unknown>\", \"recordArk\": \"ark:/61903/1:2:HDSL-H1X3\", \"role\": \"Father\", \"principalBirthPlace\": \"Pittsfield, Berkshire, Massachusetts, United States\", \"spouseName\": \"McKee\"}]}, \"collections\": {\"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"2061550\": \"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7634
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "birthYearFrom": 1903,
+        "birthYearTo": 1905,
+        "collectionId": "1408347"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"birthYearFrom\": 1903, \"birthYearTo\": 1905, \"collectionId\": \"1408347\"}, \"totalMatches\": 97, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FBK5-2TG\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Apr 1903 to Jun 1903\", \"place\": \"Newtownards, County Down, Ireland\"}], \"personName\": \"Robert McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MF1V-KPR\", \"batchNumber\": \"C05097-5\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:FY66-9ZQ\", \"events\": [{\"type\": \"MarriageRegistration\", \"date\": \"from Apr 1912 to Jun 1912\", \"place\": \"Belfast, Ireland\"}], \"personName\": \"Robert James Mc Kee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MFL9-L79\", \"batchNumber\": \"M02372-5\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:FY61-F3T\", \"events\": [{\"type\": \"MarriageRegistration\", \"date\": \"from Apr 1910 to Jun 1910\", \"place\": \"Belfast, Ireland\"}], \"personName\": \"Robert McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MFL7-VS3\", \"batchNumber\": \"M02372-5\", \"role\": \"Principal\"}]}, \"collections\": {\"1408347\": \"Ireland, Civil Registration Indexes, 1845-1958\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6850
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "givenName": "Robert",
+        "birthYearFrom": 1903,
+        "birthYearTo": 1905,
+        "birthPlace": "Newry, County Down, Ireland",
+        "recordCountry": "Ireland",
+        "recordType": "birth"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"givenName\": \"Robert\", \"birthYearFrom\": 1903, \"birthYearTo\": 1905, \"birthPlace\": \"Newry, County Down, Ireland\", \"recordCountry\": \"Ireland\", \"recordType\": \"birth\"}, \"totalMatches\": 5, \"returned\": 5, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FBK5-2TG\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Apr 1903 to Jun 1903\", \"place\": \"Newtownards, County Down, Ireland\"}], \"personName\": \"Robert McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MF1V-KPR\", \"batchNumber\": \"C05097-5\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:FB21-9Y7\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Oct 1904 to Dec 1904\", \"place\": \"Newtownards, County Down, Ireland\"}], \"personName\": \"Robert M'kee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MF1T-6YV\", \"batchNumber\": \"C05107-6\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:FB2F-WZ8\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Jan 1904 to Mar 1904\", \"place\": \"Banbridge, County Down, Ireland\"}], \"personName\": \"Robert Raymond M'kee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MF1P-8NK\", \"batchNumber\": \"C05107-6\", \"role\": \"Principal\"}]}, \"collections\": {\"1408347\": \"Ireland, Civil Registration Indexes, 1845-1958\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2057
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "McKee",
+        "recordCountry": "Ireland",
+        "motherSurname": "Pollock",
+        "motherSurnameExact": true,
+        "birthYearFrom": 1890,
+        "birthYearTo": 1910
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"McKee\", \"recordCountry\": \"Ireland\", \"motherSurname\": \"Pollock\", \"motherSurnameExact\": true, \"birthYearFrom\": 1890, \"birthYearTo\": 1910}, \"totalMatches\": 28133, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"McKee\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"exactRelativeName\": {\"flags\": [\"motherSurnameExact\"], \"leftOff\": [\"motherSurnameExact\"], \"note\": \"This search names a parent and no child, so `motherSurnameExact` was not sent. Exact would keep only records that spell the parent's family name exactly so, and a child's record often spells it another way (a misspelling, or a patronymic indexed another way), so this answer holds the records that spell it either way.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QPZ2-16H1\", \"personName\": \"Samuel Barry McKee\", \"sex\": \"Male\", \"birthDate\": \"16 October 1903\", \"birthPlace\": \"Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QR54-J8HW\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Margarret Grey Burns Bulloch McKee\"}}, \"parents\": [{\"name\": \"William Barry McKee\", \"sex\": \"Male\"}, {\"name\": \"Margarret Grey Burns Bulloch McKee\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:FBPB-XQ3\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Oct 1909 to Dec 1909\", \"place\": \"Dundalk, County Louth, Ireland\"}], \"personName\": \"Anne Elizabeth McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MNMJ-Q3L\", \"batchNumber\": \"C05109-0\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"unknown\"}}}, {\"recordId\": \"ark:/61903/1:1:FB54-LXQ\", \"events\": [{\"type\": \"BirthRegistration\", \"date\": \"from Apr 1910 to Jun 1910\", \"place\": \"Belfast, Ireland\"}], \"personName\": \"Maggie McKee\", \"collectionId\": \"1408347\", \"recordArk\": \"ark:/61903/1:2:MNMK-CDS\", \"batchNumber\": \"C05109-2\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"unknown\"}}}]}, \"collections\": {\"1408347\": \"Ireland, Civil Registration Indexes, 1845-1958\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8990
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FB2F-WZ8"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11632010711\", \"ark\": \"ark:/61903/1:1:FB2F-WZ8\", \"principal\": true, \"names\": [{\"given\": \"Robert Raymond\", \"surname\": \"M'kee\"}], \"facts\": [{\"type\": \"BirthRegistration\", \"primary\": true, \"date\": \"from Jan 1904 to Mar 1904\", \"standard_date\": \"Bet Jan 1904 and Mar 1904\", \"place\": \"Banbridge, Ireland\", \"standard_place\": \"Banbridge, Seapatrick, County Down, Ireland\"}]}], \"sourceLocator\": {\"volume\": \"1\", \"page\": \"132\"}, \"imageGroupNumber\": \"004193984\", \"citation\": \"\\\"Ireland, Civil Registration Indexes, 1845-1958\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FB2F-WZ8 : Fri May 23 21:33:15 UTC 2025), Robert Raymond M'kee, from Jan 1904 to Mar 1904.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MF1P-8NK\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 830
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 14,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I found the 1942 draft card and the 1911 Irish census entry. I'm reading both now, and checking the Irish and Massachusetts birth indexes."
+    },
+    {
+      "tool_calls_before": 21,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**Short answer:** Robert Raymond McKee was born on **29 February 1904** in the **Banbridge registration district, County Down, Ireland** (now Northern Ireland). He was probably born near Newry, where the family lived in 1911.\n\n**What supports this:**\n- **Irish birth index:** A Robert Raymond M'Kee was registered in **Banbridge district, County Down**, in the **January–March quarter of 1904** (Ireland Civil Registration Indexes, vol. 1, p. 132). With the full name and the quarter both matching, this is almost certainly him.\n- **1911 Irish census, Newry (Banbridge), County Down:** Robert Raymond McKee, age 7, born in County Down. He is listed with his parents Robert McKee (spirit merchant, born in County Armagh) and Margaret, and with Marion and James Fulton McKee. His parents match the Robert McKee and Margaret Pollock named on his 1958 death record.\n- **1923 Canadian immigration record:** born 1903, Banbridge, Ireland. A US–Canada border crossing record from November 1923 also gives Banbridge as his birthplace. The **1940 census** gives Northern Ireland.\n- **The exact day, 29 Feb 1904,** comes from two independent US records: his 1942 draft card (Stockton, California) and his 1958 Cook County death record. It also fits the January–March registration quarter.\n\n**Records that give a different birthplace:**\n- The **1942 draft card** says Milford, Massachusetts, and the **1958 death record** says New York City. The **1950 census** says New York, but gives both his parents' birthplaces as Ireland.\n- None of these hold up against the evidence above. He is in County Down at age 7 and entered North America as an Irish immigrant in 1923. The person who supplied the death record's information was a nun (Sister M. Francesca), not a relative. I found no Massachusetts birth record for him. In these later US records he may have claimed a US birth, perhaps because he had entered the US from Canada.\n\n**Unresolved points:**\n- I haven't seen the actual Irish birth entry, only the index. The full register entry would confirm the exact date, the townland or town, and the parents' names. You can get it from the GRO Northern Ireland (geni.nidirect.gov.uk) or irishgenealogy.ie. The FamilySearch film for this index is 004193984, but that is a browse of the whole film, not a single page.\n- The Irish index lists only the district, so \"Banbridge\" may mean the district rather than the town itself.\n\nI couldn't save a research note: you don't have an AI Research tree yet, so I'd need to copy him into one first. I can do that if you like."
+    }
+  ],
+  "usage": {
+    "duration_ms": 73835,
+    "duration_api_ms": 65460,
+    "num_turns": 23,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.6157486000000001,
+    "usage": {
+      "input_tokens": 20,
+      "cache_creation_input_tokens": 58194,
+      "cache_read_input_tokens": 270327,
+      "output_tokens": 4796,
+      "output_tokens_details": {
+        "thinking_tokens": 961
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 58194,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1072,
+          "cache_read_input_tokens": 61499,
+          "cache_creation_input_tokens": 589,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 589
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1202,
+        "outputTokens": 22,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001312,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 20,
+        "outputTokens": 4796,
+        "cacheReadInputTokens": 270327,
+        "cacheCreationInputTokens": 58194,
+        "webSearchRequests": 0,
+        "costUSD": 0.6156174000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 961,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 75.5,
+    "real_clock_seconds": 75.4,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:survey-the-place"
+  ]
+}

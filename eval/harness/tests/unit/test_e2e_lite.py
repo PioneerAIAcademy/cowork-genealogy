@@ -137,7 +137,7 @@ def _init(tools=None, **extra):
 
 
 def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked=None, deny=(), tree_ids=None,
-          skills=(), plugin_dir=None):
+          skills=(), plugin_dir=None, tool_search=False):
     """Run `run_lite_turn` against a fake stream. Returns (record, hook returns, options)."""
     _stub_auth(monkeypatch)
     sink: dict = {}
@@ -156,6 +156,7 @@ def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"),
         denied=lite.denied_tools(deny), tree_ids=tree_ids,
         skills=skills, plugin_dir=plugin_dir or (tmp_path / "plugin-copy" if skills else None),
+        tool_search=tool_search,
     ))
     return record, sink, seen["options"]
 
@@ -2043,12 +2044,13 @@ def test_a_skill_call_that_errored_loaded_nothing(tmp_path, monkeypatch):
     assert record["skills_offered"] == [_SKILL] and record["skills_loaded"] == []
 
 
-def _run_one_with(tmp_path, monkeypatch, *, plugin, skills_enabled=True):
+def _run_one_with(tmp_path, monkeypatch, *, plugin, skills_enabled=True, tool_search=False, entry=Path("dummy")):
     """`run_one` with the turn faked; returns (log, what the turn was handed)."""
     got: dict = {}
 
     async def fake(**kw):
-        got.update(skills=kw["skills"], plugin_dir=kw["plugin_dir"], workspace=list(kw["workspace"].iterdir()))
+        got.update(skills=kw["skills"], plugin_dir=kw["plugin_dir"], workspace=list(kw["workspace"].iterdir()),
+                   tool_search=kw.get("tool_search"))
         if kw["plugin_dir"] is not None:
             got["copied"] = sorted(p.relative_to(kw["plugin_dir"]).as_posix() for p in kw["plugin_dir"].rglob("*") if p.is_file())
             got["beside_workspace"] = kw["plugin_dir"].parent == kw["workspace"].parent
@@ -2057,9 +2059,9 @@ def _run_one_with(tmp_path, monkeypatch, *, plugin, skills_enabled=True):
     monkeypatch.setattr(run_lite, "run_lite_turn", fake)
     monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"overall": "pass"})
     path, _ = asyncio.run(run_lite.run_one(
-        _fixture_dir(tmp_path), runlog_root=tmp_path / "out", mcp_server_entry=Path("dummy"),
+        _fixture_dir(tmp_path), runlog_root=tmp_path / "out", mcp_server_entry=entry,
         agent_model="claude-opus-5-5", effort=None, max_budget_usd=None, judge_model=None,
-        skills_enabled=skills_enabled, plugin_source=plugin,
+        skills_enabled=skills_enabled, plugin_source=plugin, tool_search=tool_search,
     ))
     return json.loads(path.read_text(encoding="utf-8")), got
 
@@ -2140,3 +2142,152 @@ def test_the_makefile_passes_the_switch():
     recipe = (REPO / "Makefile").read_text(encoding="utf-8")
     line = next(l for l in recipe.splitlines() if "e2e.run_lite --test" in l)
     assert "$(if $(filter 0 false no off,$(SKILLS)),--no-skills,)" in line
+
+
+# ── tool search (issue #5181: a mode that loads tools on demand, as Claude Desktop does) ──
+
+
+def _sub(tmp_path, name):
+    d = tmp_path / name
+    d.mkdir()
+    return d
+
+
+def _options(tmp_path, monkeypatch, **kw):
+    _stub_auth(monkeypatch)
+    return run_lite.build_lite_options(
+        workspace=tmp_path, mcp_server_entry=Path("dummy"), model="claude-opus-5-5",
+        effort=None, max_turns=40, max_budget_usd=None, **kw,
+    )
+
+
+@pytest.mark.parametrize("skills", [(), (_SKILL,)])
+def test_tool_search_on_holds_tool_search_and_defers_the_servers_tools(tmp_path, monkeypatch, skills):
+    opts = _options(tmp_path, monkeypatch, tool_search=True, skills=skills,
+                    plugin_dir=tmp_path / "plugin" if skills else None)
+    assert opts.env.get("ENABLE_TOOL_SEARCH") == "true"
+    assert "ToolSearch" in opts.tools and "ToolSearch" not in opts.disallowed_tools
+    assert ("Skill" in opts.tools) is bool(skills)
+    assert set(lite.BUILTIN_BACKSTOP) - {"ToolSearch", "Skill"} <= set(opts.disallowed_tools)
+
+
+def test_tool_search_is_off_by_default_and_refused_by_name(tmp_path, monkeypatch):
+    opts = _options(tmp_path, monkeypatch)
+    assert "ToolSearch" not in opts.tools and "ToolSearch" in opts.disallowed_tools
+
+
+@pytest.mark.parametrize("on, extras", [(False, ["ToolSearch"]), (True, [])])
+def test_tool_search_is_an_extra_on_the_surface_only_when_off(on, extras):
+    listed = ["mcp__genealogy__record_read", "ToolSearch"]
+    assert lite.off_surface_tools(listed, tool_search_on=on) == extras
+    assert lite.off_surface_tools([*listed, "Bash"], tool_search_on=on) == sorted([*extras, "Bash"])
+
+
+def test_a_tool_search_session_listing_tool_search_starts(tmp_path, monkeypatch):
+    init = _init(["mcp__genealogy__record_read", "ToolSearch"])
+    on, _, _ = _turn(_sub(tmp_path, "on"), monkeypatch, tool_search=True, messages=[init, _result()])
+    assert on["aborted_reason"] is None
+    off, _, _ = _turn(_sub(tmp_path, "off"), monkeypatch, messages=[init, _result()])
+    assert off["aborted_reason"] == "lite_tool_surface"
+
+
+def test_the_hook_lets_tool_search_through_only_with_tool_search_on(tmp_path, monkeypatch):
+    on, sink, _ = _turn(_sub(tmp_path, "on"), monkeypatch, tool_search=True, caps={"tool_calls": 1},
+                        inputs=[("ts", _call("ToolSearch", query="record")), ("next", _call("mcp__genealogy__record_read"))])
+    assert sink["ts"] == {} and on["blocked_context_calls"] == []
+    assert sink["next"]["stopReason"] == "max_tool_calls"
+    off, sink, _ = _turn(_sub(tmp_path, "off"), monkeypatch, inputs=[("ts", _call("ToolSearch", query="record"))])
+    assert sink["ts"]["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert off["blocked_context_calls"][0]["blocked_by"] == "lite_surface"
+
+
+def _misses(n):
+    out = []
+    for i in range(n):
+        out += [
+            AssistantMessage(content=[ToolUseBlock(id=f"m{i}", name="ToolSearch", input={"query": "genealogy"})], model="m"),
+            UserMessage(content=[ToolResultBlock(tool_use_id=f"m{i}", content="No matching deferred tools found", is_error=False)]),
+        ]
+    return out
+
+
+def test_three_tool_searches_finding_nothing_end_a_tool_search_run_as_never_happened(tmp_path, monkeypatch):
+    record, _, _ = _turn(_sub(tmp_path, "three"), monkeypatch, tool_search=True, messages=[_init(), *_misses(3), _result()])
+    assert record["aborted_reason"] == "mcp_unavailable"
+    assert "mcp_unavailable" in run_lite.NEVER_HAPPENED
+    two, _, _ = _turn(_sub(tmp_path, "two"), monkeypatch, tool_search=True, messages=[_init(), *_misses(2), _result()])
+    assert two["aborted_reason"] is None
+
+
+def test_a_genealogy_call_before_the_misses_keeps_the_run(tmp_path, monkeypatch):
+    record, _, _ = _turn(tmp_path, monkeypatch, tool_search=True,
+                         inputs=[("g", _call("mcp__genealogy__record_read"))],
+                         messages=[_init(), *_misses(3), _result()])
+    assert record["aborted_reason"] is None
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_log_records_the_tool_search_switch(tmp_path, monkeypatch, on):
+    log, got = _run_one_with(tmp_path, monkeypatch, plugin=_plugin(tmp_path, "probe-opening"), tool_search=on)
+    assert got["tool_search"] is on
+    assert log["tool_search"] is on
+
+
+def _reminder_build(tmp_path, text):
+    build = tmp_path / "build"
+    (build / "utils").mkdir(parents=True)
+    if text is not None:
+        (build / "utils" / "note-reminder.js").write_text(text, encoding="utf-8")
+    return build / "index.js"
+
+
+@pytest.mark.parametrize(
+    "text, want",
+    [
+        ("export const SEARCH_REMINDER_ON = false;\n", False),
+        ("export const SEARCH_REMINDER_ON = true;\n", True),
+        ("export const SEARCH_REMINDER_ON=true;", True),
+        ("export const SOMETHING_ELSE = true;\n", None),
+        ("", None),
+        (None, None),
+        ("export const SEARCH_REMINDER_ON = true;\nexport const SEARCH_REMINDER_ON = false;\n", None),
+    ],
+    ids=["off", "on", "no-spaces", "no-constant", "empty-file", "no-file", "two-answers"],
+)
+def test_the_reminder_state_is_read_from_the_build(tmp_path, text, want):
+    assert lite.search_reminder_on(_reminder_build(tmp_path, text)) is want
+
+
+def test_the_log_records_the_builds_reminder_state(tmp_path, monkeypatch):
+    entry = _reminder_build(_sub(tmp_path, "b"), "export const SEARCH_REMINDER_ON = false;\n")
+    one = _sub(tmp_path, "one")
+    log, _ = _run_one_with(one, monkeypatch, plugin=_plugin(one, "probe-opening"), entry=entry)
+    assert log["search_reminder"] is False
+    two = _sub(tmp_path, "two")
+    log, _ = _run_one_with(two, monkeypatch, plugin=_plugin(two, "probe-opening"))
+    assert log["search_reminder"] is None
+
+
+def test_the_repos_build_reports_its_reminder_state():
+    entry = lite.REPO_ROOT / "packages" / "engine" / "mcp-server" / "build" / "index.js"
+    if not entry.is_file():
+        pytest.skip("no engine build")
+    assert lite.search_reminder_on(entry) in (True, False)
+
+
+@pytest.mark.parametrize("flags, want", [([], "false"), (["--tool-search"], "true")])
+def test_a_dry_run_names_the_tool_search_switch(tmp_path, monkeypatch, capsys, flags, want):
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "open_query", _must_not_run)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run", "--no-skills", *flags]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["tool_search"] == want
+    assert ("ToolSearch" in report["builtin_tools"]) is (want == "true")
+
+
+def test_grade_run_takes_no_tool_search(tmp_path, monkeypatch):
+    run = _old_run(tmp_path)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _must_not_run)
+    with pytest.raises(SystemExit):
+        run_lite.main(["--grade-run", str(run), "--tool-search"])

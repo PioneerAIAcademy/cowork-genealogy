@@ -53,6 +53,7 @@ import { userTreeCopySchema } from "./tools/user-tree-copy.js";
 import { userTreeSaveSchema } from "./tools/user-tree-save.js";
 import { userTreeNoteSchema } from "./tools/user-tree-note.js";
 import { userTreeMergeSchema } from "./tools/user-tree-merge.js";
+import { LOAD_SAVE_TOOLS } from "./utils/note-reminder.js";
 
 // Tools exempt from ToolSearch deferral: their schemas load up front instead of
 // costing a ToolSearch turn each time. Sized against the September 2026 e2e corpus.
@@ -170,4 +171,21 @@ function mark(set: ReadonlySet<string>, setName: string, fields: object): void {
   }
 }
 mark(ALWAYS_LOAD, "ALWAYS_LOAD", { _meta: { "anthropic/alwaysLoad": true } });
+
+// The tools the model loads first open by asking it to load the save tools, and only while
+// all three are advertised: a description never names a tool the model does not have
+// (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
+export const LOAD_SAVE_TOOLS_IN: readonly string[] = ["person_read", "record_search"];
+export function openWithLoadSaveTools(
+  schemas: ReadonlyArray<{ name: string; description: string }>,
+  advertised: ReadonlySet<string>,
+): void {
+  if (!["user_tree_copy", "user_tree_note", "user_tree_save"].every((n) => advertised.has(n))) return;
+  for (const name of LOAD_SAVE_TOOLS_IN) {
+    const schema = schemas.find((s) => s.name === name);
+    if (!schema) throw new Error(`LOAD_SAVE_TOOLS_IN names unknown tool "${name}"`);
+    Object.assign(schema, { description: LOAD_SAVE_TOOLS + schema.description });
+  }
+}
+openWithLoadSaveTools(everyToolSchema, new Set(allToolSchemas.map((s) => s.name)));
 mark(READ_ONLY, "READ_ONLY", { annotations: { readOnlyHint: true } });

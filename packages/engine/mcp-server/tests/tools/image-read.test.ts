@@ -17,7 +17,7 @@ vi.mock("../../src/utils/film-image-ark.js", () => ({
 import { imageReadTool, IMAGE_ARK_WAIT_MS, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { lookUpFilmImageArk } from "../../src/utils/film-image-ark.js";
-import { BROWSER_USER_AGENT } from "../../src/constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import { MAX_INLINE_IMAGE_BYTES, fitToLimits } from "../../src/utils/image-fit.js";
 import { DECODE_BUDGET, decodedBytes } from "../../src/utils/pdf-decode.js";
 import { NAME_BUDGET, pageTrimmer } from "../../src/utils/pdf-trim.js";
@@ -554,6 +554,83 @@ describe("imageReadTool — a PDF Memory", () => {
     await expect(
       imageReadTool({ memoryArtifactUrl: ART, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } }, LOCAL),
     ).rejects.toThrow(/PDF, which cannot be cropped/);
+  });
+});
+
+describe("imageReadTool — a text Memory", () => {
+  const ART = "https://sg30p0.familysearch.org/service/records/storage/a/dist.txt";
+  const STORY = "Amend Newspaper Clippings\n\nThe Salina Daily Union 27 Nov. 1922 – James H. Amend passed away";
+
+  it("comes back as its text, then the metadata", async () => {
+    mockImageResponse(new TextEncoder().encode(STORY), "text/plain");
+    const result = await imageReadTool({ memoryArtifactUrl: ART }, LOCAL);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ type: "text", text: STORY });
+    expect(result.some((x) => x.type === "image" || x.type === "resource")).toBe(false);
+    expect(JSON.parse((result[1] as { text: string }).text)).toEqual({
+      url: ART,
+      mimeType: "text/plain",
+      sizeBytes: new TextEncoder().encode(STORY).length,
+    });
+  });
+
+  it("refuses a crop of a text Memory", async () => {
+    mockImageResponse(new TextEncoder().encode(STORY), "text/plain");
+    await expect(
+      imageReadTool({ memoryArtifactUrl: ART, crop: { left: 0, top: 0, right: 0.5, bottom: 0.5 } }, LOCAL),
+    ).rejects.toThrow(/text Memory, which cannot be cropped/);
+  });
+
+  // 120,000+ characters, with quotes, backslashes and a tab that each escape to
+  // more than one character, and a surrogate pair on every line.
+  const LONG = Array.from(
+    { length: 1500 },
+    (_, i) => `Line ${i}: "Obituary" of J. H. Amend\t— C:\\clippings 𝄞 continued.\n`,
+  ).join("");
+
+  it("comes back a part at a time when it is over the budget, and walking nextOffset returns all of it", async () => {
+    expect(LONG.length).toBeGreaterThan(TOOL_RESULT_CHAR_BUDGET * 2);
+    const parts: string[] = [];
+    let offset: number | undefined;
+    for (let call = 0; call < 20; call++) {
+      mockImageResponse(new TextEncoder().encode(LONG), "text/plain");
+      const result = await imageReadTool({ memoryArtifactUrl: ART, ...(offset === undefined ? {} : { offset }) }, LOCAL);
+      expect(JSON.stringify(result).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+      parts.push((result[0] as { text: string }).text);
+      const m = JSON.parse((result[1] as { text: string }).text) as { totalChars: number; offset: number; truncated: boolean; nextOffset?: number };
+      expect(m.totalChars).toBe(LONG.length);
+      expect(m.offset).toBe(offset ?? 0);
+      if (!m.truncated) {
+        expect(m.nextOffset).toBeUndefined();
+        break;
+      }
+      expect(m.nextOffset).toBe(m.offset + parts[parts.length - 1].length);
+      offset = m.nextOffset;
+    }
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.join("")).toBe(LONG);
+  });
+
+  it("refuses offset on a Memory that is not text, and a non-whole offset before any fetch", async () => {
+    mockImageResponse(undefined, "image/jpeg");
+    await expect(imageReadTool({ memoryArtifactUrl: ART, offset: 0 }, LOCAL)).rejects.toThrow(
+      /not a text Memory: offset is only for a text Memory/,
+    );
+    mockFetch.mockClear();
+    await expect(
+      imageReadTool({ memoryArtifactUrl: ART, offset: "50" as unknown as number }, LOCAL),
+    ).rejects.toThrow(/offset must be a whole number/);
+    await expect(imageReadTool({ memoryArtifactUrl: ART, offset: -1 }, LOCAL)).rejects.toThrow(
+      /offset must be a whole number/,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("decodes in the charset the response names, and as UTF-8 when it names one TextDecoder does not know", async () => {
+    mockImageResponse(new Uint8Array([0x43, 0x61, 0x66, 0xe9]), "text/plain; charset=windows-1252");
+    expect(((await imageReadTool({ memoryArtifactUrl: ART }, LOCAL))[0] as { text: string }).text).toBe("Café");
+    mockImageResponse(new TextEncoder().encode("Café"), "text/plain; charset=x-no-such-charset");
+    expect(((await imageReadTool({ memoryArtifactUrl: ART }, LOCAL))[0] as { text: string }).text).toBe("Café");
   });
 });
 

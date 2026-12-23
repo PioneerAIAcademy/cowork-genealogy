@@ -95,6 +95,10 @@ PLUGIN_INCLUDE: tuple[str, ...] = (".claude-plugin", "skills")
 #: so it could open the fixture's expected findings (spec §17.3).
 SKILL_TOOL = "Skill"
 
+#: The built-in tool a run with tool search on holds: the model finds the server's
+#: deferred tools with it, as in Claude Desktop (spec §17.3).
+TOOL_SEARCH_TOOL = "ToolSearch"
+
 _BARE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -134,10 +138,14 @@ def stage_plugin(dest: Path, plugin_dir: Path | None = None) -> Path:
     return dest
 
 
-def backstop(skills_on: bool = False) -> tuple[str, ...]:
+def backstop(skills_on: bool = False, tool_search_on: bool = False) -> tuple[str, ...]:
     """The built-ins a run refuses by name: all of ``BUILTIN_BACKSTOP``, less ``Skill``
-    when the run loads skills (a disallow outranks ``tools=``)."""
-    return tuple(t for t in BUILTIN_BACKSTOP if not (skills_on and t == SKILL_TOOL))
+    when the run loads skills and less ``ToolSearch`` when tool search is on (a disallow
+    outranks ``tools=``)."""
+    return tuple(
+        t for t in BUILTIN_BACKSTOP
+        if not (skills_on and t == SKILL_TOOL) and not (tool_search_on and t == TOOL_SEARCH_TOOL)
+    )
 
 
 def skill_call_name(tool_input: Any, run_skills: tuple[str, ...]) -> str | None:
@@ -262,6 +270,22 @@ USER_TREE_NAME_BUILDS: tuple[tuple[Path, str], ...] = (
     (Path("utils") / "user-tree.js", "getUserTreeName"),
     (Path("utils") / "user-tree-write.js", "getUserTreeName"),
 )
+
+
+_SEARCH_REMINDER = re.compile(r"\bSEARCH_REMINDER_ON\s*=\s*(true|false)\b")
+
+
+def search_reminder_on(entry: Path) -> bool | None:
+    """Whether the server build next to ``entry`` puts the note reminder on a search's
+    answer (``SEARCH_REMINDER_ON`` in ``utils/note-reminder.js``), read from the build the
+    run serves, not the source. None when the file or the constant is not found: the run
+    is then unclassified, never taken as off."""
+    try:
+        text = (Path(entry).parent / "utils" / "note-reminder.js").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    found = _SEARCH_REMINDER.findall(text)
+    return found[0] == "true" if len(found) == 1 else None
 
 
 def server_lacks_user_tree_name(entry: Path) -> bool:
@@ -414,17 +438,22 @@ def subject_pid(fixture: dict[str, Any], starting_research: dict[str, Any] | Non
 
 
 def off_surface_tools(
-    listed: list[str] | None, served: frozenset[str] | None = None, *, skills_on: bool = False,
+    listed: list[str] | None,
+    served: frozenset[str] | None = None,
+    *,
+    skills_on: bool = False,
+    tool_search_on: bool = False,
 ) -> list[str]:
     """Tools a session lists that a lite run must not have: anything that is not a
     genealogy server tool and, given ``served``, a genealogy tool the lite list does not
     hold (a stale build, or a server entry pointed at the old stack). ``Skill`` is no
-    extra in a run that loads skills, and only there. The first init may list few or none
-    of the server's own tools, since a healthy server is often still connecting then, so
-    only extras count."""
+    extra in a run that loads skills, and ``ToolSearch`` none in a run with tool search
+    on, and only there. The first init may list few or none of the server's own tools,
+    since a healthy server is often still connecting then, so only extras count."""
     return sorted(
         t for t in listed or []
         if not (skills_on and t == SKILL_TOOL)
+        and not (tool_search_on and t == TOOL_SEARCH_TOOL)
         and (not t.startswith(MCP_PREFIX) or (served is not None and bare_tool_name(t) not in served))
     )
 
