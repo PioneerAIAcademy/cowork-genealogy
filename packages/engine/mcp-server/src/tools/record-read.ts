@@ -102,7 +102,13 @@ export const recordReadSchema = {
     "`volume` names the register volume the page image is in (`place`, " +
     "`dateRange`): where the register was kept, often a town " +
     "when the index gives only a province or county, not where the event " +
-    "happened. `recordPlace`, when present, is the record's own place, closer " +
+    "happened. " +
+    "The church or office that kept the register is the author of its " +
+    "catalog_search entry, found by filmNumber (`filmCitation.film`, or " +
+    "`imageGroupNumber` up to its first `_`). One film can hold several " +
+    "churches' registers: take the entry whose author's place and film note " +
+    "fit the record, by `volume`'s place or image_search's `place` for the item. " +
+    "`recordPlace`, when present, is the record's own place, closer " +
     "than any fact's: the cemetery of a burial whose fact names only the town. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
