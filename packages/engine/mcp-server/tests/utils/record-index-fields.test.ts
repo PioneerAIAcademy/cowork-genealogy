@@ -54,6 +54,19 @@ describe("personaIndexFields", () => {
     });
   });
 
+  it("lifts the years married and child counts", () => {
+    const f = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+    expect(
+      personaIndexFields({
+        fields: [
+          f("PR_CNT_YEARS_MARRIED", "21"),
+          f("PR_CNT_CHILDREN_ORIG", "8"),
+          f("PR_CNT_LIVING_CHILDREN_ORIG", "5"),
+        ],
+      }),
+    ).toEqual({ yearsMarried: "21", childCount: "8", livingChildCount: "5" });
+  });
+
   it("prefers the normalized value over its _ORIG twin", () => {
     // Observed live on one record: `Dau` in _ORIG, `Daughter` normalized. A
     // role rule matching on "Daughter" must not be handed "Dau".

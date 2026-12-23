@@ -90,5 +90,14 @@ export function syntheticHousehold(n: number): RecordReadResult {
   const parentBirthplaces = Object.fromEntries(
     persons.map((p) => [p.id, { father: "Ireland", mother: "Ireland" }]),
   );
-  return { persons, relationships, sources, birthRanges, parentBirthplaces } as RecordReadResult;
+  // One couple in every ten personas: the husband's years married, the wife's
+  // years married and child counts.
+  const familyCounts = Object.fromEntries(
+    persons.flatMap((p, i) => {
+      if (i % 10 === 1) return [[p.id, { yearsMarried: "34" }]];
+      if (i % 10 === 2) return [[p.id, { yearsMarried: "34", children: "13", livingChildren: "12" }]];
+      return [];
+    }),
+  );
+  return { persons, relationships, sources, birthRanges, parentBirthplaces, familyCounts } as RecordReadResult;
 }
