@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "John O'Brien Applegarth, from the 1940 South Boise, Ada County census household (J. O., born about 1906 Nebraska, son Allan) and the 1950 Ogden census, plus the 2023 obituaries; his exact birth and death dates are not given.",
+    "f2": "Olive Annie Harvey, from the obituaries, and wife Olive in the 1940 South Boise household; her exact dates are not given."
+  },
+  "findings_hash": "53862499830f806cf88b260dc830e7822d5c186f62f3a6a87520f9324e18e855",
+  "blind_bundle_digest": "4dde0ab5d8ff09c3ca3c9c9ced309e16d96716380f55cef58837104a162ac591"
+}

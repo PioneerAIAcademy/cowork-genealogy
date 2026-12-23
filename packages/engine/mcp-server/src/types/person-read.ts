@@ -152,6 +152,23 @@ export interface PersonReadResult {
   notes?: string[];
   /** `person_read` only: full-text searches through the subject's siblings. */
   familySearches?: FamilySearch[];
+  /** `person_read` only: relatives detached from the subject and sources removed from
+   *  them, from the subject's change log. Leads, not facts. Absent when there are none. */
+  removedFromTree?: RemovedFromTree[];
+}
+
+/** One thing taken off the subject in Family Tree: relatives, or one source. */
+export interface RemovedFromTree {
+  /** The day of the change, `YYYY-MM-DD`. */
+  date?: string;
+  /** The change log's own title, e.g. "Biological Parent Removed". */
+  change: string;
+  /** The reason the person who made the change gave. */
+  reason?: string;
+  /** People the removed relationship joined to the subject, no longer shown with them. */
+  personIds?: string[];
+  /** A removed source. */
+  source?: { title: string; url?: string };
 }
 
 export interface FamilySearch {
