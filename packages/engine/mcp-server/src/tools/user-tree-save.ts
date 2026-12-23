@@ -58,6 +58,7 @@ import {
   standardPlaceToRepId,
 } from "../utils/place-resolver.js";
 import { withSessionLock } from "../utils/session-tree.js";
+import { OWN_TREE_EXPECTED } from "../utils/note-reminder.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   FS_API,
@@ -148,7 +149,9 @@ export const userTreeSaveSchema = {
     "conversation can end at any point, and what is not saved is lost. Save a person, " +
     "relationship or fact when you would state it as your conclusion. Everything else (candidates, " +
     "people ruled out, searches, records that disagree, what to try next) goes in a " +
-    "research note on the person, with user_tree_note. The tree is public on " +
+    "research note on the person, with user_tree_note. " +
+    OWN_TREE_EXPECTED +
+    " The tree is public on " +
     "FamilySearch, with living people hidden from everyone but the researcher, so " +
     "nothing saved on a deceased person may carry details of a living one. An entry " +
     "with an `id` changes that entry, and only the fields sent; one without is new. " +

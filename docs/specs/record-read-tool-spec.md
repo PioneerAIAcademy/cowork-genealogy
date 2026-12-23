@@ -265,7 +265,16 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
     gives one type for a whole volume, and a parish book holding baptisms,
     marriages and deaths together is labelled with one of them (an 1850 Lisková
     baptism, `1:1:KHQN-KC7`, comes back in a `ReligiousDeathRegister`), which
-    contradicts the record's own facts.
+    contradicts the record's own facts. The church or office that kept the
+    register is the author of its Catalog entry: `catalog_search` by `filmNumber`
+    (`filmCitation.film`, or `imageGroupNumber` up to its first `_`; a split
+    number answers 400). One film can hold several churches' registers, so the
+    description says to pick the entry by place. Live on 2026-12-22, film
+    005190397 (the 1895 Halifax marriage `1:1:DH12-1G3Z`, item 1, image 160)
+    returns Saint Mary's Basilica, Halifax, and Saint Bernard, Enfield, both with
+    1895 marriages in their film notes; the record carries no `volume`, and
+    `image_search` gives item 1's `place` as Halifax. `record_read` makes no
+    Catalog call: it would add a request to every read.
   - `recordPlace`: the `Record` source's `coverage.standard_place`, only when it
     ends in the place of one of the record's facts (`place` or
     `standard_place`, on a persona or a relationship) of two parts or more,

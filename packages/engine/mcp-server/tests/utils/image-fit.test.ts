@@ -139,7 +139,14 @@ describe("shapeImage", () => {
       /cannot be cropped/,
     );
     expect(() => shapeImage(new Uint8Array(MAX_INLINE_IMAGE_BYTES + 1), "image/gif", "the memory")).toThrow(
-      /too large to return/,
+      /too large to return: only JPEG and PNG images are shrunk, and the limit for others is 700 KB\.$/,
+    );
+  });
+
+  it("tells a page of several read together that is too large to read it alone", () => {
+    const cap = Math.floor(MAX_INLINE_IMAGE_BYTES / 3);
+    expect(() => shapeImage(new Uint8Array(cap + 1), "image/gif", "the memory", undefined, cap)).toThrow(
+      /the limit for others is 233 KB\. That limit is for one page of several read together; read this page alone, without imageCount, where it is 700 KB\./,
     );
   });
 });
