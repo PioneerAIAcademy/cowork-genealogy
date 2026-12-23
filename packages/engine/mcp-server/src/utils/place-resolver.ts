@@ -551,11 +551,30 @@ export function canonicalCountry(segment: string): string | null {
   return Object.hasOwn(COUNTRY_ALIASES, norm) ? COUNTRY_ALIASES[norm] : null;
 }
 
+/**
+ * The comma-separated parts of a place, trimmed. A comma inside a closed
+ * parenthesis is a remark's own punctuation, not a jurisdiction boundary:
+ * "Bohemia (recorded as Austria, 1850)" is one part, not "Bohemia (recorded as
+ * Austria" and "1850)", whose junk tail became the context name and hid the
+ * country from `countryConsistency`. An unclosed parenthesis splits on every
+ * comma, as before.
+ */
 export function placeSegments(place: string): string[] {
-  return place
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+  const parts: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < place.length; i++) {
+    const c = place[i];
+    if (c === "(") depth++;
+    else if (c === ")" && depth > 0) depth--;
+    else if (c === "," && depth === 0) {
+      parts.push(place.slice(from, i));
+      from = i + 1;
+    }
+  }
+  parts.push(place.slice(from));
+  const split = depth === 0 ? parts : place.split(",");
+  return split.map((s) => s.trim()).filter((s) => s.length > 0);
 }
 
 /**
