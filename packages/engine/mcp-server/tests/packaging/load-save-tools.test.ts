@@ -25,7 +25,7 @@ describe("the descriptions that ask the model to load the save tools", () => {
 
   // Desktop runs that loaded the save tools declined them as not asked for, or as a change to a
   // public tree; the descriptions they read say a write there is expected.
-  it("says a write to the researcher's own tree needs no request, in the opening and ahead of the public-tree notice in user_tree_note's and user_tree_save's served descriptions", async () => {
+  it("says a write to the researcher's own tree needs no request, in the opening and ahead of the public-tree notice and the living-person rule in user_tree_note's and user_tree_save's served descriptions", async () => {
     expect(LOAD_SAVE_TOOLS).toContain(OWN_TREE_EXPECTED);
     const client = await connectedClient("own-tree-expected-test");
     try {
@@ -35,6 +35,7 @@ describe("the descriptions that ask the model to load the save tools", () => {
         const own = d.indexOf(OWN_TREE_EXPECTED);
         expect(own, name).toBeGreaterThan(-1);
         expect(own, name).toBeLessThan(d.indexOf("The tree is public on FamilySearch"));
+        expect(d.indexOf("carry details of a living one", own), name).toBeGreaterThan(own);
       }
     } finally {
       await client.close();
