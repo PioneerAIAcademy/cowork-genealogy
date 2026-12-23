@@ -247,6 +247,17 @@ search's collection facet counted all 4 in `M9J1-7D7` and in `M9K5-LM9`. The
 filter works; reading the rows alone, an agent took it to be ignored. The
 `collectionId` input's description says so.
 
+A result's `content`, names, places and `collectionTitle` are the triage stub,
+not the page. Measured: a search for an Irish emigrant family (`+Conroy
++Turloughbeg`) returned a hit (`collectionTitle` "United States, Military
+Service", places "Havana, Cuba") that was the right man's US military pension
+file, but an agent judged it a different man from the stub alone and never
+opened it with `image_read`. The hit carried the question's actual answer
+(the family's true marriage and death dates, both wrong on the tree).
+Re-measured after the tool description was extended to say so: the same
+search surfaced the hit again, and the record was opened. The top-level
+description now says a hit is judged by opening it, not by its stub.
+
 ```typescript
 interface FulltextResult {
   /** The record's ARK in canonical form (a 3:1: or 3:2: entry, e.g.

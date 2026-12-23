@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allToolSchemas, LOAD_SAVE_TOOLS_IN, openWithLoadSaveTools } from "../../src/tool-schemas.js";
-import { LOAD_SAVE_TOOLS } from "../../src/utils/note-reminder.js";
+import { LOAD_SAVE_TOOLS, OWN_TREE_EXPECTED } from "../../src/utils/note-reminder.js";
 import { connectedClient } from "../helpers/list-tools.js";
 
 // Where a client defers tools, the model reads person_read's description before it picks
@@ -18,6 +18,26 @@ describe("the descriptions that ask the model to load the save tools", () => {
       expect(tools.filter((t) => t.description?.startsWith(LOAD_SAVE_TOOLS)).map((t) => t.name).sort()).toEqual(
         ["person_read", "record_search"],
       );
+    } finally {
+      await client.close();
+    }
+  });
+
+  // Desktop runs that loaded the save tools declined them as not asked for, or as a change to a
+  // public tree; the descriptions they read say a write there is expected.
+  it("says a write to the researcher's own tree needs no request, in the opening and ahead of the public-tree notice and the living-person rule in user_tree_note's and user_tree_save's served descriptions", async () => {
+    expect(LOAD_SAVE_TOOLS).toContain(OWN_TREE_EXPECTED);
+    expect(OWN_TREE_EXPECTED).toContain("unless they have said not to write to it");
+    const client = await connectedClient("own-tree-expected-test");
+    try {
+      const { tools } = await client.listTools();
+      for (const name of ["user_tree_note", "user_tree_save"]) {
+        const d = tools.find((t) => t.name === name)?.description ?? "";
+        const own = d.indexOf(OWN_TREE_EXPECTED);
+        expect(own, name).toBeGreaterThan(-1);
+        expect(own, name).toBeLessThan(d.indexOf("The tree is public on FamilySearch"));
+        expect(d.indexOf("carry details of a living one", own), name).toBeGreaterThan(own);
+      }
     } finally {
       await client.close();
     }
