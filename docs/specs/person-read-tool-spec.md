@@ -224,15 +224,20 @@ Tree, from the subject's change log. Present only when something is listed.
     away, not a relative lost. So is one removed for a merge (`isMergeReason`), the
     survivor being still linked: a reason that is FamilySearch's English merge text
     ("There is enough evidence to believe it is the same person as"); or that begins
-    "duplicate" and denies nothing ("not", "no", "never", "cannot", "wrong", "-n't"); or
-    that names two or more person ids, one of them a person of the removed link, and
-    denies nothing, which is FamilySearch's merge text in the merger's own language
-    ("... Azonosítók: LZ32-315 és LZ7H-1Y2.", on LZ7C-JLQ, where three of four listed
-    relatives were such merges before this rule). A reason that denies a duplicate or the
-    link is kept: "Not a duplicate", "Duplicate. Not her mother", "Duplicate - cannot be
-    her mother", "There is not enough evidence to believe it is the same person as".
-    Each relative is listed once, under the newest removal that names them. On the subject that showed the need, four of six listed relatives were
-    such merges, ahead of the removed record that mattered;
+    "duplicate" and denies nothing ("not", "no", "never", "cannot", "wrong", "-n't"). A
+    reason that denies a duplicate or the link is kept: "Not a duplicate", "Duplicate. Not
+    her mother", "Duplicate - cannot be her mother", "There is not enough evidence to
+    believe it is the same person as". FamilySearch writes its merge text in the merger's
+    own language, and a reason's words cannot tell that from a correction naming the
+    right person ("The correct father of LZ7C-JLQ is LZ32-315"), so a merge is also
+    caught by the person (`dropMergedRelatives`): a listed relative whose tree-persons
+    `HEAD` answers 301 into someone this read's `persons[]` holds, or another removal
+    lists, is dropped, and a removal left with no relative with them. On LZ7C-JLQ three of
+    four listed relatives were merged that way into the two parents the fourth names
+    ("Téves"), under Hungarian merge text. A relative whose status cannot be read is kept.
+    Each relative is listed once, under the newest removal that names them. On the
+    subject that showed the need, four of six listed relatives were English-text merges,
+    ahead of the removed record that mattered;
   - a deleted source reference, on the subject or on a relationship: the source's title
     and link, read by description id through the same `fetchSourceDescriptions` the edges
     use, up to 100, all before the ranking: a description id does not say which site a
@@ -576,6 +581,18 @@ relationship in `child-and-parents-relationships[]` or `relationships[]` with th
 the person's removed `sources[]` by `descriptionId` (probe, 2026-12-22, KZ4N-H9V: 200, 80
 entries and no `next`; KNDX-MKG: 130 entries back to 2020, then a `next` page of 124 back
 to 2018 whose deletes include a `Couple` relationship; `dev/probe-paging.ts`).
+
+### Endpoint: Person status, for a removed relative
+
+```
+HEAD /platform/tree/persons/{pid}     (redirect: manual)
+```
+
+For each relative `removedFromTree[]` would list, at most 40, six at a time, alongside
+the source lookups, on the shared deadline (`mergedInto`). A 301 names the survivor in
+`Location`; any other answer, or a failure, keeps the relative (probe, 2026-12-23,
+`dev/probe-merged-relatives.ts`: LZ32-315, LZ7C-JL4 and LZ7C-JL7 answer 301 into LZ7H-1Y2
+and LZ7Y-FRG; GFGY-LGS 301 into LB1K-NLW, shown nowhere, so kept; the rest 200).
 
 ### Endpoint: Person details
 
@@ -1382,10 +1399,10 @@ starting-tree fixture.
 `tests/tools/person-read-removed.test.ts` covers `removedFromTree[]`: `removalsFrom` (a
 detached parent the read no longer shows, with the date and reason; a removed
 relationship whose people are all still there left out; a link removed for a merge (merge text, a
-"duplicate" reason in five spellings, or a merge text in Hungarian by the two ids it
-names) left out while another reason, one denying a duplicate or the link in any
-sentence or with "cannot", "never", "no" or "wrong", or one naming two ids neither of
-them on the link, is kept; each parent listed once under their own removal when both
+"duplicate" reason in five spellings) left out while another reason, one denying a
+duplicate or the link in any sentence or with "cannot", "never", "no" or "wrong", or
+one naming person ids in any language (Hungarian merge text, corrections naming the
+right person, German and Hungarian denials), is kept; each parent listed once under their own removal when both
 were detached apart; a child and a spouse taken off by role; a fact
 or source deleted from a couple naming no relative, and that source listed; a removed
 source listed once and not when attached again; a removed source's description
@@ -1399,7 +1416,10 @@ once the subject's read has used the 10 s reserve (on the read's own deadline), 
 removed source whose description answers 404 left out with one stderr line, a
 source titled when its description answers under another id, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
-starting-tree fixture; and `readChangeLog` directly, an endless `next` chain read for 25
+starting-tree fixture; a relative whose `HEAD` answers 301 into a parent the read shows
+dropped, and one whose status read fails kept; `dropMergedRelatives` directly (a merged
+duplicate of a listed or shown relative dropped, one merged into someone shown nowhere
+kept, only the merged relatives of a removal dropped); and `readChangeLog` directly, an endless `next` chain read for 25
 pages with 40 s left and for 1 with 9 s left.
 
 `tests/utils/relative-sources.test.ts` covers the fetch module directly — the per-read

@@ -13,7 +13,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import { personReadTool } from "../../src/tools/person-read.js";
-import { readChangeLog, removalsFrom, type ChangeLog } from "../../src/utils/tree-changes.js";
+import { dropMergedRelatives, readChangeLog, removalsFrom, type ChangeLog } from "../../src/utils/tree-changes.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
 
@@ -144,7 +144,7 @@ describe("removalsFrom", () => {
     }
   });
 
-  it("skips a merge whose text is in another language by the two ids it names, and keeps a plain reason", () => {
+  it("keeps a reason that names ids, in any language: only the person's own status tells a merge", () => {
     const log = (reason: string, parent: string): ChangeLog => ({
       entries: [{
         title: "Child and Parents Relationship Removed",
@@ -154,13 +154,18 @@ describe("removalsFrom", () => {
       }],
     });
     const current = new Set(["LZ7C-JLQ"]);
-    const hu = "A legtöbb alapadat és kapcsolat egyezik. Bizonyos adatokban apró ellentmondások vannak.\nAzonosítók: LZ32-315 és LZ7H-1Y2.";
-    expect(removalsFrom(log(hu, "LZ32-315"), "LZ7C-JLQ", current)).toEqual([]);
-    expect(removalsFrom(log("Téves", "LZ7H-1Y2"), "LZ7C-JLQ", current).map((r) => r.personIds)).toEqual([["LZ7H-1Y2"]]);
-    // Two ids named, but neither is a person of the removed link.
-    expect(removalsFrom(log("Same family as GFGY-LGS and GFGT-BCN", "KJ5Z-19W"), "LZ7C-JLQ", current)).toHaveLength(1);
-    // Two ids named, one of them the parent, with a denial.
-    expect(removalsFrom(log("KJ5Z-19W is not the mother of GFGY-LGS", "KJ5Z-19W"), "LZ7C-JLQ", current)).toHaveLength(1);
+    for (const [reason, parent] of [
+      ["A legtöbb alapadat és kapcsolat egyezik. Bizonyos adatokban apró ellentmondások vannak.\nAzonosítók: LZ32-315 és LZ7H-1Y2.", "LZ32-315"],
+      ["Téves", "LZ7H-1Y2"],
+      ["The correct father of LZ7C-JLQ is LZ32-315", "LZ7H-1Y2"],
+      ["LZ7H-1Y2 belongs to another family; the father is LZ32-315", "LZ7H-1Y2"],
+      ["Detached LZ7H-1Y2, father is actually LZ32-315 per the 1880 census", "LZ7H-1Y2"],
+      ["Different person: LZ7H-1Y2 died before LZ7C-JLQ was born", "LZ7H-1Y2"],
+      ["Nem ő az apja: LZ7H-1Y2, hanem LZ32-315", "LZ7H-1Y2"],
+      ["Falsche Eltern: LZ7H-1Y2 ist nicht der Vater von LZ7C-JLQ", "LZ7H-1Y2"],
+    ]) {
+      expect(removalsFrom(log(reason, parent), "LZ7C-JLQ", current).map((r) => r.personIds)).toEqual([[parent]]);
+    }
   });
 
   it("lists each parent once, under their own removal, when both were detached apart", () => {
@@ -300,6 +305,28 @@ function route(opts: { living?: boolean; changes?: () => Promise<unknown> } = {}
 
 const changeReads = (): string[] =>
   mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/changes"));
+
+describe("dropMergedRelatives", () => {
+  const rel = (reason: string, ids: string[]) => ({ date: "2025-01-27", change: "Child and Parents Relationship Removed", reason, personIds: ids });
+  const src = { date: "2025-01-27", change: "Person Source Reference Removed", descriptionId: SRC };
+
+  it("drops a relative merged into one another removal lists, or one the subject shows", () => {
+    const drafts = [rel("Téves", ["LZ7Y-FRG", "LZ7H-1Y2"]), rel("merge text", ["LZ32-315"]), rel("merge text", ["LZ7C-JL7"]), src];
+    const survivors = new Map([["LZ32-315", "LZ7H-1Y2"], ["LZ7C-JL7", "LZ7Y-FRG"]]);
+    expect(dropMergedRelatives(drafts, survivors, new Set(["LZ7C-JLQ"]))).toEqual([drafts[0], src]);
+    expect(dropMergedRelatives([rel("x", ["OLD1-AAA"])], new Map([["OLD1-AAA", DAD]]), new Set([DAD]))).toEqual([]);
+  });
+
+  it("keeps a relative merged into someone neither shown nor listed, and one not merged", () => {
+    const drafts = [rel("No source", ["GFGY-LGS", KID]), rel("Wrong", ["KJ5Z-19W"])];
+    expect(dropMergedRelatives(drafts, new Map([["GFGY-LGS", "LB1K-NLW"]]), new Set([SUBJECT]))).toEqual(drafts);
+  });
+
+  it("keeps only the relatives of a removal that are not merged duplicates", () => {
+    const out = dropMergedRelatives([rel("a", [KID]), rel("b", [MUM, "DUP1-AAA"])], new Map([["DUP1-AAA", KID]]), new Set());
+    expect(out.map((d) => d.personIds)).toEqual([[KID], [MUM]]);
+  });
+});
 
 describe("readChangeLog", () => {
   const endless = () => {
@@ -451,6 +478,46 @@ describe("person_read removedFromTree", () => {
     const out = await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(out.removedFromTree?.map((r) => r.source?.title ?? "relative")).toEqual(["relative", "United States Census, 1850"]);
     expect(err.mock.calls.map((c) => String(c[0]))).toContain(`person_read: 1 removed source(s) not read for ${SUBJECT}\n`);
+  });
+
+  it("drops a detached relative merged into a parent the subject still shows, by a 301 on them", async () => {
+    const DUP = "DUPL-001";
+    route({
+      changes: () => ok({ entries: [{
+        title: "Child and Parents Relationship Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: CAPR, operation: DELETE, reason: "Azonosítók: DUPL-001 és DAD-001", removed: { resourceId: "rel-d.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-d.removed", child: ref(SUBJECT), parent1: ref(DUP) }] } },
+      }, ...changeLog().entries!.slice(0, 1)] }),
+    });
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url).endsWith(`/tree/persons/${DUP}`)) {
+        expect(init?.method).toBe("HEAD");
+        return Promise.resolve({ ok: false, status: 301, json: () => Promise.resolve({}), headers: new Headers({ location: `https://api.familysearch.org/platform/tree/persons/${DAD}` }) });
+      }
+      return routed(url);
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.map((r) => r.personIds)).toEqual([[MUM]]);
+  });
+
+  it("keeps a detached relative whose merge status cannot be read", async () => {
+    const DUP = "DUPL-001";
+    route({
+      changes: () => ok({ entries: [{
+        title: "Child and Parents Relationship Removed",
+        updated: JUNE_2025,
+        changeInfo: [{ objectModifier: CAPR, objectType: CAPR, operation: DELETE, reason: "x", removed: { resourceId: "rel-d.removed" } }],
+        content: { gedcomx: { "child-and-parents-relationships": [{ id: "rel-d.removed", child: ref(SUBJECT), parent1: ref(DUP) }] } },
+      }] }),
+    });
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).endsWith(`/tree/persons/${DUP}`) ? Promise.reject(new TypeError("network down")) : routed(url),
+    );
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.removedFromTree?.map((r) => r.personIds)).toEqual([[DUP]]);
   });
 
   it("does not follow a next link over plain http", async () => {

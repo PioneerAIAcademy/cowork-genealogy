@@ -27,7 +27,7 @@ import {
   type RelativeSourcesResult,
 } from "../utils/relative-sources.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
-import { readChangeLog, removalsFrom } from "../utils/tree-changes.js";
+import { dropMergedRelatives, mergedInto, readChangeLog, removalsFrom } from "../utils/tree-changes.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
@@ -162,6 +162,9 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
  *  other-site links. */
 const REMOVED_SOURCE_LOOKUP_MAX = 100;
 const REMOVED_MAX = 20;
+/** Most listed relatives whose merge status is read (six at a time), and how many at once. */
+const REMOVED_PERSON_CHECK_MAX = 40;
+const REMOVED_CHECK_CONCURRENCY = 6;
 
 /**
  * `person_read`'s `removedFromTree`: the relatives detached from the subject and the
@@ -184,14 +187,16 @@ export async function buildRemovedFromTree(
       process.stderr.write(`person_read: change log not read for ${subject.id}\n`);
       return [];
     }
-    const drafts = removalsFrom(
-      log,
-      subject.id,
-      new Set(full.persons.map((p) => p.id)),
-      new Set(full.sources.map((s) => s.id)),
+    const current = new Set(full.persons.map((p) => p.id));
+    const found = removalsFrom(log, subject.id, current, new Set(full.sources.map((s) => s.id)));
+    // A relative merged away into one the subject shows or another removal lists is a
+    // duplicate tidied away. Read concurrently with the source lookups below.
+    const checked = [...new Set(found.flatMap((d) => d.personIds ?? []))].slice(0, REMOVED_PERSON_CHECK_MAX);
+    const survivorsRead = mapWithConcurrency(checked, REMOVED_CHECK_CONCURRENCY, (id) =>
+      mergedInto(id, principal, deadline),
     );
     const lookups = [
-      ...new Set(drafts.map((d) => d.descriptionId).filter((id): id is string => !!id)),
+      ...new Set(found.map((d) => d.descriptionId).filter((id): id is string => !!id)),
     ].slice(0, REMOVED_SOURCE_LOOKUP_MAX);
     const titled = new Map<string, { title: string; url?: string }>();
     if (lookups.length > 0) {
@@ -207,6 +212,13 @@ export async function buildRemovedFromTree(
       }
     }
     const out: RemovedFromTree[] = [];
+    const statuses = await survivorsRead;
+    const survivors = new Map<string, string>();
+    checked.forEach((id, i) => {
+      const s = statuses[i];
+      if (s) survivors.set(id, s);
+    });
+    const drafts = dropMergedRelatives(found, survivors, current);
     for (const { descriptionId, ...rest } of drafts) {
       if (descriptionId === undefined) out.push(rest);
       else {

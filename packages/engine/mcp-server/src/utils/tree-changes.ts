@@ -7,7 +7,12 @@ import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import type { RemovedFromTree } from "../types/person-read.js";
 import { fsFetch } from "./fs-fetch.js";
-import { TREE_PERSONS_BASE } from "./tree-person-status.js";
+import {
+  TREE_PERSONS_BASE,
+  TREE_PERSON_ACCEPT,
+  classifyTreePersonStatus,
+  extractPersonId,
+} from "./tree-person-status.js";
 
 const CHANGES_ACCEPT = "application/x-gedcomx-atom+json";
 const CHANGES_READ_TIMEOUT_MS = 10_000;
@@ -25,26 +30,17 @@ const SOURCE_REFERENCE = "http://gedcomx.org/SourceReference";
 const RELATIONSHIP_KIND = /^(ChildAndParentsRelationship|Couple|Child|Spouse\d?|Person\d|Man|Woman|Father|Mother|\w*Parent\d?)$/;
 const isRelationshipRemoval = (objectType: string | undefined): boolean =>
   RELATIONSHIP_KIND.test(objectType?.split("/").pop() ?? "");
-const DENIAL = /\b(?:not|no|never|cannot|wrong)\b|n't\b/i;
-const PERSON_ID = /\b[A-Z0-9]{4}-[A-Z0-9]{3,4}\b/g;
-/** A link removed because a duplicate was merged. The survivor is still linked, so it is
- *  no relative lost. A merge is:
- *  - FamilySearch's English merge text ("There is enough evidence to believe it is the
- *    same person as");
- *  - a reason that starts "duplicate" and nowhere denies anything ("not", "no", "never",
- *    "cannot", "wrong", "-n't");
- *  - a reason naming two or more person ids, one of them a person of the removed link,
- *    with no English denial: FamilySearch's merge text in the merger's own language names
- *    both ids ("... Azonosítók: LZ32-315 és LZ7H-1Y2.", LZ7C-JLQ).
+/** A link removed because a duplicate was merged, by its reason: FamilySearch's English
+ *  merge text ("There is enough evidence to believe it is the same person as"), or a
+ *  reason that starts "duplicate" and nowhere denies anything ("not", "no", "never",
+ *  "cannot", "wrong", "-n't"). The survivor is still linked, so it is no relative lost.
  *  "Not a duplicate", "Duplicate. Not her mother", "Duplicate - cannot be her mother" and
- *  "There is not enough evidence ..." are not merges. */
-const isMergeReason = (reason: string, ends: string[]): boolean => {
-  if (/\bthere is enough evidence to believe it is the same person as\b/i.test(reason)) return true;
-  if (DENIAL.test(reason)) return false;
-  if (/^\s*duplicates?\b/i.test(reason)) return true;
-  const named = new Set(reason.match(PERSON_ID) ?? []);
-  return named.size >= 2 && ends.some((id) => named.has(id));
-};
+ *  "There is not enough evidence ..." are not merges. A merge whose text is in another
+ *  language is not caught here, since a reason's words cannot tell it from a correction
+ *  that names the right person; `dropMergedRelatives` catches it by the person instead. */
+const isMergeReason = (reason: string): boolean =>
+  /\bthere is enough evidence to believe it is the same person as\b/i.test(reason) ||
+  (/^\s*duplicates?\b/i.test(reason) && !/\b(?:not|no|never|cannot|wrong)\b|n't\b/i.test(reason));
 
 interface ResourceRef {
   resourceId?: string;
@@ -146,9 +142,8 @@ export function removalsFrom(
         const rels = [...(gx?.["child-and-parents-relationships"] ?? []), ...(gx?.relationships ?? [])];
         const removedId = info.removed?.resourceId;
         const named = rels.filter((r) => r?.id === removedId);
-        const ends = [...new Set((named.length > 0 ? named : rels).flatMap(endsOf))];
-        if (base.reason !== undefined && isMergeReason(base.reason, ends)) continue;
-        const people = ends.filter(
+        if (base.reason !== undefined && isMergeReason(base.reason)) continue;
+        const people = [...new Set((named.length > 0 ? named : rels).flatMap(endsOf))].filter(
           (id) => id !== subjectId && !current.has(id) && !peopleListed.has(id),
         );
         for (const id of people) peopleListed.add(id);
@@ -157,6 +152,59 @@ export function removalsFrom(
     }
   }
   return out;
+}
+
+/**
+ * Drop the relatives merged away into someone the subject still shows (`current`) or a
+ * relative listed under another removal: the duplicate a merge tidied away, whatever
+ * language its reason is in. `survivors` maps each merged-away id to the person it was
+ * merged into; an id not in it is kept. A removal left with no relative is dropped.
+ * Measured on LZ7C-JLQ: three of four listed relatives were merged into the two parents
+ * the fourth names. Pure.
+ */
+export function dropMergedRelatives(
+  drafts: RemovalDraft[],
+  survivors: Map<string, string>,
+  current: Set<string>,
+): RemovalDraft[] {
+  const listed = new Set(drafts.flatMap((d) => d.personIds ?? []));
+  const out: RemovalDraft[] = [];
+  for (const d of drafts) {
+    if (!d.personIds) {
+      out.push(d);
+      continue;
+    }
+    const kept = d.personIds.filter((id) => {
+      const s = survivors.get(id);
+      return s === undefined || !(current.has(s) || listed.has(s));
+    });
+    if (kept.length > 0) out.push({ ...d, personIds: kept });
+  }
+  return out;
+}
+
+/** The person `pid` was merged into, from a tree-persons 301; null when it was not
+ *  merged, or the status cannot be read in time. Never throws. */
+export async function mergedInto(pid: string, principal: Principal, deadline: number): Promise<string | null> {
+  const left = deadline - Date.now();
+  if (left <= 0) return null;
+  try {
+    const res = await fsFetch(
+      principal,
+      `${TREE_PERSONS_BASE}/${encodeURIComponent(pid)}`,
+      {
+        method: "HEAD",
+        redirect: "manual",
+        headers: { Accept: TREE_PERSON_ACCEPT, "User-Agent": BROWSER_USER_AGENT },
+      },
+      Math.min(CHANGES_READ_TIMEOUT_MS, left),
+    );
+    if (classifyTreePersonStatus(res) !== "merged") return null;
+    const survivor = extractPersonId(res.headers.get("location") ?? "");
+    return survivor && survivor !== pid ? survivor : null;
+  } catch {
+    return null;
+  }
 }
 
 /** One page of the log, or null. Never throws. */
