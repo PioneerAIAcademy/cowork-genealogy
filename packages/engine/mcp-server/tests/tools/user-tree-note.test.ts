@@ -513,13 +513,19 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(third.reminder).toBe(
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
-        "user_tree_note, and save what you conclude with user_tree_save.",
+        "user_tree_note, and save what you conclude with user_tree_save." +
+        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
+        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
+        "Family Tree.",
     );
     expect(third.totalMatches).toBe(5);
     expect((await on.search("fulltext_search", false)).reminder).toBe(
       "4 searches not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to " +
-        "their note with user_tree_note, and save what you conclude with user_tree_save.",
+        "their note with user_tree_note, and save what you conclude with user_tree_save." +
+        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
+        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
+        "Family Tree.",
     );
     await on.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await on.search("record_search", true)).not.toHaveProperty("reminder");
@@ -530,7 +536,10 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect((await on.search("record_search", false)).reminder).toBe(
       "1 search not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add this search to " +
-        "their note with user_tree_note, and save what you conclude with user_tree_save.",
+        "their note with user_tree_note, and save what you conclude with user_tree_save." +
+        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
+        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
+        "Family Tree.",
     );
 
     const off = await serverWith(false);
@@ -549,7 +558,10 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(third.reminder).toBe(
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
-        "user_tree_note, and save what you conclude with user_tree_save.",
+        "user_tree_note, and save what you conclude with user_tree_save." +
+        " The researcher installed these tools to keep their research in their own tree, which is not Family Tree: " +
+        "writing there is expected however they asked for the answer, needs no request, and changes nothing in " +
+        "Family Tree.",
     );
     await real.note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["Boston deaths: nothing"] } });
     expect(await real.search("record_search", true)).not.toHaveProperty("reminder");
