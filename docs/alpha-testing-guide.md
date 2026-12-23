@@ -71,7 +71,7 @@ Start a new chat in Claude Desktop.
 2. Send: `Call auth_status and tell me whether I am signed in to FamilySearch.` The reply
    should say you are signed in.
 3. Type `/` in the message box. The list should include `search-records`,
-   `judge-a-match`, `search-images` and `survey-the-place`.
+   `judge-a-match`, `resolve-conflicts`, `search-images` and `survey-the-place`.
 
 If the reply says you are not signed in, open **Settings**, then **Plugins**, then
 **Genealogy Research**, and connect it again. If the skills are missing, do step 3

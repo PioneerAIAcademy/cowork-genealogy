@@ -1,0 +1,21 @@
+---
+name: resolve-conflicts
+description: Settle records or sources that disagree about the same fact, such as a birth year, a place, a name, or a relationship. Load it whenever two or more sources give different values for one fact, before choosing one, averaging them, or answering with a range; and before concluding from two sources when a third kind of record may exist.
+---
+
+# Resolve conflicts
+
+Settle a disagreement on the evidence, never by taking the first value, the nearest, or the middle.
+
+1. List every source for the fact, one line each: the value, who gave the information (the person, a relative, a neighbour, an official), how long after the event, and whether the source is the original or an index, a copy or a transcription.
+2. Open each source. `record_read` the record, `image_read` its page image, and read what `source_attachments` lists for a tree person. A value seen only in a search result or an index line is "not opened" and weighs least. Open every image a record or memorial carries before weighing it.
+3. Look for more sources before weighing. Search each record type that gives the fact and has not been searched: for a birth year, the death, burial, marriage, obituary, gravestone, immigration, naturalization and military records, and every census. A site that refuses access is a gap: name it and the sources behind it.
+4. Count independent sources. Sources that copy one another or rest on one informant count once.
+5. Weigh.
+   - Prefer the value that independent sources agree on.
+   - Between sources that disagree, prefer the informant who knew the fact first hand and gave it nearest the event.
+   - An age stated in a record is an estimate.
+   - A value held by one source against several independent ones is the outlier, however official the source.
+   - Never average values.
+6. Explain each rejected value: a different informant, a rounded or estimated age, a copying or indexing error, a different person, a changed place name or calendar.
+7. Conclude with one value, the sources and informants behind it, and what remains uncertain. Give a range or "unresolved" only when the independent sources still divide after steps 2 and 3. Then name the record that would break the tie and say why it was not reached.
