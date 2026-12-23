@@ -193,7 +193,8 @@ export const CENSUS_TABLE: readonly CensusRow[] = [
   census(1885, "Colorado", state("Colorado"), "1807096", "relationship"), // 234k records
   // https://www.familysearch.org/en/wiki/Florida,_State_Census,_1885_-_FamilySearch_Historical_Records
   census(1885, "Florida", state("Florida"), "1457854", "relationship"), // 309k records
-  census(1935, "Florida", state("Florida"), "1457856"), // 1.60m records
+  // https://www.familysearch.org/en/wiki/Florida,_State_Census,_1935_-_FamilySearch_Historical_Records
+  census(1935, "Florida", state("Florida"), "1457856", "relationship"), // 1.60m records
   census(1945, "Florida", state("Florida"), "1457855"), // 2.25m records
   // https://www.familysearch.org/en/wiki/Illinois,_State_Census,_1855_-_FamilySearch_Historical_Records
   census(1855, "Illinois", state("Illinois"), "1803969", "headsOnly"), // heads only; 241k records
@@ -210,7 +211,8 @@ export const CENSUS_TABLE: readonly CensusRow[] = [
   census(1895, "Kansas", state("Kansas"), "1825193"), // 1.36m records
   census(1905, "Kansas", state("Kansas"), "2659394"), // 1.55m records
   census(1915, "Kansas", state("Kansas"), "2640442"), // 1.66m records
-  census(1925, "Kansas", state("Kansas"), "2659395"), // 1.88m records
+  // https://www.familysearch.org/en/wiki/Kansas,_State_Census,_1925_-_FamilySearch_Historical_Records
+  census(1925, "Kansas", state("Kansas"), "2659395", "relationship"), // 1.88m records
   census(1855, "Massachusetts", state("Massachusetts"), "1459985"), // 1.20m records
   census(1865, "Massachusetts", state("Massachusetts"), "1410399"), // 1.35m records
   census(1857, "Minnesota", state("Minnesota", "Minnesota Territory, United States"), "1503055"), // 157k records
@@ -219,21 +221,30 @@ export const CENSUS_TABLE: readonly CensusRow[] = [
   census(1885, "Minnesota", state("Minnesota"), "1503044"), // 1.13m records
   census(1895, "Minnesota", state("Minnesota"), "1503031"), // 1.57m records
   census(1905, "Minnesota", state("Minnesota"), "1503056"), // 1.97m records
-  census(1885, "Nebraska", state("Nebraska"), "1810728"), // 747k records
+  // https://www.familysearch.org/en/wiki/Nebraska,_State_Census,_1885_-_FamilySearch_Historical_Records
+  census(1885, "Nebraska", state("Nebraska"), "1810728", "relationship"), // 747k records
   census(1885, "New Jersey", state("New Jersey"), "1803972"), // 1.29m records
   census(1895, "New Jersey", state("New Jersey"), "2659407"), // 1.48m records
   census(1905, "New Jersey", state("New Jersey"), "1928107"), // 2.15m records
   census(1915, "New Jersey", state("New Jersey"), "2061544"), // 2.79m records
-  census(1855, "New York", state("New York"), "1937366"), // 2.79m records; 81% of 3,426,212 (1855 census report)
-  census(1905, "New York", state("New York"), "1463113"), // 7.55m records
-  census(1915, "New York", state("New York"), "1937454"), // 9.74m records
-  census(1925, "New York", state("New York"), "1937489"), // 11.1m records
+  // https://www.familysearch.org/en/wiki/New_York,_State_Census,_1855_-_FamilySearch_Historical_Records
+  census(1855, "New York", state("New York"), "1937366", "relationship"), // 2.79m records; 81% of 3,426,212 (1855 census report)
+  // https://www.familysearch.org/en/wiki/New_York,_State_Census,_1905_-_FamilySearch_Historical_Records
+  census(1905, "New York", state("New York"), "1463113", "relationship"), // 7.55m records
+  // https://www.familysearch.org/en/wiki/New_York,_State_Census,_1915_-_FamilySearch_Historical_Records
+  census(1915, "New York", state("New York"), "1937454", "relationship"), // 9.74m records
+  // https://www.familysearch.org/en/wiki/New_York,_State_Census,_1925_-_FamilySearch_Historical_Records
+  census(1925, "New York", state("New York"), "1937489", "relationship"), // 11.1m records
   census(1915, "North Dakota", state("North Dakota"), "2346284"), // 619k records
   census(1925, "North Dakota", state("North Dakota"), "2351024"), // 679k records
-  census(1885, "Rhode Island", state("Rhode Island"), "1794115"), // 322k records
-  census(1905, "Rhode Island", state("Rhode Island"), "1542866"), // 474k records
-  census(1915, "Rhode Island", state("Rhode Island"), "1532188"), // 541k records
-  census(1925, "Rhode Island", state("Rhode Island"), "1532195"), // 684k records
+  // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1885_-_FamilySearch_Historical_Records
+  census(1885, "Rhode Island", state("Rhode Island"), "1794115", "relationship"), // 322k records
+  // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1905_-_FamilySearch_Historical_Records
+  census(1905, "Rhode Island", state("Rhode Island"), "1542866", "relationship"), // 474k records
+  // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1915_-_FamilySearch_Historical_Records
+  census(1915, "Rhode Island", state("Rhode Island"), "1532188", "relationship"), // 541k records
+  // https://www.familysearch.org/en/wiki/Rhode_Island,_State_Census,_1925_-_FamilySearch_Historical_Records
+  census(1925, "Rhode Island", state("Rhode Island"), "1532195", "relationship"), // 684k records
   census(1935, "Rhode Island", state("Rhode Island"), "1529126"), // 691k records
   census(1905, "South Dakota", state("South Dakota"), "1477737"), // 473k records
   census(1915, "South Dakota", state("South Dakota"), "1476041"), // 614k records
@@ -248,7 +259,8 @@ export const CENSUS_TABLE: readonly CensusRow[] = [
   census(1885, "Wisconsin", state("Wisconsin"), "1443713", "headsOnly"), // heads only; 407k records
   // https://www.familysearch.org/en/wiki/Wisconsin,_State_Census,_1895_-_FamilySearch_Historical_Records
   census(1895, "Wisconsin", state("Wisconsin"), "1443712", "headsOnly"), // heads only; 495k records
-  census(1905, "Wisconsin", state("Wisconsin"), "1443899"), // 2.23m records
+  // https://www.familysearch.org/en/wiki/Wisconsin,_State_Census,_1905_-_FamilySearch_Historical_Records
+  census(1905, "Wisconsin", state("Wisconsin"), "1443899", "relationship"), // 2.23m records
 
   // Canada. No row: Lower and Upper Canada 1825-1842; Nova Scotia and Prince
   // Edward Island 1861; Canada 1931 (2,466,494 records, 24% of 10,376,379);
