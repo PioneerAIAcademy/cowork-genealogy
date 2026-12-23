@@ -417,6 +417,49 @@ describe("compactRecordReadAnswer", () => {
     for (const s of stubs) expect(Object.keys(s).sort()).toEqual(["ark", "gender", "id", "names"]);
   });
 
+  // Ids of the personas the cap kept whole, and those of them that had counts.
+  const wholeIds = (out: Record<string, any>): string[] =>
+    out.persons.filter((p: any) => p.facts !== undefined).map((p: any) => p.id);
+
+  it.each([
+    ["omits personas", 150, 150 - RECORD_READ_FULL_PERSONAS - RECORD_READ_STUB_PERSONAS],
+    ["has stubs and omits nobody", 60, undefined],
+  ])("keeps familyCounts only for whole personas when the cap %s", (_name, n, omitted) => {
+    const input = syntheticHousehold(n);
+    const counts = input.familyCounts ?? {};
+    const out = compact(input, "AB75-XYZ");
+    const whole = wholeIds(out);
+    expect(whole).toHaveLength(RECORD_READ_FULL_PERSONAS);
+    expect(out.personsOmitted).toBe(omitted);
+    const stubs = out.persons.map((p: any) => p.id).filter((id: string) => !whole.includes(id));
+    // Not vacuous: some stubs had counts to lose, and some whole personas keep theirs.
+    expect(stubs.some((id: string) => id in counts)).toBe(true);
+    const kept = whole.filter((id) => id in counts);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(out.familyCounts).toEqual(Object.fromEntries(kept.map((id) => [id, counts[id]])));
+  });
+
+  it("gives a stub's familyCounts when it is read by its own ark", () => {
+    const input = syntheticHousehold(60);
+    const counts = input.familyCounts ?? {};
+    const whole = wholeIds(compact(input, "AB75-XYZ"));
+    const stub = (input.persons ?? []).find((p: any) => p.id in counts && !whole.includes(p.id)) as any;
+    expect(stub).toBeDefined();
+    const out = compact(input, stub.ark);
+    expect(out.familyCounts[stub.id]).toEqual(counts[stub.id]);
+    expect(out.persons.find((p: any) => p.id === stub.id).facts).toBeDefined();
+  });
+
+  it("drops familyCounts when only stubs and omitted personas had counts", () => {
+    const whole = new Set(wholeIds(compact(syntheticHousehold(150), "AB75-XYZ")));
+    const input = syntheticHousehold(150);
+    input.familyCounts = Object.fromEntries(
+      Object.entries(input.familyCounts ?? {}).filter(([id]) => !whole.has(id)),
+    );
+    expect(Object.keys(input.familyCounts).length).toBeGreaterThan(0);
+    expect(compact(input, "AB75-XYZ")).not.toHaveProperty("familyCounts");
+  });
+
   it("is idempotent over every fixture and the large household", () => {
     const cases = [
       ...fixtures.map((f) => [f.response, f.recordId] as const),
