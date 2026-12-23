@@ -612,8 +612,10 @@ export async function volumeSearch(
       `No place representations found for "${input.standardPlace}".`
     );
   }
-  // The same town filed under another place (an earlier jurisdiction) holds
-  // volumes no search of this place reaches. Extra, so a failed lookup only
+  // The same town filed under another place (an earlier jurisdiction, or a
+  // district of its own full name) holds volumes no search of this place
+  // reaches. A district is named with its type, so a name in alsoSearched is
+  // never mistaken for a town that was not searched. Extra, so a failed lookup only
   // leaves them out. A later page searches what page 1 did, from its token.
   let carried: CarriedPlaces;
   const earlier = page ?? titlePage;
@@ -627,7 +629,13 @@ export async function volumeSearch(
     const own = new Set(ownRepIds);
     carried = {
       repIds: [...new Set(sameSite.flatMap((p) => p.repIds))].filter((id) => !own.has(id)),
-      alsoSearched: [...new Set(sameSite.flatMap((p) => p.fullNames))],
+      alsoSearched: [
+        ...new Set(
+          sameSite.flatMap((p) =>
+            p.type ? p.fullNames.map((name) => `${name} (${p.type})`) : p.fullNames,
+          ),
+        ),
+      ],
     };
   }
   const placeRepIds = [...new Set([...ownRepIds, ...carried.repIds])];
@@ -783,7 +791,8 @@ export const volumeSearchSchema = {
     "one-line entries in searchableOmitted. " +
     "When the town is also filed under another FamilySearch place, such as an " +
     "earlier jurisdiction (another town-level place within about 2 km that shares a " +
-    "name), that place is searched too and named in alsoSearched. So is the town a " +
+    "name) or a district of the same full name at the same spot, that place is " +
+    "searched too and named in alsoSearched. So is the town a " +
     "church's parish stands in, which often holds that parish's registers. " +
     "For the films of this page's volumes, otherItemsOnFilm lists up to 10 of their " +
     "other items that this page did not return, in film order, with the coverage " +
