@@ -8,7 +8,8 @@ comes back shrunk to fit the model's image limits; an optional `crop` returns
 one part of the page at the highest resolution those limits allow. A PDF Memory
 comes back as the PDF, or, when it is too large for one answer, as the longest
 run of its pages that fits. A text Memory (a story, `text/plain`) comes back as
-its text. Any caller may use it: desktop, worker and connector.
+its text. With `imageCount`, consecutive pages of a film come back in one
+answer, in order. Any caller may use it: desktop, worker and connector.
 Requires FamilySearch authentication.
 
 ## Input
@@ -20,6 +21,7 @@ Requires FamilySearch authentication.
   memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
   crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
   pages?: { first: number; last?: number } // a PDF Memory's pages, numbered from 1
+  imageCount?: number        // with imageId: how many pages to read, from imageId on, 1–3
   offset?: number            // a text Memory's part: the 0-based character to start at
   imageArk?: string          // Another name for ark (not advertised); see below
 }
@@ -64,6 +66,9 @@ before any fetch. See "Shrinking and cropping" below.
 from 1, and optionally `last`, a whole number no smaller than `first`. Malformed
 `pages` are refused before any fetch; `pages` on anything that turns out not to
 be a PDF is refused once the file's type is known. See "A PDF Memory" below.
+
+**`imageCount`** reads that many pages of the film in one answer, from
+`imageId` on, in order. See "Pages in order" below.
 
 **`offset`** names where a text Memory's part starts: a 0-based character
 offset (UTF-16 code units), a whole number from 0, the `nextOffset` of the part
@@ -328,6 +333,51 @@ record has none (`image_index` on `ark:/61903/3:1:939F-V1S1-K5`, a page
 
 Fetching requires a valid FamilySearch bearer token.
 
+### Pages in order
+
+`imageCount`, a whole number from 1 to `MAX_IMAGE_COUNT` (3), reads `imageId`
+and the pages after it on its film in one answer, so a caller working through a
+register in order makes a third of the calls. Page *k* is `imageId`'s
+sequence raised by *k* − 1, the same arithmetic as `nextImageId`. The tool
+keeps nothing between calls: the caller reads on from the last page's
+`nextImageId`.
+
+- **Input.** Only with `imageId`, and not with `crop`, `pages` or `offset`; each is
+  refused before any fetch. `imageCount` 1, or none, is a read of one page.
+- **Answer.** Each page's image block followed by its own metadata block, the
+  same fields a read of that page alone returns (`imageId`, `previousImageId`,
+  `nextImageId`, `imageArk`, `viewerUrl` and the rest), in film order.
+- **Size.** The pages share one answer's `MAX_INLINE_IMAGE_BYTES`: each page is
+  shaped under `floor(MAX_INLINE_IMAGE_BYTES / imageCount)` bytes, 233,333 for
+  three, so the answer is never larger than a single read's. A page is smaller
+  and coarser than when read alone; `crop` on a single read gives its writing
+  at full resolution.
+- **A page that cannot be read.** The pages are fetched side by side. When the
+  first fails, its error is thrown as soon as it comes, as for a single read.
+  When a later one fails, a text block
+  `{"notRead": "<imageId>", "previousImageId": …, "nextImageId": …, "reason": "<the error's message>"}`
+  stands in its place and the pages after it still follow. The last page's
+  `nextImageId`, in its metadata or in its `notRead` block, is always past the
+  pages asked for. A 404 past the film's end lands here.
+
+**Why three.** Measured 2026-12-21 through `dev/try-image-read.ts` on films
+007768678 (landscape two-page openings) and 004107645 (portrait pages): a
+whole page read alone is 317–663 KB (422–884 KB of base64). Shaped to a third
+of the cap, the 13 pages measured came to 199–231 KB each, about 1,600 × 1,200
+pixels for an opening and 975 × 1,545 for a portrait page. The names, dates and
+entry numbers in the margins stay readable; at a quarter of the cap (175 KB,
+about 1,350 × 1,010) the body text starts to blur. Two live reads of three
+pages, from `007768678_00327` and `004107645_00319`, came to 616 KB and
+656 KB together (822 and 875 KB of base64), under a single read's cap; each
+took 14–15 s. The cap matters for the lite runner too: the CLI stops a session
+whose output passes 64 MiB (`subprocess stdout exceeded 67108864 bytes`), and
+a search-images case run on 2026-12-20 reached it after 53 pages read one at a
+time, at a median 667 KB of base64 each. The output carries every image twice, so
+those 53 pages were 106 images in it. At three to an answer, a page cost 261–301 KB of base64 in those two reads,
+so the same budget holds more than twice the pages. Under search-images' limit
+of 80 pages, the longest widow case run of 2026-12-22 read 72 pages and its
+output came to 47.3 MiB.
+
 ### The page's image ARK
 
 A page read by `imageId` comes back with `imageArk`, its persistent image ARK
@@ -575,6 +625,10 @@ Two content blocks:
 }
 ```
 
+With `imageCount` above 1, the two blocks come once per page, in film order,
+and a page that could not be read has a `notRead` block in its place ("Pages in
+order").
+
 ## Errors
 
 | Condition | Message |
@@ -586,17 +640,21 @@ Two content blocks:
 | `ark` is not a string | "image_read was given an ark that is not a string ({null, a number, an array, …}). Pass ark as a string: the ARK (ark:/61903/3:1:...) or page URL exactly as it was given." — thrown before any fetch, with or without `imageArk` |
 | Invalid imageId format | "Unrecognized imageId. Expected an Image Group Number of the form NUMBER_NUMBER (e.g. 004884748_02613)." |
 | Invalid ark format | "Unrecognized ark. Expected a FamilySearch document-image ARK (ark:/61903/3:1:... or 3:2:..., a bare 3:1:.../3:2:... id, an unprefixed XXXX-XXXX-XXXX-X id (treated as 3:1:), or a resolver URL for one), a DeepZoomCloud ARK URL (ending in /$dist), or a DGS distribution URL (dgs:.../dist.jpg). Pass the FamilySearch page URL or ARK exactly as the user gave it, including its 3:1:/3:2: prefix; do not build an imageId from a groupId or an i= index." |
+| `imageCount` not a whole number from 1 to 3 | "imageCount needs a whole number from 1 to 3. Received {imageCount}." — before any fetch |
+| `imageCount` above 1 without `imageId` | "imageCount reads pages along a film, so it needs imageId. Ask without imageCount, or by imageId." — before any fetch |
+| `imageCount` above 1 on an `imageId` whose sequence cannot be stepped (past a safe integer) | "imageId {imageId} has no image id after it to read on to. Ask without imageCount." — before any fetch |
+| `imageCount` above 1 with `crop`, `pages` or `offset` | "imageCount reads whole pages and cannot be used with crop, pages or offset. Ask without one of them." — before any fetch |
 | Malformed crop | "crop needs left, top, right and bottom, each a fraction of the page from 0 to 1, with left < right and top < bottom. Received {crop}." — before any fetch |
 | A Memories page lookup fails, or names no file | The `resolveMemoryArtifactUrl` messages (`src/utils/memories.ts`) |
 | FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
-| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, if other images in the same film open the refusal may be temporary, and another site may index or show the same register, so call `external_links_search` for the place, then `build_external_search_url` for its sites. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may read as a sign-in failure: no "Call the login tool", "Reconnect FamilySearch", "unauthorized" or "401". |
+| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, if other images in the same film open the refusal may be temporary, a refusal of that image says nothing about other films, so images on other films, such as a parish register, may still open, and another site may index or show this image's register, so call `external_links_search` for the place, then `build_external_search_url` for its sites. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may read as a sign-in failure: no "Call the login tool", "Reconnect FamilySearch", "unauthorized" or "401". |
 | FamilySearch returns **404** for an image id (an `imageId`, or a `dgs:` URL) | "FamilySearch image fetch failed: 404 {statusText}. No image {imageId}: it may be before the first image of film {film}, after its last, or in a gap. image_search with imageGroupNumber {film} gives the film's image ids." A `nextImageId` past a film's end lands here. |
 | FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
 | The read does not finish inside `IMAGE_FETCH_BUDGET_MS` (80 s, every attempt and part included) | "Reading the FamilySearch image {ark or URL} ran out of time after {N} s: FamilySearch's image storage sent it too slowly. {R of its T bytes had arrived. / R bytes had arrived. / No part of it had arrived.} The image is not missing or restricted; try image_read again later." |
 | A part of a ranged download fails `IMAGE_PART_ATTEMPTS` times, or until the next pause would reach the deadline, or comes back the wrong length that often | "FamilySearch image fetch failed: bytes {start} to {end} of the image could not be read ({status and content-range, a byte count, or the transport error})." |
 | Response is not an image (a PDF or text is accepted for a Memory) | "Expected an image response but got content-type: {type}"; for a Memory, "Expected an image, PDF or text response …" |
 | The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
-| A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
+| A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, and the limit for others is {cap} KB." With `imageCount` above 1 it adds: "That limit is for one page of several read together; read this page alone, without imageCount, where it is 700 KB." |
 | A crop of a PDF, of a text Memory, or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
 | Malformed `pages` | "pages needs first, a page number from 1, and optionally last, a page number no smaller than first. Received {pages}." — before any fetch |
 | `pages` on an image that is not a PDF | "{label} is {type}, not a PDF: pages is only for a PDF Memory. Ask without pages." |

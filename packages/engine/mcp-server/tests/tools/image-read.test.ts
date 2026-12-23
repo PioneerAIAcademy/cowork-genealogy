@@ -1758,3 +1758,181 @@ describe("imageReadTool — the pages before and after", () => {
     expect(ids(result)).toEqual(NONE);
   });
 });
+
+describe("imageReadTool — imageCount, pages in order", () => {
+  /** A w×h JPEG of noise, which JPEG cannot squeeze: it stays large at any quality. */
+  function noiseJpeg(w: number, h: number, seed = 1): Uint8Array {
+    const data = Buffer.alloc(w * h * 4, 255);
+    let x = seed;
+    for (let i = 0; i < w * h * 4; i++) {
+      x = (x * 1103515245 + 12345) & 0x7fffffff;
+      if (i % 4 !== 3) data[i] = x >> 23;
+    }
+    return new Uint8Array(jpeg.encode({ data, width: w, height: h }, 85).data);
+  }
+
+  /** Answers each image URL from `pages` (by image id), and a 404 for any other. */
+  function servePages(pages: Record<string, Uint8Array>) {
+    mockFetch.mockImplementation(async (url: string) => {
+      const id = /dgs:(\d+_\d+)\//.exec(url)?.[1];
+      const bytes = id === undefined ? undefined : pages[id];
+      if (!bytes) {
+        return { ok: false, status: 404, statusText: "Not Found", headers: { get: () => null }, text: async () => "" };
+      }
+      return {
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        headers: { get: (name: string) => (name.toLowerCase() === "content-type" ? "image/jpeg" : null) },
+        arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+      };
+    });
+  }
+
+  const metas = (c: Content) => c.filter((x) => x.type === "text").map((x) => JSON.parse((x as { text: string }).text));
+
+  it("returns each page in order, its image followed by its own metadata", async () => {
+    servePages({ "000000001_00009": SMALL, "000000001_00010": SMALL, "000000001_00011": SMALL });
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL);
+
+    expect(result.map((c) => c.type)).toEqual(["image", "text", "image", "text", "image", "text"]);
+    expect(metas(result).map((m) => [m.imageId, m.previousImageId, m.nextImageId])).toEqual([
+      ["000000001_00009", "000000001_00008", "000000001_00010"],
+      ["000000001_00010", "000000001_00009", "000000001_00011"],
+      ["000000001_00011", "000000001_00010", "000000001_00012"],
+    ]);
+    expect(metas(result).map((m) => m.url)).toEqual([
+      "https://familysearch.org/das/v2/dgs:000000001_00009/dist.jpg",
+      "https://familysearch.org/das/v2/dgs:000000001_00010/dist.jpg",
+      "https://familysearch.org/das/v2/dgs:000000001_00011/dist.jpg",
+    ]);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("looks up each page's image ARK", async () => {
+    servePages({ "000000001_00009": SMALL, "000000001_00010": SMALL });
+    mockedLookUpFilmImageArk.mockImplementation(async (id: string) =>
+      id === "000000001_00010" ? "ark:/61903/3:1:ABCD-EFGH-JKLM" : undefined,
+    );
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 2 }, LOCAL);
+
+    expect(mockedLookUpFilmImageArk.mock.calls.map((call) => call[0]).sort()).toEqual([
+      "000000001_00009",
+      "000000001_00010",
+    ]);
+    expect(metas(result).map((m) => m.imageArk)).toEqual([undefined, "ark:/61903/3:1:ABCD-EFGH-JKLM"]);
+  });
+
+  it("holds the pages together to one read's byte cap, each to its share", async () => {
+    const page = noiseJpeg(560, 560);
+    const share = Math.floor(MAX_INLINE_IMAGE_BYTES / 3);
+    // The page fits a single read as fetched, but not its share of three.
+    expect(page.length).toBeGreaterThan(share);
+    expect(page.length).toBeLessThanOrEqual(MAX_INLINE_IMAGE_BYTES);
+    servePages({ "000000001_00009": page, "000000001_00010": page, "000000001_00011": page });
+
+    const single = await imageReadTool({ imageId: "000000001_00009" }, LOCAL);
+    expect(meta(single).sizeBytes).toBe(page.length);
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL);
+    const sizes = result
+      .filter((c) => c.type === "image")
+      .map((c) => Buffer.from((c as { data: string }).data, "base64").length);
+    expect(sizes).toHaveLength(3);
+    for (const size of sizes) expect(size).toBeLessThanOrEqual(share);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(MAX_INLINE_IMAGE_BYTES);
+    expect(metas(result).map((m) => m.sizeBytes)).toEqual(sizes);
+  }, 30_000);
+
+  it("names a page that cannot be read in its place, and goes on to the pages after it", async () => {
+    servePages({ "000000001_00009": SMALL, "000000001_00011": SMALL });
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL);
+
+    expect(result.map((c) => c.type)).toEqual(["image", "text", "text", "image", "text"]);
+    const [first, gap, last] = metas(result);
+    expect(first.imageId).toBe("000000001_00009");
+    expect(gap).toEqual({
+      notRead: "000000001_00010",
+      previousImageId: "000000001_00009",
+      nextImageId: "000000001_00011",
+      reason: expect.stringMatching(/404.*No image 000000001_00010/),
+    });
+    expect(last).toMatchObject({ imageId: "000000001_00011", nextImageId: "000000001_00012" });
+  });
+
+  it("gives a failed last page its nextImageId, so the read goes on past the pages asked for", async () => {
+    servePages({ "000000001_00009": SMALL, "000000001_00010": SMALL });
+
+    const result = await imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL);
+
+    expect(result.map((c) => c.type)).toEqual(["image", "text", "image", "text", "text"]);
+    const gap = metas(result)[2];
+    expect(gap).toMatchObject({ notRead: "000000001_00011", nextImageId: "000000001_00012" });
+  });
+
+  it("throws the first page's error without waiting for the pages after it", async () => {
+    mockFetch.mockImplementation(async (url: string) =>
+      url.includes("_00009/")
+        ? { ok: false, status: 404, statusText: "Not Found", headers: { get: () => null }, text: async () => "" }
+        : new Promise(() => {}),
+    );
+    const outcome = await Promise.race([
+      imageReadTool({ imageId: "000000001_00009", imageCount: 3 }, LOCAL).then(
+        () => "answered",
+        (e: Error) => e.message,
+      ),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 2_000)),
+    ]);
+    expect(outcome).toMatch(/No image 000000001_00009/);
+  });
+
+  it("refuses an imageId with no image id after it", async () => {
+    await expect(
+      imageReadTool({ imageId: "000000001_99999999999999999999", imageCount: 2 }, LOCAL),
+    ).rejects.toThrow(/has no image id after it/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("throws the first page's error, as a single read does", async () => {
+    servePages({ "000000001_00010": SMALL });
+    await expect(imageReadTool({ imageId: "000000001_00009", imageCount: 2 }, LOCAL)).rejects.toThrow(
+      /No image 000000001_00009/,
+    );
+  });
+
+  it("with imageCount 1 answers as a read without it", async () => {
+    servePages({ "000000001_00009": SMALL });
+    const plain = await imageReadTool({ imageId: "000000001_00009" }, LOCAL);
+    const one = await imageReadTool({ imageId: "000000001_00009", imageCount: 1 }, LOCAL);
+    expect(one).toEqual(plain);
+  });
+
+  it.each([
+    [0, "0"],
+    [4, "4"],
+    [1.5, "1.5"],
+    ["2", '"2"'],
+    [null, "null"],
+    [Number.NaN, "NaN"],
+  ] as Array<[unknown, string]>)("refuses imageCount %j without fetching, naming what it got", async (imageCount, shown) => {
+    await expect(
+      imageReadTool({ imageId: "000000001_00009", imageCount: imageCount as number }, LOCAL),
+    ).rejects.toThrow(`imageCount needs a whole number from 1 to 3. Received ${shown}.`);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ ark: "ark:/61903/3:1:33S7-9R5N-9TMG", imageCount: 2 }, /needs imageId/],
+    [{ imageId: "000000001_00009", crop: { left: 0, top: 0, right: 0.5, bottom: 1 }, imageCount: 2 }, /crop, pages or offset/],
+    [{ imageId: "000000001_00009", pages: { first: 1 }, imageCount: 2 }, /crop, pages or offset/],
+    [{ imageId: "000000001_00009", offset: 0, imageCount: 2 }, /crop, pages or offset/],
+    [{ imageId: "000000001_00009", offset: 500, imageCount: 3 }, /crop, pages or offset/],
+    [{ imageId: "000000001_00009", ark: "ark:/61903/3:1:33S7-9R5N-9TMG", imageCount: 2 }, /exactly one/],
+  ] as Array<[ImageReadInput, RegExp]>)("refuses %j without fetching", async (input, message) => {
+    await expect(imageReadTool(input, LOCAL)).rejects.toThrow(message);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+});

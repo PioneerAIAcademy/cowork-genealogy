@@ -582,8 +582,10 @@ export const RESTRICTED_IMAGE_GUIDANCE =
   "FamilySearch films can be viewed only at a FamilySearch Center or affiliate " +
   "library. This is not a sign-in problem, and reconnecting or logging in again " +
   "will not change it. If other images in the same film open, the refusal may " +
-  "be temporary: try this one again later. Another site may index or show the " +
-  "same register: call external_links_search for the place, then " +
+  "be temporary: try this one again later. A refusal of this image says " +
+  "nothing about other films: images on other films, such as a parish " +
+  "register, may still open. Another site may index or show this image's " +
+  "register: call external_links_search for the place, then " +
   "build_external_search_url for its sites.";
 
 /** Appended to a memory-artifact 403. The artifact is fetched with no account

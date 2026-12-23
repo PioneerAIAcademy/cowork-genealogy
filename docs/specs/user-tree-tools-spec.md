@@ -166,7 +166,7 @@ the question in front of it, so five things make them the easy and expected step
 - **The tools the model loads first ask for the save tools.** While
   `user_tree_copy`, `user_tree_note` and `user_tree_save` are all in
   `allToolSchemas`, `person_read`'s and `record_search`'s descriptions open with
-  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher's own tree is not Family Tree: writing there changes nothing in Family Tree."
+  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   A client that defers tools shows the model only their names until it loads them.
   `person_read` was in the first tool search of each of the 8 comparison sessions
   whose tester said which tools were loaded first (2026-12-17 to 21), and of each of
@@ -183,10 +183,24 @@ the question in front of it, so five things make them the easy and expected step
   and none saved a person twice. The other lab runs gave the duty at the end of
   `record_search`'s, `person_read`'s and `fulltext_search`'s descriptions, with or
   without the skills, and saved 5 of 15.
-  The last sentence is there because a comparison session that had loaded the save
-  tools wrote nothing: it read the prompt's "Do not change anything in Family Tree"
-  together with "The tree is public on FamilySearch" in `user_tree_save`'s and
-  `user_tree_note`'s descriptions (2026-12-21).
+  The 2026-12-22 figure was measured with an earlier last sentence: "The researcher's own
+  tree is not Family Tree: writing there changes nothing in Family Tree."
+- **The texts the model reads say a write to the researcher's own tree needs no
+  request, unless the researcher said not to write to it.** `OWN_TREE_EXPECTED` (`src/utils/note-reminder.ts`): "The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree." It ends the
+  opening above and a search's `reminder`, and comes before "The tree is public on
+  FamilySearch" in `user_tree_note`'s and `user_tree_save`'s descriptions. After the
+  opening was on main, Claude Desktop sessions loaded the save tools and still wrote
+  nothing, each saying why: the researcher had not asked, or had asked only for a file;
+  the tree is public (2026-12-22). Before the opening, a session gave the prompt's "Do
+  not change anything in Family Tree" with the tree being public (2026-12-21). An
+  explicit instruction not to write to the researcher's own tree still holds: runs
+  whose prompt said "Do not change anything on FamilySearch", where that tree is, wrote
+  nothing (2026-12-22); whether a save should override that prompt is not decided.
+  The lab above, given the comparison prompt's last two lines (write the conclusion to
+  `conclusion.md`; "Do not change anything in Family Tree"), did not reproduce that:
+  main saved in 4 of 5 runs, and with this sentence 3 of 5 (a fourth save timed out),
+  every save matching the run's question, and no run said it needed permission
+  (2026-12-22). Its effect is measured on Desktop.
 - **The note is opened when research starts.** `user_tree_copy`'s answer carries
   `reminder`: "Open a research note on the person you are researching with
   user_tree_note: its title is your research question, and its next_steps your
@@ -218,8 +232,8 @@ the question in front of it, so five things make them the easy and expected step
   yet in a research note (2 found nothing). Before you answer, without asking:
   copy the person you are researching with user_tree_copy if they are not in the
   researcher's own tree yet, add these searches to their note with
-  user_tree_note, and save what you conclude with user_tree_save." The
-  parenthesis is left out when every search found something, and one search
+  user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
+  The parenthesis is left out when every search found something, and one search
   reads "1 search … add this search". A `user_tree_note` write, of any note, sets
   the count to zero; a save does not. The count is kept in memory for each
   researcher (a bearer's user, or the one desktop user), is lost on a restart,
@@ -367,7 +381,11 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 > conversation can end at any point, and what is not saved is lost. Save a person,
 > relationship or fact when you would state it as your conclusion. Everything
 > else (candidates, people ruled out, searches, records that disagree, what to
-> try next) goes in a research note on the person, with user_tree_note. The tree
+> try next) goes in a research note on the person, with user_tree_note. The
+> researcher installed these tools to keep their research in their own tree, which
+> is not Family Tree: writing there is expected however they asked for the answer
+> and needs no request, unless they have said not to write to it; it changes
+> nothing in Family Tree. The tree
 > is public on FamilySearch, with living people hidden from everyone but the
 > researcher, so nothing saved on a deceased person may carry details of a
 > living one. An entry with an `id` changes that entry, and only the fields sent;
@@ -445,7 +463,11 @@ the answer, with what was refused, unconfirmed and not sent.
 > the end of a list, `remove` takes items off by their exact text, and
 > `conclusion` replaces the conclusion. To rule out a candidate, remove it from
 > `candidates` and add it to `ruled_out`. A note holds 10,000 characters:
-> condense old searches into one line before it fills. The tree is public on
+> condense old searches into one line before it fills. The researcher installed
+> these tools to keep their research in their own tree, which is not Family Tree:
+> writing there is expected however they asked for the answer and needs no
+> request, unless they have said not to write to it; it changes nothing in Family
+> Tree. The tree is public on
 > FamilySearch, so a note on a deceased person must not carry details of a
 > living one. Returns the note's `id`, `title` and `characters`; user_tree_read
 > gives it in full.
@@ -1398,8 +1420,9 @@ notes").
 
 ## How often the model saves
 
-Two things ask the model to save: `user_tree_save`'s description ("Save as you go,
-without asking") and a search's `reminder` ("Keeping research notes"). The server's
+Three things ask the model to save: `user_tree_save`'s description ("Save as you go,
+without asking"), the opening of `person_read`'s and `record_search`'s descriptions, and
+a search's `reminder` ("Keeping research notes"). The server's
 instructions ask only for a research note.
 
 **Lite runs.** The count is taken over the lite e2e runs committed since the runner gave each
@@ -1407,16 +1430,52 @@ run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among i
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
 each log's `tool_calls` (never a text search, which also matches a refusal or the
-narration). From the repository root:
+narration). The runs are split three ways, and never pooled: by tool search (the log's
+`tool_search`; a log without it ran with tool search off), by the search reminder
+(the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
+its `engine_commit`. A commit the clone does not hold, such as one on a branch since
+deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
+build, is `unknown`), and by whether `person_read`'s and `record_search`'s
+descriptions open by asking for the save tools: whether `note-reminder.ts` at the
+`engine_commit` defines `LOAD_SAVE_TOOLS`, which main has from `c419c190b`; an unread
+build is `unknown`. A later change to the reminder, to the server's instructions or to the
+save wording in a tool's description needs its own cut, split at the commit that
+merged it. From the repository root:
 
 ```bash
 python3 -c "
-import glob, json
+import glob, json, re, subprocess
+def held(commit):
+    known = lambda: subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'], capture_output=True).returncode == 0
+    if not re.fullmatch('[0-9a-f]{40}', commit):
+        return False
+    if not known():
+        subprocess.run(['git', 'fetch', '-q', 'origin', commit], capture_output=True)
+    return known()
+def source(r):
+    commit = r.get('engine_commit') or ''
+    if not held(commit):
+        return None
+    shown = subprocess.run(['git', 'show', commit + ':packages/engine/mcp-server/src/utils/note-reminder.ts'], capture_output=True, text=True, encoding='utf-8')
+    return shown.stdout if shown.returncode == 0 else None
+def reminder(r):
+    if 'search_reminder' in r:
+        return r['search_reminder']
+    found = re.findall(r'SEARCH_REMINDER_ON\s*=\s*(true|false)', source(r) or '')
+    return found[0] == 'true' if len(found) == 1 else None
+def opening(r):
+    text = source(r)
+    return None if text is None else bool(re.search(r'export const LOAD_SAVE_TOOLS\b', text))
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
 bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.get('tool_calls') or [])
-print(len(runs), 'runs;', sum(called(r, 'user_tree_save') for r in runs), 'saved;', sum(called(r, 'user_tree_note') for r in runs), 'kept a note;', sum(bare(r) for r in runs), 'called a user_tree tool by its bare name')
+groups = {}
+for r in runs:
+    word = {True: 'on', False: 'off', None: 'unknown'}
+    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)]), []).append(r)
+for (search, rem, opens), rs in sorted(groups.items()):
+    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
 "
 ```
 
@@ -1425,8 +1484,21 @@ The model sometimes calls a tool by its bare name (`user_tree_find`, not
 model may then give up on the user tree for the rest of the run and say the tool was
 missing. Such a run counts as not saving; the last figure says how many runs did this.
 
-The number is written here once at least 20 such runs exist. Whether saving helps, and
-how often a save adds someone already in the tree, are not measured yet.
+| Tool search | Search reminder | Save-tools opening | Runs | Saved | Kept a note | Bare name |
+|---|---|---|---|---|---|---|
+| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | 22 | 17 | 21 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | 5 | 0 | 4 | 0 |
+| either | On | Off | not counted yet | | | |
+| either | On | On: main from `c419c190b` | not counted yet | | | |
+
+With tool search on, the server's tools reach the model only through `ToolSearch`, as
+in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
+reminder off (below), against 17 of 22 with tool search off, on other fixtures. Two things still differ
+from Desktop: the CLI loads `record_read` and `user_tree_note` up front
+(`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
+chat on the remote-devices link never has ("The server's instructions say it once a
+conversation"). Whether saving helps, and how often a save adds someone already in the
+tree, are not measured yet.
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line
@@ -1438,4 +1510,5 @@ counting, or it ran on a branch build. A run that gives no build ID counts.
 |---|---|---|
 | The instructions only, search reminder off: from when the save tools went on the tool list, to 2026-12-18 11:15 UTC | 38 (37 tests) | 1 |
 | The search reminder on: builds from `e3d2e243c` (13 runs) or giving no build (3), to 2026-12-21 19:50 UTC | 16 (16 tests) | 0 |
-| The search reminder, and `person_read`'s and `record_search`'s descriptions | not counted yet | |
+| The search reminder, and `person_read`'s and `record_search`'s descriptions: builds from `c419c190b` (7 runs) or giving no build (1), to 2026-12-22 17:30 UTC | 8 (6 tests) | 1 |
+| Those, and `OWN_TREE_EXPECTED` | not counted yet | |

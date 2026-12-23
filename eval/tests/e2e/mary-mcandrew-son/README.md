@@ -76,8 +76,8 @@ of this Martin with "1887" a ditto in error, the other as a different family's
 child. `image_basis` is now `true`.
 
 **Under Step 1a of `docs/e2e-testing-guide.md`, the child counts are
-unlicensed.** The index carries no children-born column, so no indexed entry
-can check the reading, and no calibration against two other indexed entries on
+unlicensed.** The 1910 index carries no children-born column, so no indexed entry
+can check that page's reading (the 1900 index does: 6 children, 6 living), and no calibration against two other indexed entries on
 either page was done. The draft card's birthplace was likewise read from the
 image. `f2`'s identity rests on indexed fields (Martin as Mary's child in her 1910
 household, and his 23 Sep 1881 birth date on the draft card and in the SSDI); the counts are corroboration, kept on the
