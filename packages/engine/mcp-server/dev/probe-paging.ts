@@ -1,0 +1,12 @@
+import { LOCAL } from "../src/auth/principal.js";
+import { BROWSER_USER_AGENT } from "../src/constants.js";
+import { fsFetch } from "../src/utils/fs-fetch.js";
+const pid = process.argv[2]; const q = process.argv[3] ?? "";
+const res = await fsFetch(LOCAL, `https://api.familysearch.org/platform/tree/persons/${pid}/changes${q}`, { headers: { Accept: "application/x-gedcomx-atom+json", "User-Agent": BROWSER_USER_AGENT } });
+const b = await res.json() as any;
+const es = b.entries ?? [];
+console.log(res.status, "entries", es.length, "links", JSON.stringify(Object.fromEntries(Object.entries(b.links ?? {}).map(([k, v]: any) => [k, v.href]))));
+if (es.length) console.log("newest", new Date(es[0].updated).toISOString().slice(0,10), "oldest", new Date(es.at(-1).updated).toISOString().slice(0,10));
+const kinds = new Set<string>();
+for (const e of es) for (const c of e.changeInfo ?? []) if (c.operation?.endsWith("Delete")) kinds.add(`${c.objectType?.split("/").pop()}@${c.objectModifier?.split("/").pop()}`);
+console.log("delete kinds", [...kinds].join(", "));

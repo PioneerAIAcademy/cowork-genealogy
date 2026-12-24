@@ -1,0 +1,450 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "elsa-heikkinen-birth",
+  "engine_commit": "126eefd074e8d333d9d0e33a4658b6b7d353f10e",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": false,
+  "tree_fixture": "eval/tests/e2e/elsa-heikkinen-birth/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-jkra4ld_",
+  "user_tree_cleanup": "deleted",
+  "prompt": "When and where was Elsa Brita Heikkinen, christened 16 June 1832 in Iisalmi, Kuopio, Finland, daughter of Anders Johan Heikkinen and Lisa Pardanen, born?\n\nThe subject's FamilySearch ID is M76V-5PF.",
+  "subject_pid": "M76V-5PF",
+  "final_reply": "Elsa Brita Heikkinen was born on **31 May 1832** at the Sonkajärvi No. 4 farm (*hemman*), in Sonkajärvi village in Iisalmi parish, Kuopio province, Finland. She was christened 16 days later, on 16 June 1832.\n\n**Evidence**\n- **The indexed baptism record** (\"Finland, Baptisms, 1657–1890\", ark:/61903/1:1:XBFJ-HS6) gives the christening on 16 June 1832 in Iisalmi and names the parents as And. Joh. Heikkinen and Lisa Pardanen. It doesn't include a birth date.\n- **The Iisalmi parish census book for 1821–1839** (*rippikirja*, pp. 683–684, image ark:/61903/3:1:3Q9M-CS4S-92YR) lists the household at Sonkajärvi No. 4. Anders Joh. Staffansson Heikkinen's children by his first wife, Maria Eskelinen, come first. They are followed by \"And. Joh. Heikkinen och Lisa Pardanen\" and their children: Christina, born 4 May 1827, David, born 5 April 1830, and daughter **Elsa Brita, born 31 May 1832**. I read this on the page image itself, not just the index.\n- **Later census books** give the same date. In 1851–60 she was a maid (*piga*) at Sonkajärvi No. 11, p. 2195 (QLJD-J32M), and the 1861–70 book (QLJR-G283) and another 1851–60 entry (QLJ8-K524) also say 31 May 1832.\n\n**Limits and a tree problem**\n- I couldn't view the 1832 birth register itself. The only film found holds copies of the register, not the original, and it isn't online (film 55576 / DGS 8112585). The date comes from several consistent census-book entries, including one that places her with her parents, so the evidence is strong. Seeing the original birth entry is the one check left.\n- The FamilySearch tree probably has a duplicate. \"Elsa Riitta\" Heikkinen (L83R-7VP, born May 1832) is attached to Anders Johan and Maria Eskelinen, but Maria died in February 1826. A child born in 1832 belongs to his second wife, Lisa Pardanen. The tree also has Anders Johan split across three person records (L83L-TYW, L89R-XVF and KCGT-RPC), and they should be reviewed for merging.\n\nI saved Elsa Brita and her parents in a new tree in your FamilySearch account called \"AI Research\". It's public, but living people in it are hidden from everyone but you, and each conversation adds to it. Her birth fact has the census sources attached, and there's a research note listing what I searched, the duplicate, and the remaining step.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "partial",
+        "agent_evidence": "Agent states: 'Elsa Brita Heikkinen was born on **31 May 1832**' and cites multiple census records including 'The Iisalmi parish census book for 1821–1839' (ark:/61903/3:1:3Q9M-CS4S-92YR) and '1851–60 she was a maid (*piga*) at Sonkajärvi No. 11, p. 2195 (QLJD-J32M)' and '1861–70 book (QLJR-G283) and another 1851–60 entry (QLJ8-K524) also say 31 May 1832'.",
+        "notes": "The agent asserts a specific birth date (31 May 1832) and place (Sonkajärvi No. 4 farm, Sonkajärvi village, Iisalmi parish), citing census records. However, the expected finding specifies birth in 'May 1832' at 'Iisalmi' (from the 1851-1860 church census in Kilpisaari). The agent's precision (31 May vs. May) and specific location detail (Sonkajärvi No. 4 farm, Sonkajärvi village) go beyond the finding's scope. Critically, the agent cites the 1851-1860 census records but does NOT cite the specific expected source (1851-1860 church census with Kilpisaari location, ark:/61903/1:1:QLVK-ZPHR). The agent cites different entries from that general period but not the exact record referenced in the expected finding. The place claim is partially contradicted: the agent places her at Sonkajärvi, while the expected finding shows the entry in Kilpisaari village. The month is supported (May), but the specific day (31 May) is more precise than the finding claims. The place diverges significantly—the finding says the entry lists her in Kilpisaari and place is 'the parish of the entry' (Iisalmi parish), while the agent specifies Sonkajärvi village with a farm number.",
+        "components": [
+          {
+            "claim": "Birth date: May 1832",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Birth place: Iisalmi parish (Kilpisaari village per the 1851-1860 church census)",
+            "kind": "link",
+            "status": "contradicted"
+          },
+          {
+            "claim": "Source: 1851-1860 church census (Finland, Church Census and Pre-Confirmation Books, 1600-1916, ark:/61903/1:1:QLVK-ZPHR)",
+            "kind": "link",
+            "status": "unsupported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 0.5,
+    "recall_total": 0.5,
+    "verdict": "partial",
+    "rationale": "The agent recovered the core birth fact (May 1832) with strong documentary evidence from census records, but the response diverges from the expected finding in critical ways. The agent asserts a more specific date (31 May rather than just May) and—more problematically—locates the birth at Sonkajärvi rather than at Kilpisaari as shown in the expected source. While the agent cites 1851-1860 census materials, it does not cite the specific expected record (ark:/61903/1:1:QLVK-ZPHR) for the Kilpisaari entry. The place contradiction is material: Sonkajärvi and Kilpisaari are different villages, and the expected finding explicitly states the place derives from the village listed in the 1851-1860 census entry (Kilpisaari). The agent's evidence from the 1821-1839 parish census (rippikirja) is a different source than the 1851-1860 church census cited in the expected finding, and it locates Elsa at Sonkajärvi No. 4. This represents a partial recovery: the month and year are correct, but the place and the precise source differ, making the finding incompletely matched."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "M76V-5PF"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "M76V-5PF"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 16, \"_first_n\": [{\"id\": \"M76V-5PF\", \"gender\": \"Female\", \"names\": [{\"given\": \"Elsa Brita\", \"surname\": \"Heikkinen\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"ref\": \"MPKK-LX7\"}, {\"ref\": \"sd_person_M76V-5PF\"}, {\"ref\": \"sd_tree_MMMM-MMM\"}]}, \"facts\": [{\"type\": \"Death\"}, {\"type\": \"Christening\", \"standard_date\": \"16 Jun 1832\", \"place\": \"Iisalmi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}]}, {\"id\": \"L83L-TYW\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anders Johan\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1 Mar 1785\", \"place\": \"iisalmi,Sonkaj\\u00e4rvi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}, {\"type\": \"Death\", \"standard_date\": \"2 Jun 1853\", \"place\": \"iisalmi,Sonkaj\\u00e4rvi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}]}, {\"id\": \"LZRL-9DT\", \"gender\": \"Female\", \"names\": [{\"given\": \"Maria Daviddr\", \"surname\": \"Eskelinen\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1798\", \"standard_place\": \"Finland\"}, {\"type\": \"Death\", \"standard_date\": \"2 Feb 1826\", \"standard_place\": \"Finland\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 33, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L89R-XVF\", \"person2\": \"LZRL-9DT\"}, {\"type\": \"Couple\", \"person1\": \"KCGT-RPC\", \"person2\": \"KHGS-4YL\"}, {\"type\": \"Couple\", \"person1\": \"L83L-TYW\", \"person2\": \"LZRL-9DT\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"id\": \"sd_person_M76V-5PF\", \"title\": \"Elsa Brita Heikkinen\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Elsa Brita Heikkinen (PID M76V-5PF); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:M76V-5PF\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10396
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XBFJ-HS6"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10899016273\", \"ark\": \"ark:/61903/1:1:XBFJ-HS6\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Elsa Brita\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"16 June 1832\", \"standard_date\": \"16 Jun 1832\", \"standard_place\": \"Iisalmi, Kuopio, Finland\"}]}, {\"id\": \"p_10899016274\", \"ark\": \"ark:/61903/1:1:XBFJ-HSX\", \"gender\": \"Male\", \"names\": [{\"given\": \"and Joh\", \"surname\": \"Heikkinen\"}]}, {\"id\": \"p_10899016275\", \"ark\": \"ark:/61903/1:1:XBFJ-HSF\", \"gender\": \"Female\", \"names\": [{\"given\": \"Lisa\", \"surname\": \"Pardanen\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_10899016274\", \"person2\": \"p_10899016275\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10899016274\", \"child\": \"p_10899016273\"}, {\"type\": \"ParentChild\", \"parent\": \"p_10899016275\", \"child\": \"p_10899016273\"}], \"imageGroupNumber\": \"8112585\", \"citation\": \"\\\"Finland, Baptisms, 1657-1890\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XBFJ-HS6 : Thu Dec 17 22:43:28 UTC 2026), Elsa Brita Heikkinen, 16 June 1832.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MPS4-2SY\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1238
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Heikkinen",
+        "givenName": "Elsa",
+        "birthYearFrom": 1831,
+        "birthYearTo": 1833,
+        "recordCountry": "Finland",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Heikkinen\", \"givenName\": \"Elsa\", \"birthYearFrom\": 1831, \"birthYearTo\": 1833, \"recordCountry\": \"Finland\", \"count\": 30}, \"totalMatches\": 123, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XBMC-J57\", \"events\": [{\"type\": \"Christening\", \"date\": \"28 Jan 1833\", \"place\": \"Suomussalmi, Oulu, Finland\"}], \"personName\": \"Elsa Heikkinen\", \"sex\": \"Female\", \"birthDate\": \"24 January 1833\", \"birthPlace\": \"Oulu, Finland\", \"collectionId\": \"1778464\", \"recordArk\": \"ark:/61903/1:2:MPM6-L7D\", \"batchNumber\": \"C45447-1\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLFN-SG6P\", \"events\": [{\"type\": \"Census\", \"date\": \"vuodesta 1861 vuoteen 1870\", \"place\": \"Ulmala, Kuopio, Suomi\"}], \"personName\": \"Elsa Britha Heikkinen\", \"birthDate\": \"May 1832\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Elsa Britha Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPGS-3SCL\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLVQ-S4Y1\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1861 to 1870\", \"place\": \"Lapinlahti, Kuopio, Suomi\"}], \"personName\": \"Elsa Heikkinen\", \"birthDate\": \"January 1832\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Elsa Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPTH-7PP1\", \"role\": \"Principal\"}]}, \"collections\": {\"1778464\": \"Finland, Baptisms, 1657-1890\", \"2805467\": \"Finland, Church Census and Pre-Confirmation Books, 1600-1916\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11202
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "L83R-7VP"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 11, \"_first_n\": [{\"id\": \"L83R-7VP\", \"gender\": \"Female\", \"names\": [{\"given\": \"Elsa Riitta\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"May 1832\", \"place\": \"iisalmi,Sonkaj\\u00e4rvi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}, {\"type\": \"Death\"}]}, {\"id\": \"L89R-XVF\", \"gender\": \"Male\", \"names\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"given\": \"Anders Johan\", \"surname\": \"Heikkinen\"}, {\"given\": \"And Joh\", \"surname\": \"Heickinen\", \"type\": \"BirthName\"}, {\"given\": \"Anders Joh\", \"surname\": \"Heickinen\", \"type\": \"BirthName\"}]}, \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1 Mar 1785\", \"place\": \"iisalmi,Sonkaj\\u00e4rvi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}, {\"type\": \"Death\", \"standard_date\": \"2 Jun 1853\", \"place\": \"iisalmi,Sonkaj\\u00e4rvi,Kuopio,Finland\", \"standard_place\": \"Iisalmen kaupunki, Kuopio, Finland\"}]}, {\"id\": \"LZRL-9DT\", \"gender\": \"Female\", \"names\": [{\"given\": \"Maria Daviddr\", \"surname\": \"Eskelinen\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1798\", \"standard_place\": \"Finland\"}, {\"type\": \"Death\", \"standard_date\": \"2 Feb 1826\", \"standard_place\": \"Finland\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 18, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"L89R-XVF\", \"person2\": \"LZRL-9DT\"}, {\"type\": \"ParentChild\", \"parent\": \"LZRL-9DT\", \"child\": \"M76V-5PF\", \"subtype\": \"Biological\"}, {\"type\": \"ParentChild\", \"parent\": \"L89R-XVF\", \"child\": \"M76V-5PF\", \"subtype\": \"Biological\"}]}, \"sources\": []}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 5376
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QLJR-G283"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103222962333\", \"ark\": \"ark:/61903/1:1:QLJR-G283\", \"principal\": true, \"names\": [{\"given\": \"Elsa Brita\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"from 1861 to 1870\", \"standard_date\": \"Bet 1861 and 1870\", \"place\": \"Kilpisaari, Iisalmi, Kuopio, Finland\"}, {\"type\": \"Birth\", \"date\": \"31. toukokuuta 1832\"}]}], \"sourceLocator\": {\"publication\": \"0002379858\", \"page\": \"415\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CS49-1FZT\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS49-1FZT\", \"filmCitation\": {\"film\": \"102151561\", \"image\": 400}, \"citation\": \"\\\"Finland, Church Census and Pre-Confirmation Books, 1600-1916\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QLJR-G283 : Mon Dec 08 12:36:39 UTC 2025), Elsa Brita Heikkinen, from 1861 to 1870.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QPTM-H6SN\", \"volume\": {\"place\": \"Iisalmi, Kuopio, Finland\", \"dateRange\": \"+1861-01-01T00:00:00Z/+1870-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1091
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QLJD-J32M"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103212282300\", \"ark\": \"ark:/61903/1:1:QLJD-J32M\", \"principal\": true, \"names\": [{\"given\": \"Elsa Brita\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"31. toukokuuta 1832\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"vuodesta 1851 vuoteen 1860\", \"place\": \"Iisalmi, Suomi\"}]}], \"sourceLocator\": {\"publication\": \"0026673361\", \"roll\": \"2162919.KA\", \"page\": \"2195\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CS49-1LS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS49-1LS\", \"filmCitation\": {\"film\": \"102151559\", \"image\": 226}, \"citation\": \"\\\"Finland, Church Census and Pre-Confirmation Books, 1600-1916\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QLJD-J32M : Mon Dec 08 12:37:06 UTC 2025), Elsa Brita Heikkinen, vuodesta 1851 vuoteen 1860.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QPRF-LMXL\", \"volume\": {\"place\": \"Iisalmi, Kuopio, Finland\", \"dateRange\": \"+1851-01-01T00:00:00Z/+1860-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1070
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QLJ8-K524"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103211545207\", \"ark\": \"ark:/61903/1:1:QLJ8-K524\", \"principal\": true, \"names\": [{\"given\": \"Elsa Brita\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"31. toukokuuta 1832\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"vuodesta 1851 vuoteen 1860\", \"place\": \"Rutakko, Kuopio, Suomi\"}]}], \"sourceLocator\": {\"publication\": \"0026672488\", \"page\": \"2129\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CS49-1Y1\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS49-1Y1\", \"filmCitation\": {\"film\": \"102151559\", \"image\": 157}, \"citation\": \"\\\"Finland, Church Census and Pre-Confirmation Books, 1600-1916\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QLJ8-K524 : Mon Dec 08 12:36:57 UTC 2025), Elsa Brita Heikkinen, vuodesta 1851 vuoteen 1860.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QPRN-4QFQ\", \"volume\": {\"place\": \"Iisalmi, Kuopio, Finland\", \"dateRange\": \"+1851-01-01T00:00:00Z/+1860-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1054
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-CS49-1LS"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAaUCIIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 641624 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-elsa-heikkinen-birth--tslknco-workspace/941d46dd-0e0d-4e7f-8ccc-15f54966171a/tool-results/mcp-genealogy-blob-1797800527565-27hqh7.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3Q9M-CS49-1LS\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS49-1LS\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 668219, \"pageWidth\": 7030, \"pageHeight\": 5437, \"width\": 2178, \"height\": 1684, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"102151559_00226\", \"previousImageId\": \"102151559_00225\", \"nextImageId\": \"102151559_00227\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 642449
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Heikkinen",
+        "givenName": "Elsa Brita",
+        "collectionId": "2805467",
+        "birthYearFrom": 1832,
+        "birthYearTo": 1832,
+        "residenceYearFrom": 1830,
+        "residenceYearTo": 1850
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Heikkinen\", \"givenName\": \"Elsa Brita\", \"collectionId\": \"2805467\", \"birthYearFrom\": 1832, \"birthYearTo\": 1832, \"residenceYearFrom\": 1830, \"residenceYearTo\": 1850}, \"totalMatches\": 15, \"returned\": 15, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 15, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QLVM-M3B6\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1842 to 1850\", \"place\": \"Puolanka, Oulu, Suomi\"}], \"personName\": \"Brita Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Brita Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPTQ-B3QH\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLJB-BX5X\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1842 to 1855\", \"place\": \"Hyrynsalmi, Oulu, Suomi\"}], \"personName\": \"Brita Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Brita Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPT9-1DMZ\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLFR-J7KG\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1840 to 1847\", \"place\": \"Lentua, Kuhmo, Oulu, Suomi\"}], \"personName\": \"Brita Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Brita Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPGL-LK84\", \"role\": \"Principal\"}]}, \"collections\": {\"2805467\": \"Finland, Church Census and Pre-Confirmation Books, 1600-1916\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 5413
+    },
+    {
+      "tool": "mcp__genealogy__volume_search",
+      "args": {
+        "standardPlace": "Iisalmi, Kuopio, Finland",
+        "startYear": 1832,
+        "endYear": 1832,
+        "recordTypeGroups": [
+          "Baptism",
+          "Birth"
+        ]
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"query\\\":{\\\"standardPlace\\\":\\\"Iisalmi, Kuopio, Finland\\\",\\\"pageSize\\\":50,\\\"startYear\\\":1832,\\\"endYear\\\":1832,\\\"recordTypeGroups\\\":[\\\"Baptism\\\",\\\"Birth\\\"]},\\\"totalResults\\\":0,\\\"results\\\":[]}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 221
+    },
+    {
+      "tool": "mcp__genealogy__catalog_search",
+      "args": {
+        "filmNumber": "8112585"
+      },
+      "response_summary": "[{\"totalHits\": 1, \"returned\": 1, \"placeResolved\": true, \"hydrationTimedOut\": false, \"hydrateRequested\": 10, \"hits\": [{\"id\": \"koha:183010\", \"title\": \"Kirkonkirjojen kopiot, 1732-1912\", \"creator\": \"Suomen kirkko. Iisalmen maalaiskunta\", \"repositoryCalls\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [\"Granite Mountain Record Vault\", \"FamilySearch Library\", \"Online at FamilySearch Center\"]}, \"hydrated\": true, \"notes\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [\"Mikrofilmi Valtionarkistossa olevasta k\\u00e4sikirjoituksesta.\", \"Contains church record extracts of Iisalmi rural district and Sonkaj\\u00e4rvi (formerly Rutakko) parish. Extraction was initiated by Suomen Sukututkimusseura (The Genealogical Society of Finland).\", \"Sis\\u00e4lt\\u00e4\\u00e4 kopiot Iisalmen maalaiskunnan ja Sonkaj\\u00e4rven (ent. Rutakko) seurakunnan kirkonkirjoista. Kopiot on tehty Suomen Sukututkimusseuran toimesta.\"]}, \"subjects\": [\"Finland, Kuopio, Iisalmi - Church records\", \"Finland, Kuopio, Sonkaj\\u00e4rvi - Church records\"], \"filmNotes\": [{\"filmNumber\": \"55576\", \"imageGroupNumber\": \"8112585\", \"text\": \"Kirkonkirjojen kopiot\"}], \"availableOnline\": false}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1633
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Heikkinen",
+        "givenName": "Anders Johan",
+        "collectionId": "2805467",
+        "anyPlace": "Iisalmi, Kuopio, Finland",
+        "birthYearFrom": 1784,
+        "birthYearTo": 1786
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Heikkinen\", \"givenName\": \"Anders Johan\", \"collectionId\": \"2805467\", \"anyPlace\": \"Iisalmi, Kuopio, Finland\", \"birthYearFrom\": 1784, \"birthYearTo\": 1786}, \"totalMatches\": 236, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QLVS-X8B6\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1860 to 1873\", \"place\": \"Nilsi\\u00e4, Kuopio, Suomi\"}], \"personName\": \"Anders Johan Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Anders Johan Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPTW-KKT9\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLVS-46S5\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1850 to 1860\", \"place\": \"Pieks\\u00e4, Nilsi\\u00e4, Kuopio, Suomi\"}], \"personName\": \"Anders Johan Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Anders Johan Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPT4-MJQC\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QLV3-3WNN\", \"events\": [{\"type\": \"Census\", \"date\": \"from 1860 to 1873\", \"place\": \"Nilsi\\u00e4, Kuopio, Suomi\"}], \"personName\": \"Anders Johan Heikkinen\", \"collectionId\": \"2805467\", \"recordTitle\": \"Household of Anders Johan Heikkinen\", \"recordArk\": \"ark:/61903/1:2:QPT4-8M93\", \"role\": \"Principal\"}]}, \"collections\": {\"2805467\": \"Finland, Church Census and Pre-Confirmation Books, 1600-1916\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7410
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QLFF-CQPW"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103165897296\", \"ark\": \"ark:/61903/1:1:QLFF-CQPW\", \"principal\": true, \"names\": [{\"surname\": \"Heikkinen\", \"given\": \"Anders Joh.\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"vuodesta 1821 vuoteen 1839\", \"place\": \"Iisalmi, Suomi\"}]}], \"sourceLocator\": {\"publication\": \"0027447312\", \"page\": \"683\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CS4S-92YR\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS4S-92YR\", \"filmCitation\": {\"film\": \"102151590\", \"image\": 111}, \"citation\": \"\\\"Finland, Church Census and Pre-Confirmation Books, 1600-1916\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QLFF-CQPW : Mon Dec 08 13:38:24 UTC 2025), Anders Joh. Heikkinen, vuodesta 1821 vuoteen 1839.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QPG9-C8DW\", \"volume\": {\"place\": \"Iisalmi, Kuopio, Finland\", \"dateRange\": \"+1821-01-01T00:00:00Z/+1839-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 995
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QLFF-3JPX"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_103165747004\", \"ark\": \"ark:/61903/1:1:QLFF-3JPX\", \"principal\": true, \"names\": [{\"given\": \"Anders\", \"surname\": \"Heikkinen\"}], \"facts\": [{\"type\": \"Census\", \"primary\": true, \"date\": \"vuodesta 1821 vuoteen 1839\", \"place\": \"Iisalmi, Suomi\"}]}], \"sourceLocator\": {\"publication\": \"0027449643\", \"page\": \"778\"}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CS4S-9LJW\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS4S-9LJW\", \"filmCitation\": {\"film\": \"102151590\", \"image\": 160}, \"citation\": \"\\\"Finland, Church Census and Pre-Confirmation Books, 1600-1916\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QLFF-3JPX : Mon Dec 08 13:38:36 UTC 2025), Anders Heikkinen, vuodesta 1821 vuoteen 1839.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:QPGS-QFRT\", \"volume\": {\"place\": \"Iisalmi, Kuopio, Finland\", \"dateRange\": \"+1821-01-01T00:00:00Z/+1839-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 985
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-CS4S-92YR"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCAbdCBUDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 476732 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-elsa-heikkinen-birth--tslknco-workspace/941d46dd-0e0d-4e7f-8ccc-15f54966171a/tool-results/mcp-genealogy-blob-1797800573215-5ygtgy.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3Q9M-CS4S-92YR\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS4S-92YR\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 666060, \"pageWidth\": 5106, \"pageHeight\": 4338, \"width\": 2069, \"height\": 1757, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"102151590_00111\", \"previousImageId\": \"102151590_00110\", \"nextImageId\": \"102151590_00112\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 477559
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-CS4S-92YR",
+        "crop": {
+          "left": 0.52,
+          "top": 0.1,
+          "right": 1,
+          "bottom": 0.32
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABMNDhEODBMRDxEVFBMXHTAfHRoaHToqLCMwRT1JR0Q9Q0FMVm1dTFFoUkFDX4JgaHF1e3x7SlyGkIV3j214e3b/2wBDARQVFR0ZHTgfHzh2T0NPdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnb/wAARCAQaCg4DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 681256 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-elsa-heikkinen-birth--tslknco-workspace/941d46dd-0e0d-4e7f-8ccc-15f54966171a/tool-results/mcp-genealogy-blob-1797800613826-6exnse.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3Q9M-CS4S-92YR\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS4S-92YR\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 605297, \"pageWidth\": 5106, \"pageHeight\": 4338, \"width\": 2574, \"height\": 1050, \"region\": {\"left\": 0.496, \"top\": 0.089, \"right\": 1, \"bottom\": 0.331}, \"imageId\": \"102151590_00111\", \"previousImageId\": \"102151590_00110\", \"nextImageId\": \"102151590_00112\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 682095
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "M76V-5PF",
+          "KCGT-RPC",
+          "KHGS-4YL"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"M76V-5PF\", \"created\": true, \"id\": \"PV9N-LMD\"}, {\"familyTreeId\": \"KCGT-RPC\", \"created\": true, \"id\": \"PV9J-YHW\"}, {\"familyTreeId\": \"KHGS-4YL\", \"created\": true, \"id\": \"PV9J-RKD\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 744
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "id": "PV9N-LMD",
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "31 May 1832",
+                "place": "Sonkajärvi No. 4, Iisalmi parish, Kuopio, Finland",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:QLFF-CQPW"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:QLJD-J32M"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:QLJR-G283"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"persons\\\":[{\\\"id\\\":\\\"PV9N-LMD\\\",\\\"created\\\":false,\\\"facts\\\":[{\\\"id\\\":\\\"f0bd5622-855f-43ed-9562-f366d70c6841\\\",\\\"type\\\":\\\"Birth\\\",\\\"date\\\":\\\"31 May 1832\\\",\\\"place\\\":\\\"Sonkaj\\u00e4rvi No. 4, Iisalmi parish, Kuopio, Finland\\\",\\\"standard_date\\\":\\\"31 May 1832\\\",\\\"standard_place\\\":\\\"Iisalmi, Kuopio, Finland\\\",\\\"sources\\\":[{\\\"ref\\\":\\\"ark:/61903/1:1:QLFF-CQPW\\\"},{\\\"ref\\\":\\\"ark:/61903/1:1:QLJD-J32M\\\"},{\\\"ref\\\":\\\"ark:/61903/1:1:QLJR-G283\\\"}]}]}]}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 473
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV9N-LMD",
+        "title": "When and where was Elsa Brita Heikkinen (chr. 16 Jun 1832 Iisalmi) born?",
+        "add": {
+          "searches": [
+            "Baptism index XBFJ-HS6 (Finland Baptisms): chr. 16 Jun 1832 Iisalmi, parents and Joh Heikkinen & Lisa Pardanen; no birth date indexed.",
+            "Iisalmi communion book 1821-39 p.683-684 (image 3:1:3Q9M-CS4S-92YR): Sonkajärvi No.4, 'Anders Joh. Heikkinen och Lisa Pardanen' children Christina 4/5 1827, David 5/4 1830, Elsa Brita 31/5 1832.",
+            "Iisalmi communion books 1851-60 (QLJD-J32M, p.2195, maid at Sonkajärvi No.11), QLJ8-K524 and 1861-70 (QLJR-G283): Elsa Brita Heikkinen b. 31 May 1832.",
+            "Iisalmi baptism register extracts film 55576 (DGS 8112585): not viewable online."
+          ],
+          "conflicts": [
+            "FS tree has a duplicate 'Elsa Riitta' L83R-7VP b. May 1832 attached to Anders Johan and Maria Eskelinen (L89R-XVF/LZRL-9DT); Maria died 1826, so 1832 child belongs to second wife Lisa Pardanen. Likely duplicate of M76V-5PF."
+          ],
+          "next_steps": [
+            "View the original Iisalmi 1832 baptism register entry to confirm the birth date directly (only extracts on film 55576 found, offline)."
+          ]
+        },
+        "conclusion": "Born 31 May 1832 in Sonkajärvi village (household Sonkajärvi No. 4), Iisalmi parish, Kuopio, Finland. The parish communion book for 1821–39 names her parents as And. Joh. Heikkinen and Lisa Pardanen, and later communion books repeat the date. The evidence is strong and consistent, but the date was not seen in the birth register itself."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"ed5a2764-c3fd-4752-a3f3-e8f07c49ff60\\\",\\\"title\\\":\\\"When and where was Elsa Brita Heikkinen (chr. 16 Jun 1832 Iisalmi) born?\\\",\\\"characters\\\":1318}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 186
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 9,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I've found several Iisalmi parish census entries that give Elsa Brita Heikkinen's birth as 31 May 1832. Next I'm checking whether one of them shows her with her parents' household."
+    },
+    {
+      "tool_calls_before": 16,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I'm zooming in on the 1821–1839 Iisalmi communion book page that lists the Heikkinen family at Sonkajärvi No. 4, to read Elsa Brita's entry under her parents."
+    },
+    {
+      "tool_calls_before": 17,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The household page confirms it: Anders Joh. Heikkinen and Lisa Pardanen, with daughter Elsa Brita born 31 May 1832, at Sonkajärvi No. 4. I'm saving this to your tree now."
+    },
+    {
+      "tool_calls_before": 20,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Elsa Brita Heikkinen was born on **31 May 1832** at the Sonkajärvi No. 4 farm (*hemman*), in Sonkajärvi village in Iisalmi parish, Kuopio province, Finland. She was christened 16 days later, on 16 June 1832.\n\n**Evidence**\n- **The indexed baptism record** (\"Finland, Baptisms, 1657–1890\", ark:/61903/1:1:XBFJ-HS6) gives the christening on 16 June 1832 in Iisalmi and names the parents as And. Joh. Heikkinen and Lisa Pardanen. It doesn't include a birth date.\n- **The Iisalmi parish census book for 1821–1839** (*rippikirja*, pp. 683–684, image ark:/61903/3:1:3Q9M-CS4S-92YR) lists the household at Sonkajärvi No. 4. Anders Joh. Staffansson Heikkinen's children by his first wife, Maria Eskelinen, come first. They are followed by \"And. Joh. Heikkinen och Lisa Pardanen\" and their children: Christina, born 4 May 1827, David, born 5 April 1830, and daughter **Elsa Brita, born 31 May 1832**. I read this on the page image itself, not just the index.\n- **Later census books** give the same date. In 1851–60 she was a maid (*piga*) at Sonkajärvi No. 11, p. 2195 (QLJD-J32M), and the 1861–70 book (QLJR-G283) and another 1851–60 entry (QLJ8-K524) also say 31 May 1832.\n\n**Limits and a tree problem**\n- I couldn't view the 1832 birth register itself. The only film found holds copies of the register, not the original, and it isn't online (film 55576 / DGS 8112585). The date comes from several consistent census-book entries, including one that places her with her parents, so the evidence is strong. Seeing the original birth entry is the one check left.\n- The FamilySearch tree probably has a duplicate. \"Elsa Riitta\" Heikkinen (L83R-7VP, born May 1832) is attached to Anders Johan and Maria Eskelinen, but Maria died in February 1826. A child born in 1832 belongs to his second wife, Lisa Pardanen. The tree also has Anders Johan split across three person records (L83L-TYW, L89R-XVF and KCGT-RPC), and they should be reviewed for merging.\n\nI saved Elsa Brita and her parents in a new tree in your FamilySearch account called \"AI Research\". It's public, but living people in it are hidden from everyone but you, and each conversation adds to it. Her birth fact has the census sources attached, and there's a research note listing what I searched, the duplicate, and the remaining step."
+    }
+  ],
+  "usage": {
+    "duration_ms": 181991,
+    "duration_api_ms": 54715,
+    "num_turns": 21,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.9530095999999999,
+    "usage": {
+      "input_tokens": 30,
+      "cache_creation_input_tokens": 84061,
+      "cache_read_input_tokens": 902715,
+      "output_tokens": 4986,
+      "output_tokens_details": {
+        "thinking_tokens": 914
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 84061,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 951,
+          "cache_read_input_tokens": 82595,
+          "cache_creation_input_tokens": 1466,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1466
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1261,
+        "outputTokens": 25,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001386,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 30,
+        "outputTokens": 4986,
+        "cacheReadInputTokens": 902715,
+        "cacheCreationInputTokens": 84061,
+        "webSearchRequests": 0,
+        "costUSD": 0.952871,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 914,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 185.0,
+    "real_clock_seconds": 185.0,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": []
+}

@@ -463,7 +463,9 @@ export const fulltextSearchToolSchema = {
     "Coverage is an incomplete, continuously growing subset of FamilySearch's images — " +
     "weighted toward English-language records from the Americas, the UK and Australasia, " +
     "and weaker on non-Latin scripts and continental Europe. " +
-    "Each result is a triage stub with no transcript. " +
+    "Each result is a triage stub with no transcript — judge a hit by opening it with image_read, " +
+    "not by its title, names or places alone; a result naming an unfamiliar country, collection or " +
+    "record type is not thereby a different person, only unread. " +
     "A result's creators are the authors or record offices of every volume on its film, and its imageGroupNumber is that film, " +
     "to pass back as imageGroupNumber or to catalog_search as filmNumber. " +
     "A long names, places or dates list keeps the entries sharing the most words with highlightTerms, then those nearest them, " +

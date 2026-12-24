@@ -637,11 +637,12 @@ Strict surname + birth-place match:
 | `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
 | `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
+| `treePersons` | object \| undefined | Present **only** on a search for a named person's death or burial whose tree search found anyone: the Family Tree people with the search's name, birth and death, from one `person_search` call the tool makes. **Serialized before `results`.** See below. |
 
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `relativeNamed`, `resultsCut`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `exactRelativeName`, `countryName`, `subdivisionName`, `relativeNamed`, `treePersons`, `resultsCut`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -858,12 +859,14 @@ the country) and changed no other answer.
   from 1880, `US_RELATIONSHIP_COLUMN_FROM`), England and Wales and Scotland (the
   column from 1851, `BRITISH_RELATIONSHIP_COLUMN_FROM`; both constants are also
   read by `research_log_append`'s pre-1880 gate), the heads-only Illinois 1855
-  and 1865 and Wisconsin 1855-1895 state censuses, the Colorado and Florida 1885
-  state censuses, and Norway 1801, 1865, 1891 and 1900. Each row outside the US
+  and 1865 and Wisconsin 1855-1895 state censuses, the state censuses that name
+  everyone and state relationships (Colorado 1885, Florida 1885 and 1935,
+  Kansas 1925, Nebraska 1885, New York 1855, 1905, 1915 and 1925, Rhode Island
+  1885, 1905, 1915 and 1925, Wisconsin 1905), and Norway 1801, 1865, 1891 and
+  1900. Each row outside the US
   federal and British censuses cites, in a comment beside it, the FamilySearch
   wiki page its `schedule` was read from. Rows with no `schedule` are blank: the
-  wiki did not settle them (North Dakota 1915 and 1925, Mexico 1930) or no one
-  has read their page yet.
+  wiki page did not settle them or no one has read it yet.
 - `fragmentYears` — years searched whose census of the place survives only as
   fragments.
 - With `recordType: "census"` and no census of the years searched, `schedules`
@@ -923,6 +926,50 @@ Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
 
 ```json
 "childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
+```
+
+### `treePersons` — the tree people a death or burial search matches
+
+The Family Tree can hold one person twice: under the name a family knew her by,
+and, added from her death record, under the name she died with. A widow who
+married again is indexed at her death under her last husband's surname, so a
+record search under the name she is known by does not reach it. Live
+(2026-12-21): a widow last seen as Ida H. Stewart in Sedgwick County, Kansas, in
+1915 is in the Find a Grave index as "Ida H. Huffman Amend", died 1919, Wichita
+(`ark:/61903/1:1:QVVT-LF6F`); the tree holds her a second time as M48P-LL4,
+"Ida Stewart", died 15 July 1919 at Wichita, whose sources give the 1916
+marriage. A comparison test's arms searched her death only as Stewart and never
+reached either. The fact written in two skills changed no run, and neither did
+an advice note on this tool: 0 of 3 each time. Mapped to a tree search, four of
+the record searches those runs sent put M48P-LL4 first to third.
+
+So `recordSearchTool` makes one `person_search` call of its own when the search
+names a person (`givenName` and `surname`) and looks for a death or burial: a
+`recordType` of `death` or `cemetery`, or, with no `recordType`, a
+`deathYearFrom`, `deathYearTo` or `deathPlace`. A later page (`offset` above 0)
+makes none. The tree search sends the name, `sex`, the birth years (both ends)
+and `birthPlace`, the death years (both ends) and `deathPlace`, which a search
+held to a state by `recordSubdivision` and `recordCountry` gives as
+`<subdivision>, <country>`; and `count` 5. It runs once per call, from the
+input as given, at the same time as the record search and its country-name
+retries, so a death search waits for the slower of the two. It makes none when the run has a starting-tree fixture
+(`treeFixture`): live Family Tree still holds the answer the fixture hides,
+which is why a lite run refuses `person_search` itself.
+
+Each tree person is `personId`, `name` (the preferred name), and `birth` and
+`death` (date and place, as the tree gives them), each left out when the tree
+gives none. When the tree search finds nobody, or fails, the answer has no
+block and is otherwise unchanged. Like the advice notes, the block's `note`
+states what it is and gives no next search.
+
+Computed by `treePersonsSearchInput(input)` and `treePersonsBlock(answer)` in
+`utils/tree-persons.ts`.
+
+```json
+"treePersons": {
+  "note": "Family Tree people with this search's name, birth and death, from the tree, not the records. ...",
+  "persons": [{ "personId": "M48P-LL4", "name": "Ida Stewart", "birth": "about 1856, Parkersburg, Wood, Virginia, United States", "death": "15 July 1919, Wichita, Sedgwick, Kansas, United States" }]
+}
 ```
 
 ### `exactRelativeName` — a relative's name held to its exact form
@@ -2117,6 +2164,14 @@ either and importing from the other would make the two mutually importing.
 - `searchFoundNobody(out)` — the did-not-identify-the-subject test.
 - `SURNAME_FIELDS`, `PATRONYMIC_ABBREVIATIONS`, `SURNAME_VARIANT_HINTS_NOTE`.
 
+### `packages/engine/mcp-server/src/utils/tree-persons.ts`
+
+- `treePersonsSearchInput(input)` — the `person_search` input for a death or
+  burial search's tree people, or `undefined` when the search gets none.
+- `treePersonsBlock(answer)` — the `treePersons` block for a `person_search`
+  answer, or `undefined` when it holds nobody.
+- `TREE_PERSONS_COUNT`, `TREE_PERSONS_NOTE`.
+
 ### `packages/engine/mcp-server/src/utils/search-advice.ts`
 
 - `searchAdvice(input, out)` — everything `record_search` adds to say how to
@@ -2283,6 +2338,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 121 | A mother search's `otherParents` lists the fathers | Other parents, mother search |
 | 122 | A search naming both parents, or only a spouse, has no `otherParents` | No other parent |
 | 123 | A page cut by `resultsCut` has `otherParents` built from the rows shown only | Cut page summary |
+| 124 | A named person's death or burial search makes one tree search and carries `treePersons` before `results`; a failed tree search leaves the answer unchanged; any other search, a later page, and a run with a starting-tree fixture make none | `treePersons` |
 
 `tests/utils/user-limits.test.ts`: `recordSearchCost` is 0 for `count=0` (any
 offset) and 1 for a URL with no `count`, an empty one, or `count=00`.

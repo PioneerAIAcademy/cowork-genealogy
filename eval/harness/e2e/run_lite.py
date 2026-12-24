@@ -78,6 +78,7 @@ from e2e.lite import (
     LITE_SCHEMA_VERSION,
     MCP_PREFIX,
     SKILL_TOOL,
+    TOOL_SEARCH_TOOL,
     TREE_TOOLS,
     backstop,
     bare_tool_name,
@@ -100,6 +101,7 @@ from e2e.lite import (
     plugin_name,
     real_pid,
     refusal,
+    search_reminder_on,
     server_lacks_tree_fixture,
     server_lacks_user_tree_name,
     skill_call_name,
@@ -108,7 +110,13 @@ from e2e.lite import (
     subject_pid,
     unknown_tools,
 )
-from e2e.mcp_health import classify_server_status, genealogy_mcp_config, should_abort_at_init
+from e2e.mcp_health import (
+    backstop_fired,
+    classify_server_status,
+    genealogy_mcp_config,
+    should_abort_at_init,
+    tool_search_miss_streak,
+)
 from e2e.lite_support import (
     DEFAULT_MCP_SERVER_ENTRY,
     REPO_ROOT,
@@ -188,12 +196,14 @@ def build_lite_options(
     server_env: dict[str, str] | None = None,
     skills: tuple[str, ...] = (),
     plugin_dir: Path | str | None = None,
+    tool_search: bool = False,
 ) -> ClaudeAgentOptions:
     """The SDK options of a lite run (spec §17.3), one builder for the run and the dry run.
 
     ``setting_sources=[]`` loads nothing from the empty workspace; ``tools=[]`` drops
-    every built-in tool and ``disallowed_tools`` names them again; tool search is off,
-    so the server's schemas load up front. The genealogy server is the one every run
+    every built-in tool and ``disallowed_tools`` names them again. Tool search is off by
+    default, so the server's schemas load up front; ``tool_search`` turns it on, as in
+    Claude Desktop, and the model then holds ``ToolSearch`` to find the deferred tools. The genealogy server is the one every run
     spawns, and once it serves only the lite list that is all the model sees.
     ``max_budget_usd`` is the CLI's own spend cap, ``None`` (the default) for none: the
     fixture's cost cap is then a label, as in e2e-test-spec.md §17.2. ``effort`` passes through; ``None``
@@ -218,14 +228,14 @@ def build_lite_options(
     return ClaudeAgentOptions(
         cwd=str(workspace),
         setting_sources=[],
-        tools=[SKILL_TOOL] if skills else [],
+        tools=[*([SKILL_TOOL] if skills else []), *([TOOL_SEARCH_TOOL] if tool_search else [])],
         mcp_servers=genealogy_mcp_config(mcp_server_entry, server_env),
         strict_mcp_config=True,
         allowed_tools=["mcp__genealogy"],
-        disallowed_tools=list(backstop(bool(skills))),
+        disallowed_tools=list(backstop(bool(skills), tool_search)),
         **with_skills,
         permission_mode="dontAsk",
-        env=env_for_sdk(resolve_auth(), tool_search=False),
+        env=env_for_sdk(resolve_auth(), tool_search=tool_search),
         model=model,
         effort=effort,
         max_turns=max_turns,
@@ -520,13 +530,16 @@ async def run_lite_turn(
     tree_ids: frozenset[str] | None = None,
     skills: tuple[str, ...] = (),
     plugin_dir: Path | None = None,
+    tool_search: bool = False,
 ) -> dict[str, Any]:
     """Ask the run's one question and return its record: ``tool_calls`` (the shape
     every e2e log uses), ``narration``, ``usage``, ``aborted_reason``, ``error``,
     ``blocked_tree_reads``, ``blocked_context_calls``, and ``skills_offered`` (the
     plugin's skills the session listed at its start) and ``skills_loaded`` (those a
     ``Skill`` call loaded). One turn, no resume, no nudges. ``skills`` are the run's
-    skills and ``plugin_dir`` its copy of the plugin; with none the run holds no skill."""
+    skills and ``plugin_dir`` its copy of the plugin; with none the run holds no skill.
+    ``tool_search`` on, the run holds ``ToolSearch``, and three no-match searches before
+    any genealogy call end it ``mcp_unavailable`` (``mcp_health.tool_search_miss_streak``)."""
     tool_calls: list[dict[str, Any]] = []
     narration: list[dict[str, Any]] = []
     pending: dict[str, dict[str, Any]] = {}
@@ -534,7 +547,7 @@ async def run_lite_turn(
     blocked_context_calls: list[dict[str, Any]] = []
     usage: dict[str, Any] = {}
     streamed: dict[str, dict[str, int]] = {}
-    state: dict[str, Any] = {"aborted": None, "error": None, "calls": 0, "drained": 0}
+    state: dict[str, Any] = {"aborted": None, "error": None, "calls": 0, "mcp_calls": 0, "misses": 0, "drained": 0}
     offered: list[str] = []
     plugin = skills[0].partition(":")[0] if skills else plugin_name()
     denied_set = frozenset(denied)
@@ -549,6 +562,8 @@ async def run_lite_turn(
         # The one call off the server a run lets through: `Skill`, for a skill of this
         # run. It counts toward the tool-call cap, as the old stack counts every call.
         run_skill = tool_name == SKILL_TOOL and skill_call_name(tool_input, skills) is not None
+        # With tool search on, `ToolSearch` is let through too, and counted the same way.
+        run_skill = run_skill or (tool_search and tool_name == TOOL_SEARCH_TOOL)
         if not tool_name.startswith(MCP_PREFIX) and not run_skill:
             blocked_context_calls.append({"tool": tool_name, "args": tool_input, "blocked_by": "lite_surface"})
             return _deny(f"{tool_name} is not available in this run.")
@@ -576,6 +591,8 @@ async def run_lite_turn(
             narration.append({"tool_calls_before": len(tool_calls), "kind": "blocked", "text": f"`{bare}` denied — {reason}"})
             return _deny(reason)
         state["calls"] += 1
+        if tool_name.startswith(MCP_PREFIX):
+            state["mcp_calls"] += 1
         if state["calls"] > fixture.caps.tool_calls:
             out = _deny(f"tool_calls cap ({fixture.caps.tool_calls}) exceeded")
             out["continue_"] = False
@@ -594,6 +611,7 @@ async def run_lite_turn(
         server_env=server_env,
         skills=skills,
         plugin_dir=plugin_dir,
+        tool_search=tool_search,
     )
 
     last_progress = {"t": time.monotonic()}
@@ -614,7 +632,7 @@ async def run_lite_turn(
             progressed = False
             if isinstance(message, SystemMessage) and message.subtype == "init":
                 data = message.data or {}
-                extras = off_surface_tools(data.get("tools"), served, skills_on=bool(skills))
+                extras = off_surface_tools(data.get("tools"), served, skills_on=bool(skills), tool_search_on=tool_search)
                 if extras:
                     state["aborted"] = "lite_tool_surface"
                     state["error"] = "the session offered tools outside the lite tool list: " + ", ".join(extras)
@@ -658,6 +676,18 @@ async def run_lite_turn(
                         summary = _summarize_tool_response(block.content, tool_name=entry["tool"] if entry else None)
                         if entry is not None:
                             apply_tool_result(entry, block, summary)
+                            if tool_search:
+                                state["misses"] = tool_search_miss_streak(
+                                    state["misses"], tool=entry["tool"], response_summary=summary,
+                                    mcp_call_count=state["mcp_calls"],
+                                )
+                                if backstop_fired(state["misses"]):
+                                    state["aborted"] = "mcp_unavailable"
+                                    state["error"] = (
+                                        f"{state['misses']} ToolSearch calls in a row found no tool before "
+                                        "any genealogy call: the server's tools never loaded"
+                                    )
+                                    return
                             if tree_ids is not None and bare_tool_name(entry["tool"]) in TREE_TOOLS:
                                 if foreign := foreign_person_ids(block.content, tree_ids):
                                     state["aborted"] = "tree_fixture_ignored"
@@ -881,6 +911,7 @@ def dry_run_report(
     denied: tuple[str, ...],
     skills_enabled: bool = True,
     skills: tuple[str, ...] = (),
+    tool_search: bool = False,
 ) -> dict[str, Any]:
     """What a real run would send, from the same builder. The environment is not
     printed: it can carry the operator's API key; only the tool-search switch is.
@@ -901,6 +932,7 @@ def dry_run_report(
         server_env={"HOME": DRY_RUN_HOME, "USERPROFILE": DRY_RUN_HOME},
         skills=skills,
         plugin_dir=DRY_RUN_PLUGIN if skills else None,
+        tool_search=tool_search,
     )
     return {
         "test_id": fixture.id,
@@ -925,6 +957,7 @@ def dry_run_report(
         ),
         "server_env": options.mcp_servers["genealogy"].get("env"),
         "tool_search": (options.env or {}).get("ENABLE_TOOL_SEARCH"),
+        "search_reminder": search_reminder_on(mcp_server_entry),
         "max_turns": options.max_turns,
         "max_budget_usd": options.max_budget_usd,
         "cost_cap_label_usd": fixture.caps.max_cost_usd,
@@ -951,6 +984,7 @@ async def run_one(
     settings_dir: Path | None = None,
     skills_enabled: bool = True,
     plugin_source: Path | None = None,
+    tool_search: bool = False,
 ) -> tuple[Path, str | None]:
     """Run, grade and write one fixture. Returns (log path, aborted_reason when ungraded).
     ``settings_dir`` is the operator's FamilySearch settings folder (a test points it away).
@@ -983,6 +1017,7 @@ async def run_one(
             tree_ids=starting_tree_ids(fixture_dir),
             skills=skills,
             plugin_dir=plugin_dir,
+            tool_search=tool_search,
         )
 
     aborted = record["aborted_reason"]
@@ -1024,6 +1059,8 @@ async def run_one(
         "denied_tools": list(denied),
         "fixture_blocked_tools": sorted(fixture.blocked_tools),
         "skills_enabled": skills_enabled,
+        "tool_search": tool_search,
+        "search_reminder": search_reminder_on(mcp_server_entry),
         "tree_fixture": tree_fixture_path(fixture.id),
         "tree_fixture_changes": run_tree(fixture_dir)[1],
         "user_tree_name": user_tree.get("user_tree_name"),
@@ -1152,14 +1189,17 @@ def main(argv: list[str] | None = None) -> int:
                         help="bare tool names to refuse on top of the answer-hiding set, comma-separated")
     parser.add_argument("--no-skills", action="store_true",
                         help="run without the plugin's skills (packages/engine/plugin), which load by default")
+    parser.add_argument("--tool-search", action="store_true",
+                        help="turn tool search on, as in Claude Desktop: the server's tools are deferred "
+                             "and the model finds them with ToolSearch (off by default)")
     parser.add_argument("--mcp-server-entry", type=Path, default=DEFAULT_MCP_SERVER_ENTRY)
     parser.add_argument("--dry-run", action="store_true",
                         help="print what each run would send and stop; no session, no cost")
     args = parser.parse_args(argv)
 
     if args.grade_run is not None:
-        if args.dry_run or args.deny or args.no_skills:
-            parser.error("--grade-run grades a finished run; it takes no --dry-run, --deny or --no-skills")
+        if args.dry_run or args.deny or args.no_skills or args.tool_search:
+            parser.error("--grade-run grades a finished run; it takes no --dry-run, --deny, --no-skills or --tool-search")
         return grade_run_main(args.grade_run, fixtures_root=args.fixtures_root, runlog_root=args.runlog_root)
 
     try:
@@ -1173,7 +1213,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no fixture at {', '.join(str(d) for d in missing)}", file=sys.stderr)
         return 2
     try:
-        env_for_sdk(resolve_auth(), tool_search=False)
+        env_for_sdk(resolve_auth(), tool_search=args.tool_search)
     except (AuthError, ValueError) as e:
         print(f"cannot start a session: {e}", file=sys.stderr)
         return 2
@@ -1195,6 +1235,7 @@ def main(argv: list[str] | None = None) -> int:
                     denied=denied_tools(deny),
                     skills_enabled=not args.no_skills,
                     skills=run_skills(not args.no_skills),
+                    tool_search=args.tool_search,
                 )
             print(json.dumps(report, indent=2, ensure_ascii=False))
         return 0
@@ -1244,6 +1285,7 @@ def main(argv: list[str] | None = None) -> int:
                 judge_model=None,
                 deny=deny,
                 skills_enabled=not args.no_skills,
+                tool_search=args.tool_search,
             ))
         except RuntimeError as e:
             print(f"{d.name}: never happened: {e}", file=sys.stderr)
@@ -1255,6 +1297,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{d.name}: {status}; {len(log.get('tool_calls') or [])} tool calls, "
             f"{usage.get('duration_ms')} ms, cost {usage.get('total_cost_usd')}; "
+            f"tool search {'on' if log.get('tool_search') else 'off'}, "
             f"skills {'on' if log.get('skills_enabled') else 'off'}, "
             f"offered {log.get('skills_offered') or 'none'}, loaded {log.get('skills_loaded') or 'none'}; "
             f"log {path}"

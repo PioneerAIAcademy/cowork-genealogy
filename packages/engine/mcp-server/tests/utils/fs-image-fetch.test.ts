@@ -548,7 +548,18 @@ describe("fs-image-fetch — memory artifacts", () => {
     mockTypedResponse("audio/mpeg");
     await expect(
       fetchFsImageBytes(ARTIFACT, undefined, LOCAL, true),
-    ).rejects.toThrow(/Expected an image or PDF response/);
+    ).rejects.toThrow(/Expected an image, PDF or text response/);
+  });
+
+  it("accepts a text story in the memory shape, and not outside it", async () => {
+    mockTypedResponse("text/plain; charset=UTF-8");
+    await expect(fetchFsImageBytes(ARTIFACT, undefined, LOCAL, true)).resolves.toMatchObject({
+      contentType: "text/plain",
+    });
+    mockTypedResponse("text/plain");
+    await expect(
+      fetchFsImageBytes("https://www.familysearch.org/ark:/61903/3:1:3Q9M-CS7M-Q841", undefined, LOCAL),
+    ).rejects.toThrow(/Expected an image response/);
   });
 
   it("refuses more than one input shape", () => {
@@ -688,6 +699,16 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
     expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/other images in the same film open/);
     expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/try this one again later/);
     expect(RESTRICTED_IMAGE_GUIDANCE).not.toMatch(/Treat the image as access-restricted/);
+  });
+
+  // One refused census image must not read as "images are closed to you":
+  // a run that took it that way never opened the parish register.
+  // It claims nothing about the refused film itself: single images are
+  // refused inside films whose other pages open.
+  it("says a refusal says nothing about other films, which may still open", () => {
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/says nothing about other films/);
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/other films, such as a parish register, may still open/);
+    expect(RESTRICTED_IMAGE_GUIDANCE).not.toMatch(/film only|whole film/);
   });
 
   it("gives a bearer 403 the restricted text, not the reconnect instruction", async () => {

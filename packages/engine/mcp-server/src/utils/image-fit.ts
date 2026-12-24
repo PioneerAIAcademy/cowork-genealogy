@@ -263,24 +263,33 @@ export function shrinkJpeg(bytes: Uint8Array, cap: number, rgb = false): { bytes
 
 /**
  * The page, or the `crop` of it, ready to return: fitted to both model limits and
- * under `MAX_INLINE_IMAGE_BYTES`. A JPEG or PNG that already fits, with no crop, is
- * returned as fetched. Another type is returned as fetched when it fits the cap and
- * no crop is asked; otherwise it is refused.
+ * under `cap` bytes (default `MAX_INLINE_IMAGE_BYTES`). A JPEG or PNG that already
+ * fits, with no crop, is returned as fetched. Another type is returned as fetched
+ * when it fits the cap and no crop is asked; otherwise it is refused.
  */
-export function shapeImage(bytes: Uint8Array, mimeType: string, label: string, crop?: Crop): ShapedImage {
+export function shapeImage(
+  bytes: Uint8Array,
+  mimeType: string,
+  label: string,
+  crop?: Crop,
+  cap = MAX_INLINE_IMAGE_BYTES,
+): ShapedImage {
   const readable = mimeType === "image/jpeg" || mimeType === "image/png";
   if (!readable) {
     if (crop) throw new RoutineAnswer(`The image ${label} is ${mimeType}, which cannot be cropped. Ask without crop.`);
-    if (bytes.length > MAX_INLINE_IMAGE_BYTES) {
+    if (bytes.length > cap) {
       throw new RoutineAnswer(
         `The image ${label} is ${mimeType} and ${(bytes.length / 1_000_000).toFixed(1)} MB, too large to return: ` +
-          `only JPEG and PNG images are shrunk, and the limit for others is ${MAX_INLINE_IMAGE_BYTES / 1000} KB.`,
+          `only JPEG and PNG images are shrunk, and the limit for others is ${Math.floor(cap / 1000)} KB.` +
+          (cap < MAX_INLINE_IMAGE_BYTES
+            ? ` That limit is for one page of several read together; read this page alone, without imageCount, where it is ${MAX_INLINE_IMAGE_BYTES / 1000} KB.`
+            : ""),
       );
     }
     return { bytes, mimeType, region: WHOLE };
   }
   const size = headerSize(bytes, mimeType);
-  if (!crop && size && bytes.length <= MAX_INLINE_IMAGE_BYTES) {
+  if (!crop && size && bytes.length <= cap) {
     const fit = fitToLimits(size.width, size.height);
     if (fit.width === size.width && fit.height === size.height) {
       return { bytes, mimeType, pageWidth: size.width, pageHeight: size.height, width: size.width, height: size.height, region: WHOLE };
@@ -290,7 +299,7 @@ export function shapeImage(bytes: Uint8Array, mimeType: string, label: string, c
   const region = crop ? padCrop(crop) : WHOLE;
   const box = regionBox(region, src.width, src.height);
   const fit = fitToLimits(box.x1 - box.x0, box.y1 - box.y0);
-  const out = encodeUnderCap(resample(src, box, fit.width, fit.height), fit.width, fit.height);
+  const out = encodeUnderCap(resample(src, box, fit.width, fit.height), fit.width, fit.height, cap);
   return {
     bytes: out.bytes,
     mimeType: "image/jpeg",

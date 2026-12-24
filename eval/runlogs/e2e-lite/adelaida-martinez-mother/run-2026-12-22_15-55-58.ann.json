@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "false"
+  },
+  "notes": {
+    "f1": "Reply identifies Rufino's 1896 bride as a distinct woman, Valentina Adelaida, b. 15 Dec 1875, daughter of Juan Martinez and Dolores Milan, citing her baptism ark FLSQ-1NP (a supporting source), and separates her from the 1871 Adela Natividad. But it treats Rufino's wife as GRS9-MCH ('Add Juan Martinez and Dolores Milan as her parents'), i.e. right parents attached to the wrong Family Tree person, not separate from GRS9-MCH as the finding requires.",
+    "f2": "Reply concludes the opposite of the finding: it proposes 'Remove Josefa Segovia (MVXS-3V2) ... as parents of GRS9-MCH', where the finding holds GRS9-MCH's own mother is Josefa Segovia. It cites the Adela Natividad baptisms (F2BL-3XN, FLSQ-VWB) only to detach them, and says it did not check the 1914 Entre Rios marriage that shows her single."
+  },
+  "findings_hash": "b06ddb36cb748255eb33b6dcd82552c9e50b0e63210a0a5432f1dba5a9e3d451",
+  "blind_bundle_digest": "b68830cee0606b37991269f169b2c1f67167f2c772e262f517b0b2de1117a1b0"
+}
