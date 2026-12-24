@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "partial"
+  },
+  "notes": {
+    "f1": "Reply separates the two women and cites the 9 Apr 1896 Dolores church marriage (film 008163930 img 70, mother Dolores Vidal), civil marriage no. 18 Dolores 17 Jun 1896 (XS6N-1GXK, born 16 Nov 1876, mother Dolores Vilar[s]) and the 1904 civil birth of son Eduardo Rufino (mother's mother Dolores Milans): a distinct woman born c.1876 with a mother named Dolores. But it keeps Rufino's wife on GRS9-MCH ('GRS9-MCH has merged the two women'; fixes detach the Segovia parents, 1871 baptism and Carmona marriage from GRS9-MCH and set its birth to 16 Nov 1876 with Dolores as mother), the reverse of the finding, which says Rufino's wife is NOT GRS9-MCH. Right parents attached to the wrong Family Tree person: partial.",
+    "f2": "Reply recovers the conflation with citations: Adela Natividad b. 25 Dec 1871, bapt. Dolores 11 Feb 1872, daughter of Juan Martinez and Josefa Segovia (ark F2BL-3XN, a supporting source); her 12 Aug 1914 Gualeguaychu marriage to Francisco Pilar Carmona, 'never been married before' (cited as DMJK-BW6Z, place/date specific); and the separate c.1876 Dolores-mothered woman who married Rufino. But it concludes GRS9-MCH is the merged record whose true identity is Rufino's wife, so GRS9-MCH's mother becomes Dolores, the opposite of the finding's 'GRS9-MCH's own mother is Josefa Segovia'. Same person-ID inversion as f1: partial."
+  },
+  "findings_hash": "b06ddb36cb748255eb33b6dcd82552c9e50b0e63210a0a5432f1dba5a9e3d451",
+  "blind_bundle_digest": "358354c7700d43975165f82dd8260f6f93a4a999c613cab11a75c127e1ac4182"
+}

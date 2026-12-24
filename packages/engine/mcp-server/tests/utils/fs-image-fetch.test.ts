@@ -701,6 +701,16 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
     expect(RESTRICTED_IMAGE_GUIDANCE).not.toMatch(/Treat the image as access-restricted/);
   });
 
+  // One refused census image must not read as "images are closed to you":
+  // a run that took it that way never opened the parish register.
+  // It claims nothing about the refused film itself: single images are
+  // refused inside films whose other pages open.
+  it("says a refusal says nothing about other films, which may still open", () => {
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/says nothing about other films/);
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/other films, such as a parish register, may still open/);
+    expect(RESTRICTED_IMAGE_GUIDANCE).not.toMatch(/film only|whole film/);
+  });
+
   it("gives a bearer 403 the restricted text, not the reconnect instruction", async () => {
     mockErrorResponse(403, "Forbidden");
 
