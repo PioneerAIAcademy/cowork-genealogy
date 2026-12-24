@@ -193,8 +193,9 @@ export interface VolumeSearchResult {
   titleMatchesLeftOut?: number;
   /**
    * Present only when the place's town is also filed under other FamilySearch
-   * places (an earlier jurisdiction, within about 2 km and sharing a name): their
-   * full names, all searched with it.
+   * places (an earlier jurisdiction within about 2 km sharing a name, or a
+   * district of its own full name at the same spot): their full names, all
+   * searched with it; a district's is followed by its type in parentheses.
    */
   alsoSearched?: string[];
   nextPageToken?: string;

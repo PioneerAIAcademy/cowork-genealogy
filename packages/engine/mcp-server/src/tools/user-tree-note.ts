@@ -12,7 +12,7 @@
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
 import type { ResearchNoteFields, UserTreeNoteInput, UserTreeNoteResult } from "../types/user-tree.js";
-import { resetNoteCount } from "../utils/note-reminder.js";
+import { OWN_TREE_EXPECTED, resetNoteCount } from "../utils/note-reminder.js";
 import {
   LINE_BREAK,
   NOTE_LISTS,
@@ -65,7 +65,9 @@ export const userTreeNoteSchema = {
     "the end of a list, `remove` takes items off by their exact text, and " +
     "`conclusion` replaces the conclusion. To rule out a candidate, remove it from " +
     "`candidates` and add it to `ruled_out`. A note holds 10,000 characters: " +
-    "condense old searches into one line before it fills. The tree is public on " +
+    "condense old searches into one line before it fills. " +
+    OWN_TREE_EXPECTED +
+    " The tree is public on " +
     "FamilySearch, so a note on a deceased person must not carry details of a " +
     "living one. Returns the note's `id`, `title` and `characters`; user_tree_read " +
     "gives it in full.",
