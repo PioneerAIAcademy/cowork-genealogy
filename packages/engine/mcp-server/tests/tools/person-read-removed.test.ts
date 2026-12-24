@@ -448,6 +448,55 @@ describe("person_read removedFromTree", () => {
     ]);
   });
 
+  it("matches a removed source by its record, not its description id: one still attached is left out, a twice-removed one listed once", async () => {
+    // Measured on KNDX-MKG: a record attached several times has a description id per copy, so
+    // removing a duplicate copy left 12 of 17 listed sources still in `sources[]`.
+    const removed = (id: string) => ({
+      title: "Person Source Reference Removed",
+      updated: JUNE_2025,
+      changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+      content: { gedcomx: { persons: [{ sources: [{ descriptionId: id }] }] } },
+    });
+    const bible = { titles: [{ value: "Family Bible" }], citations: [{ value: "Held by the family" }] };
+    const described: Record<string, object> = {
+      "DUP-1": { titles: [{ value: "Census" }], about: "https://familysearch.org/ark:/61903/1:1:ABCD-123" },
+      "DUP-2": { titles: [{ value: "Census" }], about: "https://www.familysearch.org/ark:/61903/1:1:ABCD-123?lang=en" },
+      "GONE-1": { titles: [{ value: "Burial" }], about: "https://familysearch.org/ark:/61903/1:1:WXYZ-987" },
+      "GONE-2": { titles: [{ value: "Burial" }], about: "https://familysearch.org/ark:/61903/1:1:WXYZ-987" },
+      "TXT-1": bible,
+      "TXT-2": { titles: [{ value: "Family Bible" }], citations: [{ value: "Held by a cousin" }] },
+      "TXT-3": { titles: [{ value: "Family Bible" }], citations: [{ value: "Held by a cousin" }] },
+    };
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) return ok({ entries: Object.keys(described).map(removed) });
+      const m = u.match(/\/sources\/descriptions\/([^/?]+)/);
+      if (m) {
+        const id = decodeURIComponent(m[1]);
+        return ok({ sourceDescriptions: [{ id, ...described[id] }] });
+      }
+      if (/\/tree\/persons\/[^/?]+(\?|$)/.test(u) && u.includes(`/${SUBJECT}`)) {
+        const body = subjectBody();
+        body.persons![0] = { ...body.persons![0], sources: [{ descriptionId: "KEPT-1" }, { descriptionId: "KEPT-2" }] };
+        return ok({
+          ...body,
+          sourceDescriptions: [
+            { id: "KEPT-1", titles: [{ value: "Kept" }], about: "https://familysearch.org/ark:/61903/1:1:ABCD-123" },
+            { id: "KEPT-2", ...bible },
+          ],
+        });
+      }
+      if (u.includes(`/${DAD}`)) return ok({ persons: [fsPerson(DAD)], relationships: [], childAndParentsRelationships: [] });
+      return ok({});
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.sources.map((s) => s.url)).toContain("https://familysearch.org/ark:/61903/1:1:ABCD-123");
+    expect(out.removedFromTree?.map((r) => [r.source?.title, r.source?.url])).toEqual([
+      ["Burial", "https://familysearch.org/ark:/61903/1:1:WXYZ-987"],
+      ["Family Bible", undefined],
+    ]);
+  });
+
   it("keeps the read and returns no field when the change log fails, and says so on stderr", async () => {
     const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     route({ changes: () => Promise.resolve({ ok: false, status: 403, json: () => Promise.reject(new Error("no body")), headers: new Headers() }) });
