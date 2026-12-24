@@ -7,6 +7,8 @@ description: How to search FamilySearch's indexed historical records for a perso
 
 ## Before the first search
 
+For a question about when or where a person was born, married, died or lived, load survey-the-place first if it is not loaded. Load it again when a record places the person in another place or the home records come up empty.
+
 1. Write the question as the record that would answer it: what event, about whom, and who else would be named on it.
 2. List every anchor you hold for the person: each spelling and form of the name seen in any record, birth range, every place lived and when, each spouse, each child, each parent. Each is a search field.
 3. Set the search window from the question, not from the facts already found. A question about events after or apart from the known ones (another spouse, other children, a later residence, a death) needs years and places beyond those of the known records.
