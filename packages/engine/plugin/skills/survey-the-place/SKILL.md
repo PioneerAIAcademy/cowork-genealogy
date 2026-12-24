@@ -1,6 +1,6 @@
 ---
 name: survey-the-place
-description: Find out which records exist for a place and period, including newspapers and other websites' collections as well as FamilySearch's, and where the person may have gone. Load it at the start of any question about when or where a person was born, married, died or lived, before deciding where to search; again when the obvious records for that place come up empty; whenever a person stops appearing in a place's records; and again, for that place, when a record places the death or a residence in another place.
+description: Find out which records exist for a place and period, including newspapers and other websites' collections as well as FamilySearch's, and where the person may have gone. Load it at the start of any question about when or where a person was born, married, died or lived, before deciding where to search; again when the obvious records for that place come up empty; and whenever a person stops appearing in a place's records.
 ---
 
 # Survey the place
