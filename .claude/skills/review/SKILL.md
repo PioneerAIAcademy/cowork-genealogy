@@ -264,8 +264,10 @@ Read the whole diff first. Do not flag anything the diff already fixes.
 **Stop and go to the lead** — these are not yours to approve, whatever the diff
 looks like. Say so in the report and name which one:
 
-- Changes the simplified GedcomX a tool returns
-  (`docs/specs/simplified-gedcomx-spec.md`) — a new, renamed or removed field.
+- Changes the simplified-GedcomX **schema**
+  (`docs/specs/simplified-gedcomx-spec.md`) — a required field, a new value on a
+  closed enum, or a renamed or removed field. A new optional field is a senior's
+  to approve: check it is in every site `docs/task-lifecycle.md` step 4 lists.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a
   credential.
 - Reverses something in `docs/adrs/` or contradicts a `CLAUDE.md` rule.

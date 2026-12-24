@@ -170,7 +170,8 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
 - Spans subsystems — more than about three modules, or engine *and* web.
 - Inverts an existing mechanism, or commits spend or doctrine.
 - Changes the simplified GedcomX a tool returns
-  (`docs/specs/simplified-gedcomx-spec.md`): a new, renamed or removed field.
+  (`docs/specs/simplified-gedcomx-spec.md`): a new, renamed or removed field, or
+  a new value on a closed enum.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
 - Adds an MCP tool, or changes an existing tool's contract.
 - Reverses an ADR, or contradicts a `CLAUDE.md` rule.
