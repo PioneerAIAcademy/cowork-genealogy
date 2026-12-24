@@ -244,7 +244,7 @@ export async function buildRemovedFromTree(
 export function mergeNote(asked: string, resolvedId: string): string {
   return (
     `${asked} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
-    `the surviving person (persons[0]). Use ${resolvedId} from here on.`
+    `the surviving person (persons[0]).`
   );
 }
 
@@ -911,7 +911,8 @@ function applyRelativeSources(
     // left, and 11 of 12 relatives were skipped in 3 of 10 runs on one subject.
     //
     // `notes[]` is where this belongs and no ruling is being reopened: the spec already
-    // says it is "present only when something was silently dropped", and the lead
+    // says it is "present only when something was silently dropped or the person asked
+    // for was merged into another", and the lead
     // required budget expiry to be visible for memories (Half 2, acceptance 11). An
     // earlier comment here claimed there was "nowhere to report a shortfall"; that was
     // wrong.

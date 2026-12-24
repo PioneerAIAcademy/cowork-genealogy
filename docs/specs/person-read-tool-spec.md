@@ -90,7 +90,7 @@ who is `persons[0]`. The answer then names no one by the id the caller passed, s
 `person_read` adds one line saying so:
 
 ```json
-{ "notes": ["K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, the surviving person (persons[0]). Use GDZW-NZZ from here on."] }
+{ "notes": ["K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, the surviving person (persons[0])."] }
 ```
 
 The drop notes exist because endpoint closure (below) drops edges
