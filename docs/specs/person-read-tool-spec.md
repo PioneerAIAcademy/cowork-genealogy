@@ -1422,7 +1422,8 @@ removed source whose description answers 404 left out with one stderr line, a
 source titled when its description answers under another id, a removed source left out
 when the read still holds its record under another description id (a `www.` link with
 a query string matching, and a linkless source by title and citation) and one removed
-twice under two ids listed once, no key and one stderr line when the change log answers 403 or
+twice under two ids listed once, a source removed from the subject left out while an
+edge still holds its record, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture; a relative whose `HEAD` answers 301 into a parent the read shows
 dropped, and one whose status read fails kept; `dropMergedRelatives` directly (a merged

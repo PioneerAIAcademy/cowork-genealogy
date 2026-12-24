@@ -497,6 +497,41 @@ describe("person_read removedFromTree", () => {
     ]);
   });
 
+  it("leaves out a source removed from the subject while an edge still holds its record", async () => {
+    const ark = "https://familysearch.org/ark:/61903/1:1:ABCD-123";
+    mockFetch.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes(`/tree/persons/${SUBJECT}/changes`)) {
+        return ok({ entries: [{
+          title: "Person Source Reference Removed",
+          updated: JUNE_2025,
+          changeInfo: [{ objectModifier: "http://gedcomx.org/Person", objectType: "http://gedcomx.org/SourceReference", operation: DELETE }],
+          content: { gedcomx: { persons: [{ sources: [{ descriptionId: "DUP-1" }] }] } },
+        }] });
+      }
+      const m = u.match(/\/sources\/descriptions\/([^/?]+)/);
+      if (m) {
+        const id = decodeURIComponent(m[1]);
+        return ok({ sourceDescriptions: [{ id, titles: [{ value: `Title ${id}` }], about: ark }] });
+      }
+      if (/\/tree\/persons\/[^/?]+(\?|$)/.test(u) && u.includes(`/${SUBJECT}`)) {
+        return ok({
+          ...subjectBody(),
+          childAndParentsRelationships: [{
+            parent1: { resourceId: DAD },
+            child: { resourceId: SUBJECT },
+            sources: [{ description: "https://api.familysearch.org/platform/sources/descriptions/EDGE-1", descriptionId: "EDGE-1" }],
+          }],
+        });
+      }
+      if (u.includes(`/${DAD}`)) return ok({ persons: [fsPerson(DAD)], relationships: [], childAndParentsRelationships: [] });
+      return ok({});
+    });
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.sources.map((s) => s.id)).toContain("EDGE-1");
+    expect(out.removedFromTree).toBeUndefined();
+  });
+
   it("keeps the read and returns no field when the change log fails, and says so on stderr", async () => {
     const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     route({ changes: () => Promise.resolve({ ok: false, status: 403, json: () => Promise.reject(new Error("no body")), headers: new Headers() }) });
