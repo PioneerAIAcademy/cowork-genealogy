@@ -148,7 +148,7 @@ A confirmed finding becomes one of:
   an active review blocking anything.
 - **A new GitHub issue**, `developer`-labeled, for anything that rises
   above cosmetic — per this repo's "deferring work creates an issue"
-  convention (`CLAUDE.md` § "Repository layout").
+  convention (`CLAUDE.md` § "Work you find along the way").
 
 Confirm with the lead which channel to use before the first real run if it
 is not already decided — this skill defaults to "PR comment for anything

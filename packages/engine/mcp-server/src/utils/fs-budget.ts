@@ -122,7 +122,7 @@ export function countsAgainstFsBudget(url: string): boolean {
   // seconds", which is the behaviour the budget exists to produce.
   //
   // Fixing it in `getValidToken` instead would work, but that catch is the
-  // documented shape of `src/auth/` (CLAUDE.md: token ops answer rather than
+  // documented shape of `src/auth/` (packages/engine/CLAUDE.md: token ops answer rather than
   // throw), and the exemption is the smaller change in the more honest place.
   return !parsed.pathname.toLowerCase().startsWith(FS_OAUTH_PATH_PREFIX);
 }

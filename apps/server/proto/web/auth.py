@@ -253,7 +253,7 @@ def client_config_path() -> Path | None:
 
 def client_id() -> str:
     """The FamilySearch client id from the engine's bundled config -- its sole source
-    (CLAUDE.md, auth). Raises rather than returning None: an unreadable config while
+    (packages/engine/CLAUDE.md, auth). Raises rather than returning None: an unreadable config while
     sign-in is enabled must stop the tier, never fall through to "unconfigured", which
     is the state that turns dev-login back on."""
     path = client_config_path()

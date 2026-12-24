@@ -32,7 +32,7 @@ not show, and which of them nothing checks.
 
 | Tier | Owns | Read when |
 |---|---|---|
-| [`CLAUDE.md`](../CLAUDE.md) | **The imperative**: the rules a correct change follows. | Always; it is auto-loaded into every session. |
+| [`CLAUDE.md`](../CLAUDE.md) | **The imperative**: the rules a correct change follows. [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) and [`eval/CLAUDE.md`](../eval/CLAUDE.md) hold the detail for those directories. | Always; it is auto-loaded into every session. The other two load when Claude opens a file in their directory with the Read tool, and often not from shell commands, so a rule no test catches belongs in the root file. |
 | **This guide** | **The map**: the pieces, how they bind, where a change lands, what nothing checks. On conflict, `CLAUDE.md` wins. | Before a change whose blast radius you don't know. |
 | [`docs/adrs/`](adrs/) | **The why**: one decision per file, with the alternatives rejected. | A rule looks arbitrary, or you want to change it. |
 
@@ -186,7 +186,7 @@ Hazards nothing checks:
   a dropped tool's name, an agent, a skill or project vocabulary in a schema or a
   description, but nothing checks that the description makes the model pick the tool.
 - **A tool that needs FamilySearch** takes a `Principal` and gets its token through
-  `getValidToken` (`CLAUDE.md`, "Auth architecture").
+  `getValidToken` (`packages/engine/CLAUDE.md`, "Auth architecture").
 
 #### Add or improve a skill
 
@@ -204,8 +204,8 @@ names the skills Claude loaded.
 
 #### Change a hosted service or the matcher
 
-The config fields and their readers are the table in `CLAUDE.md`, "Secrets/config
-convention". The `.mcpb` uses the compiled-in defaults unless the user's `config.json`
+The config fields and their readers are the table in `packages/engine/CLAUDE.md`,
+"Secrets/config convention". The `.mcpb` uses the compiled-in defaults unless the user's `config.json`
 overrides them. The connector's tool server takes them from its environment
 (`src/hosted-config-env.ts`), so a change there needs no engine rebuild. Matcher behaviour:
 `docs/specs/matcher-shim-spec.md`; its accuracy: `make matcher-accuracy` (§9.1).
@@ -424,7 +424,7 @@ These gaps change how a correct change is made:
 |---|---|
 | How does a task get from issue to merge? | [`docs/task-lifecycle.md`](task-lifecycle.md) |
 | How do I build, run, test, deploy? | [`DEVELOPMENT.md`](../DEVELOPMENT.md) |
-| What rule must I follow? | [`CLAUDE.md`](../CLAUDE.md) |
+| What rule must I follow? | [`CLAUDE.md`](../CLAUDE.md), and [`packages/engine/CLAUDE.md`](../packages/engine/CLAUDE.md) for a tool |
 | What does tool X do? | `docs/specs/<tool>-tool-spec.md`, which wins over this guide |
 | What tools and skills exist? | [`docs/catalog.md`](catalog.md) |
 | Why is it built this way? | [`docs/adrs/`](adrs/), index in §0 |

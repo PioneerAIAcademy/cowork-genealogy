@@ -32,7 +32,8 @@ failure mode that makes this agent worthless.
 3. **The code the plan names.** This is the highest-yield part of your job.
    Open every file, function, field, and command the plan cites and confirm it
    exists and does what the plan assumes.
-4. **`CLAUDE.md`** (project rules that override defaults), **`docs/architecture.md`**
+4. **`CLAUDE.md`** (project rules that override defaults), **`packages/engine/CLAUDE.md`** if the
+   plan touches `packages/engine/`, **`eval/CLAUDE.md`** if it touches `eval/`, **`docs/architecture.md`**
    (which sites a change touches — its "If you're asked to…" blocks), the
    relevant **`docs/specs/`** file if the plan touches a specced tool, and
    **`docs/adrs/`** if the plan reverses something already decided.
@@ -50,7 +51,7 @@ Ranked by how often it is the thing that actually sinks a plan.
    every one. This is the single most common defect in a plan written from an
    issue body.
 2. **Missed edit sites.** The plan changes something whose real blast radius is
-   larger than it says. Check `CLAUDE.md` and `docs/architecture.md` for the
+   larger than it says. Check `packages/engine/CLAUDE.md`, `CLAUDE.md` and `docs/architecture.md` for the
    documented site list — several changes in this repo have a fixed, countable
    set of files (schema fields, closed enums, tree-shape allow-lists, tool
    registration, agent frontmatter). A plan naming fewer sites than the
