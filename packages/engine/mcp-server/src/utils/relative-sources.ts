@@ -125,7 +125,7 @@ async function fetchOne(
  * earlier version of this comment said there was "nowhere to report a shortfall" because
  * the top level is pinned to `{persons, relationships, sources}` — that was wrong:
  * `notes[]` already exists for exactly this, "present only when something was silently
- * dropped". A partial read presented as a complete one is the failure mode, because
+ * dropped or the person asked for was merged into another". A partial read presented as a complete one is the failure mode, because
  * relatives with unread sources look identical to relatives with none.
  */
 export async function fetchRelativeSources(
