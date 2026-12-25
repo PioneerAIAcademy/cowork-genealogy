@@ -11,7 +11,7 @@ allowed-tools:
 
 # Author E2E Fixture
 
-**Narration:** Read `researcher_profile.narration_guidance` from `research.json` and apply it as your narration style for this invocation. If absent, default to a one-line preamble per action.
+**Narration:** default to concise.
 
 An e2e fixture is a research question whose answer has been removed
 from a real tree, so a benchmark run can be scored on whether the
