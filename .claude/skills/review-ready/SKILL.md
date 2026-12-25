@@ -56,7 +56,7 @@ Other entry points:
 `genealogist`, so they would otherwise land in the fan-out, but they are raw user
 submissions sitting untriaged in the Feedback column — every question the three
 passes ask is answered by working the case, not by reading the issue. Reviewing
-one costs ~110k tokens to learn nothing. `/triage-feedback` owns them.
+one costs ~110k tokens to learn nothing.
 
 **A triaged one has already lost the label**, and is in scope exactly like any
 other Backlog item: triage retitles it, writes the instructions and the
@@ -85,8 +85,8 @@ answers this for every candidate at once — this is the whole standing-pool que
 # bake that filter in here, which silently reverted the both-pools change once.
 # `feedback` items are never in scope, in either lane — most carry `genealogist`
 # and are raw untriaged bundles, and reviewing one costs ~110k tokens to learn
-# nothing. `/triage-feedback` drops the label on the way to Backlog, so anything
-# still carrying it has not been triaged and this filter is the whole guard.
+# nothing. Triage drops the label on the way to Backlog, so anything still
+# carrying it has not been triaged and this filter is the whole guard.
 gh project item-list 1 --owner PioneerAIAcademy --format json --limit 3000 | jq -r '
   .items[]
   | select(.status == "Ready" and (.assignees | length) == 0
