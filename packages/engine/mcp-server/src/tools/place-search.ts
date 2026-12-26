@@ -119,10 +119,11 @@ export interface PlaceSearchOutcome {
   listings: Map<string, PlaceListing>;
 }
 
-/** The leaf the queries are built from: the first comma segment of the
- *  sanitized name. */
+/** The leaf the queries are built from: the first segment of the sanitized
+ *  name, split as `placeSegments` splits it (a comma inside a parenthetical
+ *  remark does not end it). */
 function queryLeaf(placeName: string): string {
-  return sanitizeForNameQuery(placeName).split(",")[0].trim();
+  return placeSegments(sanitizeForNameQuery(placeName))[0] ?? "";
 }
 
 /** The place's name the query leaf matched, when it is not `ownName` (both

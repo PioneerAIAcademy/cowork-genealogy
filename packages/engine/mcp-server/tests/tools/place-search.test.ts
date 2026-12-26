@@ -1331,6 +1331,20 @@ describe("placeSearchTool", () => {
       });
     });
 
+    it("names the whole leaf in the reason when a remark in it holds a comma", async () => {
+      routeByUrl([
+        { match: "search?q=name:", json: searchEntries([["10", "Germany", "Germany"]]) },
+        { match: "description/10", json: description("10", "Germany", "8010") },
+        { match: "attributes", ok: false, status: 404 },
+      ]);
+      const result = await placeSearchTool({ placeName: "Sierkopas (spelling unclear, 1880), Germany" });
+      expect(result.verdict).toEqual({
+        standardPlace: "Germany",
+        reason:
+          "FamilySearch found no place named 'Sierkopas (spelling unclear, 1880)'; this answer is the place the rest of the text names",
+      });
+    });
+
     it.each([
       ["Pressburg, Hungary", "40", "Pozsony", "Pozsony, Hungary"],
       ["Cork, Cork, Ireland", "41", "Cork", "Cork, County Cork, Ireland"],
