@@ -584,7 +584,9 @@ export const RESTRICTED_IMAGE_GUIDANCE =
   "will not change it. If other images in the same film open, the refusal may " +
   "be temporary: try this one again later. A refusal of this image says " +
   "nothing about other films: images on other films, such as a parish " +
-  "register, may still open.";
+  "register, may still open. Another site may index or show this image's " +
+  "register: call external_links_search for the place, then " +
+  "build_external_search_url for its sites.";
 
 /** Appended to a memory-artifact 403. The artifact is fetched with no account
  *  (see fetchFsImageBytes), so the text cannot say whose access is missing; no
