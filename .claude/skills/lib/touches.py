@@ -1,11 +1,8 @@
-"""Shared `**Touches:**` parsing for the board skills.
+"""`**Touches:**` parsing for the board skills.
 
-`/fill-ready`'s collisions.py pairs items that edit the same files; `/merge-issues`'s
-slots.py measures how deep each eval slot's queue is. Both decide those things from
-the same line in an issue body, and they must decide them the same way — if they
-disagree about which paths an issue names, or about which paths are inside a skill's
-eval snapshot, fill-ready's Gate 4 map and the merge pass's queue depths describe
-different boards.
+`/fill-ready`'s collisions.py pairs items that edit the same files, reading the paths
+each issue names from the `**Touches:**` line in its body. This module decides which
+line that is and which paths it names.
 
 Everything here is a claim about ONE issue body, except `deleted_on_ref`, which checks
 paths against `origin/main`. Anything that compares two items lives in the caller.
@@ -15,8 +12,8 @@ import os
 import re
 import subprocess
 
-# The checkout slot_of reads to tell a live skill from a deleted one. A module global,
-# read at call time, so a test can point it at a tmp tree.
+# The checkout deleted_on_ref and deletion_check_skipped read. A module global, read at
+# call time, so a test can point it at a tmp tree.
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
 
@@ -35,94 +32,24 @@ _TOKEN = re.compile(r"(?:" + "|".join(re.escape(r) for r in ROOTS) + r")[A-Za-z0
 # produced: issue #1959 says `apps/server/app/sandbox/ (LocalProvider WS path)` --
 # i.e. local.py -- and was paired against #1729 and #1489, which name e2b.py.
 _UNIT_DIRS = (
-    re.compile(r"^packages/engine/plugin/skills/[a-z0-9-]+$"),
-    re.compile(r"^eval/tests/unit/[a-z0-9-]+$"),
+    re.compile(r"^packages/engine/plugin/skills/[a-z0-9-]+(/|$)"),
     re.compile(r"^eval/tests/e2e/[a-z0-9-]+$"),
-    re.compile(r"^eval/fixtures/scenarios/[a-z0-9-]+$"),
-    re.compile(r"^eval/runlogs/unit/[a-z0-9-]+$"),
     re.compile(r"^eval/runlogs/e2e/[a-z0-9-]+$"),
 )
 
-# Paths inside a skill's eval run-log snapshot. A collision here is Gate 4 (whichever
-# lands second pays a re-run); anything else is Gate 3. Both only sequence, with
-# reciprocal notes.
-# Mirrors `build_snapshot` in eval/harness/harness/snapshot.py, which deliberately
-# excludes packages/engine/mcp-server/src/** -- an eval run never executes it.
-SNAPSHOT = (
-    re.compile(r"^packages/engine/plugin/skills/[a-z0-9-]+/"),
-    re.compile(r"^eval/tests/unit/[a-z0-9-]+/"),
-    re.compile(r"^packages/engine/plugin/agents/[a-z0-9-]+\.md$"),
-    re.compile(r"^eval/fixtures/(scenarios|mcp)/"),
-    # `TAG_INPUTS` in snapshot.py: embedded in every suite whose tests carry its tag.
-    re.compile(r"^packages/engine/old-stack-runtime/hooks/no_project_route\.py$"),
-    re.compile(r"^packages/engine/old-stack-runtime/hooks/agent_relay_note\.py$"),
-)
-
-# The name of the eval slot a snapshot path belongs to. The slot is what a paid run
-# buys, so it -- not the file, and not the skill named in the title -- is the unit
-# the merge pass queues against. An agent is its own slot because one agent body
-# gates every skill that delegates to it via `@plugin:`, every suite whose tests
-# run it via `run_agents`, and every routing suite (`research`), which fingerprints
-# its frontmatter -- `slots.embedders` expands it.
-#
-# A skill converted to an agent keeps its suite: `eval/tests/unit/<x>/` stays, the
-# skill directory goes, and `build_snapshot` embeds `agents/<x>.md` in that suite by
-# name. So once `skills/<x>/` is gone from disk and `agents/<x>.md` exists, all three
-# shapes name `agent:<x>` -- one paid run, one queue. Without the agent file the name
-# stays `skill:<x>`: a card creating a new skill names a directory not yet on disk.
-#
-# These three path shapes and no others, because /fill-ready's Gate 4 defines a
-# shared snapshot from exactly this set (its map still keys a converted suite by
-# bare name). `eval/runlogs/unit/<skill>/` is deliberately absent:
-# a run log is not in the snapshot it certifies (build_snapshot in
-# eval/harness/harness/snapshot.py embeds neither), so an issue that touches only a
-# run log takes no slot. Widening this set would make the merge pass and Gate 4
-# disagree about who shares what, which is the failure this module exists to prevent.
-# `eval/fixtures/{scenarios,mcp}/` is in SNAPSHOT but not here on purpose: a fixture
-# belongs to every skill whose tests reference it, so it names no single slot.
-_SLOT = (
-    (re.compile(r"^packages/engine/plugin/skills/([a-z0-9-]+)(?:/|$)"), "skill:{}"),
-    (re.compile(r"^eval/tests/unit/([a-z0-9-]+)(?:/|$)"), "skill:{}"),
-    (re.compile(r"^packages/engine/plugin/agents/([a-z0-9-]+)\.md$"), "agent:{}"),
-)
-
 _count_cache = {}
-
-
-def in_snapshot(path):
-    return any(r.search(path) for r in SNAPSHOT)
 
 
 def is_unit_dir(path):
     return any(r.match(path) for r in _UNIT_DIRS)
 
 
-def slot_of(path):
-    """-> 'skill:<name>' | 'agent:<name>' | None for a path, file or directory."""
-    p = path.rstrip("/")
-    for rx, fmt in _SLOT:
-        m = rx.match(p)
-        if m:
-            name = m.group(1)
-            if fmt == "skill:{}" and _converted_to_agent(name):
-                return f"agent:{name}"
-            return fmt.format(name)
-    return None
-
-
-def _converted_to_agent(name):
-    plugin = os.path.join(REPO_ROOT, "packages", "engine", "plugin")
-    return (not os.path.isdir(os.path.join(plugin, "skills", name))
-            and os.path.isfile(os.path.join(plugin, "agents", f"{name}.md")))
-
-
 def pairable(kind, path):
-    """A file always pairs. A directory pairs only if everything inside it is in
-    scope: a snapshot path (any file under it dirties a run log -- Gate 4), or a
-    unit dir (the directory *is* the thing being worked on)."""
+    """A file always pairs. A directory pairs only if it is a unit dir: the directory
+    *is* the thing being worked on, so naming it means all of it."""
     if kind == "file":
         return True
-    return in_snapshot(path + "/") or is_unit_dir(path)
+    return is_unit_dir(path)
 
 
 def parse(entry):

@@ -136,12 +136,14 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
   // One clock for the read and the sister reads after it, anchored at entry, so the
   // family searches can never push the call past the bridge abort.
   const deadline = Date.now() + PERSON_READ_BUDGET_MS;
-  const { result: full } = await readPerson(
-    personId.trim(),
+  const asked = personId.trim();
+  const { result: full, resolvedId } = await readPerson(
+    asked,
     { relativeSources: false, subjectEdgeSourcesOnly: true, deadline },
     principal,
   );
-  const answer = trimPersonReadForModel(full);
+  let answer = trimPersonReadForModel(full);
+  if (resolvedId !== asked) answer = { ...answer, notes: [...(answer.notes ?? []), mergeNote(asked, resolvedId)] };
   const [familySearches, removed] = await Promise.all([
     buildFamilySearches(full, principal, deadline),
     buildRemovedFromTree(full, principal, deadline),
@@ -235,6 +237,15 @@ export async function buildRemovedFromTree(
     process.stderr.write(`person_read: change log read failed: ${String(err)}\n`);
     return [];
   }
+}
+
+/** The note a merged read carries: the id asked for answers 301, the read follows it,
+ *  and without this line nothing in the answer says the two ids are one person. */
+export function mergeNote(asked: string, resolvedId: string): string {
+  return (
+    `${asked} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
+    `the surviving person (persons[0]).`
+  );
 }
 
 // ─── Family searches ──────────────────────────────────────────────────────
@@ -900,7 +911,8 @@ function applyRelativeSources(
     // left, and 11 of 12 relatives were skipped in 3 of 10 runs on one subject.
     //
     // `notes[]` is where this belongs and no ruling is being reopened: the spec already
-    // says it is "present only when something was silently dropped", and the lead
+    // says it is "present only when something was silently dropped or the person asked
+    // for was merged into another", and the lead
     // required budget expiry to be visible for memories (Half 2, acceptance 11). An
     // earlier comment here claimed there was "nowhere to report a shortfall"; that was
     // wrong.

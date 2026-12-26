@@ -772,6 +772,27 @@ describe("personReadTool", () => {
     expect(result.persons[0].id).toBe("GDZW-NZZ");
     // The 301 and the redirected read; the memories leg is another endpoint.
     expect(treeReads()).toHaveLength(2);
+    // Without the note nothing in the answer says K2QT-J56 is GDZW-NZZ.
+    expect(result.notes).toEqual([
+      "K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, " +
+        "the surviving person (persons[0]).",
+    ]);
+  });
+
+  it("adds no merge note when the surviving id itself is asked for, padded", async () => {
+    mockOk({
+      persons: [
+        {
+          id: "GDZW-NZZ",
+          living: false,
+          gender: { type: "http://gedcomx.org/Male" },
+          names: [{ nameForms: [{ fullText: "Resolved Person" }] }],
+        },
+      ],
+    });
+    const result = await personReadTool({ personId: " GDZW-NZZ " }, LOCAL);
+    expect(result.persons[0].id).toBe("GDZW-NZZ");
+    expect(result.notes).toBeUndefined();
   });
 
   // 24. Returns living=true on 204 response
@@ -2185,7 +2206,8 @@ describe("a skipped relative is reported in the response (#1689 Half 3)", () => 
   });
 
   it("says nothing when every relative was read", async () => {
-    // `notes[]` is "present only when something was silently dropped" (spec). A note on
+    // `notes[]` is "present only when something was silently dropped or the person asked
+    // for was merged into another" (spec). A note on
     // the happy path would train the reader to ignore it.
     mockOk(body());
     mockFetch.mockResolvedValueOnce({
@@ -2625,6 +2647,40 @@ describe("personReadTool — relationship sources on the edges (#3229)", () => {
     expect(log).toContain("SRC-GONE");
     expect(log).toContain("SRC-DOWN");
     expect(log).not.toContain("SRC-OK");
+  });
+
+  it("a merged subject keeps the shortfall note beside the merge note", async () => {
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    route(
+      {
+        [SUBJECT]: {
+          persons: [person(SUBJECT), person("SPOUSE-1")],
+          relationships: [couple("COUPLE-1", SUBJECT, "SPOUSE-1", [ref("SRC-OK"), ref("SRC-GONE")])],
+          childAndParentsRelationships: [],
+        },
+      },
+      { "SRC-OK": "ok", "SRC-GONE": 404 },
+    );
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      /\/platform\/tree\/persons\/OLD1-AAA\?/.test(String(url))
+        ? Promise.resolve({
+            ok: false,
+            status: 301,
+            json: () => Promise.reject(new Error("no body")),
+            headers: new Headers({ location: `https://api.familysearch.org/platform/tree/persons/${SUBJECT}` }),
+          })
+        : routed(url),
+    );
+    const out = await personReadTool({ personId: "OLD1-AAA" }, LOCAL);
+    expect(out.persons[0].id).toBe(SUBJECT);
+    expect(out.notes).toHaveLength(2);
+    expect(out.notes).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^1 of 2 source descriptions .*could not be read/),
+        expect.stringMatching(new RegExp(`^OLD1-AAA was merged into ${SUBJECT} in Family Tree\\.`)),
+      ]),
+    );
   });
 
   it("does not read a description the body already holds, and reads one cited twice once", async () => {

@@ -124,7 +124,7 @@ skills, each in `packages/engine/plugin/skills/<skill>/SKILL.md`:
 |-------|--------------|
 | **judge-a-match** | Decides whether a person or record a search, hint or tree turns up is really the research subject, or really belongs to the family, before it is accepted, dismissed or cited. |
 | **resolve-conflicts** | Settles records or sources that disagree about the same fact: lists each source with who gave the information, opens each one, looks for more, counts the independent ones and explains the value it rejects, before giving one answer or saying the question is unresolved. |
-| **search-images** | Reads a register's page images page by page, when a record set exists only as images or when a conclusion rests on what a register does not hold, which an index search cannot show. |
+| **search-images** | Reads a register's page images page by page: before reading a register's page images, naming them as a next step, or concluding without reading the pages of a register already found; when a record set exists only as images; and when a conclusion rests on what a register does not hold, which an index search cannot show. |
 | **search-records** | How to search FamilySearch's indexed records for a person thoroughly, as the principal and as a parent or spouse in other people's records, and how far to vary names, places, dates and record types before saying nothing exists. |
 | **survey-the-place** | Finds out which records exist for a place and period before searching, from the FamilySearch wiki pages for the country and for the state or province, including newspapers and other websites, and surveys the places a person who disappears may have gone. |
 
