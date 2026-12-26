@@ -29,6 +29,7 @@ import {
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { dropMergedRelatives, mergedInto, readChangeLog, removalsFrom } from "../utils/tree-changes.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
+import { recordArkOf } from "../utils/ark.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
   GedcomX,
@@ -168,6 +169,15 @@ const REMOVED_MAX = 20;
 const REMOVED_PERSON_CHECK_MAX = 40;
 const REMOVED_CHECK_CONCURRENCY = 6;
 
+/** A source as one record, whatever its description id: a FamilySearch record's canonical
+ *  ARK, else its link, else its title and citation; undefined when it has none of them. */
+function sourceKey(s: { title?: string; url?: string; citation?: string }): string | undefined {
+  const url = s.url?.trim();
+  if (url) return recordArkOf(url) ?? url;
+  const text = `${s.title?.trim() ?? ""}\n${s.citation?.trim() ?? ""}`;
+  return text.trim() === "" ? undefined : `text:${text}`;
+}
+
 /**
  * `person_read`'s `removedFromTree`: the relatives detached from the subject and the
  * sources removed from them, from the subject's change log, each with its date and the
@@ -201,6 +211,7 @@ export async function buildRemovedFromTree(
       ...new Set(found.map((d) => d.descriptionId).filter((id): id is string => !!id)),
     ].slice(0, REMOVED_SOURCE_LOOKUP_MAX);
     const titled = new Map<string, { title: string; url?: string }>();
+    const keys = new Map<string, string>();
     if (lookups.length > 0) {
       const got = await fetchSourceDescriptions(lookups, principal, deadline);
       if (got.skipped.length > 0) {
@@ -210,7 +221,10 @@ export async function buildRemovedFromTree(
       // Keyed by the id asked for: a description can answer under another id.
       for (const asked of lookups) {
         const s = shaped.get(asked) ?? shaped.get(got.idsBy?.[asked]?.[0] ?? "");
-        if (s) titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+        if (!s) continue;
+        titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+        const key = sourceKey(s);
+        if (key) keys.set(asked, key);
       }
     }
     const out: RemovedFromTree[] = [];
@@ -221,11 +235,21 @@ export async function buildRemovedFromTree(
       if (s) survivors.set(id, s);
     });
     const drafts = dropMergedRelatives(found, survivors, current);
+    // A source attached twice has two description ids: match by the record it names, on the
+    // subject or on an edge, since either way the read's `sources[]` still holds it.
+    const attached = new Set(full.sources.flatMap((s) => sourceKey(s) ?? []));
+    const listed = new Set<string>();
     for (const { descriptionId, ...rest } of drafts) {
       if (descriptionId === undefined) out.push(rest);
       else {
         const source = titled.get(descriptionId);
-        if (source) out.push({ ...rest, source });
+        if (!source) continue;
+        const key = keys.get(descriptionId);
+        if (key !== undefined) {
+          if (attached.has(key) || listed.has(key)) continue;
+          listed.add(key);
+        }
+        out.push({ ...rest, source });
       }
     }
     // Relatives first, then sources that link to a FamilySearch record (`record_read`
