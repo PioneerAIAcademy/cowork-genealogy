@@ -6,7 +6,7 @@ description: Reads an e2e benchmark run log and explains what happened: which ex
 
 # Interpret E2E Result
 
-**Narration:** Read `researcher_profile.narration_guidance` from `research.json` if one exists in the working folder; otherwise default to concise narration.
+**Narration:** default to concise.
 
 Reads the files an e2e run produces and tells the user what happened in
 plain language, with pointers to the exact turn to read.

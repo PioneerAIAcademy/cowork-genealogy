@@ -21,8 +21,8 @@ name: senior-queue
 # A self-review cannot be an approval. GitHub refuses an author's APPROVED on
 # their own PR ("Can not approve your own pull request"), so the signal is a
 # COMMENTED review by the author and nothing else. It proves a deliberate step,
-# not a verified read — the weight behind it is the PR template checklist and
-# the `/audit-merged-prs` sample, not this file.
+# not a verified read — the weight behind it is the PR template checklist, not
+# this file.
 #
 # The changes-requested and unresolved-thread rules are UNCHANGED and now carry
 # more weight, since they are what keeps a PR out of the queue once a senior has
