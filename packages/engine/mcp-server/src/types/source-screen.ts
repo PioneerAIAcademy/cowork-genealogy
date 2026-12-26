@@ -12,7 +12,7 @@ export type SourceScreenCheck = "a" | "b" | "c" | "g" | "h";
 
 export type SourceScreenVerdict = "misattributed" | "contradicts" | "weak" | "fine" | "not_scored";
 
-export type SourceScreenNotScored = "unreadable" | "unindexed" | "ambiguous_party" | "reused_hint_no_persona" | "budget";
+export type SourceScreenNotScored = "unreadable" | "unindexed" | "record_only" | "ambiguous_party" | "reused_hint_no_persona" | "budget";
 
 /** A check that could not run for this attachment, and why. */
 export interface NotRun {

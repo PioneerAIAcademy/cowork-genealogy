@@ -421,6 +421,19 @@ describe("source_screen", () => {
       expect(r.counts).toEqual({ fine: 1, not_scored: 1 });
     });
 
+    it("record_only: a 1:2: record ARK names the record, not which person on it (#5366)", async () => {
+      const REC = { id: "S8", title: "record", url: "https://familysearch.org/ark:/61903/1:2:QKXN-1234" };
+      setTree([JOHN(["S1", "S8"])], [S1, REC]);
+      useRecords([CENSUS()]);
+      const r = await screen({ matchPairs: matcher() });
+      expect(row(r, "S8")).toMatchObject({ verdict: "not_scored" });
+      expect(row(r, "S8").reasons[0]).toMatch(/^record_only:/);
+      expect(row(r, "S8").reasons[0]).not.toMatch(/unindexed/);
+      // No persona is picked, and the 1:2: id is never rebuilt as a 1:1: read (the #2061 bug).
+      expect(readRecord.mock.calls.map((c) => c[0]).join(" ")).not.toContain("QKXN-1234");
+      expect(r.counts).toEqual({ fine: 1, not_scored: 1 });
+    });
+
     it("unreadable: a record FamilySearch would not return", async () => {
       setTree([JOHN(["S1", "S2"])], [S1, S2]);
       useRecords([CENSUS()]);
