@@ -1,6 +1,6 @@
 ---
 name: resolve-conflicts
-description: Settle records or sources that disagree about the same fact, such as a birth year, a place, a name, or a relationship. Load it whenever two or more sources give different values for one fact, before choosing one, averaging them, or answering with a range; and before concluding from two sources when a third kind of record may exist.
+description: Settle records or sources that give different values for the same fact, such as a birth year, a place, a name, an age or a relationship. Load it at the start of any question that asks for one fact about a person, because records often state it differently, and again whenever two sources disagree, before choosing one, averaging them, or answering with a range.
 ---
 
 # Resolve conflicts
@@ -18,4 +18,4 @@ Settle a disagreement on the evidence, never by taking the first value, the near
    - A value held by one source against several independent ones is the outlier, however official the source.
    - Never average values.
 6. Explain each rejected value: a different informant, a rounded or estimated age, a copying or indexing error, a different person, a changed place name or calendar.
-7. Conclude with one value, the sources and informants behind it, and what remains uncertain. Give a range or "unresolved" only when the independent sources still divide after steps 2 and 3. Then name the record that would break the tie and say why it was not reached.
+7. Conclude with either one value that a source gives, with the independent sources that agree on it, or the competing values and the specific record that would break the tie, with the reason it was not reached. A value that no source gives, such as a midpoint, is never the conclusion. State what remains uncertain.
