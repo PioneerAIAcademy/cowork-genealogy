@@ -152,6 +152,23 @@ export interface PersonReadResult {
   notes?: string[];
   /** `person_read` only: full-text searches through the subject's siblings. */
   familySearches?: FamilySearch[];
+  /** `person_read` only: records its own sister searches found that name the sister
+   *  and another of the family. */
+  familyRecords?: FamilyRecord[];
+}
+
+export interface FamilyRecord {
+  /** The record's `ark:/61903/3:1:…` id, for `image_read` or `record_read`. */
+  id: string;
+  title?: string;
+  recordDate?: string;
+  /** The family's names among the record's names: the sister first. */
+  familyNames: string[];
+  /** The search that found it, as `fulltext_search` was called. */
+  keywords: string;
+  place: string;
+  yearFrom: number;
+  yearTo: number;
 }
 
 export interface FamilySearch {

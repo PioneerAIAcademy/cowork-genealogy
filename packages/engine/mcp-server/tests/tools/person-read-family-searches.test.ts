@@ -13,7 +13,9 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import {
+  countyOf,
   diedWhereAndWhen,
+  familyNamesIn,
   familySearchesFor,
   familySurnameTerm,
   parentSearches,
@@ -190,11 +192,11 @@ describe("familySearchesFor", () => {
 describe("diedWhereAndWhen", () => {
   const person = (facts: TreePerson["facts"]): TreePerson => ({ ...tp("SIS-009", "Elsa", "Holtan", "Female"), facts });
 
-  it("takes the year and the part above the country", () => {
+  it("takes the year, the part above the country and the county", () => {
     expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "6 October 1899", standard_place: "Perth, Lanark, Ontario, Canada" }])))
-      .toEqual({ diedYear: 1899, diedRegion: "Ontario" });
+      .toEqual({ diedYear: 1899, diedRegion: "Ontario", diedCounty: "Lanark" });
     expect(diedWhereAndWhen(person([{ type: "Death", standard_date: "1901", standard_place: "Kilbirnie, Ayrshire, Scotland, United Kingdom" }])))
-      .toEqual({ diedYear: 1901, diedRegion: "Ayrshire" });
+      .toEqual({ diedYear: 1901, diedRegion: "Ayrshire", diedCounty: "Ayrshire" });
   });
 
   it("takes the country for a one-part place, and no region without a standardized place", () => {
@@ -209,6 +211,53 @@ describe("diedWhereAndWhen", () => {
       .toEqual({ diedYear: 1899, diedRegion: "Ontario" });
     expect(diedWhereAndWhen(person([{ type: "Death", standard_place: "Ontario, Canada" }]))).toEqual({});
     expect(diedWhereAndWhen(undefined)).toEqual({});
+  });
+});
+
+describe("countyOf", () => {
+  it("takes the part below the state, or below a UK country, and none from a shorter place", () => {
+    expect(countyOf(["Perth", "Lanark", "Ontario", "Canada"])).toBe("Lanark");
+    expect(countyOf(["Granite Falls", "Yellow Medicine", "Minnesota", "United States"])).toBe("Yellow Medicine");
+    expect(countyOf(["Kilbirnie", "Ayrshire", "Scotland", "United Kingdom"])).toBe("Ayrshire");
+    expect(countyOf(["Lanark", "Ontario", "Canada"])).toBeUndefined();
+    expect(countyOf(["Ayrshire", "Scotland", "United Kingdom"])).toBeUndefined();
+    expect(countyOf(["Canada"])).toBeUndefined();
+  });
+});
+
+describe("familyNamesIn", () => {
+  const crawfords = (): PersonReadResult => {
+    const subject: TreePerson = { ...tp(SUBJECT, "Mary", "Crawford", "Female"), facts: [{ type: "Christening", standard_date: "1824" }] };
+    const siblings = [tp("SIS-002", "Elizabeth", "Crawford", "Female"), tp("BRO-002", "John", "Crawford", "Male")];
+    return {
+      persons: [subject, tp(DAD, "John", "Crawford", "Male"), tp(MUM, "Mary", "Ewing", "Female"), ...siblings],
+      relationships: [subject, ...siblings].flatMap((p) => [
+        { type: "ParentChild" as const, parent: DAD, child: p.id },
+        { type: "ParentChild" as const, parent: MUM, child: p.id },
+      ]),
+      sources: [],
+    };
+  };
+  const elizabeth = { sister: "Elizabeth", surname: "Halliday" };
+
+  it("gives the sister first and the family names, when the record names her and another of the family", () => {
+    expect(familyNamesIn(["Mary McKechnie", "Elizabeth Halliday", "John Crawford", "Thomas Brown"], crawfords(), elizabeth, ["Crawford"]))
+      .toEqual(["Elizabeth Halliday", "John Crawford"]);
+  });
+
+  it("counts only a relative the tree has: a brother it lacks is not one", () => {
+    expect(familyNamesIn(["Elizabeth Halliday", "Hugh Crawford"], crawfords(), elizabeth, ["Crawford"])).toEqual([]);
+  });
+
+  it("gives none without the sister, or with the sister alone", () => {
+    expect(familyNamesIn(["John Crawford", "Mary Ewing"], crawfords(), elizabeth, ["Crawford"])).toEqual([]);
+    expect(familyNamesIn(["Elizabeth Halliday", "Thomas Halliday"], crawfords(), elizabeth, ["Crawford"])).toEqual([]);
+    expect(familyNamesIn(["Jane Halliday", "John Crawford"], crawfords(), elizabeth, ["Crawford"])).toEqual([]);
+  });
+
+  it("takes the sister under the family surname, and ignores case and accents", () => {
+    expect(familyNamesIn(["Elizabeth Crawford", "mary éwing"], crawfords(), elizabeth, ["Crawford"]))
+      .toEqual(["Elizabeth Crawford", "mary éwing"]);
   });
 });
 
@@ -437,6 +486,98 @@ describe("person_read familySearches", () => {
       place: "Ontario", yearFrom: 1899, yearTo: 1909, count: 20,
     });
     expect(sisterReads()).toHaveLength(1);
+  });
+
+  const diedInLanark = (): Record<string, FSTreeResponse> => {
+    const bodies = family();
+    bodies[SISTER].persons![0] = {
+      ...fsPerson(SISTER, "Marith", "Engleson", "Female"),
+      facts: [{
+        type: "http://gedcomx.org/Death",
+        date: { original: "6 October 1899", normalized: [{ lang: "en", value: "6 October 1899" }] },
+        place: { original: "Perth, Ontario", normalized: [{ lang: "en", value: "Perth, Lanark, Ontario, Canada" }] },
+      }],
+    } as never;
+    return bodies;
+  };
+  const fulltextCalls = (): string[] =>
+    mockFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/search/fulltext/"));
+  const withFulltext = (answer: () => Promise<unknown>): void => {
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).includes("/search/fulltext/") ? answer() : routed(url));
+  };
+  const entry = (id: string, names: string[]) => ({
+    id,
+    content: { title: "Lanark, Ontario, Canada Probate", recordDate: "1899", entities: names.map((value) => ({ type: "NAME", value })) },
+  });
+
+  it("runs the sister search in the county where she died, and keeps only records naming her and another of the family", async () => {
+    route(diedInLanark());
+    withFulltext(() => Promise.resolve({
+      ok: true, status: 200, headers: new Headers(),
+      json: () => Promise.resolve({
+        results: 2,
+        entries: [
+          entry("3:1:AAAA-NOT", ["Marith Holtan", "Ole Holtan"]),
+          entry("3:1:BBBB-YES", ["Marith Holtan", "Engle Olssen", "Gunhild Johnson"]),
+        ],
+      }),
+    }));
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.familyRecords).toEqual([{
+      id: "ark:/61903/3:1:BBBB-YES",
+      title: "Lanark, Ontario, Canada Probate",
+      recordDate: "1899",
+      familyNames: ["Marith Holtan", "Engle Olssen"],
+      keywords: "+Eng*s?n +Holtan",
+      place: "+Lanark +Ontario",
+      yearFrom: 1899,
+      yearTo: 1909,
+    }]);
+    const sent = new URL(fulltextCalls()[0]);
+    expect(sent.searchParams.get("q.recordPlace")).toBe("+Lanark +Ontario");
+    expect(fulltextCalls()).toHaveLength(1);
+    expect(out.familySearches?.map((s) => s.keywords)).toContain("+Eng*s?n +Holtan");
+    expect(out.familySearches?.some((s) => s.keywords === "+Eng*s?n +Holtan" && s.yearFrom !== undefined)).toBe(false);
+  });
+
+  it("keeps the narrowed search on offer, and gives no records, when the county search fails", async () => {
+    route(diedInLanark());
+    withFulltext(() => Promise.reject(new TypeError("network down")));
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out).not.toHaveProperty("familyRecords");
+    expect(out.persons[0].id).toBe(SUBJECT);
+    expect(out.familySearches?.find((s) => s.keywords === "+Eng*s?n +Holtan" && s.yearFrom !== undefined))
+      .toMatchObject({ place: "Ontario", yearFrom: 1899 });
+  });
+
+  it("searches the region alone when the tree gives her death no county", async () => {
+    const bodies = diedInLanark();
+    (bodies[SISTER].persons![0] as { facts: unknown[] }).facts = [{
+      type: "http://gedcomx.org/Death",
+      date: { original: "1899", normalized: [{ lang: "en", value: "1899" }] },
+      place: { original: "Ontario", normalized: [{ lang: "en", value: "Ontario, Canada" }] },
+    }];
+    route(bodies);
+    withFulltext(() => Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: () => Promise.resolve({ results: 0, entries: [] }) }));
+    await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(fulltextCalls()).toHaveLength(1);
+    expect(new URL(fulltextCalls()[0]).searchParams.get("q.recordPlace")).toBe("+Ontario");
+  });
+
+  it("runs no search for a sister whose death has no year or no standardized place", async () => {
+    route(family());
+    await personReadTool({ personId: SUBJECT }, LOCAL);
+    const bodies = diedInLanark();
+    (bodies[SISTER].persons![0] as { facts: unknown[] }).facts = [{
+      type: "http://gedcomx.org/Death",
+      date: { original: "1899", normalized: [{ lang: "en", value: "1899" }] },
+      place: { original: "Perth, Ontario" },
+    }];
+    route(bodies);
+    await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(fulltextCalls()).toHaveLength(0);
   });
 
   it("makes no sister read and returns no field when the tree has the subject's spouse", async () => {

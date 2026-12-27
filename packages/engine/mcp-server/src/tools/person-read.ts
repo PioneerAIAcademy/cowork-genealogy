@@ -39,7 +39,10 @@ import type {
   SimplifiedPerson,
   SimplifiedRelationship,
 } from "../types/gedcomx.js";
+import { fulltextSearchTool } from "./fulltext-search.js";
+import type { FulltextResult } from "../types/fulltext-search.js";
 import type {
+  FamilyRecord,
   FamilySearch,
   FSChildAndParentsRelationship,
   FSFact,
@@ -86,6 +89,9 @@ export const personReadToolSchema = {
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
     "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
+    "`familyRecords` lists records person_read already found, in the county where a sister " +
+    "died and the years after, that name her and another of the family: open each with " +
+    "image_read before you conclude, since an estate or will there may name the subject. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -134,8 +140,12 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
     principal,
   );
   const answer = trimPersonReadForModel(full);
-  const familySearches = await buildFamilySearches(full, principal, deadline);
-  return familySearches.length > 0 ? { ...answer, familySearches } : answer;
+  const { familySearches, familyRecords } = await buildFamilySearches(full, principal, deadline);
+  return {
+    ...answer,
+    ...(familyRecords.length > 0 ? { familyRecords } : {}),
+    ...(familySearches.length > 0 ? { familySearches } : {}),
+  };
 }
 
 // ─── Family searches ──────────────────────────────────────────────────────
@@ -156,6 +166,7 @@ export interface SisterSpouse {
   surname: string;
   diedYear?: number;
   diedRegion?: string;
+  diedCounty?: string;
 }
 
 /** Years after a sister's death that her estate search covers: a will is proved
@@ -205,16 +216,14 @@ export function familySurnameTerm(spellings: string[]): string {
   return patronymic ? `${prefix}*s?n` : queryTerm(forms[0]);
 }
 
-/**
- * The searches `familySearches` offers, from the read and the sisters' married
- * surnames. A sibling's surname counts as another spelling of the family's only
- * when it shares the subject's first three letters; any other is a different name.
- */
-export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterSpouse[]): FamilySearch[] {
+/** The subject's surnames, and the other spellings of them its siblings used: a
+ *  sibling's surname counts only when it shares the subject's first three letters.
+ *  None when the subject has no surname. */
+function familySpellings(full: PersonReadResult): { own: string[]; spellings: string[] } | null {
   const subject = full.persons[0];
-  if (!subject) return [];
+  if (!subject) return null;
   const own = subject.names.map((n) => n.surname?.trim() ?? "").filter(Boolean);
-  if (own.length === 0) return [];
+  if (own.length === 0) return null;
   const ownKeys = new Set(own.map(surnameKey));
   const stem = surnameKey(own[0]).slice(0, 3);
   const { siblings } = distantRelatives(full.relationships, subject.id);
@@ -228,8 +237,21 @@ export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterS
       if (!spellings.some((x) => surnameKey(x) === key)) spellings.push(s);
     }
   }
+  return { own, spellings };
+}
+
+/**
+ * The searches `familySearches` offers, from the read and the sisters' married
+ * surnames. A sibling's surname counts as another spelling of the family's only
+ * when it shares the subject's first three letters; any other is a different name.
+ */
+export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterSpouse[]): FamilySearch[] {
+  const subject = full.persons[0];
+  const spelled = familySpellings(full);
+  if (!subject || !spelled) return [];
+  const { own, spellings } = spelled;
   const family = familySurnameTerm([...own, ...spellings]);
-  const familyKeys = new Set([...ownKeys, ...spellings.map(surnameKey)]);
+  const familyKeys = new Set([...own, ...spellings].map(surnameKey));
 
   const searches: FamilySearch[] = [];
   const dated: FamilySearch[] = [];
@@ -289,16 +311,31 @@ export const regionOf = (std: string[]): string | undefined => {
   return p.length > 1 ? p.at(-2) : p.at(-1);
 };
 
-/** The year and region of a person's first dated Death, else Burial: the region
- *  only from a standardized place. */
-export function diedWhereAndWhen(p: TreePerson | undefined): { diedYear?: number; diedRegion?: string } {
+/** The county of a standardized place: the part below the state or province in a
+ *  place of four parts or more (Perth, Lanark, Ontario, Canada: Lanark), and in a
+ *  United Kingdom place the part below the constituent country (Kilbirnie, Ayrshire,
+ *  Scotland, United Kingdom: Ayrshire). None for a shorter place. */
+export const countyOf = (std: string[]): string | undefined => {
+  const uk = std.at(-1) === "United Kingdom" && std.length > 1;
+  const p = uk ? std.slice(0, -1) : std;
+  if (p.length >= 4) return p.at(-3);
+  return uk && p.length >= 3 ? p.at(-2) : undefined;
+};
+
+/** The year, region and county of a person's first dated Death, else Burial: the
+ *  region and county only from a standardized place. */
+export function diedWhereAndWhen(
+  p: TreePerson | undefined,
+): { diedYear?: number; diedRegion?: string; diedCounty?: string } {
   const facts = p?.facts ?? [];
   const f =
     facts.find((x) => x.type === "Death" && yearOf(x) !== undefined) ??
     facts.find((x) => x.type === "Burial" && yearOf(x) !== undefined);
   if (!f) return {};
-  const region = regionOf(parts(f.standard_place));
-  return { diedYear: yearOf(f), ...(region ? { diedRegion: region } : {}) };
+  const std = parts(f.standard_place);
+  const region = regionOf(std);
+  const county = countyOf(std);
+  return { diedYear: yearOf(f), ...(region ? { diedRegion: region } : {}), ...(county ? { diedCounty: county } : {}) };
 }
 /** The town a notice names: the first part of a place, or for a standardized place of
  *  more than four parts (a district inside a city), the fourth part from the end. */
@@ -439,16 +476,132 @@ export async function readSisterSpouses(
   return found.flat();
 }
 
-/** `person_read`'s `familySearches`: empty unless the tree stops early, and never read
- *  past a starting-tree fixture, which hides the answer. */
+/** Most sister searches `person_read` runs itself, the timeout on each, and the most
+ *  records it keeps from each. */
+const SISTER_RECORD_SEARCH_MAX = 2;
+const SISTER_RECORD_SEARCH_TIMEOUT_MS = 15_000;
+const SISTER_RECORDS_KEPT = 5;
+
+const nameTokens = (s: string): string[] =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter(Boolean);
+
+/** True when a record's name holds this given name and every word of this surname. */
+const nameIs = (name: string[], given: string, surname: string): boolean => {
+  const g = nameTokens(given)[0];
+  const s = nameTokens(surname);
+  return g !== undefined && s.length > 0 && name.includes(g) && s.every((t) => name.includes(t));
+};
+
+/**
+ * The family's names among a record's names, the sister's first: empty unless the
+ * record names the sister (her given name with her married or the family's surname)
+ * and another of the family (a parent, sibling or the subject in the tree, with one
+ * of their own surnames or the family's).
+ */
+export function familyNamesIn(
+  names: string[],
+  full: PersonReadResult,
+  sister: SisterSpouse,
+  familySurnames: string[],
+): string[] {
+  const sisterNames = names.filter((n) =>
+    [sister.surname, ...familySurnames].some((s) => nameIs(nameTokens(n), sister.sister, s)),
+  );
+  if (sisterNames.length === 0) return [];
+  const others = names.filter((n) => {
+    if (sisterNames.includes(n)) return false;
+    const t = nameTokens(n);
+    return full.persons.some((p) =>
+      p.names.some((pn) => {
+        const given = firstWord(pn.given);
+        const surnames = [pn.surname?.trim() ?? "", ...familySurnames].filter(Boolean);
+        return given !== "" && surnames.some((s) => nameIs(t, given, s));
+      }),
+    );
+  });
+  return others.length > 0 ? [...sisterNames, ...others] : [];
+}
+
+/**
+ * Runs the sister search for each sister whose death has a year and a standardized
+ * place, in the county and region where she died (the region alone when the tree
+ * gives no county) and the years after, and keeps the records that name her and
+ * another of the family. A failed or late search yields none.
+ */
+export async function findSisterRecords(
+  full: PersonReadResult,
+  sisterSpouses: SisterSpouse[],
+  principal: Principal,
+  deadline: number,
+): Promise<FamilyRecord[]> {
+  const spelled = familySpellings(full);
+  if (!spelled) return [];
+  const familySurnames = [...spelled.own, ...spelled.spellings];
+  const familyKeys = new Set(familySurnames.map(surnameKey));
+  const family = familySurnameTerm(familySurnames);
+  const runs = sisterSpouses
+    .filter((m) => m.diedYear !== undefined && (m.diedCounty || m.diedRegion) && m.surname.trim() !== "" && !familyKeys.has(surnameKey(m.surname)))
+    .map((m) => {
+      const where = [...new Set([m.diedCounty, m.diedRegion].filter((x): x is string => Boolean(x)))];
+      const place = where.map((x) => `+${queryTerm(x)}`).join(" ");
+      const yearFrom = m.diedYear as number;
+      return {
+        sister: m,
+        search: { keywords: `+${family} +${queryTerm(m.surname.trim())}`, place, yearFrom, yearTo: yearFrom + SISTER_SEARCH_YEARS },
+      };
+    })
+    .filter((r, i, all) => all.findIndex((x) => x.search.keywords === r.search.keywords && x.search.place === r.search.place) === i)
+    .slice(0, SISTER_RECORD_SEARCH_MAX);
+  const found = await Promise.all(runs.map(async ({ sister, search }) => {
+    const left = deadline - Date.now();
+    if (left <= 0) return [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const res = await Promise.race([
+        fulltextSearchTool({ ...search, count: PARENT_SEARCH_COUNT }, principal),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), Math.min(SISTER_RECORD_SEARCH_TIMEOUT_MS, left));
+        }),
+      ]);
+      if (!res) return [];
+      return res.results
+        .map((r: FulltextResult) => ({ r, familyNames: familyNamesIn(r.names ?? [], full, sister, familySurnames) }))
+        .filter(({ familyNames }) => familyNames.length > 0)
+        .slice(0, SISTER_RECORDS_KEPT)
+        .map(({ r, familyNames }): FamilyRecord => ({
+          id: r.id,
+          ...(r.title ? { title: r.title } : {}),
+          ...(r.recordDate ? { recordDate: r.recordDate } : {}),
+          familyNames,
+          ...search,
+        }));
+    } catch {
+      return [];
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }));
+  return found.flat();
+}
+
+/** `person_read`'s `familySearches` and `familyRecords`: empty unless the tree stops
+ *  early, and never read past a starting-tree fixture, which hides the answer. A
+ *  narrowed sister search is no longer offered once `person_read` ran it in her
+ *  county and found records. */
 async function buildFamilySearches(
   full: PersonReadResult,
   principal: Principal,
   deadline: number,
-): Promise<FamilySearch[]> {
-  if (!treeStopsEarly(full)) return [];
-  if (await loadTreeFixture(principal)) return [];
-  return familySearchesFor(full, await readSisterSpouses(full, principal, deadline));
+): Promise<{ familySearches: FamilySearch[]; familyRecords: FamilyRecord[] }> {
+  const none = { familySearches: [], familyRecords: [] };
+  if (!treeStopsEarly(full)) return none;
+  if (await loadTreeFixture(principal)) return none;
+  const sisterSpouses = await readSisterSpouses(full, principal, deadline);
+  const familyRecords = await findSisterRecords(full, sisterSpouses, principal, deadline);
+  const found = new Set(familyRecords.map((r) => r.keywords));
+  const familySearches = familySearchesFor(full, sisterSpouses)
+    .filter((s) => !(s.yearFrom !== undefined && s.place !== undefined && found.has(s.keywords)));
+  return { familySearches, familyRecords };
 }
 
 /**

@@ -76,7 +76,7 @@ The tool returns simplified GEDCOMX. The top-level shape is always:
 }
 ```
 
-plus two conditional keys: `familySearches[]` (below) and `notes[]`:
+plus three conditional keys: `familyRecords[]` and `familySearches[]` (below) and `notes[]`:
 
 ```json
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
@@ -141,8 +141,11 @@ estate in the first five of both.
   without it. The same read gives her first Death fact with a year, else her first
   Burial with one: its year, and its region, the part of its `standard_place` above
   the country (a province, state or county, "United Kingdom" dropped as for the birth
-  country below), or the country when the place has one part. No `standard_place`,
-  no region. (`diedWhereAndWhen`)
+  country below), or the country when the place has one part; and its county, the
+  part below the state or province in a place of four parts or more (Perth, Lanark,
+  Ontario, Canada: Lanark), and in a United Kingdom place the part below the
+  constituent country (`countyOf`). No `standard_place`, no region and no county.
+  (`diedWhereAndWhen`)
 - **The family term.** The subject's surnames, plus each sibling surname that shares
   the subject's first three letters (any other sibling surname is a different name,
   not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
@@ -161,7 +164,9 @@ estate in the first five of both.
   with a dated death, in the sisters' order, the same `+<term> +<married surname>`
   again with `yearFrom` (that year), `yearTo` (that year plus 10), `count: 20`, and
   `place` (her region) when there is one. Its `why` says it is the same search
-  narrowed to where and after she died, for when the wide one returns too many.
+  narrowed to where and after she died, for when the wide one returns too many. One
+  is left out when `person_read` ran it itself and found records (`familyRecords[]`
+  below), and kept when that search found none or failed.
 
   Both are kept because each finds a record the other misses. Measured with
   `dev/try-fulltext-search.ts`: on the comparison test mary-crawford-largs-later-life
@@ -211,7 +216,53 @@ estate in the first five of both.
 The tool description tells Claude to run each search it lists, passing its `yearFrom`,
 `yearTo` and `count` when given. That sentence is what
 makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
-of 3 ran `+Eng*s?n +Holtan` and reached the estate.
+of 3 ran `+Eng*s?n +Holtan` and reached the estate. It does not always: on the
+mary-crawford-largs-later-life rerun (build `01d821ec`, 2026-12-23) Claude followed a
+lead of its own and ran none of the six it was given. Hence `familyRecords[]`.
+
+### `familyRecords[]`
+
+A third conditional key, on `person_read`'s answer only, built in the same pass and
+under the same conditions as `familySearches[]` (the tree stops early, no fixture):
+
+```json
+{ "familyRecords": [
+  { "id": "ark:/61903/3:1:3Q9M-C39L-BS83-G", "title": "Lanark, Ontario, Canada Will 1899",
+    "recordDate": "1899", "familyNames": ["Elizabeth Halliday", "John Crawford"],
+    "keywords": "+Crawford +Halliday", "place": "+Ontario", "yearFrom": 1899, "yearTo": 1909 }
+] }
+```
+
+`person_read` runs the narrowed sister search itself, so the record is in front of
+Claude without a search it may skip. (`findSisterRecords`)
+
+- **Which sisters.** Each sister with a married surname that is not one of the family's
+  spellings and a death with a year and a standardized place, at most two searches,
+  no repeats.
+- **The search.** `fulltext_search` with the sister search's `keywords`, `place` the
+  county and region where she died as required terms (`+Lanark +Ontario`), or the
+  region alone when the tree gives no county (`+Ontario`), `yearFrom` her death's
+  year, `yearTo` that year plus 10, `count: 20`. Each runs on the read's own clock,
+  capped at 15 seconds; a failed, refused or late search yields no records and never
+  an error.
+- **Which records.** Only those whose `names` include the sister (her first given
+  name with her married surname or a family spelling) and another of the family: a
+  person in the read (the subject, a parent or a sibling) by their first given name
+  with their own surname or a family spelling. Case and accents are ignored. A
+  relative the tree lacks does not count. At most five per search, in the order the
+  search returned them. `familyNames` lists the matched names, the sister's first.
+  (`familyNamesIn`)
+- **Its description** tells Claude to open each with `image_read` before concluding.
+
+Measured live on 2026-12-27 (`dev/try-person-read.ts`): for mary-crawford-largs-later-life
+(M96F-V13), whose sister Elizabeth's death the tree places only in "Ontario, Canada",
+it returns five records, all Lanark wills or probate for Elizabeth Halliday naming a
+brother; her 1899 will (`3Q9M-C39L-BS83-G`, 6th in the narrowed search Claude was
+given and did not run) is first. The county alone was also
+measured: `+Crawford +Halliday` in `+Lanark +Ontario`, 1899–1909, returns 29 results,
+the first a 1907 Lanark land record naming Elizabeth Halliday and John Crawford. For
+gunhild-engelsen-in-1905 (M3XJ-1QQ) the sister's death has no standardized place, so
+no search runs and the answer is as before.
 
 ### `persons[]`
 
@@ -422,6 +473,9 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
     "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
+    "`familyRecords` lists records person_read already found, in the county where a sister " +
+    "died and the years after, that name her and another of the family: open each with " +
+    "image_read before you conclude, since an estate or will there may name the subject. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -1302,9 +1356,16 @@ father's finds nothing, a patronymic family
 none; none with no dated residence; a parent with no given name skipped; no years with
 no dated fact; after the other four); `diedWhereAndWhen` (the region above the
 country, the country for a one-part place, "United Kingdom" dropped, a burial when no
-death is dated, no region without a standardized place); the wide sister searches
+death is dated, no region without a standardized place, the county); `countyOf` (below
+a state or province, below a UK country, none from a shorter place); `familyNamesIn`
+(the sister first with another of the family; none without the sister, with the
+sister alone, or with a relative the tree lacks; the family surname for the sister;
+case and accents ignored); the wide sister searches
 kept with no place or years, and a narrowed one after them from a dated death (place,
 years and `count`), none without one, at most two, never displacing a wide one; `readSisterSpouses` (no read once the deadline has passed);
+through `personReadTool`, `familyRecords` from the search in the county and region,
+the narrowed search then dropped; none and the narrowed search kept when the search
+fails; the region alone with no county; no search without a dated, standardized death;
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read
