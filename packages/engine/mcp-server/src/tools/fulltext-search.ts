@@ -237,6 +237,18 @@ function dedupeStrings(arr: string[]): string[] {
   return [...new Set(arr)];
 }
 
+// Trimmed strings only, repeats dropped, and any value with no letter or digit
+// dropped: upstream sends "-" and "---" as placeholders.
+function cleanStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return dedupeStrings(
+    value
+      .filter((v): v is string => typeof v === "string")
+      .map((v) => v.trim())
+      .filter((v) => /[\p{L}\p{N}]/u.test(v)),
+  );
+}
+
 function mapEntry(entry: FSFulltextEntry): FulltextResult | null {
   if (!entry.id) return null;
   const content = entry.content;
@@ -268,10 +280,12 @@ function mapEntry(entry: FSFulltextEntry): FulltextResult | null {
   if (entry.collectionId) result.collectionId = entry.collectionId;
   if (entry.collectionTitle) result.collectionTitle = entry.collectionTitle;
   if (typeof entry.groupName === "string" && entry.groupName) result.imageGroupNumber = entry.groupName;
-  const creators = Array.isArray(entry.creators)
-    ? dedupeStrings(entry.creators.filter((c): c is string => typeof c === "string" && c.trim() !== "").map((c) => c.trim()))
-    : [];
+  const creators = cleanStringList(entry.creators);
   if (creators.length) result.creators = creators;
+  const custodians = cleanStringList(entry.custodians);
+  if (custodians.length) result.custodians = custodians;
+  const volumes = cleanStringList(entry.volumes);
+  if (volumes.length) result.volumes = volumes;
   if (content?.title) result.title = content.title;
   if (content?.recordDate) result.recordDate = content.recordDate;
   if (content?.recordType) result.recordType = content.recordType;
@@ -467,7 +481,9 @@ export const fulltextSearchToolSchema = {
     "not by its title, names or places alone; a result naming an unfamiliar country, collection or " +
     "record type is not thereby a different person, only unread. " +
     "A result's creators are the authors or record offices of every volume on its film, and its imageGroupNumber is that film, " +
-    "to pass back as imageGroupNumber or to catalog_search as filmNumber. " +
+    "to pass back as imageGroupNumber or to catalog_search as filmNumber; " +
+    "its custodians are the archives holding the originals of the volumes on its film, and its volumes their volume or archive reference numbers " +
+    "(or a note, kept as sent), for a citation. " +
     "A long names, places or dates list keeps the entries sharing the most words with highlightTerms, then those nearest them, " +
     "and namesCount, placesCount or datesCount gives the full count. " +
     "Requires authentication — call the login tool first if not logged in.",

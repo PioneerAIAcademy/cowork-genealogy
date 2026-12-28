@@ -58,7 +58,9 @@ function flynnEntry(): FSFulltextEntry {
     collectionId: "2221234",
     collectionTitle: "Ireland Catholic Parish Registers",
     groupName: "000000123",
-    creators: ["Doe, J. A.", "Roe, Richard, 1801-1870", "Doe, J. A.", " "], // repeat and blank -> dropped
+    creators: ["Doe, J. A.", "Roe, Richard, 1801-1870", "Doe, J. A.", " ", "-"], // repeat, blank, dash -> dropped
+    custodians: [" Archivo Nacional (Costa Rica) ", "Archivo Nacional (Costa Rica)", "", "Государственный архив", "."], // trimmed; repeat, blank, "." -> dropped; non-Latin kept
+    volumes: ["-", "ES.4013.AHPAL-P-5914", "---", "5009"], // dash-only placeholders -> dropped
     content: {
       title: "Last Will and Testament of Patrick Flynn",
       recordDate: "1849",
@@ -608,6 +610,8 @@ describe("fulltextSearchTool response shaping", () => {
     expect(r.collectionTitle).toBe("Ireland Catholic Parish Registers");
     expect(r.imageGroupNumber).toBe("000000123");
     expect(r.creators).toEqual(["Doe, J. A.", "Roe, Richard, 1801-1870"]);
+    expect(r.custodians).toEqual(["Archivo Nacional (Costa Rica)", "Государственный архив"]);
+    expect(r.volumes).toEqual(["ES.4013.AHPAL-P-5914", "5009"]);
     expect("groupName" in r).toBe(false);
     expect("collections" in result).toBe(false);
     expect(r.title).toBe("Last Will and Testament of Patrick Flynn");
@@ -616,14 +620,29 @@ describe("fulltextSearchTool response shaping", () => {
     expect(r.recordPlace).toBe("Tipperary, Ireland");
   });
 
-  it("23b. leaves out imageGroupNumber and creators when upstream sends none or a wrong shape", async () => {
+  it("23b. leaves out imageGroupNumber, creators, custodians and volumes when upstream sends none, a wrong shape or only placeholders", async () => {
     const bare: FSFulltextEntry = { id: "3:1:AAAA-BBBB-CCCC" };
-    const odd = { id: "3:1:AAAA-BBBB-DDDD", groupName: 123, creators: "Doe, J. A." } as unknown as FSFulltextEntry;
-    mockFetch.mockResolvedValueOnce(makeOk({ results: 2, index: 0, entries: [bare, odd] }));
+    const odd = {
+      id: "3:1:AAAA-BBBB-DDDD",
+      groupName: 123,
+      creators: "Doe, J. A.",
+      custodians: "Archivo Nacional (Costa Rica)",
+      volumes: 5009,
+    } as unknown as FSFulltextEntry;
+    const placeholders = {
+      id: "3:1:AAAA-BBBB-EEEE",
+      creators: ["-", " "],
+      custodians: ["---", "", 7],
+      volumes: ["-", "---", " ", ".", "--", "?"],
+    } as unknown as FSFulltextEntry;
+    mockFetch.mockResolvedValueOnce(makeOk({ results: 3, index: 0, entries: [bare, odd, placeholders] }));
     const result = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL);
+    expect(result.results).toHaveLength(3);
     for (const r of result.results) {
       expect("imageGroupNumber" in r).toBe(false);
       expect("creators" in r).toBe(false);
+      expect("custodians" in r).toBe(false);
+      expect("volumes" in r).toBe(false);
     }
   });
 

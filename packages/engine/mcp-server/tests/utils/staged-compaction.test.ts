@@ -335,6 +335,9 @@ describe("compactStagedFulltextSearch", () => {
           "Smith, Jane Ann, 1831-1899",
           "Brown, J. H.",
         ],
+        // Never cut either: the archive and the volume a citation needs.
+        custodians: ["Archivo Histórico Provincial de Almería (Almería, Almería)"],
+        volumes: ["ES.4013.AHPAL-P-5914"],
         title: "Springfield, Illinois Newspaper 1885",
         recordDate: "1885",
         recordType: "Newspaper",
@@ -355,6 +358,9 @@ describe("compactStagedFulltextSearch", () => {
     for (const r of out.results) {
       expect(r.namesCount).toBe(400);
       expect(r.names).toContain("Patrick Flynn");
+      expect(r.creators).toHaveLength(4);
+      expect(r.custodians).toEqual(["Archivo Histórico Provincial de Almería (Almería, Almería)"]);
+      expect(r.volumes).toEqual(["ES.4013.AHPAL-P-5914"]);
     }
   });
 
