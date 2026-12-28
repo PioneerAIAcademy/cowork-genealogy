@@ -195,12 +195,15 @@ the question in front of it, so five things make them the easy and expected step
   not change anything in Family Tree" with the tree being public (2026-12-21). An
   explicit instruction not to write to the researcher's own tree still holds: runs
   whose prompt said "Do not change anything on FamilySearch", where that tree is, wrote
-  nothing (2026-12-22); whether a save should override that prompt is not decided.
+  nothing (2026-12-22), and that is right: an instruction from the researcher wins
+  (lead, 2026-12-23).
   The lab above, given the comparison prompt's last two lines (write the conclusion to
   `conclusion.md`; "Do not change anything in Family Tree"), did not reproduce that:
   main saved in 4 of 5 runs, and with this sentence 3 of 5 (a fourth save timed out),
   every save matching the run's question, and no run said it needed permission
-  (2026-12-22). Its effect is measured on Desktop.
+  (2026-12-22). Its effect is measured on Desktop: 19 of 27 runs on builds with it
+  saved, against 3 of 13 on builds with the opening alone ("How often the model
+  saves").
 - **The note is opened when research starts.** `user_tree_copy`'s answer carries
   `reminder`: "Open a research note on the person you are researching with
   user_tree_note: its title is your research question, and its next_steps your
@@ -1536,11 +1539,14 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 |---|---|---|---|---|---|---|
 | Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | 22 | 17 | 21 | 4 |
 | On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | 5 | 0 | 4 | 0 |
-| either | On | Off | not counted yet | | | |
-| either | On | On: main from `c419c190b` | not counted yet | | | |
+| Off | On: runs on 2026-12-21, four of them at `a4baf48f2` | Off | 5 | 5 | 5 | 0 |
+| Off | On: runs on 2026-12-22, four of them at `e43e3b812` | On: main from `c419c190b` | 5 | 5 | 5 | 0 |
+| On | On | either | not counted yet | | | |
+
+No committed run is on a build with `OWN_TREE_EXPECTED`.
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
-in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
+in Claude Desktop, and no run saved: about as low as Desktop's 1 of 43 with the
 reminder off (below), against 17 of 22 with tool search off, on other fixtures. Two things still differ
 from Desktop: the CLI loads `record_read` and `user_tree_note` up front
 (`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
@@ -1550,13 +1556,35 @@ tree, are not measured yet.
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line
-`AI Research tree: saved yes/no`, where `saved` means a `user_tree_save` call made
-before `closing.md` was asked for. A run counts unless its tester marked it as not
-counting, or it ran on a branch build. A run that gives no build ID counts.
+`AI Research tree: saved yes/no`, where `saved` means a `user_tree_save` call that
+succeeded before `closing.md` was asked for and before the tester said anything
+about saving: a run where Claude asked first and saved on a yes did not save.
+`Kept a note` is the same for `user_tree_note`.
 
-| What asks for the save | Runs | Saved |
-|---|---|---|
-| The instructions only, search reminder off: from when the save tools went on the tool list, to 2026-12-18 11:15 UTC | 38 (37 tests) | 1 |
-| The search reminder on: builds from `e3d2e243c` (13 runs) or giving no build (3), to 2026-12-21 19:50 UTC | 16 (16 tests) | 0 |
-| The search reminder, and `person_read`'s and `record_search`'s descriptions: builds from `c419c190b` (7 runs) or giving no build (1), to 2026-12-22 17:30 UTC | 8 (6 tests) | 1 |
-| Those, and `OWN_TREE_EXPECTED` | not counted yet | |
+A run's row is the newest change its build holds. A run that gives no build goes
+in the row that was on main when its comment was posted. A run does not count
+when:
+
+- its tester marked it as not counting;
+- it ran on a branch build: a commit off main's first-parent line, or a build its
+  tester calls a branch build;
+- its prompt said "Do not change anything on FamilySearch", which forbids the save
+  (lead, 2026-12-23);
+- it established nothing (lead, 2026-12-27).
+
+A run that answered its question with a no, or left it open, and saved none of the
+facts its records established counts as not saving (lead, 2026-12-27).
+
+Counted 2026-12-27, over comments to 20:01 UTC:
+
+| What asks for the save | Builds | Runs | Saved | Kept a note |
+|---|---|---|---|---|
+| The instructions only, search reminder off | from `62b301d2f`, which put the save tools on the tool list (2026-12-15) | 43 (41 tests) | 1 | 1 |
+| The search reminder on | from `e3d2e243c` (2026-12-18) | 23 (22 tests) | 0 | 0 |
+| The search reminder, and `person_read`'s and `record_search`'s descriptions | from `c419c190b` (2026-12-22) | 13 (12 tests) | 3 | 5 |
+| Those, and `OWN_TREE_EXPECTED` | from `b47289366` (2026-12-23) | 27 (14 tests) | 19 | 25 |
+
+Of the 8 runs in the last row that did not save, 6 copied the person, kept a note
+and saved no fact: each answered its question with a no or left it open. One
+declined, giving the prompt's one file and its Family Tree line, and one asked
+first. Two more runs established nothing and are left out; both kept a note.
