@@ -174,9 +174,11 @@ estate in the first five of both.
   again with `yearFrom` (that year), `yearTo` (that year plus 10), `count: 20`, and
   `place` (her region, quoted when it has more than one word) when there is one. Its
   `why` says it is the same search narrowed to where and after she died, or only
-  "after she died" when there is no place, for when the wide one returns too many. One
-  is left out when `person_read` ran it itself and found records (`familyRecords[]`
-  below), and kept when that search found none or failed.
+  "after she died" when there is no place, for when the wide one returns too many.
+  Two sisters with the same married surname each get one, unless the place and year
+  are the same. One is left out when `person_read`'s own search for that sister, from
+  the same year in her county and region or her region alone, found records
+  (`familyRecords[]` below), and kept when that search found none or failed.
 
   Both are kept because each finds a record the other misses. Measured with
   `dev/try-fulltext-search.ts`: on the comparison test mary-crawford-largs-later-life
@@ -246,25 +248,26 @@ under the same conditions as `familySearches[]` (the tree stops early, no fixtur
 `person_read` runs the narrowed sister search itself, so the record is in front of
 Claude without a search it may skip. (`findSisterRecords`)
 
-- **Which sisters.** Each sister with a married surname that is not one of the family's
-  spellings and a death with a year and a standardized place, at most two searches,
-  no repeats.
+- **Which sisters.** Each sister with a given name, a married surname that is not one
+  of the family's spellings, and a death with a year and a standardized place, at most
+  two searches. Sisters with the same married surname and place share one search.
 - **The search.** `fulltext_search` with the sister search's `keywords`, `place` the
   county and region where she died as required terms (`+Lanark +Ontario`), or the
   region alone when the tree gives no county (`+Ontario`), `yearFrom` her death's
   year, `yearTo` that year plus 10, `count: 20`. Each runs on the read's own clock,
   capped at 15 seconds; a failed, refused or late search yields no records and never
   an error.
-- **Which records.** Only those whose `names` include the sister (her first given
-  name with her married surname or a family spelling) and another of the family: a
-  person in the read (the subject, a parent or a sibling) by their first given name
-  with their own surname or a family spelling, or another sister by her given name
-  with her married surname. Any spelling the family's wildcard term takes counts as a
-  family spelling (`Eng*s?n`: Engelson, Engelsen; not Engstrom). Case and accents are
-  ignored, and ø, æ, œ, ß, ð, þ, ł and đ are read as o, ae, oe, ss, d, th, l and d. A
-  relative the tree lacks does not count. At most five per search, in the order the
-  search returned them. `familyNames` lists the matched names, the sister's first.
-  (`familyNamesIn`)
+- **Which records.** Only those whose `names` include a sister the search ran for (her
+  first given name with her married surname or a family spelling) and another of the
+  family: a person in the read (the subject, a parent or a sibling) by their first
+  given name with their own surname or a family spelling, or another sister by her
+  given name with her married surname (not the same sister under another husband's
+  surname). Any spelling the family's wildcard term takes counts as a family spelling
+  (`Eng*s?n`: Engelson, Engelsen; not Engstrom). Case and accents are ignored, and ø,
+  æ, œ, ß, ð, þ, ł, đ and ı are read as o, ae, oe, ss, d, th, l, d and i
+  (`foldTitleText`). A relative the tree lacks does not count. At most five per
+  search, in the order the search returned them. `familyNames` lists the matched
+  names, the sister's first. (`familyNamesIn`)
 - **Its description** tells Claude to open each with `image_read` before concluding.
 
 Measured live on 2026-12-27 (`dev/try-person-read.ts`): for mary-crawford-largs-later-life
@@ -1490,18 +1493,24 @@ shorter place); `familyNamesIn` (the sister first with another of the family; no
 without the sister, with the sister alone, or with a relative the tree lacks; the
 family surname for the sister; case and accents ignored; any spelling the wildcard
 takes, and not Engstrom, Olsen or Hansen; ø read as o, so a lone initial is no match;
-another sister under her married surname, not a stranger of that surname; another of
+another sister under her married surname, not a stranger of that surname, nor the
+sister under another husband's surname; ı read as i; another of
 the family under a family spelling); the wide sister searches
 kept with no place or years, and a narrowed one after them from a dated death (place,
-years and `count`), none without one, at most two, never displacing a wide one; a
+years and `count`), none without one, at most two, never displacing a wide one, one
+for each sister of the same married surname with another place or year; a
 multi-word region quoted, and a `why` naming no place or name the sister lacks; `readSisterSpouses` (no read once the deadline has passed);
 through `personReadTool`, `familyRecords` from the search in the county and region,
 the narrowed search then dropped; none and the narrowed search kept when the search
 fails; the region alone with no county; no search without a dated, standardized death;
 `count` 20 sent and at most five records kept in the search's order; through
-`findSisterRecords`, at most two searches, one per married surname and place, none for
-a family surname, none once the deadline has passed, and none from a search that
-outlives it;
+`findSisterRecords`, the family's wildcard spelling and another sister counted, at
+most two searches, one per married surname and place, shared between sisters with a
+record naming either kept, none for a family surname or a sister with no given name,
+none once the deadline has passed, and none from a search that outlives it; through
+`personReadTool`, a sister married twice not counted as another of the family, and a
+sister's narrowed search kept when only another sister of her married surname found
+records;
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read

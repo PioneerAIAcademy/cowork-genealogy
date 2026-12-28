@@ -189,6 +189,15 @@ describe("familySearchesFor", () => {
     expect(out.filter((s) => s.yearFrom !== undefined).map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Berg"]);
   });
 
+  it("gives each sister her own narrowed search when two married men of one surname", () => {
+    const out = familySearchesFor(stoppedEarly([sister]), [
+      { sister: "Marith", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" },
+      { sister: "Anne", surname: "Holtan", diedYear: 1905, diedRegion: "Wisconsin" },
+      { sister: "Kari", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" },
+    ]);
+    expect(out.filter((s) => s.yearFrom !== undefined).map((s) => [s.place, s.yearFrom])).toEqual([["Ontario", 1899], ["Wisconsin", 1905]]);
+  });
+
   it("quotes a region of more than one word, and claims no place or name the sister lacks", () => {
     const narrowed = (m: Parameters<typeof familySearchesFor>[1][number]) =>
       familySearchesFor(stoppedEarly([sister]), [m]).find((s) => s.yearFrom !== undefined)!;
@@ -296,6 +305,8 @@ describe("familyNamesIn", () => {
       .toEqual(["Bjorg Holtan", "Engle Olssen"]);
     expect(familyNamesIn(["S. Holtan", "Engle Olssen"], engelsens(), { sister: "Sølvi", surname: "Holtan" }, fam)).toEqual([]);
     expect(familyNamesIn(["Sigrid S", "Engle Olssen"], engelsens(), { sister: "Sølvi", surname: "S" }, fam)).toEqual([]);
+    expect(familyNamesIn(["Isil Holtan", "Engle Olssen"], engelsens(), { sister: "Işıl", surname: "Holtan" }, fam))
+      .toEqual(["Isil Holtan", "Engle Olssen"]);
   });
 
   it("counts another sister under her married surname, but not a stranger of that surname", () => {
@@ -305,6 +316,10 @@ describe("familyNamesIn", () => {
       .toEqual(["Marith Holtan", "Kari Berg"]);
     expect(familyNamesIn(["Marith Holtan", "Anne Berg"], engelsens(), marith, fam, "Eng*s?n", sisters)).toEqual([]);
     expect(familyNamesIn(["Marith Holtan", "Ole Holtan"], engelsens(), marith, fam, "Eng*s?n", sisters)).toEqual([]);
+    const twice = [{ ...marith, sisterId: "SIS-001" }, { sister: "Marith", surname: "Berg", sisterId: "SIS-001" }];
+    expect(familyNamesIn(["Marith Holtan", "Marith Berg"], engelsens(), twice[0], fam, "Eng*s?n", twice)).toEqual([]);
+    const annas = [{ sister: "Anna", surname: "Holtan", sisterId: "SIS-003" }, { sister: "Anna", surname: "Berg", sisterId: "SIS-004" }];
+    expect(familyNamesIn(["Anna Holtan", "Anna Berg"], engelsens(), annas[0], fam, "Eng*s?n", annas)).toEqual(["Anna Holtan", "Anna Berg"]);
   });
 });
 
@@ -658,6 +673,70 @@ describe("person_read familySearches", () => {
   it("counts another of the family under a family spelling", () => {
     expect(familyNamesIn(["Marith Holtan", "Engle Engelsen"], lost(), { sister: "Marith", surname: "Holtan" }, ["Engelsen", "Engleson"]))
       .toEqual(["Marith Holtan", "Engle Engelsen"]);
+  });
+
+  it("does not count a sister married twice as another of the family", async () => {
+    const bodies = diedInLanark();
+    bodies[SISTER].persons!.push(fsPerson("HUSB-002", "Lars", "Berg", "Male") as never);
+    bodies[SISTER].relationships!.push({ type: "http://gedcomx.org/Couple", person1: { resourceId: "HUSB-002" }, person2: { resourceId: SISTER } } as never);
+    route(bodies);
+    withFulltext(found([entry("3:1:SELF", ["Marith Holtan", "Marith Berg"])]));
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(fulltextCalls()).toHaveLength(2);
+    expect(out).not.toHaveProperty("familyRecords");
+  });
+
+  it("passes the family's wildcard and the other sisters to the record filter", async () => {
+    mockFetch.mockImplementation(found([
+      entry("3:1:WILD", ["Marith Holtan", "Gunhild Engelson"]),
+      entry("3:1:SIS", ["Marith Holtan", "Kari Berg"]),
+      entry("3:1:NONE", ["Marith Holtan", "Anne Dahl"]),
+    ]));
+    const out = await findSisterRecords(lost(), [dated("Holtan"), { sister: "Kari", surname: "Berg" }], LOCAL, Date.now() + 10_000);
+    expect(out.map((r) => r.id)).toEqual(["ark:/61903/3:1:WILD", "ark:/61903/3:1:SIS"]);
+  });
+
+  it("shares one search between sisters of one married surname and place, and keeps a record naming either", async () => {
+    mockFetch.mockImplementation(found([entry("3:1:ANNE", ["Anne Holtan", "Engle Olssen"])]));
+    const out = await findSisterRecords(lost(), [dated("Holtan"), { ...dated("Holtan"), sister: "Anne" }], LOCAL, Date.now() + 10_000);
+    expect(fulltextCalls()).toHaveLength(1);
+    expect(out.map((r) => r.familyNames)).toEqual([["Anne Holtan", "Engle Olssen"]]);
+  });
+
+  it("gives a sister with no given name no search", async () => {
+    mockFetch.mockImplementation(found([]));
+    await findSisterRecords(lost(), [{ ...dated("Dahl"), sister: "" }, dated("Holtan"), dated("Berg")], LOCAL, Date.now() + 10_000);
+    expect(fulltextCalls().map((u) => new URL(u).searchParams.get("q.text"))).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Berg"]);
+  });
+
+  it("keeps a sister's narrowed search when only another sister of that married surname found records", async () => {
+    const bodies = diedInLanark();
+    const ANNE = "SIS-002";
+    const death = (year: string, std: string) => [{
+      type: "http://gedcomx.org/Death",
+      date: { original: year, normalized: [{ lang: "en", value: year }] },
+      place: { original: std, normalized: [{ lang: "en", value: std }] },
+    }];
+    for (const pid of [DAD, MUM]) {
+      bodies[pid].persons!.push(fsPerson(ANNE, "Anne", "Engleson", "Female") as never);
+      bodies[pid].childAndParentsRelationships!.push(capr(ANNE) as never);
+    }
+    bodies[ANNE] = {
+      persons: [{ ...fsPerson(ANNE, "Anne", "Engleson", "Female"), facts: death("1905", "Madison, Dane, Wisconsin, United States") } as never, fsPerson("HUSB-003", "Per", "Holtan", "Male")],
+      relationships: [{ type: "http://gedcomx.org/Couple", person1: { resourceId: "HUSB-003" }, person2: { resourceId: ANNE } }],
+      childAndParentsRelationships: [],
+    };
+    route(bodies);
+    withFulltext(() => Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: () => Promise.resolve({ results: 0, entries: [] }) }));
+    const routed = mockFetch.getMockImplementation()!;
+    mockFetch.mockImplementation((url: string) =>
+      String(url).includes("/search/fulltext/") && String(url).includes("Wisconsin")
+        ? found([entry("3:1:ANNE", ["Anne Holtan", "Engle Olssen"])])()
+        : routed(url));
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(out.familyRecords?.map((r) => r.id)).toEqual(["ark:/61903/3:1:ANNE"]);
+    const narrowed = out.familySearches?.filter((s) => s.yearFrom !== undefined).map((s) => [s.place, s.yearFrom]);
+    expect(narrowed).toEqual([["Ontario", 1899]]);
   });
 
   it("makes no sister read and returns no field when the tree has the subject's spouse", async () => {
