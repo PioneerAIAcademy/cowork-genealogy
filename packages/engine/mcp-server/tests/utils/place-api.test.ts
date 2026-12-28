@@ -150,6 +150,19 @@ describe("searchPlace query sanitisation", () => {
     expect(q(1)).toBe('name:"Station (1st Ward), Ohio"');
   });
 
+  it.each([
+    "Neustadt (bei Coburg), Bayern, Germany",
+    "Neustadt (an der Waldnaab), Bayern, Germany",
+    "Frankfurt (am Main), Hessen, Germany",
+    "Freiburg (im Breisgau), Baden-Württemberg, Germany",
+    "Nowe Miasto (nad Pilicą), Mazowieckie, Poland",
+  ])("keeps the phrase in brackets that tells two towns apart (%s)", async (place) => {
+    // Dropped, "Neustadt (an der Waldnaab)" resolved to Neustadt an der Aisch:
+    // a different town in the same state, which the country check passes.
+    await searchPlace(place);
+    expect(q(0)).toBe(`name:"${place}"`);
+  });
+
   it("keeps a remark that is the whole text, and an unclosed one", async () => {
     await searchPlace("(now Ukraine)");
     expect(q(0)).toBe('name:"(now Ukraine)"');

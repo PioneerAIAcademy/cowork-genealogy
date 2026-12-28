@@ -141,7 +141,17 @@ export function extractPrimaryId(
 // "Day, South Dakota"; the same text without the remark returns Galicia and
 // Austria. A remark that opens with a capital or a digit names a place
 // ("Vorden (Bronckhorst)") and stays.
-const REMARK = /\s*\(\s*\p{Ll}[^()]*\)/gu;
+//
+// A lowercase remark that opens with a preposition of German, Polish or French
+// stays too: there the phrase in brackets is what tells two towns apart
+// ("Neustadt (bei Coburg)", "Neustadt (an der Waldnaab)", "Frankfurt (am Main)",
+// "Freiburg (im Breisgau)", "Nowe Miasto (nad Pilicą)"). Dropped, "Neustadt
+// (an der Waldnaab), Bayern, Germany" resolved to Neustadt an der Aisch, a
+// different town in the same state that the country check cannot tell apart.
+// Review of PR #5481, checked live. English commentary opens with other words
+// ("now", "formerly", "recorded as"), so it is still dropped.
+const REMARK =
+  /\s*\(\s*(?!(?:am|an|auf|bei|im|in|ob|unter|nad|pod|sur|sous)\s)\p{Ll}[^()]*\)/gu;
 
 // Not sanitised: `:` `[` `]` `/` `-`, doubled commas and a parenthesis that
 // opens with a capital or a digit. Spot checks showed the same top hit, but no
