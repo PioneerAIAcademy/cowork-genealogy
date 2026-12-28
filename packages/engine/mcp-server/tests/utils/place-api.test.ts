@@ -131,6 +131,32 @@ describe("searchPlace query sanitisation", () => {
     expect(decoded()).toContain("Hauts-de-France");
   });
 
+  it("leaves a lowercase parenthetical remark out of the query", async () => {
+    // Its words are searched as place names: live, "Galicia, Austria (now
+    // western Ukraine)" returned "Indian Territory" first, since a place is
+    // called "Now", and "(present day …)" returned "Day, South Dakota".
+    await searchPlace("Galicia, Austria (now western Ukraine)");
+    expect(q(0)).toBe('name:"Galicia, Austria"');
+    await searchPlace("Prussia (recorded as Poland, 1931)");
+    expect(q(1)).toBe('name:"Prussia"');
+    await searchPlace("Bohemia (now Czech Republic), Austria");
+    expect(q(2)).toBe('name:"Bohemia, Austria"');
+  });
+
+  it("keeps a parenthesis that opens with a capital letter or a digit", async () => {
+    await searchPlace("Vorden (Bronckhorst)");
+    expect(q(0)).toBe('name:"Vorden (Bronckhorst)"');
+    await searchPlace("Station (1st Ward), Ohio");
+    expect(q(1)).toBe('name:"Station (1st Ward), Ohio"');
+  });
+
+  it("keeps a remark that is the whole text, and an unclosed one", async () => {
+    await searchPlace("(now Ukraine)");
+    expect(q(0)).toBe('name:"(now Ukraine)"');
+    await searchPlace("Galicia (now Ukraine");
+    expect(q(1)).toBe('name:"Galicia (now Ukraine"');
+  });
+
   it("returns [] without calling the API when sanitising empties the name", async () => {
     const results = await searchPlace("???");
     expect(results).toEqual([]);

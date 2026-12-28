@@ -57,6 +57,7 @@ import {
   resolveStandardPlace,
   standardPlaceToRepId,
 } from "../utils/place-resolver.js";
+import { withoutRemarks } from "../utils/place-api.js";
 import { withSessionLock } from "../utils/session-tree.js";
 import { OWN_TREE_EXPECTED } from "../utils/note-reminder.js";
 import {
@@ -3836,7 +3837,15 @@ class Save {
             contextPlaces: context.filter((c) => c !== text),
             ...(date ? { date } : {}),
           });
-          return (resolved ? await linked(resolved) : undefined) ?? { original: text };
+          // The same two checks the model's own `standard_place` passed above, read on the
+          // text without its remarks: a resolver answer in another country ("Lviv,
+          // Galicia, Austria" -> "Galicia, Spain") is left unlinked, not saved.
+          const bare = withoutRemarks(text);
+          const safe =
+            resolved && countryConsistency(bare, resolved) !== "contradiction" && !divisionContradiction(bare, resolved)
+              ? resolved
+              : undefined;
+          return (safe ? await linked(safe) : undefined) ?? { original: text };
         } catch {
           return { original: text };
         }

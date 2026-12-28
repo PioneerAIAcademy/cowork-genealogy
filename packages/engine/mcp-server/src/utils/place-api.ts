@@ -132,17 +132,36 @@ export function extractPrimaryId(
 // covers them, they are not documented as operators, and corpus incidence is
 // zero, so they are out rather than asserted.
 //
-// Not sanitised: `:` `(` `)` `[` `]` `/` `-` and doubled commas. Spot checks
-// showed the same top hit, but no committed probe covers them, so this is a
-// deliberate non-intervention rather than a measured result. Hyphens are
-// load-bearing in real names like "Hauts-de-France".
+// A parenthetical remark that opens with a lowercase letter is the writer's
+// commentary, not part of the name: "(now western Ukraine)", "(recorded as
+// Poland)", "(formerly the district)". Its words are searched as place-name
+// tokens and outscore the real place (measured 2026-12-28, dev/probe-place-remark.ts):
+// "Galicia, Austria (now western Ukraine)" returns "Indian Territory, United
+// States" first, because a place is called "Now"; "(present day …)" returns
+// "Day, South Dakota"; the same text without the remark returns Galicia and
+// Austria. A remark that opens with a capital or a digit names a place
+// ("Vorden (Bronckhorst)") and stays.
+const REMARK = /\s*\(\s*\p{Ll}[^()]*\)/gu;
+
+// Not sanitised: `:` `[` `]` `/` `-`, doubled commas and a parenthesis that
+// opens with a capital or a digit. Spot checks showed the same top hit, but no
+// committed probe covers them, so this is a deliberate non-intervention rather
+// than a measured result. Hyphens are load-bearing in real names like
+// "Hauts-de-France".
 const AMPERSAND = /&/g;
 const QUERY_OPERATORS = /[?*#~]/g;
 
 // Exported for the tool layer: place_search reads its leaf and qualifiers off
 // the SANITIZED name, the text the query was built from.
+/** A place text without its lowercase parenthetical remarks; the text itself when
+ *  nothing else would be left. */
+export function withoutRemarks(name: string): string {
+  const bare = name.replace(REMARK, "");
+  return bare.trim() ? bare : name;
+}
+
 export function sanitizeForNameQuery(name: string): string {
-  return name
+  return withoutRemarks(name)
     .replace(AMPERSAND, " and ")
     .replace(QUERY_OPERATORS, " ")
     .replace(/\s+/g, " ")

@@ -597,6 +597,29 @@ describe("a new person", () => {
     expect(birth.place).toEqual(resolverCalls === 0 ? { original: place, description: `${API}/platform/places/description/1234` } : { original: place });
   });
 
+  it.each([
+    ["names no remark", "Lviv, Galicia, Austria"],
+    ["ends in a lowercase remark", "Lviv, Galicia, Austria (now Ukraine)"],
+  ])("leaves a resolved place unlinked when it is in another country than a text that %s", async (_label, place) => {
+    vi.mocked(resolveStandardPlace).mockResolvedValue("Galicia, Spain");
+    vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
+    install(base());
+    await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1801", place }] }] });
+    expect(resolveStandardPlace).toHaveBeenCalledTimes(1);
+    expect(creates()[0].body.persons[0].facts[0].place).toEqual({ original: place });
+  });
+
+  it("links a resolved place that agrees with the text once its remark is set aside", async () => {
+    vi.mocked(resolveStandardPlace).mockResolvedValue("Boston, Suffolk, Massachusetts, United States");
+    vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
+    install(base());
+    await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1801", place: "Boston, Massachusetts (now part of Greater Boston)" }] }] });
+    expect(creates()[0].body.persons[0].facts[0].place).toEqual({
+      original: "Boston, Massachusetts (now part of Greater Boston)",
+      description: `${API}/platform/places/description/1234`,
+    });
+  });
+
   it("gives a written fact's standard place as user_tree_read does, not as the write's answer names it, and asks for English", async () => {
     vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
     // live run: a write's answer named the place alone, "أوهايو" before "Ohio"; a read

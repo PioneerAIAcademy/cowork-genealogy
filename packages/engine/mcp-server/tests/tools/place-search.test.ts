@@ -1337,11 +1337,24 @@ describe("placeSearchTool", () => {
         { match: "description/10", json: description("10", "Germany", "8010") },
         { match: "attributes", ok: false, status: 404 },
       ]);
-      const result = await placeSearchTool({ placeName: "Sierkopas (spelling unclear, 1880), Germany" });
+      const result = await placeSearchTool({ placeName: "Sierkopas (Spelling unclear, 1880), Germany" });
       expect(result.verdict).toEqual({
         standardPlace: "Germany",
         reason:
-          "FamilySearch found no place named 'Sierkopas (spelling unclear, 1880)'; this answer is the place the rest of the text names",
+          "FamilySearch found no place named 'Sierkopas (Spelling unclear, 1880)'; this answer is the place the rest of the text names",
+      });
+    });
+
+    it("leaves a lowercase remark out of the leaf the reason names", async () => {
+      routeByUrl([
+        { match: "search?q=name:", json: searchEntries([["10", "Germany", "Germany"]]) },
+        { match: "description/10", json: description("10", "Germany", "8010") },
+        { match: "attributes", ok: false, status: 404 },
+      ]);
+      const result = await placeSearchTool({ placeName: "Sierkopas (spelling unclear, 1880), Germany" });
+      expect(result.verdict).toEqual({
+        standardPlace: "Germany",
+        reason: "FamilySearch found no place named 'Sierkopas'; this answer is the place the rest of the text names",
       });
     });
 
