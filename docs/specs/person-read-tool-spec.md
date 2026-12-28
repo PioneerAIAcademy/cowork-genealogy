@@ -181,8 +181,8 @@ estate in the first five of both.
   Both are kept because each finds a record the other misses. Measured with
   `dev/try-fulltext-search.ts`: on the comparison test mary-crawford-largs-later-life
   (2026-12-22) `+Crawford +Halliday` returns 16,281 results with the sister's Lanark
-  County, Ontario will not in the first 20; with `place: Ontario` and 1899–1910 (her
-  death in 1899) it returns 99 with the will 6th. On gunhild-engelsen-in-1905 the
+  County, Ontario will not in the first 20; with `place: Ontario` and 1899–1909 (her
+  death in 1899, plus 10) it returns 93 with the will 7th (remeasured 2026-12-28). On gunhild-engelsen-in-1905 the
   wide `+Eng*s?n +Holtan` finds a brother's 1905 estate in Wisconsin, a state where
   the sister did not die, so a search narrowed to her death's place would miss it.
 - **The parent searches**, after the narrowed ones, at most two, the mother's first and then
@@ -270,12 +270,14 @@ Claude without a search it may skip. (`findSisterRecords`)
 Measured live on 2026-12-27 (`dev/try-person-read.ts`): for mary-crawford-largs-later-life
 (M96F-V13), whose sister Elizabeth's death the tree places only in "Ontario, Canada",
 it returns five records, all Lanark wills or probate for Elizabeth Halliday naming a
-brother; her 1899 will (`3Q9M-C39L-BS83-G`, 6th in the narrowed search Claude was
+brother; her 1899 will (`3Q9M-C39L-BS83-G`, 7th in the narrowed search Claude was
 given and did not run) is first. The county alone was also
 measured: `+Crawford +Halliday` in `+Lanark +Ontario`, 1899–1909, returns 29 results,
 the first a 1907 Lanark land record naming Elizabeth Halliday and John Crawford. For
-gunhild-engelsen-in-1905 (M3XJ-1QQ) the sister's death has no standardized place, so
-no search runs and the answer is as before.
+gunhild-engelsen-in-1905 (M3XJ-1QQ) the sister's death is dated 1889 with no
+standardized place, so no search runs and there is no `familyRecords`; remeasured
+2026-12-28, `familySearches` holds three: the wide `+Eng*s?n +Holtan` and
+`+Eng*s?n +Gunhild`, then `+Eng*s?n +Holtan` narrowed to 1889–1899 with no place.
 
 ### `removedFromTree[]`
 
