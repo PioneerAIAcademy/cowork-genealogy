@@ -45,7 +45,7 @@ and in `links` on the record and each persona; after conversion only that url
 differs, and the compacted answer carries neither. The fetch converts it with
 `recordReadDocument` (standard places named in English for each fact's date),
 and adds `lineNumber`, `sourceLocator`, `imageArk`, `viewerUrl`, `imageGroupNumber`,
-`externalImageUrl`, `filmCitation`, `birthRanges` and `parentBirthplaces` (§4). On a record read a
+`externalImageUrl`, `filmCitation`, `birthRanges`, `parentBirthplaces` and `familyCounts` (§4). On a record read a
 fact's `standard_date` can be fuller than its `date` (`gedcomx-convert-spec.md`,
 "A record read's fuller date").
 
@@ -221,6 +221,22 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   only when one of the two is indexed; absent when no persona has one. Top level
   only. `toSimplified` drops `fields[]`, so without this a researcher had to read
   the page image for columns FamilySearch had already indexed.
+- **`familyCounts`** — persona id → `{ yearsMarried?, children?, livingChildren? }`,
+  the persona's years married, number of children and number of them living as the
+  record indexes them: the per-persona `PR_CNT_YEARS_MARRIED`, `PR_CNT_CHILDREN`
+  and `PR_CNT_LIVING_CHILDREN` fields (or their `_ORIG` forms), read by
+  `recordIndexFields`, trimmed, blanks left out. Strings as indexed; `"0"` is a
+  value and is kept. A persona has an entry only when one of the three is indexed.
+  Top level only. The persona cap (§6.2) keeps entries for whole personas only, so
+  in a capped answer an absent entry, or an absent map, does not mean the record
+  indexes none. An index can misread the page: one 1900 household indexes 1 child
+  where the page reads 6, so the tool description says to check a count on the
+  page image before relying on it.
+  - Measured live on 2026-12-17: the 1900 US census carries all three (26 records),
+    the two child counts only as `_ORIG`; the 1911 England and Wales census carries
+    `PR_CNT_YEARS_MARRIED_ORIG` only (26 records); the 1910 (20 records) and the
+    1880, 1920, 1930 and 1940 (8 each) US censuses carry none. The un-suffixed child
+    labels are read too but have not been seen.
 ## 6. The answer
 
 What the caller receives is the handler's document after
@@ -249,7 +265,16 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
     gives one type for a whole volume, and a parish book holding baptisms,
     marriages and deaths together is labelled with one of them (an 1850 Lisková
     baptism, `1:1:KHQN-KC7`, comes back in a `ReligiousDeathRegister`), which
-    contradicts the record's own facts.
+    contradicts the record's own facts. The church or office that kept the
+    register is the author of its Catalog entry: `catalog_search` by `filmNumber`
+    (`filmCitation.film`, or `imageGroupNumber` up to its first `_`; a split
+    number answers 400). One film can hold several churches' registers, so the
+    description says to pick the entry by place. Live on 2026-12-22, film
+    005190397 (the 1895 Halifax marriage `1:1:DH12-1G3Z`, item 1, image 160)
+    returns Saint Mary's Basilica, Halifax, and Saint Bernard, Enfield, both with
+    1895 marriages in their film notes; the record carries no `volume`, and
+    `image_search` gives item 1's `place` as Halifax. `record_read` makes no
+    Catalog call: it would add a request to every read.
   - `recordPlace`: the `Record` source's `coverage.standard_place`, only when it
     ends in the place of one of the record's facts (`place` or
     `standard_place`, on a persona or a relationship) of two parts or more,
@@ -274,7 +299,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 
 Kept: `principal`, `gender`, names, facts, relationships, `lineNumber`, `sourceLocator`, `imageArk`,
 `viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `filmCitation`, `birthRanges`,
-`parentBirthplaces`, `volume`, `recordPlace`.
+`parentBirthplaces`, `familyCounts`, `volume`, `recordPlace`.
 
 ### 6.2 The persona cap
 
@@ -289,10 +314,12 @@ When a record has more than `RECORD_READ_FULL_PERSONAS` personas:
    every other persona in document order.
 2. The first `RECORD_READ_FULL_PERSONAS` in that order stay whole.
 3. The next `RECORD_READ_STUB_PERSONAS` become stubs, `{ id, ark?, gender?,
-   names }`, with no facts.
+   names }`, with no facts. A stub's `familyCounts` key goes; its `birthRanges`
+   and `parentBirthplaces` keys stay. Reading the stub by its own ark gives it
+   the first slot, so its facts and counts come back; the description says so.
 4. The rest are left out of `persons`, and `personsOmitted` counts them. Every
-   relationship naming an omitted persona, and its `birthRanges` and
-   `parentBirthplaces` keys, go too (an emptied map goes).
+   relationship naming an omitted persona, and its `birthRanges`,
+   `parentBirthplaces` and `familyCounts` keys, go too (an emptied map goes).
 
 `persons` keeps document order. With no persona matching `recordId`, and
 always for a `1:2:` `recordId`, step 1 has no requested-persona slot.

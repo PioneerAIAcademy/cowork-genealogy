@@ -518,9 +518,11 @@ function capPersonas(
 
   const kept: WorkingPerson[] = [];
   const omittedIds = new Set<string>();
+  const stubIds = new Set<string>();
   persons.forEach((p, i) => {
     if (full.has(i)) kept.push(p);
     else if (stubs.has(i)) {
+      if (typeof p.id === "string") stubIds.add(p.id);
       const stub: RecordReadStubPersona = {};
       if (p.id !== undefined) stub.id = p.id;
       if (p.ark !== undefined) stub.ark = p.ark;
@@ -530,6 +532,11 @@ function capPersonas(
     } else if (typeof p.id === "string") omittedIds.add(p.id);
   });
   out.persons = kept;
+  // Before the early return: a record can have stubs and omit nobody.
+  if (isObject(out.familyCounts)) {
+    for (const id of [...stubIds, ...omittedIds]) delete out.familyCounts[id];
+    if (Object.keys(out.familyCounts).length === 0) delete out.familyCounts;
+  }
   const omitted = persons.length - kept.length;
   if (omitted === 0) return;
 
@@ -567,6 +574,7 @@ function capPersonas(
  *    whole, the next `RECORD_READ_STUB_PERSONAS` as `{id, ark, gender, names}`
  *    stubs, and counts the rest in `personsOmitted`, dropping every
  *    relationship and `birthRanges` or `parentBirthplaces` key that names an
+ *    omitted persona, and every `familyCounts` key that names a stub or an
  *    omitted persona.
  *
  * Applied at the MCP boundary only (`recordReadMcpTool`) and in the eval mock's served

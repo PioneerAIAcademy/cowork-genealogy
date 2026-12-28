@@ -53,6 +53,9 @@ const LABELS = {
   age: ["PR_AGE", "PR_AGE_ORIG", "SP_AGE", "SP_AGE_ORIG"],
   fatherBirthPlace: ["PR_FTHR_BIR_PLACE", "PR_FTHR_BIR_PLACE_ORIG"],
   motherBirthPlace: ["PR_MTHR_BIR_PLACE", "PR_MTHR_BIR_PLACE_ORIG"],
+  yearsMarried: ["PR_CNT_YEARS_MARRIED", "PR_CNT_YEARS_MARRIED_ORIG"],
+  childCount: ["PR_CNT_CHILDREN", "PR_CNT_CHILDREN_ORIG"],
+  livingChildCount: ["PR_CNT_LIVING_CHILDREN", "PR_CNT_LIVING_CHILDREN_ORIG"],
 } as const;
 
 /**
@@ -84,6 +87,11 @@ export interface PersonaIndexFields {
   age?: string;
   fatherBirthPlace?: string;
   motherBirthPlace?: string;
+  /** Years married, children, and children living, as indexed: text, and `"0"`
+   *  is a value, not a blank. */
+  yearsMarried?: string;
+  childCount?: string;
+  livingChildCount?: string;
   /** The place of the persona's first census fact as FamilySearch sends it
    *  (`place.original`). Not a `fields[]` value: the census relationship-column
    *  decision reads it, because `record_read` may replace that fact's `place`

@@ -59,13 +59,17 @@ describe("censusNote", () => {
     for (const s of note!.schedules) expect(s.recorded).toBeUndefined();
   });
 
-  it("carries on each row exactly what the US federal, British, heads-only, Norway, Colorado and Florida rules give, and nothing elsewhere", () => {
+  it("carries on each row exactly what the US federal, British, heads-only, Norway and state relationship rules give, and nothing elsewhere", () => {
     const relationshipFrom = (from: number, y: number): ScheduleContents =>
       y >= from ? "relationship" : "everyone";
     const HEADS_ONLY_STATE_ROWS = new Set([
       "Illinois 1855", "Illinois 1865", "Wisconsin 1855", "Wisconsin 1875", "Wisconsin 1885", "Wisconsin 1895",
     ]);
-    const RELATIONSHIP_STATE_ROWS = new Set(["Colorado 1885", "Florida 1885"]);
+    const RELATIONSHIP_STATE_ROWS = new Set([
+      "Colorado 1885", "Florida 1885", "Florida 1935", "Kansas 1925", "Nebraska 1885",
+      "New York 1855", "New York 1905", "New York 1915", "New York 1925",
+      "Rhode Island 1885", "Rhode Island 1905", "Rhode Island 1915", "Rhode Island 1925", "Wisconsin 1905",
+    ]);
     for (const r of CENSUS_TABLE) {
       const expected =
         r.label === "United States"
@@ -108,6 +112,31 @@ describe("censusNote", () => {
       const note = censusNote({ recordType: "census", residenceYearFrom: 1885, residenceYearTo: 1885, residencePlace: place });
       const state = note?.schedules.find((s) => s.census !== "United States");
       expect(state?.recorded, place).toBe(
+        "names every person and states each one's relationship to the head of household",
+      );
+    }
+  });
+
+  it("says the state censuses read from the wiki as naming everyone and stating relationships do so", () => {
+    const cases: Array<[number, string]> = [
+      [1935, "Leon, Florida, United States"],
+      [1925, "Shawnee, Kansas, United States"],
+      [1885, "Lancaster, Nebraska, United States"],
+      [1855, "Albany, New York, United States"],
+      [1905, "Albany, New York, United States"],
+      [1915, "Albany, New York, United States"],
+      [1925, "Albany, New York, United States"],
+      [1885, "Providence, Rhode Island, United States"],
+      [1905, "Providence, Rhode Island, United States"],
+      [1915, "Providence, Rhode Island, United States"],
+      [1925, "Providence, Rhode Island, United States"],
+      [1905, "Dane, Wisconsin, United States"],
+    ];
+    for (const [year, place] of cases) {
+      const note = censusNote({ recordType: "census", residenceYearFrom: year, residenceYearTo: year, residencePlace: place });
+      const state = note?.schedules.find((s) => s.census !== "United States");
+      expect(state?.year, `${place} ${year}`).toBe(year);
+      expect(state?.recorded, `${place} ${year}`).toBe(
         "names every person and states each one's relationship to the head of household",
       );
     }

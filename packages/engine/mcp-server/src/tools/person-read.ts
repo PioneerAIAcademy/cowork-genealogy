@@ -27,7 +27,9 @@ import {
   type RelativeSourcesResult,
 } from "../utils/relative-sources.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
+import { dropMergedRelatives, mergedInto, readChangeLog, removalsFrom } from "../utils/tree-changes.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
+import { recordArkOf } from "../utils/ark.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
   GedcomX,
@@ -44,6 +46,7 @@ import type { FulltextResult } from "../types/fulltext-search.js";
 import type {
   FamilyRecord,
   FamilySearch,
+  RemovedFromTree,
   FSChildAndParentsRelationship,
   FSFact,
   FSPerson,
@@ -89,9 +92,16 @@ export const personReadToolSchema = {
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
     "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
-    "`familyRecords` lists records person_read already found, in the county where a sister " +
-    "died and the years after, that name her and another of the family: open each with " +
-    "image_read before you conclude, since an estate or will there may name the subject. " +
+    "`familyRecords` lists records person_read already found, in the county, or the state " +
+    "or province, where a sister died and the years after, that name her and another of the " +
+    "family: open each with image_read before you conclude, since an estate or will there " +
+    "may name the subject. " +
+    "`removedFromTree` lists what was taken off the subject in Family Tree, from its " +
+    "change log: relatives detached (`personIds`) and sources removed, each with its " +
+    "date and the reason given. A relative removed for want of a source may still be " +
+    "right: read them and look for a record that proves or disproves the link. A " +
+    "removed source with a record link may be the subject's own record under another " +
+    "name: read it with `record_read`. " +
     "To keep what you find about a Family Tree person, copy them into the " +
     "researcher's own tree with user_tree_copy. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -134,18 +144,140 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
   // One clock for the read and the sister reads after it, anchored at entry, so the
   // family searches can never push the call past the bridge abort.
   const deadline = Date.now() + PERSON_READ_BUDGET_MS;
-  const { result: full } = await readPerson(
-    personId.trim(),
+  const asked = personId.trim();
+  const { result: full, resolvedId } = await readPerson(
+    asked,
     { relativeSources: false, subjectEdgeSourcesOnly: true, deadline },
     principal,
   );
-  const answer = trimPersonReadForModel(full);
-  const { familySearches, familyRecords } = await buildFamilySearches(full, principal, deadline);
+  let answer = trimPersonReadForModel(full);
+  if (resolvedId !== asked) answer = { ...answer, notes: [...(answer.notes ?? []), mergeNote(asked, resolvedId)] };
+  const [{ familySearches, familyRecords }, removed] = await Promise.all([
+    buildFamilySearches(full, principal, deadline),
+    buildRemovedFromTree(full, principal, deadline),
+  ]);
   return {
     ...answer,
     ...(familyRecords.length > 0 ? { familyRecords } : {}),
     ...(familySearches.length > 0 ? { familySearches } : {}),
+    ...(removed.length > 0 ? { removedFromTree: removed } : {}),
   };
+}
+
+// ─── Removed from the tree ────────────────────────────────────────────────
+
+/** Most removed sources looked up for a title (six at a time, on the shared deadline), and
+ *  most entries returned. The lookup comes before the ranking, and a description id does
+ *  not say which site the source is from, so the cap is set past any removed-source count
+ *  measured (7 on KZ4N-H9V): a FamilySearch record removed long ago is not cut for newer
+ *  other-site links. */
+const REMOVED_SOURCE_LOOKUP_MAX = 100;
+const REMOVED_MAX = 20;
+/** Most listed relatives whose merge status is read (six at a time), and how many at once. */
+const REMOVED_PERSON_CHECK_MAX = 40;
+const REMOVED_CHECK_CONCURRENCY = 6;
+
+/** A source as one record, whatever its description id: a FamilySearch record's canonical
+ *  ARK, else its link, else its title and citation; undefined when it has none of them. */
+function sourceKey(s: { title?: string; url?: string; citation?: string }): string | undefined {
+  const url = s.url?.trim();
+  if (url) return recordArkOf(url) ?? url;
+  const text = `${s.title?.trim() ?? ""}\n${s.citation?.trim() ?? ""}`;
+  return text.trim() === "" ? undefined : `text:${text}`;
+}
+
+/**
+ * `person_read`'s `removedFromTree`: the relatives detached from the subject and the
+ * sources removed from them, from the subject's change log, each with its date and the
+ * reason given. Empty for a living subject, past a starting-tree fixture, on any failure
+ * and past the deadline. A removed source whose description cannot be read is left out.
+ * Never throws: the read itself has already succeeded.
+ */
+export async function buildRemovedFromTree(
+  full: PersonReadResult,
+  principal: Principal,
+  deadline: number,
+): Promise<RemovedFromTree[]> {
+  try {
+    const subject = full.persons[0];
+    if (!subject || subject.living) return [];
+    if (await loadTreeFixture(principal)) return [];
+    const log = await readChangeLog(subject.id, principal, deadline);
+    if (!log) {
+      process.stderr.write(`person_read: change log not read for ${subject.id}\n`);
+      return [];
+    }
+    const current = new Set(full.persons.map((p) => p.id));
+    const found = removalsFrom(log, subject.id, current, new Set(full.sources.map((s) => s.id)));
+    // A relative merged away into one the subject shows or another removal lists is a
+    // duplicate tidied away. Read concurrently with the source lookups below.
+    const checked = [...new Set(found.flatMap((d) => d.personIds ?? []))].slice(0, REMOVED_PERSON_CHECK_MAX);
+    const survivorsRead = mapWithConcurrency(checked, REMOVED_CHECK_CONCURRENCY, (id) =>
+      mergedInto(id, principal, deadline),
+    );
+    const lookups = [
+      ...new Set(found.map((d) => d.descriptionId).filter((id): id is string => !!id)),
+    ].slice(0, REMOVED_SOURCE_LOOKUP_MAX);
+    const titled = new Map<string, { title: string; url?: string }>();
+    const keys = new Map<string, string>();
+    if (lookups.length > 0) {
+      const got = await fetchSourceDescriptions(lookups, principal, deadline);
+      if (got.skipped.length > 0) {
+        process.stderr.write(`person_read: ${got.skipped.length} removed source(s) not read for ${subject.id}\n`);
+      }
+      const shaped = new Map(shapeDescriptions(got.descriptions).map((s) => [s.id, s]));
+      // Keyed by the id asked for: a description can answer under another id.
+      for (const asked of lookups) {
+        const s = shaped.get(asked) ?? shaped.get(got.idsBy?.[asked]?.[0] ?? "");
+        if (!s) continue;
+        titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+        const key = sourceKey(s);
+        if (key) keys.set(asked, key);
+      }
+    }
+    const out: RemovedFromTree[] = [];
+    const statuses = await survivorsRead;
+    const survivors = new Map<string, string>();
+    checked.forEach((id, i) => {
+      const s = statuses[i];
+      if (s) survivors.set(id, s);
+    });
+    const drafts = dropMergedRelatives(found, survivors, current);
+    // A source attached twice has two description ids: match by the record it names, on the
+    // subject or on an edge, since either way the read's `sources[]` still holds it.
+    const attached = new Set(full.sources.flatMap((s) => sourceKey(s) ?? []));
+    const listed = new Set<string>();
+    for (const { descriptionId, ...rest } of drafts) {
+      if (descriptionId === undefined) out.push(rest);
+      else {
+        const source = titled.get(descriptionId);
+        if (!source) continue;
+        const key = keys.get(descriptionId);
+        if (key !== undefined) {
+          if (attached.has(key) || listed.has(key)) continue;
+          listed.add(key);
+        }
+        out.push({ ...rest, source });
+      }
+    }
+    // Relatives first, then sources that link to a FamilySearch record (`record_read`
+    // reads them), then the rest; newest first within each. A stable sort.
+    const rank = (r: RemovedFromTree): number =>
+      r.personIds ? 0 : r.source?.url && RECORD_ARK.test(r.source.url) ? 1 : 2;
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, REMOVED_MAX);
+  } catch (err) {
+    process.stderr.write(`person_read: change log read failed: ${String(err)}\n`);
+    return [];
+  }
+}
+
+/** The note a merged read carries: the id asked for answers 301, the read follows it,
+ *  and without this line nothing in the answer says the two ids are one person. */
+export function mergeNote(asked: string, resolvedId: string): string {
+  return (
+    `${asked} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
+    `the surviving person (persons[0]).`
+  );
 }
 
 // ─── Family searches ──────────────────────────────────────────────────────
@@ -993,7 +1125,8 @@ function applyRelativeSources(
     // left, and 11 of 12 relatives were skipped in 3 of 10 runs on one subject.
     //
     // `notes[]` is where this belongs and no ruling is being reopened: the spec already
-    // says it is "present only when something was silently dropped", and the lead
+    // says it is "present only when something was silently dropped or the person asked
+    // for was merged into another", and the lead
     // required budget expiry to be visible for memories (Half 2, acceptance 11). An
     // earlier comment here claimed there was "nowhere to report a shortfall"; that was
     // wrong.

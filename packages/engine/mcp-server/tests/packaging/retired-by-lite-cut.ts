@@ -1,9 +1,9 @@
 /**
  * Citations of paths and make targets the lite cut and the old-stack cleanup deleted, in docs
  * whose rewrite is still pending (docs/specs/volume-search-tool-spec.md, the dependency advisories,
- * docs/architecture.md, docs/specs/feedback-json-spec.md and the compare-state and find-big-wins
- * skills). Every other doc had its citations fixed instead. Only
- * a deletion adds an entry here; nothing else may, and that rewrite empties the list.
+ * docs/architecture.md and docs/specs/feedback-json-spec.md). Every other doc had its citations
+ * fixed instead. Only a deletion adds an entry here; nothing else may, and that rewrite empties
+ * the list.
  *
  * A citation is exempt only while its exact (file, kind, cited) triple is listed. An entry
  * whose file no longer cites it, or whose cited path, link, command or make target exists
@@ -14,15 +14,6 @@
 export type RetiredKind = "path" | "link" | "slash" | "make";
 
 export const RETIRED_BY_LITE_CUT: { file: string; kind: RetiredKind; cited: string }[] = [
-  { file: ".claude/skills/compare-state/SKILL.md", kind: "link", cited: "../../../docs/specs/feedback-case-spec.md" },
-  { file: ".claude/skills/compare-state/SKILL.md", kind: "path", cited: "docs/specs/feedback-case-spec.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/adrs/ADR-0004-dual-spell-mcp-tool-names-in-agent-frontmatter.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/adrs/ADR-0008-sync-schema-copies-eliminate-generate-or-lint.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/adrs/ADR-0010-record-structural-bets-in-a-ledger.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/diagnoses/" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/e2e-run-latency-findings.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/record-extraction-judge-audit.md" },
-  { file: ".claude/skills/find-big-wins/SKILL.md", kind: "path", cited: "docs/specs/guardrail-enforcement-spec.md" },
   { file: "docs/architecture.md", kind: "path", cited: "docs/plan/research-performance-2026-07-27.md" },
   // The web workbench, apps/mcp-viewer, the Elastic Beanstalk bundles and the prototype worker.
   { file: "docs/specs/feedback-json-spec.md", kind: "path", cited: "docs/specs/feedback-case-spec.md" },

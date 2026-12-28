@@ -1624,6 +1624,79 @@ describe("recordReadTool — the parents' birthplaces as indexed (#5226)", () =>
   });
 });
 
+// ─── familyCounts (#5121) ─────────────────────────────────────────────────
+
+describe("recordReadTool — years married and child counts as indexed (#5121)", () => {
+  // Read live 2026-12-17: a census can index all three, with the child counts
+  // only as `_ORIG`, or years married alone, only as `_ORIG`.
+  const field = (labelId: string, text: string) => ({ values: [{ labelId, text }] });
+  const withFields = (...byPersona: Array<Array<ReturnType<typeof field>>>): GedcomX => {
+    const body = structuredClone(MINIMAL_RECORD) as GedcomX & { persons: Array<Record<string, unknown>> };
+    const template = body.persons[0];
+    body.persons = byPersona.map((fields, i) => ({
+      ...structuredClone(template),
+      id: `p${i + 1}`,
+      ...(fields.length > 0 ? { fields } : {}),
+    }));
+    return body;
+  };
+  const familyCounts = async (...byPersona: Array<Array<ReturnType<typeof field>>>) => {
+    mockOk(withFields(...byPersona));
+    return (await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL)).familyCounts;
+  };
+
+  it("gives each persona's three counts, the normalized value over its _ORIG twin", async () => {
+    expect(
+      await familyCounts(
+        [field("PR_CNT_YEARS_MARRIED_ORIG", "021"), field("PR_CNT_YEARS_MARRIED", "21")],
+        [
+          field("PR_CNT_YEARS_MARRIED_ORIG", "021"),
+          field("PR_CNT_YEARS_MARRIED", "21"),
+          field("PR_CNT_CHILDREN_ORIG", "08"),
+          field("PR_CNT_CHILDREN", "8"),
+          field("PR_CNT_LIVING_CHILDREN_ORIG", "05"),
+          field("PR_CNT_LIVING_CHILDREN", "5"),
+        ],
+        [field("PR_AGE", "21")],
+      ),
+    ).toEqual({
+      p1: { yearsMarried: "21" },
+      p2: { yearsMarried: "21", children: "8", livingChildren: "5" },
+    });
+  });
+
+  it("reads each count from its _ORIG form alone, trimmed", async () => {
+    expect(
+      await familyCounts(
+        [field("PR_CNT_YEARS_MARRIED_ORIG", " 12 ")],
+        [field("PR_CNT_CHILDREN_ORIG", " 8 "), field("PR_CNT_LIVING_CHILDREN_ORIG", " 5 ")],
+      ),
+    ).toEqual({ p1: { yearsMarried: "12" }, p2: { children: "8", livingChildren: "5" } });
+  });
+
+  it("keeps a count of 0", async () => {
+    expect(
+      await familyCounts([
+        field("PR_CNT_YEARS_MARRIED", "0"),
+        field("PR_CNT_CHILDREN_ORIG", "0"),
+        field("PR_CNT_LIVING_CHILDREN_ORIG", "0"),
+      ]),
+    ).toEqual({ p1: { yearsMarried: "0", children: "0", livingChildren: "0" } });
+  });
+
+  it("gives none when no persona has any, and skips blank values", async () => {
+    mockOk(withFields([field("PR_CNT_YEARS_MARRIED", "  "), field("PR_AGE", "21")], []));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result).not.toHaveProperty("familyCounts");
+  });
+
+  it("survives the MCP-boundary compaction", async () => {
+    mockOk(withFields([field("PR_CNT_YEARS_MARRIED", "21"), field("PR_CNT_CHILDREN_ORIG", "8")]));
+    const result = await recordReadMcpTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.familyCounts).toEqual({ p1: { yearsMarried: "21", children: "8" } });
+  });
+});
+
 // ─── the answer is compacted at the MCP boundary only (#4415) ─────────────
 
 const RECORD_WITH_SOURCES: GedcomX = {

@@ -143,7 +143,8 @@ export interface PersonReadResult {
   persons: TreePerson[];
   relationships: TreeRelationship[];
   sources: TreeSource[];
-  /** Present ONLY when something was silently dropped from this response.
+  /** Present ONLY when something was silently dropped from this response, or the person
+   *  asked for was merged into another (`person_read` names both ids).
    *  Absent on a clean read, so the top-level shape is unchanged for every
    *  caller that never triggers one. @chesworthrm's merge condition on #2593:
    *  endpoint closure turns a loud `project_create` refusal into a quiet
@@ -155,6 +156,23 @@ export interface PersonReadResult {
   /** `person_read` only: records its own sister searches found that name the sister
    *  and another of the family. */
   familyRecords?: FamilyRecord[];
+  /** `person_read` only: relatives detached from the subject and sources removed from
+   *  them, from the subject's change log. Leads, not facts. Absent when there are none. */
+  removedFromTree?: RemovedFromTree[];
+}
+
+/** One thing taken off the subject in Family Tree: relatives, or one source. */
+export interface RemovedFromTree {
+  /** The day of the change, `YYYY-MM-DD`. */
+  date?: string;
+  /** The change log's own title, e.g. "Biological Parent Removed". */
+  change: string;
+  /** The reason the person who made the change gave. */
+  reason?: string;
+  /** People the removed relationship joined to the subject, no longer shown with them. */
+  personIds?: string[];
+  /** A removed source. */
+  source?: { title: string; url?: string };
 }
 
 export interface FamilyRecord {
