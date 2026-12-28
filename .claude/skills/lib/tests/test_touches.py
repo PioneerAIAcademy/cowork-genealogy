@@ -2,7 +2,7 @@
 
 The bug these exist for: `paths_from_touches` took the FIRST `**Touches:**` in a
 body, so a review banner quoting the phrase won over the real line. 20 of 231 open
-issues parsed the wrong line on 2026-09-16, and 8 reached the wrong eval slot.
+issues parsed the wrong line on 2026-09-16.
 
 Taking the LAST match instead is equally wrong, in the opposite direction, so both
 shapes are pinned here. The reach cases (a banner-only body, a Touches line inside a
@@ -26,14 +26,13 @@ sys.path.insert(0, os.path.join(_HERE, ".."))
 sys.path.insert(0, _HERE)
 sys.path.insert(0, os.path.join(_HERE, "..", "..", "fill-ready"))
 
-from _tree import make_tree, pin_repo_root  # noqa: E402
 import touches  # noqa: E402
 from touches import (  # noqa: E402
     deleted_on_ref,
     deletion_check_skipped,
     globs_from_touches,
+    pairable,
     paths_from_touches,
-    slot_of,
 )
 import collisions  # noqa: E402
 
@@ -43,16 +42,13 @@ _LIVE_ROOT = touches.REPO_ROOT
 
 @pytest.fixture(autouse=True)
 def repo_root(tmp_path, monkeypatch):
-    """Every test reads a pinned tmp checkout, never the live one -- see _tree.py."""
-    return pin_repo_root(tmp_path, monkeypatch)
+    """Every test reads an empty tmp checkout unless it builds its own, never the live one."""
+    monkeypatch.setattr(touches, "REPO_ROOT", str(tmp_path))
+    return tmp_path
 
 
 def paths(body):
     return {p for _kind, p in paths_from_touches(body)}
-
-
-def slots(body):
-    return {s for _k, p in paths_from_touches(body) if (s := slot_of(p))}
 
 
 # --- break 1: a banner QUOTES the phrase above the live line (issue #2589 shape) ---
@@ -70,8 +66,6 @@ def test_quoted_mention_in_a_banner_does_not_win():
         "eval/harness/scripts/check_runlogs.py",
         ".github/workflows/check-runlogs.yml",
     }
-    # the quoted agent path must not pull this onto an eval slot it never touches
-    assert slots(BANNER_ABOVE) == set()
 
 
 # --- break 2: a retired body keeps a stale line BELOW the live one (issue #1851) ---
@@ -98,13 +92,14 @@ def test_line_below_a_retiring_fold_does_not_win():
         "eval/harness/harness/skill_invocation.py",
         "docs/architecture.md",
     }
-    # the retired line would have claimed two eval slots this card no longer holds
-    assert slots(RETIRED_BELOW) == set()
 
 
 def test_original_body_spelling_folds_too():
     body = RETIRED_BELOW.replace("## Original issue", "## Original body")
-    assert slots(body) == set()
+    assert paths(body) == {
+        "eval/harness/harness/skill_invocation.py",
+        "docs/architecture.md",
+    }
 
 
 # --- break 3: both shapes at once, which is what defeats any positional rule ---
@@ -129,7 +124,7 @@ def test_banner_above_and_retired_below_together():
 
 def test_ordinary_single_line_is_unaffected():
     body = "Prose.\n\n**Touches:** packages/engine/plugin/skills/citation/SKILL.md\n"
-    assert slots(body) == {"skill:citation"}
+    assert paths(body) == {"packages/engine/plugin/skills/citation/SKILL.md"}
 
 
 def test_backticked_and_comma_wrapped_paths_still_parse():
@@ -142,14 +137,17 @@ def test_line_wrapped_touches_still_parses():
         "**Touches:** packages/engine/plugin/skills/timeline/SKILL.md,\n"
         "eval/tests/unit/timeline/\n"
     )
-    assert slots(body) == {"skill:timeline"}
+    assert paths(body) == {
+        "packages/engine/plugin/skills/timeline/SKILL.md",
+        "eval/tests/unit/timeline",
+    }
 
 
 def test_a_body_whose_only_mention_is_quoted_still_parses():
     """Fallback: excluding every candidate would put the card on no queue at all,
     which is worse than parsing a quoted line -- it is invisible rather than wrong."""
     body = "> **Touches:** packages/engine/plugin/skills/citation/SKILL.md\n"
-    assert slots(body) == {"skill:citation"}
+    assert paths(body) == {"packages/engine/plugin/skills/citation/SKILL.md"}
 
 
 def test_no_touches_line_reaches_no_queue():
@@ -164,7 +162,7 @@ def test_prose_mention_after_the_fold_heading_does_not_resurrect_it():
         "## Original issue\n\n"
         "**Touches:** packages/engine/plugin/agents/gps-mentor.md\n"
     )
-    assert slots(body) == set()
+    assert paths(body) == {"docs/architecture.md"}
 
 
 def test_fold_cutoff_is_load_bearing_when_no_line_initial_mention_precedes_it():
@@ -176,8 +174,8 @@ def test_fold_cutoff_is_load_bearing_when_no_line_initial_mention_precedes_it():
     prefix check strips `> `, so a quoted line counts as line-initial and still
     returns early. The case that reaches the cutoff is a body whose only above-fold
     mention is genuinely INLINE, leaving the retired line as the sole line-initial
-    candidate -- the cutoff is then the one thing standing between this card and an
-    eval slot it gave up.
+    candidate -- the cutoff is then the one thing standing between this card and a
+    path it gave up.
     """
     body = (
         "Reviewed: its `**Touches:** eval/harness/harness/skill_invocation.py`"
@@ -185,8 +183,6 @@ def test_fold_cutoff_is_load_bearing_when_no_line_initial_mention_precedes_it():
         "## Original issue\n\n"
         "**Touches:** packages/engine/plugin/skills/research/SKILL.md\n"
     )
-    # the retired line below the fold must not supply a slot this card gave up
-    assert slots(body) == set()
     # no line-initial candidate above the fold -> falls back to the first match
     assert paths(body) == {"eval/harness/harness/skill_invocation.py"}
 
@@ -195,47 +191,24 @@ def test_a_quoted_line_still_counts_as_line_initial():
     """Pins the behaviour the test above depends on: `> ` is stripped, so a live
     line inside a review banner is still the card's own claim, not a mention."""
     body = "> **Touches:** packages/engine/plugin/skills/citation/SKILL.md\n"
-    assert slots(body) == {"skill:citation"}
+    assert paths(body) == {"packages/engine/plugin/skills/citation/SKILL.md"}
 
 
-# --- a skill converted to an agent keeps one slot, named for the agent -------------
-#
-# `repo_root` pins touches.REPO_ROOT to a tmp tree; each test here adds to it.
+# --- a bare directory pairs only when it names a unit --------------------------------
 
-CONVERTED = ("packages/engine/plugin/skills/zz-converted/SKILL.md",
-             "packages/engine/plugin/skills/zz-converted",
-             "eval/tests/unit/zz-converted/ut_zz_001.json",
-             "eval/tests/unit/zz-converted",
-             "packages/engine/plugin/agents/zz-converted.md")
-
-
-def test_every_path_of_a_converted_skill_names_the_agent_slot(repo_root):
-    """The skill directory is gone and the agent exists: the stale skill path, the
-    suite that stays, and the agent body are one paid run and must be one slot."""
-    make_tree(repo_root, agents=["zz-converted"])
-
-    assert {slot_of(p) for p in CONVERTED} == {"agent:zz-converted"}
-
-
-def test_a_live_skill_with_a_same_named_agent_keeps_its_skill_slot(repo_root):
-    """The other direction: a live skill with a same-named agent, as person-evidence has."""
-    make_tree(repo_root, skills=["zz-converted"], agents=["zz-converted"])
-
-    assert slot_of(CONVERTED[0]) == "skill:zz-converted"
-    assert slot_of(CONVERTED[2]) == "skill:zz-converted"
-
-
-def test_a_skill_not_yet_created_keeps_its_skill_slot(repo_root):
-    """A card creating a new skill names a directory that is not on disk yet, and no
-    agent of that name exists. That is not a conversion."""
-    assert slot_of(CONVERTED[0]) == "skill:zz-converted"
-    assert slot_of(CONVERTED[2]) == "skill:zz-converted"
+def test_a_plugin_skill_and_its_subdirectories_pair_and_a_container_does_not():
+    """A plugin skill is a unit: naming it, or a folder inside it, means all of that.
+    `src/tools/` is a container: naming it means "a file in here", so it never pairs."""
+    assert pairable("prefix", "packages/engine/plugin/skills/x")
+    assert pairable("prefix", "packages/engine/plugin/skills/x/references")
+    assert not pairable("prefix", "packages/engine/mcp-server/src/tools")
+    assert pairable("file", "packages/engine/mcp-server/src/tools/x.ts")
 
 
 def test_repo_root_is_the_checkout_this_file_lives_in():
     """Every other test pins REPO_ROOT, so an off-by-one here would pass them all while
-    the remap, the @plugin: expansion and check_slot_queue's own-suite arm all read a
-    directory with no skills in it -- each silently, returning nothing."""
+    the deleted-path check read a directory that is not a checkout, and silently
+    reported nothing."""
     assert os.path.isfile(os.path.join(_LIVE_ROOT, ".claude", "skills", "lib", "touches.py"))
     assert os.path.isdir(os.path.join(_LIVE_ROOT, "packages", "engine", "mcp-server"))
 
@@ -243,7 +216,7 @@ def test_repo_root_is_the_checkout_this_file_lives_in():
 # --- a Touches path deleted on origin/main (issue #3148) ----------------------------
 #
 # A tmp repo with its own refs/remotes/origin/main, never the real checkout's: a test
-# against the live ref flips the day that path changes (see _tree.py). Global and
+# against the live ref flips the day that path changes. Global and
 # system git config are cut off so a user's hooks or signing cannot reach the repo.
 
 GONE = "packages/engine/plugin/skills/zz-gone/SKILL.md"
