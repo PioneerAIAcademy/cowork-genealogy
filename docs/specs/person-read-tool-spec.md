@@ -251,7 +251,12 @@ Tree, from the subject's change log. Present only when something is listed.
     and link, read by description id through the same `fetchSourceDescriptions` the edges
     use, up to 100, all before the ranking: a description id does not say which site a
     source is from. Each is listed once, and not at all when the
-    read's own `sources[]` still holds it (re-attached since). A description that answers
+    read's own `sources[]` still holds it (re-attached since, or attached more than once
+    and only a duplicate removed), on the subject or on one of its edges. Both are judged
+    by the record the source names (a FamilySearch record's ARK, else its link, else its
+    title and citation), not by description id: each attachment of one record has its own
+    id, and on KNDX-MKG twelve of seventeen listed sources were still attached under
+    another. A description that answers
     under another id is matched through `idsBy`. One whose description cannot be read is
     left out.
 
@@ -1423,7 +1428,11 @@ followed, a `next` over plain http not followed, a `next` pointing back not read
 twice, page 1 kept when page 2 answers 404, a log read no further than the first page
 once the subject's read has used the 10 s reserve (on the read's own deadline), a
 removed source whose description answers 404 left out with one stderr line, a
-source titled when its description answers under another id, no key and one stderr line when the change log answers 403 or
+source titled when its description answers under another id, a removed source left out
+when the read still holds its record under another description id (a `www.` link with
+a query string matching, and a linkless source by title and citation) and one removed
+twice under two ids listed once, a source removed from the subject left out while an
+edge still holds its record, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture; a relative whose `HEAD` answers 301 into a parent the read shows
 dropped, and one whose status read fails kept; `dropMergedRelatives` directly (a merged
