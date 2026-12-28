@@ -143,7 +143,8 @@ export interface PersonReadResult {
   persons: TreePerson[];
   relationships: TreeRelationship[];
   sources: TreeSource[];
-  /** Present ONLY when something was silently dropped from this response.
+  /** Present ONLY when something was silently dropped from this response, or the person
+   *  asked for was merged into another (`person_read` names both ids).
    *  Absent on a clean read, so the top-level shape is unchanged for every
    *  caller that never triggers one. @chesworthrm's merge condition on #2593:
    *  endpoint closure turns a loud `project_create` refusal into a quiet

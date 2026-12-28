@@ -17,11 +17,10 @@ version without it fired on nearly every candidate; see the table in SKILL.md.
 Do not relax one without re-measuring the pair count on a real board.
 
 It also lists Touches paths deleted on origin/main (absent there, with history),
-so a card still naming a converted skill's directory gets its line fixed.
+so a card still naming a deleted directory gets its line fixed.
 
 Guard 2 (a bare directory pairs only when it names a unit) and the `**Touches:**`
-parsing itself live in ../lib/touches.py, shared with /merge-issues' slots.py so
-the two passes cannot disagree about which paths an issue names.
+parsing itself live in ../lib/touches.py.
 """
 
 import json
@@ -34,7 +33,6 @@ from touches import (  # noqa: E402
     deleted_on_ref,
     deletion_check_skipped,
     globs_from_touches,
-    in_snapshot,
     paths_from_touches,
     pairable,
     tracked_count,
@@ -113,13 +111,10 @@ def main(board_path, open_path, prs_path, statuses):
             if not shared:
                 continue
             shown += 1
-            gate = "GATE 4" if any(in_snapshot(s) for s in shared) else "GATE 3"
-            print(f"  {a} + {b}  [{gate}]")
-            # Snapshot paths first: they are what justifies a GATE 4 label, so
-            # truncation must never hide them.
-            ordered = sorted(shared, key=lambda s: (not in_snapshot(s), s))
+            print(f"  {a} + {b}  [GATE 3]")
+            ordered = sorted(shared)
             for s in ordered[:4]:
-                print(f"       {s}{'   [snapshot]' if in_snapshot(s) else ''}")
+                print(f"       {s}")
             if len(ordered) > 4:
                 print(f"       ... and {len(ordered) - 4} more")
         if not shown:

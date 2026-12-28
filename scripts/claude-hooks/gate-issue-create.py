@@ -10,7 +10,7 @@ DEVELOPMENT.md at length, and restating it is the move ADR-0011 measured and
 found does not bind. This is the write boundary for filing.
 
 Deliberately "ask", not "deny": the four-step order ends in a legitimate file,
-and skills that file in bulk (audit-board, triage-standup, fill-ready) still
+and skills that file in bulk (triage-standup, fill-ready) still
 work with one approval each.
 
 Never raises. Any failure falls through to allowing the call, because an

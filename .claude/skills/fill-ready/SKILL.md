@@ -1,6 +1,6 @@
 ---
 name: fill-ready
-description: Use when the lead wants the day's work chosen off the cowork-genealogy kanban board — "what should the team work on today", "fill the Ready column", "review the backlog", "groom the board", "what should I take on", or a bare "/fill-ready". The follow-on to triage-standup, which files new issues into Backlog; this skill decides which of them the team starts. Ranks the Backlog against the two committed milestones and holds Ready at two standing depths — ~10 unassigned developer tasks and ~10 unassigned genealogist tasks, each ten a mix of senior and junior work — promoting only what is unblocked and swapping a lower-ranked item back when a pool is at target. Routes by seniority before priority: a senior item ranks in its lane's pool alongside the junior work, and no pool target covers the lead. Work above the junior pools splits three ways and the split decides who can start — `needs-decision` (one answer from the lead unblocks it, so it is excluded from ranking until he answers, and the work behind it is often junior), `senior` (hard regardless, ranked into its lane's pool and picked up by a senior or by the lead), and logistics (unlabelled, anyone once cleared). Nothing on the board is ever pre-assigned: every item, multi-week structural bets included, is self-served from Ready. Promotes items that share a skill's eval snapshot and notes the sharing in both bodies, so whichever lands second knows it re-runs the eval. Gates every issue it moves through review-ready before promoting — both pools. Applies and removes the `high-priority` label on Ready cards from three criteria it re-derives every run — a soft "take this first" for whoever picks from the menu. The one exception is a card whose body carries a lead's `lead:` high-priority line: that is a ranking input wherever the card sits — promoted first and never swapped out. Labels, splits, and grooms; verifies claims against the repo first. Proposes, then applies only what the lead approves; never starts the work.
+description: Use when the lead wants the day's work chosen off the cowork-genealogy kanban board — "what should the team work on today", "fill the Ready column", "review the backlog", "groom the board", "what should I take on", or a bare "/fill-ready". The follow-on to triage-standup, which files new issues into Backlog; this skill decides which of them the team starts. Ranks the Backlog against the two committed milestones and holds Ready at two standing depths — ~10 unassigned developer tasks and ~10 unassigned genealogist tasks, each ten a mix of senior and junior work — promoting only what is unblocked and swapping a lower-ranked item back when a pool is at target. Routes by seniority before priority: a senior item ranks in its lane's pool alongside the junior work, and no pool target covers the lead. Work above the junior pools splits three ways and the split decides who can start — `needs-decision` (one answer from the lead unblocks it, so it is excluded from ranking until he answers, and the work behind it is often junior), `senior` (hard regardless, ranked into its lane's pool and picked up by a senior or by the lead), and logistics (unlabelled, anyone once cleared). Nothing on the board is ever pre-assigned: every item, multi-week structural bets included, is self-served from Ready. Gates every issue it moves through review-ready before promoting — both pools. Applies and removes the `high-priority` label on Ready cards from three criteria it re-derives every run — a soft "take this first" for whoever picks from the menu. The one exception is a card whose body carries a lead's `lead:` high-priority line: that is a ranking input wherever the card sits — promoted first and never swapped out. Labels, splits, and grooms; verifies claims against the repo first. Proposes, then applies only what the lead approves; never starts the work.
 allowed-tools:
   - Read
   - Bash
@@ -35,14 +35,14 @@ Each item carries `id` (the item id you need to move it), `content.number`,
 `status`, `assignees`, `title`, `labels`.
 
 **A closed issue counts for nothing, whatever column its card is in.** It fills
-no pool, shares no snapshot (Gate 4), loses no swap, and is never a blocker.
+no pool, collides with nothing (Gate 3), loses no swap, and is never a blocker.
 `gh project item-list` reports the *column*, and the column follows the issue's
 state only when `.github/workflows/project-status-sync.yml` gets to it — so a
 just-closed card can still read `Review` for a while. Ready / In Progress /
 Review are the three active columns; **Done and Not planned are the terminal
 ones, and "outside Backlog" is never the test for anything**, because it counts
-them too. **Feedback is none of the three** — it is an untriaged inbox that
-`/triage-feedback` owns and this skill never reads.
+them too. **Feedback is none of the three** — it is an untriaged inbox this
+skill never reads.
 
 **Verify the items you are about to move, immediately before you move them.**
 The lead edits the board while you work, so a snapshot taken at the start of a
@@ -69,15 +69,15 @@ see it, where the full re-list this replaces could.
 first write. One pass reads ~2000 items and costs ~1,300 points of a 5,000/hour
 GraphQL budget, so the fourth is already over the line and six in one run
 exhausted it mid-apply. Take the first at the top of § 1 "Measure Ready depth"
-and cache it — every board read in that section, in § 3 "The four gates" and in
+and cache it — every board read in that section, in § 3 "The three gates" and in
 § 6 "Above the junior pools" comes out of this file, not a fresh call:
 
 ```sh
 gh project item-list 1 --owner PioneerAIAcademy --format json --limit 3000 > /tmp/board.json
 ```
 
-Take the second when you rebuild the snapshot map before the first write (Gate 4),
-overwriting the same file. After those two, apply the moves you have made to the
+Take the second right before the first board write, and re-run Gate 3's collision
+check on it, overwriting the same file. After those two, apply the moves you have made to the
 cached snapshot yourself and verify per item.
 
 **Read the budget live before a pass; `gh api rate_limit` cannot see it.**
@@ -123,10 +123,10 @@ first thing the ranking reads ("The lead's `lead:` line ranks first").
 
 **The `feedback` label means untriaged, and nothing else.** An issue labelled
 `feedback` is a raw user bug report, filed automatically into the **Feedback**
-column by `add-to-project.yml`. `/triage-feedback` owns that column: it works
-each case and either moves it to Not planned, or moves it to Backlog **and drops
-the `feedback` label**. So the label and the column always agree, and a triaged
-item arrives in your Backlog as an ordinary `developer` or `genealogist` issue.
+column by `add-to-project.yml`. Triage moves it to Not planned, or to Backlog
+**with the `feedback` label dropped**. So the label and the column always agree,
+and a triaged item arrives in your Backlog as an ordinary `developer` or
+`genealogist` issue.
 
 That is what makes the rest of this skill apply to it unchanged. It ranks on the
 same criteria, gates through `/review-ready` like anything else, counts toward
@@ -358,7 +358,7 @@ report — it is more actionable than the promotion list.
 
 ### Structural bets rank like everything else
 
-A structural bet out of `/find-big-wins` is a `senior` item with a long shape. It
+A structural bet is a `senior` item with a long shape. It
 carries no special label and gets no special routing: it ranks in its lane's pool
 against the rest of the senior work, and a senior picks it up from Ready the same
 way they pick up anything.
@@ -508,7 +508,7 @@ later is not doing it later — it is not doing it.
 
 So, after ranking: for each milestone-gating item, estimate the lead time
 honestly, including the parts that are not coding — a doctrine call the lead has
-to make, a spec that has to survive review, a paid eval run, a genealogist
+to make, a spec that has to survive review, a paid comparison run, a genealogist
 annotation pass, senior review of a junior's PR. If lead time exceeds slack, it
 goes to the top of its pool this week whatever the four heuristics said, and the
 report says which higher-ranked item it displaced.
@@ -535,13 +535,13 @@ item has not earned the slot; find the one that has.
 
 Deprioritise, explicitly and out loud: anything downstream of a broken
 measurement (assigning it buys numbers nobody can read), and anything whose
-cost is a paid eval run that a nearby issue is about to spend anyway.
+cost is a paid run that a nearby issue is about to spend anyway.
 
-## 3. The four gates
+## 3. The three gates
 
 A Ready item must be startable *today* by one person who reads only that issue.
-Check all four. Gates 1 and 2 keep an item out of Ready; Gates 3 and 4 only
-sequence it against other work, and never disqualify it.
+Check all three. Gates 1 and 2 keep an item out of Ready; Gate 3 only sequences
+it against other work, and never disqualifies it.
 
 ### Gate 1 — hard blocker
 
@@ -603,14 +603,7 @@ Two items that edit the same files are sequenced, not blocked. Promote them — 
 the pairing has to survive into the issues themselves, because the two people who
 pick them up will never read your report.
 
-**A shared skill eval snapshot is Gate 4**, and it is soft the same way — it
-only adds a re-run for whichever lands second.
-
 #### Finding them
-
-The Gate 4 map below keys on snapshot paths by construction, so a collision
-anywhere else — engine source, the harness, a spec — is invisible to it. Run this
-detector as well.
 
 **The half nothing else can cover is issue-against-issue.** `/review-ready` fans
 out one agent per issue and those agents do check open PRs, so the
@@ -623,7 +616,9 @@ lines, so it is only ever as good as they are — a missing line means an item
 simply does not appear.
 
 ```sh
-# /tmp/board.json is the cached snapshot from § 1 "Measure Ready depth" — not refetched
+# Ranking pass: /tmp/board.json is cached from § 1 "Measure Ready depth".
+# Pre-write: refresh it first (the second budgeted pass), then re-run this.
+#   gh project item-list 1 --owner PioneerAIAcademy --format json --limit 3000 > /tmp/board.json
 git fetch origin main --quiet
 gh issue list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 300 \
   --json number,title,body > /tmp/open.json
@@ -640,23 +635,22 @@ without re-measuring.** Guard 2 and the `**Touches:**` parsing live in
 | Guard | What it means |
 |---|---|
 | A concrete file never implies its directory | Two files in `src/tools/` are not a collision |
-| A bare directory pairs only if it is a snapshot path or a **unit dir** — never an ordinary container | Naming `src/tools/` means "I add a file here", not "I edit all 47". A skill dir, a scenario, an e2e fixture *is* the unit, so naming it does mean all of it |
+| A bare directory pairs only if it is a **unit dir** — never an ordinary container | Naming `src/tools/` means "I add a file here", not "I edit all 47". A plugin skill dir or an e2e fixture *is* the unit, so naming it does mean all of it |
 | A file named by more than 3 candidates is a hub, reported once | `docs/architecture.md` is the repo's map; everyone edits it, in different sections |
 
 **"Touches paths deleted on origin/main"** lists paths a card names that `main` deleted, for the statuses the run was given; a Backlog card is checked only when `Backlog` is among them. Fix that card's Touches line to name where the work lives now, unless the card restores the path.
 
 **Do not swap the unit/container test back for a size threshold.** Size is a
-proxy that misses in both directions: `old-server:apps/server/app/sandbox` is 5 files and a
-container, `old-server:eval/runlogs/unit/<skill>` is 11 and a unit.
+proxy that misses in both directions: a 5-file directory can be a container and an
+11-file one a unit.
 
 **A parenthetical that narrows a directory is not read.** `old-server:apps/server/app/sandbox/
 (LocalProvider WS path)` names one file, and the extractor drops the parenthetical
 as punctuation. That is why the "too broad to pair" list exists and says *read
 these by hand* — it is the honest bucket, not a failure.
 
-The verdict it prints is advisory: a shared **snapshot** path means Gate 4,
-anything else Gate 3. Both only need the notes below. Read the pairs, do
-not paste them — the script cannot tell "both edit this file" from "one deletes
+The `GATE 3` it prints is advisory, and it only needs the notes below. Read the
+pairs, do not paste them — the script cannot tell "both edit this file" from "one deletes
 what the other adds".
 
 **Write a reciprocal note at the top of both bodies** — below a `> **Reviewed …**`
@@ -684,130 +678,12 @@ Match the wording to the relationship:
 
 Then say it in your report as well, so the lead can hand both to one person.
 
-### Gate 4 — shared eval snapshot (does *not* disqualify)
-
-Two items that change one skill's eval snapshot are sequenced, not blocked.
-Whichever lands first makes the other's run log inactive, so the second pays its
-own `eval-skill` (at the `old-server` tag) (roughly $8–12 and 45–65 minutes) plus a fresh `.ann.json`
-over its `review_sample`. Re-annotation is cheap (lead, 2026-09-20), so that
-re-run is the whole cost, and it is far smaller than an empty menu. Promote both.
-
-**Then write the reciprocal note at the top of both bodies**, in the same place
-as Gate 3's:
-
-```
-**IMPORTANT**: Shares the `<skill>` eval snapshot with #N — whichever lands second rebases and re-runs the `<skill>` eval.
-```
-
-When the other side is an open PR rather than an issue, the note goes on the
-issue alone and names the PR.
-
-**A free snapshot is a tiebreaker, never a gate.** Between two items of
-comparable impact, prefer the one nobody else is changing the snapshot of.
-
-**Only an open issue in Ready, In Progress or Review, or an open PR, shares a
-snapshot.** A closed issue shares nothing, whatever column its card still reads —
-`.github/workflows/project-status-sync.yml` moves the card after the close, not
-atomically with it. Check `state` before you write a note naming one.
-
-**Retired on main:** the plugin, the unit eval and its run logs left main;
-this applies only to work restored from the `old-server` tag.
-
-**The snapshot set — an item shares a skill's snapshot only if it changes one of these:**
-
-- `old-server:packages/engine/plugin/skills/<skill>/**` — including `references/` and comments
-- `old-server:eval/tests/unit/<skill>/**` — `rubric.md` and the test JSON
-- `old-server:packages/engine/plugin/agents/<agent>.md` for an agent the skill references via
-  `@plugin:` or one of its tests runs via `execution.run_agents`, and for **every**
-  agent on `research`, which fingerprints each agent's frontmatter (a body-only
-  edit leaves `research` active). That is **every** skill naming it, so check the
-  fan-out:
-  `grep -rl "@plugin:<agent>" packages/engine/plugin/skills/*/SKILL.md`
-
-**Key it on paths, not on the skill's name in the title.** Two PRs can both be
-titled `record-extraction:` while only one touches the snapshot, and a tool fix
-whose own DoD says *not* to edit the SKILL.md shares nothing with it.
-
-**Build the whole map in one pass, before you write any notes.** A per-skill query only
-answers about the skill you thought to ask about, and the sharer you miss is the one whose
-title never mentions it. Two inputs, and you need both: the changed paths of
-every open PR (the only input here that is not self-reported), and the `**Touches:**`
-line of every open issue in **Ready, In Progress or Review** — not Review and PRs alone.
-
-```sh
-# Ranking pass: reuse /tmp/board.json from § 1 "Measure Ready depth".
-# Pre-write rebuild: refresh it first — that is the second budgeted pass.
-#   gh project item-list 1 --owner PioneerAIAcademy --format json --limit 3000 > /tmp/board.json
-gh issue list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 300 \
-  --json number,title,body > /tmp/open.json
-gh pr list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 200 \
-  --json number,title,files > /tmp/prs.json
-python3 - <<'PY'
-import json, re, collections
-board  = json.load(open('/tmp/board.json', encoding='utf-8'))['items']
-issues = {i['number']: i for i in json.load(open('/tmp/open.json', encoding='utf-8'))}
-prs    = json.load(open('/tmp/prs.json', encoding='utf-8'))
-
-skill_re = re.compile(r'plugin/skills/([a-z0-9-]+)/')
-unit_re  = re.compile(r'eval/tests/unit/([a-z0-9-]+)/')
-agent_re = re.compile(r'plugin/agents/([a-z0-9-]+)\.md')
-
-holders = collections.defaultdict(list)
-for it in board:
-    n = (it.get('content') or {}).get('number')
-    if n not in issues or it.get('status') not in ('Ready', 'In Progress', 'Review'):
-        continue                      # closed issues and Backlog hold nothing
-    body = issues[n].get('body') or ''
-    m = re.search(r'\*\*Touches:\*\*(.*?)(?:\n\n|\Z)', body, re.S)
-    scope = m.group(1) if m else body  # no Touches line means UNKNOWN, not empty
-    hits = set(skill_re.findall(scope)) | set(unit_re.findall(scope))
-    hits |= {'AGENT:' + a for a in agent_re.findall(scope)}
-    for h in hits:
-        holders[h].append((n, it['status'], 'Touches' if m else 'body-fallback'))
-
-pr_hold = collections.defaultdict(list)
-for p in prs:
-    for f in p['files']:
-        for rgx, pre in ((skill_re, ''), (unit_re, ''), (agent_re, 'AGENT:')):
-            for g in rgx.findall(f['path']):
-                pr_hold[pre + g].append(p['number'])
-
-for s in sorted(set(holders) | set(pr_hold)):
-    iss = holders.get(s, []); pr = sorted(set(pr_hold.get(s, [])))
-    print(f"{s:26} issues={iss} prs={pr}")
-PY
-```
-
-**Read a `body-fallback` row as "unverified", never as "held".** It means the issue has
-no `Touches:` line and the skill name merely appears somewhere in its prose — open it and
-decide. An issue that cites a SKILL.md as *evidence* and edits none of its files is not a
-sharer, and treating it as one writes a false note. An `AGENT:` row covers **every** skill
-naming that agent via `@plugin:`, every suite running it via `run_agents`, and
-`research` — check the fan-out with the grep above.
-
-**Neither shortcut works, and they fail in opposite directions.** Keying on the title
-misses a sharer whose title names none of its skills — one issue's `Touches:` line
-named three snapshots that no title match could see. Keying on any body mention does the reverse
-and manufactures the false positive above. Only the `Touches:` line, with the body as a
-flagged fallback, gets both right.
-
-**Scanning only open PRs and Review misses In Progress**, so a PR-only read misses the
-sharer someone is actively working, and neither side gets its note.
-
 **A `**Touches:**` line is a hint, not proof. Where it and real paths disagree, the paths
 win.** Discount a `Touches:` line inherited from an issue since closed `not planned`.
 
-**The map is a snapshot.** It is right for the pass that produced it and stale by the next
-one — rebuild it before you write anything to the board (this is the second of the
-two budgeted `item-list` passes in § 0 "Board facts").
-
-**This map only sees snapshot paths, and that is correct — but it is not the whole
-collision picture.** `build_snapshot` deliberately excludes
-`packages/engine/mcp-server/src/**`, so two items rewriting one engine file collide
-without ever appearing here. That is Gate 3's detector, above; run both.
-
-**Three or more active items on one snapshot is worth a line in the report**, as a
-possible `/merge-recent-issues` candidate — not a reason to hold anything back.
+**The output is right for the pass that produced it and stale by the next.** Before the
+first board write, refresh `/tmp/board.json` (the second of the two budgeted `item-list`
+passes in § 0 "Board facts") and re-run the command above.
 
 ## 4. Split before you promote
 
@@ -828,15 +704,6 @@ Split when any of these holds:
 
 Do **not** split for size alone. Three edits to one file by one person is one
 task; splitting it triples the review and merge cost for nothing.
-
-**Do not split one skill-snapshot item into two.** Both halves would pay their
-own `eval-skill` (at the `old-server` tag) run for work that would have shared one. Split only when
-**at most one half touches the snapshot** — which is usually what the criteria
-above already select for. The model is an item whose doctrine question ("is a
-census residence fact primary or indeterminate?") touches no snapshot and is
-answerable by a genealogist today, while its mechanical half — adding the
-matchers once the answer exists — merges into whichever item next changes the
-skill's snapshot.
 
 How:
 
@@ -882,9 +749,9 @@ Verify with a single-node query per moved item (§ 0 "Board facts"), not a fresh
 full `item-list`. New issues land in Backlog via an
 auto-add workflow that sets nothing else — a freshly filed issue that belongs in
 Ready still needs this move. (A raw feedback submission is the exception: the
-same workflow files it into the Feedback column, where `/triage-feedback` moves
-it to Not planned or to Backlog, dropping the `feedback` label on the way. It
-reaches you as an ordinary issue and is promoted with this move like any other.)
+same workflow files it into the Feedback column, and triage moves it to Not
+planned or to Backlog, dropping the `feedback` label on the way. It reaches you
+as an ordinary issue and is promoted with this move like any other.)
 
 ### Mark the high-priority cards
 
@@ -942,8 +809,8 @@ body's central claim turns out to have no instances behind it.
 
 **Gating the genealogist half is not optional, and do not re-argue its scope**
 (`docs/specs/task-review-spec.md`). A bad developer premise reds a test; a bad
-genealogist premise surfaces inside a paid `eval-skill` (at the `old-server` tag) run, or not at
-all.
+genealogist premise surfaces inside a paid comparison run
+(`docs/comparison-testing-guide.md`), or not at all.
 
 **Budget for it.** The gate costs ~110k tokens per issue, so a full fill of both
 pools is roughly 2M. That is cheap against a junior's wasted week and it is not
@@ -1051,7 +918,7 @@ gh issue list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 200 
                  | test("(?m)^#{1,4} +(Ruling|Decision)\\b|\\*\\*(Ruling|Decision)\\b")] | any)
              then "ANSWERED" else "WAITING" end) as $s
       | "\(.updatedAt[0:10])\t\($s)\t#\(.number)\t\(.title)"' | sort
-# /tmp/board.json is the cached snapshot from § 1 "Measure Ready depth" — not refetched
+# /tmp/board.json is the cached board from § 1 "Measure Ready depth" — not refetched
 jq -r '.items[] | select((.labels|index("senior"))
       and (.status|IN("Backlog","Ready","In Progress","Review")))
     | "\(.status)\t\(if (.assignees|length)==0 then "unassigned" else "assigned" end)\t#\(.content.number)\t\([.labels[]|select(.=="reviewed" or .=="needs-decision" or .=="icebox")]|join(","))"' \
@@ -1194,22 +1061,21 @@ misled you.
 
 Every number you write **into an issue** — a body you edit, an issue you file, a
 ruling you comment — carries the command that reproduces it. Prefer naming the
-command to pasting its output: `e2e-nudges` (at the `old-server` tag) stays true, a pasted
-count does not. When a number must be inline, stamp it
+command to pasting its output: `gh issue list --label feedback --state open --json
+number --jq length` stays true, a pasted count does not. When a number must be inline, stamp it
 `measured <date>, <command>` and say what would move it. An unstamped
 measurement is quoted forward as settled fact and cannot be re-checked; that is
 how issue bodies come to carry figures that do not survive a re-run.
 
 ## Repo-specific costs to respect
 
-**A paid eval run is the hidden price of most eval fixes.** Editing a skill body,
-a rubric, or a test file flips that skill's run log inactive, so landing it needs
-a fresh `--skill <name>` run plus a (now cheap) genealogist annotation —
-roughly $8–12 and 45–65 minutes of machine time. So:
+**A skill change pays for its own verification.** Changing a shipped skill runs
+`make skill-cases SKILL=<skill>` (billed, live FamilySearch), and a skill change is
+also checked by the comparison runs in `docs/comparison-testing-guide.md`. So:
 
 - A one-line fix that costs a full run should ride along with a run already being
   spent. Name which.
-- Never propose a standalone one-line eval fix without naming its run cost.
+- Never propose a standalone one-line skill fix without naming its run cost.
 
 **Label every reference.** "issue #995", "PR #994" — never a bare `#994`. GitHub
 numbers issues and PRs from one sequence, so a bare number sends the reader to a
@@ -1256,10 +1122,6 @@ list it does not appear in. Add state when it matters.
    Ready for ~30 days or more: its age and its lane. This is where a multi-week
    structural bet nobody takes becomes visible. Skip the heading when there are
    none.
-6b. **Shared snapshots** — one line per skill snapshot that two or more active
-   items (open issues in Ready, In Progress or Review, or open PRs) change: the
-   items, and whether the reciprocal notes are written. Flag three or more as a
-   possible `/merge-recent-issues` candidate. Skip the heading when none are shared.
 7. **Grooming** — capped, with verdicts.
 
 Then stop and wait for approval. Apply only what he approves, verifying each

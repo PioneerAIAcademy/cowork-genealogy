@@ -102,13 +102,13 @@ from `close` because the need survives even though the ask does not.
 these four:
 
 1. spends real money the card does not already budget (a subscription, a paid
-   run on an eval slot the card does not already buy; a $7–25 run the card
-   already pays for does not count);
+   run — comparison runs, or a skill's `make skill-cases` — the card does not
+   already buy; a run the card already pays for does not count);
 2. sets or changes doctrine or precedent (a first of its kind, such as the first
    `person_warnings` tag not derived from FamilySearch's set; a rule other cards
    will cite; an ADR or spec rule change);
-3. adds surface that is hard to reverse (a persisted `research.json` or tree
-   field, an MCP tool parameter, a manifest shape);
+3. adds surface that is hard to reverse (an MCP tool parameter, a manifest
+   shape);
 4. contradicts or reinterprets an earlier lead ruling, or sits where the two
    nearest rulings point opposite ways.
 
