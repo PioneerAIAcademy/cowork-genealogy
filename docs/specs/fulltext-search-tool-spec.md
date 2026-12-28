@@ -237,7 +237,17 @@ mirrors them. The upstream API sends **no relevance score** (confirmed live
 `score` field exists. Re-measured 2026-12-17: entries also carry `groupName`
 (a string, the film's image group number) and `creators` (an array of
 strings), on a county-history film and on court-record films alike, and the
-court-record entries `custodians` and `volumes` too, which are not mapped.
+court-record entries `custodians` and `volumes` too (arrays of strings).
+Measured 2026-12-22 (`+"Simón Carvajal" +testamento`, 29 hits): `volumes`
+held the volume or archive reference a citation needs (`ES.4013.AHPAL-P-5914`,
+`Vol. 138, 38-39`, `5009`) and `custodians` the archive holding the originals,
+on two hits the only archive named, since they had no `creators`. Some values
+were placeholders (`-`, `---`). The one hit of `+"Evaline Anthony" +Chaney`, a
+NARA pension file, had neither field. Both are mapped. A free-text note in
+`volumes`, such as `(Las imágenes están fuera de orden)` on a Bogotá notarial
+film, is kept as sent: no rule tells a note from a reference. Two hits on one
+Costa Rica film carried the same values; that they belong to the film, like
+`creators`, is otherwise unmeasured.
 
 An entry names **one** collection, but a page is filed in several, so a
 `collectionId` filter returns rows naming other collections. Measured 2026-12-21:
@@ -273,10 +283,19 @@ interface FulltextResult {
    *  `filmNumber`. */
   imageGroupNumber?: string;
   /** The authors, or record-creating offices, of the volume(s) on that film
-   *  (upstream `creators`), trimmed, blanks and repeats dropped. They are the
-   *  film's, not the page's: a film of four books names all four authors on
-   *  every page. Never cut by compaction. */
+   *  (upstream `creators`), trimmed, with repeats and any value with no letter
+   *  or digit (blank, `-`, `---`) dropped. They are the film's, not the
+   *  page's: a film of four books names all four authors on every page. Never
+   *  cut by compaction. */
   creators?: string[];
+  /** The archives holding the originals of the volume(s) on that film
+   *  (upstream `custodians`), e.g. "Archivo Nacional (Costa Rica)". Cleaned
+   *  as `creators`; never cut. */
+  custodians?: string[];
+  /** The volume or archive reference numbers of the volume(s) on that film
+   *  (upstream `volumes`), e.g. "ES.4013.AHPAL-P-5914"; a free-text note is
+   *  kept as sent. Cleaned as `creators`; never cut. */
+  volumes?: string[];
   /** Record title (upstream `content.title`). */
   title?: string;
   recordDate?: string;
@@ -411,8 +430,9 @@ Every answer goes through `compactStagedFulltextSearch`
    list cut to 0 is removed and keeps its count. Only `names`, `places` and
    `dates` are cut. `title`, `recordPlace` and the other row fields never are,
    so a page of long titles and places can still be over the budget after the
-   last step. A 50-row page with four `creators` and an `imageGroupNumber` on
-   every row still fits (`staged-compaction.test.ts`).
+   last step. A 50-row page with four `creators`, a `custodians`, a `volumes`
+   and an `imageGroupNumber` on every row still fits
+   (`staged-compaction.test.ts`).
 5. **`sourceUrl` is dropped where it is exactly
    `"https://www.familysearch.org/" + id`**, and kept otherwise.
 6. **`collectionTitle` stays on each row.** A response-level map of collection
