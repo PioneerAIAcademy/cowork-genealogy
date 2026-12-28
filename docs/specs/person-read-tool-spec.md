@@ -162,8 +162,8 @@ estate in the first five of both.
   first three, the term is the wildcard `<those three letters>*s?n` (Engelsen,
   Engleson: `Eng*s?n`); otherwise it is the subject's surname. A wildcard needs three
   letters, so Olsen and Olson send `Olsen`. (`familySurnameTerm`)
-- **Quoting.** A surname or given name of more than one word is quoted
-  (`+"Van Dyke"`): unquoted, only its first word would be required.
+- **Quoting.** A surname, given name or place of more than one word is quoted
+  (`+"Van Dyke"`, `"New York"`): unquoted, only its first word would be required.
 - **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
@@ -172,8 +172,9 @@ estate in the first five of both.
 - **The narrowed sister searches**, after those four, at most two: for each sister
   with a dated death, in the sisters' order, the same `+<term> +<married surname>`
   again with `yearFrom` (that year), `yearTo` (that year plus 10), `count: 20`, and
-  `place` (her region) when there is one. Its `why` says it is the same search
-  narrowed to where and after she died, for when the wide one returns too many. One
+  `place` (her region, quoted when it has more than one word) when there is one. Its
+  `why` says it is the same search narrowed to where and after she died, or only
+  "after she died" when there is no place, for when the wide one returns too many. One
   is left out when `person_read` ran it itself and found records (`familyRecords[]`
   below), and kept when that search found none or failed.
 
@@ -222,8 +223,8 @@ estate in the first five of both.
 - **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
   is never built and no request is made: the fixture hides the answer.
 
-The tool description tells Claude to run each search it lists, passing its `yearFrom`,
-`yearTo` and `count` when given. That sentence is what
+The tool description tells Claude to run each search it lists, passing its `place`,
+`yearFrom`, `yearTo` and `count` when given. That sentence is what
 makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
 of 3 ran `+Eng*s?n +Holtan` and reached the estate. It does not always: on the
 mary-crawford-largs-later-life rerun (build `01d821ec`, 2026-12-23) Claude followed a
@@ -257,7 +258,10 @@ Claude without a search it may skip. (`findSisterRecords`)
 - **Which records.** Only those whose `names` include the sister (her first given
   name with her married surname or a family spelling) and another of the family: a
   person in the read (the subject, a parent or a sibling) by their first given name
-  with their own surname or a family spelling. Case and accents are ignored. A
+  with their own surname or a family spelling, or another sister by her given name
+  with her married surname. Any spelling the family's wildcard term takes counts as a
+  family spelling (`Eng*s?n`: Engelson, Engelsen; not Engstrom). Case and accents are
+  ignored, and ø, æ, œ, ß, ð, þ, ł and đ are read as o, ae, oe, ss, d, th, l and d. A
   relative the tree lacks does not count. At most five per search, in the order the
   search returned them. `familyNames` lists the matched names, the sister's first.
   (`familyNamesIn`)
@@ -1479,15 +1483,23 @@ none; none with no dated residence; a parent with no given name skipped; no year
 no dated fact; after the other four); `diedWhereAndWhen` (the region above the
 country, the country for a one-part place, "United Kingdom" dropped, a burial when no
 death is dated, no region without a standardized place, the county); `countyOf` (below
-a state or province, below a UK country, none from a shorter place); `familyNamesIn`
-(the sister first with another of the family; none without the sister, with the
-sister alone, or with a relative the tree lacks; the family surname for the sister;
-case and accents ignored); the wide sister searches
+a state or province, below a UK country in a four- or five-part place, none from a
+shorter place); `familyNamesIn` (the sister first with another of the family; none
+without the sister, with the sister alone, or with a relative the tree lacks; the
+family surname for the sister; case and accents ignored; any spelling the wildcard
+takes, and not Engstrom, Olsen or Hansen; ø read as o, so a lone initial is no match;
+another sister under her married surname, not a stranger of that surname; another of
+the family under a family spelling); the wide sister searches
 kept with no place or years, and a narrowed one after them from a dated death (place,
-years and `count`), none without one, at most two, never displacing a wide one; `readSisterSpouses` (no read once the deadline has passed);
+years and `count`), none without one, at most two, never displacing a wide one; a
+multi-word region quoted, and a `why` naming no place or name the sister lacks; `readSisterSpouses` (no read once the deadline has passed);
 through `personReadTool`, `familyRecords` from the search in the county and region,
 the narrowed search then dropped; none and the narrowed search kept when the search
 fails; the region alone with no county; no search without a dated, standardized death;
+`count` 20 sent and at most five records kept in the search's order; through
+`findSisterRecords`, at most two searches, one per married surname and place, none for
+a family surname, none once the deadline has passed, and none from a search that
+outlives it;
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read

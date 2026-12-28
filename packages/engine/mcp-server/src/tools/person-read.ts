@@ -400,8 +400,8 @@ export function familySearchesFor(full: PersonReadResult, sisterSpouses: SisterS
     dated.push({
       tool: "fulltext_search",
       keywords,
-      why: `the same search narrowed to where and after ${m.sister ?? "the sister"} died${m.diedRegion ? ` in ${m.diedRegion}` : ""}, for when the wide one returns too many to read: her estate or obituary may name the subject`,
-      ...(m.diedRegion ? { place: m.diedRegion } : {}),
+      why: `the same search narrowed to ${m.diedRegion ? "where and " : ""}after ${m.sister || "the sister"} died${m.diedRegion ? ` in ${m.diedRegion}` : ""}, for when the wide one returns too many to read: her estate or obituary may name the subject`,
+      ...(m.diedRegion ? { place: queryTerm(m.diedRegion) } : {}),
       yearFrom: m.diedYear,
       yearTo: m.diedYear + SISTER_SEARCH_YEARS,
       count: PARENT_SEARCH_COUNT,
@@ -450,8 +450,8 @@ export const regionOf = (std: string[]): string | undefined => {
 export const countyOf = (std: string[]): string | undefined => {
   const uk = std.at(-1) === "United Kingdom" && std.length > 1;
   const p = uk ? std.slice(0, -1) : std;
-  if (p.length >= 4) return p.at(-3);
-  return uk && p.length >= 3 ? p.at(-2) : undefined;
+  if (uk) return p.length >= 3 ? p.at(-2) : undefined;
+  return p.length >= 4 ? p.at(-3) : undefined;
 };
 
 /** The year, region and county of a person's first dated Death, else Burial: the
@@ -614,8 +614,16 @@ const SISTER_RECORD_SEARCH_MAX = 2;
 const SISTER_RECORD_SEARCH_TIMEOUT_MS = 15_000;
 const SISTER_RECORDS_KEPT = 5;
 
+/** Letters NFD leaves whole, read as their plain spelling so "Bjørg" matches "Bjorg". */
+const PLAIN_LETTERS: Record<string, string> = { ø: "o", æ: "ae", œ: "oe", ß: "ss", ð: "d", þ: "th", ł: "l", đ: "d" };
 const nameTokens = (s: string): string[] =>
-  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter(Boolean);
+  s
+    .toLowerCase()
+    .replace(/[øæœßðþłđ]/g, (c) => PLAIN_LETTERS[c])
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z]+/)
+    .filter(Boolean);
 
 /** True when a record's name holds this given name and every word of this surname. */
 const nameIs = (name: string[], given: string, surname: string): boolean => {
@@ -628,27 +636,38 @@ const nameIs = (name: string[], given: string, surname: string): boolean => {
  * The family's names among a record's names, the sister's first: empty unless the
  * record names the sister (her given name with her married or the family's surname)
  * and another of the family (a parent, sibling or the subject in the tree, with one
- * of their own surnames or the family's).
+ * of their own surnames or the family's, or another sister under her married surname).
+ * Any spelling the family's wildcard term takes (`Eng*s?n`: Engelson, Engelsen) counts
+ * as the family's surname, and ø, æ and the like are read as o, ae and so on.
  */
 export function familyNamesIn(
   names: string[],
   full: PersonReadResult,
   sister: SisterSpouse,
   familySurnames: string[],
+  familyTerm = "",
+  sisters: SisterSpouse[] = [],
 ): string[] {
-  const sisterNames = names.filter((n) =>
-    [sister.surname, ...familySurnames].some((s) => nameIs(nameTokens(n), sister.sister, s)),
-  );
+  const wild = /^([a-z]{3})\*s\?n$/i.exec(familyTerm);
+  const spelled = wild ? new RegExp(`^${wild[1].toLowerCase()}[a-z]*s[a-z]n$`) : undefined;
+  const isNamed = (t: string[], given: string, surnames: string[]): boolean => {
+    if (surnames.some((s) => nameIs(t, given, s))) return true;
+    const g = nameTokens(given)[0];
+    return spelled !== undefined && g !== undefined && t.includes(g) && t.some((w) => spelled.test(w));
+  };
+  const sisterNames = names.filter((n) => isNamed(nameTokens(n), sister.sister, [sister.surname, ...familySurnames]));
   if (sisterNames.length === 0) return [];
   const others = names.filter((n) => {
     if (sisterNames.includes(n)) return false;
     const t = nameTokens(n);
-    return full.persons.some((p) =>
-      p.names.some((pn) => {
-        const given = firstWord(pn.given);
-        const surnames = [pn.surname?.trim() ?? "", ...familySurnames].filter(Boolean);
-        return given !== "" && surnames.some((s) => nameIs(t, given, s));
-      }),
+    return (
+      full.persons.some((p) =>
+        p.names.some((pn) => {
+          const given = firstWord(pn.given);
+          const surnames = [pn.surname?.trim() ?? "", ...familySurnames].filter(Boolean);
+          return given !== "" && isNamed(t, given, surnames);
+        }),
+      ) || sisters.some((m) => m !== sister && m.sister !== "" && isNamed(t, m.sister, [m.surname]))
     );
   });
   return others.length > 0 ? [...sisterNames, ...others] : [];
@@ -697,7 +716,7 @@ export async function findSisterRecords(
       ]);
       if (!res) return [];
       return res.results
-        .map((r: FulltextResult) => ({ r, familyNames: familyNamesIn(r.names ?? [], full, sister, familySurnames) }))
+        .map((r: FulltextResult) => ({ r, familyNames: familyNamesIn(r.names ?? [], full, sister, familySurnames, family, sisterSpouses) }))
         .filter(({ familyNames }) => familyNames.length > 0)
         .slice(0, SISTER_RECORDS_KEPT)
         .map(({ r, familyNames }): FamilyRecord => ({

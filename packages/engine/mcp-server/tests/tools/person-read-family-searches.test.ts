@@ -17,6 +17,7 @@ import {
   diedWhereAndWhen,
   familyNamesIn,
   familySearchesFor,
+  findSisterRecords,
   familySurnameTerm,
   parentSearches,
   personReadTool,
@@ -187,6 +188,17 @@ describe("familySearchesFor", () => {
     expect(out.filter((s) => s.yearFrom === undefined)).toHaveLength(4);
     expect(out.filter((s) => s.yearFrom !== undefined).map((s) => s.keywords)).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Berg"]);
   });
+
+  it("quotes a region of more than one word, and claims no place or name the sister lacks", () => {
+    const narrowed = (m: Parameters<typeof familySearchesFor>[1][number]) =>
+      familySearchesFor(stoppedEarly([sister]), [m]).find((s) => s.yearFrom !== undefined)!;
+    expect(narrowed({ sister: "Marith", surname: "Holtan", diedYear: 1899, diedRegion: "New York" }).place).toBe('"New York"');
+    expect(narrowed({ sister: "Marith", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" }).place).toBe("Ontario");
+    const placeless = narrowed({ sister: "Marith", surname: "Holtan", diedYear: 1899 });
+    expect(placeless.why).toContain("narrowed to after Marith died,");
+    const nameless = narrowed({ sister: "", surname: "Holtan", diedYear: 1899, diedRegion: "Ontario" });
+    expect(nameless.why).toContain("where and after the sister died in Ontario");
+  });
 });
 
 describe("diedWhereAndWhen", () => {
@@ -219,6 +231,9 @@ describe("countyOf", () => {
     expect(countyOf(["Perth", "Lanark", "Ontario", "Canada"])).toBe("Lanark");
     expect(countyOf(["Granite Falls", "Yellow Medicine", "Minnesota", "United States"])).toBe("Yellow Medicine");
     expect(countyOf(["Kilbirnie", "Ayrshire", "Scotland", "United Kingdom"])).toBe("Ayrshire");
+    expect(countyOf(["Headingley", "Leeds", "Yorkshire", "England", "United Kingdom"])).toBe("Yorkshire");
+    expect(countyOf(["Partick", "Glasgow", "Lanarkshire", "Scotland", "United Kingdom"])).toBe("Lanarkshire");
+    expect(countyOf(["Manhattan", "New York", "New York", "United States"])).toBe("New York");
     expect(countyOf(["Lanark", "Ontario", "Canada"])).toBeUndefined();
     expect(countyOf(["Ayrshire", "Scotland", "United Kingdom"])).toBeUndefined();
     expect(countyOf(["Canada"])).toBeUndefined();
@@ -258,6 +273,38 @@ describe("familyNamesIn", () => {
   it("takes the sister under the family surname, and ignores case and accents", () => {
     expect(familyNamesIn(["Elizabeth Crawford", "mary éwing"], crawfords(), elizabeth, ["Crawford"]))
       .toEqual(["Elizabeth Crawford", "mary éwing"]);
+  });
+
+  const marith = { sister: "Marith", surname: "Holtan" };
+  const engelsens = (): PersonReadResult => stoppedEarly([tp("SIS-001", "Marith", "Engleson", "Female")]);
+
+  it("counts any spelling the family's wildcard takes, and only those", () => {
+    const fam = ["Engelsen", "Engleson"];
+    expect(familyNamesIn(["Marith Holtan", "Gunhild Engelson"], engelsens(), marith, fam, "Eng*s?n"))
+      .toEqual(["Marith Holtan", "Gunhild Engelson"]);
+    expect(familyNamesIn(["Marith Engelson", "Engle Olssen"], engelsens(), marith, fam, "Eng*s?n"))
+      .toEqual(["Marith Engelson", "Engle Olssen"]);
+    expect(familyNamesIn(["Marith Holtan", "Gunhild Engelson"], engelsens(), marith, fam)).toEqual([]);
+    for (const other of ["Gunhild Engstrom", "Gunhild Olsen", "Gunhild Hansen"]) {
+      expect(familyNamesIn(["Marith Holtan", other], engelsens(), marith, fam, "Eng*s?n")).toEqual([]);
+    }
+  });
+
+  it("reads ø and æ as o and ae, so a lone initial is no match", () => {
+    const fam = ["Engelsen", "Engleson"];
+    expect(familyNamesIn(["Bjorg Holtan", "Engle Olssen"], engelsens(), { sister: "Bjørg", surname: "Holtan" }, fam))
+      .toEqual(["Bjorg Holtan", "Engle Olssen"]);
+    expect(familyNamesIn(["S. Holtan", "Engle Olssen"], engelsens(), { sister: "Sølvi", surname: "Holtan" }, fam)).toEqual([]);
+    expect(familyNamesIn(["Sigrid S", "Engle Olssen"], engelsens(), { sister: "Sølvi", surname: "S" }, fam)).toEqual([]);
+  });
+
+  it("counts another sister under her married surname, but not a stranger of that surname", () => {
+    const fam = ["Engelsen", "Engleson"];
+    const sisters = [marith, { sister: "Kari", surname: "Berg" }];
+    expect(familyNamesIn(["Marith Holtan", "Kari Berg"], engelsens(), marith, fam, "Eng*s?n", sisters))
+      .toEqual(["Marith Holtan", "Kari Berg"]);
+    expect(familyNamesIn(["Marith Holtan", "Anne Berg"], engelsens(), marith, fam, "Eng*s?n", sisters)).toEqual([]);
+    expect(familyNamesIn(["Marith Holtan", "Ole Holtan"], engelsens(), marith, fam, "Eng*s?n", sisters)).toEqual([]);
   });
 });
 
@@ -578,6 +625,39 @@ describe("person_read familySearches", () => {
     route(bodies);
     await personReadTool({ personId: SUBJECT }, LOCAL);
     expect(fulltextCalls()).toHaveLength(0);
+  });
+
+  const found = (entries: unknown[]) => () =>
+    Promise.resolve({ ok: true, status: 200, headers: new Headers(), json: () => Promise.resolve({ results: entries.length, entries }) });
+  const lost = () => stoppedEarly([tp(SISTER, "Marith", "Engleson", "Female")]);
+  const dated = (surname: string) => ({ sister: "Marith", surname, diedYear: 1899, diedRegion: "Ontario", diedCounty: "Lanark" });
+
+  it("sends count 20 on the sister search, and keeps at most five records in its order", async () => {
+    route(diedInLanark());
+    withFulltext(found([1, 2, 3, 4, 5, 6, 7].map((n) => entry(`3:1:R${n}`, ["Marith Holtan", "Engle Olssen"]))));
+    const out = await personReadTool({ personId: SUBJECT }, LOCAL);
+    expect(new URL(fulltextCalls()[0]).searchParams.get("count")).toBe("20");
+    expect(out.familyRecords?.map((r) => r.id)).toEqual([1, 2, 3, 4, 5].map((n) => `ark:/61903/3:1:R${n}`));
+  });
+
+  it("runs at most two sister searches, one per married surname and place, none for a family surname", async () => {
+    mockFetch.mockImplementation(found([]));
+    const sisters = [dated("Holtan"), { ...dated("Holtan"), sister: "Anne" }, dated("Engelsen"), dated("Berg"), dated("Dahl")];
+    await findSisterRecords(lost(), sisters, LOCAL, Date.now() + 10_000);
+    expect(fulltextCalls().map((u) => new URL(u).searchParams.get("q.text"))).toEqual(["+Eng*s?n +Holtan", "+Eng*s?n +Berg"]);
+  });
+
+  it("sends no sister search once the deadline has passed, and gives up on one that outlives it", async () => {
+    mockFetch.mockImplementation(found([]));
+    expect(await findSisterRecords(lost(), [dated("Holtan")], LOCAL, Date.now() - 1)).toEqual([]);
+    expect(fulltextCalls()).toHaveLength(0);
+    mockFetch.mockImplementation(() => new Promise(() => {}));
+    expect(await findSisterRecords(lost(), [dated("Holtan")], LOCAL, Date.now() + 50)).toEqual([]);
+  }, 3_000);
+
+  it("counts another of the family under a family spelling", () => {
+    expect(familyNamesIn(["Marith Holtan", "Engle Engelsen"], lost(), { sister: "Marith", surname: "Holtan" }, ["Engelsen", "Engleson"]))
+      .toEqual(["Marith Holtan", "Engle Engelsen"]);
   });
 
   it("makes no sister read and returns no field when the tree has the subject's spouse", async () => {
