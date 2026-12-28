@@ -701,6 +701,14 @@ describe("fetchFsImageBytes — bad-identifier ark guidance", () => {
     expect(RESTRICTED_IMAGE_GUIDANCE).not.toMatch(/Treat the image as access-restricted/);
   });
 
+  // A run that met only restricted pages stopped at "probable" and never
+  // looked past FamilySearch, though another site indexed the register
+  // (comparison test #5113): the refusal names the tools that find one.
+  it("points a restricted image at other sites' copies of the register", () => {
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/external_links_search for the place/);
+    expect(RESTRICTED_IMAGE_GUIDANCE).toMatch(/build_external_search_url/);
+  });
+
   // One refused census image must not read as "images are closed to you":
   // a run that took it that way never opened the parish register.
   // It claims nothing about the refused film itself: single images are

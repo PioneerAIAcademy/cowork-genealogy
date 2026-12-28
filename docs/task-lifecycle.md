@@ -59,10 +59,10 @@ Two things worth knowing:
 ## The commands in this document
 
 Two of them ship with Claude Code: `/code-review` and `/security-review`. The
-other four ship with this repo, so cloning is the whole install —
+other three ship with this repo, so cloning is the whole install —
 `/critique-plan` and `/check-drift` in
-[`.claude/commands/`](../.claude/commands/), `/review` and `/audit-merged-prs`
-in [`.claude/skills/`](../.claude/skills/). Nothing here needs a plugin you have
+[`.claude/commands/`](../.claude/commands/), `/review` in
+[`.claude/skills/`](../.claude/skills/). Nothing here needs a plugin you have
 to install.
 
 If you have a personal plugin that defines one of these names, yours wins. Most
@@ -303,20 +303,12 @@ by one approval from either senior team. It will carry both queue labels,
 because each queue shows the paths it owns; that is a routing signal, not two
 outstanding requirements.
 
-**Peer-only merges aren't reviewed by a senior zero times — they're sampled
-after merge, not before.** `/audit-merged-prs` is the lead's weekly pass
-over recently-merged, peer-only-approved developer PRs: it samples a subset
-and runs `/review` against each merge commit to catch what peer review
-alone tends to miss — design drift, a missed multi-site edit, a check that
-cannot fail. It reports and files issues; it never reverts or re-opens a
-merged PR.
-
 **Automatic Claude review is off** (`.github/workflows/claude-code-review.yml`,
 disabled 2026-08-03) and this plan does not turn it back on. Nothing
 reviews your PR before a human opens it, so step 6 is the only pass it
-gets — arrive with it done. Peer review via `/review`, senior review on
-CODEOWNERS-listed paths, and `/audit-merged-prs`'s weekly sampling are the
-chosen replacement for the disabled bot, not another automated first pass.
+gets — arrive with it done. Peer review via `/review` and senior review on
+CODEOWNERS-listed paths are the chosen replacement for the disabled bot, not
+another automated first pass.
 
 One or two revision rounds is normal. Three means something upstream was wrong,
 usually the plan. Say so rather than grinding through a fourth.

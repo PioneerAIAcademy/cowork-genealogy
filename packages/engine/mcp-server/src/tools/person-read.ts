@@ -29,6 +29,7 @@ import {
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { dropMergedRelatives, mergedInto, readChangeLog, removalsFrom } from "../utils/tree-changes.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
+import { recordArkOf } from "../utils/ark.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
   GedcomX,
@@ -136,12 +137,14 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
   // One clock for the read and the sister reads after it, anchored at entry, so the
   // family searches can never push the call past the bridge abort.
   const deadline = Date.now() + PERSON_READ_BUDGET_MS;
-  const { result: full } = await readPerson(
-    personId.trim(),
+  const asked = personId.trim();
+  const { result: full, resolvedId } = await readPerson(
+    asked,
     { relativeSources: false, subjectEdgeSourcesOnly: true, deadline },
     principal,
   );
-  const answer = trimPersonReadForModel(full);
+  let answer = trimPersonReadForModel(full);
+  if (resolvedId !== asked) answer = { ...answer, notes: [...(answer.notes ?? []), mergeNote(asked, resolvedId)] };
   const [familySearches, removed] = await Promise.all([
     buildFamilySearches(full, principal, deadline),
     buildRemovedFromTree(full, principal, deadline),
@@ -165,6 +168,15 @@ const REMOVED_MAX = 20;
 /** Most listed relatives whose merge status is read (six at a time), and how many at once. */
 const REMOVED_PERSON_CHECK_MAX = 40;
 const REMOVED_CHECK_CONCURRENCY = 6;
+
+/** A source as one record, whatever its description id: a FamilySearch record's canonical
+ *  ARK, else its link, else its title and citation; undefined when it has none of them. */
+function sourceKey(s: { title?: string; url?: string; citation?: string }): string | undefined {
+  const url = s.url?.trim();
+  if (url) return recordArkOf(url) ?? url;
+  const text = `${s.title?.trim() ?? ""}\n${s.citation?.trim() ?? ""}`;
+  return text.trim() === "" ? undefined : `text:${text}`;
+}
 
 /**
  * `person_read`'s `removedFromTree`: the relatives detached from the subject and the
@@ -199,6 +211,7 @@ export async function buildRemovedFromTree(
       ...new Set(found.map((d) => d.descriptionId).filter((id): id is string => !!id)),
     ].slice(0, REMOVED_SOURCE_LOOKUP_MAX);
     const titled = new Map<string, { title: string; url?: string }>();
+    const keys = new Map<string, string>();
     if (lookups.length > 0) {
       const got = await fetchSourceDescriptions(lookups, principal, deadline);
       if (got.skipped.length > 0) {
@@ -208,7 +221,10 @@ export async function buildRemovedFromTree(
       // Keyed by the id asked for: a description can answer under another id.
       for (const asked of lookups) {
         const s = shaped.get(asked) ?? shaped.get(got.idsBy?.[asked]?.[0] ?? "");
-        if (s) titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+        if (!s) continue;
+        titled.set(asked, { title: s.title, ...(s.url ? { url: s.url } : {}) });
+        const key = sourceKey(s);
+        if (key) keys.set(asked, key);
       }
     }
     const out: RemovedFromTree[] = [];
@@ -219,11 +235,21 @@ export async function buildRemovedFromTree(
       if (s) survivors.set(id, s);
     });
     const drafts = dropMergedRelatives(found, survivors, current);
+    // A source attached twice has two description ids: match by the record it names, on the
+    // subject or on an edge, since either way the read's `sources[]` still holds it.
+    const attached = new Set(full.sources.flatMap((s) => sourceKey(s) ?? []));
+    const listed = new Set<string>();
     for (const { descriptionId, ...rest } of drafts) {
       if (descriptionId === undefined) out.push(rest);
       else {
         const source = titled.get(descriptionId);
-        if (source) out.push({ ...rest, source });
+        if (!source) continue;
+        const key = keys.get(descriptionId);
+        if (key !== undefined) {
+          if (attached.has(key) || listed.has(key)) continue;
+          listed.add(key);
+        }
+        out.push({ ...rest, source });
       }
     }
     // Relatives first, then sources that link to a FamilySearch record (`record_read`
@@ -235,6 +261,15 @@ export async function buildRemovedFromTree(
     process.stderr.write(`person_read: change log read failed: ${String(err)}\n`);
     return [];
   }
+}
+
+/** The note a merged read carries: the id asked for answers 301, the read follows it,
+ *  and without this line nothing in the answer says the two ids are one person. */
+export function mergeNote(asked: string, resolvedId: string): string {
+  return (
+    `${asked} was merged into ${resolvedId} in Family Tree. This answer is ${resolvedId}, ` +
+    `the surviving person (persons[0]).`
+  );
 }
 
 // ─── Family searches ──────────────────────────────────────────────────────
@@ -900,7 +935,8 @@ function applyRelativeSources(
     // left, and 11 of 12 relatives were skipped in 3 of 10 runs on one subject.
     //
     // `notes[]` is where this belongs and no ruling is being reopened: the spec already
-    // says it is "present only when something was silently dropped", and the lead
+    // says it is "present only when something was silently dropped or the person asked
+    // for was merged into another", and the lead
     // required budget expiry to be visible for memories (Half 2, acceptance 11). An
     // earlier comment here claimed there was "nowhere to report a shortfall"; that was
     // wrong.

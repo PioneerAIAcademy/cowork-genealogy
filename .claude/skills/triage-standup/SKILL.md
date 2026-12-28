@@ -263,10 +263,8 @@ Checks that have actually caught things:
 
 - **Does the title match the contents?** Merging a PR that closes an issue it
   never touched leaves that work undone and invisible.
-- **Does it grow a `SKILL.md` or agent body, and by how much?** Report bytes. The
-  unit suite grades a single invocation in fresh context, so it will bless an
-  addition as readily as a cut — a green run is not evidence that new prose
-  earned its context.
+- **Does it grow a `SKILL.md`, and by how much?** Report bytes. A green
+  `make skill-cases` run is not evidence that new prose earned its context.
 - **Is it based on a stale `main` in a way a clean merge would silently undo?**
   The dangerous case is not a conflict; it is a hand-maintained file where the
   merge succeeds and the *content* regresses.

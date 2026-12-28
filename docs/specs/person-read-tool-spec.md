@@ -82,9 +82,18 @@ plus three conditional keys: `familySearches[]` and `removedFromTree[]` (below) 
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
-`notes[]` is present **only** when something was silently dropped, and is absent
-entirely otherwise — so a read that triggers no drop, offers no family search and
-finds nothing removed has the three-key shape above. It exists because endpoint closure (below) drops edges
+`notes[]` is present **only** when something was silently dropped or the person
+asked for was merged into another, and is absent entirely otherwise — so a read that
+triggers no drop, follows no merge, offers no family search and finds nothing removed
+has the three-key shape above. A merged person answers 301, and the read follows it to the surviving person,
+who is `persons[0]`. The answer then names no one by the id the caller passed, so
+`person_read` adds one line saying so:
+
+```json
+{ "notes": ["K2QT-J56 was merged into GDZW-NZZ in Family Tree. This answer is GDZW-NZZ, the surviving person (persons[0])."] }
+```
+
+The drop notes exist because endpoint closure (below) drops edges
 quietly: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
@@ -242,7 +251,12 @@ Tree, from the subject's change log. Present only when something is listed.
     and link, read by description id through the same `fetchSourceDescriptions` the edges
     use, up to 100, all before the ranking: a description id does not say which site a
     source is from. Each is listed once, and not at all when the
-    read's own `sources[]` still holds it (re-attached since). A description that answers
+    read's own `sources[]` still holds it (re-attached since, or attached more than once
+    and only a duplicate removed), on the subject or on one of its edges. Both are judged
+    by the record the source names (a FamilySearch record's ARK, else its link, else its
+    title and citation), not by description id: each attachment of one record has its own
+    id, and on KNDX-MKG twelve of seventeen listed sources were still attached under
+    another. A description that answers
     under another id is matched through `idsBy`. One whose description cannot be read is
     left out.
 
@@ -1130,7 +1144,7 @@ always.
 | Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person restricted (403) | Throw: `"Person {pid} is restricted and cannot be viewed."` |
-| Person merged (301) | Follow the redirect to the new person ID automatically |
+| Person merged (301) | Follow the redirect to the new person ID automatically, and say so in top-level `notes[]` |
 | Living person (204) | Return result with the person having `living: true`, no facts |
 | Rate limited (429) | Throw: `"FamilySearch rate limit reached. Wait a moment and try again."` |
 | Non-OK status (other) | Throw: `"FamilySearch tree API error: {status}"` |
@@ -1341,7 +1355,7 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 20 | Throws on 404 (person not found) | Error handling |
 | 21 | Throws on 410 (person deleted) | Error handling |
 | 22 | Throws on 403 (restricted person) | Error handling |
-| 23 | Follows 301 redirect (person merged) | Merge handling |
+| 23 | Follows 301 redirect and names the merge in top-level `notes[]` | Merge handling |
 | 24 | Returns living=true on 204 response | Living person |
 | 29 | Carries the subject's person-level sources, dropping refs to descriptions not returned (an `SD_*` target; a relative's ref when the second read fails) | Person-level refs |
 | 30 | Never carries FamilySearch's tags or attribution onto a ref | Person-level refs |
@@ -1414,7 +1428,11 @@ followed, a `next` over plain http not followed, a `next` pointing back not read
 twice, page 1 kept when page 2 answers 404, a log read no further than the first page
 once the subject's read has used the 10 s reserve (on the read's own deadline), a
 removed source whose description answers 404 left out with one stderr line, a
-source titled when its description answers under another id, no key and one stderr line when the change log answers 403 or
+source titled when its description answers under another id, a removed source left out
+when the read still holds its record under another description id (a `www.` link with
+a query string matching, and a linkless source by title and citation) and one removed
+twice under two ids listed once, a source removed from the subject left out while an
+edge still holds its record, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture; a relative whose `HEAD` answers 301 into a parent the read shows
 dropped, and one whose status read fails kept; `dropMergedRelatives` directly (a merged

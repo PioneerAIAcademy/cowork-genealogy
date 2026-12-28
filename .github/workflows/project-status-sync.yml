@@ -105,7 +105,7 @@ on:
     # `reopened` is not optional once Not planned exists. Both terminal columns
     # are dead ends — no other trigger moves a card out of one — so a revived
     # issue would sit in a column meaning "abandoned" while being open and
-    # worked on, invisible to /fill-ready and /audit-board, which read only the
+    # worked on, invisible to /fill-ready, which reads only the
     # four active columns. Reopening returns the card to Backlog for re-triage.
     types: [closed, reopened]
   workflow_dispatch:

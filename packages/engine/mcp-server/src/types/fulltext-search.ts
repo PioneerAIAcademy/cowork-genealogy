@@ -25,6 +25,10 @@ export interface FSFulltextEntry {
   groupName?: string;
   /** The authors, or record-creating offices, of the volume(s) on that film. */
   creators?: string[];
+  /** The archives holding the originals on that film. */
+  custodians?: string[];
+  /** The volume or archive reference numbers on that film, e.g. "ES.4013.AHPAL-P-5914". */
+  volumes?: string[];
   content?: FSFulltextContent;
 }
 
@@ -78,6 +82,12 @@ export interface FulltextResult {
   // The authors, or record-creating offices, of the volume(s) on that film
   // (upstream `creators`): of the film, not necessarily of this page's volume.
   creators?: string[];
+  // The archives holding the originals of the volume(s) on that film
+  // (upstream `custodians`).
+  custodians?: string[];
+  // The volume or archive reference numbers of the volume(s) on that film
+  // (upstream `volumes`); a free-text note is kept as sent.
+  volumes?: string[];
   title?: string;
   recordDate?: string;
   recordType?: string;
