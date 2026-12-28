@@ -9,7 +9,8 @@ Pass `standardPlace` (preferably the standardized place name from
 `place_search`, e.g. `"Schuylkill, Pennsylvania, United States"`; a plain
 place name also works). The tool derives the right collection scope (see
 [Place → collection scope](#place--collection-scope)) and returns the
-matching collections with record, person, and image counts.
+matching collections with record, person, and image counts, led by the
+place's newspaper and obituary websites (see [Newspaper links](#newspaper-links)).
 
 This tool is list mode only. There is no single-collection detail tool:
 `collection_read` was retired 2026-09-27 with no caller; the FamilySearch
@@ -173,12 +174,14 @@ Examples:
 ## Output
 
 Output is an envelope of the form
-`{ collectionUrl, scope, totalForPlace, results }`, plus `truncated` and
-`matched` only when the answer was bounded (see **Answer budget** below). The
-input is not echoed back.
+`{ newspaperLinks?, newspaperLinksMatched?, collectionUrl, scope, totalForPlace, results }`,
+plus `truncated` and `matched` only when the answer was bounded (see **Answer
+budget** below). The input is not echoed back.
 
 | Field | Type | Description |
 |-------|------|-------------|
+| `newspaperLinks` | NewspaperLink[] | First in the answer when present: up to `NEWSPAPER_LINK_CAP` (10) newspaper and obituary websites FamilySearch curates for the place (§"Newspaper links"). Absent when none matched or the links call failed. |
+| `newspaperLinksMatched` | number | Present only when the cap cut `newspaperLinks`: how many links matched. |
 | `collectionUrl` | string | `"https://www.familysearch.org/search/collection/{id}"`: a collection's FamilySearch page is this with `{id}` replaced by the row's `id`. Given once, not on every row. |
 | `scope` | string | The derived FamilySearch collection scope/jurisdiction the titles were matched at (the US/Canada/Mexico state, a United Kingdom country, Guadeloupe or Martinique, or the country elsewhere). This is the "level served" signal — a county input is matched at the state level. A place with leading terms is matched by all of them (§"Place → collection scope"), so `scope` names the first. |
 | `totalForPlace` | number | Count of collections matching the scope **before** the optional date filter is applied. Always present. Equals `results.length` when no years are passed and the answer is not truncated. `results: [], totalForPlace: 8` reads as "8 collections cover this place, none in your window." |
@@ -246,6 +249,40 @@ overlapping the requested year window:
 }
 ```
 
+### Newspaper links
+
+Beside the collections catalog, the tool reads the place's curated links with
+`externalLinkRows(standardPlace)` (`src/tools/external-links-search.ts`), the list
+`external_links_search` returns, and keeps the newspaper and obituary websites
+(`newspaperLinksFrom`):
+
+- **Kept:** a row whose record types or link text match `newspaper` or `obituar`,
+  ignoring case. A dated row is kept when its years overlap `startYear`/`endYear`;
+  an undated row is always kept, as in `external_links_search`.
+- **Order:** a row filed at a more specific place first (more parts in its
+  `place`), then `cost` `"free"` before the rest, then dated before undated,
+  then rows tagged Newspapers before rows matched only as obituaries or by link
+  text; ties keep the rows' order.
+- **Cap:** the first `NEWSPAPER_LINK_CAP` (10). `newspaperLinksMatched` gives the
+  count when more matched.
+- **Each link:** `{ url, linkText, cost?, startYear?, endYear? }`; `cost` is
+  FamilySearch's tag (`"free"` or `"paid"`), absent when untagged, and the years
+  are absent on an undated link.
+
+The links call runs while the catalog is fetched. When it throws (an
+unresolved or ambiguous place, a refused or failed request), when the place has
+more links than one request returns, or when no row matches, `newspaperLinks` is
+left out and the collections answer is unchanged. It needs no FamilySearch
+sign-in of its own.
+
+`locality_survey` reads the place's curated links itself, so it calls
+`collectionsWithoutNewspaperLinks`, the same answer without this call.
+
+Measured live on 2026-12-28 with `dev/try-collections-search.ts`:
+`"Erie, New York, United States"`, 1897 to 1897, matched 24 newspaper and
+obituary links, all filed at New York, and kept 10, all free; the whole answer
+was 13,784 characters with 92 collection rows, not truncated.
+
 ### Answer budget
 
 The answer, measured as the server sends it (`JSON.stringify(result)`, compact;
@@ -262,6 +299,8 @@ is no pagination: the bound decides which rows come back in the one response.
   that order until the next would not fit, and the answer gains
   `truncated: true` and `matched`. A truncated answer means rows for other
   places in the scope were left out. It is not a coverage gap.
+- `newspaperLinks` and `newspaperLinksMatched` come first and are carried
+  whole into a truncated answer, so the budget cuts only collection rows.
 
 Measured live on 2026-11-11 with `dev/try-collections-search.ts`, no years:
 `Italy` returns all 287 rows in 39,689 characters (the old row shape is about
@@ -411,6 +450,7 @@ contains only the collections that pass it.
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error ("User is not logged in to FamilySearch. Call the login tool to authenticate.") |
 | API returns non-OK status | Throw error: `"FamilySearch collections API error: {status} {statusText}"` |
 | API returns empty/malformed response | Return `{ collectionUrl, scope, totalForPlace: 0, results: [] }` |
+| The curated-links call fails, or the place has too many links | Leave `newspaperLinks` out; the collections answer is unchanged |
 
 ---
 
@@ -467,7 +507,9 @@ and output types (`Collection`, `CollectionsSearchResult`).
 ### `packages/engine/mcp-server/src/tools/collections-search.ts`
 
 - `collectionsSearchToolSchema` — MCP tool schema
-- `collectionsSearchTool(input)` — main function
+- `collectionsSearchTool(input, principal)` — main function: the collections and the newspaper links
+- `collectionsWithoutNewspaperLinks(input, principal)` — the same answer without the links call, for `locality_survey`
+- `newspaperLinksFrom(rows, startYear?, endYear?, cap?)` — the filter, order and cap in §"Newspaper links"
 - `standardPlaceToCollectionsQuery(value)`: derive the title-match term from a `standardPlace` (US → state, Canada/Mexico → `"Country, State"`, United Kingdom → its constituent country, Guadeloupe/Martinique → the department, else → country; free text passes through). It lives in `src/utils/collection-scope.ts` beside `collectionScopeTerms` and `collectionScopeMatcher`, the title test every caller of the scope uses (`collections_search` and `collectionCoverage`).
 - `fetchAllCollections(token)` — cached API call
 - `configureCollectionsCache({ shared })` — the cache's mode, set once by the

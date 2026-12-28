@@ -35,7 +35,7 @@ depends only on the input. The survey stops each ladder at its first hit.
 | part | call | levels |
 |---|---|---|
 | `population` | `populationTool` | the place, then each parent; first with data |
-| `collections` | `collectionsSearchTool` (with the years) | the place name |
+| `collections` | `collectionsWithoutNewspaperLinks` (with the years; the survey reads the curated links itself) | the place name |
 | `volumes` | `volumeSearch({ summary: true }, { otherItems: false })`: no film's other items, which the survey would not show | the place, and its parent (below) |
 | `catalog` | `catalogSearchTool` | the place; on `totalHits: 0`, once, the text after its first comma |
 | `externalLinks` | `externalLinkRows` (factored out of `external_links_search`) | the place, and its parent (below) |

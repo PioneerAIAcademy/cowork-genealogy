@@ -6,6 +6,11 @@ vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
 }));
 
+vi.mock("../../src/tools/external-links-search.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/tools/external-links-search.js")>()),
+  externalLinkRows: vi.fn(),
+}));
+
 import {
   collectionsSearchTool,
   filterByQuery,
@@ -17,9 +22,14 @@ import {
   fitToBudget,
   subPlaceTerms,
   collectionCoverage,
+  collectionsWithoutNewspaperLinks,
+  newspaperLinksFrom,
   ANSWER_CHAR_BUDGET,
   COLLECTION_URL_TEMPLATE,
+  NEWSPAPER_LINK_CAP,
 } from "../../src/tools/collections-search.js";
+import { externalLinkRows } from "../../src/tools/external-links-search.js";
+import type { StoredCollectionRow } from "../../src/utils/external-collections-store.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import type {
@@ -31,6 +41,7 @@ import type {
 import { callTool } from "../helpers/call-tool.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
+const mockedLinkRows = vi.mocked(externalLinkRows);
 
 // Mock fetch globally
 const mockFetch = vi.fn();
@@ -84,6 +95,9 @@ function makeEntry(opts: {
 beforeEach(() => {
   mockFetch.mockReset();
   mockedGetValidToken.mockReset();
+  mockedLinkRows.mockReset();
+  // Every test that is not about newspaper links sees the links call fail.
+  mockedLinkRows.mockRejectedValue(new Error("no curated links in this test"));
   clearCollectionsCache();
   configureCollectionsCache({});
 });
@@ -958,5 +972,149 @@ describe("fetchAllCollections cache", () => {
       await fetchAllCollections("token-b", LOCAL);
       expect(mockFetch).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+function linkRow(over: Partial<StoredCollectionRow> & { url: string }): StoredCollectionRow {
+  return {
+    key: over.url,
+    link_text: "A site",
+    record_types: ["Newspapers"],
+    place: "New York, United States",
+    cost: "free",
+    content_type: "",
+    start_year: "",
+    end_year: "",
+    ...over,
+  };
+}
+
+describe("newspaperLinksFrom", () => {
+  it("keeps newspaper and obituary rows, by record type or link text, and drops the rest", () => {
+    const rows = [
+      linkRow({ url: "https://a.example/papers" }),
+      linkRow({ url: "https://b.example/obits", record_types: ["Obituaries"] }),
+      linkRow({ url: "https://c.example/extracts", link_text: "Death Newspaper Extracts", record_types: ["Deaths"] }),
+      linkRow({ url: "https://d.example/census", link_text: "State Census", record_types: ["Census"] }),
+    ];
+    const { links, matched } = newspaperLinksFrom(rows);
+    expect(matched).toBe(3);
+    expect(links.map((l) => l.url)).toEqual(["https://a.example/papers", "https://b.example/obits", "https://c.example/extracts"]);
+  });
+
+  it("keeps dated rows overlapping the window and every undated row", () => {
+    const rows = [
+      linkRow({ url: "https://in.example", start_year: "1836", end_year: "1931" }),
+      linkRow({ url: "https://before.example", start_year: "1801", end_year: "1890" }),
+      linkRow({ url: "https://undated.example" }),
+    ];
+    const { links } = newspaperLinksFrom(rows, 1897, 1897);
+    expect(links.map((l) => l.url)).toEqual(["https://in.example", "https://undated.example"]);
+    expect(links[0]).toEqual({ url: "https://in.example", linkText: "A site", cost: "free", startYear: 1836, endYear: 1931 });
+    expect(links[1]).not.toHaveProperty("startYear");
+  });
+
+  it("ranks a more specific place, then free, then dated, then newspaper-tagged rows first", () => {
+    const rows = [
+      linkRow({ url: "https://paid.example", cost: "paid" }),
+      linkRow({ url: "https://obit-only.example", record_types: ["Obituaries"] }),
+      linkRow({ url: "https://undated.example" }),
+      linkRow({ url: "https://dated.example", start_year: "1890", end_year: "1900" }),
+      linkRow({ url: "https://county.example", cost: "paid", place: "Erie, New York, United States" }),
+    ];
+    const { links } = newspaperLinksFrom(rows, 1897, 1897);
+    expect(links.map((l) => l.url)).toEqual([
+      "https://county.example",
+      "https://dated.example",
+      "https://undated.example",
+      "https://obit-only.example",
+      "https://paid.example",
+    ]);
+  });
+
+  it("holds the answer to the cap and counts every match", () => {
+    const rows = Array.from({ length: NEWSPAPER_LINK_CAP + 5 }, (_, i) => linkRow({ url: `https://s${i}.example` }));
+    const { links, matched } = newspaperLinksFrom(rows);
+    expect(links).toHaveLength(NEWSPAPER_LINK_CAP);
+    expect(matched).toBe(NEWSPAPER_LINK_CAP + 5);
+  });
+});
+
+describe("collections_search newspaperLinks", () => {
+  const ok = () => mockFetch.mockResolvedValueOnce({ ok: true, json: async () => mockApiResponse });
+
+  it("puts the place's newspaper links first in the answer", async () => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    ok();
+    mockedLinkRows.mockResolvedValueOnce({ rows: [linkRow({ url: "https://papers.example", link_text: "Old papers" })] });
+
+    const result = await collectionsSearchTool({ standardPlace: "Alabama", startYear: 1897, endYear: 1897 }, LOCAL);
+
+    expect(mockedLinkRows).toHaveBeenCalledWith("Alabama");
+    expect(Object.keys(result)[0]).toBe("newspaperLinks");
+    expect(result.newspaperLinks).toEqual([{ url: "https://papers.example", linkText: "Old papers", cost: "free" }]);
+    expect(result).not.toHaveProperty("newspaperLinksMatched");
+    expect(result.results[0].id).toBe("1234");
+  });
+
+  it("gives newspaperLinksMatched only when the cap cut the list", async () => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    ok();
+    const rows = Array.from({ length: NEWSPAPER_LINK_CAP + 2 }, (_, i) => linkRow({ url: `https://s${i}.example` }));
+    mockedLinkRows.mockResolvedValueOnce({ rows });
+
+    const result = await collectionsSearchTool({ standardPlace: "Alabama" }, LOCAL);
+
+    expect(result.newspaperLinks).toHaveLength(NEWSPAPER_LINK_CAP);
+    expect(result.newspaperLinksMatched).toBe(NEWSPAPER_LINK_CAP + 2);
+  });
+
+  it.each([
+    ["the links call throws", () => mockedLinkRows.mockRejectedValueOnce(new Error("403"))],
+    ["the place has too many links", () => mockedLinkRows.mockResolvedValueOnce({ tooLarge: 1500 })],
+    ["no row is a newspaper", () => mockedLinkRows.mockResolvedValueOnce({ rows: [linkRow({ url: "https://c.example", record_types: ["Census"], link_text: "Census" })] })],
+    ["no row overlaps the window", () => mockedLinkRows.mockResolvedValueOnce({ rows: [linkRow({ url: "https://old.example", start_year: "1700", end_year: "1750" })] })],
+  ])("leaves newspaperLinks out and the collections unchanged when %s", async (_label, arrange) => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    ok();
+    arrange();
+
+    const result = await collectionsSearchTool({ standardPlace: "Alabama", startYear: 1897, endYear: 1897 }, LOCAL);
+
+    expect(result).not.toHaveProperty("newspaperLinks");
+    expect(result).not.toHaveProperty("newspaperLinksMatched");
+    expect(result.results.map((c) => c.id)).toEqual(["1234"]);
+  });
+
+  it("is not made by the variant locality_survey calls", async () => {
+    mockedGetValidToken.mockResolvedValueOnce("test-token");
+    ok();
+    mockedLinkRows.mockResolvedValue({ rows: [linkRow({ url: "https://papers.example" })] });
+
+    const result = await collectionsWithoutNewspaperLinks({ standardPlace: "Alabama" }, LOCAL);
+
+    expect(mockedLinkRows).not.toHaveBeenCalled();
+    expect(result).not.toHaveProperty("newspaperLinks");
+  });
+
+  it("keeps newspaperLinks when the budget cuts collection rows", () => {
+    const links = [{ url: "https://papers.example", linkText: "Old papers" }];
+    const rows: Collection[] = Array.from({ length: 50 }, (_, i) => ({
+      id: String(i), title: `Alabama, Records ${i}`, dateRange: "1800-1900", personCount: 1,
+    }));
+    const full: CollectionsSearchResult = {
+      newspaperLinks: links, newspaperLinksMatched: 12,
+      collectionUrl: COLLECTION_URL_TEMPLATE, scope: "Alabama", totalForPlace: 50, results: rows,
+    };
+    const budget = JSON.stringify({ ...full, results: rows.slice(0, 10) }).length + 30;
+
+    const out = fitToBudget(full, "Alabama", budget);
+
+    expect(out.truncated).toBe(true);
+    expect(Object.keys(out)[0]).toBe("newspaperLinks");
+    expect(out.newspaperLinks).toEqual(links);
+    expect(out.newspaperLinksMatched).toBe(12);
+    expect(out.results.length).toBeLessThan(50);
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(budget);
   });
 });

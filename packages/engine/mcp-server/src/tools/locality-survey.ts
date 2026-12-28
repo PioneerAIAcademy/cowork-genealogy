@@ -2,7 +2,7 @@ import type { Principal } from "../auth/principal.js";
 import { getWikiApiUrl } from "../auth/config.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { populationTool } from "./place-population.js";
-import { collectionsSearchTool } from "./collections-search.js";
+import { collectionsWithoutNewspaperLinks } from "./collections-search.js";
 import { volumeSearch } from "./volume-search.js";
 import { catalogSearchTool } from "./catalog-search.js";
 import { externalLinkRows } from "./external-links-search.js";
@@ -817,7 +817,8 @@ export function liveSurveyDeps(principal: Principal): SurveyDeps {
   });
   return {
     population: (args) => populationTool(args, principal),
-    collections: (args) => collectionsSearchTool(args, principal),
+    // The survey reads the place's curated links itself (`linkRows`).
+    collections: (args) => collectionsWithoutNewspaperLinks(args, principal),
     // The survey reads the volumes and their summary, not a film's other items.
     volumes: (args) => volumeSearch(args, { otherItems: false }, principal),
     catalog: (args) => catalogSearchTool(args, principal),

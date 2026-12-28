@@ -6,6 +6,9 @@ import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { formatYearRange } from "../utils/search-helpers.js";
+import { externalLinkRows } from "./external-links-search.js";
+import { yearNum, type StoredCollectionRow } from "../utils/external-collections-store.js";
+import { overlaps } from "../utils/external-links-rank.js";
 import type {
   FSCollectionData,
   FSCollectionEntry,
@@ -15,6 +18,7 @@ import type {
   CollectionCatalogLoader,
   CollectionCounts,
   CollectionsSearchResult,
+  NewspaperLink,
 } from "../types/collection.js";
 
 const FS_COLLECTIONS_URL =
@@ -252,6 +256,8 @@ export function fitToBudget(
   const ordered = [...named, ...rest];
 
   const out: CollectionsSearchResult = {
+    ...(result.newspaperLinks ? { newspaperLinks: result.newspaperLinks } : {}),
+    ...(result.newspaperLinksMatched != null ? { newspaperLinksMatched: result.newspaperLinksMatched } : {}),
     collectionUrl: result.collectionUrl,
     scope: result.scope,
     totalForPlace: result.totalForPlace,
@@ -320,6 +326,77 @@ export function collectionCoverage(
   return { collections, records, recordTypes: [...types].sort(), censusYears: [...censusYears].sort((a, b) => a - b) };
 }
 
+// ---------- Newspaper links ----------
+
+/** The most newspaper and obituary links one answer carries. */
+export const NEWSPAPER_LINK_CAP = 10;
+
+const NEWSPAPER = /newspaper|obituar/i;
+
+/**
+ * The place's newspaper and obituary websites from its curated links: rows whose
+ * record types or link text name newspapers or obituaries, dated rows kept when
+ * they overlap the window and undated rows always. Ranked: a row filed at a
+ * more specific place first, then free before paid, then dated before undated,
+ * then rows tagged as newspapers before the rest; ties keep the rows' order.
+ * At most `cap` links; `matched` counts every row that passed the filter.
+ */
+export function newspaperLinksFrom(
+  rows: StoredCollectionRow[],
+  startYear?: number,
+  endYear?: number,
+  cap: number = NEWSPAPER_LINK_CAP,
+): { links: NewspaperLink[]; matched: number } {
+  const hits = rows.filter(
+    (r) =>
+      (r.record_types.some((t) => NEWSPAPER.test(t)) || NEWSPAPER.test(r.link_text)) &&
+      overlaps(yearNum(r.start_year), yearNum(r.end_year), startYear, endYear),
+  );
+  const depth = (r: StoredCollectionRow) => (r.place ? r.place.split(",").length : 0);
+  const dated = (r: StoredCollectionRow) => yearNum(r.start_year) !== null || yearNum(r.end_year) !== null;
+  const tagged = (r: StoredCollectionRow) => r.record_types.some((t) => /newspaper/i.test(t));
+  const key = (r: StoredCollectionRow): number[] => [
+    -depth(r),
+    r.cost === "free" ? 0 : 1,
+    dated(r) ? 0 : 1,
+    tagged(r) ? 0 : 1,
+  ];
+  const ranked = hits
+    .map((r, i) => ({ r, i, k: key(r) }))
+    .sort((a, b) => {
+      for (let j = 0; j < a.k.length; j++) if (a.k[j] !== b.k[j]) return a.k[j] - b.k[j];
+      return a.i - b.i;
+    });
+  const links = ranked.slice(0, cap).map(({ r }) => {
+    const start = yearNum(r.start_year);
+    const end = yearNum(r.end_year);
+    return {
+      url: r.url,
+      linkText: r.link_text,
+      ...(r.cost ? { cost: r.cost } : {}),
+      ...(start !== null ? { startYear: start } : {}),
+      ...(end !== null ? { endYear: end } : {}),
+    };
+  });
+  return { links, matched: hits.length };
+}
+
+/** The place's newspaper links, or null when there are none or the links call fails. */
+async function newspaperLinksFor(
+  standardPlace: string,
+  startYear?: number,
+  endYear?: number,
+): Promise<{ links: NewspaperLink[]; matched: number } | null> {
+  try {
+    const fetched = await externalLinkRows(standardPlace);
+    if ("tooLarge" in fetched) return null;
+    const found = newspaperLinksFrom(fetched.rows, startYear, endYear);
+    return found.links.length ? found : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Tool entry point ----------
 
 export interface CollectionsSearchInput {
@@ -328,8 +405,26 @@ export interface CollectionsSearchInput {
   endYear?: number;
 }
 
+/** `collections_search`'s answer, with the place's newspaper links. */
 export async function collectionsSearchTool(
   input: CollectionsSearchInput,
+  principal: Principal
+): Promise<CollectionsSearchResult> {
+  return searchCollections(input, true, principal);
+}
+
+/** The same answer without the newspaper links, for a caller that reads the
+ *  place's curated links itself (`locality_survey`). */
+export async function collectionsWithoutNewspaperLinks(
+  input: CollectionsSearchInput,
+  principal: Principal
+): Promise<CollectionsSearchResult> {
+  return searchCollections(input, false, principal);
+}
+
+async function searchCollections(
+  input: CollectionsSearchInput,
+  withNewspaperLinks: boolean,
   principal: Principal
 ): Promise<CollectionsSearchResult> {
   if (!input.standardPlace) {
@@ -351,8 +446,12 @@ export async function collectionsSearchTool(
   // otherwise). Free-text queries pass through.
   const scope = standardPlaceToCollectionsQuery(input.standardPlace);
 
+  const linksCall = withNewspaperLinks
+    ? newspaperLinksFor(input.standardPlace, startYear, endYear)
+    : Promise.resolve(null);
   const token = await getValidToken(principal);
   const data = await fetchAllCollections(token, principal);
+  const newspapers = await linksCall;
   const entries = data.entries ?? [];
 
   // Title match first; totalForPlace is this count, BEFORE any date filter.
@@ -371,6 +470,10 @@ export async function collectionsSearchTool(
 
   return fitToBudget(
     {
+      ...(newspapers ? { newspaperLinks: newspapers.links } : {}),
+      ...(newspapers && newspapers.matched > newspapers.links.length
+        ? { newspaperLinksMatched: newspapers.matched }
+        : {}),
       collectionUrl: COLLECTION_URL_TEMPLATE,
       scope,
       totalForPlace: matchedByScope.length,
@@ -404,6 +507,11 @@ export const collectionsSearchToolSchema = {
     "When it is over that, `truncated: true` " +
     "is set, `matched` gives how many rows matched, and rows whose title names " +
     "a part of `standardPlace` below the scope are kept first. " +
+    "`newspaperLinks`, first when present, lists up to " + NEWSPAPER_LINK_CAP + " newspaper and obituary " +
+    "websites FamilySearch curates for the place, years " +
+    "overlapping the window and undated ones kept, free before paid, each {url, linkText, cost?, " +
+    "startYear?, endYear?}; `newspaperLinksMatched` gives how many matched when more did, and " +
+    "external_links_search lists the place's other websites. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",

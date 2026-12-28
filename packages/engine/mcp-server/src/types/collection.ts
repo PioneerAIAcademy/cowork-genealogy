@@ -73,7 +73,26 @@ export interface Collection {
   availability?: Extract<CollectionAvailability, "browse-only">;
 }
 
+/** A newspaper or obituary website FamilySearch curates for the place: one
+ *  `externalLinkRows` row whose record types or link text name newspapers or
+ *  obituaries and whose years overlap the window. */
+export interface NewspaperLink {
+  url: string;
+  linkText: string;
+  /** "free" or "paid", as FamilySearch tags the link; absent when untagged. */
+  cost?: string;
+  /** Absent on an undated link. */
+  startYear?: number;
+  endYear?: number;
+}
+
 export interface CollectionsSearchResult {
+  // First, so `fitToBudget` never cuts it: the place's newspaper and obituary
+  // websites, at most NEWSPAPER_LINK_CAP. Absent when there are none, or when
+  // the links call failed.
+  newspaperLinks?: NewspaperLink[];
+  // Present only when the cap cut `newspaperLinks`: how many matched.
+  newspaperLinksMatched?: number;
   // A collection's FamilySearch page: replace `{id}` with the row's id.
   collectionUrl: string;
   // The derived FamilySearch collection scope the titles were matched at — the
