@@ -282,7 +282,7 @@ export interface UserTreeNoteResult {
   refused?: string;
   unconfirmed?: string;
   notSent?: string;
-  /** The `Warning` a saved write came back with. */
+  /** The `Warning` a saved write came back with; and, when a call with no `id` replaced a different conclusion, that conclusion (on a saved or an unconfirmed answer). */
   warnings?: string[];
 }
 

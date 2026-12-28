@@ -8,10 +8,16 @@
 // the layout `research-note.ts` keeps. A note whose text is not in that layout is
 // the researcher's own and is not changed. An exclusive turn on the researcher's
 // lock (`withSessionLock`) is held for the call, as a save holds it.
+//
+// A call with no `id` reads the person's notes first and goes to the research note
+// with the same title (case and spaces aside), or, with no `title`, to the person's
+// only research note, as a change keeping that note's title. Only when no research
+// note has the title does it open a new note. `conclusion` and `remove` sent inside
+// `add` are taken as the call's own.
 
 import type { Principal } from "../auth/principal.js";
 import { RoutineAnswer } from "../tool-result.js";
-import type { ResearchNoteFields, UserTreeNoteInput, UserTreeNoteResult } from "../types/user-tree.js";
+import type { ResearchNoteFields, UserTreeNote, UserTreeNoteInput, UserTreeNoteResult } from "../types/user-tree.js";
 import { OWN_TREE_EXPECTED, resetNoteCount } from "../utils/note-reminder.js";
 import {
   LINE_BREAK,
@@ -75,10 +81,17 @@ export const userTreeNoteSchema = {
     type: "object" as const,
     properties: {
       personId: { type: "string", description: "Required. The saved person the question is about." },
-      id: { type: "string", description: "The note to change or delete; without it, a new note." },
+      id: {
+        type: "string",
+        description:
+          "The note to change or delete. Without it, the call changes the person's research note with the same `title`, " +
+          "or their only research note when no `title` is sent; with no such note, it opens a new one.",
+      },
       title: {
         type: "string",
-        description: "The research question. Needed for a new note; on a change, it renames the note.",
+        description:
+          "The research question. Needed to open a note. Without `id`, a research note with this title is changed; " +
+          "with `id`, it renames the note.",
       },
       conclusion: {
         type: "string",
@@ -133,7 +146,7 @@ function optString(where: string, v: unknown): string | undefined {
 
 const count = (l: Lists) => NOTE_LISTS.reduce((n, k) => n + (l[k]?.length ?? 0), 0);
 
-function parseLists(where: "add" | "remove", raw: unknown): Lists {
+function parseLists(where: "add" | "remove" | "add.remove", raw: unknown): Lists {
   if (raw === undefined || raw === null) return {};
   if (!isObject(raw)) refuse(`\`${where}\` must be an object of lists: {conflicts?, candidates?, ruled_out?, searches?, next_steps?}.`);
   const out: Lists = {};
@@ -163,11 +176,29 @@ function parseInput(input: UserTreeNoteInput): Call {
   const id = optString("id", input.id);
   if (id !== undefined && id.trim() === "") refuse("`id` must be a note's id.");
   const title = optString("title", input.title);
-  const conclusion = optString("conclusion", input.conclusion);
+  let conclusion = optString("conclusion", input.conclusion);
   const del = input.delete;
   if (del !== undefined && del !== null && typeof del !== "boolean") refuse("`delete` must be true or false.");
-  const add = parseLists("add", input.add);
-  const remove = parseLists("remove", input.remove);
+  // `conclusion` and `remove` sent inside `add` are the call's own; nothing else moves.
+  let rawAdd: unknown = input.add;
+  let innerConclusion: string | undefined;
+  let innerRemove: Lists = {};
+  if (isObject(rawAdd) && ("conclusion" in rawAdd || "remove" in rawAdd)) {
+    const { conclusion: c, remove: r, ...rest } = rawAdd;
+    innerConclusion = optString("add.conclusion", c);
+    innerRemove = parseLists("add.remove", r);
+    rawAdd = rest;
+  }
+  const add = parseLists("add", rawAdd);
+  let remove = parseLists("remove", input.remove);
+  if (innerConclusion !== undefined) {
+    if (conclusion !== undefined) refuse("`conclusion` is sent both at the top level and inside `add`: send it once, at the top level.");
+    conclusion = innerConclusion;
+  }
+  if (count(innerRemove) > 0) {
+    if (count(remove) > 0) refuse("`remove` is sent both at the top level and inside `add`: send it once, at the top level.");
+    remove = innerRemove;
+  }
   const call: Call = {
     personId: normalizePersonId(personId),
     ...(id !== undefined ? { id: id.trim() } : {}),
@@ -195,15 +226,14 @@ function parseInput(input: UserTreeNoteInput): Call {
       refuse(`\`conclusion\` has a line "${header.trim()}", which is one of the note's headers: reword that line.`);
     }
   }
+  if (title !== undefined && title.trim() === "") refuse("`title` must not be empty: a note needs one.");
   if (!call.id) {
-    if (!(title ?? "").trim()) refuse("a new note needs a `title`: the research question.");
-    if (count(remove) > 0) refuse("`remove` on a new note: it has nothing to take off. Leave out `id` only to open a note.");
-    if (!(conclusion ?? "").trim() && count(add) === 0) {
-      refuse("a new note needs a `conclusion` or an item in `add`, as well as its `title`.");
+    // Whether it opens a note or changes one depends on the person's notes, read in `run`.
+    if (!(conclusion ?? "").trim() && count(add) === 0 && count(remove) === 0) {
+      refuse("a call with no `id` needs a `conclusion` or an item in `add` or `remove`, as well as a `title` to open a note.");
     }
     return call;
   }
-  if (title !== undefined && title.trim() === "") refuse("`title` must not be empty: a note needs one.");
   if (title === undefined && conclusion === undefined && count(add) === 0 && count(remove) === 0) {
     refuse("nothing to change: send `title`, `conclusion`, `add` or `remove`, or `delete: true` with the `id`.");
   }
@@ -225,8 +255,25 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
   const notesPath = `/platform/tree/persons/${encodeURIComponent(pid)}/notes`;
   const w = new TreeWriter(principal, deadline - ANSWER_RESERVE_MS);
 
+  const notes = await readNotes(principal, pid, deadline);
+
   if (!call.id) {
-    const title = call.title!.trim();
+    const research = notes.filter((n) => n.text === undefined);
+    const title = (call.title ?? "").trim();
+    const key = (t: string) => t.trim().toLowerCase();
+    const matches = title ? research.filter((n) => key(n.title) === key(title)) : research;
+    const listed = (ns: UserTreeNote[]) => ns.map((n) => `${n.id} ("${n.title}")`).join(", ");
+    if (matches.length > 1) {
+      refuse(
+        (title
+          ? `${matches.length} research notes on ${pid} have the title "${title}": `
+          : `this call has no \`id\` or \`title\`, and ${pid} has ${matches.length} research notes: `) +
+          `${listed(matches)}. Send the \`id\` of the one to change.`,
+      );
+    }
+    if (matches.length === 1) return change(principal, w, call, matches[0], notesPath, true);
+    if (!title) refuse("a new note needs a `title`: the research question.");
+    if (count(call.remove) > 0) refuse("`remove` on a new note: it has nothing to take off. Leave out `id` only to open a note.");
     const fields: ResearchNoteFields = { ...(call.conclusion !== undefined ? { conclusion: call.conclusion } : {}), ...call.add };
     const text = checkedText(fields, "new");
     const out = await write(w, { method: "POST", path: notesPath, media: GX_MEDIA, body: { persons: [{ notes: [{ subject: title, text }] }] } }, "new");
@@ -234,14 +281,32 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
   }
 
   const id = call.id;
-  const note = (await readNotes(principal, pid, deadline)).find((n) => n.id === id);
+  const note = notes.find((n) => n.id === id);
   if (!note) refuse(`${id} is not a note on ${pid}. user_tree_read gives the id of every note on a saved person.`);
-  const byId: WriteRequest = { method: "POST", path: `${notesPath}/${encodeURIComponent(id)}`, media: GX_MEDIA };
 
   if (call.delete) {
+    const byId: WriteRequest = { method: "POST", path: `${notesPath}/${encodeURIComponent(id)}`, media: GX_MEDIA };
     const out = await write(w, { ...byId, method: "DELETE", reason: DELETE_REASON }, "byId");
     return answer(principal, out, "byId", { id, title: note.title, deleted: true });
   }
+  return change(principal, w, call, note, notesPath, false);
+}
+
+/**
+ * A change to one note, read whole, made and written back under its id. `matched` is a
+ * call with no `id` that went to this note by its title, or as the only research note:
+ * it keeps the note's title, and its answer gives the conclusion it replaced.
+ */
+async function change(
+  principal: Principal,
+  w: TreeWriter,
+  call: Call,
+  note: UserTreeNote,
+  notesPath: string,
+  matched: boolean,
+): Promise<UserTreeNoteResult> {
+  const id = note.id;
+  const byId: WriteRequest = { method: "POST", path: `${notesPath}/${encodeURIComponent(id)}`, media: GX_MEDIA };
   if (note.text !== undefined) {
     refuse(
       `note ${id} ("${note.title}") is the researcher's own: its text is not a research note's layout, so it is ` +
@@ -277,14 +342,19 @@ async function run(principal: Principal, call: Call, deadline: number): Promise<
   if (!fields.conclusion && NOTE_LISTS.every((l) => !fields[l])) {
     refuse(`this change would leave note ${id} with nothing but its title: send \`delete: true\` with its \`id\` to delete it.`);
   }
-  const title = call.title?.trim() || note.title;
+  const title = matched ? note.title : call.title?.trim() || note.title;
   const text = checkedText(fields, "change");
   // A write sets the search count to zero, so one that changes nothing is not sent.
   if (title === note.title && text === noteText(asRead)) {
     refuse(`this change leaves note ${id} as it was: send what changes, or nothing.`);
   }
+  // A call with no `id` may come from a conversation that never saw this note: it is told what it replaced.
+  const replaced =
+    matched && call.conclusion !== undefined && note.conclusion !== undefined && fields.conclusion !== note.conclusion
+      ? [`this call had no id, so it changed the note already on this person, ${id}. Its conclusion was: "${note.conclusion}".`]
+      : [];
   const out = await write(w, { ...byId, body: { persons: [{ notes: [{ id, subject: title, text }] }] } }, "byId");
-  return answer(principal, out, "byId", { id, title, characters: characters(text) });
+  return answer(principal, out, "byId", { id, title, characters: characters(text) }, replaced);
 }
 
 /**
@@ -326,13 +396,14 @@ function answer(
   out: WriteOutcome,
   kind: SendKind,
   note: { id?: string; title: string; characters?: number; deleted?: true },
+  replaced: string[] = [],
 ): UserTreeNoteResult {
   const { characters: chars, deleted, ...who } = note;
   switch (out.kind) {
     case "ok": {
       resetNoteCount(principal);
       const id = who.id ?? out.entityId;
-      const warnings = (out.warnings ?? []).map((x) => `the note "${who.title}": FamilySearch said "${x}".`);
+      const warnings = [...(out.warnings ?? []).map((x) => `the note "${who.title}": FamilySearch said "${x}".`), ...replaced];
       if (!id) warnings.push("FamilySearch saved the note and did not give its id: user_tree_read gives it.");
       return {
         ...(id ? { id } : {}),
@@ -353,6 +424,7 @@ function answer(
             ? `sent once with no answer (${out.reason}), so it was not sent again: it may have been saved. Read the ` +
               "person's notes with user_tree_read before opening this note again, and if it is there, change it by its id."
             : out.reason,
+        ...(replaced.length > 0 ? { warnings: replaced } : {}),
       };
   }
 }
