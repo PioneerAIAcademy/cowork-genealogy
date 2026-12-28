@@ -584,6 +584,27 @@ describe("a new person", () => {
     expect(opts.recordCountry).toBeUndefined();
   });
 
+  it("links a place text with no standard_place to the place of the text's own name, not one matched through another name", async () => {
+    // The real resolver over the live shapes of 2026-12-28: the university is
+    // also called "Buffalo" and outscores the city.
+    const actual = await vi.importActual<typeof import("../../src/utils/place-resolver.js")>("../../src/utils/place-resolver.js");
+    actual.__clearPlaceResolverCachesForTests();
+    vi.mocked(resolveStandardPlace).mockImplementation(actual.resolveStandardPlace);
+    const CITY = "Buffalo, Erie, New York, United States";
+    const SUNY = `State University of New York at Buffalo, ${CITY}`;
+    vi.mocked(standardPlaceToRepId).mockImplementation(async (s) => (s === CITY ? "4608724" : s === SUNY ? "10492519" : null));
+    const hit = (id: string, name: string, fullName: string, score: number) => ({ id, score, content: { gedcomx: { places: [{ id, display: { name, fullName, type: "City" } }] } } });
+    install(base({
+      intercept: async (r, next) =>
+        r.url.includes("/platform/places/search")
+          ? new Response(JSON.stringify({ entries: [hit("10492519", "State University of New York at Buffalo", SUNY, 100), hit("4608724", "Buffalo", CITY, 84)] }), { status: 200 })
+          : next(),
+    }));
+    await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Death", date: "May 1897", place: CITY }] }] });
+    const death = creates()[0].body.persons[0].facts.find((f: any) => f.type === `${GX}Death`);
+    expect(death.place).toEqual({ original: CITY, description: `${API}/platform/places/description/4608724` });
+  });
+
   it.each([
     ["agrees with `place`: it is used, with no resolver call", "Boston", 0],
     ["contradicts `place`: `place` is resolved instead", "Boston, Lincolnshire, England", 1],
