@@ -137,7 +137,7 @@ describe("a note not in the layout reads as text", () => {
 // ─── Opening and changing ─────────────────────────────────────────────────
 
 describe("opening a note", () => {
-  it("a new note is read for nothing, sent once in the GEDCOM X type, and answers its id, title and characters", async () => {
+  it("a new note reads the person's notes once, is sent once in the GEDCOM X type, and answers its id, title and characters", async () => {
     install(base());
     const out = await note({
       personId: "PSAV-JOHN",
@@ -153,7 +153,7 @@ describe("opening a note", () => {
     const made = fake.state.notes["PSAV-JOHN"].at(-1)!;
     expect(made).toEqual({ id: made.id, subject: "Where did John die?", text });
     expect(out).toEqual({ id: made.id, title: "Where did John die?", characters: [...text].length });
-    expect(notesRead()).toEqual([]);
+    expect(notesRead()).toHaveLength(1);
     // Rule 1: the person was read before the write.
     const reqs = fake.state.requests;
     const personRead = reqs.findIndex((r) => r.method === "GET" && pathOf(r) === "/platform/tree/persons/PSAV-JOHN");
@@ -221,6 +221,169 @@ describe("changing a note", () => {
   });
 });
 
+// ─── What Claude sends inside `add` ───────────────────────────────────────
+
+describe("`conclusion` and `remove` sent inside `add`", () => {
+  const writesTo = () => fake.writes().map((w) => `${w.method} ${pathOf(w)}`);
+
+  it("`remove` inside `add` takes the item off, as the call's `remove`", async () => {
+    install(base());
+    await note({ personId: "PSAV-JOHN", id: "note-r", add: { searches: ["z"], remove: { next_steps: RESEARCH.next_steps } } });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+    expect(parseNote(stored("note-r")!.text)).toEqual({
+      conclusion: RESEARCH.conclusion,
+      candidates: RESEARCH.candidates,
+      searches: [...RESEARCH.searches!, "z"],
+    });
+  });
+
+  it("`conclusion` inside `add` replaces the conclusion, and `\"\"` there takes it off", async () => {
+    install(base());
+    await note({ personId: "PSAV-JOHN", id: "note-r", add: { conclusion: "Omega Doe's son.", searches: ["z"] } });
+    expect(parseNote(stored("note-r")!.text)?.conclusion).toBe("Omega Doe's son.");
+    await note({ personId: "PSAV-JOHN", id: "note-r", add: { conclusion: "" } });
+    expect(parseNote(stored("note-r")!.text)).toEqual({
+      candidates: RESEARCH.candidates,
+      searches: [...RESEARCH.searches!, "z"],
+      next_steps: RESEARCH.next_steps,
+    });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r", "POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+  });
+
+  it.each([
+    ["an empty `remove` inside `add`", { add: { searches: ["z"], remove: {} }, remove: { next_steps: RESEARCH.next_steps } }, { conclusion: RESEARCH.conclusion }],
+    ["a null `remove` inside `add`", { add: { searches: ["z"], remove: null }, remove: { next_steps: RESEARCH.next_steps } }, { conclusion: RESEARCH.conclusion }],
+    ["a null `conclusion` inside `add`", { add: { searches: ["z"], conclusion: null }, remove: { next_steps: RESEARCH.next_steps }, conclusion: "New." }, { conclusion: "New." }],
+  ])("%s is not sent, so it does not clash with the top-level key", async (_label, rest, expected) => {
+    install(base());
+    await note({ personId: "PSAV-JOHN", id: "note-r", ...rest });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+    expect(parseNote(stored("note-r")!.text)).toEqual({
+      ...expected,
+      candidates: RESEARCH.candidates,
+      searches: [...RESEARCH.searches!, "z"],
+    });
+  });
+});
+
+// ─── A call with no `id` ──────────────────────────────────────────────────
+
+describe("a call with no `id`", () => {
+  const writesTo = () => fake.writes().map((w) => `${w.method} ${pathOf(w)}`);
+  const secondResearch = (subject: string): FakeNote => ({ id: "note-r2", subject, text: noteText({ conclusion: "Not yet known." }) });
+
+  it("goes to the research note with the same title, case and spaces aside, and changes it under its id", async () => {
+    install(base());
+    const out = await note({ personId: "PSAV-JOHN", title: "  who were JOHN'S parents? ", add: { searches: ["z"] } });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+    expect(fake.state.notes["PSAV-JOHN"]).toHaveLength(2);
+    const text = noteText({ ...RESEARCH, searches: [...RESEARCH.searches!, "z"] });
+    expect(stored("note-r")).toEqual({ id: "note-r", subject: "Who were John's parents?", text });
+    expect(stored("note-w")).toEqual(ownNote());
+    expect(out).toEqual({ id: "note-r", title: "Who were John's parents?", characters: [...text].length });
+  });
+
+  it("by a title that differs only in case, changing nothing else, is refused as leaving the note as it was", async () => {
+    install(base());
+    const err = await note({ personId: "PSAV-JOHN", title: "  WHO WERE JOHN'S PARENTS? ", conclusion: RESEARCH.conclusion }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/leaves note note-r as it was/);
+    expect(notesRead()).toHaveLength(1);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("with no title, changes the person's only research note, leaving the researcher's own alone", async () => {
+    install(base());
+    const out = await note({ personId: "PSAV-JOHN", add: { searches: ["z"] } });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+    expect(out.id).toBe("note-r");
+    expect(stored("note-w")).toEqual(ownNote());
+  });
+
+  it.each([
+    ["with no title, and two research notes", { add: { searches: ["z"] } }, "Where did John die?"],
+    ["by a title two research notes share", { title: "Who were John's parents?", add: { searches: ["z"] } }, "who were john's parents?"],
+  ])("%s, is refused, listing each note's id and title", async (_label, rest, secondTitle) => {
+    install(base({ notes: { "PSAV-JOHN": [researchNote(), secondResearch(secondTitle), ownNote()] } }));
+    const err = await note({ personId: "PSAV-JOHN", ...rest }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toContain(`note-r ("Who were John's parents?")`);
+    expect(err.message).toContain(`note-r2 ("${secondTitle}")`);
+    expect(err.message).not.toContain("note-w");
+    expect(err.message).toMatch(/Nothing was sent\.$/);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("with no title and no research note on the person, is refused: a new note needs a title", async () => {
+    install(base({ notes: { "PSAV-JOHN": [ownNote()] } }));
+    const err = await note({ personId: "PSAV-JOHN", conclusion: "x" }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/a new note needs a `title`.*Nothing was sent\.$/s);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("with `remove` and a title no note has, is refused: a new note has nothing to take off", async () => {
+    install(base());
+    const err = await note({ personId: "PSAV-JOHN", title: "Q", conclusion: "x", remove: { searches: ["a"] } }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/`remove` on a new note.*Nothing was sent\.$/s);
+    expect(fake.writes()).toEqual([]);
+  });
+
+  it("by a title only the researcher's own note has, opens a new note", async () => {
+    install(base());
+    const out = await note({ personId: "PSAV-JOHN", title: "From Aunt May", conclusion: "x" });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes"]);
+    expect(fake.state.notes["PSAV-JOHN"]).toHaveLength(3);
+    expect(stored("note-w")).toEqual(ownNote());
+    expect(out.id).not.toBe("note-w");
+  });
+
+  it("warns with the old conclusion when it replaces a different one, and a call with an id does not", async () => {
+    install(base());
+    const out = await note({ personId: "PSAV-JOHN", title: "Who were John's parents?", conclusion: "Not yet known." });
+    expect(out.warnings).toEqual([
+      `this call had no id, so it changed the note already on this person, note-r. Its conclusion was: "${RESEARCH.conclusion}".`,
+    ]);
+    install(base());
+    const byId = await note({ personId: "PSAV-JOHN", id: "note-r", conclusion: "Not yet known." });
+    expect(byId).not.toHaveProperty("warnings");
+    install(base({ notes: { "PSAV-JOHN": [{ id: "note-1", subject: "Q", text: noteText({ searches: ["a"] }) }] } }));
+    const noneBefore = await note({ personId: "PSAV-JOHN", title: "Q", conclusion: "x" });
+    expect(noneBefore.id).toBe("note-1");
+    expect(noneBefore).not.toHaveProperty("warnings");
+  });
+
+  it("a lost answer on a call that went to a note by its title is sent once more", async () => {
+    let lost = false;
+    install(
+      base({
+        intercept: async (r, next) => {
+          if (!lost && r.method === "POST" && pathOf(r).endsWith("/notes/note-r")) {
+            lost = true;
+            await next();
+            throw new TypeError("fetch failed");
+          }
+          return next();
+        },
+      }),
+    );
+    const out = await note({ personId: "PSAV-JOHN", title: "Who were John's parents?", add: { searches: ["z"] } });
+    expect(writesTo()).toEqual(["POST /platform/tree/persons/PSAV-JOHN/notes/note-r", "POST /platform/tree/persons/PSAV-JOHN/notes/note-r"]);
+    expect(out).toMatchObject({ id: "note-r", characters: expect.any(Number) });
+    expect(fake.state.notes["PSAV-JOHN"]).toHaveLength(2);
+  });
+
+  it("over 10,000 characters, a call that went to a note by its title is told to condense, as a change is", async () => {
+    install(base());
+    const items = Array.from({ length: 101 }, (_, i) => `${"x".repeat(95)} ${i}`);
+    const err = await note({ personId: "PSAV-JOHN", title: "Who were John's parents?", add: { searches: items } }).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/condense old searches into one line/);
+    expect(fake.writes()).toEqual([]);
+  });
+});
+
 // ─── Refusals ─────────────────────────────────────────────────────────────
 
 describe("research note refusals", () => {
@@ -279,11 +442,10 @@ describe("research note refusals", () => {
     ["no personId", { title: "Q", conclusion: "x" }, /`personId` is required/],
     ["delete with anything but id", { personId: "PSAV-JOHN", id: "note-r", delete: true, title: "Q" }, /`delete` takes the note's `id` and nothing else.*`title`/],
     ["delete without id", { personId: "PSAV-JOHN", delete: true }, /`delete` needs the note's `id`/],
-    ["a new note with no title", { personId: "PSAV-JOHN", conclusion: "x" }, /a new note needs a `title`/],
     ["a new note with nothing but a title", { personId: "PSAV-JOHN", title: "Q" }, /needs a `conclusion` or an item in `add`/],
     ["a new note with a blank conclusion and no items", { personId: "PSAV-JOHN", title: "Q", conclusion: "  ", add: {} }, /needs a `conclusion` or an item in `add`/],
-    ["remove on a new note", { personId: "PSAV-JOHN", title: "Q", conclusion: "x", remove: { searches: ["a"] } }, /`remove` on a new note/],
     ["an empty title on a change", { personId: "PSAV-JOHN", id: "note-r", title: " " }, /`title` must not be empty/],
+    ["an empty title with no id", { personId: "PSAV-JOHN", title: "   ", add: { searches: ["Salem deaths: nothing"] } }, /`title` must not be empty/],
     ["an empty item", { personId: "PSAV-JOHN", id: "note-r", add: { searches: ["ok", "  "] } }, /`add\.searches\[1\]` is empty/],
     ["an item holding a line break", { personId: "PSAV-JOHN", id: "note-r", add: { searches: ["one\ntwo"] } }, /`add\.searches\[0\]` holds a line break/],
     ["an item that is not text", { personId: "PSAV-JOHN", id: "note-r", add: { searches: [3] } }, /`add\.searches\[0\]` must be text/],
@@ -295,6 +457,13 @@ describe("research note refusals", () => {
     ["a header behind a byte-order mark", { personId: "PSAV-JOHN", id: "note-r", conclusion: "\uFEFFSearches:\nx" }, /`conclusion` has a line "Searches:"/],
     ["an item holding a Unicode line separator", { personId: "PSAV-JOHN", id: "note-r", add: { searches: ["one\u2029two"] } }, /`add\.searches\[0\]` holds a line break/],
     ["a change with nothing to change", { personId: "PSAV-JOHN", id: "note-r" }, /nothing to change/],
+    ["a conclusion sent at the top level and inside add", { personId: "PSAV-JOHN", id: "note-r", conclusion: "a", add: { conclusion: "b" } }, /`conclusion` is sent both at the top level and inside `add`/],
+    ["a remove sent at the top level and inside add", { personId: "PSAV-JOHN", id: "note-r", remove: { searches: ["a"] }, add: { remove: { searches: ["b"] } } }, /`remove` is sent both at the top level and inside `add`/],
+    ["a remove inside add that is a list", { personId: "PSAV-JOHN", id: "note-r", add: { remove: ["a"] } }, /`add\.remove` must be an object of lists/],
+    ["a remove inside add holding something but a list", { personId: "PSAV-JOHN", id: "note-r", add: { remove: { searches: "a" } } }, /`add\.remove\.searches` must be a list of one-line items/],
+    ["a conclusion inside add that is not text", { personId: "PSAV-JOHN", id: "note-r", add: { conclusion: 3 } }, /`add\.conclusion` must be text/],
+    ["a header in a conclusion inside add", { personId: "PSAV-JOHN", id: "note-r", add: { conclusion: "x\nSearches:" } }, /`conclusion` has a line "Searches:"/],
+    ["a conclusion inside remove", { personId: "PSAV-JOHN", id: "note-r", remove: { conclusion: "x" } }, /`remove\.conclusion`: a note has no list/],
   ])("%s is refused before anything is read", async (_label, input, message) => {
     install(base());
     const err = await note(input).catch((e) => e);
