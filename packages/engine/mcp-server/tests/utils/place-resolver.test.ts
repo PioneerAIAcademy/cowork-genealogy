@@ -33,6 +33,7 @@ import {
   standardPlaceNamedInText,
   divisionContradiction,
   deriveContextName,
+  placeSegments,
   __clearPlaceResolverCachesForTests,
   __usePlaceTableForTests,
   isNonPlacePhrase,
@@ -190,6 +191,34 @@ describe("deriveContextName", () => {
     expect(deriveContextName("Springfield")).toBeUndefined();
     expect(deriveContextName("  Ky  ")).toBeUndefined();
     expect(deriveContextName("")).toBeUndefined();
+  });
+});
+
+describe("a comma inside a parenthetical remark", () => {
+  const remark = "Bohemia (recorded as Austria, 1850)";
+
+  it("is not a segment boundary", () => {
+    expect(placeSegments(remark)).toEqual([remark]);
+    expect(placeSegments(remark + ", Europe")).toEqual([remark, "Europe"]);
+    expect(placeSegments("Kent (Town), England")).toEqual(["Kent (Town)", "England"]);
+    expect(placeSegments("Alsace (a (former) region, 1880), France")).toEqual(["Alsace (a (former) region, 1880)", "France"]);
+  });
+
+  it("still splits on every comma when the parenthesis never closes", () => {
+    expect(placeSegments("Bohemia (recorded as Austria, 1850")).toEqual(["Bohemia (recorded as Austria", "1850"]);
+    expect(placeSegments("Bohemia, 1850)")).toEqual(["Bohemia", "1850)"]);
+  });
+
+  it("gives the text no context name", () => {
+    expect(deriveContextName(remark)).toBeUndefined();
+  });
+
+  it("does not search the remark's tail as a place, so a same-named place elsewhere is not taken", async () => {
+    mockSearchPlace.mockImplementation(async () => [
+      entry({ placeRepId: "x", placeId: "x", fullName: "Bohemia, Long Island, New York, United States", type: "Hamlet", score: 1 }),
+    ]);
+    expect(await resolveStandardPlace(remark)).toBeNull();
+    expect(mockSearchPlace).not.toHaveBeenCalled();
   });
 });
 

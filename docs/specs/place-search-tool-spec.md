@@ -79,7 +79,11 @@ Steps:
 1. **Search** — `GET /platform/places/search?q=name:"{placeName}"&count=100` (Places_Search_resource),
    with `Accept-Language: en`. With an explicit `contextName` the query also
    carries ` +parentId:{repId}~` (step 2). The value is **phrase-quoted** and **sanitized**
-   first: `&` becomes the word `and`, and `?` `*` `#` `~` are dropped. An
+   first: `&` becomes the word `and`, `?` `*` `#` `~` are dropped, and a
+   parenthetical remark that opens with a lowercase letter is dropped unless it
+   opens with `am`, `an`, `auf`, `bei`, `im`, `in`, `ob`, `unter`, `nad`, `pod`,
+   `sur` or `sous`. The leaf, the first part of the sanitized text, ends at the
+   first comma outside a closed parenthesis. An
    optional ` +date:+{year}` qualifier follows the quoted name. Full rationale
    and the measured evidence for each character are in
    [FamilySearch API Reference](#places_search_resource) below; a `placeName`
@@ -222,7 +226,7 @@ Steps:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** — `&` becomes the word `and`, and `?` `*` `#` `~` are dropped (see step 1 of `placeSearch` above and the [API reference](#places_search_resource)). The caller's string is not echoed back; results reflect the sanitized query. A `placeName` that sanitizes to empty returns `[]`. |
+| `placeName` | string | Yes | Place name to search for. **Sanitized before it is sent** — `&` becomes the word `and`, `?` `*` `#` `~` are dropped, and a lowercase parenthetical remark is dropped unless it opens with one of the twelve prepositions in step 1 (see step 1 of `placeSearch` above and the [API reference](#places_search_resource)). The caller's string is not echoed back; results reflect the sanitized query. A `placeName` that sanitizes to empty returns `[]`. |
 | `contextName` | string | No | Higher-level place to disambiguate by. Only places inside a place with this name are returned, searched on the server (see `placeSearch` step 2). If no place has this name, or no place named `placeName` lies inside the places that have it, the call is refused, asking for the jurisdiction's own name. |
 
 ```json
@@ -411,12 +415,25 @@ query (issue both variants, keep the better result) is the fix that would, and
 it is not built: choosing between two live results needs a ranking rule nobody
 has specified.
 
+A parenthetical remark that opens with a lowercase letter is the writer's
+commentary, not part of the name, and its words are searched as place names.
+Measured 2026-12-28: `"Galicia, Austria (now western Ukraine)"` returns
+*Indian Territory, United States* first, because a place is called "Now";
+`"(present day …)"` returns *Day, South Dakota*; the same text without the
+remark returns Galicia and Austria. A remark that opens with a capital or a
+digit names a place (`"Vorden (Bronckhorst)"`) and stays. A lowercase remark
+that opens with a German, Polish or French preposition stays too, because it
+tells two towns apart: dropped, `"Neustadt (an der Waldnaab), Bayern, Germany"`
+resolved to *Neustadt an der Aisch*, a different town in the same state
+(checked live). A comma inside a closed parenthesis does not end
+the leaf. Evidence: `dev/probe-place-remark.ts`.
+
 Escaping is documented but does not work: `\\?` and `\\*` return HTTP 400, and
 `\\&` / `\\#` behave as the bare character because they were never wildcards.
 `!`, `^` and `|` are **not** sanitized — no probe covers them and they are not
-documented operators. `:` `(` `)` `[` `]` `/` `-` and doubled commas are left
-alone as a deliberate non-intervention rather than a measured result. Evidence:
-`dev/probe-place-special-chars.ts`.
+documented operators. `:` `[` `]` `/` `-`, doubled commas and a parenthesis that
+opens with a capital or a digit are left alone as a deliberate non-intervention
+rather than a measured result. Evidence: `dev/probe-place-special-chars.ts`.
 
 `+date:+{year}` is optional and restricts scoring to the place representations
 that existed that year — jurisdictions move, so an undated query returns the
