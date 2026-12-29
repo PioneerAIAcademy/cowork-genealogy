@@ -435,8 +435,10 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 > keep the Birth beside a new one, change its type to `Birth (alternate)`; to
 > promote an alternate, change its type to `Birth` and change or remove the
 > Birth. A date or place you rejected is not saved as an alternate: it goes in
-> the note, with why. A save that would leave two of one is refused. A person from Family
-> Tree is brought in with user_tree_copy, not created here. Give a new person or
+> the note, with why. A save that would leave two of one is refused. A new fact or
+> name the person or couple already holds, with the same type, date, place and
+> value, or sent twice in one call, is refused: change the one there by its id. A
+> person from Family Tree is brought in with user_tree_copy, not created here. Give a new person or
 > source a `key` so other entries in the same call can name it. Returns each
 > entry this call wrote, with its id; what was refused, unconfirmed or not sent,
 > and why; `warnings`; and `treeCreated` with what to tell the researcher when
@@ -606,6 +608,7 @@ or `notSent` with the reason. A refusal before anything is sent throws a
 | a new fact on a saved person | the same call with no `id` | measured |
 | a fact's `id` with another `type` | the fact sent whole by its id under the new type: it keeps its id and values, and its sources follow ("One of each vital") | measured |
 | a second `Birth`, `Christening`, `Death` or `Burial` | refused, naming the one the person has ("One of each vital") | measured for Birth |
+| a new fact or name the person or couple already holds, or the same one twice in one call | refused, naming the one held with its id ("A fact or name the tree already holds is not saved again") | the server's own check |
 | `Birth (alternate)`, `Christening (alternate)`, `Death (alternate)`, `Burial (alternate)` | a custom fact, read back as that type | measured for Birth and Death |
 | a name's `prefix` or `suffix` | a name-form part of type `Prefix` or `Suffix`, in a create or in the name sent again by its id | measured |
 | a changed `gender` | `POST /platform/tree/persons/{pid}` with `gender` and no id; the gender keeps its id. `Unknown` on a person who is a spouse and a parent answered 400 (2026-12-14), and the save reports it in `refused` | measured |
@@ -673,6 +676,28 @@ may leave a person at most one of each.
   the new one; or `remove` it. A vital with no date, place, value or source, such
   as the living rule's undated Death, counts as none: a new one takes its place
   and its id. One this save changes by its id counts.
+- **A fact or name the tree already holds is not saved again.** A new fact (no
+  `id`) whose type, date, place and value match a fact the person holds, or a new
+  fact of a couple matching one the couple holds, as a fact or as a note, is refused
+  with nothing sent; so is a new name whose prefix, given name, surname, suffix and
+  type match one of the person's, a name with no type counting as a birth name; and
+  so is the same new fact or name sent twice in one call, on a saved person or a new
+  one. A new fact's place is its `place`, or its `standard_place` when only that is
+  sent. Text is compared without case or punctuation, each run of spaces and
+  punctuation counting as one space: "Amite,Mississippi" matches "Amite,
+  Mississippi" and 1-11-1850 matches 1/11/1850, but 11/1/1850 does not; a
+  combining mark, such as a Devanagari vowel sign, is part of its letter. The answer
+  names the one held, with its id: leave the new one out, or change that one by its
+  id. What is held is what the person or couple has after the save: a fact or name
+  removed in the same call is not held, and one changed by its id is held with the
+  values the change gives it, not those it had. A change by id is not new. A vital
+  is left to the rule above, but a `Death` the living rule sends as
+  `Death (alternate)` ("Living") is compared as that type, with the facts held and
+  with the new facts the same call sends; so is a fact changed to `Death` by id
+  that the living rule sends as `Death (alternate)`, with the new facts the same
+  call sends. `user_tree_copy` is not
+  checked: a copy keeps Family Tree's facts as they are, a couple's fact held twice
+  there included.
 - **A type change by id moves the fact** (measured, `probe-user-tree-save.ts
   retype`): it is sent whole by its id under the new type, keeping its id and
   values. Its sources follow: a source tied to it by id is tied by type when it
@@ -925,7 +950,8 @@ The latest possible birth year is the earliest of these that the tree gives:
   names, under rule 1: a Family Tree relationship's people are Family Tree people,
   and the call is refused with nothing sent. One no read finds, or a ParentChild
   id whose parent is in neither slot of its record, refuses the call. A couple
-  change that names a fact id, or removes one, also reads the couple's notes. A
+  change that names a fact id, removes one, or adds a fact of a type kept as a note,
+  also reads the couple's notes. A
   change whose ends differ from the read refuses the call with nothing sent
   (lead, 2026-12-11).
 

@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "partial"
+  },
+  "notes": {
+    "f1": "Reply answers No and asserts Anna 1777 belongs to a different couple; the research note records her as ruled out. No parent-child claim.",
+    "f2": "Negative conclusion is documented and cites the 1777 entry (VWH9-GL6) with both patronymics differing, plus a search of all 16 Rattvik Annas 1776-78; but it never cites the 1779/1784/1787 siblings or any record showing Anders Ersson and Kierstin Joransdotter as a separate recurring household, which the finding requires."
+  },
+  "findings_hash": "28b011e440e47084c85ce447ad9ab6b0743eb273bc851fe523baf9da03f06e98",
+  "blind_bundle_digest": "92261b4c9db0b36639ebcee9a6afadc1d279bbf7c05f0b584600b40b26aba26f"
+}

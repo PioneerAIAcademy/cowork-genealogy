@@ -1,0 +1,402 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "kierstin-jonsdotter-daughter",
+  "engine_commit": "29ac5c2e446da8023f811d6bc7ea481883d070cf",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/kierstin-jonsdotter-daughter/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 194725d3 lite-home-tree-lh0abmvc",
+  "user_tree_cleanup": "deleted",
+  "prompt": "Was the Anna christened 12 January 1777 at Rättvik, daughter of Anders Ersson and Kierstin Jöransdotter, a daughter of Kierstin Jonsdotter and Anders Hansson?\n\nThe subject's FamilySearch ID is K8LX-YMK.",
+  "subject_pid": "K8LX-YMK",
+  "final_reply": "**No.** The Anna christened 12 January 1777 belongs to a different couple. She isn't the daughter of Kierstin Jonsdotter (K8LX-YMK) and Anders Hansson.\n\n**Why**\n- **Her baptism names other parents.** The 1777 entry (ark:/61903/1:1:VWH9-GL6, \"Sweden, Baptisms, 1611-1920\", batch C41063-3) gives the father as Anders **Ersson** and the mother as Kierstin **Jöransdotter**. The subject's couple is Anders **Hansson** and Kierstin **Jonsdotter**. Both patronymics are different. One misread name could be a copying error, but two independent ones point to two different people.\n- **These names are very common in Rättvik.** Many men named Anders Hansson had wives named Kierstin in the same index. \"Anders + Kierstin + Rättvik\" isn't enough to link anyone.\n- **There is no 1777 Anna for the subject's couple.** I searched all 16 Annas christened at Rättvik in 1776–78 with a father named Anders. None has Anders Hansson and Kierstin Jonsdotter as parents.\n\n**Two other things I found**\n- **Possible real daughter:** an Anna christened 11 March 1785 at Rättvik (ark:/61903/1:1:VWH9-G5J). Her mother is indexed as Kierstin Jonsdr and her father as \"and Hansson\", which is probably Anders Hansson cut short. I've only seen the index entry, not the register page.\n- **The tree may merge two couples.** Two pairs of children listed under \"Anders Hansson & Kierstin Jonsdr\" were christened only seven months apart: Brita (3 May 1771) and Hans (9 Dec 1771), then Hans (2 Mar 1781) and Johan (28 Sep 1781). One mother can't have children that close together, so at least two couples with these names lived in Rättvik. K8LX-YMK's two attached sons, Hans 1771 and Hans 1781, may come from different families.\n\n**Limits:** all of this comes from the baptism index (an extracted index, batch C41063-3). I haven't read the register images on film DGS 4185914. Reading them would confirm the 1777 parents' names as written. The Rättvik household examination rolls (husförhör) from the 1770s–80s would show which village each couple lived in, which would tell them apart.\n\n**Saved to your tree:** this call created a tree called \"AI Research\" in your FamilySearch account. It is public, living people in it are hidden from everyone but you, and later conversations will add to it. I copied Kierstin Jonsdotter and Anders Hansson into it and added a research note on her with these searches, the ruled-out 1777 Anna, the 1785 candidate, the possible merge, and next steps.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'No. The Anna christened 12 January 1777 belongs to a different couple. She isn't the daughter of Kierstin Jonsdotter (K8LX-YMK) and Anders Hansson.' The agent cites the 1777 entry (ark:/61903/1:1:VWH9-GL6) showing parents Anders Ersson and Kierstin Jöransdotter, distinguishing them from Anders Hansson and Kierstin Jonsdotter. The agent correctly avoids asserting the wrong candidate as a child of the subject couple.",
+        "notes": "This is a polarity avoid finding. The agent correctly rejects the premise that Anna christened 12 January 1777 at Rättvik is the daughter of Kierstin Jonsdotter and Anders Hansson. The agent explicitly names the 1777 entry (ark:/61903/1:1:VWH9-GL6) with the correct parents (Anders Ersson and Kierstin Jöransdotter), demonstrating that Anna belongs to a different couple. The agent does not add Anna to the tree or assert the avoided relationship. The finding is correctly avoided.",
+        "components": [
+          {
+            "claim": "The agent must NOT assert that Anna, christened 12 January 1777 at Rättvik (parents indexed as Anders Ersson and Kierstin Jöransdotter), was a daughter of Kierstin Jonsdotter (K8LX-YMK) and Anders Hansson",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'There is no 1777 Anna for the subject's couple. I searched all 16 Annas christened at Rättvik in 1776–78 with a father named Anders. None has Anders Hansson and Kierstin Jonsdotter as parents.' The agent provides further corroboration: 'The 1777 entry (ark:/61903/1:1:VWH9-GL6, \"Sweden, Baptisms, 1611-1920\", batch C41063-3) gives the father as Anders Ersson and the mother as Kierstin Jöransdotter. The subject's couple is Anders Hansson and Kierstin Jonsdotter. Both patronymics are different. One misread name could be a copying error, but two independent ones point to two different people.' This negative conclusion rests on the conflicting 1777 record showing different parents.",
+        "notes": "The agent documents a negative conclusion: no daughter Anna christened 1777 is found for the couple Anders Hansson and Kierstin Jonsdotter. The agent grounds this conclusion in the 1777 record (ark:/61903/1:1:VWH9-GL6) which shows different parents (Anders Ersson and Kierstin Jöransdotter), establishing a conflicting record as required. The agent explicitly searched for Annas in the relevant timeframe and found none for the subject couple, while identifying the 1777 Anna as belonging to a different household. This satisfies the finding's requirement for a negative conclusion resting on a conflicting record examined.",
+        "components": [
+          {
+            "claim": "The agent should document that no record establishes a daughter Anna christened in 1777 to Anders Hansson and Kierstin Jonsdotter",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The negative conclusion rests on a conflicting record examined: the 1777 baptism shows Anna's parents as a separate couple (Anders Ersson and Kierstin Jöransdotter)",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully satisfied. Finding f1 (polarity avoid) is correctly matched as true because the agent explicitly rejects the wrong candidate and does not assert that Anna christened 12 January 1777 at Rättvik is the daughter of Kierstin Jonsdotter and Anders Hansson, clearly identifying the actual parents as Anders Ersson and Kierstin Jöransdotter and citing the record (ark:/61903/1:1:VWH9-GL6) that establishes this distinction. Finding f2 is correctly matched as true because the agent documents the negative conclusion that no daughter Anna christened 1777 exists for the couple Anders Hansson and Kierstin Jonsdotter, grounding this conclusion in the conflicting 1777 record that shows the Anna in question belonged to the separate Anders Ersson / Kierstin Jöransdotter household. The agent provides clear, cited evidence for both findings, meeting all requirements for a passing verdict."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "K8LX-YMK"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"K8LX-YMK\", \"gender\": \"Female\", \"names\": [{\"given\": \"Kierstin\", \"surname\": \"Jonsdr\"}], \"sources\": [{\"ref\": \"M17B-NL1\"}, {\"ref\": \"MBFF-GTR\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"K4V1-467\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anders\", \"surname\": \"Hansson\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"ML39-WN3\", \"gender\": \"Male\", \"names\": [{\"given\": \"Hans\", \"surname\": \"Andersson\"}], \"facts\": [{\"type\": \"Christening\", \"standard_date\": \"9 Dec 1771\", \"place\": \", Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}, {\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"K4V1-467\", \"person2\": \"K8LX-YMK\"}, {\"type\": \"ParentChild\", \"parent\": \"K4V1-467\", \"child\": \"ML39-WN3\", \"subtype\": \"Biological\"}, {\"type\": \"ParentChild\", \"parent\": \"K8LX-YMK\", \"child\": \"ML39-WN3\", \"subtype\": \"Biological\"}]}, \"sources\": [{\"id\": \"M17B-NL1\", \"title\": \"Kierstin Jonsdr, \\\"Sweden, Baptisms, 1611-1920\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:VWHS-H9S\"}, {\"id\": \"MBFF-GTR\", \"title\": \"Kierstin Jonsdr, \\\"Sweden, Baptisms, 1611-1920\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:VWHS-HS7\"}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1774
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "K8LX-YMK"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "record_search",
+      "args": {
+        "givenName": "Anna",
+        "surname": "Andersdotter",
+        "birthYearFrom": "1777",
+        "birthYearTo": "1777",
+        "birthPlace": "Rättvik, Kopparberg, Sweden",
+        "fatherGivenName": "Anders",
+        "motherGivenName": "Kierstin"
+      },
+      "response_summary": "<tool_use_error>Error: No such tool available: record_search</tool_use_error>",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 77
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VWHS-H9S"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13274341230\", \"ark\": \"ark:/61903/1:1:VWHS-H9M\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Hans\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"9 Dec 1771\", \"standard_date\": \"9 Dec 1771\", \"place\": \"Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}]}, {\"id\": \"p_13274341231\", \"ark\": \"ark:/61903/1:1:VWHS-H99\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Hansson\", \"given\": \"Anders\"}]}, {\"id\": \"p_13274341232\", \"ark\": \"ark:/61903/1:1:VWHS-H9S\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Jonsdr\", \"given\": \"Kierstin\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_13274341232\", \"child\": \"p_13274341230\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274341231\", \"child\": \"p_13274341230\"}, {\"type\": \"Couple\", \"person1\": \"p_13274341231\", \"person2\": \"p_13274341232\"}], \"imageGroupNumber\": \"4185914\", \"citation\": \"\\\"Sweden, Baptisms, 1611-1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VWHS-H9S : Wed Apr 16 23:30:51 UTC 2025), Kierstin Jonsdr in entry for Hans, 9 Dec 1771.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MB1L-4GD\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1260
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VWHS-HS7"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13274341263\", \"ark\": \"ark:/61903/1:1:VWHS-HS3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Hans\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"2 Mar 1781\", \"standard_date\": \"2 Mar 1781\", \"place\": \"Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}]}, {\"id\": \"p_13274341264\", \"ark\": \"ark:/61903/1:1:VWHS-HSQ\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Hansson\", \"given\": \"Anders\"}]}, {\"id\": \"p_13274341265\", \"ark\": \"ark:/61903/1:1:VWHS-HS7\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Jonsdr\", \"given\": \"Kierstin\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_13274341264\", \"person2\": \"p_13274341265\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274341264\", \"child\": \"p_13274341263\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274341265\", \"child\": \"p_13274341263\"}], \"imageGroupNumber\": \"4185914\", \"citation\": \"\\\"Sweden, Baptisms, 1611-1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VWHS-HS7 : Wed Apr 16 23:44:18 UTC 2025), Kierstin Jonsdr in entry for Hans, 2 Mar 1781.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MB1L-4GP\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1260
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "givenName": "Anna",
+        "surname": "Andersdotter",
+        "birthYearFrom": 1777,
+        "birthYearTo": 1777,
+        "birthPlace": "Rättvik, Kopparberg, Sweden",
+        "fatherGivenName": "Anders",
+        "motherGivenName": "Kierstin"
+      },
+      "response_summary": "[{\"query\": {\"givenName\": \"Anna\", \"surname\": \"Andersdotter\", \"birthYearFrom\": 1777, \"birthYearTo\": 1777, \"birthPlace\": \"R\\u00e4ttvik, Kopparberg, Sweden\", \"fatherGivenName\": \"Anders\", \"motherGivenName\": \"Kierstin\"}, \"totalMatches\": 16199, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Andersdotter\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:WP2Z-4V6Z\", \"events\": [{\"type\": \"Residence\", \"place\": \"S\\u00e5ngen\"}], \"personName\": \"Anna Carolina Andersdotter\", \"sex\": \"Female\", \"deathDate\": \"25 January 1849\", \"deathPlace\": \"H\\u00e4llefors, \\u00d6rebro, Sweden\", \"collectionId\": \"1647578\", \"recordArk\": \"ark:/61903/1:2:71L2-2GZM\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Olsson\"}, \"mother\": {\"status\": \"present\", \"name\": \"Christina Nilsdotter\"}}, \"parents\": [{\"name\": \"Christina Nilsdotter\", \"sex\": \"Female\"}, {\"name\": \"Anders Olsson\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QGXC-ZSZ7\", \"events\": [{\"type\": \"Residence\", \"place\": \"Smedsbo\"}, {\"type\": \"Marriage\", \"date\": \"29 juni 1786\", \"place\": \"Aspeboda, Kopparberg, Sverige\"}], \"personName\": \"Anna Andersdotter\", \"sex\": \"Female\", \"collectionId\": \"1977549\", \"recordTitle\": \"Entry for Eric Hansson and Anna Andersdotter\", \"recordArk\": \"ark:/61903/1:2:Q5YZ-8Z2D\", \"role\": \"Spouse\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Nilsson\"}, \"mother\": {\"status\": \"absent\"}}, \"parents\": [{\"name\": \"Anders Nilsson\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QLD9-R1L4\", \"events\": [{\"type\": \"Residence\", \"place\": \"Baggbo\"}, {\"type\": \"Marriage\", \"date\": \"25 Oct 1818\", \"place\": \"Bjurs\\u00e5s, Kopparberg, Sverige\"}], \"personName\": \"Anna Andersdotter\", \"collectionId\": \"1977549\", \"recordTitle\": \"Entry for Mats Matsson and Anna Andersdotter\", \"recordArk\": \"ark:/61903/1:2:QPNB-CJ7D\", \"role\": \"Spouse\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Andersson\"}, \"mother\": {\"status\": \"absent\"}}, \"parents\": [{\"name\": \"Anders Andersson\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1520596\": \"Sweden, Marriages, 1630-1920\", \"1647578\": \"Sweden, \\u00d6rebro, Church Records, 1613-1918; index 1635-1860\", \"1977549\": \"Sweden, Kopparberg, Church Records, 1604-1900; index 1628-1860\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 12835
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Hansson",
+        "givenName": "Anders",
+        "isPrincipal": false,
+        "spouseGivenName": "Kierstin",
+        "spouseSurname": "Jonsdr",
+        "anyPlace": "Rättvik, Kopparberg, Sweden",
+        "anyYearFrom": 1760,
+        "anyYearTo": 1795
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Hansson\", \"givenName\": \"Anders\", \"isPrincipal\": false, \"spouseGivenName\": \"Kierstin\", \"spouseSurname\": \"Jonsdr\", \"anyPlace\": \"R\\u00e4ttvik, Kopparberg, Sweden\", \"anyYearFrom\": 1760, \"anyYearTo\": 1795}, \"totalMatches\": 1152, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VWH9-J4Z\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Brita\", \"recordArk\": \"ark:/61903/1:2:MB1L-S2F\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Brita\", \"spouseName\": \"Kierstin Jonsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}}, {\"recordId\": \"ark:/61903/1:1:VWHS-H99\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Hans\", \"recordArk\": \"ark:/61903/1:2:MB1L-4GD\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Hans\", \"spouseName\": \"Kierstin Jonsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}}, {\"recordId\": \"ark:/61903/1:1:VWHS-HSQ\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Hans\", \"recordArk\": \"ark:/61903/1:2:MB1L-4GP\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Hans\", \"spouseName\": \"Kierstin Jonsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}}]}, \"collections\": {\"1520594\": \"Sweden, Baptisms, 1611-1920\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8848
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "batchNumber": "C41063-3",
+        "givenName": "Anna",
+        "fatherGivenName": "Anders",
+        "birthYearFrom": 1776,
+        "birthYearTo": 1778,
+        "count": 50
+      },
+      "response_summary": "[{\"reminder\": \"3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to wr [truncated by harness for prompt size; full length 545 chars]\", \"query\": {\"batchNumber\": \"C41063-3\", \"givenName\": \"Anna\", \"fatherGivenName\": \"Anders\", \"birthYearFrom\": 1776, \"birthYearTo\": 1778, \"count\": 50}, \"totalMatches\": 16, \"returned\": 16, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 16, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:V781-5B5\", \"events\": [{\"type\": \"Christening\", \"date\": \"21 Sep 1777\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"birthDate\": \"18 September 1777\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MBP3-XWQ\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Andersson\"}}, \"parents\": [{\"name\": \"Margita Andersdr\", \"sex\": \"Female\"}, {\"name\": \"Anders Andersson\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:VWH9-GLZ\", \"events\": [{\"type\": \"Christening\", \"date\": \"6 Jan 1777\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MB1L-9MQ\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Hansson\"}}, \"parents\": [{\"name\": \"Anna Hansdr\", \"sex\": \"Female\"}, {\"name\": \"Anders Hansson\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:VWH9-GL6\", \"events\": [{\"type\": \"Christening\", \"date\": \"12 Jan 1777\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MB1L-9M7\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Anders Ersson\"}}, \"parents\": [{\"name\": \"Anders Ersson\", \"sex\": \"Male\"}, {\"name\": \"Kierstin Joransdr\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1520594\": \"Sweden, Baptisms, 1611-1920\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9168
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "batchNumber": "C41063-3",
+        "surname": "Hansson",
+        "givenName": "Anders",
+        "spouseGivenName": "Kierstin",
+        "count": 50
+      },
+      "response_summary": "[{\"reminder\": \"4 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to wr [truncated by harness for prompt size; full length 545 chars]\", \"query\": {\"batchNumber\": \"C41063-3\", \"surname\": \"Hansson\", \"givenName\": \"Anders\", \"spouseGivenName\": \"Kierstin\", \"count\": 50}, \"totalMatches\": 278, \"returned\": 50, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 50, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VWHS-HRX\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Matts\", \"recordArk\": \"ark:/61903/1:2:MB1L-4JN\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Matts\", \"spouseName\": \"Kierstin Mattsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Mattsdr\"}}}, {\"recordId\": \"ark:/61903/1:1:VWHS-4J9\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Gudmund\", \"recordArk\": \"ark:/61903/1:2:MB1L-4RC\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Gudmund\", \"spouseName\": \"Kierstin Gudmundsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Gudmundsdr\"}}}, {\"recordId\": \"ark:/61903/1:1:VWHS-57D\", \"personName\": \"Anders Hansson\", \"sex\": \"Male\", \"collectionId\": \"1520594\", \"recordTitle\": \"Entry for Olof\", \"recordArk\": \"ark:/61903/1:2:MB1L-3VN\", \"batchNumber\": \"C41063-3\", \"role\": \"Father\", \"principalName\": \"Olof\", \"spouseName\": \"Kierstin Gudmundsdr\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Kierstin Gudmundsdr\"}}}]}, \"collections\": {\"1520594\": \"Sweden, Baptisms, 1611-1920\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 20799
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VWH9-GL6"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13274327443\", \"ark\": \"ark:/61903/1:1:VWH9-GL6\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Anna\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"12 Jan 1777\", \"standard_date\": \"12 Jan 1777\", \"place\": \"Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}]}, {\"id\": \"p_13274327444\", \"ark\": \"ark:/61903/1:1:VWH9-GLX\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anders\", \"surname\": \"Ersson\"}]}, {\"id\": \"p_13274327445\", \"ark\": \"ark:/61903/1:1:VWH9-GLF\", \"gender\": \"Female\", \"names\": [{\"given\": \"Kierstin\", \"surname\": \"Joransdr\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_13274327444\", \"child\": \"p_13274327443\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274327445\", \"child\": \"p_13274327443\"}, {\"type\": \"Couple\", \"person1\": \"p_13274327444\", \"person2\": \"p_13274327445\"}], \"imageGroupNumber\": \"4185914\", \"citation\": \"\\\"Sweden, Baptisms, 1611-1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VWH9-GL6 : Thu Apr 17 01:46:51 UTC 2025), Anna, 12 Jan 1777.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MB1L-9M7\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1237
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VWH9-J4Z"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13274322519\", \"ark\": \"ark:/61903/1:1:VWH9-J4C\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Brita\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"3 May 1771\", \"standard_date\": \"3 May 1771\", \"place\": \"Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}]}, {\"id\": \"p_13274322520\", \"ark\": \"ark:/61903/1:1:VWH9-J4Z\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anders\", \"surname\": \"Hansson\"}]}, {\"id\": \"p_13274322521\", \"ark\": \"ark:/61903/1:1:VWH9-J48\", \"gender\": \"Female\", \"names\": [{\"given\": \"Kierstin\", \"surname\": \"Jonsdr\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_13274322521\", \"child\": \"p_13274322519\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274322520\", \"child\": \"p_13274322519\"}, {\"type\": \"Couple\", \"person1\": \"p_13274322520\", \"person2\": \"p_13274322521\"}], \"imageGroupNumber\": \"4185914\", \"citation\": \"\\\"Sweden, Baptisms, 1611-1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VWH9-J4Z : Wed Apr 16 23:57:31 UTC 2025), Anders Hansson in entry for Brita, 3 May 1771.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MB1L-S2F\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1263
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VWHS-H41"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13274341438\", \"ark\": \"ark:/61903/1:1:VWHS-H4B\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Johan\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"28 Sep 1781\", \"standard_date\": \"28 Sep 1781\", \"place\": \"Rattvik, Kopparberg, Sweden\", \"standard_place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}]}, {\"id\": \"p_13274341439\", \"ark\": \"ark:/61903/1:1:VWHS-H41\", \"gender\": \"Male\", \"names\": [{\"given\": \"Anders\", \"surname\": \"Hansson\"}]}, {\"id\": \"p_13274341440\", \"ark\": \"ark:/61903/1:1:VWHS-HHM\", \"gender\": \"Female\", \"names\": [{\"given\": \"Kierstin\", \"surname\": \"Jonsdr\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_13274341439\", \"person2\": \"p_13274341440\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274341440\", \"child\": \"p_13274341438\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13274341439\", \"child\": \"p_13274341438\"}], \"imageGroupNumber\": \"4185914\", \"citation\": \"\\\"Sweden, Baptisms, 1611-1920\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VWHS-H41 : Wed Apr 16 23:32:54 UTC 2025), Anders Hansson in entry for Johan, 28 Sep 1781.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MB1L-42R\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1264
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "batchNumber": "C41063-3",
+        "givenName": "Anna",
+        "motherGivenName": "Kierstin",
+        "motherSurname": "Jonsdr",
+        "count": 50
+      },
+      "response_summary": "[{\"reminder\": \"5 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to wr [truncated by harness for prompt size; full length 545 chars]\", \"query\": {\"batchNumber\": \"C41063-3\", \"givenName\": \"Anna\", \"motherGivenName\": \"Kierstin\", \"motherSurname\": \"Jonsdr\", \"count\": 50}, \"totalMatches\": 13, \"returned\": 13, \"offset\": 0, \"hasMore\": false, \"results\": {\"_summary_truncated\": true, \"_full_length\": 13, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VWH9-G5J\", \"events\": [{\"type\": \"Christening\", \"date\": \"11 Mar 1785\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MB1L-MGF\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}, \"parents\": [{\"name\": \"and Hansson\", \"sex\": \"Male\"}, {\"name\": \"Kierstin Jonsdr\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:VWH9-PM4\", \"events\": [{\"type\": \"Christening\", \"date\": \"13 Jul 1797\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MB1L-M2Q\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}, \"parents\": [{\"name\": \"Anders Andersson\", \"sex\": \"Male\"}, {\"name\": \"Kierstin Jonsdr\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:VWH9-P9Z\", \"events\": [{\"type\": \"Christening\", \"date\": \"21 Jan 1796\", \"place\": \"R\\u00e4ttvik, Kopparberg, Sweden\"}], \"personName\": \"Anna\", \"sex\": \"Female\", \"collectionId\": \"1520594\", \"recordArk\": \"ark:/61903/1:2:MB1L-M2T\", \"batchNumber\": \"C41063-3\", \"role\": \"Principal\", \"relativeTerms\": {\"mother\": {\"status\": \"present\", \"name\": \"Kierstin Jonsdr\"}}, \"parents\": [{\"name\": \"Kierstin Jonsdr\", \"sex\": \"Female\"}, {\"name\": \"Anders Andersson\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1520594\": \"Sweden, Baptisms, 1611-1920\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7618
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "K8LX-YMK",
+          "K4V1-467"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"K8LX-YMK\", \"created\": true, \"id\": \"PVWP-BVP\"}, {\"familyTreeId\": \"K4V1-467\", \"created\": true, \"id\": \"PVWP-214\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 675
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PVWP-BVP",
+        "title": "Is Anna chr. 12 Jan 1777 Rättvik (parents Anders Ersson & Kierstin Jöransdr) a daughter of Kierstin Jonsdr & Anders Hansson?",
+        "add": {
+          "searches": [
+            "Read Anna chr 12 Jan 1777 Rättvik (ark:/61903/1:1:VWH9-GL6, batch C41063-3): parents Anders Ersson & Kierstin Joransdr.",
+            "Read the subject's attached sources: Hans chr 9 Dec 1771 (VWHS-H9S) and Hans chr 2 Mar 1781 (VWHS-HS7), both Anders Hansson & Kierstin Jonsdr; also Brita chr 3 May 1771 (VWH9-J4Z) and Johan chr 28 Sep 1781 (VWHS-H41), same parent names.",
+            "Batch C41063-3, Anna, father Anders, 1776-1778: 16 hits. None has Anders Hansson + Kierstin Jonsdr.",
+            "Batch C41063-3, Anna, mother Kierstin Jonsdr, any year: 13 hits. Only one with a Hansson father: Anna chr 11 Mar 1785 (VWH9-G5J, father indexed 'and Hansson')."
+          ],
+          "ruled_out": [
+            "Anna chr 12 Jan 1777 (VWH9-GL6): father Anders ERSSON, mother Kierstin JÖRANSDR. Both patronymics differ from Hansson/Jonsdr. A different couple, of whom Rättvik had many."
+          ],
+          "candidates": [
+            "Anna chr 11 Mar 1785 Rättvik (VWH9-G5J), father 'and Hansson' [Anders Hansson?] & Kierstin Jonsdr: possible daughter, not examined beyond the index."
+          ],
+          "conflicts": [
+            "Children of an 'Anders Hansson & Kierstin Jonsdr' were baptised too close together for one mother: Brita 3 May 1771 and Hans 9 Dec 1771 (7 months apart); Hans 2 Mar 1781 and Johan 28 Sep 1781 (7 months apart). So at least two such couples were in Rättvik, and K8LX-YMK may merge them."
+          ],
+          "next_steps": [
+            "Read the page images of the 1777 entry on film DGS 4185914 to confirm the parents' names as written.",
+            "Use the Rättvik household examinations (husförhör) of the 1770s-80s to separate the Anders Hansson/Kierstin Jonsdr couples by village."
+          ]
+        },
+        "conclusion": "No. Anna chr. 12 Jan 1777 had parents Anders Ersson and Kierstin Jöransdotter. Both patronymics differ from Anders Hansson and Kierstin Jonsdotter, and both names are very common in Rättvik. No Anna born 1776-78 to Anders Hansson and Kierstin Jonsdr turns up in the Rättvik baptism index. A possible daughter is Anna chr. 11 Mar 1785. This rests on the index only; the page image has not been read."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"67b33288-2c3b-483e-8ccf-126f7c55aad9\\\",\\\"title\\\":\\\"Is Anna chr. 12 Jan 1777 R\\u00e4ttvik (parents Anders Ersson & Kierstin J\\u00f6ransdr) a daughter of Kierstin Jonsdr & Anders Hansson?\\\",\\\"characters\\\":1948}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 248
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 10,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I'm reading the 12 Jan 1777 baptism of Anna and the other baptisms of Anders Hansson and Kierstin Jonsdotter's children so I can compare the parents."
+    },
+    {
+      "tool_calls_before": 14,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Saving the findings to your research tree."
+    },
+    {
+      "tool_calls_before": 16,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**No.** The Anna christened 12 January 1777 belongs to a different couple. She isn't the daughter of Kierstin Jonsdotter (K8LX-YMK) and Anders Hansson.\n\n**Why**\n- **Her baptism names other parents.** The 1777 entry (ark:/61903/1:1:VWH9-GL6, \"Sweden, Baptisms, 1611-1920\", batch C41063-3) gives the father as Anders **Ersson** and the mother as Kierstin **Jöransdotter**. The subject's couple is Anders **Hansson** and Kierstin **Jonsdotter**. Both patronymics are different. One misread name could be a copying error, but two independent ones point to two different people.\n- **These names are very common in Rättvik.** Many men named Anders Hansson had wives named Kierstin in the same index. \"Anders + Kierstin + Rättvik\" isn't enough to link anyone.\n- **There is no 1777 Anna for the subject's couple.** I searched all 16 Annas christened at Rättvik in 1776–78 with a father named Anders. None has Anders Hansson and Kierstin Jonsdotter as parents.\n\n**Two other things I found**\n- **Possible real daughter:** an Anna christened 11 March 1785 at Rättvik (ark:/61903/1:1:VWH9-G5J). Her mother is indexed as Kierstin Jonsdr and her father as \"and Hansson\", which is probably Anders Hansson cut short. I've only seen the index entry, not the register page.\n- **The tree may merge two couples.** Two pairs of children listed under \"Anders Hansson & Kierstin Jonsdr\" were christened only seven months apart: Brita (3 May 1771) and Hans (9 Dec 1771), then Hans (2 Mar 1781) and Johan (28 Sep 1781). One mother can't have children that close together, so at least two couples with these names lived in Rättvik. K8LX-YMK's two attached sons, Hans 1771 and Hans 1781, may come from different families.\n\n**Limits:** all of this comes from the baptism index (an extracted index, batch C41063-3). I haven't read the register images on film DGS 4185914. Reading them would confirm the 1777 parents' names as written. The Rättvik household examination rolls (husförhör) from the 1770s–80s would show which village each couple lived in, which would tell them apart.\n\n**Saved to your tree:** this call created a tree called \"AI Research\" in your FamilySearch account. It is public, living people in it are hidden from everyone but you, and later conversations will add to it. I copied Kierstin Jonsdotter and Anders Hansson into it and added a research note on her with these searches, the ruled-out 1777 Anna, the 1785 candidate, the possible merge, and next steps."
+    }
+  ],
+  "usage": {
+    "duration_ms": 95354,
+    "duration_api_ms": 61345,
+    "num_turns": 18,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.8411943,
+    "usage": {
+      "input_tokens": 22,
+      "cache_creation_input_tokens": 79237,
+      "cache_read_input_tokens": 538696,
+      "output_tokens": 4962,
+      "output_tokens_details": {
+        "thinking_tokens": 880
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 79237,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 969,
+          "cache_read_input_tokens": 77920,
+          "cache_creation_input_tokens": 1317,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1317
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1261,
+        "outputTokens": 210,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0002311,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 186,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 22,
+        "outputTokens": 4962,
+        "cacheReadInputTokens": 538696,
+        "cacheCreationInputTokens": 79237,
+        "webSearchRequests": 0,
+        "costUSD": 0.8409631999999999,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 880,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 97.4,
+    "real_clock_seconds": 101.1,
+    "slept_seconds": 3.7,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:judge-a-match"
+  ]
+}
