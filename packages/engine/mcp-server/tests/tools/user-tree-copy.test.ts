@@ -289,6 +289,17 @@ describe("user_tree_copy: what a copy writes", () => {
     ]);
   });
 
+  // A copy keeps Family Tree as it is: user_tree_save's duplicate check is for what the model
+  // sends, not for a couple's facts Family Tree holds twice.
+  it("copies a couple whose Family Tree record holds the same Marriage twice, with both facts", async () => {
+    const twice = { ...marriage(), facts: [marriage().facts![0], { ...marriage().facts![0], id: "fm2" }] };
+    install(base({ couples: [twice] }));
+    const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002"] });
+    const [fat, mot] = out.persons.map((p) => p.id!);
+    const couple = fake.state.couples.find((c) => [c.person1, c.person2].sort().join() === [fat, mot].sort().join());
+    expect(couple?.facts?.filter((f) => f.type === "Marriage")).toHaveLength(2);
+  });
+
   it("adds the couple with its facts and the parent-child record with each parent's subtype among the people copied", async () => {
     install(base());
     const out = await copy({ familyTreeIds: ["KFAT-001", "KMOT-002", "KCHL-003"] });

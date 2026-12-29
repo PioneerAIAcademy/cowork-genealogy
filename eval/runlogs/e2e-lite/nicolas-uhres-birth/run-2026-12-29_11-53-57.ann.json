@@ -1,0 +1,10 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "notes": {
+    "f1": "Reply asserts birth 18 Mar 1856, Keispelt (inside the fixture's about 1856-1858 window, more precise), citing Kehlen civil births 1856 act 17 with image ARK, plus the 1880 Kehlen census (single, born 1856, Keispelt: the hint record) and the 1895 household with wife Margreth Birchen and children Jean and Josephine. Rejects the 1885/1890 1858 years after reading the 1858 register. Namesake not discussed; identity tied through the children's birth acts and census households."
+  },
+  "findings_hash": "94c3391360d81ecdedc64d46682fd4e36481c24ac9fa1fe8b8f38bc57fa93fbe",
+  "blind_bundle_digest": "02ac752b312190ff06de27d01eb741dd4f477ab1779c67e9bb573d6658338616"
+}

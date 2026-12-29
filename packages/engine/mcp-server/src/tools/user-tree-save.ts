@@ -167,7 +167,9 @@ export const userTreeSaveSchema = {
     "beside a new one, change its type to `Birth (alternate)`; to promote an " +
     "alternate, change its type to `Birth` and change or remove the Birth. A date or " +
     "place you rejected is not saved as an alternate: it goes in the note, with why. A save " +
-    "that would leave two of one is refused. A person from Family Tree is brought in " +
+    "that would leave two of one is refused. A new fact or name the person or couple already " +
+    "holds, with the same type, date, place and value, or sent twice in one call, is refused: " +
+    "change the one there by its id. A person from Family Tree is brought in " +
     "with user_tree_copy, not created here. Give a new person or source a `key` so " +
     "other entries in the same call can name it. Returns each entry this call wrote, " +
     "with its id; what was refused, unconfirmed or not sent, and why; `warnings`; and " +
@@ -631,6 +633,20 @@ function parsePerson(where: string, raw: unknown): UserTreeSavePerson {
         refuse(`${where} has two ${kind} facts: a person has one ${kind}. Send the other as \`${alternateLabel(kind)}\`.`);
       }
     }
+    const factKeys = new Set<string>();
+    for (const f of out.facts ?? []) {
+      if (!f.type) continue;
+      const k = heldAfter("", {}, f).key;
+      if (factKeys.has(k)) refuse(`${where} has the same ${canonicalFactType(f.type)} twice: send it once.`);
+      factKeys.add(k);
+    }
+    const nameKeys = new Map<string, string>();
+    for (const n of out.names ?? []) {
+      const k = nameKey(n);
+      const first = nameKeys.get(k);
+      if (first !== undefined) refuse(`${where} has the name ${first} twice: send it once.`);
+      nameKeys.set(k, nameText(n));
+    }
   }
   return out;
 }
@@ -1022,6 +1038,10 @@ interface Saved {
   /** Facts this save removes or changes the type of, as the plan found them. */
   removedRows: Row[];
   retyped: Set<string>;
+  /** The facts the person holds after the save, by the key they are compared by. */
+  held: Map<string, Held>;
+  /** The keys of the new facts this call sends the person. */
+  sent: Set<string>;
   /** The Family Tree person the link the save leaves names. */
   familyTreeId?: string;
   /** Each fact's type after each write that answered, for whether the person is living. */
@@ -1222,7 +1242,11 @@ class Save {
     if (group?.treeId) this.tree = { groupId: group.groupId, treeId: group.treeId };
     await this.checkNamed();
     // A copy keeps Family Tree's living status: the living rule does not run (spec, "Living").
-    if (!this.copy) for (const s of this.saved.values()) await this.planLiving(s);
+    if (!this.copy) {
+      const bad: string[] = [];
+      for (const s of this.saved.values()) await this.planLiving(s, bad);
+      if (bad.length > 0) refuse(`${bad.join("; ")}. user_tree_read gives every id on a saved person.`);
+    }
     await this.planSources();
 
     try {
@@ -1319,6 +1343,8 @@ class Save {
       later: [],
       removedRows: [],
       retyped: new Set(),
+      held: new Map(),
+      sent: new Set(),
       ...((p.family_tree_id ?? familyTreeIdOf(read.person)) ? { familyTreeId: p.family_tree_id ?? familyTreeIdOf(read.person) } : {}),
       labels: new Map(rows.map((r) => [r.id, r.label])),
       freed: new Map(),
@@ -1410,6 +1436,43 @@ class Save {
       }
     }
 
+    // A new fact the person holds after the save, or one sent twice, is a duplicate: a
+    // fact changed by id is held as it will be. A vital is left to the one-of-each rule above.
+    const byId = new Map((p.facts ?? []).filter((f) => f.id).map((f) => [f.id!, f]));
+    const held = s.held;
+    for (const r of rows) {
+      if (removed.has(r.id)) continue;
+      const h = heldAfter(r.id, valuesOfRow(r), byId.get(r.id));
+      if (!held.has(h.key)) held.set(h.key, h);
+    }
+    const sent = s.sent;
+    for (const f of fresh) {
+      if (!f.type || vitalKind(canonicalFactType(f.type))) continue;
+      const k = heldAfter("", {}, f).key;
+      const h = held.get(k);
+      if (h) bad.push(`${pid} already has this ${h.label} (${h.what}): leave it out, or change ${h.id} by its id`);
+      else if (sent.has(k)) bad.push(`${pid} is sent the same ${canonicalFactType(f.type)} twice in this call: send it once`);
+      sent.add(k);
+    }
+    const namesById = new Map((p.names ?? []).filter((n) => n.id).map((n) => [n.id!, n]));
+    const heldNames = new Map<string, { id: string; text: string }>();
+    for (const n of names) {
+      if (!n.id || removing.has(n.id)) continue;
+      const after = nameAfter(n, namesById.get(n.id));
+      const k = nameKey(after);
+      if (!heldNames.has(k)) heldNames.set(k, { id: n.id, text: nameText(after) });
+    }
+    const sentNames = new Map<string, string>();
+    for (const n of p.names ?? []) {
+      if (n.id) continue;
+      const k = nameKey(n);
+      const h = heldNames.get(k);
+      const first = sentNames.get(k);
+      if (h) bad.push(`${pid} already has the name ${h.text} (${h.id}): leave it out, or change ${h.id} by its id`);
+      else if (first !== undefined) bad.push(`${pid} is sent the name ${first} twice in this call: send it once`);
+      else sentNames.set(k, nameText(n));
+    }
+
     // The early writes: type changes and removals, each that frees a vital before
     // each that takes it.
     const pending: EarlyOp[] = [
@@ -1474,7 +1537,7 @@ class Save {
    * "Living"). It only ever moves a person from living to deceased, and never makes
    * deceased a person Family Tree shows living, or shows nothing of.
    */
-  private async planLiving(s: Saved): Promise<void> {
+  private async planLiving(s: Saved, bad: string[]): Promise<void> {
     const p = s.input;
     const removedFacts = s.early.filter((o): o is Extract<EarlyOp, { kind: "removeFact" }> => o.kind === "removeFact").map((o) => o.row);
     const relatives = this.joinedIds().has(s.pid) ? this.relativeLimits({ id: s.pid }) : [];
@@ -1491,6 +1554,11 @@ class Save {
         newDeath.label = alternateLabel("Death");
         newDeath.keptLiving = true;
         delete newDeath.waitsFor;
+        // Kept as an alternate, it is compared as a new fact of that type is.
+        const k = heldAfter("", {}, { ...newDeath.change, type: newDeath.label }).key;
+        const h = s.held.get(k);
+        if (h) bad.push(`${s.pid} already has this ${h.label} (${h.what}), which their new Death would be saved as: leave it out, or change ${h.id} by its id`);
+        else if (s.sent.has(k)) bad.push(`${s.pid} is sent the same ${newDeath.label} twice in this call, the new Death being saved as one: send it once`);
       }
       if (toDeath) {
         toDeath.to = alternateLabel("Death");
@@ -2765,7 +2833,9 @@ class Save {
         if (e.id) {
           const read = this.relReads.get(`C:${e.id}`) as FSRelationship;
           const c = this.couplePlan(e, read, [{ id: refId(read.person1)! }, { id: refId(read.person2)! }]);
-          if (e.facts.some((f) => f.id) || e.remove.length > 0 || e.removeSources.length > 0) c.notes = await this.readCoupleNotes(e.id);
+          // A new fact kept as a note is checked against the notes the couple holds.
+          const newNote = e.facts.some((f) => !f.id && f.type && !isStoredCoupleType(canonicalFactType(f.type)));
+          if (e.facts.some((f) => f.id) || e.remove.length > 0 || e.removeSources.length > 0 || newNote) c.notes = await this.readCoupleNotes(e.id);
           this.planCoupleEntry(c, bad);
           this.couples.push(c);
           continue;
@@ -2929,6 +2999,24 @@ class Save {
   private planCoupleEntry(c: CouplePlan, bad: string[]): void {
     const e = c.entry;
     const removing = new Set(e.remove);
+    const byId = new Map(e.facts.filter((f) => f.id).map((f) => [f.id!, f]));
+    const held = new Map<string, Held>();
+    const holding = [
+      ...c.rows.map((r) => heldAfter(r.id, valuesOfRow(r), byId.get(r.id))),
+      ...c.notes.map((n) => heldAfter(n.id, { type: n.fact.type, date: n.fact.date, place: n.fact.place ?? n.fact.standard_place, value: n.fact.value }, byId.get(n.id))),
+    ];
+    for (const h of holding) if (!removing.has(h.id) && !held.has(h.key)) held.set(h.key, h);
+    const sent = new Set<string>();
+    const who = c.id ? `couple ${c.id}` : "the new couple";
+    // A copy keeps Family Tree's facts as they are, a fact held twice there included.
+    for (const f of this.copy ? [] : e.facts) {
+      if (f.id || !f.type) continue;
+      const k = heldAfter("", {}, f).key;
+      const h = held.get(k);
+      if (h) bad.push(`${who} already has this ${h.label} (${h.what}): leave it out, or change ${h.id} by its id`);
+      else if (sent.has(k)) bad.push(`${who} is sent the same ${canonicalFactType(f.type)} twice in this call: send it once`);
+      sent.add(k);
+    }
     for (const f of e.facts) {
       if (!f.id) {
         const label = f.type!;
@@ -4017,6 +4105,70 @@ function valuesOf(r: Row): { date?: string; place?: string; value?: string } {
     ...(r.raw.date?.original ? { date: r.raw.date.original } : {}),
     ...(r.raw.place?.original ? { place: r.raw.place.original } : {}),
     ...(value ? { value } : {}),
+  };
+}
+
+/**
+ * Text compared without case or punctuation, each run of spaces and punctuation one
+ * space: "Amite,Mississippi" is "Amite, Mississippi", and 1-11-1850 is 1/11/1850, but
+ * 11/1/1850 is not. A combining mark is a letter's: किसान is not कुसान.
+ */
+function looseText(s: string | undefined): string {
+  return (s ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+}
+
+/** A fact held after the save: its id, its type, what to name it by, and the key it is compared by. */
+interface Held {
+  id: string;
+  label: string;
+  what: string;
+  key: string;
+}
+
+/** A held fact's values as read: its place as written. */
+function valuesOfRow(r: Row): { type?: string; date?: string; place?: string; value?: string } {
+  return { type: r.label, date: r.raw.date?.original, place: r.raw.place?.original, value: storedValue(r.raw) };
+}
+
+/**
+ * A fact as it is after the save: the values read, with what a change by id sends in
+ * their place, as factBody writes them. A new fact is the change on nothing; its place is
+ * `place`, or `standard_place` when only that is sent. Two facts with one key are the same
+ * fact.
+ */
+function heldAfter(id: string, read: { type?: string; date?: string; place?: string; value?: string }, change?: UserTreeSaveFact): Held {
+  const type = canonicalFactType(change?.type ?? read.type ?? "");
+  const date = change?.date !== undefined ? change.date.trim() : read.date;
+  const place = change?.place !== undefined ? change.place.trim() : (read.place ?? change?.standard_place?.trim());
+  const value = change?.value ?? read.value;
+  return {
+    id,
+    label: type,
+    what: [id, date, place].filter(Boolean).join(", "),
+    key: [type.toLowerCase(), looseText(date), looseText(place), looseText(value)].join("|"),
+  };
+}
+
+type NameParts = { prefix?: string; given?: string; surname?: string; suffix?: string; type?: string };
+
+/** A name's parts and type, compared loosely; a name with no type is a birth name. */
+function nameKey(n: NameParts): string {
+  return [n.prefix, n.given, n.surname, n.suffix, n.type || "BirthName"].map(looseText).join("|");
+}
+
+function nameText(n: NameParts): string {
+  return [n.given, n.surname].map((x) => (x ?? "").trim()).filter(Boolean).join(" ");
+}
+
+/** A held name as it is after the save: its parts as read, with what a change by id sends in their place. */
+function nameAfter(n: GedcomXName, change?: UserTreeSaveName): NameParts {
+  const q = partsOf(n);
+  return {
+    prefix: change?.prefix ?? q.prefix,
+    given: change?.given ?? q.given,
+    surname: change?.surname ?? q.surname,
+    suffix: change?.suffix ?? q.suffix,
+    type: change?.type ?? (n.type ? factLabel(n.type) : undefined),
   };
 }
 
