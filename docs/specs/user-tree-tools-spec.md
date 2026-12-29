@@ -1478,15 +1478,17 @@ run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among i
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
 each log's `tool_calls` (never a text search, which also matches a refusal or the
-narration). The runs are split three ways, and never pooled: by tool search (the log's
+narration). The runs are split four ways, and never pooled: by tool search (the log's
 `tool_search`; a log without it ran with tool search off), by the search reminder
 (the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
 its `engine_commit`. A commit the clone does not hold, such as one on a branch since
 deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
 build, is `unknown`), and by whether `person_read`'s and `record_search`'s
 descriptions open by asking for the save tools: whether `note-reminder.ts` at the
-`engine_commit` defines `LOAD_SAVE_TOOLS`, which main has from `c419c190b`; an unread
-build is `unknown`. A later change to the reminder, to the server's instructions or to the
+`engine_commit` defines `LOAD_SAVE_TOOLS`, which main has from `c419c190b`; and by
+whether the save texts say a write to the researcher's own tree needs no request:
+whether `note-reminder.ts` defines `OWN_TREE_EXPECTED`, which main has from
+`b47289366`. An unread build is `unknown` on both. A later change to the reminder, to the server's instructions or to the
 save wording in a tool's description needs its own cut, split at the commit that
 merged it. From the repository root:
 
@@ -1514,6 +1516,9 @@ def reminder(r):
 def opening(r):
     text = source(r)
     return None if text is None else bool(re.search(r'export const LOAD_SAVE_TOOLS\b', text))
+def expected(r):
+    text = source(r)
+    return None if text is None else bool(re.search(r'export const OWN_TREE_EXPECTED\b', text))
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
@@ -1521,9 +1526,9 @@ bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.g
 groups = {}
 for r in runs:
     word = {True: 'on', False: 'off', None: 'unknown'}
-    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)]), []).append(r)
-for (search, rem, opens), rs in sorted(groups.items()):
-    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
+    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)], word[expected(r)]), []).append(r)
+for (search, rem, opens, own), rs in sorted(groups.items()):
+    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '| own tree expected', own, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
 "
 ```
 
@@ -1532,12 +1537,14 @@ The model sometimes calls a tool by its bare name (`user_tree_find`, not
 model may then give up on the user tree for the rest of the run and say the tool was
 missing. Such a run counts as not saving; the last figure says how many runs did this.
 
-| Tool search | Search reminder | Save-tools opening | Runs | Saved | Kept a note | Bare name |
-|---|---|---|---|---|---|---|
-| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | 22 | 17 | 21 | 4 |
-| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | 5 | 0 | 4 | 0 |
-| either | On | Off | not counted yet | | | |
-| either | On | On: main from `c419c190b` | not counted yet | | | |
+| Tool search | Search reminder | Save-tools opening | Own tree expected | Runs | Saved | Kept a note | Bare name |
+|---|---|---|---|---|---|---|---|
+| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | Off | 22 | 17 | 21 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | Off | 5 | 0 | 4 | 0 |
+| Off | On: runs on 2026-12-21, at `a4baf48f2` and `1f7b110c1` | Off | Off | 5 | 5 | 5 | 0 |
+| Off | On | On: runs on 2026-12-22, at `e43e3b812` and `662db25d5` | Off | 5 | 5 | 5 | 0 |
+| Off | On | On | On: runs on 2026-12-28, at `899970de8` | 10 | 10 | 10 | 0 |
+| On | On | either | either | not counted yet | | | |
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
 in Claude Desktop, and no run saved: about as low as Desktop's 1 of 38 with the
@@ -1545,8 +1552,131 @@ reminder off (below), against 17 of 22 with tool search off, on other fixtures. 
 from Desktop: the CLI loads `record_read` and `user_tree_note` up front
 (`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
 chat on the remote-devices link never has ("The server's instructions say it once a
-conversation"). Whether saving helps, and how often a save adds someone already in the
-tree, are not measured yet.
+conversation"). Whether saving helps is not measured yet; how often a save adds someone
+already in the tree is below.
+
+**How often a save adds someone already in the tree.** Across conversations: not
+measured. A lite run is one conversation, so a person saved again in a later one, the
+case the save's lack of a look-alike check is mostly about, never appears in it.
+Within one conversation: **0 of 77** people that saves created, in 27 runs, were the
+same person as someone already in the run's tree. 30 of the 77 are in 9 of the 10 runs
+on main from `b47289366`; they are not pooled with the rest for any other figure.
+
+Each lite run starts with an empty tree of its own, so "already in the tree" means
+created earlier in the same run, by a copy or a save. The runs are the save rate's,
+by the same filter. A person a save created is a `persons[]` entry with no `id` in a
+`user_tree_save` call whose `is_error` is false, read from the call's `args` (the log
+trims the answer). A call with `is_error` true wrote nothing: everything before the
+first write is checked before it, and a failure after it ends in a normal answer. A
+person the answer lists under `refused` or `notSent` as "the new person" was not
+created; one under `unconfirmed` may have been, so it stays in, marked `may exist`. A
+copy's people take their names from the fixture's `starting-tree.gedcomx.json`,
+which a lite run's copy reads. Copying one Family Tree id twice makes one person; a
+save made before a copy of the same Family Tree person is not counted, because that
+person was not yet in the tree, but the command prints the pair. It prints each
+created person in call order, then every **candidate pair**: two people created in the
+run, at least one by a save, whose surnames share a word of three or more
+letters and whose first given name begins, or is begun by, one of the other's given
+names; or, with no surname word shared, of the same gender, born within two years of
+each other, or with either birth year unknown, passing the given-name test. From the
+repository root:
+
+```bash
+python3 -c "
+import glob, json, os, re, unicodedata
+def words(s):
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode().casefold()
+    return [w for w in re.sub('[^a-z ]', ' ', s).split() if len(w) > 2]
+def year(p):
+    for f in p.get('facts') or []:
+        if f.get('type') in ('Birth', 'Christening', 'Baptism'):
+            m = re.search('(1[0-9]{3}|20[0-9]{2})', f.get('standard_date') or f.get('date') or '')
+            if m:
+                return int(m.group(1))
+def person(p, ref):
+    n = (p.get('names') or [{}])[0] if p else {}
+    text = ((n.get('given') or '') + ' ' + (n.get('surname') or '')).strip() if p else '(not in the starting tree)'
+    return {'ref': ref, 'given': words(n.get('given')), 'surname': words(n.get('surname')), 'gender': (p or {}).get('gender'), 'year': year(p or {}), 'text': text}
+def named(a, b):
+    near = lambda x, y: x.startswith(y) or y.startswith(x)
+    return bool(a['given']) and any(near(a['given'][0], y) for y in b['given'])
+def same(a, b):
+    by_name = named(a, b) or named(b, a)
+    if set(a['surname']) & set(b['surname']):
+        return by_name
+    if not a['gender'] or not a['gender'] == b['gender']:
+        return False
+    return abs(a['year'] - b['year']) <= 2 if a['year'] and b['year'] else by_name
+def label(p):
+    n = (p.get('names') or [{}])[0]
+    return p.get('key') or ((n.get('given') or '') + ' ' + (n.get('surname') or '')).strip() or 'a new person'
+def answer(c):
+    try:
+        a = json.loads(c.get('response_summary') or '[]')
+    except ValueError:
+        return {}
+    return a[0] if isinstance(a, list) and a and isinstance(a[0], dict) else {}
+people = runs = 0
+for path in sorted(glob.glob('eval/runlogs/e2e-lite/*/run-*.json')):
+    if path.endswith('.ann.json'):
+        continue
+    r = json.load(open(path, encoding='utf-8'))
+    if 'user_tree_name' not in r or 'user_tree_save' in (r.get('denied_tools') or []) or r.get('aborted_reason'):
+        continue
+    slug = os.path.basename(os.path.dirname(path))
+    tree = {p['id']: p for p in json.load(open('eval/tests/e2e/' + slug + '/starting-tree.gedcomx.json', encoding='utf-8'))['persons']}
+    made, unknown = [], False
+    for i, c in enumerate(r.get('tool_calls') or []):
+        if c.get('is_error'):
+            continue
+        args, ans = c.get('args') or {}, answer(c)
+        if c.get('tool') == 'mcp__genealogy__user_tree_copy':
+            made += [dict(person(tree.get(f), f), kind='copy', at=i) for f in args.get('familyTreeIds') or []]
+        if not c.get('tool') == 'mcp__genealogy__user_tree_save':
+            continue
+        state = {}
+        for k in ('refused', 'notSent', 'unconfirmed'):
+            v = ans.get(k) or []
+            if isinstance(v, dict):
+                unknown = True
+                v = v.get('_first_n') or []
+            for x in v:
+                if isinstance(x, dict) and str(x.get('what', '')).startswith('the new person'):
+                    state[x.get('person')] = k
+        for p in args.get('persons') or []:
+            if isinstance(p, dict) and not p.get('id') and state.get(label(p)) in (None, 'unconfirmed'):
+                made.append(dict(person(p, label(p)), kind='save' if label(p) not in state else 'save (may exist)', at=i))
+    saved = [m for m in made if m['kind'].startswith('save')]
+    if not saved:
+        continue
+    runs += 1
+    people += len(saved)
+    print('\n%s: %d saved%s' % (path, len(saved), ' (a problem list was cut short: unknown)' if unknown else ''))
+    for m in made:
+        print('  %s @%d %s: %s %s b.%s' % (m['kind'], m['at'], m['ref'], m['text'], m['gender'] or '', m['year'] or '?'))
+    for j, b in enumerate(made):
+        for a in made[:j]:
+            if 'save' in a['kind'] + b['kind'] and same(a, b):
+                print('  PAIR: %s %s (%s, b.%s) ~ %s %s (%s, b.%s)' % (a['kind'], a['ref'], a['text'], a['year'], b['kind'], b['ref'], b['text'], b['year']))
+print('\n%d people created by saves, in %d runs' % (people, runs))
+"
+```
+
+Each candidate pair was read against its run, and each of the 77 was compared with
+the people created before it in its run. None is the same person:
+
+- clara-gonzalez-daughter, `run-2026-12-20_21-28-26`: two Zulema de Jesús Silva
+  González, born 1897 and 1905. Sisters: the reply calls the second "a second girl of
+  the same name".
+- honeyman-baptism-1719, `run-2026-12-28_20-10-41`: William Honeyman, christened
+  1719, and William Honeyman with no date. Son and father: the same save makes the
+  second the first's parent.
+- reese-children, `run-2026-12-22_16-02-26` and `run-2026-12-28_19-57-53`: the
+  copied Benjamin Franklin Reese, born 1878, and the saved Whittie (later Whitfield)
+  Benjamin Reese, born 1915. Father and son.
+- adelaida-martinez-mother, `run-2026-12-22_16-17-21`: the copied Juan Martínez and a
+  saved Juan Martínez. The run concludes that the copied one is the father of a
+  different Adela, and saves her father, husband of Dolores Vilar, as a new person.
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line
