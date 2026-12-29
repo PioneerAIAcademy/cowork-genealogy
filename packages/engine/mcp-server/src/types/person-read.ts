@@ -153,6 +153,9 @@ export interface PersonReadResult {
   notes?: string[];
   /** `person_read` only: full-text searches through the subject's siblings. */
   familySearches?: FamilySearch[];
+  /** `person_read` only: records its own sister searches found that name the sister
+   *  and another of the family. */
+  familyRecords?: FamilyRecord[];
   /** `person_read` only: relatives detached from the subject and sources removed from
    *  them, from the subject's change log. Leads, not facts. Absent when there are none. */
   removedFromTree?: RemovedFromTree[];
@@ -172,11 +175,28 @@ export interface RemovedFromTree {
   source?: { title: string; url?: string };
 }
 
+export interface FamilyRecord {
+  /** The record's `ark:/61903/3:1:…` id, for `image_read` or `record_read`. */
+  id: string;
+  title?: string;
+  recordDate?: string;
+  /** The family's names among the record's names: the sister first. */
+  familyNames: string[];
+  /** The search that found it, as `fulltext_search` was called. */
+  keywords: string;
+  place: string;
+  yearFrom: number;
+  yearTo: number;
+}
+
 export interface FamilySearch {
   tool: "fulltext_search";
   keywords: string;
   why: string;
-  /** Pass to `fulltext_search` as given; set on a parent search only. */
+  /** Pass to `fulltext_search` as given: years and count on a parent search and on a
+   *  sister search when her death is dated; place on a sister search when that
+   *  death's place is standardized. */
+  place?: string;
   yearFrom?: number;
   yearTo?: number;
   count?: number;
