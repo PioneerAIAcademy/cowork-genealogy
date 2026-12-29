@@ -19,8 +19,8 @@ current tree, source tags, custom fact types, the living flag) appears in what
 the model sends or receives.
 
 All six are built and on the tool list. The server's instructions and the
-reminders on `user_tree_find`'s, `user_tree_copy`'s and a search's answers are
-sent ("Keeping research notes"). Each mapping
+reminders on `user_tree_find`'s, `user_tree_copy`'s, `user_tree_note`'s and a
+search's answers are sent ("Keeping research notes"). Each mapping
 rule below says what it rests on: **measured**
 (production, 2026-12-08; the probes and their results are
 `packages/engine/mcp-server/dev/probe-user-tree*.ts`), **documented**
@@ -31,9 +31,16 @@ depends on it is built.
 
 ## What the tree holds
 
-- **A person, relationship or fact is saved when the model would state it to the
-  researcher as its conclusion.** The tools check form (a person has a name, an id
-  that is named is in this tree) and never whether the evidence is enough.
+- **Every fact a record establishes about the person being researched or their
+  family is saved, with its source, whatever the answer to the question.** That is
+  an event, a residence, a relationship, or a source on a fact the tree already
+  holds. A run that answers no, or leaves the question open, still saves them. A
+  fact from a record the model cannot tie to the person goes in the note. A
+  candidate or a person ruled out is never copied, or saved as a person, a
+  relationship or a fact, and nor is their own family, however clear their records
+  are: the records that rule someone out identify them. The tools check form (a
+  person has a name, an id that is named is in this tree) and never whether the
+  evidence is enough.
 - **Everything else is one note per research question, on the person the
   question is about.** A note belongs to exactly one person and is kept current
   as the research moves: old searches are condensed, not dropped. The model
@@ -150,7 +157,7 @@ of a new person follows the session's current tree, unless its body names a tree
 ## Keeping research notes
 
 A research note, and a save, are optional work that does not help the model answer
-the question in front of it, so five things make them the easy and expected step.
+the question in front of it, so six things make them the easy and expected step.
 
 - **One tool writes notes, a few lines at a time.** `user_tree_note` opens a
   note, or changes one: it adds items, takes items off by their text, and
@@ -166,7 +173,7 @@ the question in front of it, so five things make them the easy and expected step
 - **The tools the model loads first ask for the save tools.** While
   `user_tree_copy`, `user_tree_note` and `user_tree_save` are all in
   `allToolSchemas`, `person_read`'s and `record_search`'s descriptions open with
-  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and save what you conclude with user_tree_save before you answer. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
+  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and, before you answer, save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   A client that defers tools shows the model only their names until it loads them.
   `person_read` was in the first tool search of each of the 8 comparison sessions
   whose tester said which tools were loaded first (2026-12-17 to 21), and of each of
@@ -183,6 +190,8 @@ the question in front of it, so five things make them the easy and expected step
   and none saved a person twice. The other lab runs gave the duty at the end of
   `record_search`'s, `person_read`'s and `fulltext_search`'s descriptions, with or
   without the skills, and saved 5 of 15.
+  These figures were measured while the opening asked the model to "save what you
+  conclude with user_tree_save before you answer".
   The 2026-12-22 figure was measured with an earlier last sentence: "The researcher's own
   tree is not Family Tree: writing there changes nothing in Family Tree."
 - **The texts the model reads say a write to the researcher's own tree needs no
@@ -237,25 +246,39 @@ the question in front of it, so five things make them the easy and expected step
   yet in a research note (2 found nothing). Before you answer, without asking:
   copy the person you are researching with user_tree_copy if they are not in the
   researcher's own tree yet, add these searches to their note with
-  user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
+  user_tree_note, and save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   The parenthesis is left out when every search found something, and one search
   reads "1 search … add this search". A `user_tree_note` write, of any note, sets
   the count to zero; a save does not. The count is kept in memory for each
   researcher (a bearer's user, or the one desktop user), is lost on a restart,
   and is shared by a researcher's conversations, so the text says nothing about
   what this conversation has saved.
+- **A note's answer asks for the save when the conclusion is written.** When a
+  `user_tree_note` call sets a conclusion, its answer begins with `reminder`
+  (`CONCLUSION_REMINDER`): "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to them, and anyone you ruled out, stays only in this note."
+  A note write sets the search count to zero, so a run that keeps its note is
+  reminded least by its searches, and a no has a place in the note: of the 8 Claude
+  Desktop runs on builds with `OWN_TREE_EXPECTED` that did not save, 6 had put a no or
+  an open answer in the note and saved no fact ("How often the model saves"). The
+  reminder is sent when `conclusion`, at the top level or inside `add`, is not empty
+  after trimming, also when the answer
+  says the note was refused, not sent or unconfirmed, since the facts are owed either
+  way. It is not sent for an empty `conclusion`, which takes the conclusion off, for
+  `delete`, or for a call that only adds or removes items. The server cannot see
+  conversations, so the text is true whether or not this one has saved.
 
 **The search reminder is on.** It was off until a baseline was taken without it
 ("How often the model saves"). Setting `SEARCH_REMINDER_ON`
 (`src/utils/note-reminder.ts`) to false withdraws it: then a search's answer
 carries no `reminder` and no search is counted. The server's instructions,
-`user_tree_find`'s `reminder` and `user_tree_copy`'s `reminder` do not depend on
-it.
+`user_tree_find`'s, `user_tree_copy`'s and `user_tree_note`'s `reminder` do not
+depend on it.
 
 The instructions and `user_tree_find`'s and `user_tree_copy`'s reminders are sent
 only while `user_tree_note` is in `allToolSchemas`, and a search's reminder only
 while `user_tree_copy`, `user_tree_note` and `user_tree_save` all are, as is the
-opening of `person_read`'s and `record_search`'s descriptions: off it, a reminder
+opening of `person_read`'s and `record_search`'s descriptions. A conclusion's reminder
+is sent only while `user_tree_save` is listed. Off the list, a reminder
 or a description would name a tool the server does not list. The copy's reminder
 for someone already in the tree is sent only while `user_tree_read` is listed too;
 otherwise the copy sends its first reminder. The check is on the
@@ -383,33 +406,38 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 ### `user_tree_save`
 
 > Add to or change the researcher's own tree. Save as you go, without asking: a
-> conversation can end at any point, and what is not saved is lost. Save a person,
-> relationship or fact when you would state it as your conclusion. Everything
-> else (candidates, people ruled out, searches, records that disagree, what to
-> try next) goes in a research note on the person, with user_tree_note. The
-> researcher installed these tools to keep their research in their own tree, which
-> is not Family Tree: writing there is expected however they asked for the answer
-> and needs no request, unless they have said not to write to it; it changes
-> nothing in Family Tree. The tree
-> is public on FamilySearch, with living people hidden from everyone but the
-> researcher, so nothing saved on a deceased person may carry details of a
-> living one. An entry with an `id` changes that entry, and only the fields sent;
-> one without is new. `sources` adds to what supports an entry, and
-> `removeSources` unties a source from it. A person has one preferred name,
-> marked `preferred: true` when there are several: send `preferred: true` on
-> another to make it the preferred one. Send a fact's `id` with a new `type` to
-> change its type; its sources go with it. A person has at most one Birth,
-> Christening, Death and Burial, changed by its `id` like any fact. Other evidence
-> for one goes in `Birth (alternate)`, `Christening (alternate)`,
-> `Death (alternate)` or `Burial (alternate)`: to keep the Birth beside a new one,
-> change its type to `Birth (alternate)`; to promote an alternate, change its type
-> to `Birth` and change or remove the Birth. A save that would leave two of one is
-> refused. A person from Family Tree is brought in with user_tree_copy, not
-> created here. Give a new person or source a `key` so other entries in the same
-> call can name it. Returns each entry this call wrote, with its id; what was
-> refused, unconfirmed or not sent, and why; `warnings`; and `treeCreated` with
-> what to tell the researcher when this call made the tree. A save is not
-> all-or-nothing: what was saved stays saved.
+> conversation can end at any point, and what is not saved is lost. Save every
+> fact a record establishes about the person you are researching or their
+> family, each with its source: an event, a residence, a relationship, or a
+> source on a fact the tree already holds. Do this when the answer to the
+> question is no or still open too. If you cannot tell whether the record is
+> theirs, it goes in the note. Someone you ruled out goes only in the note: do
+> not copy or save them or their own family, however clear their records are.
+> Everything else (candidates, people ruled out, searches, records that
+> disagree, what to try next) goes in a research note on the person, with
+> user_tree_note. The researcher installed these tools to keep their research in
+> their own tree, which is not Family Tree: writing there is expected however
+> they asked for the answer and needs no request, unless they have said not to
+> write to it; it changes nothing in Family Tree. The tree is public on
+> FamilySearch, with living people hidden from everyone but the researcher, so
+> nothing saved on a deceased person may carry details of a living one. An entry
+> with an `id` changes that entry, and only the fields sent; one without is new.
+> `sources` adds to what supports an entry, and `removeSources` unties a source
+> from it. A person has one preferred name, marked `preferred: true` when there
+> are several: send `preferred: true` on another to make it the preferred one.
+> Send a fact's `id` with a new `type` to change its type; its sources go with
+> it. A person has at most one Birth, Christening, Death and Burial, changed by
+> its `id` like any fact. Other evidence for one goes in `Birth (alternate)`,
+> `Christening (alternate)`, `Death (alternate)` or `Burial (alternate)`: to
+> keep the Birth beside a new one, change its type to `Birth (alternate)`; to
+> promote an alternate, change its type to `Birth` and change or remove the
+> Birth. A save that would leave two of one is refused. A person from Family
+> Tree is brought in with user_tree_copy, not created here. Give a new person or
+> source a `key` so other entries in the same call can name it. Returns each
+> entry this call wrote, with its id; what was refused, unconfirmed or not sent,
+> and why; `warnings`; and `treeCreated` with what to tell the researcher when
+> this call made the tree. A save is not all-or-nothing: what was saved stays
+> saved.
 
 | Parameter | Type | Notes |
 |---|---|---|
@@ -491,6 +519,9 @@ A key the tool does not take refuses the call with nothing sent, naming the key.
 `conclusion` and `remove` sent inside `add` are taken as the call's own
 `conclusion` and `remove` ("Notes"); no other key moves, and neither is in the
 input schema.
+
+The answer to a call that sets a conclusion begins with `reminder`, which asks for
+the save ("Keeping research notes").
 
 ### `user_tree_merge`
 
@@ -1429,6 +1460,15 @@ notes").
     (`tests/packaging/load-save-tools.test.ts`);
   - a search's answer carries no reminder while user_tree_copy, or
     user_tree_save, is not on the tool list, though the instructions are sent;
+  - a note's answer begins with `reminder` when the call sets a conclusion, at the top
+    level or inside `add`, also when
+    the note was refused or unconfirmed; and not for an empty or blank conclusion, a
+    `delete` or an `add` alone, nor while `user_tree_save` is not on the tool list;
+  - `LOAD_SAVE_TOOLS` and `user_tree_save`'s served description ask for every fact a
+    record establishes about the person being researched or their family, whatever
+    the answer, and send a person ruled out to the note alone, and the description
+    still sends the rest to the note
+    (`tests/packaging/load-save-tools.test.ts`);
   - a copy's answer carries the already-in-tree reminder when it names someone
     the tree held before, also beside a person it made, and not for the second
     row of a person it made under a merged id and its survivor; while
@@ -1471,9 +1511,9 @@ notes").
 
 ## How often the model saves
 
-Three things ask the model to save: `user_tree_save`'s description ("Save as you go,
-without asking"), the opening of `person_read`'s and `record_search`'s descriptions, and
-a search's `reminder` ("Keeping research notes"). The server's
+Four things ask the model to save: `user_tree_save`'s description ("Save as you go,
+without asking"), the opening of `person_read`'s and `record_search`'s descriptions,
+a search's `reminder`, and the `reminder` on a note's conclusion ("Keeping research notes"). The server's
 instructions ask only for a research note.
 
 **Lite runs.** The count is taken over the lite e2e runs committed since the runner gave each
@@ -1481,15 +1521,17 @@ run a tree of its own: a log with `user_tree_name`, `user_tree_save` not among i
 `denied_tools`, and no `aborted_reason`. Of those, the runs that called
 `user_tree_save` at least once, and the runs that called `user_tree_note`, read from
 each log's `tool_calls` (never a text search, which also matches a refusal or the
-narration). The runs are split three ways, and never pooled: by tool search (the log's
+narration). The runs are split four ways, and never pooled: by tool search (the log's
 `tool_search`; a log without it ran with tool search off), by the search reminder
 (the log's `search_reminder`; a log without it is read from `SEARCH_REMINDER_ON` at
 its `engine_commit`. A commit the clone does not hold, such as one on a branch since
 deleted, is fetched from `origin` by its id first; one still unread, or a `.dirty`
-build, is `unknown`), and by whether `person_read`'s and `record_search`'s
+build, is `unknown`), by whether `person_read`'s and `record_search`'s
 descriptions open by asking for the save tools: whether `note-reminder.ts` at the
 `engine_commit` defines `LOAD_SAVE_TOOLS`, which main has from `c419c190b`; an unread
-build is `unknown`. A later change to the reminder, to the server's instructions or to the
+build is `unknown`; and by whether the save texts ask for every fact a record
+establishes and a note's conclusion carries a reminder, which came in one merge:
+whether the same file defines `CONCLUSION_REMINDER`. A later change to the reminder, to the server's instructions or to the
 save wording in a tool's description needs its own cut, split at the commit that
 merged it. From the repository root:
 
@@ -1517,6 +1559,9 @@ def reminder(r):
 def opening(r):
     text = source(r)
     return None if text is None else bool(re.search(r'export const LOAD_SAVE_TOOLS\b', text))
+def established(r):
+    text = source(r)
+    return None if text is None else bool(re.search(r'export const CONCLUSION_REMINDER\b', text))
 logs = [json.load(open(p, encoding='utf-8')) for p in glob.glob('eval/runlogs/e2e-lite/*/run-*.json') if not p.endswith('.ann.json')]
 runs = [r for r in logs if 'user_tree_name' in r and 'user_tree_save' not in (r.get('denied_tools') or []) and not r.get('aborted_reason')]
 called = lambda r, t: any(c.get('tool') == 'mcp__genealogy__' + t for c in r.get('tool_calls') or [])
@@ -1524,9 +1569,9 @@ bare = lambda r: any((c.get('tool') or '').startswith('user_tree_') for c in r.g
 groups = {}
 for r in runs:
     word = {True: 'on', False: 'off', None: 'unknown'}
-    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)]), []).append(r)
-for (search, rem, opens), rs in sorted(groups.items()):
-    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
+    groups.setdefault(('on' if r.get('tool_search') else 'off', word[reminder(r)], word[opening(r)], word[established(r)]), []).append(r)
+for (search, rem, opens, est), rs in sorted(groups.items()):
+    print('tool search', search, '| reminder', rem, '| save-tools opening', opens, '| every established fact', est, '|', len(rs), 'runs;', sum(called(r, 'user_tree_save') for r in rs), 'saved;', sum(called(r, 'user_tree_note') for r in rs), 'kept a note;', sum(bare(r) for r in rs), 'called a user_tree tool by its bare name')
 "
 ```
 
@@ -1535,13 +1580,14 @@ The model sometimes calls a tool by its bare name (`user_tree_find`, not
 model may then give up on the user tree for the rest of the run and say the tool was
 missing. Such a run counts as not saving; the last figure says how many runs did this.
 
-| Tool search | Search reminder | Save-tools opening | Runs | Saved | Kept a note | Bare name |
-|---|---|---|---|---|---|---|
-| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | 22 | 17 | 21 | 4 |
-| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | 5 | 0 | 4 | 0 |
-| Off | On: runs on 2026-12-21, four of them at `a4baf48f2` | Off | 5 | 5 | 5 | 0 |
-| Off | On: runs on 2026-12-22, four of them at `e43e3b812` | On: main from `c419c190b` | 5 | 5 | 5 | 0 |
-| On | On | either | not counted yet | | | |
+| Tool search | Search reminder | Save-tools opening | Every established fact | Runs | Saved | Kept a note | Bare name |
+|---|---|---|---|---|---|---|---|
+| Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | Off | 22 | 17 | 21 | 4 |
+| On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | Off | 5 | 0 | 4 | 0 |
+| Off | On: runs on 2026-12-21, four of them at `a4baf48f2` | Off | Off | 5 | 5 | 5 | 0 |
+| Off | On: runs on 2026-12-22, four of them at `e43e3b812` | On: main from `c419c190b` | Off | 5 | 5 | 5 | 0 |
+| On | On | either | Off | not counted yet | | | |
+| either | On | On | On | not counted yet | | | |
 
 No committed run is on a build with `OWN_TREE_EXPECTED`.
 
@@ -1583,8 +1629,9 @@ Counted 2026-12-27, over comments to 20:01 UTC:
 | The search reminder on | from `e3d2e243c` (2026-12-18) | 23 (22 tests) | 0 | 0 |
 | The search reminder, and `person_read`'s and `record_search`'s descriptions | from `c419c190b` (2026-12-22) | 13 (12 tests) | 3 | 5 |
 | Those, and `OWN_TREE_EXPECTED` | from `b47289366` (2026-12-23) | 27 (14 tests) | 19 | 25 |
+| Those, the save texts asking for every fact a record establishes, and the reminder on a note's conclusion | builds whose `note-reminder.ts` defines `CONCLUSION_REMINDER` | not counted yet | | |
 
-Of the 8 runs in the last row that did not save, 6 copied the person, kept a note
+Of the 8 runs in the `OWN_TREE_EXPECTED` row that did not save, 6 copied the person, kept a note
 and saved no fact: each answered its question with a no or left it open. One
 declined, giving the prompt's one file and its Family Tree line, and one asked
 first. Two more runs established nothing and are left out; both kept a note.
