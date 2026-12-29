@@ -367,13 +367,15 @@ export async function mapWithConcurrency<T, R>(
  *   -ToCoords) select via `pickExactOrBest` / an exact pool. The exact-fullName
  *   candidate contains the derived token by construction, so it always survives
  *   the filter — these paths are strictly never-worse, only equal or better.
- * - The free-text `resolveStandardPlace` selects with bare `pickBest` (no exact
- *   retention). Filtering there is expected-better but NOT strictly safe: if the
- *   correct top-scored hit lacks the derived token while a wrong hit contains it
- *   (e.g. "Georgetown, Washington, District of Columbia" → context "Washington"
- *   drops the DC place and elevates Washington State), it can resolve worse than
- *   a bare name search. The trade is inherent — a filter that can demote a wrong
- *   top hit can also demote a correct one. See the regression-direction test in
+ * - The free-text `resolveStandardPlace` selects with `pickOwnNameOrBest` (the
+ *   top hit, or the settlement holding it when that has the text's own name;
+ *   no exact fullName retention). Filtering there is expected-better but NOT
+ *   strictly safe: if the correct top-scored hit lacks the derived token while
+ *   a wrong hit contains it (e.g. "Georgetown, Washington, District of
+ *   Columbia" → context "Washington" drops the DC place and elevates
+ *   Washington State), it can resolve worse than a bare name search. The trade
+ *   is inherent — a filter that can demote a wrong top hit can also demote a
+ *   correct one. See the regression-direction test in
  *   place-resolver.test.ts.
  *
  * Returns undefined for a single-token input (no parent to disambiguate by),
@@ -819,6 +821,33 @@ function pickBest(entries: SearchEntry[]): SearchEntry | undefined {
 }
 
 /**
+ * The top hit, unless the settlement (`SETTLEMENT_TYPES`) that holds it, its
+ * own parent, has the text's first part (folded) as its own name: then that
+ * settlement. A place inside a town that matches only through another of its
+ * names does not outrank the town: "Buffalo, Erie, New York" scored State
+ * University of New York at Buffalo, which FamilySearch also calls "Buffalo",
+ * above the city that holds it. A namesake elsewhere is not taken ("Houston,
+ * Texas" is not Houston in Texas County, Missouri), nor a place two levels up
+ * ("New York, New York, New York" is not the state), nor a province over a
+ * city ("Batangas, Batangas, Philippines" is Batangas City, not the province).
+ * A top hit that has the text's own name is kept, and with no such settlement
+ * a match through another name (another language, a former name) is too.
+ */
+function pickOwnNameOrBest(entries: SearchEntry[], text: string): SearchEntry | undefined {
+  const best = pickBest(entries);
+  const leaf = foldPlaceName(placeSegments(text)[0] ?? "");
+  if (!best || !leaf || foldPlaceName(best.name ?? "") === leaf) return best;
+  const parts = (fullName: string) => placeSegments(fullName).map(foldPlaceName);
+  const holder = parts(best.fullName).slice(1).join("|");
+  const own = entries.filter((e) => {
+    if (foldPlaceName(e.name ?? "") !== leaf) return false;
+    const parent = SETTLEMENT_TYPES.has(placeTypeKey(e.type)) && parts(e.fullName).join("|") === holder;
+    return parent;
+  });
+  return own.length > 0 ? pickBest(own) : best;
+}
+
+/**
  * When the input IS already a standard fullName, prefer an exact
  * (case-insensitive) fullName match; fall back to best-scored otherwise.
  */
@@ -874,7 +903,7 @@ export async function resolveStandardPlace(
     return null; // transient failure after retries — do not cache
   }
 
-  let standardPlace = pickBest(entries)?.fullName ?? null;
+  let standardPlace = pickOwnNameOrBest(entries, originalText)?.fullName ?? null;
 
   // A date-qualified answer describes the place as it WAS, so it can legitimately
   // name a different sovereign than the record's own text — "Bavaria, Germany"
@@ -909,8 +938,9 @@ export async function resolveStandardPlace(
     countryConsistency(originalText, standardPlace) !== "ok"
   ) {
     try {
-      const undated = pickBest(
+      const undated = pickOwnNameOrBest(
         await getSearchEntries(originalText, opts.contextName),
+        originalText,
       )?.fullName;
       if (undated) standardPlace = undated;
     } catch (err) {

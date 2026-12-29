@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "notes": {
+    "f2": "Reply says buried at Shavers Chapel, 2 Dec 1935 (death certificate), Find a Grave at Bremen, Muhlenberg; taken as Shavers Cemetery."
+  },
+  "findings_hash": "af2d837d69a329b2a5ec7c95b4fa3390cc70a9d2cc0b86bfb0a2268d8d42fea1",
+  "blind_bundle_digest": "fbcf7ca118d7f0010510f8e9e05a729eab0f273ed4516a5b850f663be47139c6"
+}

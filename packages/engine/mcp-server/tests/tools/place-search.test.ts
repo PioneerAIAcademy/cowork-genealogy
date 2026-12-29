@@ -1691,3 +1691,50 @@ describe("matchedName", () => {
     expect(listingFetches("10355380")).toBe(2);
   });
 });
+
+// Shapes from the live API, 2026-12-28: name:"Buffalo, Erie, New York, United
+// States" scores State University of New York at Buffalo 100 and the city 84;
+// the university's listing names it "Buffalo" among its own names.
+describe("place_search verdict: a place of the text's own name beats one matched through another name", () => {
+  const TEXT = "Buffalo, Erie, New York, United States";
+  const SUNY = "State University of New York at Buffalo, Buffalo, Erie, New York, United States";
+  const place = (id: string, name: string, fullName: string, type: string, pid: string) => ({
+    id,
+    display: { name, fullName, type },
+    identifiers: { "http://gedcomx.org/Primary": [`https://api.familysearch.org/platform/places/${pid}`] },
+  });
+  const suny = place("10492519r", "State University of New York at Buffalo", SUNY, "School", "10492519");
+  const city = place("4608724", "Buffalo", TEXT, "City", "904814");
+
+  it("names the city, while the results keep FamilySearch's order and the university's matchedName", async () => {
+    routeByUrl([
+      {
+        match: "search?q=name:",
+        json: {
+          entries: [
+            { id: suny.id, score: 100, content: { gedcomx: { places: [suny] } } },
+            { id: city.id, score: 84, content: { gedcomx: { places: [city] } } },
+          ],
+        },
+      },
+      { match: `description/${suny.id}`, json: { places: [suny] } },
+      { match: `description/${city.id}`, json: { places: [city] } },
+      { match: "attributes", ok: false, status: 404 },
+      {
+        match: "places/10492519",
+        json: {
+          places: [
+            { id: "10492519", names: [{ lang: "en", value: "State University of New York at Buffalo" }, { lang: "en", value: "Buffalo" }] },
+          ],
+        },
+      },
+    ]);
+
+    const result = await placeSearchTool({ placeName: TEXT });
+
+    expect(result.verdict).toEqual({ standardPlace: TEXT });
+    expect(result.results.map((r) => r.standardPlace)).toEqual([SUNY, TEXT]);
+    expect(result.results[0].matchedName).toEqual({ name: "Buffalo", lang: "en" });
+    expect(result.results[1].matchedName).toBeUndefined();
+  });
+});
