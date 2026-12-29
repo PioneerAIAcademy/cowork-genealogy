@@ -693,7 +693,9 @@ may leave a person at most one of each.
   values the change gives it, not those it had. A change by id is not new. A vital
   is left to the rule above, but a `Death` the living rule sends as
   `Death (alternate)` ("Living") is compared as that type, with the facts held and
-  with the new facts the same call sends. `user_tree_copy` is not
+  with the new facts the same call sends; so is a fact changed to `Death` by id
+  that the living rule sends as `Death (alternate)`, with the new facts the same
+  call sends. `user_tree_copy` is not
   checked: a copy keeps Family Tree's facts as they are, a couple's fact held twice
   there included.
 - **A type change by id moves the fact** (measured, `probe-user-tree-save.ts

@@ -1563,6 +1563,9 @@ class Save {
       if (toDeath) {
         toDeath.to = alternateLabel("Death");
         toDeath.keptLiving = true;
+        // Held as an alternate, it is compared with the new facts the call sends.
+        const h = heldAfter(toDeath.row.id, valuesOfRow(toDeath.row), { ...toDeath.change, type: toDeath.to });
+        if (s.sent.has(h.key)) bad.push(`${s.pid}'s fact ${h.id}, changed to Death, is saved as ${h.label} (${h.what}), the same as a new fact this call sends: leave the new one out`);
       }
     }
 

@@ -2268,6 +2268,24 @@ describe("a fact or name the tree already holds", () => {
     expect(factPosts("PLNK-001").flatMap((r) => r.body.persons[0].facts).map((f: { date?: { original?: string } }) => f.date?.original).sort()).toEqual(["1862", "1863"]);
   });
 
+  it("a fact's type changed to `Death` by id, which the living rule keeps as `Death (alternate)`, is refused when the same call sends that alternate new", async () => {
+    const withRes = (): FakePerson => ({ ...linked(), facts: [{ id: "l-res", type: "Residence", date: "1860" }] });
+    install({ groups: [GROUP], persons: [withRes(), familyTreePerson({ living: true })] });
+    const pair = await save({
+      persons: [{ id: "PLNK-001", facts: [{ id: "l-res", type: "Death" }, { type: "Death (alternate)", date: "1860" }] }],
+    }).catch((e) => e);
+    expect(pair).toBeInstanceOf(RoutineAnswer);
+    expect(pair.message).toMatch(/PLNK-001's fact l-res, changed to Death, is saved as Death \(alternate\) \(l-res, 1860\), the same as a new fact this call sends: leave the new one out/);
+    expect(onlyGets()).toBe(true);
+    install({ groups: [GROUP], persons: [withRes(), familyTreePerson({ living: true })] });
+    await save({ persons: [{ id: "PLNK-001", facts: [{ id: "l-res", type: "Death" }, { type: "Death (alternate)", date: "1861" }] }] });
+    const written = factPosts("PLNK-001").flatMap((r) => r.body.persons[0].facts);
+    expect(written.map((f: { type: string; date?: { original?: string } }) => `${f.type} ${f.date?.original}`).sort()).toEqual([
+      "data:,Death%20(alternate) 1860",
+      "data:,Death%20(alternate) 1861",
+    ]);
+  });
+
   it("a new person sent the same fact or name twice is refused, and nothing is sent", async () => {
     install(base());
     const facts = await save({
