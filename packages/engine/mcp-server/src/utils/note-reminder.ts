@@ -1,13 +1,14 @@
 // What makes a research note, and a save, the expected step: the server's instructions,
 // `LOAD_SAVE_TOOLS` at the start of `person_read`'s and `record_search`'s descriptions
 // (added in src/tool-schemas.ts), the reminders on `user_tree_find`'s and
-// `user_tree_copy`'s answers (`copyReminder`), and the count of searches since the
+// `user_tree_copy`'s answers (`copyReminder`), the reminder on a `user_tree_note` answer
+// when the call set a conclusion (`setsConclusion`), and the count of searches since the
 // researcher's last `user_tree_note` write, which puts a reminder on a search's answer
 // while `SEARCH_REMINDER_ON`. Spec:
 // docs/specs/user-tree-tools-spec.md, "Keeping research notes". None of it is sent
 // while `user_tree_note` is not in `allToolSchemas`. The search reminder, whose text
 // also names `user_tree_copy` and `user_tree_save`, is sent only while both of those are
-// in it too (src/server.ts).
+// in it too, and the conclusion's only while `user_tree_save` is (src/server.ts).
 //
 // The count is module state, not the server's: the connector's tool server builds a
 // new `Server` for every request (src/http-server.ts), so a count kept there would
@@ -20,7 +21,7 @@ import type { FulltextSearchResponse } from "../types/fulltext-search.js";
 import type { ImageSearchResult } from "../types/image-search.js";
 import type { PersonSearchToolResponse } from "../types/person-search.js";
 import type { RecordSearchToolResponse } from "../types/record-search.js";
-import type { UserTreeCopyRow } from "../types/user-tree.js";
+import type { UserTreeCopyRow, UserTreeNoteInput } from "../types/user-tree.js";
 import type { VolumeSearchResult } from "../types/volume-search.js";
 
 /** The server's MCP `instructions`. */
@@ -56,6 +57,40 @@ export function copyReminder(rows: readonly UserTreeCopyRow[], readListed: boole
 }
 
 /**
+ * `reminder` on `user_tree_note`'s answer when the call set a conclusion. True whether or
+ * not this conversation has saved, which the server cannot see.
+ */
+export const CONCLUSION_REMINDER =
+  "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on " +
+  "this person and on their relatives. A no or an open question still leaves facts to save. What you could not " +
+  "tie to them, any unproven candidate, and anyone you ruled out, stays only in this note.";
+
+/**
+ * Whether a `user_tree_note` call wrote a conclusion: an empty one takes the conclusion
+ * off. One sent inside `add` is the call's own, as the tool takes it.
+ */
+export function setsConclusion(input: UserTreeNoteInput): boolean {
+  const conclusion = input.conclusion ?? (input.add as { conclusion?: unknown } | null | undefined)?.conclusion;
+  return typeof conclusion === "string" && conclusion.trim() !== "";
+}
+
+/**
+ * What to save, after "save" in `user_tree_save`'s description, `LOAD_SAVE_TOOLS` and the
+ * search reminder. Asked for "what you conclude", 6 of 27 Desktop runs answered no or left the
+ * question open and saved no fact. The text names whose facts to save, because a ruled-out
+ * person is identified in their own records: asked for facts about "a person you have
+ * identified in it", a Desktop run copied and saved the candidate it had ruled out. It names
+ * unproven candidates too: while it named only people ruled out, a lab run saved as parents two
+ * people its note listed as candidates.
+ */
+export const ESTABLISHED_FACTS =
+  "every fact a record establishes about the person you are researching or their family, each with its source: an " +
+  "event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to " +
+  "the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. " +
+  "An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or " +
+  "relatives who are only theirs, however clear their records are.";
+
+/**
  * Why a write to the researcher's own tree needs no request: Desktop runs that loaded the save
  * tools declined them because the researcher had not asked or had asked only for a file, and
  * because the tree is public. An explicit instruction not to write to it still holds.
@@ -74,8 +109,10 @@ export const OWN_TREE_EXPECTED =
 export const LOAD_SAVE_TOOLS =
   "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they " +
   "are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add " +
-  "your searches to their research note with user_tree_note as you go, and save what you conclude with " +
-  "user_tree_save before you answer. " +
+  "your searches to their research note with user_tree_note as you go, and, before you answer, save with " +
+  "user_tree_save " +
+  ESTABLISHED_FACTS +
+  " " +
   OWN_TREE_EXPECTED +
   " ";
 
@@ -128,8 +165,9 @@ function reminderText(c: Count): string {
     `${c.searches} ${one ? "search" : "searches"} not yet in a research note` +
     `${c.empty > 0 ? ` (${c.empty} found nothing)` : ""}. Before you answer, without asking: copy the person ` +
     "you are researching with user_tree_copy if they are not in the researcher's own tree yet, add " +
-    `${one ? "this search" : "these searches"} to their note with user_tree_note, and save what you conclude ` +
-    "with user_tree_save. " +
+    `${one ? "this search" : "these searches"} to their note with user_tree_note, and save with user_tree_save ` +
+    ESTABLISHED_FACTS +
+    " " +
     OWN_TREE_EXPECTED
   );
 }

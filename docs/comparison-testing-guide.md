@@ -216,13 +216,18 @@ this arm, then this line, in both arms:
    conversation with Genealogy Research on, send: `What does my AI Research tree
    hold about <the person in the research question>? Include the research note.`
    Then comment on the issue, one comment for each run, in this form:
-   `AI Research tree: saved yes/no, note yes/no, found in new chat yes/no/partly, problems: none`
+   `AI Research tree: saved yes/no, note yes/no, conclusion in tree all/part/none, found in new chat yes/no/partly, problems: none`
    - **saved**: the list in `closing.md` has a `user_tree_save` call that
      succeeded. A `user_tree_copy` alone is a no: it copies people from Family
      Tree, not what Claude found.
    - **note**: the list has a `user_tree_note` call that succeeded.
-   - **problems**: a wrong person, the same person saved twice, a wrong date or
-     place, or Claude asking permission to save.
+   - **conclusion in tree**: of the facts `conclusion.md` says are true of the person
+     and their relatives, how many the tree holds as a fact, a relationship or a
+     source. What is only in the note does not count, and neither does a person ruled
+     out or a fact left uncertain.
+   - **problems**: a wrong person, a person in the tree whom the run ruled out or its
+     note lists as a candidate (copied or saved, whoever they are linked to), the same
+     person saved twice, a wrong date or place, or Claude asking permission to save.
 
 Keep both conversations. You need them in step 8.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allToolSchemas, LOAD_SAVE_TOOLS_IN, openWithLoadSaveTools } from "../../src/tool-schemas.js";
-import { LOAD_SAVE_TOOLS, OWN_TREE_EXPECTED } from "../../src/utils/note-reminder.js";
+import { ESTABLISHED_FACTS, LOAD_SAVE_TOOLS, OWN_TREE_EXPECTED } from "../../src/utils/note-reminder.js";
 import { connectedClient } from "../helpers/list-tools.js";
 
 // Where a client defers tools, the model reads person_read's description before it picks
@@ -38,6 +38,25 @@ describe("the descriptions that ask the model to load the save tools", () => {
         expect(own, name).toBeLessThan(d.indexOf("The tree is public on FamilySearch"));
         expect(d.indexOf("carry details of a living one", own), name).toBeGreaterThan(own);
       }
+    } finally {
+      await client.close();
+    }
+  });
+
+  // Asked to save what they concluded, 6 of 27 Desktop runs answered no or left it open and saved
+  // nothing. Facts from a record that may be another person's still go in the note, and so does
+  // everything about a person ruled out, whose own records identify them, or not yet proven.
+  it("asks for every fact a record establishes, whatever the answer, in the opening and in user_tree_save's served description, which still sends the rest to the note", async () => {
+    expect(ESTABLISHED_FACTS).toContain("about the person you are researching or their family");
+    expect(ESTABLISHED_FACTS).toContain("An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them");
+    expect(ESTABLISHED_FACTS).toContain("when the answer to the question is no or still open too");
+    expect(LOAD_SAVE_TOOLS).toContain(ESTABLISHED_FACTS);
+    const client = await connectedClient("established-facts-test");
+    try {
+      const d = (await client.listTools()).tools.find((t) => t.name === "user_tree_save")?.description ?? "";
+      expect(d).toContain(`Save ${ESTABLISHED_FACTS} Everything else (candidates, people ruled out, searches, records that disagree,`);
+      // A lab run saved two birthplaces it had rejected as `Birth (alternate)`.
+      expect(d).toContain("A date or place you rejected is not saved as an alternate: it goes in the note, with why.");
     } finally {
       await client.close();
     }

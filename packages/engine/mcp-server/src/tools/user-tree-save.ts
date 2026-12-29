@@ -57,8 +57,9 @@ import {
   resolveStandardPlace,
   standardPlaceToRepId,
 } from "../utils/place-resolver.js";
+import { withoutRemarks } from "../utils/place-api.js";
 import { withSessionLock } from "../utils/session-tree.js";
-import { OWN_TREE_EXPECTED } from "../utils/note-reminder.js";
+import { ESTABLISHED_FACTS, OWN_TREE_EXPECTED } from "../utils/note-reminder.js";
 import {
   AI_RESEARCH_TREE_LABEL,
   FS_API,
@@ -146,8 +147,9 @@ export const userTreeSaveSchema = {
   name: "user_tree_save",
   description:
     "Add to or change the researcher's own tree. Save as you go, without asking: a " +
-    "conversation can end at any point, and what is not saved is lost. Save a person, " +
-    "relationship or fact when you would state it as your conclusion. Everything else (candidates, " +
+    "conversation can end at any point, and what is not saved is lost. Save " +
+    ESTABLISHED_FACTS +
+    " Everything else (candidates, " +
     "people ruled out, searches, records that disagree, what to try next) goes in a " +
     "research note on the person, with user_tree_note. " +
     OWN_TREE_EXPECTED +
@@ -163,7 +165,8 @@ export const userTreeSaveSchema = {
     "like any fact. Other evidence for one goes in `Birth (alternate)`, `Christening " +
     "(alternate)`, `Death (alternate)` or `Burial (alternate)`: to keep the Birth " +
     "beside a new one, change its type to `Birth (alternate)`; to promote an " +
-    "alternate, change its type to `Birth` and change or remove the Birth. A save " +
+    "alternate, change its type to `Birth` and change or remove the Birth. A date or " +
+    "place you rejected is not saved as an alternate: it goes in the note, with why. A save " +
     "that would leave two of one is refused. A person from Family Tree is brought in " +
     "with user_tree_copy, not created here. Give a new person or source a `key` so " +
     "other entries in the same call can name it. Returns each entry this call wrote, " +
@@ -3836,7 +3839,15 @@ class Save {
             contextPlaces: context.filter((c) => c !== text),
             ...(date ? { date } : {}),
           });
-          return (resolved ? await linked(resolved) : undefined) ?? { original: text };
+          // The same two checks the model's own `standard_place` passed above, read on the
+          // text without its remarks: a resolver answer in another country ("Lviv,
+          // Galicia, Austria" -> "Galicia, Spain") is left unlinked, not saved.
+          const bare = withoutRemarks(text);
+          const safe =
+            resolved && countryConsistency(bare, resolved) !== "contradiction" && !divisionContradiction(bare, resolved)
+              ? resolved
+              : undefined;
+          return (safe ? await linked(safe) : undefined) ?? { original: text };
         } catch {
           return { original: text };
         }

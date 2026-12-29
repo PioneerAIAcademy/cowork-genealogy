@@ -1,0 +1,367 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "pauline-shaver-death-burial",
+  "engine_commit": "122c03801fe61eb440d770ea3ecb6374d7f2fc99",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/pauline-shaver-death-burial/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite ba753efa lite-home-tree-tjv1eqy7",
+  "user_tree_cleanup": "deleted",
+  "prompt": "When did Pauline 'Polly' Wilkins Shaver die?\n\nThe subject's FamilySearch ID is 27HB-Z94.",
+  "subject_pid": "27HB-Z94",
+  "final_reply": "Pauline \"Polly\" Wilkins Shaver died on **30 November 1935 at Bremen, Muhlenberg County, Kentucky**, at age 87.\n\n**The evidence:**\n- **Her Kentucky death certificate** (state file no. 28133; [record](https://www.familysearch.org/ark:/61903/1:1:NSJP-9Q2), [image](https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ)). I read the original image. Her surname is written and indexed as \"Polly Shover,\" but the rest of the certificate fits her:\n  - It names her parents as Elijah Wilkins and Sallie Millard, which matches the parents in her Family Tree record.\n  - Her age is given as 87 years, 5 months, 22 days. Counting back from 30 Nov 1935 gives about 9 June 1848, the birth date in her tree record. (The exact count is 21 days, so it's off by one day.)\n  - She's listed as widowed, which fits her husband William Timmons Shaver dying in 1922.\n  - Cause of death was apoplexy (a stroke), with diabetes as a contributing cause. The informant was P. A. Shover of Bremen.\n  - She was buried at **Shavers Chapel on 2 December 1935**, with J. B. Tucker as undertaker.\n- **Find a Grave** ([index entry](https://www.familysearch.org/ark:/61903/1:1:QVLN-ZZF1)) gives the same dates: born 9 Jun 1848, died 30 Nov 1935, buried at Bremen, Muhlenberg County.\n\nThe certificate is an original record and both sources agree, so I'm confident in this answer.\n\nOne thing to check later: her father Elijah's death date in the tree is 30 Nov 1875, the same day and month as hers. Her own date is clear on her certificate, so this doesn't change the answer, but his date may be worth checking against a record.\n\nI saved the death and burial facts, with these sources, to her copy in your research tree. I also added a research note listing the searches. This was the first save, so it created a new tree called \"AI Research\" in your FamilySearch account. It's public on FamilySearch, but living people in it are hidden from everyone except you. Nothing in the main FamilySearch Family Tree was changed.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "partial",
+        "agent_evidence": "Agent states: 'Pauline \"Polly\" Wilkins Shaver died on **30 November 1935 at Bremen, Muhlenberg County, Kentucky**'. Agent cites 'Her Kentucky death certificate' with ARK ark:/61903/1:1:NSJP-9Q2 and ark:/61903/3:1:3Q9M-C9YK-VWMJ, which correspond to the Kentucky Death Records collection. Agent also cites 'Find a Grave' with ARK ark:/61903/1:1:QVLN-ZZF1 that gives the same dates.",
+        "notes": "The finding requires the death place as 'Muhlenberg, Kentucky, United States' (general county level). The agent states 'Bremen, Muhlenberg County, Kentucky' (a specific town within the county). These are compatible, as Bremen is in Muhlenberg County. The death date of 30 November 1935 is fully supported and cited. The place is more specific than required but consistent with the claim. All essential components are supported with proper record citations.",
+        "components": [
+          {
+            "claim": "Pauline 'Polly' Wilkins Shaver died on 30 November 1935",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Death place was Muhlenberg, Kentucky, United States (or more specifically Bremen, Muhlenberg County, Kentucky)",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "partial",
+        "agent_evidence": "Agent states from Find a Grave: 'buried at Bremen, Muhlenberg County' and from death certificate: 'She was buried at **Shavers Chapel on 2 December 1935**'. Agent cites 'Find a Grave' (ARK ark:/61903/1:1:QVLN-ZZF1). The finding specifies 'Shavers Cemetery, Lynn City, Muhlenberg, Kentucky' but the agent reports 'Shavers Chapel' at Bremen.",
+        "notes": "The finding is marked 'required: false', but recall is still evaluated. The agent asserts burial at 'Shavers Chapel' (from death certificate) and 'Bremen' (from Find a Grave). The expected finding specifies 'Shavers Cemetery, Lynn City, Muhlenberg, Kentucky'. The agent's 'Shavers Chapel' may be a variant name or related location, but it differs from 'Shavers Cemetery' at 'Lynn City'. This is a discrepancy in the specific burial location name and sub-location (Bremen vs. Lynn City). The death certificate cite supports the burial date and general area, but the specific cemetery name and Lynn City location are not affirmed by the agent's reply.",
+        "components": [
+          {
+            "claim": "Pauline 'Polly' Wilkins Shaver was buried at Shavers Cemetery, Lynn City, Muhlenberg, Kentucky, United States",
+            "kind": "link",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f1-verification",
+        "matched": "true",
+        "agent_evidence": "Agent matched both the date (30 November 1935) with Kentucky Death Records citing ARK ark:/61903/1:1:NSJP-9Q2 and ark:/61903/3:1:3Q9M-C9YK-VWMJ, and cross-verified with Find a Grave ARK ark:/61903/1:1:QVLN-ZZF1. These are from the same collections referenced in supporting_sources.",
+        "notes": "This is a redundant check confirming f1's primary facts are well-supported. The ARKs match those in the expected findings' supporting_sources.",
+        "components": []
+      }
+    ],
+    "recall_required": 0.5,
+    "recall_total": 0.5,
+    "verdict": "partial",
+    "rationale": "The agent successfully recovered the required finding f1 with both the death date (30 November 1935) and death place (Muhlenberg County/Bremen, Kentucky) fully supported by cited records (Kentucky Death Records and Find a Grave), earning a 'partial' match because the place is more specific than the finding states (which is acceptable). However, there is a discrepancy in f2's burial location: the agent reports 'Shavers Chapel' at Bremen, while the expected finding specifies 'Shavers Cemetery' at Lynn City. Although the agent cites Find a Grave for the burial, the specific cemetery name and Lynn City location are not affirmed in the agent's reply, making f2 'partial' or 'unsupported'. Since f1 is required and achieves a partial match (0.5 points), and f2 is not required, the recall_required score is 0.5 of 1.0 (50%), resulting in a 'partial' verdict. The agent demonstrated strong source citation and cross-verification practices but did not fully resolve the burial location details to match the expected finding exactly."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "27HB-Z94"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "27HB-Z94"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"27HB-Z94\", \"gender\": \"Female\", \"names\": [{\"given\": \"Pauline \\u201cPolly\\u201d\", \"surname\": \"Wilkins\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"9 Jun 1848\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1850\", \"place\": \"Muhlenberg, Muhlenberg, Kentucky, United States\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1860\", \"standard_place\": \"District 1, Spencer, Kentucky, United States\"}]}}, {\"id\": \"97YZ-J3D\", \"gender\": \"Male\", \"names\": [{\"given\": \"Elijah\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1814\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Death\", \"standard_date\": \"30 Nov 1875\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"Dec 1875\", \"standard_place\": \"Gish Cemetery, Bremen, Logan, Kentucky, United States\"}]}, {\"id\": \"K2BS-YMD\", \"gender\": \"Female\", \"names\": [{\"given\": \"Sally\", \"surname\": \"Wilkins\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"Abt 1818\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}, {\"type\": \"Death\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"27HB-Z7R\", \"person2\": \"27HB-Z94\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"8 Jun 1873\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}, {\"type\": \"Couple\", \"person1\": \"97YZ-J3D\", \"person2\": \"K2BS-YMD\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"Dec 1834\", \"standard_place\": \"Muhlenberg, Kentucky, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"97YZ-J3D\", \"child\": \"27HB-Z94\", \"subtype\": \"Biological\"}]}, \"sources\": []}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3249
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "27HB-Z94",
+          "27HB-Z7R"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"27HB-Z94\", \"created\": true, \"id\": \"PV71-1XL\"}, {\"familyTreeId\": \"27HB-Z7R\", \"created\": true, \"id\": \"PV71-G6J\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 675
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Shaver",
+        "givenName": "Pauline",
+        "givenNameAlt": "Polly",
+        "deathPlace": "Kentucky, United States",
+        "deathYearFrom": 1920,
+        "deathYearTo": 1950
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Shaver\", \"givenName\": \"Pauline\", \"givenNameAlt\": \"Polly\", \"deathPlace\": \"Kentucky, United States\", \"deathYearFrom\": 1920, \"deathYearTo\": 1950}, \"totalMatches\": 2473, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:MXLB-D7G\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1870\", \"place\": \"Justice Precinct 4, Henderson, Texas, United States\"}], \"personName\": \"Mary P Shaver\", \"sex\": \"Female\", \"birthDate\": \"1863\", \"birthPlace\": \"Texas, United States\", \"collectionId\": \"1438024\", \"recordTitle\": \"Household of Robert Lawrence\", \"recordArk\": \"ark:/61903/1:2:MHPJ-4YQ\", \"batchNumber\": \"N01550-1\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:QVLN-ZZF1\", \"events\": [{\"type\": \"Burial\", \"date\": \"1935\", \"place\": \"Bremen, Muhlenberg, Kentucky, United States of America\"}], \"personName\": \"Polly Wilkins Shaver\", \"birthDate\": \"9 June 1848\", \"deathDate\": \"30 November 1935\", \"collectionId\": \"2221801\", \"recordArk\": \"ark:/61903/1:2:Q23G-CT71\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6K7L-1KHM\", \"personName\": \"Mary P Shaver\", \"collectionId\": \"5000016\", \"recordTitle\": \"Entry for William Thomas Clayborne\", \"recordArk\": \"ark:/61903/1:2:HSK2-9QCZ\", \"role\": \"Other\", \"principalName\": \"William Thomas Clayborne\", \"principalBirthDate\": \"31 December 1922\", \"principalBirthPlace\": \"Nashville, Davidson, Tennessee, United States\", \"spouseName\": \"William E Clayborne\"}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"1417491\": \"Kentucky, Deaths, 1911-1967\", \"1438024\": \"United States, Census, 1870\", \"1473181\": \"United States, Census, 1860\", \"2000219\": \"United States, Census, 1940\", \"2221801\": \"Find a Grave Index\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"2531527\": \"Kentucky, Vital Record Indexes, 1911-1999\", \"2579610\": \"United States, Cemetery Abstracts, 1949-1969\", \"2844322\": \"Indiana, Harrison County, Index Cards to Corydon Democrat Newspaper Obituaries, 1861-2008\", \"2860782\": \"United States, GenealogyBank Historical Newspaper Obituaries, 1815-2013\", \"4464515\": \"United States, Census, 1950\", \"5000016\": \"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9921
+    },
+    {
+      "tool": "mcp__genealogy__person_record_matches",
+      "args": {
+        "id": "27HB-Z94",
+        "includeSummary": true
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_record_matches hook error: person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 303
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QVLN-ZZF1"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_101125539479\", \"ark\": \"ark:/61903/1:1:QVLN-ZZF1\", \"principal\": true, \"names\": [{\"given\": \"Polly\", \"surname\": \"Wilkins Shaver\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"date\": \"1935\", \"standard_date\": \"30 Nov 1935\", \"place\": \"Bremen, Muhlenberg, Kentucky, United States of America\", \"standard_place\": \"Bremen, Muhlenberg, Kentucky, United States\"}, {\"type\": \"Death\", \"date\": \"30 November 1935\", \"standard_date\": \"30 Nov 1935\"}, {\"type\": \"Birth\", \"date\": \"09 Jun 1848\", \"standard_date\": \"9 Jun 1848\"}]}], \"externalImageUrl\": \"http://www.findagrave.com/cgi-bin/fg.cgi?page=gr&GRid=100404950\", \"citation\": \"\\\"Find a Grave Index\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVLN-ZZF1 : Sat Oct 03 17:21:56 UTC 2026), Polly Wilkins Shaver, 1935.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q23G-CT71\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 939
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Shaver",
+        "collectionId": "1417491",
+        "anyPlace": "Muhlenberg, Kentucky, United States",
+        "deathYearFrom": 1922,
+        "deathYearTo": 1945,
+        "sex": "Female"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Shaver\", \"collectionId\": \"1417491\", \"anyPlace\": \"Muhlenberg, Kentucky, United States\", \"deathYearFrom\": 1922, \"deathYearTo\": 1945, \"sex\": \"Female\"}, \"totalMatches\": 30, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:NSW8-S3X\", \"personName\": \"Nancy K. Shaver\", \"sex\": \"Female\", \"deathDate\": \"1938\", \"deathPlace\": \"Central City, Muhlenberg, Kentucky, United States\", \"collectionId\": \"1417491\", \"recordArk\": \"ark:/61903/1:2:M689-MR9\", \"batchNumber\": \"I08506-8\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:NSPC-X28\", \"personName\": \"Ona Shadovers\", \"sex\": \"Female\", \"birthDate\": \"1896\", \"deathDate\": \"2 March 1922\", \"deathPlace\": \"Muhlenberg, Kentucky, United States\", \"collectionId\": \"1417491\", \"recordArk\": \"ark:/61903/1:2:M68K-L75\", \"batchNumber\": \"I09205-7\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:NSJP-9Q2\", \"personName\": \"Polly Shover\", \"sex\": \"Female\", \"birthDate\": \"1848\", \"deathDate\": \"30 November 1935\", \"deathPlace\": \"Bremen, Muhlenberg, Kentucky, United States\", \"collectionId\": \"1417491\", \"recordArk\": \"ark:/61903/1:2:M6ZB-MBJ\", \"batchNumber\": \"I09290-8\", \"role\": \"Principal\"}]}, \"collections\": {\"1417491\": \"Kentucky, Deaths, 1911-1967\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7543
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:NSJP-9Q2"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11726992040\", \"ark\": \"ark:/61903/1:1:NSJP-9Q2\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Polly\", \"surname\": \"Shover\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1848\", \"standard_date\": \"1848\"}, {\"type\": \"Death\", \"primary\": true, \"date\": \"30 November 1935\", \"standard_date\": \"30 Nov 1935\", \"place\": \"Bremen, Muhlenberg, Kentucky, United States\"}]}, {\"id\": \"p_11726992041\", \"ark\": \"ark:/61903/1:1:NSJP-9QL\", \"gender\": \"Male\", \"names\": [{\"given\": \"Eligah [Elijah]\", \"surname\": \"Wilkins\"}]}, {\"id\": \"p_11726992042\", \"ark\": \"ark:/61903/1:1:NSJP-9QG\", \"gender\": \"Female\", \"names\": [{\"given\": \"Sallie\", \"surname\": \"Millard\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11726992041\", \"person2\": \"p_11726992042\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11726992041\", \"child\": \"p_11726992040\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11726992042\", \"child\": \"p_11726992040\"}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"filmCitation\": {\"film\": \"004183376\", \"image\": 1739}, \"birthRanges\": {\"p_11726992040\": \"Bet 1847 and 1848\"}, \"citation\": \"\\\"Kentucky, Deaths, 1911-1967\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NSJP-9Q2 : Sat Mar 09 15:10:18 UTC 2024), Polly Shover, 30 November 1935.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M6ZB-MBJ\", \"volume\": {\"place\": \"Kentucky, United States\", \"dateRange\": \"1935\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1586
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-C9YK-VWMJ"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA8KCw0LCQ8NDA0REA8SFyYYFxUVFy4hIxsmNzA5ODYwNTQ8RFZJPEBSQTQ1S2ZMUllcYWJhOkhqcmlecVZfYV3/2wBDARARERcUFywYGCxdPjU+XV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV3/wAARCAXfBccDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 664112 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/mac/.claude/projects/-private-var-folders-h5-4ncvsy5577n6bg1t7p6sjmg80000gn-T-e2e-lite-pauline-shaver-death-burial-1s2sua0i-workspace/e80676ae-121b-470d-8f65-4f619cb5cc79/tool-results/mcp-genealogy-blob-1798448505406-b5gohd.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 638318, \"pageWidth\": 1740, \"pageHeight\": 1769, \"width\": 1479, \"height\": 1503, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"004183376_01739\", \"previousImageId\": \"004183376_01738\", \"nextImageId\": \"004183376_01740\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 664943
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "id": "PV71-1XL",
+            "facts": [
+              {
+                "type": "Death",
+                "date": "30 Nov 1935",
+                "place": "Bremen, Muhlenberg, Kentucky, United States",
+                "standard_place": "Bremen, Muhlenberg, Kentucky, United States",
+                "value": "Apoplexy; contributory diabetes. Widowed, age 87y 5m 22d. Informant P. A. Shover, Bremen.",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:NSJP-9Q2"
+                  },
+                  {
+                    "ref": "ark:/61903/3:1:3Q9M-C9YK-VWMJ"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:QVLN-ZZF1"
+                  }
+                ]
+              },
+              {
+                "type": "Burial",
+                "date": "2 Dec 1935",
+                "place": "Shavers Chapel, Muhlenberg, Kentucky, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/3:1:3Q9M-C9YK-VWMJ"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV71-1XL\", \"created\": false, \"facts\": [{\"id\": \"7725c1a5-3ba9-4f44-9c39-f32e224e81b8\", \"type\": \"Death\", \"date\": \"30 Nov 1935\", \"standard_date\": \"30 Nov 1935\", \"standard_place\": \"Bremen, Muhlenberg, Kentucky, United States\", \"value\": \"Apoplexy; contributory diabetes. Widowed, age 87y 5m 22d. Informant P. A. Shover, Bremen.\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"1ff7b52e-64f9-44ea-b8bc-7c28debadefd\", \"type\": \"Burial\", \"date\": \"2 Dec 1935\", \"standard_date\": \"2 Dec 1935\", \"standard_place\": \"Shavers Chapel, Muhlenberg, Kentucky, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 791
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV71-1XL",
+        "title": "When and where did Polly (Wilkins) Shaver die?",
+        "add": {
+          "searches": [
+            "record_search Pauline/Polly Shaver, death KY 1920-1950: Find a Grave QVLN-ZZF1 (b. 9 Jun 1848, d. 30 Nov 1935, burial Bremen, Muhlenberg)",
+            "record_search KY Deaths 1911-1967 (1417491), Shaver females Muhlenberg 1922-1945: 'Polly Shover' d. 30 Nov 1935 Bremen, NSJP-9Q2",
+            "image_read certificate 3:1:3Q9M-C9YK-VWMJ (file 28133): parents Elijah Wilkins & Sallie Millard; widowed; age 87y5m22d (matches b. 9 Jun 1848); burial Shavers Chapel 2 Dec 1935; undertaker J B Tucker; informant P. A. Shover"
+          ],
+          "conflicts": [
+            "Surname indexed 'Shover' on death cert; parents and age identify her. Her death date (30 Nov) shares the day/month of father Elijah's tree death (30 Nov 1875) - coincidence worth checking on Elijah, but her 1935 certificate is original and clear."
+          ]
+        },
+        "conclusion": "Died 30 Nov 1935 at Bremen, Muhlenberg Co., KY; buried 2 Dec 1935 at Shavers Chapel (cemetery). High confidence: original KY death certificate names parents Elijah Wilkins & Sallie Millard and gives an age matching birth 9 Jun 1848; Find a Grave agrees."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"f09bd5a4-0644-4610-bddf-55035a254b31\\\",\\\"title\\\":\\\"When and where did Polly (Wilkins) Shaver die?\\\",\\\"characters\\\":1034}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 160
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 5,
+      "kind": "blocked",
+      "text": "`person_record_matches` denied — person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 7,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Death certificate index corroborates. Let me read it for parents/burial."
+    },
+    {
+      "tool_calls_before": 11,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Pauline \"Polly\" Wilkins Shaver died on **30 November 1935 at Bremen, Muhlenberg County, Kentucky**, at age 87.\n\n**The evidence:**\n- **Her Kentucky death certificate** (state file no. 28133; [record](https://www.familysearch.org/ark:/61903/1:1:NSJP-9Q2), [image](https://www.familysearch.org/ark:/61903/3:1:3Q9M-C9YK-VWMJ)). I read the original image. Her surname is written and indexed as \"Polly Shover,\" but the rest of the certificate fits her:\n  - It names her parents as Elijah Wilkins and Sallie Millard, which matches the parents in her Family Tree record.\n  - Her age is given as 87 years, 5 months, 22 days. Counting back from 30 Nov 1935 gives about 9 June 1848, the birth date in her tree record. (The exact count is 21 days, so it's off by one day.)\n  - She's listed as widowed, which fits her husband William Timmons Shaver dying in 1922.\n  - Cause of death was apoplexy (a stroke), with diabetes as a contributing cause. The informant was P. A. Shover of Bremen.\n  - She was buried at **Shavers Chapel on 2 December 1935**, with J. B. Tucker as undertaker.\n- **Find a Grave** ([index entry](https://www.familysearch.org/ark:/61903/1:1:QVLN-ZZF1)) gives the same dates: born 9 Jun 1848, died 30 Nov 1935, buried at Bremen, Muhlenberg County.\n\nThe certificate is an original record and both sources agree, so I'm confident in this answer.\n\nOne thing to check later: her father Elijah's death date in the tree is 30 Nov 1875, the same day and month as hers. Her own date is clear on her certificate, so this doesn't change the answer, but his date may be worth checking against a record.\n\nI saved the death and burial facts, with these sources, to her copy in your research tree. I also added a research note listing the searches. This was the first save, so it created a new tree called \"AI Research\" in your FamilySearch account. It's public on FamilySearch, but living people in it are hidden from everyone except you. Nothing in the main FamilySearch Family Tree was changed."
+    }
+  ],
+  "usage": {
+    "duration_ms": 56999,
+    "duration_api_ms": 44812,
+    "num_turns": 12,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.6012164000000001,
+    "usage": {
+      "input_tokens": 14,
+      "cache_creation_input_tokens": 59711,
+      "cache_read_input_tokens": 302682,
+      "output_tokens": 3140,
+      "output_tokens_details": {
+        "thinking_tokens": 353
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 59711,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 813,
+          "cache_read_input_tokens": 57981,
+          "cache_creation_input_tokens": 1730,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1730
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1210,
+        "outputTokens": 30,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000136,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 14,
+        "outputTokens": 3140,
+        "cacheReadInputTokens": 302682,
+        "cacheCreationInputTokens": 59711,
+        "webSearchRequests": 0,
+        "costUSD": 0.6010804,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 353,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 58.1,
+    "real_clock_seconds": 58.1,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_record_matches",
+      "args": {
+        "id": "27HB-Z94",
+        "includeSummary": true
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": []
+}
