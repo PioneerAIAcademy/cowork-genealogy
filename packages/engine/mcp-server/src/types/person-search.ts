@@ -2,6 +2,7 @@
 // GET https://api.familysearch.org/platform/tree/search
 
 import type { SimplifiedGedcomX } from "./gedcomx.js";
+import type { ResultsCutNote } from "./results-cut.js";
 
 // ─── Upstream (FS) response shapes ──────────────────────────────────────
 // Only the fields the tool reads directly are declared. The matched person
@@ -123,5 +124,8 @@ export interface PersonSearchToolResponse {
   returned: number;
   offset: number;
   hasMore: boolean;
+  // Only on a page cut to fit TOOL_RESULT_CHAR_BUDGET. Before `results`, the
+  // field a size bound drops first.
+  resultsCut?: ResultsCutNote;
   results: PersonSearchResult[];
 }

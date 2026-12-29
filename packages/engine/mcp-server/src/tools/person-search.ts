@@ -20,6 +20,8 @@ import type {
   PersonSearchResult,
   PersonSearchToolResponse,
 } from "../types/person-search.js";
+import type { ResultsCutNote } from "../types/results-cut.js";
+import { fitRows } from "../utils/fit-rows.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 
 const FS_TREE_SEARCH_URL = "https://api.familysearch.org/platform/tree/search";
@@ -267,6 +269,36 @@ function emptyResponse(input: PersonSearchInput): PersonSearchToolResponse {
   };
 }
 
+/**
+ * `answer` cut to the first rows that fit `TOOL_RESULT_CHAR_BUDGET`, each kept
+ * whole: a row's names, dates and places are what tell two persons of one name
+ * apart. `positions[i]` is row i's place in FamilySearch's page. An entry
+ * `mapEntry` drops still takes a place there, so the row's own index would ask
+ * for rows already shown.
+ */
+function fitPersonSearchAnswer(
+  answer: PersonSearchToolResponse,
+  positions: readonly number[],
+): PersonSearchToolResponse {
+  const { results: rows, ...head } = answer;
+  return fitRows(answer, rows, (kept) => {
+    // `kept` is the whole page only on the first measure, before any row goes.
+    const nextOffset = answer.offset + (positions[kept] ?? positions[kept - 1]! + 1);
+    const reachable = nextOffset <= PAGINATION_CAP;
+    const resultsCut: ResultsCutNote = {
+      shown: kept,
+      of: rows.length,
+      ...(reachable ? { nextOffset } : {}),
+      note:
+        `Only the first ${kept} of this page's ${rows.length} rows fit in one answer. ` +
+        (reachable
+          ? `Send the same search with offset ${nextOffset} for the rest, or a smaller count.`
+          : `The rest start past offset ${PAGINATION_CAP}, the deepest this tool accepts: narrow the search to reach them.`),
+    };
+    return { ...head, returned: kept, hasMore: reachable, resultsCut, results: rows.slice(0, kept) };
+  });
+}
+
 export async function personSearchTool(
   input: PersonSearchInput,
   principal: Principal
@@ -317,9 +349,14 @@ export async function personSearchTool(
 
   const data: FSTreeSearchResponse = await response.json();
   const entries = data.entries ?? [];
-  const results = entries
-    .map(mapEntry)
-    .filter((r): r is PersonSearchResult => r !== null);
+  const results: PersonSearchResult[] = [];
+  const positions: number[] = [];
+  entries.forEach((entry, position) => {
+    const row = mapEntry(entry);
+    if (row === null) return;
+    results.push(row);
+    positions.push(position);
+  });
 
   // Standardize places across the whole response in one pass. Best-effort.
   await standardizePlaces(
@@ -337,7 +374,7 @@ export async function personSearchTool(
     nextOffset <= PAGINATION_CAP &&
     (typeof data.results !== "number" || nextOffset < data.results);
 
-  return {
+  const answer: PersonSearchToolResponse = {
     query: echoQuery(input),
     totalMatches: data.results ?? 0,
     paginationCappedAt: PAGINATION_CAP,
@@ -346,6 +383,7 @@ export async function personSearchTool(
     hasMore,
     results,
   };
+  return fitPersonSearchAnswer(answer, positions);
 }
 
 export const personSearchToolSchema = {
