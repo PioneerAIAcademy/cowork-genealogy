@@ -492,7 +492,7 @@ For each `entry` in `response.entries`:
 - `totalMatches` ← `response.results`.
 - `paginationCappedAt` ← `4999` (constant).
 - `returned` ← mapped `results.length`, after any `resultsCut`.
-- `offset` ← `response.index ?? 0`.
+- `offset` ← `response.index`, else the input `offset`, else `0`.
 - `hasMore` ← `response.links?.next?.href != null`, the page has entries, `offset + response.entries.length` is at most 4999 (the deepest offset the tool accepts), and, when `response.results` is a number, `offset + response.entries.length < response.results`. A `resultsCut` overrides it (see Output).
 - `results` ← the mapped `PersonSearchResult[]`.
 
