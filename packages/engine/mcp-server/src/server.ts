@@ -105,7 +105,15 @@ import { allToolSchemas } from "./tool-schemas.js";
 // need `isError` set explicitly — the catch arms below cannot see them.
 import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
-import { FIND_REMINDER, NOTE_INSTRUCTIONS, SEARCH_REMINDER_ON, copyReminder, noteSearchReminder } from "./utils/note-reminder.js";
+import {
+  CONCLUSION_REMINDER,
+  FIND_REMINDER,
+  NOTE_INSTRUCTIONS,
+  SEARCH_REMINDER_ON,
+  copyReminder,
+  noteSearchReminder,
+  setsConclusion,
+} from "./utils/note-reminder.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
@@ -113,12 +121,14 @@ const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => 
  * The server's instructions and `user_tree_find`'s and `user_tree_copy`'s reminders are
  * sent only while user_tree_note is on the tool list, and a search's reminder only while
  * user_tree_copy, user_tree_note and user_tree_save all are, since its text names all
- * three: a reminder never names a tool missing from this server's list. A client that
+ * three. The reminder on a note's conclusion names user_tree_save and is sent only while
+ * that is on the list: a reminder never names a tool missing from this server's list. A client that
  * lists a tool but refuses its calls (the skill-case runner refuses every user_tree_
  * tool) still gets them (docs/specs/user-tree-tools-spec.md, "Keeping research notes").
  */
 const NOTES_ON = ADVERTISED_TOOLS.has("user_tree_note");
 const READS_ON = ADVERTISED_TOOLS.has("user_tree_read");
+const SAVE_LISTED = ADVERTISED_TOOLS.has("user_tree_save");
 const SAVES_ON = ["user_tree_copy", "user_tree_note", "user_tree_save"].every((t) => ADVERTISED_TOOLS.has(t));
 
 
@@ -610,7 +620,8 @@ export function createServer(principal: Principal): Server {
       try {
         const args = (request.params.arguments ?? {}) as unknown as UserTreeNoteInput;
         const result = await userTreeNoteTool(args, principal);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
+        const answer = SAVE_LISTED && setsConclusion(args) ? { reminder: CONCLUSION_REMINDER, ...result } : result;
+        return { content: [{ type: "text", text: JSON.stringify(answer) }] };
       } catch (error) {
         return thrownToolResult(error);
       }

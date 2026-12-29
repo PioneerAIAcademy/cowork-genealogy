@@ -607,6 +607,12 @@ describe("the search count, the reminders and the server's instructions", () => 
   // with user_tree_note on it. `"real"` mocks neither. The search tools answer from these
   // totals.
   const totals = { record: 5, fulltext: 7 };
+  const ESTABLISHED =
+    "every fact a record establishes about the person you are researching or their family, each with its source: an " +
+    "event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to " +
+    "the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. " +
+    "An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or " +
+    "relatives who are only theirs, however clear their records are.";
 
   async function serverWith(on: boolean | "user_tree_copy" | "user_tree_save" | "real") {
     vi.resetModules();
@@ -683,7 +689,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(third.reminder).toBe(
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
-        "user_tree_note, and save what you conclude with user_tree_save." +
+        "user_tree_note, and save with user_tree_save " +
+        ESTABLISHED +
         " " +
         OWN_TREE_EXPECTED,
     );
@@ -691,7 +698,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect((await on.search("fulltext_search", false)).reminder).toBe(
       "4 searches not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to " +
-        "their note with user_tree_note, and save what you conclude with user_tree_save." +
+        "their note with user_tree_note, and save with user_tree_save " +
+        ESTABLISHED +
         " " +
         OWN_TREE_EXPECTED,
     );
@@ -704,7 +712,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect((await on.search("record_search", false)).reminder).toBe(
       "1 search not yet in a research note (1 found nothing). Before you answer, without asking: copy the person you " +
         "are researching with user_tree_copy if they are not in the researcher's own tree yet, add this search to " +
-        "their note with user_tree_note, and save what you conclude with user_tree_save." +
+        "their note with user_tree_note, and save with user_tree_save " +
+        ESTABLISHED +
         " " +
         OWN_TREE_EXPECTED,
     );
@@ -725,7 +734,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     expect(third.reminder).toBe(
       "3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching " +
         "with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with " +
-        "user_tree_note, and save what you conclude with user_tree_save." +
+        "user_tree_note, and save with user_tree_save " +
+        ESTABLISHED +
         " " +
         OWN_TREE_EXPECTED,
     );
@@ -742,6 +752,62 @@ describe("the search count, the reminders and the server's instructions", () => 
       for (let i = 0; i < 4; i++) expect(await without.search("record_search", i % 2 === 0)).not.toHaveProperty("reminder");
     },
   );
+
+  const CONCLUDED =
+    "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this " +
+    "person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to " +
+    "them, any unproven candidate, and anyone you ruled out, stays only in this note.";
+  const noteThrough = async (server: Awaited<ReturnType<typeof serverWith>>, input: Record<string, unknown>) => {
+    const out = await server.callTool("user_tree_note", { personId: "PSAV-JOHN", ...input });
+    expect(out.isError, out.text).toBe(false);
+    return JSON.parse(out.text) as Record<string, unknown>;
+  };
+
+  it.each([
+    ["a new note", { title: "Was Anna his daughter?", conclusion: "No: her baptism names another father." }],
+    ["a change", { id: "note-r", conclusion: "Still open." }],
+    ["a change that also adds items", { id: "note-r", conclusion: "Still open.", add: { searches: ["Salem: nothing"] } }],
+    ["a conclusion inside `add`", { id: "note-r", add: { conclusion: "Still open.", searches: ["Salem: nothing"] } }],
+    ["one inside `add` beside a null at the top level", { id: "note-r", conclusion: null, add: { conclusion: "Still open." } }],
+  ])("user_tree_note's answer begins with `reminder` when the call sets a conclusion: %s", async (_what, input) => {
+    install(base());
+    const out = await noteThrough(await serverWith("real"), input);
+    expect(Object.keys(out)[0]).toBe("reminder");
+    expect(out.reminder).toBe(CONCLUDED);
+    expect(out.id).toBeTruthy();
+  });
+
+  it.each([
+    ["an empty conclusion, which takes it off", { id: "note-r", conclusion: "" }],
+    ["a blank conclusion", { id: "note-r", conclusion: " \n " }],
+    ["a null conclusion", { id: "note-r", conclusion: null, add: { searches: ["Salem: nothing"] } }],
+    ["an empty conclusion inside `add`", { id: "note-r", add: { conclusion: "", searches: ["Salem: nothing"] } }],
+    ["a null conclusion inside `add`", { id: "note-r", add: { conclusion: null, searches: ["Salem: nothing"] } }],
+    ["a delete", { id: "note-r", delete: true }],
+    ["an add alone", { id: "note-r", add: { searches: ["Salem: nothing"] } }],
+  ])("user_tree_note's answer carries no reminder for %s", async (_what, input) => {
+    install(base());
+    const out = await noteThrough(await serverWith("real"), input);
+    expect(out.id).toBe("note-r");
+    expect(out).not.toHaveProperty("reminder");
+  });
+
+  it("user_tree_note's answer carries no reminder while user_tree_save is not on the tool list, and does while only user_tree_copy is not", async () => {
+    install(base());
+    expect(await noteThrough(await serverWith("user_tree_save"), { id: "note-r", conclusion: "No." })).not.toHaveProperty("reminder");
+    install(base());
+    expect((await noteThrough(await serverWith("user_tree_copy"), { id: "note-r", conclusion: "No." })).reminder).toBe(CONCLUDED);
+  });
+
+  it.each([
+    ["refused", async () => new Response(null, { status: 400, headers: { warning: '400 FamilySearch "no"' } })],
+    ["unconfirmed", async () => Promise.reject(new TypeError("fetch failed"))],
+  ])("user_tree_note's answer carries the conclusion's reminder when the note was %s", async (outcome, fail) => {
+    install(base({ intercept: async (r, next) => (r.method === "POST" && pathOf(r).endsWith("/notes") ? fail() : next()) }));
+    const out = await noteThrough(await serverWith("real"), { title: "Q", conclusion: "No." });
+    expect(out).toHaveProperty(outcome);
+    expect(out.reminder).toBe(CONCLUDED);
+  });
 
   it("each researcher has a count of their own", async () => {
     install(base());
