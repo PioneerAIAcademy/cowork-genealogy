@@ -164,7 +164,8 @@ export const userTreeSaveSchema = {
     "like any fact. Other evidence for one goes in `Birth (alternate)`, `Christening " +
     "(alternate)`, `Death (alternate)` or `Burial (alternate)`: to keep the Birth " +
     "beside a new one, change its type to `Birth (alternate)`; to promote an " +
-    "alternate, change its type to `Birth` and change or remove the Birth. A save " +
+    "alternate, change its type to `Birth` and change or remove the Birth. A date or " +
+    "place you rejected is not saved as an alternate: it goes in the note, with why. A save " +
     "that would leave two of one is refused. A person from Family Tree is brought in " +
     "with user_tree_copy, not created here. Give a new person or source a `key` so " +
     "other entries in the same call can name it. Returns each entry this call wrote, " +

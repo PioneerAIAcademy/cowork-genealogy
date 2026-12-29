@@ -318,7 +318,9 @@ parameters are camelCase.
 - **A person has one `Birth`, `Christening`, `Death` and `Burial`.** A new one
   replaces the one the person has ("One of each vital"). Any further one is a
   fact of type `Birth (alternate)`, `Christening (alternate)`, `Death (alternate)`
-  or `Burial (alternate)`, which the model saves and reads like any other type.
+  or `Burial (alternate)`, which the model saves and reads like any other type. An
+  alternate is one the evidence leaves open. A date or place the model rejected is
+  not saved: it goes in the note, with why.
 - **`place` is written as the record gives it.** The tool keeps that text and
   adds `standard_place`; a read returns `place` only when it differs.
 - **`date` is written as the record gives it** (`Mar qtr 1851`, `abt 12 Mar
@@ -432,7 +434,8 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 > `Christening (alternate)`, `Death (alternate)` or `Burial (alternate)`: to
 > keep the Birth beside a new one, change its type to `Birth (alternate)`; to
 > promote an alternate, change its type to `Birth` and change or remove the
-> Birth. A save that would leave two of one is refused. A person from Family
+> Birth. A date or place you rejected is not saved as an alternate: it goes in
+> the note, with why. A save that would leave two of one is refused. A person from Family
 > Tree is brought in with user_tree_copy, not created here. Give a new person or
 > source a `key` so other entries in the same call can name it. Returns each
 > entry this call wrote, with its id; what was refused, unconfirmed or not sent,

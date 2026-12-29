@@ -55,6 +55,8 @@ describe("the descriptions that ask the model to load the save tools", () => {
     try {
       const d = (await client.listTools()).tools.find((t) => t.name === "user_tree_save")?.description ?? "";
       expect(d).toContain(`Save ${ESTABLISHED_FACTS} Everything else (candidates, people ruled out, searches, records that disagree,`);
+      // A lab run saved two birthplaces it had rejected as `Birth (alternate)`.
+      expect(d).toContain("A date or place you rejected is not saved as an alternate: it goes in the note, with why.");
     } finally {
       await client.close();
     }
