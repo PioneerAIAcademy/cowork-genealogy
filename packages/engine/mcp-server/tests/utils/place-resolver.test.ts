@@ -1836,3 +1836,114 @@ describe("familySearchSubdivisionNames: the places a subdivision's records may b
     expect(isFsBudgetExhausted(err)).toBe(true);
   });
 });
+
+// Shapes from the live API, 2026-12-28: name:"Buffalo, Erie, New York, United
+// States" scores State University of New York at Buffalo (whose own names
+// include "Buffalo") 100 and the city 84.
+describe("resolveStandardPlace: a place of the text's own name beats one that matches only through another name", () => {
+  const SUNY = "State University of New York at Buffalo, Buffalo, Erie, New York, United States";
+  const CITY = "Buffalo, Erie, New York, United States";
+  const buffalo = () => [
+    entry({ placeRepId: "suny", placeId: "10492519", fullName: SUNY, type: "School", score: 100 }),
+    entry({ placeRepId: "city", placeId: "904814", fullName: CITY, score: 84 }),
+  ];
+
+  it("picks the city over the higher-scored university, undated", async () => {
+    mockSearchPlace.mockResolvedValue(buffalo());
+    expect(await resolveStandardPlace(CITY)).toBe(CITY);
+  });
+
+  it("picks the city on the dated query and on the undated retry", async () => {
+    // A text ending in a state is `unverifiable`, so a dated answer is
+    // searched again undated: both picks must prefer the own name.
+    mockSearchPlace.mockResolvedValue(buffalo());
+    expect(await resolveStandardPlace("Buffalo, Erie, New York", { date: "1897" })).toBe(CITY);
+    expect(mockSearchPlace).toHaveBeenCalledTimes(2);
+  });
+
+  it("a dated namesake elsewhere does not stop the undated search the unconfirmed top hit calls for", async () => {
+    // Live, 2026-12-28: the 1821 query ranks Friedland first and a Bartenstein
+    // in another state low; the undated query gives the East Prussian town.
+    const TEXT = "Bartenstein, Kreis Bartenstein, Ostpreußen, Freistaat Preußen, Deutschland";
+    const RIGHT = "Bartenstein, East Prussia, Prussia, Germany";
+    mockSearchPlace.mockImplementation(async (_name, opts: { date?: number } = {}) =>
+      opts.date === 1821
+        ? [
+            entry({ placeRepId: "fr", placeId: "f", fullName: "Friedland, East Prussia, Prussia", score: 98 }),
+            entry({ placeRepId: "bw", placeId: "b", fullName: "Bartenstein, Schrozberg, Schwäbisch Hall, Baden-Württemberg, Germany", score: 61 }),
+          ]
+        : [
+            entry({ placeRepId: "ep", placeId: "e", fullName: RIGHT, score: 100 }),
+            entry({ placeRepId: "fr2", placeId: "f", fullName: "Friedland, East Prussia, Prussia, Germany", score: 96 }),
+          ],
+    );
+    expect(await resolveStandardPlace(TEXT, { date: "1821" })).toBe(RIGHT);
+  });
+
+  it("keeps the best match through another name when no entry has the text's own name", async () => {
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "c", placeId: "3932015", fullName: "Arsdorf, Redange, Luxembourg", score: 50 }),
+      entry({ placeRepId: "a", placeId: "10355380", fullName: "Arsdorf, Rambrouch, Redange, Luxembourg", score: 90 }),
+    ]);
+    expect(await resolveStandardPlace("Ueschdref, Luxembourg")).toBe("Arsdorf, Rambrouch, Redange, Luxembourg");
+  });
+
+  it("takes the settlement holding the top hit, not another place of that name in the county", async () => {
+    const HAMLET = "Buffalo, Hamburg, Erie, New York, United States";
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "ham", placeId: "h", fullName: HAMLET, score: 70 }),
+      entry({ placeRepId: "suny", placeId: "10492519", fullName: SUNY, type: "School", score: 100 }),
+      entry({ placeRepId: "city", placeId: "904814", fullName: CITY, score: 84 }),
+    ]);
+    expect(await resolveStandardPlace(CITY)).toBe(CITY);
+  });
+
+  it("does not take a namesake elsewhere, nor a place two levels above the top hit", async () => {
+    // Live, 2026-12-28: "Houston, Texas, United States" scores Houston County,
+    // Texas first and a Houston in Texas County, Missouri lower.
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "hc", placeId: "h", fullName: "Houston County, Texas, United States", type: "County", score: 100 }),
+      entry({ placeRepId: "mo", placeId: "m", fullName: "Houston, Texas, Missouri, United States", score: 90 }),
+    ]);
+    expect(await resolveStandardPlace("Houston, Texas, United States")).toBe("Houston County, Texas, United States");
+    __clearPlaceResolverCachesForTests();
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "nyc", placeId: "n", name: "New York City", fullName: "New York City, New York County, New York, United States", score: 100 }),
+      entry({ placeRepId: "st", placeId: "s", fullName: "New York, United States", type: "State", score: 90 }),
+    ]);
+    expect(await resolveStandardPlace("New York, New York, New York, United States")).toBe(
+      "New York City, New York County, New York, United States",
+    );
+  });
+
+  it("does not take a province over the city it holds: the parent must be a settlement", async () => {
+    // Live, 2026-12-28: Batangas City (Municipality) 100, Batangas (Province) 92.
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "bc", placeId: "c", name: "Batangas City", fullName: "Batangas City, Batangas, Philippines", type: "Municipality", score: 100 }),
+      entry({ placeRepId: "bp", placeId: "p", fullName: "Batangas, Philippines", type: "Province", score: 92 }),
+    ]);
+    expect(await resolveStandardPlace("Batangas, Batangas, Philippines")).toBe("Batangas City, Batangas, Philippines");
+  });
+
+  it("keeps the top hit when it already has the text's own name, though the settlement holding it has it too", async () => {
+    const WARD = `Buffalo, ${CITY}`;
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "in", placeId: "i", fullName: WARD, type: "Neighborhood or suburb", score: 100 }),
+      entry({ placeRepId: "city", placeId: "904814", fullName: CITY, score: 90 }),
+    ]);
+    expect(await resolveStandardPlace(CITY)).toBe(WARD);
+  });
+
+  it("compares the own name folded: case and accents aside", async () => {
+    mockSearchPlace.mockResolvedValue(buffalo());
+    expect(await resolveStandardPlace("BUFFÁLO, erie, New York, United States")).toBe(CITY);
+  });
+
+  it("applies the context filter first: a place of that name outside it is not chosen", async () => {
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "suny", placeId: "10492519", fullName: SUNY, type: "School", score: 100 }),
+      entry({ placeRepId: "wi", placeId: "w", fullName: "Buffalo, Buffalo, Wisconsin, United States", score: 90 }),
+    ]);
+    expect(await resolveStandardPlace(CITY)).toBe(SUNY);
+  });
+});

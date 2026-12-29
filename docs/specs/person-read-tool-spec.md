@@ -76,7 +76,7 @@ The tool returns simplified GEDCOMX. The top-level shape is always:
 }
 ```
 
-plus three conditional keys: `familySearches[]` and `removedFromTree[]` (below) and `notes[]`:
+plus four conditional keys: `familyRecords[]`, `familySearches[]` and `removedFromTree[]` (below) and `notes[]`:
 
 ```json
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
@@ -147,7 +147,14 @@ estate in the first five of both.
   read, the parent fan-out and these reads together, each capped at 10 seconds and
   skipped once the clock is spent. A merged sister (301) is followed once, as a merged
   parent is. A failed read yields no surname and never an error: the answer stands
-  without it.
+  without it. The same read gives her first Death fact with a year, else her first
+  Burial with one: its year, and its region, the part of its `standard_place` above
+  the country (a province, state or county, "United Kingdom" dropped as for the birth
+  country below), or the country when the place has one part; and its county, the
+  part below the state or province in a place of four parts or more (Perth, Lanark,
+  Ontario, Canada: Lanark), and in a United Kingdom place the part below the
+  constituent country (`countyOf`). No `standard_place`, no region and no county.
+  (`diedWhereAndWhen`)
 - **The family term.** The subject's surnames, plus each sibling surname that shares
   the subject's first three letters (any other sibling surname is a different name,
   not a spelling). When every one of them ends in `sen` or `son` (`ssen` and `sson`
@@ -155,13 +162,32 @@ estate in the first five of both.
   first three, the term is the wildcard `<those three letters>*s?n` (Engelsen,
   Engleson: `Eng*s?n`); otherwise it is the subject's surname. A wildcard needs three
   letters, so Olsen and Olson send `Olsen`. (`familySurnameTerm`)
-- **Quoting.** A surname or given name of more than one word is quoted
-  (`+"Van Dyke"`): unquoted, only its first word would be required.
+- **Quoting.** A surname, given name or place of more than one word is quoted
+  (`+"Van Dyke"`, `"New York"`): unquoted, only its first word would be required.
 - **The searches**, in order, deduplicated, at most four: `+<term> +<married surname>`
   for each sister's married surname that is not one of the family's own spellings;
   then, when a sibling spells the surname differently from the subject,
-  `+<term> +<subject's first given name>`. (`familySearchesFor`)
-- **The parent searches**, after those four, at most two, the mother's first and then
+  `+<term> +<subject's first given name>`. (`familySearchesFor`) None of these
+  carries a place or years.
+- **The narrowed sister searches**, after those four, at most two: for each sister
+  with a dated death, in the sisters' order, the same `+<term> +<married surname>`
+  again with `yearFrom` (that year), `yearTo` (that year plus 10), `count: 20`, and
+  `place` (her region, quoted when it has more than one word) when there is one. Its
+  `why` says it is the same search narrowed to where and after she died, or only
+  "after she died" when there is no place, for when the wide one returns too many.
+  Two sisters with the same married surname each get one, unless the place and year
+  are the same. One is left out when `person_read`'s own search for that sister, from
+  the same year in her county and region or her region alone, found records
+  (`familyRecords[]` below), and kept when that search found none or failed.
+
+  Both are kept because each finds a record the other misses. Measured with
+  `dev/try-fulltext-search.ts`: on the comparison test mary-crawford-largs-later-life
+  (2026-12-22) `+Crawford +Halliday` returns 16,281 results with the sister's Lanark
+  County, Ontario will not in the first 20; with `place: Ontario` and 1899–1909 (her
+  death in 1899, plus 10) it returns 93 with the will 7th (remeasured 2026-12-28). On gunhild-engelsen-in-1905 the
+  wide `+Eng*s?n +Holtan` finds a brother's 1905 estate in Wisconsin, a state where
+  the sister did not die, so a search narrowed to her death's place would miss it.
+- **The parent searches**, after the narrowed ones, at most two, the mother's first and then
   the father's: one per parent with a given name, `+"<parent's first given name> <subject's surname>" +<town>`,
   plus `+<birth country>`. The town comes from the latest dated Residence among the
   parents and the subject: the first part of its place (`standard_place`, else
@@ -199,14 +225,66 @@ estate in the first five of both.
 - **Never past a fixture.** With a starting-tree fixture set (`treeFixture`), the key
   is never built and no request is made: the fixture hides the answer.
 
-The tool description tells Claude to run each search it lists, passing its `yearFrom`,
-`yearTo` and `count` when given. That sentence is what
+The tool description tells Claude to run each search it lists, passing its `place`,
+`yearFrom`, `yearTo` and `count` when given. That sentence is what
 makes Claude run them: measured on gunhild-engelsen-in-1905 with no skill loaded, 3 runs
-of 3 ran `+Eng*s?n +Holtan` and reached the estate.
+of 3 ran `+Eng*s?n +Holtan` and reached the estate. It does not always: on the
+mary-crawford-largs-later-life rerun (build `01d821ec`, 2026-12-23) Claude followed a
+lead of its own and ran none of the six it was given. Hence `familyRecords[]`.
+
+### `familyRecords[]`
+
+A third conditional key, on `person_read`'s answer only, built in the same pass and
+under the same conditions as `familySearches[]` (the tree stops early, no fixture):
+
+```json
+{ "familyRecords": [
+  { "id": "ark:/61903/3:1:3Q9M-C39L-BS83-G", "title": "Lanark, Ontario, Canada Will 1899",
+    "recordDate": "1899", "familyNames": ["Elizabeth Halliday", "John Crawford"],
+    "keywords": "+Crawford +Halliday", "place": "+Ontario", "yearFrom": 1899, "yearTo": 1909 }
+] }
+```
+
+`person_read` runs the narrowed sister search itself, so the record is in front of
+Claude without a search it may skip. (`findSisterRecords`)
+
+- **Which sisters.** Each sister with a given name, a married surname that is not one
+  of the family's spellings, and a death with a year and a standardized place, at most
+  two searches. Sisters with the same married surname and place share one search.
+- **The search.** `fulltext_search` with the sister search's `keywords`, `place` the
+  county and region where she died as required terms (`+Lanark +Ontario`), or the
+  region alone when the tree gives no county (`+Ontario`), `yearFrom` her death's
+  year, `yearTo` that year plus 10, `count: 20`. Each runs on the read's own clock,
+  capped at 15 seconds; a failed, refused or late search yields no records and never
+  an error.
+- **Which records.** Only those whose `names` include a sister the search ran for (her
+  first given name with her married surname or a family spelling) and another of the
+  family: a person in the read (the subject, a parent or a sibling) by their first
+  given name with their own surname or a family spelling, or another sister by her
+  given name with her married surname (not the same sister under another husband's
+  surname). Any spelling the family's wildcard term takes counts as a family spelling
+  (`Eng*s?n`: Engelson, Engelsen; not Engstrom). Case and accents are ignored, and ø,
+  æ, œ, ß, ð, þ, ł, đ and ı are read as o, ae, oe, ss, d, th, l, d and i
+  (`foldTitleText`). A relative the tree lacks does not count. At most five per
+  search, in the order the search returned them. `familyNames` lists the matched
+  names, the sister's first. (`familyNamesIn`)
+- **Its description** tells Claude to open each with `image_read` before concluding.
+
+Measured live on 2026-12-27 (`dev/try-person-read.ts`): for mary-crawford-largs-later-life
+(M96F-V13), whose sister Elizabeth's death the tree places only in "Ontario, Canada",
+it returns five records, all Lanark wills or probate for Elizabeth Halliday naming a
+brother; her 1899 will (`3Q9M-C39L-BS83-G`, 7th in the narrowed search Claude was
+given and did not run) is first. The county alone was also
+measured: `+Crawford +Halliday` in `+Lanark +Ontario`, 1899–1909, returns 29 results,
+the first a 1907 Lanark land record naming Elizabeth Halliday and John Crawford. For
+gunhild-engelsen-in-1905 (M3XJ-1QQ) the sister's death is dated 1889 with no
+standardized place, so no search runs and there is no `familyRecords`; remeasured
+2026-12-28, `familySearches` holds three: the wide `+Eng*s?n +Holtan` and
+`+Eng*s?n +Gunhild`, then `+Eng*s?n +Holtan` narrowed to 1889–1899 with no place.
 
 ### `removedFromTree[]`
 
-A third conditional key, on `person_read`'s answer only (never on `readPerson`'s full
+A fourth conditional key, on `person_read`'s answer only (never on `readPerson`'s full
 read, so `user_tree_read` does not carry it): what was taken off the subject in Family
 Tree, from the subject's change log. Present only when something is listed.
 
@@ -251,7 +329,12 @@ Tree, from the subject's change log. Present only when something is listed.
     and link, read by description id through the same `fetchSourceDescriptions` the edges
     use, up to 100, all before the ranking: a description id does not say which site a
     source is from. Each is listed once, and not at all when the
-    read's own `sources[]` still holds it (re-attached since). A description that answers
+    read's own `sources[]` still holds it (re-attached since, or attached more than once
+    and only a duplicate removed), on the subject or on one of its edges. Both are judged
+    by the record the source names (a FamilySearch record's ARK, else its link, else its
+    title and citation), not by description id: each attachment of one record has its own
+    id, and on KNDX-MKG twelve of seventeen listed sources were still attached under
+    another. A description that answers
     under another id is matched through `idsBy`. One whose description cannot be read is
     left out.
 
@@ -479,7 +562,11 @@ fetched for the id the redirect landed on, not the id the caller passed.
     "`familySearches` may list ready `fulltext_search` queries that pair the " +
     "family surname, in every spelling its siblings used, with a sister's " +
     "married surname or the subject's given name, or a parent's plain name with the " +
-    "family's last town: run each, passing its yearFrom, yearTo and count when given. " +
+    "family's last town: run each, passing its place, yearFrom, yearTo and count when given. " +
+    "`familyRecords` lists records person_read already found, in the county, or the state " +
+    "or province, where a sister died and the years after, that name her and another of the " +
+    "family: open each with image_read before you conclude, since an estate or will there " +
+    "may name the subject. " +
     "`removedFromTree` lists what was taken off the subject in Family Tree, from its " +
     "change log: relatives detached (`personIds`) and sources removed, each with its " +
     "date and the reason given. A relative removed for want of a source may still be " +
@@ -1398,7 +1485,32 @@ another surname skipped (a Wilson with a stepfather Brown keeping the mother's s
 stepfather skipped, a `why` telling Claude to run the mother's search even when the
 father's finds nothing, a patronymic family
 none; none with no dated residence; a parent with no given name skipped; no years with
-no dated fact; after the other four); `readSisterSpouses` (no read once the deadline has passed);
+no dated fact; after the other four); `diedWhereAndWhen` (the region above the
+country, the country for a one-part place, "United Kingdom" dropped, a burial when no
+death is dated, no region without a standardized place, the county); `countyOf` (below
+a state or province, below a UK country in a four- or five-part place, none from a
+shorter place); `familyNamesIn` (the sister first with another of the family; none
+without the sister, with the sister alone, or with a relative the tree lacks; the
+family surname for the sister; case and accents ignored; any spelling the wildcard
+takes, and not Engstrom, Olsen or Hansen; ø read as o, so a lone initial is no match;
+another sister under her married surname, not a stranger of that surname, nor the
+sister under another husband's surname; ı read as i; another of
+the family under a family spelling); the wide sister searches
+kept with no place or years, and a narrowed one after them from a dated death (place,
+years and `count`), none without one, at most two, never displacing a wide one, one
+for each sister of the same married surname with another place or year; a
+multi-word region quoted, and a `why` naming no place or name the sister lacks; `readSisterSpouses` (no read once the deadline has passed);
+through `personReadTool`, `familyRecords` from the search in the county and region,
+the narrowed search then dropped; none and the narrowed search kept when the search
+fails; the region alone with no county; no search without a dated, standardized death;
+`count` 20 sent and at most five records kept in the search's order; through
+`findSisterRecords`, the family's wildcard spelling and another sister counted, at
+most two searches, one per married surname and place, shared between sisters with a
+record naming either kept, none for a family surname or a sister with no given name,
+none once the deadline has passed, and none from a search that outlives it; through
+`personReadTool`, a sister married twice not counted as another of the family, and a
+sister's narrowed search kept when only another sister of her married surname found
+records;
 and through `personReadTool`, one sister read and the field for a lost subject, no
 read and no field when the tree has a spouse, the parent searches for a lost subject
 whose sisters give no married surname, the answer kept when the sister read
@@ -1423,7 +1535,11 @@ followed, a `next` over plain http not followed, a `next` pointing back not read
 twice, page 1 kept when page 2 answers 404, a log read no further than the first page
 once the subject's read has used the 10 s reserve (on the read's own deadline), a
 removed source whose description answers 404 left out with one stderr line, a
-source titled when its description answers under another id, no key and one stderr line when the change log answers 403 or
+source titled when its description answers under another id, a removed source left out
+when the read still holds its record under another description id (a `www.` link with
+a query string matching, and a linkless source by title and citation) and one removed
+twice under two ids listed once, a source removed from the subject left out while an
+edge still holds its record, no key and one stderr line when the change log answers 403 or
 throws, no change-log read for a living subject, and no request at all under a
 starting-tree fixture; a relative whose `HEAD` answers 301 into a parent the read shows
 dropped, and one whose status read fails kept; `dropMergedRelatives` directly (a merged

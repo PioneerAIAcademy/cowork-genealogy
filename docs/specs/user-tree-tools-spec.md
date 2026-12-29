@@ -209,9 +209,11 @@ the question in front of it, so five things make them the easy and expected step
   `reminder` is instead: "Already in the researcher's own tree: before you
   search, read their notes and family with user_tree_read. If a note holds your
   research question, add to it by its id; if none does, open one with
-  user_tree_note." A `user_tree_note` call with no `id` always opens a new note,
-  so a researcher who comes back to a saved person would otherwise get a second
-  note on the same question. `user_tree_find`'s answer, when it returns one
+  user_tree_note." A `user_tree_note` call with no `id` changes the research note
+  with the same title, or the person's only research note when it sends no
+  `title`, and opens a new note only when no research note has its title; a call
+  whose title is worded differently still opens a second note on the same
+  question, which reading the notes first prevents. `user_tree_find`'s answer, when it returns one
   person, carries `reminder`: "Before you search, read this person's notes with user_tree_read;
   if none holds your research question, open one with user_tree_note."
 - **The server's instructions say it once a conversation.** The server's MCP
@@ -475,14 +477,17 @@ the answer, with what was refused, unconfirmed and not sent.
 | Parameter | Type | Notes |
 |---|---|---|
 | `personId` | string | Required. The saved person the question is about. |
-| `id` | string | The note to change or delete; without it, a new note. |
-| `title` | string | The research question. Needed for a new note; on a change, it renames the note. |
+| `id` | string | The note to change or delete. Without it, the call changes the person's research note with the same `title`, or their only research note when no `title` is sent; with no such note, it opens a new one. |
+| `title` | string | The research question. Needed to open a note. Without `id`, a research note with this title is changed; with `id`, it renames the note. |
 | `conclusion` | string | The answer so far, how sure, and why: a short paragraph. It replaces the note's conclusion; `""` takes it off. |
 | `add` | object | `{conflicts?, candidates?, ruled_out?, searches?, next_steps?}`, each a list of one-line items, added at the end of that list. |
 | `remove` | object | The same shape: items taken off, each matching an item's text exactly. |
 | `delete` | boolean | With `id` and nothing else: the note is deleted. |
 
 A key the tool does not take refuses the call with nothing sent, naming the key.
+`conclusion` and `remove` sent inside `add` are taken as the call's own
+`conclusion` and `remove` ("Notes"); no other key moves, and neither is in the
+input schema.
 
 ### `user_tree_merge`
 
@@ -971,7 +976,12 @@ The latest possible birth year is the earliest of these that the tree gives:
   wrote on the website, is read as `text`.
 - **A change is read, made and written whole.** `user_tree_note` reads the
   person (rule 1) and their notes (`GET .../persons/{pid}/notes`, as
-  `user_tree_read` does), and finds the note by its `id`. For each item in
+  `user_tree_read` does), and finds the note by its `id`. A call with no `id`
+  reads the notes too, and goes to the research note whose title is the call's,
+  compared trimmed and ignoring case, or, with no `title`, to the person's only
+  research note; such a change keeps the note's stored title. With no research
+  note of that title, it opens a new note. The researcher's own notes are never
+  found this way. For each item in
   `remove` it takes off one item with that exact text, puts each item in `add`
   at the end of its list, replaces
   `conclusion` and `title` when they are sent, and writes the note back whole
@@ -980,8 +990,14 @@ The latest possible birth year is the earliest of these that the tree gives:
 - **A note the researcher wrote is not changed.** A note whose stored text is not
   in the layout is refused for a change, saying it is the researcher's own; a
   new note holds the research. It may be deleted.
-- **Refused, with nothing sent:** a new note with no `title`, or with nothing but
-  `title`; `remove` on a new note; an `id` that is not among the person's notes;
+- **Refused, with nothing sent:** a `title` that is blank, with or without an
+  `id`; a call with no `id` that sends nothing but
+  `title`, or no `conclusion` and no item in `add` or `remove`; a key sent both
+  at the top level and inside `add`; after the notes are read, a new note with
+  no `title` (the person has no research note), `remove` on a new note, a call
+  with no `id` or `title` when the person has several research notes, and a
+  title two or more research notes share, each refusal listing the notes' `id`
+  and `title`; an `id` that is not among the person's notes;
   an item that is empty or holds a line break; a `conclusion` line that is a
   header; an item in `remove` that is not on the note, named; `delete` with
   anything but `id`; a change that would leave the note nothing but its title
@@ -998,7 +1014,11 @@ The latest possible birth year is the earliest of these that the tree gives:
   time budget, as a save does.
 - `user_tree_note` answers with the note's `id`, `title` and `characters`, the
   length of its stored text, and `warnings` when FamilySearch's 2xx carried a
-  `Warning` or saved a new note without giving its id; a delete answers `id`,
+  `Warning` or saved a new note without giving its id, or when a call with no
+  `id` replaced a conclusion that was there and is different: "this call had no
+  id, so it changed the note already on this person, `<id>`. Its conclusion was:
+  "`<old conclusion>`"." That one is given on a saved or an unconfirmed answer
+  alike, since the old conclusion may be gone; a delete answers `id`,
   `title` and `deleted: true`. Once the write
   is sent, a failure is returned, not thrown: `title`, the `id` when the note has
   one, and `refused`, `unconfirmed` or `notSent` with the reason. An unconfirmed
@@ -1007,6 +1027,33 @@ The latest possible birth year is the earliest of these that the tree gives:
   become a second note. Only a write that was saved sets the search count to
   zero: a 2xx, or a delete sent once more and answered 404 or 410, which the
   first send made.
+
+**Decided, for a call with no `id` and for keys inside `add`:**
+
+- **Two or more research notes with the same title are refused, each listed by
+  `id` and `title`.** The tool cannot tell which is meant, and trees already hold
+  such pairs. Taking the newest was considered; a read of the notes gives no
+  date to pick by.
+- **A match by title keeps the note's stored title.** The call's `title` is not
+  a rename; otherwise a difference in case alone would count as a change, get
+  past the "leaves the note as it was" refusal, and set the search count to zero.
+- **A call with no `id` that replaces a different conclusion says so in
+  `warnings`, with the old conclusion.** A new conversation that sends "Not yet
+  known." would otherwise erase an earlier answer unseen. Refusing was
+  considered; it brings back the retry that taking the call removes. A change
+  sent with an `id` answers as before.
+- **An empty `remove` (`{}`, `null` or lists with no items) or a null
+  `conclusion` inside `add` counts as not sent**, so it never clashes with the
+  top-level key. A `conclusion` of `""` inside `add` takes the conclusion off,
+  as the top-level one does.
+- **Only `conclusion` and `remove`, and only inside `add`, are moved.** Any other
+  unknown key, and anything but a list inside `remove`, is refused. The two keys
+  are not added to the input schema: the top level stays the documented place.
+- **`delete` still needs an `id`.** It never goes by title or by "the only note".
+- **A matched call is a change, not a new note.** It is sent to `.../notes/{id}`
+  through the change path, so `remove` works, the 10,000-character message is
+  the change's, and a lost answer is sent once more. The notes are read under
+  the researcher's lock the call already holds.
 
 ### Finding and reading
 
@@ -1409,7 +1456,8 @@ notes").
   parents of one child, a step-father and an adoptive mother of another), removes
   one parent and adds another in one save, changes subtypes and takes a source
   off one parent's link, opens a
-  research note and changes it with `user_tree_note`, reads it back, and compares names, relationships, fact types, standard dates,
+  research note and changes it with `user_tree_note`, sends two calls with its
+  title and no `id` and checks the person still has one note of that title, reads it back, and compares names, relationships, fact types, standard dates,
   standard places, each fact's sources and each note with what was sent. With
   `--copy` it copies a Family Tree person with their parents and spouses, times
   it, reads them back by their Family Tree ids, and copies them again to check

@@ -41,7 +41,9 @@
  *    conclusion, two searches, a next step), then adds a candidate and a search,
  *    removes a search and replaces the conclusion; reads it back with
  *    user_tree_read and compares every field, and the stored text's length with
- *    `characters`. Opens a second note and deletes it.
+ *    `characters`. Sends two calls with that note's title in another case and no
+ *    `id`, and checks both went to it and the person still has one note of that
+ *    title, under its stored title. Opens a second note and deletes it.
  * 5b. With --copy: reads that Family Tree person, then copies them with their
  *    parents and spouses (at most 5 people) with user_tree_copy, timed: the copy's
  *    time, printed on a COPY TIME line, is the one in the spec's "Writes that fail"
@@ -659,6 +661,15 @@ try {
   const storedText: string | undefined = (rawNotes.persons?.[0]?.notes ?? []).find((n: { id?: string }) => n.id === opened.id)?.text;
   console.log(`a: the note's stored text, as FamilySearch returns it:\n${storedText}`);
   check(storedText !== undefined && [...storedText].length === changed.characters, `note: \`characters\` (${changed.characters}) is the stored text's length (${storedText === undefined ? "none" : [...storedText].length})`);
+  // Two calls with the note's title (another case) and no id go to that note; neither opens a second.
+  const sameTitle = title.toUpperCase();
+  const byTitle1 = await userTreeNoteTool({ personId: a.id, title: sameTitle, add: { next_steps: ["Search Boston deaths for Jonas"] } }, LOCAL);
+  const byTitle2 = await userTreeNoteTool({ personId: a.id, title: sameTitle, add: { searches: [`Boston deaths 1825-1835, Jonas ${SURNAME}: 1830`] } }, LOCAL);
+  show("notes 4 and 5: two calls by title, no id", { byTitle1, byTitle2 });
+  check(byTitle1.id === opened.id && byTitle2.id === opened.id && noteOk(byTitle1) && noteOk(byTitle2), "notes 4 and 5: both went to the note by its title");
+  const byTitleRead = (await userTreeReadTool({ personIds: [a.id] }, LOCAL)).persons[0].notes ?? [];
+  const withTitle = byTitleRead.filter((n) => n.title.trim().toLowerCase() === title.toLowerCase());
+  check(withTitle.length === 1 && withTitle[0].title === title, `notes 4 and 5: one note with the title on a (${withTitle.length}), its title kept`);
   const spare = await userTreeNoteTool({ personId: a.id, title: "A note to delete", add: { next_steps: ["nothing"] } }, LOCAL);
   const removed = await userTreeNoteTool({ personId: a.id, id: spare.id, delete: true }, LOCAL);
   show("note 3 opened and deleted", { spare, removed });
