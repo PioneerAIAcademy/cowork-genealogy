@@ -225,9 +225,9 @@ this arm, then this line, in both arms:
      and their relatives, how many the tree holds as a fact, a relationship or a
      source. What is only in the note does not count, and neither does a person ruled
      out or a fact left uncertain.
-   - **problems**: a wrong person, a person the run ruled out in the tree (copied or
-     saved, whoever they are linked to), the same person saved twice, a wrong date or
-     place, or Claude asking permission to save.
+   - **problems**: a wrong person, a person in the tree whom the run ruled out or its
+     note lists as a candidate (copied or saved, whoever they are linked to), the same
+     person saved twice, a wrong date or place, or Claude asking permission to save.
 
 Keep both conversations. You need them in step 8.
 

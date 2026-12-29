@@ -611,8 +611,8 @@ describe("the search count, the reminders and the server's instructions", () => 
     "every fact a record establishes about the person you are researching or their family, each with its source: an " +
     "event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to " +
     "the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. " +
-    "Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear " +
-    "their records are.";
+    "An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or " +
+    "relatives who are only theirs, however clear their records are.";
 
   async function serverWith(on: boolean | "user_tree_copy" | "user_tree_save" | "real") {
     vi.resetModules();
@@ -756,7 +756,7 @@ describe("the search count, the reminders and the server's instructions", () => 
   const CONCLUDED =
     "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this " +
     "person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to " +
-    "them, and anyone you ruled out, stays only in this note.";
+    "them, any unproven candidate, and anyone you ruled out, stays only in this note.";
   const noteThrough = async (server: Awaited<ReturnType<typeof serverWith>>, input: Record<string, unknown>) => {
     const out = await server.callTool("user_tree_note", { personId: "PSAV-JOHN", ...input });
     expect(out.isError, out.text).toBe(false);

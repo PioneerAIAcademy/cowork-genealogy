@@ -63,7 +63,7 @@ export function copyReminder(rows: readonly UserTreeCopyRow[], readListed: boole
 export const CONCLUSION_REMINDER =
   "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on " +
   "this person and on their relatives. A no or an open question still leaves facts to save. What you could not " +
-  "tie to them, and anyone you ruled out, stays only in this note.";
+  "tie to them, any unproven candidate, and anyone you ruled out, stays only in this note.";
 
 /**
  * Whether a `user_tree_note` call wrote a conclusion: an empty one takes the conclusion
@@ -79,14 +79,16 @@ export function setsConclusion(input: UserTreeNoteInput): boolean {
  * search reminder. Asked for "what you conclude", 6 of 27 Desktop runs answered no or left the
  * question open and saved no fact. The text names whose facts to save, because a ruled-out
  * person is identified in their own records: asked for facts about "a person you have
- * identified in it", a Desktop run copied and saved the candidate it had ruled out.
+ * identified in it", a Desktop run copied and saved the candidate it had ruled out. It names
+ * unproven candidates too: while it named only people ruled out, a lab run saved as parents two
+ * people its note listed as candidates.
  */
 export const ESTABLISHED_FACTS =
   "every fact a record establishes about the person you are researching or their family, each with its source: an " +
   "event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to " +
   "the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. " +
-  "Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear " +
-  "their records are.";
+  "An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or " +
+  "relatives who are only theirs, however clear their records are.";
 
 /**
  * Why a write to the researcher's own tree needs no request: Desktop runs that loaded the save

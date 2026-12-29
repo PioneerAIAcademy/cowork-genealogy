@@ -37,10 +37,10 @@ depends on it is built.
   holds. A run that answers no, or leaves the question open, still saves them. A
   fact from a record the model cannot tie to the person goes in the note. A
   candidate or a person ruled out is never copied, or saved as a person, a
-  relationship or a fact, and nor is their own family, however clear their records
-  are: the records that rule someone out identify them. The tools check form (a
-  person has a name, an id that is named is in this tree) and never whether the
-  evidence is enough.
+  relationship or a fact, and nor are relatives who are only theirs, however clear
+  their records are: the records that rule someone out identify them. The tools
+  check form (a person has a name, an id that is named is in this tree) and never
+  whether the evidence is enough.
 - **Everything else is one note per research question, on the person the
   question is about.** A note belongs to exactly one person and is kept current
   as the research moves: old searches are condensed, not dropped. The model
@@ -173,7 +173,7 @@ the question in front of it, so six things make them the easy and expected step.
 - **The tools the model loads first ask for the save tools.** While
   `user_tree_copy`, `user_tree_note` and `user_tree_save` are all in
   `allToolSchemas`, `person_read`'s and `record_search`'s descriptions open with
-  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and, before you answer, save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
+  (`LOAD_SAVE_TOOLS`, `src/utils/note-reminder.ts`): "Before your first search, load user_tree_copy, user_tree_note and user_tree_save with ToolSearch if they are not loaded yet. Then, without being asked: copy the person you are researching with user_tree_copy, add your searches to their research note with user_tree_note as you go, and, before you answer, save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or relatives who are only theirs, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   A client that defers tools shows the model only their names until it loads them.
   `person_read` was in the first tool search of each of the 8 comparison sessions
   whose tester said which tools were loaded first (2026-12-17 to 21), and of each of
@@ -246,7 +246,7 @@ the question in front of it, so six things make them the easy and expected step.
   yet in a research note (2 found nothing). Before you answer, without asking:
   copy the person you are researching with user_tree_copy if they are not in the
   researcher's own tree yet, add these searches to their note with
-  user_tree_note, and save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. Someone you ruled out goes only in the note: do not copy or save them or their own family, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
+  user_tree_note, and save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is no or still open too. If you cannot tell whether the record is theirs, it goes in the note. An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them, or relatives who are only theirs, however clear their records are. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to write to it; it changes nothing in Family Tree."
   The parenthesis is left out when every search found something, and one search
   reads "1 search … add this search". A `user_tree_note` write, of any note, sets
   the count to zero; a save does not. The count is kept in memory for each
@@ -255,7 +255,7 @@ the question in front of it, so six things make them the easy and expected step.
   what this conversation has saved.
 - **A note's answer asks for the save when the conclusion is written.** When a
   `user_tree_note` call sets a conclusion, its answer begins with `reminder`
-  (`CONCLUSION_REMINDER`): "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to them, and anyone you ruled out, stays only in this note."
+  (`CONCLUSION_REMINDER`): "Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to them, any unproven candidate, and anyone you ruled out, stays only in this note."
   A note write sets the search count to zero, so a run that keeps its note is
   reminded least by its searches, and a no has a place in the note: of the 8 Claude
   Desktop runs on builds with `OWN_TREE_EXPECTED` that did not save, 6 had put a no or
@@ -411,8 +411,9 @@ before anything is sent throws a `RoutineAnswer`, as a save's does.
 > family, each with its source: an event, a residence, a relationship, or a
 > source on a fact the tree already holds. Do this when the answer to the
 > question is no or still open too. If you cannot tell whether the record is
-> theirs, it goes in the note. Someone you ruled out goes only in the note: do
-> not copy or save them or their own family, however clear their records are.
+> theirs, it goes in the note. An unproven candidate, or someone you ruled out,
+> goes only in the note: do not copy or save them, or relatives who are only
+> theirs, however clear their records are.
 > Everything else (candidates, people ruled out, searches, records that
 > disagree, what to try next) goes in a research note on the person, with
 > user_tree_note. The researcher installed these tools to keep their research in
@@ -1466,8 +1467,8 @@ notes").
     `delete` or an `add` alone, nor while `user_tree_save` is not on the tool list;
   - `LOAD_SAVE_TOOLS` and `user_tree_save`'s served description ask for every fact a
     record establishes about the person being researched or their family, whatever
-    the answer, and send a person ruled out to the note alone, and the description
-    still sends the rest to the note
+    the answer, and send an unproven candidate or a person ruled out to the note
+    alone, and the description still sends the rest to the note
     (`tests/packaging/load-save-tools.test.ts`);
   - a copy's answer carries the already-in-tree reminder when it names someone
     the tree held before, also beside a person it made, and not for the second
@@ -1585,11 +1586,11 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 | Off | Off: runs from 2026-12-15 to 2026-12-20, ten of them at `126eefd07` | Off | Off | 22 | 17 | 21 | 4 |
 | On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | Off | 5 | 0 | 4 | 0 |
 | Off | On: runs on 2026-12-21, four of them at `a4baf48f2` | Off | Off | 5 | 5 | 5 | 0 |
-| Off | On: runs on 2026-12-22, four of them at `e43e3b812` | On: main from `c419c190b` | Off | 5 | 5 | 5 | 0 |
+| Off | On: runs from 2026-12-22 to 2026-12-28 | On: main from `c419c190b` | Off | 13 | 11 | 13 | 0 |
 | On | On | either | Off | not counted yet | | | |
 | either | On | On | On | not counted yet | | | |
 
-No committed run is on a build with `OWN_TREE_EXPECTED`.
+Six of the 13 runs with the opening are on builds with `OWN_TREE_EXPECTED`: 5 saved and 6 kept a note.
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
 in Claude Desktop, and no run saved: about as low as Desktop's 1 of 43 with the

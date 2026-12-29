@@ -45,10 +45,10 @@ describe("the descriptions that ask the model to load the save tools", () => {
 
   // Asked to save what they concluded, 6 of 27 Desktop runs answered no or left it open and saved
   // nothing. Facts from a record that may be another person's still go in the note, and so does
-  // everything about a person ruled out, whose own records identify them.
+  // everything about a person ruled out, whose own records identify them, or not yet proven.
   it("asks for every fact a record establishes, whatever the answer, in the opening and in user_tree_save's served description, which still sends the rest to the note", async () => {
     expect(ESTABLISHED_FACTS).toContain("about the person you are researching or their family");
-    expect(ESTABLISHED_FACTS).toContain("Someone you ruled out goes only in the note: do not copy or save them");
+    expect(ESTABLISHED_FACTS).toContain("An unproven candidate, or someone you ruled out, goes only in the note: do not copy or save them");
     expect(ESTABLISHED_FACTS).toContain("when the answer to the question is no or still open too");
     expect(LOAD_SAVE_TOOLS).toContain(ESTABLISHED_FACTS);
     const client = await connectedClient("established-facts-test");
