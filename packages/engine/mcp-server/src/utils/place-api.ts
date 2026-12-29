@@ -161,8 +161,6 @@ const REMARK =
 const AMPERSAND = /&/g;
 const QUERY_OPERATORS = /[?*#~]/g;
 
-// Exported for the tool layer: place_search reads its leaf and qualifiers off
-// the SANITIZED name, the text the query was built from.
 /** A place text without its lowercase parenthetical remarks; the text itself when
  *  nothing else would be left. */
 export function withoutRemarks(name: string): string {
@@ -170,6 +168,8 @@ export function withoutRemarks(name: string): string {
   return bare.trim() ? bare : name;
 }
 
+// Exported for the tool layer: place_search reads its leaf and qualifiers off
+// the SANITIZED name, the text the query was built from.
 export function sanitizeForNameQuery(name: string): string {
   return withoutRemarks(name)
     .replace(AMPERSAND, " and ")
