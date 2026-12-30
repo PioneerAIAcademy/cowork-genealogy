@@ -30,7 +30,6 @@ import type {
   RecordSearchEvent,
   TreeMatch,
   RecordSearchToolResponse,
-  ResultsCutNote,
   PlaceField,
   OtherParentLine,
   RelativeNamedScan,
@@ -50,7 +49,9 @@ import {
   parseUpstreamErrorBody,
   echoQuery,
 } from "../utils/search-helpers.js";
+import type { ResultsCutNote } from "../types/results-cut.js";
 import { toArk } from "../utils/ark.js";
+import { fitRows } from "../utils/fit-rows.js";
 import { rootFieldText } from "../utils/record-index-fields.js";
 import { compactStagedRecordSearch } from "../utils/staged-compaction.js";
 import { fsFetch } from "../utils/fs-fetch.js";
@@ -1770,7 +1771,6 @@ export function fitRecordSearchAnswer(
   budget: number = TOOL_RESULT_CHAR_BUDGET,
 ): RecordSearchToolResponse {
   const rows = answer.results;
-  if (rows.length <= 1 || JSON.stringify(answer).length <= budget) return answer;
   const cutTo = (kept: number): RecordSearchToolResponse => {
     const shown = rows.slice(0, kept);
     const used = new Set(shown.map((r) => r.collectionId));
@@ -1806,17 +1806,7 @@ export function fitRecordSearchAnswer(
     if (collections) cut.collections = collections;
     return cut;
   };
-  // Compact JSON serializes each row on its own, so dropping a row shortens the
-  // answer by that row's length and its comma: drop from the end by that count,
-  // then check the whole, since the note and the collections change too.
-  const lengths = rows.map((r) => JSON.stringify(r).length + 1);
-  let kept = rows.length;
-  let over = JSON.stringify(cutTo(kept)).length - budget;
-  while (over > 0 && kept > 1) {
-    while (over > 0 && kept > 1) over -= lengths[--kept]!;
-    over = JSON.stringify(cutTo(kept)).length - budget;
-  }
-  return cutTo(kept);
+  return fitRows(answer, rows, cutTo, budget);
 }
 
 /** What the retries under the index's own names read and annotate: a search's

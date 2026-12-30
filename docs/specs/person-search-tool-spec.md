@@ -203,7 +203,7 @@ the same value.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Default 20, range 1–100. |
+| `count` | number | Results per call. Default 20, range 1–100. A page too long for one answer keeps only its first rows; see `resultsCut`. |
 | `offset` | number | 0-based index of the first result. Default 0, range 0–4999 (FamilySearch's search-depth limit). |
 
 This tool always searches the main shared FamilySearch Family Tree. The
@@ -254,9 +254,10 @@ the person.
 | `query` | object | Echo of the input fields the caller supplied. |
 | `totalMatches` | number | Total tree persons matching the query. |
 | `paginationCappedAt` | number | Hard limit on how deep pagination can reach (4999). When `totalMatches > paginationCappedAt`, the remainder is unreachable — narrow the query. |
-| `returned` | number | Number of results in this response (≤ `count`). |
+| `returned` | number | Number of results in this response (≤ `count`). After a `resultsCut`, the rows kept. |
 | `offset` | number | Echo of the input offset (0 if not supplied). |
-| `hasMore` | boolean | `true` when more pages are available: the response carries `links.next` and this page ends before `totalMatches`. The tree search sends `links.next` on its last page too, so the link alone does not decide. |
+| `hasMore` | boolean | `true` when more pages are available: the response carries `links.next` and this page ends before `totalMatches`. The tree search sends `links.next` on its last page too, so the link alone does not decide. After a `resultsCut`, `true` when its `nextOffset` is present and `false` when it is not. |
+| `resultsCut` | object \| undefined | Present **only** when the page's rows would carry the answer past `TOOL_RESULT_CHAR_BUDGET` characters as the server serializes it. The answer then keeps the page's first rows, each whole, as many as fit and never fewer than one: `shown` (rows kept), `of` (rows on the page), `nextOffset` (the `offset` that asks for the first row left out) and a one-sentence `note`. `nextOffset` counts FamilySearch's entries, including any the tool could not map, so paging by it neither repeats nor skips a person. It is absent when it would pass offset 4999, the deepest the tool accepts; the note then says to narrow the search. A page of one row is never cut. The same convention as `record_search`'s `resultsCut`. **Serialized before `results`.** |
 | `results` | PersonSearchResult[] | Ranked results, best-scoring first. |
 
 Each `PersonSearchResult`:
@@ -490,9 +491,9 @@ For each `entry` in `response.entries`:
 - `query` ← echo of supplied input.
 - `totalMatches` ← `response.results`.
 - `paginationCappedAt` ← `4999` (constant).
-- `returned` ← mapped `results.length`.
-- `offset` ← `response.index ?? 0`.
-- `hasMore` ← `response.links?.next?.href != null`, the page has entries, `offset + response.entries.length` is at most 4999 (the deepest offset the tool accepts), and, when `response.results` is a number, `offset + response.entries.length < response.results`.
+- `returned` ← mapped `results.length`, after any `resultsCut`.
+- `offset` ← `response.index`, else the input `offset`, else `0`.
+- `hasMore` ← `response.links?.next?.href != null`, the page has entries, `offset + response.entries.length` is at most 4999 (the deepest offset the tool accepts), and, when `response.results` is a number, `offset + response.entries.length < response.results`. A `resultsCut` overrides it (see Output).
 - `results` ← the mapped `PersonSearchResult[]`.
 
 ---
@@ -543,6 +544,8 @@ Reuse shared GedcomX types from `src/types/gedcomx.ts` where possible.
 - `mapEntry(entry)` — `FSTreeSearchEntry → PersonSearchResult` (the
   8-step procedure above).
 - `findMatchedPerson(entry)` — the person-by-id resolution in step 1.
+- `fitPersonSearchAnswer(answer, positions)` — the `resultsCut` cut, through
+  `fitRows` (`src/utils/fit-rows.ts`), which `record_search` uses too.
 
 ### `packages/engine/mcp-server/src/tool-schemas.ts`
 Add `personSearchToolSchema` to `allToolSchemas`.
@@ -589,6 +592,14 @@ Live smoke-test CLI, e.g.
 | 20 | Returns empty results on 200 with empty `entries` and on 204 | Zero-match handling |
 | 21 | Throws auth error when not authenticated | Auth propagation |
 | 22 | Throws on 401 with re-login guidance; on 400 with extracted detail | API errors |
+| 23 | A 100-row page of long rows is at most `TOOL_RESULT_CHAR_BUDGET` characters, with `resultsCut`, `returned` and `hasMore` set for the rows kept | Answer size |
+| 24 | The rows kept are the page's first rows, whole and in order | Answer size |
+| 25 | One more row would not fit | No over-cutting |
+| 26 | Paging by `nextOffset` returns every row once: from offset 0, from a later offset, and past entries the tool cannot map | Resume offset |
+| 27 | An answer that fits is unchanged and has no `resultsCut` | Answer size |
+| 28 | One row is kept however long it is, and a one-row page is not cut | Answer size |
+| 29 | `resultsCut` is serialized just before `results` | Field order |
+| 30 | A cut whose next offset would pass 4999 has no `nextOffset` and `hasMore: false`; at 4999 or under it is offered | Pagination cap |
 
 ### Smoke test
 

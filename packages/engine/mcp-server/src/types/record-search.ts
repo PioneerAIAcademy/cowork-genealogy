@@ -4,6 +4,7 @@
 import type { GedcomXField, SimplifiedGedcomX } from "./gedcomx.js";
 import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
+import type { ResultsCutNote } from "./results-cut.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { TreePersons } from "../utils/tree-persons.js";
 import type { CensusNote } from "../utils/census-note.js";
@@ -473,16 +474,6 @@ export interface RecordSearchToolResponse {
   // On a page whose rows would carry the answer past TOOL_RESULT_CHAR_BUDGET:
   // how many rows were kept and the offset for the rest. Same placement.
   resultsCut?: ResultsCutNote;
-}
-
-export interface ResultsCutNote {
-  /** Rows the answer keeps, the first ones of the page. */
-  shown: number;
-  /** Rows the page had before the cut. */
-  of: number;
-  /** The `offset` that asks for the first row left out. */
-  nextOffset: number;
-  note: string;
 }
 
 /** Why a `relativeNamed` scan stopped reading. */
