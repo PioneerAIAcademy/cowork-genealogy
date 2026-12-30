@@ -272,7 +272,11 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // installed these tools to keep their research and a write there needs no request (+128).
   // 16558 -> 16602: OWN_TREE_EXPECTED keeps an explicit instruction not to write to the
   // researcher's own tree in force ("unless they have said not to write to it", +44).
-  ["record_search", 16602],
+  // 16602 -> 17078: LOAD_SAVE_TOOLS asks for every fact a record establishes, whatever the
+  // answer, in place of "what you conclude", and keeps an unproven candidate
+  // and anyone ruled out in the note
+  // (+476; 3820 tool-level + 13258 params, measured independently from the compiled allToolSchemas).
+  ["record_search", 17078],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

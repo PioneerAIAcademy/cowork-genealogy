@@ -20,7 +20,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 import { getValidToken } from "../../src/auth/refresh.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { readFileSync } from "node:fs";
-import { userTreeSaveTool, countedYear, isDeceased, GENDERS, RELATIONSHIP_TYPES } from "../../src/tools/user-tree-save.js";
+import { userTreeSaveTool, userTreeSaveSchema, countedYear, isDeceased, GENDERS, RELATIONSHIP_TYPES } from "../../src/tools/user-tree-save.js";
 import { userTreeReadTool } from "../../src/tools/user-tree-read.js";
 import { RecordUnavailable, fetchRecordBody } from "../../src/tools/record-read.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
@@ -241,6 +241,12 @@ describe("the advertised schema", () => {
   it("takes the relationship types simplified GedcomX has, and no others", () => {
     const enums = JSON.parse(readFileSync(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url), "utf8"));
     expect([...RELATIONSHIP_TYPES].sort()).toEqual([...enums.$defs.relationship_type.enum].sort());
+  });
+
+  it("says a new fact or name the tree already holds is refused, and to change that one by its id", () => {
+    expect(userTreeSaveSchema.description).toContain(
+      "A new fact or name the person or couple already holds, with the same type, date, place and value, or sent twice in one call, is refused: change the one there by its id.",
+    );
   });
 });
 
@@ -616,6 +622,29 @@ describe("a new person", () => {
     expect(resolveStandardPlace).toHaveBeenCalledTimes(resolverCalls);
     const birth = creates()[0].body.persons[0].facts[0];
     expect(birth.place).toEqual(resolverCalls === 0 ? { original: place, description: `${API}/platform/places/description/1234` } : { original: place });
+  });
+
+  it.each([
+    ["names no remark", "Lviv, Galicia, Austria"],
+    ["ends in a lowercase remark", "Lviv, Galicia, Austria (now Ukraine)"],
+  ])("leaves a resolved place unlinked when it is in another country than a text that %s", async (_label, place) => {
+    vi.mocked(resolveStandardPlace).mockResolvedValue("Galicia, Spain");
+    vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
+    install(base());
+    await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1801", place }] }] });
+    expect(resolveStandardPlace).toHaveBeenCalledTimes(1);
+    expect(creates()[0].body.persons[0].facts[0].place).toEqual({ original: place });
+  });
+
+  it("links a resolved place that agrees with the text once its remark is set aside", async () => {
+    vi.mocked(resolveStandardPlace).mockResolvedValue("Boston, Suffolk, Massachusetts, United States");
+    vi.mocked(standardPlaceToRepId).mockResolvedValue("1234");
+    install(base());
+    await save({ persons: [{ key: "a", gender: "Male", names: [{ given: "Zeb", surname: "Aitest" }], facts: [{ type: "Birth", date: "1801", place: "Boston, Massachusetts (now part of Greater Boston)" }] }] });
+    expect(creates()[0].body.persons[0].facts[0].place).toEqual({
+      original: "Boston, Massachusetts (now part of Greater Boston)",
+      description: `${API}/platform/places/description/1234`,
+    });
   });
 
   it("gives a written fact's standard place as user_tree_read does, not as the write's answer names it, and asks for English", async () => {
@@ -1855,7 +1884,7 @@ describe("sources", () => {
           names: [{ given: "Zeb", surname: "Aitest" }, { given: "Zebulon", surname: "Aitest", type: "AlsoKnownAs", sources: [{ ref: "bible" }] }],
           facts: [
             { type: "Residence", date: "1850", place: "Boston" },
-            { type: "Residence", date: "1850", place: "Boston" },
+            { type: "Residence", date: "1851", place: "Boston" },
             { type: "Occupation", value: "Cooper", sources: [{ ref: "bible" }] },
             { type: "Birth", date: "1820", sources: [{ ref: "bible" }] },
           ],
@@ -2085,5 +2114,190 @@ describe("waiting for the session-tree lock", () => {
       await held;
       vi.useRealTimers();
     }
+  });
+});
+
+// More saves must not mean the same fact saved twice: the one-of-each-vital rule covers only
+// Birth, Christening, Death and Burial, and a copy may already have brought a fact in.
+describe("a fact or name the tree already holds", () => {
+  it("a new fact matching one the person holds, by type, date, place and value, is refused with its id, and nothing is sent", async () => {
+    for (const dup of [
+      { type: "Residence", date: "1850", place: "Boston" },
+      { type: "residence", date: " 1850 ", place: "boston," },
+    ]) {
+      install(base());
+      const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [dup] }] }).catch((e) => e);
+      expect(out).toBeInstanceOf(RoutineAnswer);
+      expect(out.message).toMatch(/PSAV-JOHN already has this Residence \(f-res, 1850, Boston\): leave it out, or change f-res by its id/);
+      expect(onlyGets()).toBe(true);
+    }
+    install(base({ persons: [johnWith({ id: "f-occ", type: "Occupation", value: "Cooper" })] }));
+    const occ = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "cooper" }] }] }).catch((e) => e);
+    expect(occ.message).toMatch(/PSAV-JOHN already has this Occupation \(f-occ/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a new fact that differs in date, place, value or type is saved", async () => {
+    for (const f of [
+      { type: "Residence", date: "1851", place: "Boston" },
+      { type: "Residence", date: "1850", place: "Salem" },
+      { type: "Residence", date: "1850" },
+      { type: "Census", date: "1850", place: "Boston" },
+    ]) {
+      install(base());
+      const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [f] }] });
+      expect(out.refused).toBeUndefined();
+      expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    }
+    install(base({ persons: [johnWith({ id: "f-occ", type: "Occupation", value: "Cooper" })] }));
+    await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Barrel maker" }] }] });
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+  });
+
+  it("a fact removed in the same call may be sent again new, and a change by id is not a duplicate", async () => {
+    install(base());
+    await save({ persons: [{ id: "PSAV-JOHN", remove: ["f-res"], facts: [{ type: "Residence", date: "1850", place: "Boston" }] }] });
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    install(base());
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", date: "1850", place: "Boston" }] }] });
+    expect(out.refused).toBeUndefined();
+  });
+
+  it("the same new fact twice in one call is refused, and nothing is sent", async () => {
+    install(base());
+    const out = await save({
+      persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "Cooper" }, { type: "Occupation", value: "Cooper " }] }],
+    }).catch((e) => e);
+    expect(out).toBeInstanceOf(RoutineAnswer);
+    expect(out.message).toMatch(/PSAV-JOHN is sent the same Occupation twice in this call: send it once/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a new name matching one the person holds, by its parts and type, is refused with its id; a name of another type or spelling is saved", async () => {
+    for (const dup of [
+      { given: "Johnny", surname: "Doe" },
+      { given: " johnny", surname: "DOE" },
+      { given: "Johnny", surname: "Doe", type: "BirthName" },
+    ]) {
+      install(base());
+      const out = await save({ persons: [{ id: "PSAV-JOHN", names: [dup] }] }).catch((e) => e);
+      expect(out).toBeInstanceOf(RoutineAnswer);
+      expect(out.message).toMatch(/PSAV-JOHN already has the name Johnny Doe \(n-alt\): leave it out, or change n-alt by its id/);
+      expect(onlyGets()).toBe(true);
+    }
+    for (const n of [{ given: "Johnny", surname: "Doe", type: "Nickname" }, { given: "Jonathan", surname: "Doe" }]) {
+      install(base());
+      const out = await save({ persons: [{ id: "PSAV-JOHN", names: [n] }] });
+      expect(out.refused).toBeUndefined();
+      expect(onlyGets()).toBe(false);
+    }
+  });
+
+  it("a fact or name changed by id in the same call is held as it will be after the save", async () => {
+    install(base());
+    const moved = await save({
+      persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", date: "1860" }, { type: "Residence", date: "1850", place: "Boston" }] }],
+    });
+    expect(moved.refused).toBeUndefined();
+    expect(factPosts("PSAV-JOHN").length).toBeGreaterThan(0);
+    install(base());
+    const onto = await save({
+      persons: [{ id: "PSAV-JOHN", facts: [{ id: "f-res", date: "1860" }, { type: "Residence", date: "1860", place: "Boston" }] }],
+    }).catch((e) => e);
+    expect(onto.message).toMatch(/PSAV-JOHN already has this Residence \(f-res, 1860, Boston\): leave it out, or change f-res by its id/);
+    expect(onlyGets()).toBe(true);
+    install(base());
+    const renamed = await save({ persons: [{ id: "PSAV-JOHN", names: [{ id: "n-alt", given: "Jack" }, { given: "Johnny", surname: "Doe" }] }] });
+    expect(renamed.refused).toBeUndefined();
+    expect(onlyGets()).toBe(false);
+  });
+
+  it("a new fact sent with only standard_place is compared by that place", async () => {
+    install(base());
+    const out = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Residence", date: "1850", standard_place: "Boston" }] }] }).catch((e) => e);
+    expect(out.message).toMatch(/PSAV-JOHN already has this Residence \(f-res, 1850, Boston\)/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("dates whose numbers differ in order are not the same; separators of another kind are", async () => {
+    install(base({ persons: [johnWith({ id: "f-cen", type: "Census", date: "1/11/1850", place: "Boston" })] }));
+    const other = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Census", date: "11/1/1850", place: "Boston" }] }] });
+    expect(other.refused).toBeUndefined();
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    install(base({ persons: [johnWith({ id: "f-cen", type: "Census", date: "1/11/1850", place: "Boston" })] }));
+    const same = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Census", date: "1-11-1850", place: "Boston" }] }] }).catch((e) => e);
+    expect(same.message).toMatch(/PSAV-JOHN already has this Census \(f-cen/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a combining mark is part of the text: a value differing only in a vowel sign is saved, the same value is refused", async () => {
+    install(base({ persons: [johnWith({ id: "f-occ", type: "Occupation", value: "किसान" })] }));
+    const other = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "कुसान" }] }] });
+    expect(other.refused).toBeUndefined();
+    expect(factPosts("PSAV-JOHN")).toHaveLength(1);
+    install(base({ persons: [johnWith({ id: "f-occ", type: "Occupation", value: "किसान" })] }));
+    const same = await save({ persons: [{ id: "PSAV-JOHN", facts: [{ type: "Occupation", value: "किसान" }] }] }).catch((e) => e);
+    expect(same.message).toMatch(/PSAV-JOHN already has this Occupation \(f-occ/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a new Death the living rule keeps as `Death (alternate)` is refused when the person holds that alternate, and a different one is saved", async () => {
+    install({ groups: [GROUP], persons: [linkedWithAlt(), familyTreePerson({ living: true })] });
+    const same = await save({ persons: [{ id: "PLNK-001", facts: [{ type: "Death", date: "1860" }] }] }).catch((e) => e);
+    expect(same).toBeInstanceOf(RoutineAnswer);
+    expect(same.message).toMatch(/PLNK-001 already has this Death \(alternate\) \(l-dalt, 1860\), which their new Death would be saved as: leave it out, or change l-dalt by its id/);
+    expect(onlyGets()).toBe(true);
+    install({ groups: [GROUP], persons: [linkedWithAlt(), familyTreePerson({ living: true })] });
+    const other = await save({ persons: [{ id: "PLNK-001", facts: [{ type: "Death", date: "1861" }] }] });
+    expect(factPosts("PLNK-001").map((r) => r.body.persons[0].facts[0])).toEqual([
+      expect.objectContaining({ type: "data:,Death%20(alternate)", date: { original: "1861" } }),
+    ]);
+    expect(other.persons[0].facts).toEqual([expect.objectContaining({ type: "Death (alternate)", date: "1861" })]);
+  });
+
+  it("a new Death the living rule keeps as `Death (alternate)` is refused when the same call sends that alternate new too", async () => {
+    install({ groups: [GROUP], persons: [linked(), familyTreePerson({ living: true })] });
+    const pair = await save({
+      persons: [{ id: "PLNK-001", facts: [{ type: "Death", date: "1862" }, { type: "Death (alternate)", date: "1862" }] }],
+    }).catch((e) => e);
+    expect(pair).toBeInstanceOf(RoutineAnswer);
+    expect(pair.message).toMatch(/PLNK-001 is sent the same Death \(alternate\) twice in this call, the new Death being saved as one: send it once/);
+    expect(onlyGets()).toBe(true);
+    install({ groups: [GROUP], persons: [linked(), familyTreePerson({ living: true })] });
+    await save({ persons: [{ id: "PLNK-001", facts: [{ type: "Death", date: "1862" }, { type: "Death (alternate)", date: "1863" }] }] });
+    expect(factPosts("PLNK-001").flatMap((r) => r.body.persons[0].facts).map((f: { date?: { original?: string } }) => f.date?.original).sort()).toEqual(["1862", "1863"]);
+  });
+
+  it("a fact's type changed to `Death` by id, which the living rule keeps as `Death (alternate)`, is refused when the same call sends that alternate new", async () => {
+    const withRes = (): FakePerson => ({ ...linked(), facts: [{ id: "l-res", type: "Residence", date: "1860" }] });
+    install({ groups: [GROUP], persons: [withRes(), familyTreePerson({ living: true })] });
+    const pair = await save({
+      persons: [{ id: "PLNK-001", facts: [{ id: "l-res", type: "Death" }, { type: "Death (alternate)", date: "1860" }] }],
+    }).catch((e) => e);
+    expect(pair).toBeInstanceOf(RoutineAnswer);
+    expect(pair.message).toMatch(/PLNK-001's fact l-res, changed to Death, is saved as Death \(alternate\) \(l-res, 1860\), the same as a new fact this call sends: leave the new one out/);
+    expect(onlyGets()).toBe(true);
+    install({ groups: [GROUP], persons: [withRes(), familyTreePerson({ living: true })] });
+    await save({ persons: [{ id: "PLNK-001", facts: [{ id: "l-res", type: "Death" }, { type: "Death (alternate)", date: "1861" }] }] });
+    const written = factPosts("PLNK-001").flatMap((r) => r.body.persons[0].facts);
+    expect(written.map((f: { type: string; date?: { original?: string } }) => `${f.type} ${f.date?.original}`).sort()).toEqual([
+      "data:,Death%20(alternate) 1860",
+      "data:,Death%20(alternate) 1861",
+    ]);
+  });
+
+  it("a new person sent the same fact or name twice is refused, and nothing is sent", async () => {
+    install(base());
+    const facts = await save({
+      persons: [{ gender: "Male", names: [{ given: "Ezra", surname: "Pine" }], facts: [{ type: "Occupation", value: "Cooper" }, { type: "occupation", value: "cooper" }] }],
+    }).catch((e) => e);
+    expect(facts.message).toMatch(/persons\[0\] has the same Occupation twice: send it once/);
+    expect(onlyGets()).toBe(true);
+    install(base());
+    const names = await save({
+      persons: [{ gender: "Male", names: [{ given: "Ezra", surname: "Pine" }, { given: "ezra", surname: "PINE" }] }],
+    }).catch((e) => e);
+    expect(names.message).toMatch(/persons\[0\] has the name Ezra Pine twice: send it once/);
+    expect(onlyGets()).toBe(true);
   });
 });

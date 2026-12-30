@@ -768,4 +768,36 @@ describe("user_tree_save relationships", () => {
     await expect(save(input)).rejects.toThrow(why);
     expect(onlyGets()).toBe(true);
   });
+
+  // A copy brings a couple's facts in; a save adding the same Marriage again would hold it twice.
+  it("a new couple fact matching one the couple holds is refused with its id; one with another date is saved; the same fact twice in one call is refused", async () => {
+    install({ couples: [COUPLE_FM()] });
+    const dup = await save({ relationships: [{ id: "CPL-FM", facts: [{ type: "Marriage", date: "1828" }] }] }).catch((e) => e);
+    expect(dup.message).toMatch(/couple CPL-FM already has this Marriage \(cf-m, 1828\): leave it out, or change cf-m by its id/);
+    expect(onlyGets()).toBe(true);
+
+    install({ couples: [COUPLE_FM()] });
+    const other = await save({ relationships: [{ id: "CPL-FM", facts: [{ type: "Marriage", date: "1829" }] }] });
+    expect(other.refused).toBeUndefined();
+    expect(onlyGets()).toBe(false);
+
+    install({ couples: [COUPLE_FM()] });
+    const twice = await save({
+      relationships: [{ type: "Couple", person1: H2, person2: W2, facts: [{ type: "Marriage", date: "1832" }, { type: "marriage", date: "1832" }] }],
+    }).catch((e) => e);
+    expect(twice.message).toMatch(/is sent the same Marriage twice in this call: send it once/);
+    expect(onlyGets()).toBe(true);
+  });
+
+  it("a new couple fact kept as a note is compared with the couple's notes; one with another date is saved", async () => {
+    const notes = { "CPL-FM": [{ id: "cn-1", subject: "Engagement", text: "Date: 1827" }] };
+    install({ couples: [COUPLE_FM()], notes });
+    const dup = await save({ relationships: [{ id: "CPL-FM", facts: [{ type: "Engagement", date: "1827" }] }] }).catch((e) => e);
+    expect(dup.message).toMatch(/couple CPL-FM already has this Engagement \(cn-1, 1827\): leave it out, or change cn-1 by its id/);
+    expect(onlyGets()).toBe(true);
+    install({ couples: [COUPLE_FM()], notes });
+    const other = await save({ relationships: [{ id: "CPL-FM", facts: [{ type: "Engagement", date: "1826" }] }] });
+    expect(other.refused).toBeUndefined();
+    expect(onlyGets()).toBe(false);
+  });
 });
