@@ -1621,7 +1621,7 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 | On (`TOOL_SEARCH=1`) | Off: runs on 2026-12-20 and 21, at `126eefd07` | Off | Off | Off | 5 | 0 | 4 | 0 |
 | Off | On: runs on 2026-12-21, four of them at `a4baf48f2` | Off | Off | Off | 5 | 5 | 5 | 0 |
 | Off | On | On: runs from 2026-12-22 to 2026-12-28, main from `c419c190b` | Off | Off | 7 | 6 | 7 | 0 |
-| Off | On | On | On: runs on 2026-12-28, main from `b47289366`, eleven of them at `899970de8` | Off | 16 | 15 | 16 | 0 |
+| Off | On | On | On: runs on 2026-12-28 and 29, main from `b47289366`, eleven of them at `899970de8` | Off | 19 | 17 | 19 | 0 |
 | On | On | either | either | Off | not counted yet | | | |
 | either | On | On | On | On | not counted yet | | | |
 
@@ -1637,7 +1637,7 @@ already in the tree is below.
 **How often a save adds someone already in the tree.** Across conversations: not
 measured. A lite run is one conversation, so a person saved again in a later one, the
 case the save's lack of a look-alike check is mostly about, never appears in it.
-Within one conversation: **0 of 80** people that saves created, in 29 runs, were the
+Within one conversation: **0 of 83** people that saves created, in 31 runs, were the
 same person as someone already in the run's tree.
 
 Each lite run starts with an empty tree of its own, so "already in the tree" means
@@ -1740,7 +1740,7 @@ print('\n%d people created by saves, in %d runs' % (people, runs))
 "
 ```
 
-Each candidate pair was read against its run, and each of the 80 was compared with
+Each candidate pair was read against its run, and each of the 83 was compared with
 the people created before it in its run. None is the same person:
 
 - clara-gonzalez-daughter, `run-2026-12-20_21-28-26`: two Zulema de Jesús Silva
@@ -1759,6 +1759,9 @@ the people created before it in its run. None is the same person:
   Josefa Segovia, born 1845, and the saved Juan Martínez and Dolores Milans, born
   1844. The same conclusion: the copied couple are a different Adela's parents, and
   the run saves Adela's own as new people.
+- nicolas-uhres-birth, `run-2026-12-29_11-53-57`: the copied Johann Uhres, born 1883,
+  and a saved Johann Uhres with no date. Grandson and grandfather: the first is
+  Nicolas's son, the second his father.
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line
