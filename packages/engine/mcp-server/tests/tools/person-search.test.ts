@@ -22,6 +22,7 @@ import {
   findMatchedPerson,
 } from "../../src/tools/person-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
+import { TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
 import type {
   FSTreeSearchEntry,
   FSTreeSearchResponse,
@@ -513,6 +514,181 @@ describe("personSearchTool envelope", () => {
     expect(result.totalMatches).toBe(42);
     expect(result.paginationCappedAt).toBe(4999);
     expect(result.hasMore).toBe(false);
+  });
+});
+
+// ─── Answer size ────────────────────────────────────────────────────────
+
+describe("personSearchTool answer size", () => {
+  const QUERY = { surname: "Testerman", birthPlace: "Exampleland", count: 100 };
+
+  /** One tree person whose row serializes to roughly `facts` × 100 characters. */
+  function treeEntry(i: number, facts = 6, pad = ""): FSTreeSearchEntry {
+    const id = `T${String(i).padStart(4, "0")}-XYZ`;
+    return {
+      id,
+      score: 5,
+      confidence: 3,
+      content: {
+        gedcomx: {
+          persons: [
+            {
+              id,
+              gender: { type: "http://gedcomx.org/Male" },
+              names: [
+                {
+                  type: "http://gedcomx.org/BirthName",
+                  preferred: true,
+                  nameForms: [
+                    {
+                      parts: [
+                        { type: "http://gedcomx.org/Given", value: `Given${i}` },
+                        { type: "http://gedcomx.org/Surname", value: "Testerman" },
+                      ],
+                    },
+                  ],
+                },
+              ],
+              facts: Array.from({ length: facts }, (_, j) => ({
+                type: "http://gedcomx.org/Residence",
+                date: { original: `${1800 + j}` },
+                place: { original: `Township ${i}-${j}, a long county name, a long state name${pad}` },
+              })),
+            },
+          ],
+        },
+      },
+    } as unknown as FSTreeSearchEntry;
+  }
+
+  /** FamilySearch's tree search over `pool`, honouring the offset and count sent. */
+  function servePool(pool: FSTreeSearchEntry[], poolStart = 0) {
+    mockFetch.mockImplementation(async (url: unknown) => {
+      const params = new URL(String(url)).searchParams;
+      const offset = Number(params.get("offset"));
+      const count = Number(params.get("count"));
+      return makeOkResponse({
+        results: poolStart + pool.length,
+        index: offset,
+        links: { next: { href: "https://api.familysearch.org/platform/tree/search" } },
+        entries: pool.slice(offset - poolStart, offset - poolStart + count),
+      });
+    });
+  }
+
+  const pool = (n: number, facts = 6) => Array.from({ length: n }, (_, i) => treeEntry(i, facts));
+  const ids = (rows: { personId: string }[]) => rows.map((r) => r.personId);
+
+  it("23. keeps a 100-row page of long rows within the budget and says it was cut", async () => {
+    servePool(pool(100));
+    const out = await personSearchTool(QUERY, LOCAL);
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(out.results.length).toBeGreaterThan(1);
+    expect(out.results.length).toBeLessThan(100);
+    expect(out.returned).toBe(out.results.length);
+    // The page reached the total, so only the cut makes more rows available.
+    expect(out.hasMore).toBe(true);
+    const kept = out.results.length;
+    expect(out.resultsCut).toEqual({
+      shown: kept,
+      of: 100,
+      nextOffset: kept,
+      note:
+        `Only the first ${kept} of this page's 100 rows fit in one answer. ` +
+        `Send the same search with offset ${kept} for the rest, or a smaller count.`,
+    });
+  });
+
+  it("24. keeps the page's first rows, whole and in order", async () => {
+    const entries = pool(100);
+    servePool(entries);
+    const out = await personSearchTool(QUERY, LOCAL);
+    expect(out.results).toEqual(entries.slice(0, out.results.length).map((e) => mapEntry(e)));
+  });
+
+  it("25. cuts no more than it must: one more row would not fit", async () => {
+    const entries = pool(100);
+    servePool(entries);
+    const out = await personSearchTool(QUERY, LOCAL);
+    const oneMore = { ...out, results: [...out.results, mapEntry(entries[out.results.length]!)] };
+    expect(JSON.stringify(oneMore).length).toBeGreaterThan(TOOL_RESULT_CHAR_BUDGET);
+  });
+
+  it.each([
+    ["from the start", 0, []],
+    ["from a later offset", 30, []],
+    ["past entries the tool cannot map", 0, [3, 10, 11]],
+    ["past unmappable entries at the cut", 7, Array.from({ length: 40 }, (_, i) => 20 + 2 * i)],
+  ])("26. paging by nextOffset returns every row once, %s", async (_label, start, unmappable) => {
+    const entries = pool(160);
+    for (const i of unmappable as number[]) delete entries[i]!.id;
+    servePool(entries);
+    const seen: string[] = [];
+    let offset: number | undefined = start as number;
+    let cuts = 0;
+    for (let guard = 0; offset !== undefined && guard < 20; guard++) {
+      const out = await personSearchTool({ ...QUERY, offset }, LOCAL);
+      seen.push(...ids(out.results));
+      if (out.resultsCut) cuts++;
+      offset = out.resultsCut?.nextOffset ?? (out.hasMore ? offset + QUERY.count : undefined);
+    }
+    expect(cuts).toBeGreaterThan(0);
+    expect(seen).toEqual(entries.slice(start as number).flatMap((e) => (e.id ? [e.id] : [])));
+  });
+
+  it("27. leaves an answer that fits as it was, with no resultsCut", async () => {
+    const entries = pool(20);
+    servePool(entries);
+    const out = await personSearchTool({ ...QUERY, count: 20 }, LOCAL);
+    expect(out).toEqual({
+      query: { ...QUERY, count: 20 },
+      totalMatches: 20,
+      paginationCappedAt: 4999,
+      returned: 20,
+      offset: 0,
+      hasMore: false,
+      results: entries.map((e) => mapEntry(e)),
+    });
+    expect("resultsCut" in out).toBe(false);
+  });
+
+  it("28. keeps one row however long it is, and leaves a one-row page as it is", async () => {
+    const huge = (i: number) => treeEntry(i, 1, "x".repeat(TOOL_RESULT_CHAR_BUDGET));
+    servePool([huge(0), huge(1), huge(2)]);
+    const cut = await personSearchTool(QUERY, LOCAL);
+    expect(ids(cut.results)).toEqual(["T0000-XYZ"]);
+    expect(cut.resultsCut).toMatchObject({ shown: 1, of: 3, nextOffset: 1 });
+
+    servePool([huge(0)]);
+    const one = await personSearchTool(QUERY, LOCAL);
+    expect(one.results).toHaveLength(1);
+    expect(one.resultsCut).toBeUndefined();
+    expect(one.hasMore).toBe(false);
+  });
+
+  it("29. puts resultsCut just before results", async () => {
+    servePool(pool(100));
+    const keys = Object.keys(await personSearchTool(QUERY, LOCAL));
+    expect(keys).toContain("resultsCut");
+    expect(keys.indexOf("resultsCut")).toBe(keys.indexOf("results") - 1);
+  });
+
+  it("30. offers no offset the tool would refuse", async () => {
+    servePool(pool(100), 4990);
+    const past = await personSearchTool({ ...QUERY, offset: 4990 }, LOCAL);
+    expect(past.results.length).toBeGreaterThan(10);
+    expect(past.resultsCut).toMatchObject({ shown: past.results.length, of: 100 });
+    expect("nextOffset" in past.resultsCut!).toBe(false);
+    expect(past.resultsCut!.note).toMatch(/past offset 4999.*[Nn]arrow the search/);
+    expect(past.hasMore).toBe(false);
+
+    // The deepest offset the tool accepts is still offered.
+    const shown = past.results.length;
+    servePool(pool(100), 4999 - shown);
+    const at = await personSearchTool({ ...QUERY, offset: 4999 - shown }, LOCAL);
+    expect(at.resultsCut?.nextOffset).toBe(4999 - shown + at.results.length);
+    expect(at.resultsCut!.nextOffset).toBeLessThanOrEqual(4999);
+    expect(at.hasMore).toBe(true);
   });
 });
 
