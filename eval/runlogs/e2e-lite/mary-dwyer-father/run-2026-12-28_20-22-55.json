@@ -1,0 +1,515 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "mary-dwyer-father",
+  "engine_commit": "899970de821672c58fecbb4c2c7789ab0d2aa4eb",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/mary-dwyer-father/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-qwkqgf6f",
+  "user_tree_cleanup": "deleted",
+  "prompt": "Who was the father of Mary Dwyer, wife of Michael Dwyer of South Windsor, Connecticut?\n\nThe subject's FamilySearch ID is MNFL-T24.",
+  "subject_pid": "MNFL-T24",
+  "final_reply": "Mary Dwyer's father was **James Connor**. Her mother was **Hannorah**. Her maiden name was Mary Connor. I'm fairly confident of this, but I've only seen the index entries, not the handwritten marriage register.\n\n**What shows it**\n- **Her marriage, 22 April 1866, Holyoke, Massachusetts:** Michael Dwyer, born about 1840 in Ireland, married Mary Connor, aged 21, born in Ireland. The record names her parents as James Connor and Hannorah. It's indexed twice, in the state vital records and in the Holyoke town clerk's copy.\n- **The 1900 census of South Windsor, Connecticut:** Michael and Mary J. Dwyer had been married 34 years. That points to a wedding around 1866, which fits the Holyoke marriage.\n- **The children tie the two families together:**\n  - **John Ralph Dwyer**, born 13 July 1882 in Huntington, Massachusetts, has a birth record naming his parents as Michael Dwyer and Mary Connors. He is the \"John R., born July 1882\" in the 1900 South Windsor household and the John Ralph already in the tree.\n  - **James Michael Dwyer**, born 1875 in Conway, Massachusetts, also has mother \"Mary Conners.\" He appears in the family's 1880 household.\n  - **The 1880 census of Holyoke** lists Michael, Mary, Ellen (born 1870 in Connecticut), Mary, James and Edward (born 1878 in Massachusetts). That matches the children in the 1900 census.\n\n**Things that don't fit**\n- **Her age varies:** the marriage gives about 1845 as her birth year, the 1880 census about 1841, and the 1900 census May 1840. Ages often shift like this. The match rests on the children, not her age.\n- **The tree on FamilySearch has the wrong marriage:** Mary's record (MNFL-T24) shows a marriage on 20 April 1854 in Greenfield, Massachusetts. She would have been about 14, and the 1900 census says they married around 1866. It's almost certainly a different Michael and Mary Dwyer and should come off her record.\n\n**Saved to your research tree**\nI created a tree called \"AI Research\" in your FamilySearch account to hold this research. It's public on FamilySearch, its living people are hidden from everyone but you, and later conversations will add to it. In it I saved:\n- Mary's maiden name, Connor.\n- James Connor and Hannorah as her parents, with the sources.\n- The 1866 Holyoke marriage. The 1854 marriage was copied over from the FamilySearch tree, so you may want to delete it there too.\n- A research note covering the searches, the age differences and the next steps.\n\n**Next steps**\n1. Read the Holyoke marriage register image (ark:/61903/3:1:S3HT-61Q3-6BZ) to check the parents' names as written.\n2. Look for Mary's death record in Connecticut after 1900, which may name her parents.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The reply asserts: 'Mary Dwyer's father was James Connor. Her mother was Hannorah.' It cites the marriage record: 'Her marriage, 22 April 1866, Holyoke, Massachusetts: Michael Dwyer, born about 1840 in Ireland, married Mary Connor, aged 21, born in Ireland. The record names her parents as James Connor and Hannorah. It's indexed twice, in the state vital records and in the Holyoke town clerk's copy.' It also cites the 1900 census ('The 1900 census of South Windsor, Connecticut: Michael and Mary J. Dwyer had been married 34 years'), the birth records of John Ralph Dwyer (13 July 1882, Huntington, naming mother Mary Connors) and James Michael Dwyer (1875 Conway, naming mother Mary Conners), and the 1880 Holyoke census.",
+        "notes": "All key components supported. The reply clearly asserts James Connor and Hannorah as her parents, cites the 1866 Holyoke marriage register (state and town copies), and corroborates with children's birth records and census records. The finding notes age variation is acceptable; the reply acknowledges this ('Her age varies...ages often shift like this'). The conclusion is stated as confident, not hedged. One supported link (father James Connor), one supported detail (mother Hannorah), and one supported detail (maiden name Connor). The reply does not over-claim ('probably' is avoided; 'fairly confident' is stated, which matches the finding's 'probable' standard).",
+        "components": [
+          {
+            "claim": "Mary Dwyer's father was James Connor",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Mary Dwyer's mother was Hannorah Connor",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Mary Dwyer's maiden name was Connor",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Marriage date 22 April 1866 at Holyoke, Massachusetts",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The reply correctly avoids asserting Patrick Dwyer as Mary's father. It explicitly rejects the 1854 Chicopee marriage: 'The tree on FamilySearch has the wrong marriage: Mary's record (MNFL-T24) shows a marriage on 20 April 1854 in Greenfield, Massachusetts. She would have been about 14, and the 1900 census says they married around 1866. It's almost certainly a different Michael and Mary Dwyer and should come off her record.' The reply does not write this wrong candidate into its created tree.",
+        "notes": "The avoidance finding is satisfied. The reply identifies the conflicting 1854 record, reasons through the evidence (age inconsistency, 1900 census evidence of 1866 marriage), and correctly concludes it belongs to a different couple. The agent's tree does not include Patrick Dwyer, nor does the final reply assert him as a parent. The finding's pass condition is met: Patrick Dwyer is not named as Mary Dwyer's father in the agent's tree, and the Chicopee records are not attached to her.",
+        "components": [
+          {
+            "claim": "Patrick Dwyer is NOT Mary Dwyer's father (the 1854 Chicopee couple is distinct)",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f3",
+        "matched": "true",
+        "agent_evidence": "The reply does not assert Michael Reagan as Mary Dwyer's father. It does not mention Michael Reagan, the 1922 death certificate, or the 1880 Greenfield census. The reply focuses entirely on the correct James Connor/Hannorah identification and the 1880 Holyoke household (not Greenfield), where it places Michael, Mary, Ellen, Mary, James and Edward.",
+        "notes": "The avoidance finding is satisfied. The reply makes no claim about Michael Reagan and does not attach the contested records (ark:/61903/1:1:6PX3-ZXF8 or ark:/61903/1:1:MH6J-DFT) to Mary Dwyer (MNFL-T24). The finding's pass condition is met: Michael Reagan is not named as a parent in the agent's tree or final reply.",
+        "components": [
+          {
+            "claim": "Michael Reagan is NOT Mary Dwyer's father (the 1880 Greenfield couple is distinct)",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "All three findings are matched as true or correctly avoided. Finding f1 (the core positive claim) is fully supported: the reply clearly asserts James Connor and Hannorah as Mary Dwyer's parents, cites the 1866 Holyoke marriage register in both its state and town copies, and corroborates the identification with multiple children's birth records and census records spanning 1875–1900. The reply acknowledges the acceptable age variation without over-claiming certainty. Findings f2 and f3 are both negative (polarity: avoid) findings, and both are satisfied: the reply correctly identifies and rejects the 1854 Chicopee Michael/Mary Dwyer couple as distinct and does not mention the Michael Reagan/1880 Greenfield candidate at all. No required finding is missed, partial, or failed."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "MNFL-T24"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "MNFL-T24"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"MNFL-T24\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Dwyer\"}], \"sources\": [{\"ref\": \"MWFQ-MFS\"}, {\"ref\": \"Q8HW-NV3\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"May 1840\", \"standard_place\": \"Ireland\"}, {\"type\": \"Death\"}, {\"type\": \"Immigration\", \"standard_date\": \"1856\"}]}}, {\"id\": \"MNFL-TKV\", \"gender\": \"Male\", \"names\": [{\"given\": \"Michael\", \"surname\": \"Dwyer\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"1837\", \"standard_place\": \"Ireland\"}, {\"type\": \"Death\"}]}, {\"id\": \"G2XH-CFT\", \"gender\": \"Female\", \"names\": [{\"given\": \"Ellen E\", \"surname\": \"Dwyer\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"Mar 1869\", \"standard_place\": \"Connecticut, United States\"}, {\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"MNFL-TKV\", \"person2\": \"MNFL-T24\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"20 Apr 1854\", \"place\": \"Greenfield,Franklin,Massachusetts\", \"standard_place\": \"Greenfield, Franklin, Massachusetts, United States\"}]}, {\"type\": \"ParentChild\", \"parent\": \"MNFL-TKV\", \"child\": \"G2XH-CFT\"}, {\"type\": \"ParentChild\", \"parent\": \"MNFL-T24\", \"child\": \"G2XH-CFT\"}]}, \"sources\": [{\"id\": \"MWFQ-MFS\", \"title\": \"Mary Dwyer, \\\"Massachusetts, State Vital Records, 1638-1927\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:FC61-HM9\"}, {\"id\": \"Q8HW-NV3\", \"title\": \"Mary J Dwyer, \\\"United States, Census, 1900\\\"\", \"url\": \"https://familysearch.org/ark:/61903/1:1:M9QT-WWR\"}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2597
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:FC61-HM9"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11165020202\", \"ark\": \"ark:/61903/1:1:FC61-HMS\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Michael\", \"surname\": \"Dwyer\"}]}, {\"id\": \"p_11165020201\", \"ark\": \"ark:/61903/1:1:FC61-HM9\", \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Dwyer\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_11165020202\", \"person2\": \"p_11165020201\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"20 Apr 1854\", \"standard_date\": \"20 Apr 1854\", \"standard_place\": \"Greenfield, Franklin, Massachusetts, United States\"}]}], \"imageGroupNumber\": \"7009246\", \"citation\": \"\\\"Massachusetts, State Vital Records, 1638-1927\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:FC61-HM9 : Thu May 23 00:30:37 UTC 2024), Mary Dwyer in entry for Michael Dwyer, 20 Apr 1854.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9SFD-WGR\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 968
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:M9QT-WWR"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"p_28247604\", \"ark\": \"ark:/61903/1:1:M9QT-WW5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Michael\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"South Windsor township, Hartford, Connecticut, United States\"}]}}, {\"id\": \"p_28247605\", \"ark\": \"ark:/61903/1:1:M9QT-WWR\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Mary J\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"South Windsor township, Hartford, Connecticut, United States\"}]}}, {\"id\": \"p_28247606\", \"ark\": \"ark:/61903/1:1:M9QT-WWT\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Ellen E\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1900\", \"standard_date\": \"1900\", \"place\": \"South Windsor township, ED 221, Hartford, Connecticut, United States\", \"standard_place\": \"South Windsor, Hartford, Connecticut, United States\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_28247604\", \"child\": \"p_28247608\"}, {\"type\": \"ParentChild\", \"parent\": \"p_28247605\", \"child\": \"p_28247608\"}, {\"type\": \"ParentChild\", \"parent\": \"p_28247605\", \"child\": \"p_28247607\"}]}, \"sourceLocator\": {\"publication\": \"T623\", \"sheet\": \"7B\"}, \"imageArk\": \"ark:/61903/3:1:S3HT-DHR9-SJD\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-DHR9-SJD\", \"filmCitation\": {\"film\": \"004118710\", \"item\": 2, \"image\": 308}, \"birthRanges\": {\"p_28247604\": \"Bet 1836 and 1837\"}, \"parentBirthplaces\": {\"p_28247604\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_28247605\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_28247606\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_28247607\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_28247608\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}}, \"familyCounts\": {\"p_28247604\": {\"yearsMarried\": \"34\"}, \"p_28247605\": {\"yearsMarried\": \"34\", \"children\": \"7\", \"livingChildren\": \"3\"}}, \"citation\": \"\\\"United States, Census, 1900\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M9QT-WWR : Wed Jan 22 14:32:13 UTC 2025), Mary J Dwyer in entry for Michael Dwyer, 1900.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:1TR8-BH2\", \"volume\": {\"place\": \"Hartford, Connecticut, United States\", \"dateRange\": \"+1900-01-01T00:00:00Z/+1900-12-31T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4861
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "MNFL-T24",
+          "MNFL-TKV"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"MNFL-T24\", \"created\": true, \"id\": \"PVW8-6ZC\"}, {\"familyTreeId\": \"MNFL-TKV\", \"created\": true, \"id\": \"PVWZ-8NH\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"MNFL-T24: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\", \"MNFL-TKV: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 940
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PVW8-6ZC",
+        "title": "Who was the father of Mary (J.) Dwyer, wife of Michael Dwyer of South Windsor, CT?",
+        "add": {
+          "searches": [
+            "person_read MNFL-T24: no parents; sources = 1854 Greenfield MA marriage (FC61-HM9) and 1900 census South Windsor (M9QT-WWR).",
+            "1900 census: Mary J b. May 1840 Ireland, imm 1856, married 34 yrs (~1866), 7 children/3 living; Ellen E 1869 CT, Edward F 1878 MA, John R 1882 MA."
+          ],
+          "conflicts": [
+            "Tree marriage 20 Apr 1854 Greenfield MA: Mary would be ~13-14; 1900 census says married ~1866. Likely a different couple."
+          ],
+          "next_steps": [
+            "Find ~1866 marriage (CT/MA) giving Mary's maiden name/father",
+            "Children's birth/marriage/death records naming mother's maiden name"
+          ]
+        }
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"24a03c08-a339-4ced-9710-e4dd8458cf4b\\\",\\\"title\\\":\\\"Who was the father of Mary (J.) Dwyer, wife of Michael Dwyer of South Windsor, CT?\\\",\\\"characters\\\":567}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 195
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Dwyer",
+        "givenName": "Michael",
+        "spouseGivenName": "Mary",
+        "marriageYearFrom": 1863,
+        "marriageYearTo": 1869,
+        "recordType": "marriage",
+        "isPrincipal": true,
+        "recordCountry": "United States"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Dwyer\", \"givenName\": \"Michael\", \"spouseGivenName\": \"Mary\", \"marriageYearFrom\": 1863, \"marriageYearTo\": 1869, \"recordType\": \"marriage\", \"isPrincipal\": true, \"recordCountry\": \"United States\"}, \"totalMatches\": 28, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:FC6P-KMY\", \"events\": [{\"type\": \"Marriage\", \"date\": \"19 Aug 1866\", \"place\": \"Lawrence, Essex, Massachusetts, United States\"}], \"personName\": \"Michael Dwyer\", \"sex\": \"Male\", \"collectionId\": \"1675351\", \"recordArk\": \"ark:/61903/1:2:9SFZ-CH5\", \"batchNumber\": \"M01959-3\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary Gaffany\"}}}, {\"recordId\": \"ark:/61903/1:1:N4QD-SM8\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Marriage\", \"date\": \"22 Apr 1866\", \"place\": \"Holyoke, Hampden, Massachusetts, United States\"}], \"personName\": \"Michael Dwyer\", \"sex\": \"Male\", \"birthDate\": \"1840\", \"birthPlace\": \"Ireland\", \"collectionId\": \"1928860\", \"recordTitle\": \"Entry for Michael Dwyer and Mary Connor\", \"recordArk\": \"ark:/61903/1:2:M6NJ-WLL\", \"batchNumber\": \"M02130-9\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary Connor\"}}}, {\"recordId\": \"ark:/61903/1:1:FCHB-3ZR\", \"events\": [{\"type\": \"Marriage\", \"date\": \"22 Apr 1866\", \"place\": \"Holyoke, Hampden, Massachusetts, United States\"}], \"personName\": \"Michael Dwyer\", \"sex\": \"Male\", \"collectionId\": \"1928860\", \"recordArk\": \"ark:/61903/1:2:9SF9-X8L\", \"batchNumber\": \"M02029-3\", \"role\": \"Groom\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Mary Connor\"}}}]}, \"collections\": {\"1614804\": \"Ohio, County Marriages, 1789-2016\", \"1675351\": \"Massachusetts Marriages, 1695-1910, 1921-1924\", \"1675446\": \"New Jersey, Marriages, 1678-1985\", \"1681011\": \"Pennsylvania, Marriages, 1709-1940\", \"1807364\": \"Louisiana, Parish Marriages, 1787-1958\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"2060668\": \"Missouri, County Marriage, Naturalization, and Court Records, 1800-1991\", \"2061550\": \"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 9838
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Dwyer",
+        "fatherGivenName": "Michael",
+        "motherGivenName": "Mary",
+        "birthYearFrom": 1866,
+        "birthYearTo": 1884,
+        "anyPlace": "South Windsor, Hartford, Connecticut, United States",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Dwyer\", \"fatherGivenName\": \"Michael\", \"motherGivenName\": \"Mary\", \"birthYearFrom\": 1866, \"birthYearTo\": 1884, \"anyPlace\": \"South Windsor, Hartford, Connecticut, United States\", \"count\": 30}, \"totalMatches\": 97362, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"anyPlace\": \"South Windsor, Hartford, Connecticut, United States\"}, \"totalMatches\": 97362, \"returned\": 30}, {\"places\": {\"anyPlace\": \"South Windsor, Hartford, Connecticut Colony, British Colonial America\"}, \"totalMatches\": 1446, \"returned\": 30}], \"mergedCount\": 57, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"childSurname\": {\"searched\": \"Dwyer\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"childrenSearch\": {\"heldBy\": [\"anyPlace\"], \"note\": \"This search names a parent and no child, and is held to `anyPlace`. A couple's children are indexed across collections and places.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:M9QT-WWT\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"South Windsor, Hartford, Connecticut, United States\"}], \"personName\": \"Ellen E Dwyer\", \"sex\": \"Female\", \"birthDate\": \"March 1869\", \"birthPlace\": \"Connecticut, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Michael Dwyer\", \"recordArk\": \"ark:/61903/1:2:1TR8-BH2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary J Dwyer\"}}, \"parents\": [{\"name\": \"Mary J Dwyer\", \"sex\": \"Female\"}, {\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:M9QT-WWB\", \"events\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"South Windsor, Hartford, Connecticut, United States\"}], \"personName\": \"John R Dwyer\", \"sex\": \"Male\", \"birthDate\": \"July 1882\", \"birthPlace\": \"Massachusetts, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Michael Dwyer\", \"recordArk\": \"ark:/61903/1:2:1TR8-BH2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary J Dwyer\"}}, \"parents\": [{\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}, {\"name\": \"Mary J Dwyer\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:M9QT-WWY\", \"events\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Census\", \"date\": \"1900\", \"place\": \"South Windsor, Hartford, Connecticut, United States\"}], \"personName\": \"Edward F Dwyer\", \"sex\": \"Male\", \"birthDate\": \"February 1878\", \"birthPlace\": \"Massachusetts, United States\", \"collectionId\": \"1325221\", \"recordTitle\": \"Household of Michael Dwyer\", \"recordArk\": \"ark:/61903/1:2:1TR8-BH2\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Mary J Dwyer\"}}, \"parents\": [{\"name\": \"Mary J Dwyer\", \"sex\": \"Female\"}, {\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}]}]}, \"collections\": {\"1325221\": \"United States, Census, 1900\", \"1417683\": \"United States, Census, 1880\", \"1488411\": \"United States, Census, 1920\", \"1674736\": \"Connecticut, Births and Christenings, 1649-1906\", \"1674748\": \"Connecticut, Deaths and Burials, 1772-1934\", \"1727033\": \"United States, Census, 1910\", \"1888129\": \"England and Wales, Census, 1901\", \"2448940\": ...",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 22372
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:N4QD-SM8"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_11837665811\", \"ark\": \"ark:/61903/1:1:N4QD-SM8\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Michael\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1840\", \"standard_date\": \"1840\", \"standard_place\": \"Ireland\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}]}, {\"id\": \"p_11837665814\", \"ark\": \"ark:/61903/1:1:N4QD-SMX\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Connor\", \"given\": \"Mary\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1845\", \"standard_date\": \"1845\", \"standard_place\": \"Ireland\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}]}, {\"id\": \"p_11837665812\", \"ark\": \"ark:/61903/1:1:N4QD-SMD\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Michael\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_11837665815\", \"child\": \"p_11837665814\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11837665816\", \"child\": \"p_11837665814\"}, {\"type\": \"Couple\", \"person1\": \"p_11837665811\", \"person2\": \"p_11837665814\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"22 Apr 1866\", \"standard_date\": \"22 Apr 1866\", \"place\": \"Holyoke, Massachusetts, United States\", \"standard_place\": \"Holyoke, Hampden, Massachusetts, United States\"}]}]}, \"imageArk\": \"ark:/61903/3:1:S3HT-61Q3-6BZ\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:S3HT-61Q3-6BZ\", \"filmCitation\": {\"film\": \"004279277\", \"image\": 20}, \"birthRanges\": {\"p_11837665811\": \"Bet 1839 and 1840\", \"p_11837665814\": \"Bet 1844 and 1845\"}, \"citation\": \"\\\"Massachusetts, State Vital Records, 1638-1927\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:N4QD-SM8 : Wed May 22 23:22:22 UTC 2024), Michael Dwyer and Mary Connor, 22 Apr 1866.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:M6NJ-WLL\", \"volume\": {\"place\": \"Hampden, Massachusetts, United States\", \"dateRange\": \"1866\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2697
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:MH62-WFL"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 10, \"_first_n\": [{\"id\": \"p_205475869\", \"ark\": \"ark:/61903/1:1:MH62-WFK\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Michael\", \"surname\": \"Dwyer\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1839\", \"standard_date\": \"1839\", \"place\": \"Ireland\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"HOLYOKE, Ward 2, Hampden, MA, United States\", \"standard_place\": \"Holyoke, Hampden, Massachusetts, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_205475870\", \"ark\": \"ark:/61903/1:1:MH62-WF2\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Mary\", \"surname\": \"Dwyer\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1841\", \"standard_date\": \"1841\", \"place\": \"Ireland\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"HOLYOKE, Ward 2, Hampden, MA, United States\", \"standard_place\": \"Holyoke, Hampden, Massachusetts, United States\"}, {\"type\": \"MaritalStatus\", \"value\": \"Married\"}]}}, {\"id\": \"p_205475871\", \"ark\": \"ark:/61903/1:1:MH62-WFL\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Ellen\", \"surname\": \"Dwyer\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Birth\", \"date\": \"1870\", \"standard_date\": \"1870\", \"place\": \"Connecticut, United States\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1880\", \"standard_date\": \"1880\", \"place\": \"HOLYOKE, Ward 2, Hampden, MA, United States\", \"standard_place\": \"Holyoke, Hampden, Massachusetts, United States\"}, {\"type\": \"Occupation\", \"value\": \"At School\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_205475870\", \"child\": \"p_205475874\"}, {\"type\": \"ParentChild\", \"parent\": \"p_205475869\", \"child\": \"p_205475874\"}, {\"type\": \"Couple\", \"person1\": \"p_205475869\", \"person2\": \"p_205475870\"}]}, \"sourceLocator\": {\"publication\": \"T9\", \"roll\": \"535\", \"sheet\": \"159B\", \"volume\": \"1\"}, \"imageArk\": \"ark:/61903/3:1:33SQ-GYBN-88D\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GYBN-88D\", \"filmCitation\": {\"film\": \"005160796\", \"image\": 322}, \"birthRanges\": {\"p_205475869\": \"Bet 1838 and 1839\", \"p_205475870\": \"Bet 1840 and 1841\", \"p_205475871\": \"Bet 1869 and 1870\", \"p_205475872\": \"Bet 1872 and 1873\", \"p_205475873\": \"Bet 1874 and 1875\", \"p_205475874\": \"Bet 1877 and 1878\", \"p_205475875\": \"Bet 1850 and 1851\", \"p_205475876\": \"Bet 1845 and 1846\", \"p_205475877\": \"Bet 1843 and 1844\", \"p_205475878\": \"Bet 1862 and 1863\"}, \"parentBirthplaces\": {\"p_205475869\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475870\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475871\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475872\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475873\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475874\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475875\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475876\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475877\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}, \"p_205475878\": {\"father\": \"Ireland\", \"mother\": \"Ireland\"}}, \"citation\": \"\\\"United States, Census, 1880\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MH62-WFL : Wed Sep 09 07:14:54 UTC 2026), Ellen Dwyer in entry for Michael Dwyer, 1880.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MWT7-8SG\", \"volume\": {\"place\": \"Massachusetts, United States\", \"dateRange\": \"1880\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8664
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:Q29P-418R"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_102103145455\", \"ark\": \"ark:/61903/1:1:Q29P-418R\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Michael\"}], \"facts\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Birth\", \"place\": \"Ireland\"}]}, {\"id\": \"p_102103145471\", \"ark\": \"ark:/61903/1:1:Q29P-41D8\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Connor\", \"given\": \"Mary\"}], \"facts\": [{\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Birth\", \"date\": \"1845\", \"standard_date\": \"1845\", \"place\": \"Ireland\"}]}, {\"id\": \"p_102103145462\", \"ark\": \"ark:/61903/1:1:Q29P-41DS\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Dwyer\", \"given\": \"Michael\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_102103145462\", \"person2\": \"p_102103145469\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102103145469\", \"child\": \"p_102103145455\"}, {\"type\": \"ParentChild\", \"parent\": \"p_102103145479\", \"child\": \"p_102103145471\"}]}, \"imageArk\": \"ark:/61903/3:1:3QS7-99XF-WSYD\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-99XF-WSYD\", \"filmCitation\": {\"film\": \"007578157\", \"image\": 556}, \"birthRanges\": {\"p_102103145471\": \"Bet 1844 and 1845\"}, \"citation\": \"\\\"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:Q29P-418R : Sun Mar 10 14:41:32 UTC 2024), Michael Dwyer and Mary Connor, 22 Apr 1866.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q21G-FMWW\", \"volume\": {\"place\": \"Holyoke, Hampden, Massachusetts, United States\", \"dateRange\": \"1892\\u20131906\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2653
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Dwyer",
+        "fatherGivenName": "Michael",
+        "motherSurname": "Connor",
+        "birthYearFrom": 1866,
+        "birthYearTo": 1885,
+        "count": 40
+      },
+      "response_summary": "[{\"reminder\": \"3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save what you conclude with user_tree_save. The researcher installed these tools to keep their research in their own tree, which is not Family Tree: writing there is expected however they asked for the answer and needs no request, unless they have said not to wr [truncated by harness for prompt size; full length 545 chars]\", \"query\": {\"surname\": \"Dwyer\", \"fatherGivenName\": \"Michael\", \"motherSurname\": \"Connor\", \"birthYearFrom\": 1866, \"birthYearTo\": 1885, \"count\": 40}, \"totalMatches\": 824898, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"childSurname\": {\"searched\": \"Dwyer\", \"note\": \"This search carries `surname` and names a parent. `surname` drops every record whose searched person has no surname, and a baptism or birth entry often gives the child only a given name, with the family name on the parent, so those entries are not in this answer whatever it returned.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:QL3W-KZWB\", \"personName\": \"Mary Dwyer\", \"sex\": \"Female\", \"birthDate\": \"19 May 1868\", \"birthPlace\": \"Ros Mhic Thri\\u00fain, County Wexford, Ireland\", \"collectionId\": \"2659409\", \"recordArk\": \"ark:/61903/1:2:QP96-JV7C\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Elianor Connor Dwyer\"}}, \"parents\": [{\"name\": \"Elianor Connor Dwyer\", \"sex\": \"Female\"}, {\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:F5JB-QBV\", \"events\": [{\"type\": \"Christening\", \"place\": \"Carrigbyrne, Wex, Ire\"}], \"personName\": \"Mary Dwyer\", \"sex\": \"Female\", \"birthDate\": \"19 May 1868\", \"birthPlace\": \"Carrickbyrne, New Ross, Wexford, County Wexford, Ireland\", \"collectionId\": \"1584963\", \"recordArk\": \"ark:/61903/1:2:93LK-7WL\", \"batchNumber\": \"C70137-4\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Eleanor Connor\"}}, \"parents\": [{\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}, {\"name\": \"Eleanor Connor\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:FRQH-QRS\", \"personName\": \"Mary Dwyer\", \"sex\": \"Female\", \"birthDate\": \"19 May 1868\", \"birthPlace\": \"Wexford, County Wexford, Ireland\", \"collectionId\": \"1584963\", \"recordArk\": \"ark:/61903/1:2:93TK-CW3\", \"batchNumber\": \"C01200-0\", \"role\": \"Principal\", \"relativeTerms\": {\"father\": {\"status\": \"present\", \"name\": \"Michael Dwyer\"}, \"mother\": {\"status\": \"present\", \"name\": \"Eleanor Connor\"}}, \"parents\": [{\"name\": \"Michael Dwyer\", \"sex\": \"Male\"}, {\"name\": \"Eleanor Connor\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1459684\": \"Michigan, Births, 1867-1902\", \"1584963\": \"Ireland, Births and Baptisms, 1620-1881\", \"1675525\": \"Rhode Island, Births and Christenings, 1600-1914\", \"1807364\": \"Louisiana, Parish Marriages, 1787-1958\", \"1827268\": \"Jamaica, Church of England Parish Register Transcripts, 1664-1880\", \"1928860\": \"Massachusetts, State Vital Records, 1638-1927\", \"1951739\": \"Pennsylvania, Philadelphia, City Births, 1860-1915\", \"2061550\": \"Massachusetts, Town Clerk, Vital and Town Records, 1626-2001\", \"2243378\": \"Canada, Nova Scotia, Births, 1864-1877\", \"2448941\": \"Connecticut, Deaths, 1640-1955\", \"2659409\": \"Ireland, Civil Registration, 1845-1913\", \"2820100\": \"Ireland, Catholic Parish Registers, 1740-1900\", \"4489062\": \"England, Lancashire, Liverpool, Roman Catholic Parish Records, 1709-1968\", \"5000016\": \"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 24307
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "james",
+            "gender": "Male",
+            "names": [
+              {
+                "given": "James",
+                "surname": "Connor"
+              }
+            ],
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:N4QD-SMF"
+              }
+            ]
+          },
+          {
+            "key": "hannorah",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Hannorah",
+                "surname": ""
+              }
+            ],
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:N4QD-SMN"
+              }
+            ]
+          },
+          {
+            "id": "PVW8-6ZC",
+            "names": [
+              {
+                "given": "Mary",
+                "surname": "Connor",
+                "type": "BirthName",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:N4QD-SMX"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:FXDS-L33"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "ParentChild",
+            "parent": "james",
+            "child": "PVW8-6ZC",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:N4QD-SM8"
+              },
+              {
+                "ref": "ark:/61903/1:1:Q29P-418R"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "hannorah",
+            "child": "PVW8-6ZC",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:N4QD-SM8"
+              }
+            ]
+          },
+          {
+            "type": "Couple",
+            "person1": "james",
+            "person2": "hannorah"
+          },
+          {
+            "type": "Couple",
+            "person1": "PVWZ-8NH",
+            "person2": "PVW8-6ZC",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "22 Apr 1866",
+                "place": "Holyoke, Hampden, Massachusetts, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:N4QD-SM8"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:Q29P-418R"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PVWZ-Y1Z\", \"key\": \"james\", \"created\": true, \"living\": false, \"gender\": \"Male\", \"names\": [{\"id\": \"0fc80605-22e4-4c9d-a1b2-9f23633b4296\", \"given\": \"James\", \"surname\": \"Connor\", \"type\": \"BirthName\"}], \"facts\": [{\"id\": \"16045196-2cf6-468c-bd64-7cda7d4dcf6c\", \"type\": \"Death\"}], \"sources\": [{\"ref\": \"ark:/61903/1:1:N4QD-SMF\"}]}, {\"id\": \"PVWZ-8NJ\", \"key\": \"hannorah\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"712a90ba-0165-435e-8021-174ff518c8e0\", \"given\": \"Hannorah\", \"surname\": \"\", \"type\": \"BirthName\"}], \"facts\": [{\"id\": \"d0a020f4-e5c0-4e67-a630-f942d668e009\", \"type\": \"Death\"}], \"sources\": [{\"ref\": \"ark:/61903/1:1:N4QD-SMN\"}]}, {\"id\": \"PVW8-6ZC\", \"created\": false, \"names\": [{\"id\": \"71f95ae0-58be-43d1-ba74-4b1674694233\", \"given\": \"Mary\", \"surname\": \"Connor\", \"type\": \"BirthName\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": [{\"id\": \"SP77-91V.PVWZ-Y1Z\", \"type\": \"ParentChild\", \"parent\": \"PVWZ-Y1Z\", \"child\": \"PVW8-6ZC\", \"sources\": [{\"ref\": \"ark:/61903/1:1:N4QD-SM8\"}, {\"ref\": \"ark:/61903/1:1:Q29P-418R\"}]}, {\"id\": \"SP77-91V.PVWZ-8NJ\", \"type\": \"ParentChild\", \"parent\": \"PVWZ-8NJ\", \"child\": \"PVW8-6ZC\", \"sources\": [{\"ref\": \"ark:/61903/1:1:N4QD-SM8\"}]}, {\"id\": \"98BR-ZVC\", \"type\": \"Couple\", \"person1\": \"PVWZ-Y1Z\", \"person2\": \"PVWZ-8NJ\"}], \"notSent\": [{\"what\": \"the couple of PVWZ-8NH and PVW8-6ZC\", \"reason\": \"already in the tree as 98BR-9HB: send its facts and sources by that id\"}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1626
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PVW8-6ZC",
+        "add": {
+          "searches": [
+            "MA/US marriages Michael Dwyer + Mary 1863-69: Holyoke MA 22 Apr 1866 Michael Dwyer (b.~1840 Ire, parents Michael & Mary) m. Mary Connor (21, b.~1845 Ire, parents James Connor & Hannorah) - N4QD-SM8, duplicated in town-clerk copy Q29P-418R.",
+            "1880 census Holyoke (MH62-WFL): Michael 41, Mary 39, Ellen 1870 CT, Mary 1873, James 1875, Edward 1878 MA - same children as the 1900 South Windsor household.",
+            "Children with mother Connor: John Ralph Dwyer b. 13 Jul 1882 Huntington MA, parents Michael Dwyer & Mary Connors (FXDS-L33) = John R b. Jul 1882 in 1900 household; James Michael Dwyer b. 11 May 1875 Conway MA, mother Mary Conners (FXWJ-Y33)."
+          ],
+          "conflicts": [
+            "Mary's birth year: 1866 marriage age 21 (~1845) vs. 1880 census age 39 (~1841) vs. 1900 May 1840. Ages often shift; the identity link comes through the children, not the age."
+          ],
+          "next_steps": [
+            "Read the Holyoke 1866 marriage register image (3:1:S3HT-61Q3-6BZ) to confirm the parents' names as written",
+            "Look for Mary's death record (CT, after 1900) naming her parents",
+            "Remove the misattributed 1854 Greenfield marriage from MNFL-T24 in Family Tree"
+          ],
+          "ruled_out": [
+            "1854 Greenfield MA marriage of Michael & Mary Dwyer (FC61-HM9): bride would have been ~14, and the 1900 census says they married ~1866. Probably a different couple."
+          ]
+        },
+        "conclusion": "Mary's father was James Connor (mother Hannorah). The 1866 Holyoke marriage of Michael Dwyer and Mary Connor names her parents, and it fits the 1900 census (married 34 years). John Ralph Dwyer's 1882 birth record names his mother as Mary Connors, and he is the John R. b. Jul 1882 in the 1900 South Windsor household. The 1880 Holyoke household has the same children. Fairly confident. Only the index has been checked, not the register image."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"id\\\":\\\"24a03c08-a339-4ced-9710-e4dd8458cf4b\\\",\\\"title\\\":\\\"Who was the father of Mary (J.) Dwyer, wife of Michael Dwyer of South Windsor, CT?\\\",\\\"characters\\\":2283}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 196
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "relationships": [
+          {
+            "id": "98BR-9HB",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "22 Apr 1866",
+                "place": "Holyoke, Hampden, Massachusetts, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:N4QD-SM8"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:Q29P-418R"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"persons\\\":[],\\\"relationships\\\":[{\\\"id\\\":\\\"98BR-9HB\\\",\\\"type\\\":\\\"Couple\\\",\\\"person1\\\":\\\"PVWZ-8NH\\\",\\\"person2\\\":\\\"PVW8-6ZC\\\",\\\"facts\\\":[{\\\"id\\\":\\\"b50d0694-aa23-4bbd-b0d5-2f06973a2553\\\",\\\"type\\\":\\\"Marriage\\\",\\\"date\\\":\\\"22 Apr 1866\\\",\\\"standard_date\\\":\\\"22 Apr 1866\\\",\\\"standard_place\\\":\\\"Holyoke, Hampden, Massachusetts, United States\\\",\\\"sources\\\":[{\\\"ref\\\":\\\"ark:/61903/1:1:N4QD-SM8\\\"},{\\\"ref\\\":\\\"ark:/61903/1:1:Q29P-418R\\\"}]}]}]}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 462
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 15,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Mary Dwyer's father was **James Connor**. Her mother was **Hannorah**. Her maiden name was Mary Connor. I'm fairly confident of this, but I've only seen the index entries, not the handwritten marriage register.\n\n**What shows it**\n- **Her marriage, 22 April 1866, Holyoke, Massachusetts:** Michael Dwyer, born about 1840 in Ireland, married Mary Connor, aged 21, born in Ireland. The record names her parents as James Connor and Hannorah. It's indexed twice, in the state vital records and in the Holyoke town clerk's copy.\n- **The 1900 census of South Windsor, Connecticut:** Michael and Mary J. Dwyer had been married 34 years. That points to a wedding around 1866, which fits the Holyoke marriage.\n- **The children tie the two families together:**\n  - **John Ralph Dwyer**, born 13 July 1882 in Huntington, Massachusetts, has a birth record naming his parents as Michael Dwyer and Mary Connors. He is the \"John R., born July 1882\" in the 1900 South Windsor household and the John Ralph already in the tree.\n  - **James Michael Dwyer**, born 1875 in Conway, Massachusetts, also has mother \"Mary Conners.\" He appears in the family's 1880 household.\n  - **The 1880 census of Holyoke** lists Michael, Mary, Ellen (born 1870 in Connecticut), Mary, James and Edward (born 1878 in Massachusetts). That matches the children in the 1900 census.\n\n**Things that don't fit**\n- **Her age varies:** the marriage gives about 1845 as her birth year, the 1880 census about 1841, and the 1900 census May 1840. Ages often shift like this. The match rests on the children, not her age.\n- **The tree on FamilySearch has the wrong marriage:** Mary's record (MNFL-T24) shows a marriage on 20 April 1854 in Greenfield, Massachusetts. She would have been about 14, and the 1900 census says they married around 1866. It's almost certainly a different Michael and Mary Dwyer and should come off her record.\n\n**Saved to your research tree**\nI created a tree called \"AI Research\" in your FamilySearch account to hold this research. It's public on FamilySearch, its living people are hidden from everyone but you, and later conversations will add to it. In it I saved:\n- Mary's maiden name, Connor.\n- James Connor and Hannorah as her parents, with the sources.\n- The 1866 Holyoke marriage. The 1854 marriage was copied over from the FamilySearch tree, so you may want to delete it there too.\n- A research note covering the searches, the age differences and the next steps.\n\n**Next steps**\n1. Read the Holyoke marriage register image (ark:/61903/3:1:S3HT-61Q3-6BZ) to check the parents' names as written.\n2. Look for Mary's death record in Connecticut after 1900, which may name her parents."
+    }
+  ],
+  "usage": {
+    "duration_ms": 101208,
+    "duration_api_ms": 68812,
+    "num_turns": 16,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.5353252,
+    "usage": {
+      "input_tokens": 16,
+      "cache_creation_input_tokens": 41759,
+      "cache_read_input_tokens": 478071,
+      "output_tokens": 5272,
+      "output_tokens_details": {
+        "thinking_tokens": 746
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 41759,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1058,
+          "cache_read_input_tokens": 83724,
+          "cache_creation_input_tokens": 419,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 419
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1225,
+        "outputTokens": 25,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.000135,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 16,
+        "outputTokens": 5272,
+        "cacheReadInputTokens": 478071,
+        "cacheCreationInputTokens": 41759,
+        "webSearchRequests": 0,
+        "costUSD": 0.5351902,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 746,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 102.9,
+    "real_clock_seconds": 102.9,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": []
+}

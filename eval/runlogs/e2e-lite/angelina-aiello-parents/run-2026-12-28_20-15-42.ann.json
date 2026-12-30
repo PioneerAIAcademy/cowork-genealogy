@@ -1,0 +1,8 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "true"
+  },
+  "findings_hash": "448ee0479f0d6db0f4b8d4309c34a6e3cc63586f90275ccba29590fc0108faca",
+  "blind_bundle_digest": "c23894ef56c7ef5d914f8a710008cf72c0158810153f819e482252fa3037629a"
+}
