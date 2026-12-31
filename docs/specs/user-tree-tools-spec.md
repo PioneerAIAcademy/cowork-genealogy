@@ -1788,7 +1788,7 @@ whether it saved.
 | **All five** | allowed | 7 | 5 / 5 / 1 | 3.96 | 650 | 104 | 0 |
 | | refused | 0 | 4 / 6 / 1 | 2.60 | 446 | 84 | 10 |
 
-With the tools allowed, the runs cost 52% more and took 46% longer, and fully recovered
+With the tools allowed, the runs cost 52% more and took 46% longer (the allowed run went first in every pair), and fully recovered
 5 of 11 findings against 4 of 11. Three findings differ between the arms, two in the
 allowed arm's favour and one against: with one run in each arm, a difference that size
 cannot be told from run-to-run variance. Not measured: a second conversation that starts
