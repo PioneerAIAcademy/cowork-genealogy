@@ -46,6 +46,10 @@ export function isFamilySearchArk(value: unknown): boolean {
 /** A `1:1:` record persona ARK inside a tree source url, captured bare. */
 export const RECORD_TOKEN = /1:1:([A-Z0-9]+(?:-[A-Z0-9]+)+)/i;
 
+/** A `1:2:` record ARK inside a tree source url: it names a record, none of its personas.
+ *  Kept apart from `RECORD_TOKEN` on purpose: a `1:2:` id must never become a `1:1:` bare id. */
+export const RECORD_ONLY_TOKEN = /1:2:[A-Z0-9]+(?:-[A-Z0-9]+)+/i;
+
 /**
  * Normalize any form of a FamilySearch ARK to the canonical `ark:/61903/...`
  * form: a resolver URL, an already-bare ARK, or a type-prefixed id like
