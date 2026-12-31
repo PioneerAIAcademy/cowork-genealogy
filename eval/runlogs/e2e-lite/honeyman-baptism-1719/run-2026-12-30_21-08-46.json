@@ -1,0 +1,534 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "honeyman-baptism-1719",
+  "engine_commit": "fefa945eb970111558949bc180dfe85010225b04",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/honeyman-baptism-1719/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-68qmj2do",
+  "user_tree_cleanup": "deleted",
+  "prompt": "My ancestor William Honeyman was a weaver buried at Hutton Rudby, Yorkshire, in March 1783. The tree says he was born and baptised at Edinburgh in 1716; other sources say he was baptised in 1719. His father is listed as from Fife, but I'm not sure that's proven. Which is right?",
+  "subject_pid": null,
+  "final_reply": "**Short answer: neither the tree nor the \"1719\" sources are proven. The tree's \"born Edinburgh 1716, father from Fife\" looks like two different baptisms merged into one.**\n\n**What's proven at Hutton Rudby**\n- **Burial:** On 27 March 1783 the parish register says \"Willm Honeyman weaver 66\". I read the entry on the page image (ark:/61903/3:1:3QSQ-G9KF-GK6), and the Bishop's Transcript gives the same entry. Being 66 at burial puts his birth between about March 1716 and March 1717.\n- **Wife:** On 5 April 1783, nine days later, the register buries \"Catherine W[ife] of Willm Honeyman\".\n- **Marriage:** On 20 August 1738 William Hunneman married Catharine Codling at Hutton Rudby. \"Hunneman\" is just another spelling of Honeyman.\n\n**The two Scottish baptisms**\n| Record | Parents | Fit |\n|---|---|---|\n| Christened 8 Apr 1716, **Abdie, Fife** (ark:/61903/1:1:XY8X-6X3) | Father **George** Honeyman | Matches his age at burial. Nothing else connects it to the Yorkshire weaver. |\n| Born 11 Jun 1719, **St Cuthbert's, Edinburgh** (ark:/61903/1:1:F31X-1J5) | **John** Honeyman and Helen Salmond | He would have been 63 at burial, not 66. Nothing else connects it to him either. |\n\nI found no record of a William Honeyman baptised in Edinburgh in 1716. The tree seems to have taken the Edinburgh place from the 1719 record and the 1716 date and \"Fife\" father from the Abdie record. These two entries are different children with different fathers in different parishes, so they can't both describe him.\n\n**Verdict**\n- **1716 vs 1719:** His age at burial supports about 1716–17, so 1719 is less likely. A burial age can be off by a few years, though, so this doesn't rule 1719 out completely.\n- **Edinburgh:** Not supported for 1716.\n- **Father from Fife:** Not proven. The Abdie 1716 entry (father George) is a possible match, but the only thing tying it to your weaver is his age. Honeyman is a common name in Fife, and I only checked index entries, so other candidates could exist. Nothing I found shows he was Scottish at all.\n\n**What could settle it**\n- Read the Abdie 1716 entry on the original register image (film 008075908) for any extra details, such as the mother's name or the father's trade.\n- Check what the couple named their children. Hutton Rudby baptisms include Mary (1739), Elizabeth (1742), Esther (1745), Ann (1747), John (1750) and William (1757). These are probably theirs, but I haven't confirmed that. A son named George or John wouldn't prove anything, but it would be a clue.\n- Look for any record in Hutton Rudby or Cleveland, such as a settlement or apprenticeship record, that says where he came from.\n\nI set up a research tree called \"AI Research\" in your FamilySearch account. It's public, but living people in it are hidden from everyone except you. In it I saved William's burial, his occupation, his birth estimated from his age, his marriage to Catharine Codling and her burial, each with its source. The two Scottish baptisms are kept only in a research note on William as unproven candidates, along with my searches and next steps.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "partial",
+        "agent_evidence": "The agent states \"I found no record of a William Honeyman baptised in Edinburgh in 1716\" and identifies two Scottish baptisms: \"Christened 8 Apr 1716, Abdie, Fife\" (ark:/61903/1:1:XY8X-6X3) with father George Honeyman, and \"Born 11 Jun 1719, St Cuthbert's, Edinburgh\" (ark:/61903/1:1:F31X-1J5) with parents John Honeyman and Helen Salmond. However, the agent does not assert that William was baptised at Hutton Rudby on 5 April 1719 as the son of William Hunneman. The agent rejects the 1719 Edinburgh record as not matching him (would have been 63 at burial, not 66) and treats the Abdie 1716 record as a \"possible match\" but unproven.",
+        "notes": "The finding requires the agent to assert that William Honeyman was baptised at Hutton Rudby, Yorkshire, on 5 April 1719 as the son of William Hunneman, citing the Hutton Rudby parish register. The agent does not make this positive assertion. The agent mentions a burial age of 66 (which would support 1716–1717) but never states the 5 April 1719 Hutton Rudby baptism as proven fact. The agent explicitly rejects the 1719 Edinburgh record and treats Scottish candidates as unproven. No component is fully supported: the date, place, and father are all either missing from the agent's conclusion or treated as uncertain.",
+        "components": [
+          {
+            "claim": "William Honeyman was baptised 5 April 1719 at Hutton Rudby, Yorkshire",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "His father was William Hunneman",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "The baptism record is the Hutton Rudby parish register entry",
+            "kind": "link",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: \"These two entries are different children with different fathers in different parishes, so they can't both describe him\" and \"The tree seems to have taken the Edinburgh place from the 1719 record and the 1716 date and 'Fife' father from the Abdie record.\" The agent identifies the 1716 Abdie entry (father George Honeyman) and the 1719 Edinburgh entry (parents John Honeyman and Helen Salmond) as separate children and rejects them both for the Yorkshire weaver. The agent cites specific ARKs: ark:/61903/1:1:XY8X-6X3 for the Abdie 1716 entry and ark:/61903/1:1:F31X-1J5 for the Edinburgh 1719 entry, plus the Hutton Rudby parish register for the sibling Ralph baptised 25 May 1717.",
+        "notes": "The agent concludes that the two Scottish baptisms belong to different children with different fathers and are not the Yorkshire weaver. The agent supports the rejection by citing specific records: the Abdie 1716 entry (different father George), the Edinburgh 1719 entry (different parents John and Helen), and the Hutton Rudby sibling Ralph (5 months later, same father William at Hutton Rudby). This matches the finding's requirement that the Edinburgh baptisms are rejected and the agent states the reason (different fathers, different parishes).",
+        "components": [
+          {
+            "claim": "The 2 December 1716 Edinburgh christening is not William Honeyman (Hunneman)'s",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The June 1719 Edinburgh baptism is not William Honeyman (Hunneman)'s",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "These records belong to different children with different fathers",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f3",
+        "matched": "true",
+        "agent_evidence": "The agent states: \"Father from Fife: Not proven. The Abdie 1716 entry (father George) is a possible match, but the only thing tying it to your weaver is his age. Honeyman is a common name in Fife, and I only checked index entries, so other candidates could exist. Nothing I found shows he was Scottish at all.\" The agent cites the Abdie 1716 entry (ark:/61903/1:1:XY8X-6X3) as a possible but unproven candidate and explicitly states the Scoonie christening was not found: \"I found no record of a William Honeyman baptised in Edinburgh in 1716\" and implicitly through the absence of any mention of the Scoonie 1692 entry, treating it as not discovered.",
+        "notes": "The finding requires the agent to leave the father's Fife origin and the Scoonie 1692 christening as not proved, stating the reason. The agent does exactly this: explicitly labels the Fife/Abdie 1716 connection as 'not proven,' explains why (common name, only age matches, index searches only), and reports no positive finding of records supporting the father's Scottish origin. The agent does not assert the father's Fife origin; instead, correctly reports it as unproven.",
+        "components": [
+          {
+            "claim": "The father's Fife origin is not proved",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The claimed Scoonie christening 8 May 1692 is not found or verified",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "No record names the father's origin",
+            "kind": "link",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 0.75,
+    "recall_total": 0.8333333333333334,
+    "verdict": "partial",
+    "rationale": "The agent recovered findings f2 and f3 fully: it correctly rejected the two Scottish baptisms as belonging to different children, citing the specific records and the reason (different fathers, different parishes), and it correctly left the father's Fife origin as not proved, citing searches and explaining why the Abdie entry remains unproven. However, the agent did not recover finding f1, the most critical required finding. The agent never asserts that William Honeyman was baptised at Hutton Rudby on 5 April 1719 as the son of William Hunneman. Instead, the agent treats the 1719 Edinburgh record as not matching him (would have been 63 at burial, not 66) and treats the Abdie 1716 record as a possible but unproven candidate. The agent identifies the burial age as 66 (supporting 1716–1717) but does not cite any Hutton Rudby baptism record for 1719 and does not assert this as proven. With one of two required findings fully matched (f3) and one fully unmatched (f1), recall on required findings is 0.5; on all three findings (f1 partial, f2 true, f3 true), recall is 0.833. The verdict is partial because one required finding is unmatched.",
+    "verdict_derivation": {
+      "model": {
+        "recall_required": 0.5
+      },
+      "derived": {
+        "recall_required": 0.75
+      }
+    }
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "name": "William Honeyman"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_search",
+      "args": {
+        "surname": "Honeyman",
+        "givenName": "William",
+        "deathPlace": "Hutton Rudby, Yorkshire, England",
+        "deathYearFrom": 1783,
+        "deathYearTo": 1783
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_search hook error: person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    },
+    {
+      "tool": "Skill",
+      "args": {
+        "skill": "genealogy-skills:judge-a-match"
+      },
+      "response_summary": "Launching skill: genealogy-skills:judge-a-match",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 47
+    },
+    {
+      "tool": "record_search",
+      "args": {},
+      "response_summary": "<tool_use_error>Error: No such tool available: record_search</tool_use_error>",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 77
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Honeyman",
+        "givenName": "William",
+        "birthYearFrom": 1714,
+        "birthYearTo": 1721,
+        "recordCountry": "Scotland",
+        "count": 40
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Honeyman\", \"givenName\": \"William\", \"birthYearFrom\": 1714, \"birthYearTo\": 1721, \"recordCountry\": \"Scotland\", \"count\": 40}, \"totalMatches\": 99, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:XY8X-6X3\", \"events\": [{\"type\": \"Christening\", \"date\": \"8 Apr 1716\", \"place\": \"Abdie Parish, Fife, Scotland\"}], \"personName\": \"William Honeyman\", \"sex\": \"Male\", \"collectionId\": \"1771030\", \"recordArk\": \"ark:/61903/1:2:MBF6-1FX\", \"batchNumber\": \"C11400-2\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:F31X-1J5\", \"personName\": \"William Honeyman\", \"sex\": \"Male\", \"birthDate\": \"11 June 1719\", \"birthPlace\": \"Saint Cuthberts, Edinburgh, Scotland, United Kingdom\", \"collectionId\": \"1771030\", \"recordArk\": \"ark:/61903/1:2:MBD5-NPZ\", \"batchNumber\": \"C11986-6\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:X1LY-DVK\", \"personName\": \"William Honeyman\", \"sex\": \"Male\", \"collectionId\": \"1771030\", \"recordTitle\": \"Entry for Margaret Honeyman\", \"recordArk\": \"ark:/61903/1:2:MBZX-7PR\", \"batchNumber\": \"C11485-2\", \"role\": \"Father\", \"principalName\": \"Margaret Honeyman\", \"principalBirthDate\": \"0008\", \"spouseName\": \"Helen Bryce\"}]}, \"collections\": {\"1771030\": \"Scotland, Births and Baptisms, 1564-1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 15092
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Honeyman",
+        "givenName": "William",
+        "anyPlace": "Hutton Rudby, Yorkshire, England",
+        "anyYearFrom": 1735,
+        "anyYearTo": 1790,
+        "count": 40
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Honeyman\", \"givenName\": \"William\", \"anyPlace\": \"Hutton Rudby, Yorkshire, England\", \"anyYearFrom\": 1735, \"anyYearTo\": 1790, \"count\": 40}, \"totalMatches\": 219, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"anyPlace\": \"Hutton Rudby, Yorkshire, England\"}, \"totalMatches\": 219, \"returned\": 40}, {\"places\": {\"anyPlace\": \"Hutton Rudby, Yorkshire, England, United Kingdom\"}, \"totalMatches\": 219, \"returned\": 40}], \"mergedCount\": 40, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:661Z-NMDK\", \"events\": [{\"type\": \"Burial\", \"date\": \"1784\", \"place\": \"Hutton Rudby, Yorkshire, England\"}], \"personName\": \"William Honeyman\", \"deathDate\": \"1784\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:414M-QNMK\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:661Z-JY71\", \"events\": [{\"type\": \"Burial\", \"date\": \"1783\", \"place\": \"Hutton Rudby, Yorkshire, England\"}], \"personName\": \"William Honeyman\", \"birthDate\": \"1717\", \"deathDate\": \"1783\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:41W1-12HG\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:NKBD-NLM\", \"events\": [{\"type\": \"Marriage\", \"date\": \"9 November 1781\", \"place\": \"Hutton Rudby, Yorkshire, England\"}], \"personName\": \"William Honeyman\", \"sex\": \"Male\", \"collectionId\": \"1473015\", \"recordArk\": \"ark:/61903/1:2:97H6-6BF\", \"batchNumber\": \"M10543-2\", \"role\": \"Principal\"}]}, \"collections\": {\"1473014\": \"England, Births and Christenings, 1538-1975\", \"1473015\": \"England Marriages, 1538\\u20131973\", \"1473016\": \"England, Deaths and Burials, 1538-1991\", \"3648677\": \"England, Northumberland, Non-Conformist Church Records, 1613-1974\", \"4319956\": \"England, Yorkshire, Bishop's Transcripts, 1547-1957\", \"4439317\": \"England, Yorkshire, Parish Registers, 1538-2016\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 15696
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:661Z-JY71"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_294500283479\", \"ark\": \"ark:/61903/1:1:661Z-JY71\", \"principal\": true, \"names\": [{\"surname\": \"Honeyman\", \"given\": \"William\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1717\", \"standard_date\": \"1717\"}, {\"type\": \"Death\", \"date\": \"1783\", \"standard_date\": \"1783\"}, {\"type\": \"Burial\", \"primary\": true, \"date\": \"1783\", \"standard_date\": \"1783\", \"place\": \"Hutton Rudby, Yorkshire (North Riding), England\", \"standard_place\": \"Hutton Rudby, Yorkshire, England\"}]}], \"sourceLocator\": {\"page\": \"56\"}, \"imageArk\": \"ark:/61903/3:1:3QSQ-G9KF-GK6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9KF-GK6\", \"filmCitation\": {\"film\": \"100557381\", \"image\": 33}, \"birthRanges\": {\"p_294500283479\": \"Bet 1716 and 1717\"}, \"citation\": \"\\\"England, Yorkshire, Parish Registers, 1538-2016\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:661Z-JY71 : Thu Aug 20 09:15:46 UTC 2026), William Honeyman, 1783.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:41W1-12HG\", \"volume\": {\"place\": \"Rudby in Cleveland, Yorkshire, England\", \"dateRange\": \"1762-1799\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1180
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:68Z6-Y8XV"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_292583269338\", \"ark\": \"ark:/61903/1:1:68Z6-Y8XV\", \"principal\": true, \"names\": [{\"surname\": \"Honeyman\", \"given\": \"Willm\"}], \"facts\": [{\"type\": \"Burial\", \"primary\": true, \"date\": \"27 March 1783\", \"standard_date\": \"27 Mar 1783\", \"place\": \"Rudby, Yorkshire (North Riding), England\", \"standard_place\": \"Rudby, Yorkshire, England\"}, {\"type\": \"Birth\", \"date\": \"1717\", \"standard_date\": \"1717\"}]}], \"imageArk\": \"ark:/61903/3:1:3QSQ-G9FD-DLW\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9FD-DLW\", \"filmCitation\": {\"film\": \"007588363\", \"image\": 377}, \"birthRanges\": {\"p_292583269338\": \"Bet 1716 and 1717\"}, \"citation\": \"\\\"England, Yorkshire, Bishop's Transcripts, 1547-1957\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:68Z6-Y8XV : Thu Aug 20 11:34:40 UTC 2026), Willm Honeyman, 27 March 1783.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BN2-YDW8\", \"volume\": {\"place\": \"Middleton upon Leven, Yorkshire, England, United Kingdom\", \"dateRange\": \"1608\\u20131840\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1113
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:F31X-1J5"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_11031794634\", \"ark\": \"ark:/61903/1:1:F31X-1J5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Honeyman\", \"given\": \"William\"}], \"facts\": [{\"type\": \"Birth\", \"primary\": true, \"date\": \"11 June 1719\", \"standard_date\": \"11 Jun 1719\", \"place\": \"Saint Cuthberts, Edinburgh, Midlothian, Scotland\", \"standard_place\": \"Scotland\"}]}, {\"id\": \"p_11031794635\", \"ark\": \"ark:/61903/1:1:F31X-1JR\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Honeyman\", \"given\": \"John\"}]}, {\"id\": \"p_11031794636\", \"ark\": \"ark:/61903/1:1:F31X-1JT\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Salmond\", \"given\": \"Helen\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_11031794636\", \"child\": \"p_11031794634\"}, {\"type\": \"ParentChild\", \"parent\": \"p_11031794635\", \"child\": \"p_11031794634\"}, {\"type\": \"Couple\", \"person1\": \"p_11031794635\", \"person2\": \"p_11031794636\"}], \"imageGroupNumber\": \"007908845\", \"citation\": \"\\\"Scotland, Births and Baptisms, 1564-1950\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F31X-1J5 : Tue Dec 22 01:17:36 UTC 2026), William Honeyman, 11 June 1719.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MBD5-NPZ\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1279
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:XY8X-6X3"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_10871400123\", \"ark\": \"ark:/61903/1:1:XY8X-6X3\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"William\", \"surname\": \"Honeyman\"}], \"facts\": [{\"type\": \"Christening\", \"primary\": true, \"date\": \"8 April 1716\", \"standard_date\": \"8 Apr 1716\", \"standard_place\": \"Abdie, Fife, Scotland\"}]}, {\"id\": \"p_10871400124\", \"ark\": \"ark:/61903/1:1:XY8X-6XQ\", \"gender\": \"Male\", \"names\": [{\"given\": \"George\", \"surname\": \"Honeyman\"}]}], \"relationships\": [{\"type\": \"ParentChild\", \"parent\": \"p_10871400124\", \"child\": \"p_10871400123\"}], \"imageGroupNumber\": \"008075908\", \"citation\": \"\\\"Scotland, Births and Baptisms, 1564-1950\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XY8X-6X3 : Tue Dec 22 01:48:48 UTC 2026), William Honeyman, 8 April 1716.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:MBF6-1FX\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 927
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3QSQ-G9KF-GK6"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBQYIBwcIChELCgkJChUPEAwRGBUaGRgVGBcbHichGx0lHRcYIi4iJSgpKywrGiAvMy8qMicqKyr/2wBDAQcICAoJChQLCxQqHBgcKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKir/wAARCAbNCC8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 667248 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: /Users/ernest/.claude/projects/-private-var-folders-g7-zn65fvrn5g9-g71-sp0lk82h0000gn-T-e2e-lite-honeyman-baptism-1719-0uoero8p-workspace/61d010d1-411d-47f4-a56b-1afe346c6fc9/tool-results/mcp-genealogy-blob-1798664850957-mgprxg.jpg]\"}, {\"url\": \"https://familysearch.org/ark:/61903/3:1:3QSQ-G9KF-GK6\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9KF-GK6\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 580434, \"pageWidth\": 5743, \"pageHeight\": 4772, \"width\": 2095, \"height\": 1741, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}, \"imageId\": \"100557381_00033\", \"previousImageId\": \"100557381_00032\", \"nextImageId\": \"100557381_00034\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 668074
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:NKBD-NJW"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_12148718916\", \"ark\": \"ark:/61903/1:1:NKBD-NJW\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Hunneman\", \"given\": \"William\"}]}, {\"id\": \"p_12148718915\", \"ark\": \"ark:/61903/1:1:NKBD-NJ7\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Codling\", \"given\": \"Catharine\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_12148718916\", \"person2\": \"p_12148718915\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"20 August 1738\", \"standard_date\": \"20 Aug 1738\", \"place\": \"Hutton Rudby, York, England\", \"standard_place\": \"Hutton Rudby, Yorkshire, England\"}]}], \"imageGroupNumber\": \"007588363\", \"citation\": \"\\\"England Marriages, 1538\\u20131973\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NKBD-NJW : Sat Aug 01 17:41:03 UTC 2026), William Hunneman, 20 August 1738.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:97H6-6Y6\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 977
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Honeyman",
+        "anyPlace": "Hutton Rudby, Yorkshire, England",
+        "anyYearFrom": 1735,
+        "anyYearTo": 1765,
+        "count": 40
+      },
+      "response_summary": "[{\"reminder\": \"3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is n [truncated by harness for prompt size; full length 1019 chars]\", \"query\": {\"surname\": \"Honeyman\", \"anyPlace\": \"Hutton Rudby, Yorkshire, England\", \"anyYearFrom\": 1735, \"anyYearTo\": 1765, \"count\": 40}, \"totalMatches\": 598, \"returned\": 40, \"offset\": 0, \"hasMore\": true, \"placeExpansion\": {\"searches\": [{\"places\": {\"anyPlace\": \"Hutton Rudby, Yorkshire, England\"}, \"totalMatches\": 598, \"returned\": 40}, {\"places\": {\"anyPlace\": \"Hutton Rudby, Yorkshire, England, United Kingdom\"}, \"totalMatches\": 598, \"returned\": 40}], \"mergedCount\": 40, \"note\": \"The place was searched under every name FamilySearch has for it and the records merged without duplicates, because an index finds a record only under the name it standardized the place to; totalMatches is the largest single search's total, and each search's own is listed here.\"}, \"results\": {\"_summary_truncated\": true, \"_full_length\": 40, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:661Z-RWF8\", \"events\": [{\"type\": \"Burial\", \"date\": \"1832\", \"place\": \"Hutton Rudby, Yorkshire, England, United Kingdom\"}], \"personName\": \"Jane Honeyman\", \"birthDate\": \"1759\", \"deathDate\": \"1832\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:41W1-G76S\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:661H-JPY6\", \"events\": [{\"type\": \"Burial\", \"date\": \"1832\", \"place\": \"Hutton Rudby, Yorkshire, England, United Kingdom\"}], \"personName\": \"Jacob Honeyman\", \"birthDate\": \"1757\", \"deathDate\": \"1832\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:41WB-VNYB\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:661H-PY8T\", \"events\": [{\"type\": \"Burial\", \"date\": \"1837\", \"place\": \"Hutton Rudby, Yorkshire, England, United Kingdom\"}], \"personName\": \"Mary Honeyman\", \"birthDate\": \"1753\", \"deathDate\": \"1837\", \"collectionId\": \"4439317\", \"recordArk\": \"ark:/61903/1:2:41WB-DLLY\", \"role\": \"Principal\"}]}, \"collections\": {\"1473014\": \"England, Births and Christenings, 1538-1975\", \"1473015\": \"England Marriages, 1538\\u20131973\", \"1473016\": \"England, Deaths and Burials, 1538-1991\", \"4319956\": \"England, Yorkshire, Bishop's Transcripts, 1547-1957\", \"4439317\": \"England, Yorkshire, Parish Registers, 1538-2016\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 16083
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "w",
+            "gender": "Male",
+            "names": [
+              {
+                "given": "William",
+                "surname": "Honeyman"
+              },
+              {
+                "given": "William",
+                "surname": "Hunneman",
+                "type": "AlsoKnownAs",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:NKBD-NJW"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Burial",
+                "date": "27 Mar 1783",
+                "place": "Hutton Rudby, Yorkshire, England",
+                "standard_place": "Hutton Rudby, Yorkshire, England",
+                "value": "Willm Honeyman weaver 66",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:661Z-JY71"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:68Z6-Y8XV"
+                  }
+                ]
+              },
+              {
+                "type": "Occupation",
+                "date": "1783",
+                "value": "Weaver",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:661Z-JY71"
+                  }
+                ]
+              },
+              {
+                "type": "Birth",
+                "date": "Abt 1716-1717",
+                "value": "Calculated from age 66 at burial 27 Mar 1783",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:661Z-JY71"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "c",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Catharine",
+                "surname": "Codling",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:NKBD-NJW"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Burial",
+                "date": "5 Apr 1783",
+                "place": "Hutton Rudby, Yorkshire, England",
+                "value": "Catherine W[ife] of Willm Honeyman",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/3:1:3QSQ-G9KF-GK6"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "Couple",
+            "person1": "w",
+            "person2": "c",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "20 Aug 1738",
+                "place": "Hutton Rudby, Yorkshire, England",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:NKBD-NJW"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV45-11V\", \"key\": \"w\", \"created\": true, \"living\": false, \"gender\": \"Male\", \"names\": [{\"id\": \"55373d06-ce0b-4ae4-850f-ae93ad6cfd2c\", \"given\": \"William\", \"surname\": \"Honeyman\", \"type\": \"BirthName\", \"preferred\": true}, {\"id\": \"68d2af65-cd34-4a29-8380-d3f6c498c649\", \"given\": \"William\", \"surname\": \"Hunneman\", \"type\": \"AlsoKnownAs\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"4ddbb567-db7d-4ddf-8612-aac7035459af\", \"type\": \"Birth\", \"date\": \"Abt 1716-1717\", \"standard_date\": \"Bet Abt 1716 and 1717\", \"value\": \"Calculated from age 66 at burial 27 Mar 1783\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"52267399-83ca-418a-af2a-ea9be4f24c08\", \"type\": \"Death\"}, {\"id\": \"b1d04680-8537-4f66-bb26-052fb0956edb\", \"type\": \"Burial\", \"date\": \"27 Mar 1783\", \"standard_date\": \"27 Mar 1783\", \"standard_place\": \"Hutton Rudby, Yorkshire, England\", \"value\": \"Willm Honeyman weaver 66\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}}, {\"id\": \"PV4T-H6P\", \"key\": \"c\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"6a24917e-fe6c-42a7-a72c-63e10540272d\", \"given\": \"Catharine\", \"surname\": \"Codling\", \"type\": \"BirthName\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": [{\"id\": \"35cbe34f-e9d7-4cba-ade6-29641a8ffcce\", \"type\": \"Death\"}, {\"id\": \"9206ae89-08be-4a8b-ac94-3f547b61c4e4\", \"type\": \"Burial\", \"date\": \"5 Apr 1783\", \"standard_date\": \"5 Apr 1783\", \"standard_place\": \"Hutton Rudby, Yorkshire, England\", \"value\": \"Catherine W[ife] of Willm Honeyman\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": [{\"id\": \"981D-NTZ\", \"type\": \"Couple\", \"person1\": \"PV45-11V\", \"person2\": \"PV4T-H6P\", \"facts\": [{\"id\": \"dfd46458-449a-4345-b9f7-cf94f740f9b3\", \"type\": \"Marriage\", \"date\": \"20 Aug 1738\", \"standard_date\": \"20 Aug 1738\", \"standard_place\": \"Hutton Rudby, Yorkshire, England\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2644
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV45-11V",
+        "title": "Where and when was William Honeyman (bur. Hutton Rudby 1783) born, and who was his father?",
+        "add": {
+          "searches": [
+            "record_search William Honeyman b.1714-1721 Scotland: two baptisms in range - Abdie, Fife 8 Apr 1716 (father George; ark 1:1:XY8X-6X3) and St Cuthbert's Edinburgh b. 11 Jun 1719 (parents John Honeyman & Helen Salmond; ark 1:1:F31X-1J5). No Edinburgh 1716 entry found.",
+            "record_search William Honeyman Hutton Rudby 1735-1790: burial 27 Mar 1783 in PR (1:1:661Z-JY71) and BT (1:1:68Z6-Y8XV). Image 3:1:3QSQ-G9KF-GK6 reads 'Willm Honeyman weaver 66'; 5 Apr 1783 'Catherine W of Willm Honeyman'.",
+            "Marriage 20 Aug 1738 Hutton Rudby: William Hunneman & Catharine Codling (1:1:NKBD-NJW)."
+          ],
+          "conflicts": [
+            "Tree claims born/baptised Edinburgh 1716 with father from Fife: this appears to blend the 1716 Abdie (Fife) baptism with the 1719 Edinburgh one. No record of an Edinburgh 1716 baptism found.",
+            "Age 66 at burial (Mar 1783) implies born ~Mar 1716-Mar 1717; fits Abdie 1716, not Edinburgh Jun 1719 (would be 63)."
+          ],
+          "candidates": [
+            "Abdie, Fife bapt 8 Apr 1716, son of George Honeyman - fits age only; no record ties him to Hutton Rudby.",
+            "St Cuthbert's Edinburgh b. 11 Jun 1719, son of John Honeyman & Helen Salmond - age 3 years off; no link."
+          ],
+          "next_steps": [
+            "Read Abdie OPR image (film 008075908) for 1716 entry details (mother, occupation).",
+            "Look for settlement/removal, apprenticeship or Scots origin note for William in Hutton Rudby/Cleveland records; check children's names (Mary 1739, Elizabeth 1742, Esther 1745, Ann 1747, John 1750, William 1757) for naming after George/John.",
+            "Search other Honeyman baptisms 1710-1722 in Scotland and northern England before accepting any."
+          ]
+        },
+        "conclusion": "Burial 27 Mar 1783, weaver, aged 66 (born c.1716-17) is proven. No record found yet links him to any Scottish baptism. The tree's 'Edinburgh 1716, father from Fife' looks like a mix of two different baptisms: Abdie, Fife 1716 (father George) and Edinburgh St Cuthbert's 1719 (John & Helen Salmond). His age fits the 1716 Abdie entry better, but his origin and father are still unproven."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"reminder\\\":\\\"Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to them, any unproven candidate, and anyone you ruled out, stays only in this note.\\\",\\\"id\\\":\\\"8c51a0d8-4a20-48ef-96a9-152a82a2b076\\\",\\\"title\\\":\\\"Where and when was William Honeyman (bur. Hutton Rudby 1783) born, and who was his father?...",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 523
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 2,
+      "kind": "blocked",
+      "text": "`person_search` denied — person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 11,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I've found the Hutton Rudby burial (he's recorded as aged 66) and both Scottish baptisms. Next I'm checking his marriage to see whether anything ties him to either baptism."
+    },
+    {
+      "tool_calls_before": 15,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "**Short answer: neither the tree nor the \"1719\" sources are proven. The tree's \"born Edinburgh 1716, father from Fife\" looks like two different baptisms merged into one.**\n\n**What's proven at Hutton Rudby**\n- **Burial:** On 27 March 1783 the parish register says \"Willm Honeyman weaver 66\". I read the entry on the page image (ark:/61903/3:1:3QSQ-G9KF-GK6), and the Bishop's Transcript gives the same entry. Being 66 at burial puts his birth between about March 1716 and March 1717.\n- **Wife:** On 5 April 1783, nine days later, the register buries \"Catherine W[ife] of Willm Honeyman\".\n- **Marriage:** On 20 August 1738 William Hunneman married Catharine Codling at Hutton Rudby. \"Hunneman\" is just another spelling of Honeyman.\n\n**The two Scottish baptisms**\n| Record | Parents | Fit |\n|---|---|---|\n| Christened 8 Apr 1716, **Abdie, Fife** (ark:/61903/1:1:XY8X-6X3) | Father **George** Honeyman | Matches his age at burial. Nothing else connects it to the Yorkshire weaver. |\n| Born 11 Jun 1719, **St Cuthbert's, Edinburgh** (ark:/61903/1:1:F31X-1J5) | **John** Honeyman and Helen Salmond | He would have been 63 at burial, not 66. Nothing else connects it to him either. |\n\nI found no record of a William Honeyman baptised in Edinburgh in 1716. The tree seems to have taken the Edinburgh place from the 1719 record and the 1716 date and \"Fife\" father from the Abdie record. These two entries are different children with different fathers in different parishes, so they can't both describe him.\n\n**Verdict**\n- **1716 vs 1719:** His age at burial supports about 1716–17, so 1719 is less likely. A burial age can be off by a few years, though, so this doesn't rule 1719 out completely.\n- **Edinburgh:** Not supported for 1716.\n- **Father from Fife:** Not proven. The Abdie 1716 entry (father George) is a possible match, but the only thing tying it to your weaver is his age. Honeyman is a common name in Fife, and I only checked index entries, so other candidates could exist. Nothing I found shows he was Scottish at all.\n\n**What could settle it**\n- Read the Abdie 1716 entry on the original register image (film 008075908) for any extra details, such as the mother's name or the father's trade.\n- Check what the couple named their children. Hutton Rudby baptisms include Mary (1739), Elizabeth (1742), Esther (1745), Ann (1747), John (1750) and William (1757). These are probably theirs, but I haven't confirmed that. A son named George or John wouldn't prove anything, but it would be a clue.\n- Look for any record in Hutton Rudby or Cleveland, such as a settlement or apprenticeship record, that says where he came from.\n\nI set up a research tree called \"AI Research\" in your FamilySearch account. It's public, but living people in it are hidden from everyone except you. In it I saved William's burial, his occupation, his birth estimated from his age, his marriage to Catharine Codling and her burial, each with its source. The two Scottish baptisms are kept only in a research note on William as unproven candidates, along with my searches and next steps."
+    }
+  ],
+  "usage": {
+    "duration_ms": 81545,
+    "duration_api_ms": 54283,
+    "num_turns": 17,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.5079705000000001,
+    "usage": {
+      "input_tokens": 20,
+      "cache_creation_input_tokens": 36953,
+      "cache_read_input_tokens": 524155,
+      "output_tokens": 5362,
+      "output_tokens_details": {
+        "thinking_tokens": 920
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 36953,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1173,
+          "cache_read_input_tokens": 78574,
+          "cache_creation_input_tokens": 1301,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1301
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1270,
+        "outputTokens": 137,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00019550000000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 118,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 20,
+        "outputTokens": 5362,
+        "cacheReadInputTokens": 524155,
+        "cacheCreationInputTokens": 36953,
+        "webSearchRequests": 0,
+        "costUSD": 0.5077750000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 920,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 82.9,
+    "real_clock_seconds": 82.9,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_search",
+      "args": {
+        "surname": "Honeyman",
+        "givenName": "William",
+        "deathPlace": "Hutton Rudby, Yorkshire, England",
+        "deathYearFrom": 1783,
+        "deathYearTo": 1783
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": [
+    "genealogy-skills:judge-a-match"
+  ]
+}

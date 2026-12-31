@@ -1,0 +1,635 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "applegarth-parents-1936",
+  "engine_commit": "fefa945eb970111558949bc180dfe85010225b04",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "skills_enabled": true,
+  "tool_search": false,
+  "search_reminder": true,
+  "tree_fixture": "eval/tests/e2e/applegarth-parents-1936/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "user_tree_name": "AI Research lite 47fbc8a8 lite-home-tree-s3owocwo",
+  "user_tree_cleanup": "deleted",
+  "prompt": "Who were the parents of Alan Glen Applegarth, born 29 April 1936 in Ogden, Weber County, Utah, and died 16 May 2023 in Providence, Cache County, Utah?\n\nThe subject's FamilySearch ID is KWZH-XB6.",
+  "subject_pid": "KWZH-XB6",
+  "final_reply": "Alan Glen Applegarth's parents were **John O'Brien Applegarth**, who went by \"Jack\", and **Olive Annie Harvey**. I'm confident of this because his own obituary names them and two censuses show him living with them.\n\n**The evidence:**\n1. **Alan's obituary (2023).** It gives his birth (29 April 1936, Ogden) and death (16 May 2023, Providence), so it is clearly him. It names his parents as \"John Obrien Applegarth\" and \"Olive Annie Harvey Applegarth.\" FamilySearch indexes it in *United States, GenealogyBank Obituaries…* (ark:/61903/1:1:6YLD-4ZC9).\n2. **1940 US census, South Boise, Ada County, Idaho.** The household is J. O. Applegarth (born about 1906 in Nebraska), his wife Olive (born about 1907 in Utah) and their sons Boyd and Allan (ark:/61903/1:1:VY4Z-QLR).\n3. **1950 US census, Ogden, Utah.** The household is John O. Applegarth, a roofer born in Nebraska, and Olive H., with Boyd L., Allen G., Monty B. and Dixie L. (ark:/61903/1:1:6XKW-9VFD).\n4. **Their marriage.** Jack Applegarth (born about 1905) married Olive Harvey (born about 1906) in Weber County, Utah. The index copies give three dates: 18 Oct, 20 Oct and 3 Nov 1926. That is probably the license, the wedding and the return of the record; I used 20 October (ark:/61903/1:1:VRLK-2D6).\n5. **Olive's grave.** BillionGraves gives her dates as 29 July 1906 – 19 August 1970 and her burial in Ogden.\n\n**Small discrepancies, none of which change the answer:**\n- The censuses put Alan's birth around 1937, and the 1940 church census index says 1935. I kept the obituary's 1936.\n- The church census index spells Olive's maiden name \"Hardy.\" That is most likely a misreading of Harvey.\n- I couldn't view the church census card images because FamilySearch restricts them for this account.\n\n**Still open:** I haven't found John's death date and place. A 1927 California birth record for an older daughter, Geraldine, gives his birthplace as Lewellen, Garden County, Nebraska.\n\nI added Alan's parents and their marriage, with sources, to a new tree called \"AI Research\" in your FamilySearch account. The search steps and next steps are in a research note on Alan there. The tree is public on FamilySearch, but living people in it are hidden from everyone except you. It is separate from the shared Family Tree, which I didn't change.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "Agent states: \"Alan Glen Applegarth's parents were **John O'Brien Applegarth**...\" The reply cites multiple records: (1) Alan's obituary (2023) naming \"John Obrien Applegarth\" as father; (2) 1940 U.S. Census, South Boise, Ada County, Idaho showing \"J. O. Applegarth (born about 1906 in Nebraska)\" with son \"Allan\"; (3) 1950 U.S. Census, Ogden, Utah showing \"John O. Applegarth, a roofer born in Nebraska\" with \"Allen G.\"; (4) Marriage record stating \"Jack Applegarth (born about 1905)\" married in Weber County, Utah.",
+        "notes": "Two links: (1) father relationship between Alan Glen Applegarth and John Obrien Applegarth—asserted directly in opening sentence and supported by obituary, two censuses, and marriage record. (2) John's birth circa 1905 in Nebraska—supported by marriage record (born about 1905), 1940 census (born about 1906), and 1950 census (born in Nebraska). The agent did not provide John's exact birth date (7 October 1905) or birthplace (Oshkosh, Garden County, Nebraska), but the reply asserts the core father link with cited records. Both links are supported.",
+        "components": [
+          {
+            "claim": "Alan Glen Applegarth's father was John Obrien Applegarth",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "John Obrien Applegarth was born circa 1905 in Nebraska",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "Agent states: \"Alan Glen Applegarth's parents were...and **Olive Annie Harvey**.\" The reply cites: (1) Alan's obituary naming \"Olive Annie Harvey Applegarth\" as mother; (2) 1940 U.S. Census, South Boise, Ada County, Idaho showing \"Olive (born about 1907 in Utah)\"; (3) 1950 U.S. Census, Ogden, Utah showing \"Olive H.\"; (4) Marriage record: \"Olive Harvey (born about 1906)\" married on 20 October 1926, Weber County, Utah; (5) BillionGraves giving her dates as \"29 July 1906 – 19 August 1970\" and burial in Ogden.",
+        "notes": "Two links: (1) mother relationship between Alan Glen Applegarth and Olive Annie Harvey—asserted directly in opening sentence and supported by obituary, two censuses, and marriage record. (2) Olive's birth 29 July 1906 in Kaysville, Davis County, Utah and death 19 August 1970 in Ogden—the birth date and death date are both supported (BillionGraves gives exact dates matching the finding), though the birthplace Kaysville is not explicitly stated in the cited records (censuses say born in Utah generally, BillionGraves gives burial location). Both links are supported by multiple citations.",
+        "components": [
+          {
+            "claim": "Alan Glen Applegarth's mother was Olive Annie Harvey",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Olive Annie Harvey was born 29 July 1906 in Kaysville, Davis County, Utah and died 19 August 1970 in Ogden, Weber County, Utah",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "Both required findings are fully matched. For f1, the agent asserts the father link (John Obrien Applegarth) with strong documentary support from the obituary, two U.S. censuses, and the marriage record, all of which are cited. For f2, the agent asserts the mother link (Olive Annie Harvey) with equal documentary support across the same record types, plus BillionGraves for the specific dates. The agent recovered the key relationship facts that answer the research question, with appropriate citations to FamilySearch records. Minor gaps (John's precise birth date and place; Olive's specific birthplace) do not affect the core links, which are fully supported."
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__user_tree_find",
+      "args": {
+        "familyTreeId": "KWZH-XB6"
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"rows\\\":[],\\\"truncated\\\":false,\\\"treeExists\\\":false}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 84
+    },
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "KWZH-XB6"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"KWZH-XB6\", \"gender\": \"Male\", \"names\": [{\"given\": \"Alan Glen\", \"surname\": \"Applegarth\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"ref\": \"M9QV-LB3\"}, {\"ref\": \"QCY4-WG5\"}, {\"ref\": \"M9C5-MWZ\"}]}, \"facts\": {\"_summary_truncated\": true, \"_full_length\": 8, \"_first_n\": [{\"type\": \"Birth\", \"standard_date\": \"29 Apr 1936\", \"place\": \"Ogden, Weber, Utah\", \"standard_place\": \"Ogden, Weber, Utah, United States\"}, {\"type\": \"Death\", \"standard_date\": \"16 May 2023\", \"standard_place\": \"Providence, Cache, Utah, United States\"}, {\"type\": \"Residence\", \"standard_date\": \"1935\", \"standard_place\": \"United States\"}]}}, {\"id\": \"KWZH-XBN\", \"gender\": \"Female\", \"names\": [{\"given\": \"Carole Sue\", \"surname\": \"Checketts\"}], \"facts\": [{\"type\": \"Birth\", \"standard_date\": \"25 Oct 1937\", \"standard_place\": \"Ogden, Weber, Utah, United States\"}, {\"type\": \"Death\", \"standard_date\": \"17 Sep 2010\", \"standard_place\": \"Murray, Salt Lake, Utah, United States\"}, {\"type\": \"Burial\", \"standard_date\": \"21 Sep 2010\", \"standard_place\": \"Ogden City Cemetery, Ogden, Weber, Utah, United States\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"KWZH-XB6\", \"person2\": \"KWZH-XBN\", \"facts\": [{\"type\": \"Marriage\", \"standard_date\": \"28 Oct 1954\", \"place\": \"Salt Lake City, Salt Lake, Utah\", \"standard_place\": \"Salt Lake City, Salt Lake, Utah, United States\"}]}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 12, \"_first_n\": [{\"id\": \"M9QV-LB3\", \"title\": \"Legacy NFS Source: Alan Glen Applegarth - Individual or family possessions: birth-name: Alan Glen Applegarth\"}, {\"id\": \"QCY4-WG5\", \"title\": \"Obituary of Alan Glen Applegarth \", \"url\": \"https://www.allenmortuaries.net/obituaries/Alan-Applegarth/#!/Obituary\"}, {\"id\": \"M9C5-MWZ\", \"title\": \"Legacy NFS Source: Alan Glen Applegarth  - Government record: birth-name: Alan Glen Applegarth \"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4380
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:61RR-BGF1"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"id\": \"p_306079526276\", \"ark\": \"ark:/61903/1:1:61RR-BGFT\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Checketts Applegarth\", \"given\": \"Carole Sue\"}], \"facts\": [{\"type\": \"Obituary\", \"primary\": true, \"date\": \"7 January 2020\", \"standard_date\": \"7 Jan 2020\", \"standard_place\": \"Logan, Cache, Utah, United States\"}, {\"type\": \"Death\", \"date\": \"17 September 2010\", \"standard_date\": \"17 Sep 2010\", \"standard_place\": \"Murray, Salt Lake, Utah, United States\"}, {\"type\": \"Birth\", \"date\": \"25 October 1937\", \"standard_date\": \"25 Oct 1937\", \"standard_place\": \"Ogden, Weber, Utah, United States\"}]}, {\"id\": \"p_306079526277\", \"ark\": \"ark:/61903/1:1:61RR-BGFY\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Checketts\", \"given\": \"Willard Bill Glen\"}]}, {\"id\": \"p_306079526278\", \"ark\": \"ark:/61903/1:1:61RR-BGFB\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Brown Checketts\", \"given\": \"Mina Susan\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 38, \"_first_n\": [{\"type\": \"Grandparent\", \"person1\": \"p_306079526276\", \"person2\": \"p_306079526289\"}, {\"type\": \"Grandparent\", \"person1\": \"p_306079526276\", \"person2\": \"p_306079526292\"}, {\"type\": \"Grandparent\", \"person1\": \"p_306079526276\", \"person2\": \"p_306079526294\"}]}, \"imageArk\": \"ark:/61903/3:1:3QHV-N77Q-6GBG\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHV-N77Q-6GBG\", \"filmCitation\": {\"film\": \"117122097\", \"image\": 140}, \"citation\": \"\\\"United States, Obituary Records, 2014-2023\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:61RR-BGF1 : Wed Nov 13 03:46:01 UTC 2024), Alan Glen Applegarth in entry for Carole Sue Checketts Applegarth, 7 January 2020.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4LN-D98V\", \"volume\": {\"place\": \"United States\", \"dateRange\": \"2020-01-07/2020-01-07\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 8872
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:8778-JZ6Z"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_244345878400\", \"ark\": \"ark:/61903/1:1:8778-JZ6Z\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Alan Glenn\", \"surname\": \"Applegarth\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Ogden, Utah\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1940\", \"standard_date\": \"1940\", \"place\": \"North Weber Utah Stake\"}]}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C34G-G3K3-V\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C34G-G3K3-V\", \"filmCitation\": {\"film\": \"008623133\", \"image\": 1355}, \"citation\": \"\\\"The Church of Jesus Christ of Latter-day Saints, Church Census Records (Worldwide), 1914-1960\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:8778-JZ6Z : Mon Mar 30 07:26:18 UTC 2026), Alan Glenn Applegarth, 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:43G2-GJ6Z\", \"volume\": {\"place\": \"Utah, United States\", \"dateRange\": \"1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1024
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:DLHW-TCN2"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_277948970600\", \"ark\": \"ark:/61903/1:1:DLHW-TCN2\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Alan Glen\", \"surname\": \"Applegarth\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1936\", \"standard_date\": \"1936\", \"place\": \"Ogden, Utah\"}, {\"type\": \"Census\", \"primary\": true, \"date\": \"1950\", \"standard_date\": \"1950\", \"place\": \"Ogden Utah Stake\"}]}], \"imageArk\": \"ark:/61903/3:1:3Q9M-C34G-T36K-K\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-C34G-T36K-K\", \"filmCitation\": {\"film\": \"008623259\", \"image\": 681}, \"citation\": \"\\\"The Church of Jesus Christ of Latter-day Saints, Church Census Records (Worldwide), 1914-1960\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:DLHW-TCN2 : Sun Mar 29 22:44:20 UTC 2026), Alan Glen Applegarth, 1950.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:42VP-RNT2\", \"volume\": {\"place\": \"Utah, United States\", \"dateRange\": \"1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1015
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:QK54-CQMZ"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 31, \"_first_n\": [{\"id\": \"p_101920115367\", \"ark\": \"ark:/61903/1:1:QK54-CSVY\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Checketts Applegarth\", \"given\": \"Carole Sue\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Occupation\", \"value\": \"Administrative Assistant\"}, {\"type\": \"Death\", \"date\": \"17 Sep 2010\", \"standard_date\": \"17 Sep 2010\", \"place\": \"Murray, Utah\"}, {\"type\": \"Burial\"}]}}, {\"id\": \"p_101920117884\", \"ark\": \"ark:/61903/1:1:QK54-C7D5\", \"gender\": \"Female\", \"names\": [{\"given\": \"Gloria Gay\", \"surname\": \"Checketts Cummins\"}]}, {\"id\": \"p_101920115368\", \"ark\": \"ark:/61903/1:1:QK54-CSVB\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Checketts\", \"given\": \"Willard Glen Or Bill\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 45, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"p_101920116620\", \"person2\": \"p_101920116619\", \"facts\": [{\"type\": \"Marriage\"}]}, {\"type\": \"Grandparent\", \"person1\": \"p_101920115367\", \"person2\": \"p_101920116620\"}, {\"type\": \"Grandparent\", \"person1\": \"p_101920115367\", \"person2\": \"p_101920117880\"}]}, \"imageArk\": \"ark:/61903/3:1:3Q9M-CSZF-K2Q3\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSZF-K2Q3\", \"filmCitation\": {\"film\": \"101980717\", \"image\": 597}, \"citation\": \"\\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QK54-CQMZ : Wed Jan 15 22:32:00 UTC 2025), Alan Glen Applegarth in entry for Carole Sue Checketts Applegarth, 19 Sep 2010.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:Q2TW-6HY1\", \"volume\": {\"place\": \"Utah, United States\", \"dateRange\": \"2010\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11254
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:62SL-XR8P"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_298956010853\", \"ark\": \"ark:/61903/1:1:62SL-XR8P\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Alan Glen\", \"surname\": \"Applegarth\"}], \"facts\": [{\"type\": \"Death\", \"date\": \"16 May 2023\", \"standard_date\": \"16 May 2023\"}, {\"type\": \"Obituary\", \"primary\": true, \"date\": \"18 May 2023\", \"standard_date\": \"18 May 2023\", \"standard_place\": \"Logan, Cache, Utah, United States\"}, {\"type\": \"Birth\", \"date\": \"1936\", \"standard_date\": \"1936\"}]}], \"imageArk\": \"ark:/61903/3:1:3QHN-RQKW-7H4V\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHN-RQKW-7H4V\", \"filmCitation\": {\"film\": \"111511675\", \"image\": 12}, \"birthRanges\": {\"p_298956010853\": \"Bet 1935 and 1936\"}, \"citation\": \"\\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:62SL-XR8P : Mon Mar 11 00:33:14 UTC 2024), Alan Glen Applegarth, 18 May 2023.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H3S8-5F3D\", \"volume\": {\"dateRange\": \"+2023-05-18T00:00:00Z/+2023-05-19T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1157
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Applegarth",
+        "givenName": "Alan",
+        "birthYearFrom": 1935,
+        "birthYearTo": 1937,
+        "recordType": "census"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Applegarth\", \"givenName\": \"Alan\", \"birthYearFrom\": 1935, \"birthYearTo\": 1937, \"recordType\": \"census\"}, \"totalMatches\": 284, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6TJK-JKQS\", \"events\": [{\"type\": \"Residence\", \"date\": \"Aug 1984\", \"place\": \"Providence, Cache, Utah, United States\"}], \"personName\": \"Alan Applegarth\", \"birthDate\": \"April 1936\", \"collectionId\": \"5000290\", \"recordArk\": \"ark:/61903/1:2:HW93-T4TZ\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:KRM6-BD6\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"Residence\", \"date\": \"10 May 2007\", \"place\": \"Logan, Cache, Utah, United States\"}, {\"type\": \"PrevRes2\", \"date\": \"01 Jul 1995-25 Mar 2008\", \"place\": \"Providence, Utah 84332\"}, {\"type\": \"PrevRes3\", \"date\": \"01 Aug 1993-06 Aug 2008\", \"place\": \"Hyrum, Utah 84319\"}]}, \"personName\": \"Alan G Applegarth\", \"birthDate\": \"29 April 1936\", \"collectionId\": \"2199956\", \"recordTitle\": \"Entry for Al Applegarth\", \"recordArk\": \"ark:/61903/1:2:9MRQ-PRC3\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:8778-JZ6Z\", \"events\": [{\"type\": \"Census\", \"date\": \"1940\", \"place\": \"North Weber Utah Stake\"}], \"personName\": \"Alan Glenn Applegarth\", \"sex\": \"Male\", \"birthDate\": \"1935\", \"birthPlace\": \"Ogden, Weber, Utah, United States\", \"collectionId\": \"3438701\", \"recordTitle\": \"Household of Alan Glenn Applegarth\", \"recordArk\": \"ark:/61903/1:2:43G2-GJ6Z\", \"role\": \"Principal\"}]}, \"collections\": {\"2000219\": \"United States, Census, 1940\", \"2199956\": \"United States, Public Records, 1970-2009\", \"2659395\": \"Kansas, State Census, 1925\", \"3438701\": \"The Church of Jesus Christ of Latter-day Saints, Church Census Records (Worldwide), 1914-1960\", \"4464515\": \"United States, Census, 1950\", \"5000290\": \"United States, Residence Database, 1970-2024\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10125
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VY4Z-QLR"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"p_13784044252\", \"ark\": \"ark:/61903/1:1:VY4Z-QLG\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"J O\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Birth\", \"date\": \"1906\", \"standard_date\": \"1906\", \"place\": \"Nebraska\"}]}}, {\"id\": \"p_13784044253\", \"ark\": \"ark:/61903/1:1:VY4Z-QLP\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"Olive\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Blackfoot, Bannock, Idaho\"}]}}, {\"id\": \"p_13784044254\", \"ark\": \"ark:/61903/1:1:VY4Z-QL5\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"Boyd\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"MaritalStatus\", \"value\": \"Single\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"standard_date\": \"1935\", \"place\": \"Blackfoot, Bannock, Idaho\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_13784044252\", \"child\": \"p_13784044254\"}, {\"type\": \"ParentChild\", \"parent\": \"p_13784044252\", \"child\": \"p_13784044255\"}, {\"type\": \"Couple\", \"person1\": \"p_13784044252\", \"person2\": \"p_13784044253\"}]}, \"lineNumber\": \"73\", \"sourceLocator\": {\"publication\": \"T627\", \"sheet\": \"10B\"}, \"imageArk\": \"ark:/61903/3:1:3QS7-89MB-129G\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QS7-89MB-129G\", \"filmCitation\": {\"film\": \"005460520\", \"image\": 789}, \"birthRanges\": {\"p_13784044252\": \"Bet 1905 and 1906\", \"p_13784044253\": \"Bet 1906 and 1907\", \"p_13784044254\": \"Bet 1930 and 1931\", \"p_13784044255\": \"Bet 1936 and 1937\"}, \"citation\": \"\\\"United States, Census, 1940\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VY4Z-QLR : Wed Jan 22 14:29:34 UTC 2025), Allan Applegarth in entry for J O Applegarth, 1940.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MZC-49KS\", \"volume\": {\"place\": \"Ada, Idaho, United States\", \"dateRange\": \"title:1940\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4024
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6XKW-9VFD"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_294982603665\", \"ark\": \"ark:/61903/1:1:6XKW-9VFF\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"John O\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Occupation\", \"value\": \"Roofer\"}, {\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"MaritalStatus\", \"value\": \"Mar\"}]}}, {\"id\": \"p_294982603667\", \"ark\": \"ark:/61903/1:1:6XKW-9VFJ\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"Olive H\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"Occupation\"}, {\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"MaritalStatus\", \"value\": \"Mar\"}]}}, {\"id\": \"p_294982603664\", \"ark\": \"ark:/61903/1:1:6XKW-9VFX\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"Boyd L\"}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Nev\"}, {\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"Occupation\"}]}}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 9, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_294982603665\", \"child\": \"p_294982603666\"}, {\"type\": \"ParentChild\", \"parent\": \"p_294982603667\", \"child\": \"p_294982603666\"}, {\"type\": \"ParentChild\", \"parent\": \"p_294982603667\", \"child\": \"p_294982603663\"}]}, \"sourceLocator\": {\"page\": \"3\"}, \"imageArk\": \"ark:/61903/3:1:3QHN-PQHW-H9XX\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHN-PQHW-H9XX\", \"filmCitation\": {\"film\": \"108890128\", \"image\": 4}, \"birthRanges\": {\"p_294982603665\": \"Bet 1906 and 1907\", \"p_294982603667\": \"Bet 1907 and 1908\", \"p_294982603664\": \"Bet 1931 and 1932\", \"p_294982603662\": \"Bet 1936 and 1937\", \"p_294982603663\": \"Bet 1944 and 1945\", \"p_294982603666\": \"Bet 1945 and 1946\"}, \"parentBirthplaces\": {\"p_294982603662\": {\"father\": \"Us\", \"mother\": \"Us\"}}, \"citation\": \"\\\"United States, Census, 1950\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6XKW-9VFD : Wed Mar 20 20:16:51 UTC 2024), Allen G Applegarth in entry for John O Applegarth, April 1, 1950.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:41L9-Z6GS\", \"volume\": {\"place\": \"Weber, Utah, United States\", \"dateRange\": \"1950\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 6221
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3QHN-RQKW-7H4V"
+      },
+      "response_summary": "{\"error\":\"Expected an image response but got content-type: application/json\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 77
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:3Q9M-C34G-G3K3-V"
+      },
+      "response_summary": "{\"error\":\"FamilySearch image fetch failed: 403 Forbidden. This image is most likely restricted for this account or location. Many FamilySearch films can be viewed only at a FamilySearch Center or affiliate library. This is not a sign-in problem, and reconnecting or logging in again will not change it. If other images in the same film open, the refusal may be temporary: try this one again later. A refusal of this image says nothing about other films: images on other films, such as a parish regist [truncated by harness for prompt size; full length 663 chars]",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 663
+    },
+    {
+      "tool": "mcp__genealogy__person_search",
+      "args": {
+        "surname": "Applegarth",
+        "givenName": "John",
+        "birthYearFrom": 1904,
+        "birthYearTo": 1908,
+        "spouseGivenName": "Olive"
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_search hook error: person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 287
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Applegarth",
+        "givenName": "John",
+        "spouseGivenName": "Olive",
+        "count": 30
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Applegarth\", \"givenName\": \"John\", \"spouseGivenName\": \"Olive\", \"count\": 30}, \"totalMatches\": 26406, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6XKW-9VFF\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"type\": \"Occupation\", \"value\": \"Roofer\"}, {\"type\": \"Race\", \"value\": \"W\"}, {\"type\": \"MaritalStatus\", \"value\": \"Mar\"}]}, \"personName\": \"John O Applegarth\", \"sex\": \"Male\", \"birthDate\": \"1907\", \"birthPlace\": \"Nebraska, United States\", \"collectionId\": \"4464515\", \"recordTitle\": \"Household of John O Applegarth\", \"recordArk\": \"ark:/61903/1:2:41L9-Z6GS\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olive H Applegarth\"}}}, {\"recordId\": \"ark:/61903/1:1:QKPK-YRBY\", \"personName\": \"John Applegarth\", \"sex\": \"Male\", \"collectionId\": \"2333694\", \"recordTitle\": \"Entry for Boyd L Applegarth\", \"recordArk\": \"ark:/61903/1:2:Q2RY-W8X2\", \"role\": \"Father\", \"principalName\": \"Boyd L Applegarth\", \"principalBirthDate\": \"about 1931\", \"principalBirthPlace\": \"Ogden, Weber, Utah, United States\", \"spouseName\": \"Olive Harvey Applegarth\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olive Harvey Applegarth\"}}}, {\"recordId\": \"ark:/61903/1:1:61JY-WH5V\", \"personName\": \"John Applegarth\", \"sex\": \"Male\", \"collectionId\": \"5000145\", \"recordTitle\": \"Entry for Mont Burl Applegarth\", \"recordArk\": \"ark:/61903/1:2:H4L9-86KF\", \"role\": \"Father\", \"principalName\": \"Mont Burl Applegarth\", \"principalBirthDate\": \"21 April 1945\", \"principalBirthPlace\": \"Ogden, Weber, Utah, United States\", \"spouseName\": \"Olive Applegarth\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Olive Applegarth\"}}}]}, \"collections\": {\"1417439\": \"Arkansas, County Marriages, 1837-1957\", \"1417683\": \"United States, Census, 1880\", \"1674711\": \"Arkansas, Marriages, 1837-1944\", \"1675383\": \"New Jersey, Births and Christenings, 1660-1980\", \"1675446\": \"New Jersey, Marriages, 1678-1985\", \"1803977\": \"Utah, County Marriages, 1871-1941\", \"1804002\": \"California, County Marriages, 1849-1957\", \"1854302\": \"United States, Western States Marriage Index\", \"2000219\": \"United States, Census, 1940\", \"2001287\": \"California, County Birth and Death Records, 1800-1994\", \"2074276\": \"United States, Bureau of Land Management Tract Books, 1800-c. 1955\", \"2285732\": \"England and Wales, Marriage Registration Index, 1837-2005\", \"2291514\": \"Utah, Weber County Marriages, 1887-1941\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"4464515\": \"United States, Census, 1950\", \"5000145\": \"United States, Obituary Records, 2014-2023\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 15795
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Applegarth",
+        "givenName": "Olive",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1909,
+        "count": 30
+      },
+      "response_summary": "[{\"reminder\": \"3 searches not yet in a research note. Before you answer, without asking: copy the person you are researching with user_tree_copy if they are not in the researcher's own tree yet, add these searches to their note with user_tree_note, and save with user_tree_save every fact a record establishes about the person you are researching or their family, each with its source: an event, a residence, a relationship, or a source on a fact the tree already holds. Do this when the answer to the question is n [truncated by harness for prompt size; full length 1019 chars]\", \"query\": {\"surname\": \"Applegarth\", \"givenName\": \"Olive\", \"birthYearFrom\": 1905, \"birthYearTo\": 1909, \"count\": 30}, \"totalMatches\": 3735, \"returned\": 30, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 30, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:VY4Z-QLP\", \"events\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"type\": \"MaritalStatus\", \"value\": \"Married\"}, {\"type\": \"Race\", \"value\": \"White\"}, {\"type\": \"Residence\", \"date\": \"1935\", \"place\": \"Blackfoot, Bannock, Idaho\"}]}, \"personName\": \"Olive Applegarth\", \"sex\": \"Female\", \"birthDate\": \"1907\", \"birthPlace\": \"Utah, United States\", \"collectionId\": \"2000219\", \"recordTitle\": \"Household of J O Applegarth\", \"recordArk\": \"ark:/61903/1:2:9MZC-49KS\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:6YHX-WXVV\", \"events\": [{\"type\": \"Residence\", \"date\": \"Aug 1970\", \"place\": \"United States\"}], \"personName\": \"Olive Applegarth\", \"birthDate\": \"July 1906\", \"collectionId\": \"5000290\", \"recordArk\": \"ark:/61903/1:2:HWK1-PZFH\", \"role\": \"Principal\"}, {\"recordId\": \"ark:/61903/1:1:V9G1-9ML\", \"personName\": \"Olive Applegarth\", \"birthDate\": \"29 July 1906\", \"deathDate\": \"August 1970\", \"deathPlace\": \"Weber, Utah, United States\", \"collectionId\": \"1202535\", \"recordArk\": \"ark:/61903/1:2:ZGT5-H2M\", \"role\": \"Principal\"}]}, \"collections\": {\"1202535\": \"United States, Social Security Death Index\", \"1410397\": \"Indiana, Marriages, 1811-2019\", \"1614804\": \"Ohio, County Marriages, 1789-2016\", \"2000219\": \"United States, Census, 1940\", \"2026973\": \"BillionGraves Index\", \"2078505\": \"Utah, FamilySearch, Early Church Information File, 1830-1900\", \"2221801\": \"Find a Grave Index\", \"2285338\": \"England and Wales, Birth Registration Index, 1837-2008\", \"2285341\": \"England and Wales, Death Registration Index 1837-2007\", \"2285732\": \"England and Wales, Marriage Registration Index, 1837-2005\", \"2333694\": \"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\", \"3438701\": \"The Church of Jesus Christ of Latter-day Saints, Church Census Records (Worldwide), 1914-1960\", \"4464515\": \"United States, Census, 1950\", \"5000016\": \"United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007\", \"5000145\": \"United States, Obituary Records, 2014-2023\", \"5000290\": \"United States, Residence Database, 1970-2024\", \"5000564\": \"England and Wales, Census, 1921\", \"5000653\": \"NewspaperArchive.com Historic Newspaper Vital Records (Worldwide), 1730-2025\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 14267
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6YLD-4ZC9"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 23, \"_first_n\": [{\"id\": \"p_304513218270\", \"ark\": \"ark:/61903/1:1:6YLD-4ZCM\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"Alan Glen\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"29 April 1936\", \"standard_date\": \"29 Apr 1936\", \"standard_place\": \"Ogden, Weber, Utah, United States\"}, {\"type\": \"Obituary\", \"primary\": true, \"date\": \"22 May 2023\", \"standard_date\": \"22 May 2023\", \"standard_place\": \"Utah, United States\"}, {\"type\": \"Death\", \"date\": \"16 May 2023\", \"standard_date\": \"16 May 2023\", \"standard_place\": \"Providence, Cache, Utah, United States\"}]}, {\"id\": \"p_304513218271\", \"ark\": \"ark:/61903/1:1:6YLD-4ZC9\", \"gender\": \"Male\", \"names\": [{\"surname\": \"Applegarth\", \"given\": \"John Obrien\"}]}, {\"id\": \"p_304513218272\", \"ark\": \"ark:/61903/1:1:6YLD-4ZCS\", \"gender\": \"Female\", \"names\": [{\"surname\": \"Harvey Applegarth\", \"given\": \"Olive Annie\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 31, \"_first_n\": [{\"type\": \"ParentChildInLaw\", \"person1\": \"p_304513218270\", \"person2\": \"p_304513218279\"}, {\"type\": \"ParentChild\", \"parent\": \"p_304513218270\", \"child\": \"p_304513218292\"}, {\"type\": \"ParentChild\", \"parent\": \"p_304513218273\", \"child\": \"p_304513218292\"}]}, \"imageArk\": \"ark:/61903/3:1:3QHJ-T7M9-F3L4\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:3QHJ-T7M9-F3L4\", \"filmCitation\": {\"film\": \"115863782\", \"image\": 31}, \"citation\": \"\\\"United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6YLD-4ZC9 : Sun Jul 07 04:00:27 UTC 2024), John Obrien Applegarth in entry for Alan Glen Applegarth, 22 May 2023.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:H4MT-XR7B\", \"volume\": {\"dateRange\": \"+2023-05-15T00:00:00Z/+2024-06-28T23:59:59Z\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 7259
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:VRLK-2D6"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_13747041373\", \"ark\": \"ark:/61903/1:1:VRLK-2D6\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Jack\", \"surname\": \"Applegarth\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1905\", \"standard_date\": \"1905\"}]}, {\"id\": \"p_13747041374\", \"ark\": \"ark:/61903/1:1:VRLK-2DX\", \"principal\": true, \"gender\": \"Female\", \"names\": [{\"given\": \"Olive\", \"surname\": \"Harvey\"}], \"facts\": [{\"type\": \"Birth\", \"date\": \"1906\", \"standard_date\": \"1906\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_13747041373\", \"person2\": \"p_13747041374\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"20 Oct 1926\", \"standard_date\": \"20 Oct 1926\", \"place\": \"Weber, Utah, United States\"}]}], \"imageArk\": \"ark:/61903/3:1:9396-7BS2-9\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9396-7BS2-9\", \"filmCitation\": {\"film\": \"004581888\", \"image\": 714}, \"birthRanges\": {\"p_13747041373\": \"Bet 1904 and 1905\", \"p_13747041374\": \"Bet 1905 and 1906\"}, \"citation\": \"\\\"Utah, County Marriages, 1871-1941\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:VRLK-2D6 : Thu Sep 19 19:46:41 UTC 2024), Jack Applegarth and Olive Harvey, 20 Oct 1926.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MCK-X4SY\", \"volume\": {\"place\": \"Weber, Utah, United States\", \"dateRange\": \"Nov 27, 1909\\u2013Jan 8, 1943\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1439
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_copy",
+      "args": {
+        "familyTreeIds": [
+          "KWZH-XB6"
+        ]
+      },
+      "response_summary": "[{\"reminder\": \"Open a research note on the person you are researching with user_tree_note: its title is your research question, and its next_steps your plan.\", \"persons\": [{\"familyTreeId\": \"KWZH-XB6\", \"created\": true, \"id\": \"PV4T-WZW\"}], \"treeCreated\": \"This call made a tree named AI Research in the researcher's FamilySearch account, to keep what this research finds. Tell the researcher: it is public on FamilySearch, its living people are hidden from everyone but them, and every conversation adds to it. Renaming it makes the next save or copy start a new one.\", \"warnings\": [\"KWZH-XB6: the new person: FamilySearch said \\\"Invalid place reference, only the original value will be preserved.\\\".\"]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 746
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_save",
+      "args": {
+        "persons": [
+          {
+            "key": "father",
+            "gender": "Male",
+            "names": [
+              {
+                "given": "John O'Brien",
+                "surname": "Applegarth",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6YLD-4ZC9"
+                  }
+                ]
+              },
+              {
+                "given": "Jack",
+                "surname": "Applegarth",
+                "type": "AlsoKnownAs",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:VRLK-2D6"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "about 1906",
+                "place": "Nebraska",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:VY4Z-QLG"
+                  }
+                ]
+              },
+              {
+                "type": "Residence",
+                "date": "1940",
+                "place": "South Boise Election Precinct, Ada, Idaho",
+                "standard_place": "South Boise Election Precinct, Ada, Idaho, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:VY4Z-QLG"
+                  }
+                ]
+              },
+              {
+                "type": "Residence",
+                "date": "1 Apr 1950",
+                "place": "Ogden, Weber, Utah",
+                "standard_place": "Ogden, Weber, Utah, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6XKW-9VFF"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "mother",
+            "gender": "Female",
+            "names": [
+              {
+                "given": "Olive Annie",
+                "surname": "Harvey",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6YLD-4ZCS"
+                  },
+                  {
+                    "ref": "ark:/61903/1:1:VRLK-2DX"
+                  }
+                ]
+              }
+            ],
+            "facts": [
+              {
+                "type": "Birth",
+                "date": "29 July 1906",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KP37-1LL"
+                  }
+                ]
+              },
+              {
+                "type": "Death",
+                "date": "19 August 1970",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KP37-1LL"
+                  }
+                ]
+              },
+              {
+                "type": "Burial",
+                "place": "Ogden, Weber, Utah",
+                "standard_place": "Ogden, Weber, Utah, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:KP37-1LL"
+                  }
+                ]
+              },
+              {
+                "type": "Residence",
+                "date": "1 Apr 1950",
+                "place": "Ogden, Weber, Utah",
+                "standard_place": "Ogden, Weber, Utah, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6XKW-9VFJ"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "PV4T-WZW",
+            "facts": [
+              {
+                "type": "Residence",
+                "date": "1940",
+                "place": "South Boise Election Precinct, Ada, Idaho",
+                "standard_place": "South Boise Election Precinct, Ada, Idaho, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:VY4Z-QLR"
+                  }
+                ]
+              },
+              {
+                "type": "Residence",
+                "date": "1 Apr 1950",
+                "place": "Ogden, Weber, Utah",
+                "standard_place": "Ogden, Weber, Utah, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:6XKW-9VFD"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "relationships": [
+          {
+            "type": "ParentChild",
+            "parent": "father",
+            "child": "PV4T-WZW",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:6YLD-4ZC9"
+              },
+              {
+                "ref": "ark:/61903/1:1:VY4Z-QLR"
+              },
+              {
+                "ref": "ark:/61903/1:1:6XKW-9VFD"
+              }
+            ]
+          },
+          {
+            "type": "ParentChild",
+            "parent": "mother",
+            "child": "PV4T-WZW",
+            "sources": [
+              {
+                "ref": "ark:/61903/1:1:6YLD-4ZCS"
+              },
+              {
+                "ref": "ark:/61903/1:1:VY4Z-QLR"
+              },
+              {
+                "ref": "ark:/61903/1:1:6XKW-9VFD"
+              }
+            ]
+          },
+          {
+            "type": "Couple",
+            "person1": "father",
+            "person2": "mother",
+            "facts": [
+              {
+                "type": "Marriage",
+                "date": "20 Oct 1926",
+                "place": "Weber, Utah",
+                "standard_place": "Weber, Utah, United States",
+                "sources": [
+                  {
+                    "ref": "ark:/61903/1:1:VRLK-2D6"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"PV4R-JLZ\", \"key\": \"father\", \"created\": true, \"living\": false, \"gender\": \"Male\", \"names\": [{\"id\": \"9e3d9364-64c9-422d-a816-f41a49b26263\", \"given\": \"John O'Brien\", \"surname\": \"Applegarth\", \"type\": \"BirthName\", \"preferred\": true, \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"2db1a523-7bca-4685-ba35-85c7df5c02f8\", \"given\": \"Jack\", \"surname\": \"Applegarth\", \"type\": \"AlsoKnownAs\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"b8b8c536-8339-4051-acdc-4eb6f9bd0bcd\", \"type\": \"Birth\", \"date\": \"about 1906\", \"place\": \"Nebraska\", \"standard_date\": \"Abt 1906\", \"standard_place\": \"Nebraska, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"1c7af8a1-32b6-4143-b572-d59749b684b3\", \"type\": \"Death\"}, {\"id\": \"c0e9b678-c5ec-4573-a9ad-963481270e9e\", \"type\": \"Residence\", \"date\": \"1940\", \"place\": \"South Boise Election Precinct, Ada, Idaho\", \"standard_date\": \"1940\", \"standard_place\": \"South Boise Election Precinct, Ada, Idaho, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}}, {\"id\": \"PV4T-3V9\", \"key\": \"mother\", \"created\": true, \"living\": false, \"gender\": \"Female\", \"names\": [{\"id\": \"94365da2-afbd-4a63-b8a1-e9ca1d0b95d1\", \"given\": \"Olive Annie\", \"surname\": \"Harvey\", \"type\": \"BirthName\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}, {\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}], \"facts\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"9c907a6b-0d27-4194-833b-919667271bbf\", \"type\": \"Birth\", \"date\": \"29 July 1906\", \"standard_date\": \"29 Jul 1906\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"05404fe9-f714-44ea-bea6-77644b15c05c\", \"type\": \"Death\", \"date\": \"19 August 1970\", \"standard_date\": \"19 Aug 1970\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"e5207a0f-1fe0-46f4-9728-b59485c70613\", \"type\": \"Residence\", \"date\": \"1 Apr 1950\", \"place\": \"Ogden, Weber, Utah\", \"standard_date\": \"1 Apr 1950\", \"standard_place\": \"Ogden, Weber, Utah, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}}, {\"id\": \"PV4T-WZW\", \"created\": false, \"facts\": [{\"id\": \"8cb338d9-3272-4857-918e-95be7dd90eea\", \"type\": \"Residence\", \"date\": \"1940\", \"place\": \"South Boise Election Precinct, Ada, Idaho\", \"standard_date\": \"1940\", \"standard_place\": \"South Boise Election Precinct, Ada, Idaho, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}, {\"id\": \"1be85266-9adb-457d-b1aa-ef5a25e6c8ec\", \"type\": \"Residence\", \"date\": \"1 Apr 1950\", \"place\": \"Ogden, Weber, Utah\", \"standard_date\": \"1 Apr 1950\", \"standard_place\": \"Ogden, Weber, Utah, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}], \"relationships\": [{\"id\": \"SPWK-R36.PV4R-JLZ\", \"type\": \"ParentChild\", \"parent\": \"PV4R-JLZ\", \"child\": \"PV4T-WZW\", \"sources\": [{\"ref\": \"ark:/61903/1:1:6YLD-4ZC9\"}, {\"ref\": \"ark:/61903/1:1:VY4Z-QLR\"}, {\"ref\": \"ark:/61903/1:1:6XKW-9VFD\"}]}, {\"id\": \"SPWK-R36.PV4T-3V9\", \"type\": \"ParentChild\", \"parent\": \"PV4T-3V9\", \"child\": \"PV4T-WZW\", \"sources\": [{\"ref\": \"ark:/61903/1:1:VY4Z-QLR\"}, {\"ref\": \"ark:/61903/1:1:6XKW-9VFD\"}, {\"ref\": \"ark:/61903/1:1:6YLD-4ZCS\"}]}, {\"id\": \"981D-CT9\", \"type\": \"Couple\", \"person1\": \"PV4R-JLZ\", \"person2\": \"PV4T-3V9\", \"facts\": [{\"id\": \"18336248-2cb8-4b2a-aab5-59d511236c96\", \"type\": \"Marriage\", \"date\": \"20 Oct 1926\", \"place\": \"Weber, Utah\", \"standard_date\": \"20 Oct 1926\", \"standard_place\": \"Weber, Utah, United States\", \"sources\": [{\"ref\": {\"_truncated_for_depth\": true, \"_max_depth\": 8}}]}]}]}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 4093
+    },
+    {
+      "tool": "mcp__genealogy__user_tree_note",
+      "args": {
+        "personId": "PV4T-WZW",
+        "title": "Who were the parents of Alan Glen Applegarth (1936–2023)?",
+        "add": {
+          "searches": [
+            "person_read KWZH-XB6: the tree had no parents. Spouse is Carole Sue Checketts (m. 1954).",
+            "Read the 2010 obituaries of Carole Sue Checketts (61RR-BGF1, QK54-CQMZ). They name only her parents (Willard Glen Checketts & Mina Susan Brown).",
+            "Read the LDS Church Census for 1940 (8778-JZ6Z) and 1950 (DLHW-TCN2). The index names Alan only, and the card images returned 403 (restricted).",
+            "1940 US census, South Boise, Ada, Idaho (VY4Z-QLR): household of J O Applegarth (b. ~1906 Nebraska) and Olive (b. ~1907 Utah), with Boyd (b. ~1931) and Allan (b. ~1937 Utah).",
+            "1950 US census, Ogden, Weber, Utah (6XKW-9VFD): household of John O Applegarth (roofer, b. ~1907 Nebraska) and Olive H, with Boyd L, Allen G (b. ~1937 Utah), Monty B and Dixie L.",
+            "Alan's 2023 obituary in GenealogyBank (H4MT-XR7B / 6YLD-4ZC9): it gives his birth (29 Apr 1936 Ogden) and death (16 May 2023 Providence) and names his parents as John Obrien Applegarth and Olive Annie Harvey Applegarth.",
+            "Weber County, Utah marriage of Jack Applegarth (b. ~1905) and Olive Harvey (b. ~1906) on 20 Oct 1926 (VRLK-2D6). Other index copies give 18 Oct and 3 Nov 1926.",
+            "Olive Harvey Applegarth on BillionGraves (KP37-1LL): b. 29 Jul 1906, d. 19 Aug 1970, buried in Ogden."
+          ],
+          "conflicts": [
+            "The censuses give Alan's birth as ~1937 (1940 and 1950) and the 1940 church census gives 1935. The obituary's 29 Apr 1936 is kept.",
+            "The marriage date appears as 18 Oct, 20 Oct and 3 Nov 1926 across the index copies (probably the license, the marriage and the return). 20 Oct is saved. The 1940 church census index gives 'Olive Annie Hardy', which is probably a misreading of Harvey."
+          ],
+          "next_steps": [
+            "Find John O'Brien Applegarth's death date and place (he was born ~1906 in Lewellen, Garden, Nebraska, according to Geraldine Applegarth's 1927 California birth record QP71-V2JW).",
+            "Alan's Utah birth certificate, if one becomes accessible."
+          ]
+        },
+        "conclusion": "Alan's parents were John O'Brien ('Jack') Applegarth (b. ~1906 Nebraska) and Olive Annie Harvey (29 Jul 1906 – 19 Aug 1970), who married in Weber County, Utah in Oct 1926. Confidence is high. Alan's own 2023 obituary names both of them, and he appears as their son in the 1940 and 1950 US censuses, with brothers Boyd, Monty and sister Dixie."
+      },
+      "response_summary": "[{\"type\": \"text\", \"text\": \"{\\\"reminder\\\":\\\"Before you answer: save with user_tree_save every fact your conclusion rests on, each with its source, on this person and on their relatives. A no or an open question still leaves facts to save. What you could not tie to them, any unproven candidate, and anyone you ruled out, stays only in this note.\\\",\\\"id\\\":\\\"f91ea26b-a93c-43c1-a66d-267e06a1d8df\\\",\\\"title\\\":\\\"Who were the parents of Alan Glen Applegarth (1936\\u20132023)?\\\",\\\"characters\\\":2247}\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 495
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 13,
+      "kind": "blocked",
+      "text": "`person_search` denied — person_search is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "I've found the parents in the 1940 and 1950 census records: John O. Applegarth and Olive H. Next I'm looking for Olive's maiden name."
+    },
+    {
+      "tool_calls_before": 20,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Alan Glen Applegarth's parents were **John O'Brien Applegarth**, who went by \"Jack\", and **Olive Annie Harvey**. I'm confident of this because his own obituary names them and two censuses show him living with them.\n\n**The evidence:**\n1. **Alan's obituary (2023).** It gives his birth (29 April 1936, Ogden) and death (16 May 2023, Providence), so it is clearly him. It names his parents as \"John Obrien Applegarth\" and \"Olive Annie Harvey Applegarth.\" FamilySearch indexes it in *United States, GenealogyBank Obituaries…* (ark:/61903/1:1:6YLD-4ZC9).\n2. **1940 US census, South Boise, Ada County, Idaho.** The household is J. O. Applegarth (born about 1906 in Nebraska), his wife Olive (born about 1907 in Utah) and their sons Boyd and Allan (ark:/61903/1:1:VY4Z-QLR).\n3. **1950 US census, Ogden, Utah.** The household is John O. Applegarth, a roofer born in Nebraska, and Olive H., with Boyd L., Allen G., Monty B. and Dixie L. (ark:/61903/1:1:6XKW-9VFD).\n4. **Their marriage.** Jack Applegarth (born about 1905) married Olive Harvey (born about 1906) in Weber County, Utah. The index copies give three dates: 18 Oct, 20 Oct and 3 Nov 1926. That is probably the license, the wedding and the return of the record; I used 20 October (ark:/61903/1:1:VRLK-2D6).\n5. **Olive's grave.** BillionGraves gives her dates as 29 July 1906 – 19 August 1970 and her burial in Ogden.\n\n**Small discrepancies, none of which change the answer:**\n- The censuses put Alan's birth around 1937, and the 1940 church census index says 1935. I kept the obituary's 1936.\n- The church census index spells Olive's maiden name \"Hardy.\" That is most likely a misreading of Harvey.\n- I couldn't view the church census card images because FamilySearch restricts them for this account.\n\n**Still open:** I haven't found John's death date and place. A 1927 California birth record for an older daughter, Geraldine, gives his birthplace as Lewellen, Garden County, Nebraska.\n\nI added Alan's parents and their marriage, with sources, to a new tree called \"AI Research\" in your FamilySearch account. The search steps and next steps are in a research note on Alan there. The tree is public on FamilySearch, but living people in it are hidden from everyone except you. It is separate from the shared Family Tree, which I didn't change."
+    }
+  ],
+  "usage": {
+    "duration_ms": 109883,
+    "duration_api_ms": 59382,
+    "num_turns": 21,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.6413958999999999,
+    "usage": {
+      "input_tokens": 22,
+      "cache_creation_input_tokens": 47652,
+      "cache_read_input_tokens": 723875,
+      "output_tokens": 5759,
+      "output_tokens_details": {
+        "thinking_tokens": 448
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 47652,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 928,
+          "cache_read_input_tokens": 89166,
+          "cache_creation_input_tokens": 1408,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1408
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1254,
+        "outputTokens": 23,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001369,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 22,
+        "outputTokens": 5759,
+        "cacheReadInputTokens": 723875,
+        "cacheCreationInputTokens": 47652,
+        "webSearchRequests": 0,
+        "costUSD": 0.6412589999999999,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 448,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 111.6,
+    "real_clock_seconds": 111.6,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_search",
+      "args": {
+        "surname": "Applegarth",
+        "givenName": "John",
+        "birthYearFrom": 1904,
+        "birthYearTo": 1908,
+        "spouseGivenName": "Olive"
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": [],
+  "skills_offered": [
+    "genealogy-skills:judge-a-match",
+    "genealogy-skills:search-images",
+    "genealogy-skills:search-records",
+    "genealogy-skills:survey-the-place"
+  ],
+  "skills_loaded": []
+}
