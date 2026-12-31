@@ -1791,7 +1791,11 @@ whether it saved.
 With the tools allowed, the runs cost 52% more and took 46% longer (the allowed run went first in every pair), and fully recovered
 5 of 11 findings against 4 of 11. Three findings differ between the arms, two in the
 allowed arm's favour and one against: with one run in each arm, a difference that size
-cannot be told from run-to-run variance. Not measured: a second conversation that starts
+cannot be told from run-to-run variance. All three are relationship findings, and both
+arms named the right relatives in all eight of those: the differences are in how fully
+the reply described the person. On those findings the judge scores only the relationship
+(`e2e-test-spec.md` §3.4.2), and over all 11 it graded the arms the same: 10 true,
+1 partial, 0 false each. Not measured: a second conversation that starts
 from what the first one saved, the case the tools exist for. A lite run is one
 conversation, and the runner deletes its tree when it ends. Tool calls counts every entry
 in the log's `tool_calls`, refused calls included (each as an error); the refused ones are
