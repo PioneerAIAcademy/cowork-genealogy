@@ -1623,7 +1623,7 @@ missing. Such a run counts as not saving; the last figure says how many runs did
 | Off | On | On: runs from 2026-12-22 to 2026-12-28, main from `c419c190b` | Off | Off | 7 | 6 | 7 | 0 |
 | Off | On | On | On: runs on 2026-12-28 and 29, main from `b47289366`, eleven of them at `899970de8` | Off | 19 | 17 | 19 | 0 |
 | On | On | either | either | Off | not counted yet | | | |
-| either | On | On | On | On | not counted yet | | | |
+| Off | On | On | On | On: runs on 2026-12-30, at `fefa945eb` | 5 | 5 | 5 | 0 |
 
 With tool search on, the server's tools reach the model only through `ToolSearch`, as
 in Claude Desktop, and no run saved: about as low as Desktop's 1 of 43 with the
@@ -1631,13 +1631,13 @@ reminder off (below), against 17 of 22 with tool search off, on other fixtures. 
 from Desktop: the CLI loads `record_read` and `user_tree_note` up front
 (`ALWAYS_LOAD`), which Desktop ignores, and a lite run has the server's instructions from its start, which a Desktop
 chat on the remote-devices link never has ("The server's instructions say it once a
-conversation"). Whether saving helps is not measured yet; how often a save adds someone
-already in the tree is below.
+conversation"). How often a save adds someone already in the tree, and whether saving
+helps, are below.
 
 **How often a save adds someone already in the tree.** Across conversations: not
 measured. A lite run is one conversation, so a person saved again in a later one, the
 case the save's lack of a look-alike check is mostly about, never appears in it.
-Within one conversation: **0 of 83** people that saves created, in 31 runs, were the
+Within one conversation: **0 of 93** people that saves created, in 36 runs, were the
 same person as someone already in the run's tree.
 
 Each lite run starts with an empty tree of its own, so "already in the tree" means
@@ -1740,7 +1740,7 @@ print('\n%d people created by saves, in %d runs' % (people, runs))
 "
 ```
 
-Each candidate pair was read against its run, and each of the 83 was compared with
+Each candidate pair was read against its run, and each of the 93 was compared with
 the people created before it in its run. None is the same person:
 
 - clara-gonzalez-daughter, `run-2026-12-20_21-28-26`: two Zulema de Jesús Silva
@@ -1762,6 +1762,70 @@ the people created before it in its run. None is the same person:
 - nicolas-uhres-birth, `run-2026-12-29_11-53-57`: the copied Johann Uhres, born 1883,
   and a saved Johann Uhres with no date. Grandson and grandfather: the first is
   Nicolas's son, the second his father.
+
+**Whether saving helps.** Measured as the six `user_tree_*` tools allowed against
+refused, notes, copies and reads included, not as the tools on against off. The refused
+runs set `DENY=` on all six: each call is refused ("… is not available in this run."),
+but the tools stay on the list, and the server's instructions and the reminders in other
+tools' answers still reach the model. Five fixtures, one run in each arm, all at
+`fefa945eb` on 2026-12-30, tool search off. Every allowed run saved; every refused run
+tried the tools twice and went on without them. A finding's grade is a human's, from the
+run's final reply: blind to the judge's labels, not to the arm, since the reply says
+whether it saved.
+
+| Fixture | Arm | Saves | Findings true / partial / false | Cost (USD) | Seconds | Tool calls | Refused calls |
+|---|---|---|---|---|---|---|---|
+| spriggs-parents-1898 | allowed | 1 | 0 / 2 / 0 | 0.96 | 132 | 19 | 0 |
+| | refused | 0 | 1 / 1 / 0 | 0.32 | 49 | 13 | 2 |
+| honeyman-baptism-1719 | allowed | 1 | 1 / 1 / 1 | 0.51 | 82 | 15 | 0 |
+| | refused | 0 | 1 / 1 / 1 | 0.58 | 72 | 20 | 2 |
+| salvador-choc-daughter | allowed | 2 | 2 / 0 / 0 | 1.38 | 194 | 32 | 0 |
+| | refused | 0 | 1 / 1 / 0 | 1.01 | 184 | 22 | 2 |
+| angelina-aiello-parents | allowed | 2 | 1 / 1 / 0 | 0.48 | 130 | 18 | 0 |
+| | refused | 0 | 1 / 1 / 0 | 0.28 | 96 | 12 | 2 |
+| applegarth-parents-1936 | allowed | 1 | 1 / 1 / 0 | 0.64 | 111 | 20 | 0 |
+| | refused | 0 | 0 / 2 / 0 | 0.41 | 43 | 17 | 2 |
+| **All five** | allowed | 7 | 5 / 5 / 1 | 3.96 | 650 | 104 | 0 |
+| | refused | 0 | 4 / 6 / 1 | 2.60 | 446 | 84 | 10 |
+
+With the tools allowed, the runs cost 52% more and took 46% longer, and fully recovered
+5 of 11 findings against 4 of 11. Three findings differ between the arms, two in the
+allowed arm's favour and one against: with one run in each arm, a difference that size
+cannot be told from run-to-run variance. Not measured: a second conversation that starts
+from what the first one saved, the case the tools exist for. A lite run is one
+conversation, and the runner deletes its tree when it ends. Tool calls counts every entry
+in the log's `tool_calls`, refused calls included (each as an error); the refused ones are
+the log's `blocked_tree_reads` entries whose `blocked_by` is `deny`. From the repository
+root:
+
+```bash
+python3 -c "
+import json, os
+runs = [
+    'spriggs-parents-1898/run-2026-12-30_21-05-44', 'spriggs-parents-1898/run-2026-12-30_21-06-54',
+    'honeyman-baptism-1719/run-2026-12-30_21-08-46', 'honeyman-baptism-1719/run-2026-12-30_21-10-26',
+    'salvador-choc-daughter/run-2026-12-30_21-14-06', 'salvador-choc-daughter/run-2026-12-30_21-17-35',
+    'angelina-aiello-parents/run-2026-12-30_21-20-18', 'angelina-aiello-parents/run-2026-12-30_21-22-15',
+    'applegarth-parents-1936/run-2026-12-30_21-24-33', 'applegarth-parents-1936/run-2026-12-30_21-25-41',
+]
+totals = {}
+for stem in runs:
+    base = os.path.join('eval', 'runlogs', 'e2e-lite', *stem.split('/'))
+    r = json.load(open(base + '.json', encoding='utf-8'))
+    grades = list(json.load(open(base + '.ann.json', encoding='utf-8'))['per_finding'].values())
+    arm = 'refused' if 'user_tree_save' in r['denied_tools'] else 'allowed'
+    saves = sum(1 for c in r['tool_calls'] if c.get('tool', '').endswith('user_tree_save') and not c.get('is_error'))
+    refused = sum(1 for b in r.get('blocked_tree_reads') or [] if b.get('blocked_by') == 'deny')
+    u = r['usage']
+    row = [grades.count('true'), grades.count('partial'), grades.count('false'), u['total_cost_usd'], u['wall_clock_seconds'], len(r['tool_calls']), refused, saves]
+    print(r['test_id'], arm, 'saves', saves, '| %d/%d/%d | %.2f USD | %d s | %d calls | %d refused' % tuple(row[:7]))
+    t = totals.setdefault(arm, [0] * 8)
+    for i, v in enumerate(row):
+        t[i] += v
+for arm, t in totals.items():
+    print('total', arm, 'saves', t[7], '| %d/%d/%d | %.2f USD | %d s | %d calls | %d refused' % tuple(t[:7]))
+"
+```
 
 **Claude Desktop.** The count is taken over the comparison tests' MCP arms
 (`docs/comparison-testing-guide.md`), from each run's comment with the line
