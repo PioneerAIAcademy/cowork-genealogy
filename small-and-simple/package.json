@@ -13,8 +13,8 @@
     "eval:transcribe-image": "tsx transcribe-image/eval.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.19.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.17",
     "typescript": "^5.0.0",
     "vitest": "^4.1.10"
   }
